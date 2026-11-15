@@ -343,6 +343,18 @@ test.describe('app screenshots', () => {
   test('captures the dashboard', async ({ page }) => {
     await capture(page, '/', 'dashboard.png', {
       rowSelector: '.financial-reports__item',
+      prepare: async (currentPage) => {
+        await currentPage.getByRole('radio', { name: 'Classic', exact: true }).click();
+      },
+    });
+  });
+
+  test('captures the overview', async ({ page }) => {
+    await capture(page, '/', 'overview.png', {
+      rowTestId: /^overview-tile-/,
+      prepare: async (currentPage) => {
+        await currentPage.getByRole('radio', { name: 'Overview', exact: true }).click();
+      },
     });
   });
 
