@@ -2587,5 +2587,11 @@
   "homepage.tasks.view_invoices": "عرض فواتير العملاء",
   "homepage.title": "لوحة المعلومات المحاسبية",
   "homepage.updated_minutes_ago": "آخر تحديث قبل {count, plural, one {دقيقة} two {دقيقتين} few {# دقائق} other {# دقيقة}}",
-  "homepage.widget_actions": "إجراءات {title}"
+  "homepage.widget_actions": "إجراءات {title}",
+  "appearance.title": "المظهر",
+  "appearance.system": "النظام",
+  "appearance.light": "فاتح",
+  "appearance.dark": "داكن",
+  "appearance.mode": "الوضع",
+  "appearance.mode_description": "اختر كيف يظهر Bigcapital في هذا المتصفح."
 }
