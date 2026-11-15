@@ -3379,5 +3379,11 @@
   "workspaces.workspace_activated_successfully": "تمت إعادة تنشيط مساحة العمل",
   "workspaces.default_workspace_set_successfully": "تم تعيين مساحة العمل الافتراضية بنجاح",
   "workspaces.cannot_inactivate_workspace": "لا يمكن تعطيل مساحة العمل",
-  "workspaces.cannot_activate_workspace": "لا يمكن تنشيط مساحة العمل"
+  "workspaces.cannot_activate_workspace": "لا يمكن تنشيط مساحة العمل",
+  "appearance.title": "المظهر",
+  "appearance.system": "النظام",
+  "appearance.light": "فاتح",
+  "appearance.dark": "داكن",
+  "appearance.mode": "الوضع",
+  "appearance.mode_description": "اختر كيف يظهر Bigcapital في هذا المتصفح."
 }

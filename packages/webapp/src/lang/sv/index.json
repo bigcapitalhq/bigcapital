@@ -3638,5 +3638,11 @@
   "homepage.tasks.view_expenses": "Visa kostnader",
   "homepage.tasks.view_invoices": "Visa kundfakturor",
   "homepage.title": "Bokföringsöversikt",
-  "homepage.widget_actions": "Åtgärder för {title}"
+  "homepage.widget_actions": "Åtgärder för {title}",
+  "appearance.title": "Utseende",
+  "appearance.system": "System",
+  "appearance.light": "Ljust",
+  "appearance.dark": "Mörkt",
+  "appearance.mode": "Läge",
+  "appearance.mode_description": "Välj hur Bigcapital ser ut i den här webbläsaren."
 }

@@ -3889,5 +3889,11 @@
   "homepage.tasks.view_expenses": "View expenses",
   "homepage.tasks.view_invoices": "View invoices",
   "homepage.title": "Accounting dashboard",
-  "homepage.widget_actions": "{title} actions"
+  "homepage.widget_actions": "{title} actions",
+  "appearance.title": "Appearance",
+  "appearance.system": "System",
+  "appearance.light": "Light",
+  "appearance.dark": "Dark",
+  "appearance.mode": "Mode",
+  "appearance.mode_description": "Choose how Bigcapital looks in this browser."
 }
