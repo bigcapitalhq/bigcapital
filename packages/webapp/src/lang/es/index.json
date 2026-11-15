@@ -2617,5 +2617,11 @@
   "homepage.tasks.view_invoices": "Ver facturas de venta",
   "homepage.title": "Panel de contabilidad",
   "homepage.updated_minutes_ago": "Actualizado hace {count, plural, one {# minuto} other {# minutos}}",
-  "homepage.widget_actions": "Acciones de {title}"
+  "homepage.widget_actions": "Acciones de {title}",
+  "appearance.title": "Apariencia",
+  "appearance.system": "Sistema",
+  "appearance.light": "Claro",
+  "appearance.dark": "Oscuro",
+  "appearance.mode": "Modo",
+  "appearance.mode_description": "Elige cómo se ve Bigcapital en este navegador."
 }
