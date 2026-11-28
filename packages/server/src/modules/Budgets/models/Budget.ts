@@ -27,7 +27,7 @@ export class Budget extends TenantBaseModel {
   /**
    * Model timestamps.
    */
-  static get timestamps() {
+  get timestamps() {
     return ['createdAt', 'updatedAt'];
   }
 

@@ -115,7 +115,7 @@ export const getDashboardRoutes = () => [
       })),
     ),
     breadcrumb: intl.get('budgets'),
-    pageTitle: intl.get('budgets_list'),
+    pageTitle: intl.get('budgets'),
     feature: Features.Budgeting,
   },
   {

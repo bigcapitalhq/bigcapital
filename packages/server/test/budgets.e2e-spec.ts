@@ -85,6 +85,9 @@ describe('Budgets (e2e)', () => {
     expect(response.body.pagination.page).toBe(1);
     expect(response.body.data).toHaveLength(1);
     expect(response.body.data[0].total_budget_amount).toEqual(4000);
+    expect(response.body.data[0].formatted_created_at).toEqual(
+      expect.stringMatching(/\d/),
+    );
   });
 
   it('/budgets/:id (PUT)', async () => {

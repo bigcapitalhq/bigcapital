@@ -1,4 +1,4 @@
-import { Intent, Menu, MenuItem } from '@blueprintjs/core';
+import { Classes, Intent, Menu, MenuItem } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -74,6 +74,7 @@ export function useBudgetsTableColumns() {
             id: 'from_date',
             header: intl.get('budget.col_period'),
             size: 200,
+            meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
             enableSorting: false,
           },
         ),
@@ -81,13 +82,7 @@ export function useBudgetsTableColumns() {
           id: 'description',
           header: intl.get('budget.col_description'),
           size: 240,
-          enableSorting: false,
-        }),
-        column.accessor((budget) => budget.entries?.length ?? 0, {
-          id: 'entries',
-          header: intl.get('budget.col_entries'),
-          size: 90,
-          meta: { textAlign: 'right' },
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
           enableSorting: false,
         }),
         column.accessor('formattedTotalBudgetAmount', {
@@ -102,6 +97,7 @@ export function useBudgetsTableColumns() {
           id: 'created_at',
           header: intl.get('budget.col_created_at'),
           size: 150,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
         }),
       ]),
     [],
