@@ -28,6 +28,8 @@ function BudgetsListInner({
   // #withBudgetsActions
   resetBudgetsTableState,
 }: BudgetsListInnerProps) {
+  const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
+
   // Resets the budgets table state once the page unmount.
   React.useEffect(
     () => () => {
@@ -41,9 +43,15 @@ function BudgetsListInner({
       query={transformTableStateToQuery(budgetsTableState)}
       tableStateChanged={!!budgetsTableStateChanged}
     >
-      <BudgetsActionsBar />
+      <BudgetsActionsBar
+        selectedIds={selectedIds}
+        onClearSelection={() => setSelectedIds([])}
+      />
       <DashboardPageContent>
-        <BudgetsDataTable />
+        <BudgetsDataTable
+          selectedIds={selectedIds}
+          setSelectedIds={setSelectedIds}
+        />
       </DashboardPageContent>
     </BudgetsListProvider>
   );

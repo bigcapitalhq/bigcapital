@@ -13073,6 +13073,55 @@
         ]
       }
     },
+    "/api/budgets/bulk-delete": {
+      "post": {
+        "operationId": "BudgetsController_bulkDeleteBudgets",
+        "summary": "Deletes multiple budgets in bulk.",
+        "description": "Deletes matching budgets in the current organization in one transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteBudgetsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The matching budgets have been successfully deleted."
+          },
+          "400": {
+            "description": "The budget IDs are invalid."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/credit-notes": {
       "post": {
         "operationId": "CreditNotesController_createCreditNote",
@@ -41693,6 +41742,28 @@
           "fromDate",
           "toDate",
           "entries"
+        ]
+      },
+      "BulkDeleteBudgetsDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "IDs of the budgets to delete",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "example": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "CreditNoteHtmlContentResponseDto": {

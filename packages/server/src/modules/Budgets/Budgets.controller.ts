@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Post,
   Put,
@@ -24,6 +25,7 @@ import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { BudgetsApplication } from './BudgetsApplication.service';
+import { BulkDeleteBudgetsDto } from './dtos/BulkDeleteBudgets.dto';
 import { CreateBudgetDto, EditBudgetDto } from './dtos/Budget.dto';
 import { GetBudgetPrefillQueryDto } from './dtos/GetBudgetPrefillQuery.dto';
 import { GetBudgetsQueryDto } from './dtos/GetBudgetsQuery.dto';
@@ -96,6 +98,23 @@ export class BudgetsController {
   })
   public deleteBudget(@Param('id') budgetId: number) {
     return this.budgetsApplication.deleteBudget(budgetId);
+  }
+
+  @Post('bulk-delete')
+  @HttpCode(200)
+  @RequirePermission(BudgetAction.Delete, AbilitySubject.Budget)
+  @ApiOperation({
+    summary: 'Deletes multiple budgets in bulk.',
+    description:
+      'Deletes matching budgets in the current organization in one transaction.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'The matching budgets have been successfully deleted.',
+  })
+  @ApiResponse({ status: 400, description: 'The budget IDs are invalid.' })
+  public bulkDeleteBudgets(@Body() { ids }: BulkDeleteBudgetsDto) {
+    return this.budgetsApplication.bulkDeleteBudgets(ids);
   }
 
   @Get('prefill')

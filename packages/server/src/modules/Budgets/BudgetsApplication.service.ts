@@ -45,6 +45,10 @@ export class BudgetsApplication {
     return this.deleteBudgetService.deleteBudget(budgetId);
   };
 
+  public bulkDeleteBudgets = (budgetIds: number[]): Promise<void> => {
+    return this.deleteBudgetService.bulkDeleteBudgets(budgetIds);
+  };
+
   /**
    * Retrieves the given budget details.
    * @param {number} budgetId - Budget id.
