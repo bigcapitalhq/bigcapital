@@ -3355,6 +3355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budgets/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deletes multiple budgets in bulk.
+         * @description Deletes matching budgets in the current organization in one transaction.
+         */
+        post: operations["BudgetsController_bulkDeleteBudgets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/credit-notes": {
         parameters: {
             query?: never;
@@ -13965,6 +13985,17 @@ export interface components {
             toDate: Record<string, never>;
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryDto"][];
+        };
+        BulkDeleteBudgetsDto: {
+            /**
+             * @description IDs of the budgets to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
         };
         CreditNoteHtmlContentResponseDto: {
             /**
@@ -28556,6 +28587,40 @@ export interface operations {
             };
             /** @description The budget not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_bulkDeleteBudgets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteBudgetsDto"];
+            };
+        };
+        responses: {
+            /** @description The matching budgets have been successfully deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The budget IDs are invalid. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

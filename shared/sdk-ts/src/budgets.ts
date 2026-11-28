@@ -1,11 +1,12 @@
 import type { ApiFetcher } from "./fetch-utils";
 import { rawRequest } from "./fetch-utils";
 import { paths } from "./schema";
-import { OpForPath, OpQueryParams, OpResponseBody } from "./utils";
+import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from "./utils";
 
 const BUDGETS_SCHEMA_ROUTES = {
   LIST: "/api/budgets",
   BY_ID: "/api/budgets/{id}",
+  BULK_DELETE: "/api/budgets/bulk-delete",
 } as const satisfies Record<string, keyof paths>;
 
 export const BUDGETS_ROUTES = {
@@ -21,6 +22,9 @@ export type Budget = OpResponseBody<
 >;
 export type GetBudgetsQuery = OpQueryParams<
   OpForPath<typeof BUDGETS_SCHEMA_ROUTES.LIST, "get">
+>;
+export type BulkDeleteBudgetsBody = OpRequestBody<
+  OpForPath<typeof BUDGETS_ROUTES.BULK_DELETE, "post">
 >;
 
 /**
@@ -110,6 +114,14 @@ export async function deleteBudget(
 ): Promise<void> {
   const del = fetcher.path(BUDGETS_ROUTES.BY_ID).method("delete").create();
   await (del as unknown as (params: { id: number }) => Promise<void>)({ id });
+}
+
+export async function bulkDeleteBudgets(
+  fetcher: ApiFetcher,
+  body: BulkDeleteBudgetsBody,
+): Promise<void> {
+  const post = fetcher.path(BUDGETS_ROUTES.BULK_DELETE).method("post").create();
+  await post(body);
 }
 
 /**

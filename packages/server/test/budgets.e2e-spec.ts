@@ -1,5 +1,9 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { ConflictException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
+import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
 const enableFeature = (value: number) =>
@@ -32,6 +36,19 @@ const createBudget = async () => {
 
   return response.body;
 };
+
+const bulkDeleteBudgets = (ids: number[]) =>
+  request(app.getHttpServer())
+    .post('/budgets/bulk-delete')
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader)
+    .send({ ids });
+
+const getBudget = (id: number) =>
+  request(app.getHttpServer())
+    .get(`/budgets/${id}`)
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader);
 
 describe('Budgets (e2e)', () => {
   beforeAll(async () => {
@@ -127,6 +144,51 @@ describe('Budgets (e2e)', () => {
       .expect(200);
 
     expect(response.body.data).toHaveLength(0);
+  });
+
+  it('bulk deletes only the selected budgets and accepts retries', async () => {
+    const first = await createBudget();
+    const second = await createBudget();
+    const unselected = await createBudget();
+    const ids = [first.id, second.id, first.id];
+
+    await bulkDeleteBudgets(ids).expect(200);
+    await bulkDeleteBudgets(ids).expect(200);
+
+    await getBudget(first.id).expect(404);
+    await getBudget(second.id).expect(404);
+    await getBudget(unselected.id).expect(200);
+  });
+
+  it('rolls back the batch if a budget deletion fails', async () => {
+    const first = await createBudget();
+    const second = await createBudget();
+    const eventEmitter = app.get(EventEmitter2);
+    const rejectSecondDeletion = ({ budgetId }: IBudgetDeletedPayload) => {
+      if (budgetId === second.id) {
+        throw new ConflictException('Budget deletion failed.');
+      }
+    };
+
+    eventEmitter.on(events.budgets.onDeleted, rejectSecondDeletion);
+    try {
+      await bulkDeleteBudgets([first.id, second.id]).expect(409);
+    } finally {
+      eventEmitter.off(events.budgets.onDeleted, rejectSecondDeletion);
+    }
+
+    const responses = await Promise.all([
+      getBudget(first.id).expect(200),
+      getBudget(second.id).expect(200),
+    ]);
+    for (const { body } of responses) {
+      expect(body.entries).toHaveLength(3);
+    }
+  });
+
+  it('rejects empty and invalid budget selections', async () => {
+    await bulkDeleteBudgets([]).expect(400);
+    await bulkDeleteBudgets([0, 1.5]).expect(400);
   });
 
   it('/budgets (POST) should reject entries outside the budget date range', () => {

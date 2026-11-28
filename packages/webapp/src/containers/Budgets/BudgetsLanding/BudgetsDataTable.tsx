@@ -26,12 +26,18 @@ const Table = createDashboardListTable({
 interface BudgetsDataTableProps
   extends Pick<WithBudgetsProps, 'budgetsTableState'>,
     Pick<WithBudgetsActionsProps, 'setBudgetsTableState'>,
-    Pick<WithAlertActionsProps, 'openAlert'> {}
+    Pick<WithAlertActionsProps, 'openAlert'> {
+  selectedIds: number[];
+  setSelectedIds: (ids: number[]) => void;
+}
 
 /**
  * Budgets datatable.
  */
 function BudgetsDataTableInner({
+  selectedIds,
+  setSelectedIds,
+
   // #withBudgets
   budgetsTableState,
 
@@ -43,6 +49,9 @@ function BudgetsDataTableInner({
 }: BudgetsDataTableProps) {
   const history = useHistory();
   const ability = useAbilityContext();
+  const selection = ability.can(BudgetAction.Delete, AbilitySubject.Budget)
+    ? { selectedIds, setSelectedIds }
+    : {};
 
   // Budgets list context.
   const {
@@ -82,6 +91,7 @@ function BudgetsDataTableInner({
       compact={false}
       query={budgetsTableState}
       setQuery={setBudgetsTableState}
+      {...selection}
       actions={{
         onDelete: handleDeleteBudget,
         onViewDetails: handleEditBudget,

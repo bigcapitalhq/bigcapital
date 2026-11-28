@@ -2,6 +2,7 @@ import {
   fetchBudgets,
   fetchBudget,
   deleteBudget,
+  bulkDeleteBudgets,
   createBudget,
   editBudget,
   fetchBudgetPrefill,
@@ -18,6 +19,7 @@ import { budgetsKeys } from './query-keys';
 import type {
   BudgetsListResponse,
   Budget,
+  BulkDeleteBudgetsBody,
   GetBudgetsQuery,
   CreateBudgetBody,
   EditBudgetBody,
@@ -68,6 +70,16 @@ export function useDeleteBudget(
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: budgetsKeys.detail(id) });
     },
+  });
+}
+
+export function useBulkDeleteBudgets() {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher();
+  return useMutation({
+    mutationFn: (body: BulkDeleteBudgetsBody) =>
+      bulkDeleteBudgets(fetcher, body),
+    onSuccess: () => commonInvalidateQueries(queryClient),
   });
 }
 
