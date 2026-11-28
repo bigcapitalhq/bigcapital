@@ -54,10 +54,10 @@ for (const form of ['invoices', 'bills']) {
 
     // Focusing the inventory line quantity shows its stock.
     await quantities.first().click();
-    await expect(tooltip.locator('dt')).toHaveText([
-      'Qty on hand:',
-      'Reorder point:',
-    ]);
+    const labels = tooltip.locator('dt');
+    await expect(labels).toHaveText(['Quantity on Hand:', 'Reorder Point:']);
+    await expect(labels.first()).toHaveCSS('font-weight', '400');
+    await expect(labels.last()).toHaveCSS('font-weight', '400');
     await expect(tooltip.locator('dd')).toHaveText(['1,250', '5']);
 
     // Moving to the service line quantity hides it.
@@ -65,3 +65,19 @@ for (const form of ['invoices', 'bills']) {
     await expect(tooltip).toBeHidden();
   });
 }
+
+test('shows zero quantity on hand in red', async ({ page }) => {
+  const itemName = `E2E zero stock ${Date.now()}`;
+  await createItemViaApi(apiBase, readApiAuth(), {
+    name: itemName,
+    type: 'inventory',
+  });
+
+  await page.goto('/invoices/new');
+  await selectEntryItem(page, itemName);
+  await page.getByRole('spinbutton').first().click();
+
+  const quantity = page.getByTestId('item-stock-tooltip').locator('dd').first();
+  await expect(quantity).toHaveText('0');
+  await expect(quantity).toHaveCSS('color', 'rgb(255, 0, 0)');
+});

@@ -34,7 +34,7 @@ interface ItemStockTooltipProps {
 
 /**
  * Shows the quantity on hand and the reorder point of an inventory item in a
- * tooltip above the given target. Non-inventory items have no stock, so the
+ * tooltip below the given target. Non-inventory items have no stock, so the
  * tooltip is disabled for them.
  */
 export function ItemStockTooltip({
@@ -47,12 +47,16 @@ export function ItemStockTooltip({
 
   const content = (
     <dl className={styles.stock} data-testId={'item-stock-tooltip'}>
-      <dt>{intl.get('qty_on_hand')}:</dt>
-      <dd>{quantityFormatter.format(quantityOnHand)}</dd>
+      <dt>{intl.get('item_stock_tooltip.quantity_on_hand')}:</dt>
+      <dd
+        className={quantityOnHand <= 0 ? styles.outOfStockQuantity : undefined}
+      >
+        {quantityFormatter.format(quantityOnHand)}
+      </dd>
 
       {reorderPoint !== null && (
         <>
-          <dt>{intl.get('reorder_point')}:</dt>
+          <dt>{intl.get('item_stock_tooltip.reorder_point')}:</dt>
           <dd>{quantityFormatter.format(reorderPoint)}</dd>
         </>
       )}
@@ -64,7 +68,7 @@ export function ItemStockTooltip({
       content={content}
       isOpen={isOpen}
       disabled={item?.type !== 'inventory'}
-      placement={'top'}
+      placement={'bottom'}
       fill={true}
     >
       {children}

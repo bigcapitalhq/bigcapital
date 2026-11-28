@@ -946,6 +946,8 @@
   "increment": "Increment",
   "cost": "Cost",
   "qty_on_hand": "Qty on hand",
+  "item_stock_tooltip.quantity_on_hand": "Quantity on Hand",
+  "item_stock_tooltip.reorder_point": "Reorder Point",
   "adjustment_account": "Adjustment account",
   "delete_adjustment": "Delete adjustment",
   "edit_adjustment": "Edit adjustment",
