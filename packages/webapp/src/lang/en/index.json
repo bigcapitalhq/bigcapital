@@ -2880,6 +2880,8 @@
   "batch.status.depleted": "Depleted",
   "features.batch_tracking": "Batch Tracking",
   "features.batch_tracking.helper_text": "Turn on Batch Tracking to record manufacturer batch numbers, manufactured and expiry dates for inventory items, and to allocate stock from batches when selling.",
+  "features.budgeting": "Budgeting",
+  "features.budgeting.helper_text": "Turn on Budgeting to create budgets and compare them against actuals with the Budget vs Actual report.",
   "batch.error.BATCH_NOT_FOUND": "The batch could not be found.",
   "batch.error.BATCH_NUMBER_EXISTS": "A batch with this number already exists for the item.",
   "batch.error.BATCH_ITEM_NOT_FOUND": "The item of this batch could not be found.",
