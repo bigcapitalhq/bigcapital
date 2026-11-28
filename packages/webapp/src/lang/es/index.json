@@ -859,6 +859,8 @@
   "increment": "Incremento",
   "cost": "Costo",
   "qty_on_hand": "Cantidad en mano",
+  "item_stock_tooltip.quantity_on_hand": "Cantidad en mano",
+  "item_stock_tooltip.reorder_point": "Punto de pedido",
   "adjustment_account": "Cuenta de ajuste",
   "delete_adjustment": "Eliminar ajuste",
   "the_adjustment_transaction_has_been_created_successfully": "La transacción de ajuste ha sido creada exitosamente.",

@@ -1022,6 +1022,8 @@
   "increment": "زيادة",
   "cost": "التكلفة",
   "qty_on_hand": "الكمية الحالية",
+  "item_stock_tooltip.quantity_on_hand": "الكمية الحالية",
+  "item_stock_tooltip.reorder_point": "نقطة إعادة الطلب",
   "adjustment_account": "حساب التسوية",
   "delete_adjustment": "حذف التسوية",
   "the_adjustment_transaction_has_been_created_successfully": "تم إضافة معاملة تسوية المخزون علي الصنف بنجاح.",
