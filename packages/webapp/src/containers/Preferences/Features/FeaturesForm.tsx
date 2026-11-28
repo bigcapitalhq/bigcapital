@@ -75,6 +75,19 @@ export function FeaturesForm() {
         />
       </FFormGroup>
 
+      {/* ----------- Budgeting ----------- */}
+      <FFormGroup
+        name={'features.budgeting'}
+        inline={true}
+        helperText={<T id={'features.budgeting.helper_text'} />}
+      >
+        <FSwitch
+          name={'features.budgeting'}
+          labelElement={<T id={'features.budgeting'} />}
+          large={true}
+        />
+      </FFormGroup>
+
       {/* ----------- Batch Tracking ----------- */}
       <FFormGroup
         name={'features.batchTracking'}
