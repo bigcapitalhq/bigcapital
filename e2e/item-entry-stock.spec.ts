@@ -50,18 +50,20 @@ for (const form of ['invoices', 'bills']) {
     await page.keyboard.press('Escape');
 
     const tooltip = page.getByTestId('item-stock-tooltip');
+    const stockButton = page.getByRole('button', { name: 'Quantity on Hand' });
+    await expect(stockButton).toHaveCount(1);
+
+    await quantities.first().click();
     await expect(tooltip).toBeHidden();
 
-    // Focusing the inventory line quantity shows its stock.
-    await quantities.first().click();
+    await stockButton.hover();
     const labels = tooltip.locator('dt');
     await expect(labels).toHaveText(['Quantity on Hand:', 'Reorder Point:']);
     await expect(labels.first()).toHaveCSS('font-weight', '400');
     await expect(labels.last()).toHaveCSS('font-weight', '400');
     await expect(tooltip.locator('dd')).toHaveText(['1,250', '5']);
 
-    // Moving to the service line quantity hides it.
-    await quantities.nth(1).click();
+    await quantities.first().hover();
     await expect(tooltip).toBeHidden();
   });
 }
@@ -75,9 +77,48 @@ test('shows zero quantity on hand in red', async ({ page }) => {
 
   await page.goto('/invoices/new');
   await selectEntryItem(page, itemName);
-  await page.getByRole('spinbutton').first().click();
+  await page.getByRole('button', { name: 'Quantity on Hand' }).hover();
 
   const quantity = page.getByTestId('item-stock-tooltip').locator('dd').first();
   await expect(quantity).toHaveText('0');
   await expect(quantity).toHaveCSS('color', 'rgb(255, 0, 0)');
+});
+
+test('places the stock button 2px from the batch button', async ({ page }) => {
+  await page.route('**/api/dashboard/boot', async (route) => {
+    const response = await route.fetch();
+    const boot = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...boot,
+        features: boot.features.map((feature: { name: string }) =>
+          feature.name === 'batch_tracking'
+            ? { ...feature, is_accessible: true }
+            : feature,
+        ),
+      },
+    });
+  });
+
+  await page.goto('/invoices/new');
+  await selectEntryItem(page, inventoryItemName);
+
+  const batchButton = page.getByRole('button', {
+    name: 'Select batches and allocate quantities',
+  });
+  const stockButton = page.getByRole('button', { name: 'Quantity on Hand' });
+  const batchBox = (await batchButton.boundingBox())!;
+  const stockBox = (await stockButton.boundingBox())!;
+  expect(stockBox.x - (batchBox.x + batchBox.width)).toBeCloseTo(2);
+  expect(stockBox.width).toBe(batchBox.width);
+  expect(stockBox.height).toBe(batchBox.height);
+
+  await stockButton.hover();
+  await expect(page.getByTestId('item-stock-tooltip')).toBeVisible();
+  await batchButton.click();
+  await expect(page.getByTestId('item-stock-tooltip')).toBeHidden();
+  await expect(
+    page.getByText('Allocate batches', { exact: true }),
+  ).toBeVisible();
 });

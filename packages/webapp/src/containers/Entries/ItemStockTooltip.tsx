@@ -1,4 +1,4 @@
-import { Tooltip } from '@blueprintjs/core';
+import { Button, Tooltip } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styles from './ItemStockTooltip.module.scss';
@@ -21,33 +21,23 @@ const quantityFormatter = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 3,
 });
 
-type ItemStock = Pick<Item, 'type' | 'quantityOnHand' | 'reorderPoint'>;
+type ItemStock = Pick<Item, 'quantityOnHand' | 'reorderPoint'>;
 
 interface ItemStockTooltipProps {
-  /* The item of the entry line. */
-  item?: ItemStock | null;
-  /* Controls whether the tooltip is open. */
-  isOpen: boolean;
-  /* The tooltip target. */
-  children: React.ReactElement;
+  item: ItemStock;
 }
 
 /**
- * Shows the quantity on hand and the reorder point of an inventory item in a
- * tooltip below the given target. Non-inventory items have no stock, so the
- * tooltip is disabled for them.
+ * Shows an inventory item's stock below the calculator button.
  */
-export function ItemStockTooltip({
-  item,
-  isOpen,
-  children,
-}: ItemStockTooltipProps) {
-  const quantityOnHand = toStockNumber(item?.quantityOnHand) ?? 0;
-  const reorderPoint = toStockNumber(item?.reorderPoint);
+export function ItemStockTooltip({ item }: ItemStockTooltipProps) {
+  const quantityOnHand = toStockNumber(item.quantityOnHand) ?? 0;
+  const reorderPoint = toStockNumber(item.reorderPoint);
+  const quantityOnHandLabel = intl.get('item_stock_tooltip.quantity_on_hand');
 
   const content = (
     <dl className={styles.stock} data-testId={'item-stock-tooltip'}>
-      <dt>{intl.get('item_stock_tooltip.quantity_on_hand')}:</dt>
+      <dt>{quantityOnHandLabel}:</dt>
       <dd
         className={quantityOnHand <= 0 ? styles.outOfStockQuantity : undefined}
       >
@@ -64,14 +54,13 @@ export function ItemStockTooltip({
   );
 
   return (
-    <Tooltip
-      content={content}
-      isOpen={isOpen}
-      disabled={item?.type !== 'inventory'}
-      placement={'bottom'}
-      fill={true}
-    >
-      {children}
+    <Tooltip content={content} placement={'bottom'}>
+      <Button
+        small={true}
+        minimal={true}
+        icon={'calculator'}
+        aria-label={quantityOnHandLabel}
+      />
     </Tooltip>
   );
 }
