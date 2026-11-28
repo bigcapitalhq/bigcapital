@@ -17,6 +17,8 @@ export const getDashboardTableProps = (compact: boolean) => ({
   rowHeight: compact ? 40 : 48,
   rowSelectionColumnWidth: 42,
   enableCopyOnSelect: true,
+  enableRowHover: true,
+  enableCellHover: true,
 });
 
 export const onCellDetailClick =
