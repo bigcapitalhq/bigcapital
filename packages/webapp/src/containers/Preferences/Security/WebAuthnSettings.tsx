@@ -9,6 +9,7 @@ import {
 } from '@blueprintjs/core';
 import {
   browserSupportsWebAuthn,
+  startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser';
 import moment from 'moment';
@@ -20,9 +21,11 @@ import { AppToaster } from '@/components';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
 import { getTwoFactorErrorMessage } from '@/containers/TwoFactor/utils';
 import {
+  useConfirmWebAuthnRecoveryCodes,
   useConfirmWebAuthnRegistration,
   useDeleteWebAuthnCredential,
   useRenameWebAuthnCredential,
+  useStartWebAuthnRecoveryCodes,
   useStartWebAuthnRegistration,
   useWebAuthnCredentials,
 } from '@/hooks/query';
@@ -31,6 +34,7 @@ type Mode =
   | { kind: 'idle' }
   | { kind: 'add' }
   | { kind: 'codes'; codes: string[] }
+  | { kind: 'regenerate' }
   | { kind: 'rename'; credential: WebAuthnCredential }
   | { kind: 'delete'; credential: WebAuthnCredential };
 
@@ -49,9 +53,12 @@ export function WebAuthnSettings() {
   const [keyName, setKeyName] = useState('');
   const [password, setPassword] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
 
   const { mutateAsync: startReg } = useStartWebAuthnRegistration();
   const { mutateAsync: confirmReg } = useConfirmWebAuthnRegistration();
+  const { mutateAsync: startRecovery } = useStartWebAuthnRecoveryCodes();
+  const { mutateAsync: confirmRecovery } = useConfirmWebAuthnRecoveryCodes();
   const { mutateAsync: renameCred, isPending: isRenaming } =
     useRenameWebAuthnCredential();
   const { mutateAsync: deleteCred, isPending: isDeleting } =
@@ -59,6 +66,7 @@ export function WebAuthnSettings() {
 
   const supported = browserSupportsWebAuthn();
   const credentials = data?.credentials ?? [];
+  const recoveryCodesRemaining = data?.recoveryCodesRemaining ?? 0;
 
   const toIdle = () => {
     setMode({ kind: 'idle' });
@@ -132,6 +140,36 @@ export function WebAuthnSettings() {
       toIdle();
     } catch (error) {
       showError(error);
+    }
+  };
+
+  const handleRegenerateSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setRegenerating(true);
+    try {
+      const options = await startRecovery();
+      const assertion = await startAuthentication({
+        optionsJSON: JSON.parse(options.optionsJson),
+      });
+      const res = await confirmRecovery({
+        ...(password ? { password } : {}),
+        challengeToken: options.challengeToken,
+        credentialJson: JSON.stringify(assertion),
+      });
+      setPassword('');
+      setMode({ kind: 'codes', codes: res.recoveryCodes });
+    } catch (error: unknown) {
+      const errName = (error as { name?: string })?.name;
+      if (errName === 'NotAllowedError' || errName === 'AbortError') {
+        AppToaster.show({
+          message: intl.get('webauthn.prompt_cancelled'),
+          intent: Intent.WARNING,
+        });
+      } else {
+        showError(error);
+      }
+    } finally {
+      setRegenerating(false);
     }
   };
 
@@ -248,11 +286,51 @@ export function WebAuthnSettings() {
         </form>
       )}
 
+      {mode.kind === 'regenerate' && (
+        <form onSubmit={handleRegenerateSubmit}>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('webauthn.regenerate_hint')}
+          </Text>
+          <FormGroup label={intl.get('password')}>
+            <InputGroup
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              autoFocus
+              data-testId="webauthn-regenerate-password"
+            />
+          </FormGroup>
+          <Actions>
+            <Button
+              type="submit"
+              icon="key"
+              intent={Intent.PRIMARY}
+              loading={regenerating}
+              data-testId="webauthn-regenerate-confirm"
+            >
+              {intl.get('webauthn.regenerate_confirm_button')}
+            </Button>
+            <Button onClick={toIdle} disabled={regenerating}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </form>
+      )}
+
       {mode.kind === 'idle' && (
         <>
           <Text className={Classes.TEXT_MUTED}>
             {intl.get('webauthn.description')}
           </Text>
+
+          {credentials.length > 0 && (
+            <Text className={Classes.TEXT_MUTED}>
+              {intl.get('two_factor.recovery_codes_remaining', {
+                count: recoveryCodesRemaining,
+              })}
+            </Text>
+          )}
 
           {credentials.length > 0 && (
             <KeyList>
@@ -307,17 +385,30 @@ export function WebAuthnSettings() {
           )}
 
           {supported ? (
-            <Button
-              icon="key"
-              intent={Intent.PRIMARY}
-              onClick={() => {
-                setKeyName('');
-                setMode({ kind: 'add' });
-              }}
-              data-testId="webauthn-add-start"
-            >
-              {intl.get('webauthn.add_button')}
-            </Button>
+            <Actions>
+              <Button
+                icon="key"
+                intent={Intent.PRIMARY}
+                onClick={() => {
+                  setKeyName('');
+                  setMode({ kind: 'add' });
+                }}
+                data-testId="webauthn-add-start"
+              >
+                {intl.get('webauthn.add_button')}
+              </Button>
+              {credentials.length > 0 && (
+                <Button
+                  onClick={() => {
+                    setPassword('');
+                    setMode({ kind: 'regenerate' });
+                  }}
+                  data-testId="webauthn-regenerate-start"
+                >
+                  {intl.get('two_factor.regenerate_button')}
+                </Button>
+              )}
+            </Actions>
           ) : (
             <Text className={Classes.TEXT_MUTED}>
               {intl.get('webauthn.unsupported_browser')}

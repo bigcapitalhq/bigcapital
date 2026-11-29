@@ -28,6 +28,8 @@ describe('WebAuthnService', () => {
       email: 'owner@example.com',
       firstName: 'Alex',
       lastName: 'Rivera',
+      active: true,
+      password: 'hashed-password',
       checkPassword: jest.fn().mockResolvedValue(true),
     };
 
@@ -192,6 +194,7 @@ describe('WebAuthnService', () => {
       isEnabled: jest.fn().mockResolvedValue(false),
       ensureRecoveryCodes: jest.fn().mockResolvedValue(['aaaa-bbbb-cccc-dddd']),
       clearRecoveryCodes: jest.fn().mockResolvedValue(undefined),
+      rotateRecoveryCodes: jest.fn().mockResolvedValue(['new1-new2-new3-new4']),
       hasRecoveryCodes: jest.fn().mockResolvedValue(true),
       consumeRecoveryCode: jest.fn().mockResolvedValue(true),
     };
@@ -423,6 +426,149 @@ describe('WebAuthnService', () => {
           JSON.stringify({ id: 'passkey-1' }),
         ),
       ).rejects.toThrow(TwoFactorChallengeInvalidException);
+    });
+
+    it('rejects suspended (inactive) users during passkey sign-in', async () => {
+      const { service, credentials, user } = createFixture();
+      user.active = false;
+      credentials.push({
+        id: 2,
+        userId: 7,
+        name: 'Touch ID',
+        credentialId: 'passkey-inactive',
+        publicKey: Buffer.from([5, 6, 7]).toString('base64url'),
+        counter: 0,
+        transports: JSON.stringify(['internal']),
+      });
+
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'pk-chal-inactive',
+        rpId: 'books.example.com',
+        userVerification: 'required',
+      } as any);
+
+      const opts = await service.startPasskeySignin(false);
+      await expect(
+        service.verifyPasskeySignin(
+          opts.challengeToken,
+          JSON.stringify({ id: 'passkey-inactive' }),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          errors: [{ type: 'USER_INACTIVE' }],
+        }),
+      });
+      expect(
+        mockedWebAuthn.verifyAuthenticationResponse,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('recovery-code rotation via WebAuthn', () => {
+    it('rotates shared recovery codes after password + WebAuthn verification', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'YubiKey',
+        credentialId: 'cred-rot-1',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 3,
+        transports: JSON.stringify(['usb']),
+      });
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'rot-chal-1',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 4,
+          credentialDeviceType: 'singleDevice',
+          credentialBackedUp: false,
+          userVerified: true,
+        },
+      } as any);
+
+      const started = await service.startRecoveryCodeRotation(7);
+      const codes = await service.confirmRecoveryCodeRotation(
+        7,
+        'valid-pass',
+        started.challengeToken,
+        JSON.stringify({ id: 'cred-rot-1' }),
+      );
+
+      expect(codes).toEqual(['new1-new2-new3-new4']);
+      expect(twoFactorService.rotateRecoveryCodes).toHaveBeenCalledWith(7);
+      expect(credentials[0].counter).toBe(4);
+    });
+
+    it('rejects wrong password before consuming the challenge', async () => {
+      const { service, credentials, user } = createFixture();
+      user.checkPassword.mockResolvedValue(false);
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'YubiKey',
+        credentialId: 'cred-rot-2',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 0,
+      });
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'rot-chal-2',
+        rpId: 'books.example.com',
+      } as any);
+
+      const started = await service.startRecoveryCodeRotation(7);
+      await expect(
+        service.confirmRecoveryCodeRotation(
+          7,
+          'wrong-pass',
+          started.challengeToken,
+          JSON.stringify({ id: 'cred-rot-2' }),
+        ),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+    });
+
+    it('allows passwordless (Google-only) accounts to rotate recovery codes with UV-required WebAuthn', async () => {
+      const { service, credentials, user } = createFixture();
+      user.password = '' as any;
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Touch ID',
+        credentialId: 'cred-rot-3',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 0,
+      });
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'rot-chal-3',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 1,
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          userVerified: true,
+        },
+      } as any);
+
+      const started = await service.startRecoveryCodeRotation(7);
+      const codes = await service.confirmRecoveryCodeRotation(
+        7,
+        undefined,
+        started.challengeToken,
+        JSON.stringify({ id: 'cred-rot-3' }),
+      );
+
+      expect(codes).toEqual(['new1-new2-new3-new4']);
+      expect(mockedWebAuthn.verifyAuthenticationResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ requireUserVerification: true }),
+      );
     });
   });
 

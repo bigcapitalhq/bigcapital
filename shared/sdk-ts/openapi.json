@@ -983,6 +983,60 @@
         ]
       }
     },
+    "/api/auth/two-factor/webauthn/recovery-codes/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRecoveryCodes",
+        "summary": "Start rotating shared recovery codes verified by a registered security key or passkey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/recovery-codes/confirm": {
+      "post": {
+        "operationId": "WebAuthnController_confirmRecoveryCodes",
+        "summary": "Confirm recovery-code rotation with password (when set) and WebAuthn assertion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRecoveryCodesConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRecoveryCodesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/organization/two-factor": {
       "get": {
         "operationId": "OrganizationTwoFactorController_get",
@@ -30810,10 +30864,15 @@
             "items": {
               "$ref": "#/components/schemas/WebAuthnCredentialResponseDto"
             }
+          },
+          "recoveryCodesRemaining": {
+            "type": "number",
+            "description": "Unused shared recovery codes remaining."
           }
         },
         "required": [
-          "credentials"
+          "credentials",
+          "recoveryCodesRemaining"
         ]
       },
       "WebAuthnRegisterConfirmResponseDto": {
@@ -30880,6 +30939,27 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "WebAuthnRecoveryCodesConfirmDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current account password for confirmation (required when the account has a password)."
+          },
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /recovery-codes/start."
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication()."
+          }
+        },
+        "required": [
+          "challengeToken",
+          "credentialJson"
         ]
       },
       "OrganizationTwoFactorResponseDto": {

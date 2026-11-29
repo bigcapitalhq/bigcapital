@@ -23,12 +23,15 @@ import { ClsService } from 'nestjs-cls';
 import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
 import { RejectApiKeyGuard } from './RejectApiKey.guard';
 import { AllowWithoutTwoFactor } from './TwoFactor.constants';
+import { TwoFactorService } from './TwoFactor.service';
 import { WebAuthnService } from './WebAuthn.service';
+import { TwoFactorRecoveryCodesResponseDto } from './dtos/TwoFactor.dto';
 import {
   WebAuthnCredentialResponseDto,
   WebAuthnDeleteDto,
   WebAuthnListResponseDto,
   WebAuthnOptionsResponseDto,
+  WebAuthnRecoveryCodesConfirmDto,
   WebAuthnRegisterConfirmDto,
   WebAuthnRegisterConfirmResponseDto,
   WebAuthnRenameDto,
@@ -44,6 +47,7 @@ import {
   WebAuthnListResponseDto,
   WebAuthnOptionsResponseDto,
   WebAuthnRegisterConfirmResponseDto,
+  TwoFactorRecoveryCodesResponseDto,
 )
 @TenantAgnosticRoute()
 @AllowWithoutTwoFactor()
@@ -52,6 +56,7 @@ import {
 export class WebAuthnController {
   constructor(
     private readonly webAuthnService: WebAuthnService,
+    private readonly twoFactorService: TwoFactorService,
     private readonly clsService: ClsService,
   ) {}
 
@@ -73,8 +78,11 @@ export class WebAuthnController {
     schema: { $ref: getSchemaPath(WebAuthnListResponseDto) },
   })
   async list(): Promise<WebAuthnListResponseDto> {
-    const credentials = await this.webAuthnService.listCredentials(this.userId);
-    return { credentials };
+    const [credentials, recoveryCodesRemaining] = await Promise.all([
+      this.webAuthnService.listCredentials(this.userId),
+      this.twoFactorService.getRecoveryCodesRemaining(this.userId),
+    ]);
+    return { credentials, recoveryCodesRemaining };
   }
 
   @Post('/register/start')
@@ -148,5 +156,43 @@ export class WebAuthnController {
       body.password,
       this.organizationId,
     );
+  }
+
+  @Post('/recovery-codes/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Start rotating shared recovery codes verified by a registered security key or passkey',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
+  })
+  startRecoveryCodes(): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startRecoveryCodeRotation(this.userId);
+  }
+
+  @Post('/recovery-codes/confirm')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Confirm recovery-code rotation with password (when set) and WebAuthn assertion',
+  })
+  @ApiBody({ type: WebAuthnRecoveryCodesConfirmDto })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(TwoFactorRecoveryCodesResponseDto) },
+  })
+  async confirmRecoveryCodes(
+    @Body() body: WebAuthnRecoveryCodesConfirmDto,
+  ): Promise<TwoFactorRecoveryCodesResponseDto> {
+    const recoveryCodes =
+      await this.webAuthnService.confirmRecoveryCodeRotation(
+        this.userId,
+        body.password,
+        body.challengeToken,
+        body.credentialJson,
+      );
+    return { recoveryCodes };
   }
 }

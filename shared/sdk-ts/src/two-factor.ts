@@ -15,6 +15,10 @@ export const TWO_FACTOR_ROUTES = {
   WEBAUTHN_REGISTER_CONFIRM: '/api/auth/two-factor/webauthn/register/confirm',
   WEBAUTHN_RENAME: '/api/auth/two-factor/webauthn/{id}',
   WEBAUTHN_DELETE: '/api/auth/two-factor/webauthn/{id}/delete',
+  WEBAUTHN_RECOVERY_CODES_START:
+    '/api/auth/two-factor/webauthn/recovery-codes/start',
+  WEBAUTHN_RECOVERY_CODES_CONFIRM:
+    '/api/auth/two-factor/webauthn/recovery-codes/confirm',
   ORGANIZATION: '/api/organization/two-factor',
 } as const satisfies Record<string, keyof paths>;
 
@@ -57,6 +61,9 @@ export type WebAuthnRenameBody = OpRequestBody<
 >;
 export type WebAuthnDeleteBody = OpRequestBody<
   OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_DELETE, 'post'>
+>;
+export type WebAuthnRecoveryCodesConfirmBody = OpRequestBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_RECOVERY_CODES_CONFIRM, 'post'>
 >;
 
 export async function fetchTwoFactorStatus(
@@ -187,4 +194,27 @@ export async function deleteWebAuthnCredential(
     .method('post')
     .create();
   await post({ id, ...body } as never);
+}
+
+export async function startWebAuthnRecoveryCodes(
+  fetcher: ApiFetcher
+): Promise<WebAuthnOptionsResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_RECOVERY_CODES_START)
+    .method('post')
+    .create();
+  const { data } = await post({} as never);
+  return data as WebAuthnOptionsResponse;
+}
+
+export async function confirmWebAuthnRecoveryCodes(
+  fetcher: ApiFetcher,
+  body: WebAuthnRecoveryCodesConfirmBody
+): Promise<TwoFactorRecoveryCodesResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_RECOVERY_CODES_CONFIRM)
+    .method('post')
+    .create();
+  const { data } = await post(body as never);
+  return data as TwoFactorRecoveryCodesResponse;
 }

@@ -259,6 +259,21 @@ export class TwoFactorService {
   }
 
   /**
+   * Counts unused recovery codes for the user.
+   */
+  public async getRecoveryCodesRemaining(userId: number): Promise<number> {
+    return this.countRemainingRecoveryCodes(userId);
+  }
+
+  /**
+   * Replaces recovery codes without re-checking TOTP (callers such as
+   * WebAuthnService verify password + WebAuthn assertion first).
+   */
+  public async rotateRecoveryCodes(userId: number): Promise<string[]> {
+    return this.replaceRecoveryCodes(userId);
+  }
+
+  /**
    * Deletes all recovery codes of the user (called when the last primary MFA
    * method is removed).
    */

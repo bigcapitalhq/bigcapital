@@ -2672,6 +2672,8 @@
   "webauthn.rename_button": "Rename",
   "webauthn.remove_button": "Remove",
   "webauthn.remove_hint": "Confirm your password to remove \"{name}\".",
+  "webauthn.regenerate_hint": "New recovery codes replace the old ones. Confirm with your password (if set) and your security key or passkey.",
+  "webauthn.regenerate_confirm_button": "Verify key and generate codes",
   "webauthn.badge_passkey": "Passkey",
   "webauthn.badge_security_key": "Security key",
   "webauthn.added_on": "Added {date}",

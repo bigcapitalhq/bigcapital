@@ -1,5 +1,11 @@
 import * as crypto from 'crypto';
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   generateAuthenticationOptions,
@@ -12,6 +18,7 @@ import {
 } from '@simplewebauthn/server';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { ERRORS as AUTH_ERRORS } from '../Auth.constants';
 import { UserWebAuthnCredential } from './models/UserWebAuthnCredential.model';
 import {
   WebAuthnChallenge,
@@ -578,6 +585,22 @@ export class WebAuthnService {
       );
     }
 
+    const user = await this.systemUserModel.query().findById(stored.userId);
+    if (!user) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the passkey.',
+        null,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+    if (user.active === false) {
+      throw new UnauthorizedException({
+        message: 'The user account is inactive.',
+        errors: [{ type: AUTH_ERRORS.USER_INACTIVE }],
+      });
+    }
+
     const valid = await this.verifyAssertionAgainstStored(
       stored,
       response,
@@ -593,20 +616,141 @@ export class WebAuthnService {
       );
     }
 
-    const user = await this.systemUserModel.query().findById(stored.userId);
-    if (!user) {
-      throw new ServiceError(
-        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
-        'Could not verify the passkey.',
-        null,
-        HttpStatus.UNAUTHORIZED,
-      );
-    }
-
     return {
       user,
       rememberMe: Boolean(challengeRow.rememberMe),
     };
+  }
+
+  /**
+   * Starts recovery-code rotation verified by an enrolled WebAuthn credential
+   * (so WebAuthn-only users can rotate recovery codes without enrolling TOTP).
+   */
+  public async startRecoveryCodeRotation(
+    userId: number,
+  ): Promise<{ challengeToken: string; optionsJson: string }> {
+    const creds = await this.credentialModel.query().where('userId', userId);
+    if (creds.length === 0) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.NOT_ENABLED,
+        'No security keys or passkeys are registered for this account.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const user = await this.systemUserModel.query().findById(userId);
+    const { rpID } = this.resolveRpConfig();
+    const authOptions = await generateAuthenticationOptions({
+      rpID,
+      userVerification: user?.password ? 'preferred' : 'required',
+      allowCredentials: creds.map((cred) => ({
+        id: cred.credentialId,
+        transports: parseTransports(cred.transports),
+      })),
+    });
+
+    const challengeToken = randomToken();
+    await this.storeChallenge({
+      tokenKey: this.tokenKey('recovery_regen', challengeToken),
+      userId,
+      purpose: 'recovery_regen',
+      challenge: authOptions.challenge,
+    });
+
+    return {
+      challengeToken,
+      optionsJson: JSON.stringify(authOptions),
+    };
+  }
+
+  /**
+   * Confirms recovery-code rotation with password (when set) plus WebAuthn
+   * assertion, replacing the user's shared recovery codes.
+   */
+  public async confirmRecoveryCodeRotation(
+    userId: number,
+    password: string | undefined,
+    challengeToken: string,
+    credentialJson: string,
+  ): Promise<string[]> {
+    const user = await this.systemUserModel.query().findById(userId);
+    if (!user) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        'The password or security key verification failed.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const requiresPassword = Boolean(user.password);
+    if (requiresPassword) {
+      const passwordValid = !!password && (await user.checkPassword(password));
+      if (!passwordValid) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+          'The password is not correct.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    const challengeRow = await this.consumeChallenge(
+      this.tokenKey('recovery_regen', challengeToken),
+      'recovery_regen',
+      userId,
+    );
+    if (!challengeRow) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
+        'The security key challenge has expired. Try again.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const response =
+      parseJsonPayload<AuthenticationResponseJSON>(credentialJson);
+    if (!response?.id) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const stored = await this.credentialModel
+      .query()
+      .where({ userId, credentialId: response.id })
+      .first();
+    if (!stored) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const valid = await this.verifyAssertionAgainstStored(
+      stored,
+      response,
+      challengeRow.challenge,
+      !requiresPassword,
+    );
+    if (!valid) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return this.twoFactorService.rotateRecoveryCodes(userId);
   }
 
   /**

@@ -45,6 +45,9 @@ export class WebAuthnCredentialResponseDto {
 export class WebAuthnListResponseDto {
   @ApiProperty({ type: [WebAuthnCredentialResponseDto] })
   credentials: WebAuthnCredentialResponseDto[];
+
+  @ApiProperty({ description: 'Unused shared recovery codes remaining.' })
+  recoveryCodesRemaining: number;
 }
 
 export class WebAuthnOptionsResponseDto {
@@ -118,6 +121,35 @@ export class WebAuthnDeleteDto {
   @IsNotEmpty()
   @MaxLength(128)
   password: string;
+}
+
+export class WebAuthnRecoveryCodesConfirmDto {
+  @ApiProperty({
+    description:
+      'Current account password for confirmation (required when the account has a password).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  password?: string;
+
+  @ApiProperty({
+    description: 'Challenge token returned by /recovery-codes/start.',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  challengeToken: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized AuthenticationResponseJSON from startAuthentication().',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32768)
+  credentialJson: string;
 }
 
 export class PasskeySigninOptionsDto {

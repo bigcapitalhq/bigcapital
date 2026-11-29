@@ -4,7 +4,8 @@ export type WebAuthnChallengePurpose =
   | 'register'
   | 'mfa_verify'
   | 'mfa_setup'
-  | 'passkey_signin';
+  | 'passkey_signin'
+  | 'recovery_regen';
 
 /**
  * Short-lived, single-use WebAuthn challenge bound to a registration, MFA

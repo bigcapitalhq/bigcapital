@@ -564,6 +564,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/two-factor/webauthn/recovery-codes/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start rotating shared recovery codes verified by a registered security key or passkey */
+        post: operations["WebAuthnController_startRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/recovery-codes/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm recovery-code rotation with password (when set) and WebAuthn assertion */
+        post: operations["WebAuthnController_confirmRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organization/two-factor": {
         parameters: {
             query?: never;
@@ -6668,6 +6702,8 @@ export interface components {
         };
         WebAuthnListResponseDto: {
             credentials: components["schemas"]["WebAuthnCredentialResponseDto"][];
+            /** @description Unused shared recovery codes remaining. */
+            recoveryCodesRemaining: number;
         };
         WebAuthnRegisterConfirmResponseDto: {
             credential: components["schemas"]["WebAuthnCredentialResponseDto"];
@@ -6695,6 +6731,14 @@ export interface components {
         WebAuthnDeleteDto: {
             /** @description Current account password for confirmation. */
             password: string;
+        };
+        WebAuthnRecoveryCodesConfirmDto: {
+            /** @description Current account password for confirmation (required when the account has a password). */
+            password?: string;
+            /** @description Challenge token returned by /recovery-codes/start. */
+            challengeToken: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication(). */
+            credentialJson: string;
         };
         OrganizationTwoFactorResponseDto: {
             /** @description Whether the organization requires two-factor authentication. */
@@ -22096,6 +22140,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    WebAuthnController_startRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_confirmRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRecoveryCodesConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorRecoveryCodesResponseDto"];
+                };
             };
         };
     };

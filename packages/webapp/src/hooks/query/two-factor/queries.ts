@@ -1,5 +1,6 @@
 import {
   confirmTwoFactorSetup,
+  confirmWebAuthnRecoveryCodes,
   confirmWebAuthnRegistration,
   deleteWebAuthnCredential,
   disableTwoFactor,
@@ -9,6 +10,7 @@ import {
   regenerateTwoFactorRecoveryCodes,
   renameWebAuthnCredential,
   startTwoFactorSetup,
+  startWebAuthnRecoveryCodes,
   startWebAuthnRegistration,
   updateOrganizationTwoFactor,
 } from '@bigcapital/sdk-ts';
@@ -34,6 +36,7 @@ import type {
   WebAuthnDeleteBody,
   WebAuthnListResponse,
   WebAuthnOptionsResponse,
+  WebAuthnRecoveryCodesConfirmBody,
   WebAuthnRegisterConfirmBody,
   WebAuthnRegisterConfirmResponse,
   WebAuthnRenameBody,
@@ -266,6 +269,44 @@ export function useDeleteWebAuthnCredential(
     ...props,
     mutationFn: ({ id, password }) =>
       deleteWebAuthnCredential(fetcher, id, { password }),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: twoFactorKeys.all() });
+      props?.onSuccess?.(...args);
+    },
+  });
+}
+
+/**
+ * Starts WebAuthn-verified recovery-code rotation.
+ */
+export function useStartWebAuthnRecoveryCodes(
+  props?: UseMutationOptions<WebAuthnOptionsResponse, Error, void>,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...props,
+    mutationFn: () => startWebAuthnRecoveryCodes(fetcher),
+  });
+}
+
+/**
+ * Confirms WebAuthn-verified recovery-code rotation and returns new codes.
+ */
+export function useConfirmWebAuthnRecoveryCodes(
+  props?: UseMutationOptions<
+    TwoFactorRecoveryCodesResponse,
+    Error,
+    WebAuthnRecoveryCodesConfirmBody
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    ...props,
+    mutationFn: (values: WebAuthnRecoveryCodesConfirmBody) =>
+      confirmWebAuthnRecoveryCodes(fetcher, values),
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: twoFactorKeys.all() });
       props?.onSuccess?.(...args);
