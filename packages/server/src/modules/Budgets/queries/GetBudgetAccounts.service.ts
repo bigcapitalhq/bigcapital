@@ -61,9 +61,7 @@ export class GetBudgetAccounts {
       budget?.entries.map(({ accountId }) => accountId),
     );
     const rootAccounts = this.getAccountRoots(
-      accounts.filter(
-        ({ id, active }) => active || savedAccounts.has(id),
-      ),
+      accounts.filter(({ id, active }) => active || savedAccounts.has(id)),
     );
     const balanceSheet: AccountNode[] = [];
     const profitAndLoss: AccountNode[] = [];
