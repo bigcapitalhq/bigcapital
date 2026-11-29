@@ -77,6 +77,10 @@ function BudgetsDataTableInner({
     }
   };
 
+  const handleRunBudgetReport = (budget: BudgetTableRow) => {
+    history.push(`/financial-reports/budget-vs-actual?budgetId=${budget.id}`);
+  };
+
   // Display empty status instead of the table.
   if (isEmptyStatus) {
     return <BudgetsEmptyStatus />;
@@ -96,6 +100,7 @@ function BudgetsDataTableInner({
       actions={{
         onDelete: handleDeleteBudget,
         onViewDetails: handleEditBudget,
+        onRunBudgetReport: handleRunBudgetReport,
       }}
     />
   );

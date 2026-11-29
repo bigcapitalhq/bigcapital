@@ -7,7 +7,11 @@ import type { Budget } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Can, Group, Icon } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
-import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
+import {
+  AbilitySubject,
+  BudgetAction,
+  ReportsAction,
+} from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
 
 /**
@@ -20,6 +24,7 @@ export type BudgetTableRow = Budget & {
 interface BudgetActionsMenuPayload {
   onDelete: (budget: BudgetTableRow) => void;
   onViewDetails: (budget: BudgetTableRow) => void;
+  onRunBudgetReport: (budget: BudgetTableRow) => void;
 }
 
 interface BudgetActionsMenuProps {
@@ -32,15 +37,22 @@ interface BudgetActionsMenuProps {
  */
 export function BudgetActionsMenu({
   row: { original },
-  payload: { onDelete, onViewDetails },
+  payload: { onDelete, onViewDetails, onRunBudgetReport },
 }: BudgetActionsMenuProps) {
   return (
     <Menu>
       <Can I={BudgetAction.Edit} a={AbilitySubject.Budget}>
         <MenuItem
-          icon={<Icon icon="edit" iconSize={16} />}
+          icon={<Icon icon="pen" iconSize={16} />}
           text={intl.get('budget.edit')}
           onClick={safeCallback(onViewDetails, original)}
+        />
+      </Can>
+      <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
+        <MenuItem
+          icon={<Icon icon="analytics" iconSize={16} />}
+          text={intl.get('budget_vs_actual_report')}
+          onClick={safeCallback(onRunBudgetReport, original)}
         />
       </Can>
       <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
