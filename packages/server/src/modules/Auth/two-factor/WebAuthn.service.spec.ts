@@ -700,6 +700,32 @@ describe('WebAuthnService', () => {
         expect.objectContaining({ requireUserVerification: true }),
       );
     });
+
+    it('rejects startCredentialDelete for accounts that have a local password', async () => {
+      const { service, credentials } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Key',
+        credentialId: 'cred-pw',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await expect(service.startCredentialDelete(7, 1)).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+    });
+  });
+
+  describe('userHasPassword', () => {
+    it('reports whether the account has a local password configured', async () => {
+      const { service, user } = createFixture();
+      expect(await service.userHasPassword(7)).toBe(true);
+
+      user.password = '' as any;
+      expect(await service.userHasPassword(7)).toBe(false);
+    });
   });
 
   describe('WebAuthnController throttling', () => {

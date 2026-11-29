@@ -30899,11 +30899,16 @@
           "recoveryCodesRemaining": {
             "type": "number",
             "description": "Unused shared recovery codes remaining."
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "description": "Whether the signed-in account has a local password configured."
           }
         },
         "required": [
           "credentials",
-          "recoveryCodesRemaining"
+          "recoveryCodesRemaining",
+          "hasPassword"
         ]
       },
       "WebAuthnRegisterConfirmResponseDto": {

@@ -74,11 +74,13 @@ export class WebAuthnController {
     schema: { $ref: getSchemaPath(WebAuthnListResponseDto) },
   })
   async list(): Promise<WebAuthnListResponseDto> {
-    const [credentials, recoveryCodesRemaining] = await Promise.all([
-      this.webAuthnService.listCredentials(this.userId),
-      this.twoFactorService.getRecoveryCodesRemaining(this.userId),
-    ]);
-    return { credentials, recoveryCodesRemaining };
+    const [credentials, recoveryCodesRemaining, hasPassword] =
+      await Promise.all([
+        this.webAuthnService.listCredentials(this.userId),
+        this.twoFactorService.getRecoveryCodesRemaining(this.userId),
+        this.webAuthnService.userHasPassword(this.userId),
+      ]);
+    return { credentials, recoveryCodesRemaining, hasPassword };
   }
 
   @Post('/register/start')

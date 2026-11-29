@@ -6721,6 +6721,8 @@ export interface components {
             credentials: components["schemas"]["WebAuthnCredentialResponseDto"][];
             /** @description Unused shared recovery codes remaining. */
             recoveryCodesRemaining: number;
+            /** @description Whether the signed-in account has a local password configured. */
+            hasPassword: boolean;
         };
         WebAuthnRegisterConfirmResponseDto: {
             credential: components["schemas"]["WebAuthnCredentialResponseDto"];

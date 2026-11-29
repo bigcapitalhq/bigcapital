@@ -69,6 +69,7 @@ export function WebAuthnSettings() {
   const supported = browserSupportsWebAuthn();
   const credentials = data?.credentials ?? [];
   const recoveryCodesRemaining = data?.recoveryCodesRemaining ?? 0;
+  const hasPassword = data?.hasPassword ?? true;
 
   const toIdle = () => {
     setMode({ kind: 'idle' });
@@ -133,9 +134,10 @@ export function WebAuthnSettings() {
   const handleDeleteSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (mode.kind !== 'delete') return;
+    if (hasPassword && !password) return;
     setDeleting(true);
     try {
-      if (password) {
+      if (hasPassword) {
         await deleteCred({ id: mode.credential.id, password });
       } else {
         const options = await startDelete({ id: mode.credential.id });
@@ -170,6 +172,7 @@ export function WebAuthnSettings() {
 
   const handleRegenerateSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (hasPassword && !password) return;
     setRegenerating(true);
     try {
       const options = await startRecovery();
@@ -177,7 +180,7 @@ export function WebAuthnSettings() {
         optionsJSON: JSON.parse(options.optionsJson),
       });
       const res = await confirmRecovery({
-        ...(password ? { password } : {}),
+        ...(hasPassword ? { password } : {}),
         challengeToken: options.challengeToken,
         credentialJson: JSON.stringify(assertion),
       });
@@ -282,27 +285,34 @@ export function WebAuthnSettings() {
       {mode.kind === 'delete' && (
         <form onSubmit={handleDeleteSubmit}>
           <Text className={Classes.TEXT_MUTED}>
-            {intl.get('webauthn.remove_hint', { name: mode.credential.name })}
+            {intl.get(
+              hasPassword
+                ? 'webauthn.remove_hint'
+                : 'webauthn.remove_key_only_hint',
+              { name: mode.credential.name },
+            )}
           </Text>
-          <FormGroup label={intl.get('password')}>
-            <InputGroup
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-              data-testId="webauthn-delete-password"
-            />
-          </FormGroup>
+          {hasPassword && (
+            <FormGroup label={intl.get('password')}>
+              <InputGroup
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                data-testId="webauthn-delete-password"
+              />
+            </FormGroup>
+          )}
           <Actions>
             <Button
               type="submit"
               intent={Intent.DANGER}
               loading={deleting}
-              disabled={!password && !supported}
+              disabled={hasPassword ? !password : !supported}
               data-testId="webauthn-delete-confirm"
             >
-              {password
+              {hasPassword
                 ? intl.get('webauthn.remove_button')
                 : intl.get('webauthn.remove_with_key_button')}
             </Button>
@@ -316,24 +326,31 @@ export function WebAuthnSettings() {
       {mode.kind === 'regenerate' && (
         <form onSubmit={handleRegenerateSubmit}>
           <Text className={Classes.TEXT_MUTED}>
-            {intl.get('webauthn.regenerate_hint')}
+            {intl.get(
+              hasPassword
+                ? 'webauthn.regenerate_hint'
+                : 'webauthn.regenerate_key_only_hint',
+            )}
           </Text>
-          <FormGroup label={intl.get('password')}>
-            <InputGroup
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-              data-testId="webauthn-regenerate-password"
-            />
-          </FormGroup>
+          {hasPassword && (
+            <FormGroup label={intl.get('password')}>
+              <InputGroup
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                data-testId="webauthn-regenerate-password"
+              />
+            </FormGroup>
+          )}
           <Actions>
             <Button
               type="submit"
               icon="key"
               intent={Intent.PRIMARY}
               loading={regenerating}
+              disabled={(hasPassword && !password) || !supported}
               data-testId="webauthn-regenerate-confirm"
             >
               {intl.get('webauthn.regenerate_confirm_button')}

@@ -48,6 +48,12 @@ export class WebAuthnListResponseDto {
 
   @ApiProperty({ description: 'Unused shared recovery codes remaining.' })
   recoveryCodesRemaining: number;
+
+  @ApiProperty({
+    description:
+      'Whether the signed-in account has a local password configured.',
+  })
+  hasPassword: boolean;
 }
 
 export class WebAuthnOptionsResponseDto {

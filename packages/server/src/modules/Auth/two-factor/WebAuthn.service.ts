@@ -190,6 +190,15 @@ export class WebAuthnService {
   }
 
   /**
+   * Whether the user has a local password configured (false for OAuth-only
+   * accounts such as Google sign-in).
+   */
+  public async userHasPassword(userId: number): Promise<boolean> {
+    const user = await this.systemUserModel.query().findById(userId);
+    return Boolean(user?.password);
+  }
+
+  /**
    * Lists registered security keys and passkeys for the user (no public keys).
    */
   public async listCredentials(
@@ -390,6 +399,16 @@ export class WebAuthnService {
     userId: number,
     credentialRecordId: number,
   ): Promise<{ challengeToken: string; optionsJson: string }> {
+    const user = await this.systemUserModel.query().findById(userId);
+    if (user?.password) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        'Confirm your password to remove this credential.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
     const allCreds = await this.credentialModel.query().where('userId', userId);
     const target = allCreds.find((c) => c.id === credentialRecordId);
 
