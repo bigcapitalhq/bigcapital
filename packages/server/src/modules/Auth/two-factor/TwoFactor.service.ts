@@ -13,6 +13,7 @@ import { UserTwoFactor } from './models/UserTwoFactor.model';
 import { UserTwoFactorRecoveryCode } from './models/UserTwoFactorRecoveryCode.model';
 import { UserWebAuthnCredential } from './models/UserWebAuthnCredential.model';
 import { TwoFactorCryptoService } from './TwoFactorCrypto.service';
+import { TwoFactorPolicyService } from './TwoFactorPolicy.service';
 import { buildOtpauthUri, generateTotpSecret, verifyTotpCode } from './totp';
 import {
   generateRecoveryCodes,
@@ -67,6 +68,9 @@ export class TwoFactorService {
     @Optional()
     @Inject(UserWebAuthnCredential.name)
     private readonly webAuthnCredentialModel?: typeof UserWebAuthnCredential,
+
+    @Optional()
+    private readonly policyService?: TwoFactorPolicyService,
   ) {}
 
   /**
@@ -307,7 +311,7 @@ export class TwoFactorService {
   ): Promise<void> {
     await this.assertPasswordAndSecondFactor(userId, password, factor);
     await this.userTwoFactorModel.transaction(async (trx) => {
-      await this.systemUserModel
+      const lockedUser = await this.systemUserModel
         .query(trx)
         .where('id', userId)
         .forUpdate()
@@ -321,6 +325,21 @@ export class TwoFactorService {
               .first(),
           )
         : false;
+
+      if (!hasWebAuthn && this.policyService) {
+        const orgRequired = await this.policyService.isRequiredForUser(
+          userId,
+          lockedUser?.tenantId,
+        );
+        if (orgRequired) {
+          throw new ServiceError(
+            TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
+            'Your organization requires two-factor authentication. Add another method before disabling two-factor authentication.',
+            null,
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
 
       await this.userTwoFactorModel.query(trx).where('userId', userId).delete();
       if (!hasWebAuthn) {
@@ -362,8 +381,11 @@ export class TwoFactorService {
    * Whether the user has at least one unused recovery code (works for both
    * TOTP and WebAuthn-only enrollments).
    */
-  public async hasRecoveryCodes(userId: number): Promise<boolean> {
-    return (await this.countRemainingRecoveryCodes(userId)) > 0;
+  public async hasRecoveryCodes(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<boolean> {
+    return (await this.countRemainingRecoveryCodes(userId, trx)) > 0;
   }
 
   /**
@@ -373,11 +395,49 @@ export class TwoFactorService {
    */
   public async ensureRecoveryCodes(
     userId: number,
+    trx?: TransactionOrKnex,
   ): Promise<string[] | undefined> {
-    if (await this.hasRecoveryCodes(userId)) {
+    if (await this.hasRecoveryCodes(userId, trx)) {
       return undefined;
     }
-    return this.replaceRecoveryCodes(userId);
+    return this.replaceRecoveryCodes(userId, trx);
+  }
+
+  /**
+   * Validates an unused recovery code without consuming it yet, returning its
+   * row id so callers can consume it atomically when a multi-step flow succeeds.
+   */
+  public async findMatchingRecoveryCodeId(
+    userId: number,
+    recoveryCode?: string,
+  ): Promise<number | null> {
+    if (!recoveryCode || !isRecoveryCodeFormat(recoveryCode)) {
+      return null;
+    }
+    const row = await this.recoveryCodeModel
+      .query()
+      .where({ userId, codeHash: hashRecoveryCode(recoveryCode) })
+      .whereNull('usedAt')
+      .select('id')
+      .first();
+    return row ? Number(row.id) : null;
+  }
+
+  /**
+   * Atomically consumes a previously matched recovery code by id (optional trx).
+   */
+  public async consumeRecoveryCodeById(
+    userId: number,
+    recoveryCodeId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<boolean> {
+    const updated = await this.recoveryCodeModel
+      .query(trx)
+      .patch({ usedAt: new Date() })
+      .where({ id: recoveryCodeId, userId })
+      .whereNull('usedAt');
+
+    return Number(updated) === 1;
   }
 
   /**
@@ -386,11 +446,12 @@ export class TwoFactorService {
   public async consumeRecoveryCode(
     userId: number,
     recoveryCode?: string,
+    trx?: TransactionOrKnex,
   ): Promise<boolean> {
     if (!recoveryCode) {
       return false;
     }
-    return this.useRecoveryCode(userId, recoveryCode);
+    return this.useRecoveryCode(userId, recoveryCode, trx);
   }
 
   /**
@@ -453,22 +514,26 @@ export class TwoFactorService {
   private async useRecoveryCode(
     userId: number,
     recoveryCode: string,
+    trx?: TransactionOrKnex,
   ): Promise<boolean> {
     if (!isRecoveryCodeFormat(recoveryCode)) {
       return false;
     }
     const updated = await this.recoveryCodeModel
-      .query()
+      .query(trx)
       .patch({ usedAt: new Date() })
       .where({ userId, codeHash: hashRecoveryCode(recoveryCode) })
       .whereNull('usedAt');
 
-    return updated === 1;
+    return Number(updated) === 1;
   }
 
-  private async countRemainingRecoveryCodes(userId: number): Promise<number> {
+  private async countRemainingRecoveryCodes(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<number> {
     const result = (await this.recoveryCodeModel
-      .query()
+      .query(trx)
       .where('userId', userId)
       .whereNull('usedAt')
       .count('id as count')
@@ -477,18 +542,26 @@ export class TwoFactorService {
     return Number(result?.count ?? 0);
   }
 
-  private async replaceRecoveryCodes(userId: number): Promise<string[]> {
+  private async replaceRecoveryCodes(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<string[]> {
     const codes = generateRecoveryCodes();
-
-    await this.recoveryCodeModel.transaction(async (trx) => {
-      await this.recoveryCodeModel.query(trx).where('userId', userId).delete();
+    const run = async (t: TransactionOrKnex) => {
+      await this.recoveryCodeModel.query(t).where('userId', userId).delete();
 
       for (const code of codes) {
         await this.recoveryCodeModel
-          .query(trx)
+          .query(t)
           .insert({ userId, codeHash: hashRecoveryCode(code) });
       }
-    });
+    };
+
+    if (trx) {
+      await run(trx);
+    } else {
+      await this.recoveryCodeModel.transaction(run);
+    }
     return codes;
   }
 

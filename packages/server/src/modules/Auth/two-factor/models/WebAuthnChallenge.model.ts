@@ -4,6 +4,8 @@ export type WebAuthnChallengePurpose =
   | 'register'
   | 'register_initial'
   | 'register_reauth'
+  | 'google_reauth_pending'
+  | 'google_reauth'
   | 'mfa_verify'
   | 'mfa_setup'
   | 'passkey_signin'

@@ -60,6 +60,20 @@ export class WebAuthnListResponseDto {
       'Whether an authenticator app (TOTP) is currently enabled for this account.',
   })
   totpEnabled: boolean;
+
+  @ApiProperty({
+    description:
+      'Whether fresh Google reauthentication is available for this account.',
+  })
+  googleReauthAvailable: boolean;
+}
+
+export class WebAuthnGoogleReauthStartResponseDto {
+  @ApiProperty({
+    description:
+      'URL to navigate the browser to for fresh account-bound Google reauthentication.',
+  })
+  redirectUrl: string;
 }
 
 export class WebAuthnRegisterStartDto {
@@ -72,6 +86,16 @@ export class WebAuthnRegisterStartDto {
   @IsString()
   @MaxLength(128)
   password?: string;
+
+  @ApiProperty({
+    description:
+      'Fresh single-use Google reauthentication proof token (required for first passkey enrollment on passwordless Google-only accounts).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  googleReauthToken?: string;
 
   @ApiProperty({
     description:
@@ -192,7 +216,7 @@ export class WebAuthnDeleteDto {
 
   @ApiProperty({
     description:
-      'Challenge token returned by /:id/delete/start (for passwordless accounts).',
+      'Challenge token returned by /:id/delete/start when confirming with an enrolled security key or passkey.',
     required: false,
   })
   @IsOptional()
@@ -202,13 +226,33 @@ export class WebAuthnDeleteDto {
 
   @ApiProperty({
     description:
-      'JSON-serialized AuthenticationResponseJSON from startAuthentication() (for passwordless accounts).',
+      'JSON-serialized AuthenticationResponseJSON from startAuthentication() for an enrolled security key or passkey.',
     required: false,
   })
   @IsOptional()
   @IsString()
   @MaxLength(32768)
   credentialJson?: string;
+
+  @ApiProperty({
+    description:
+      'Current 6-digit TOTP authenticator code (accepted when TOTP is enabled).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  code?: string;
+
+  @ApiProperty({
+    description:
+      'An unused recovery code (accepted as a second-factor alternative when removing a key).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
 }
 
 export class WebAuthnRecoveryCodesConfirmDto {

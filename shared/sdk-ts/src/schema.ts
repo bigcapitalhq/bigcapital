@@ -496,6 +496,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/two-factor/webauthn/reauth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start fresh account-bound Google reauthentication before registering a first passkey on a Google-only account */
+        post: operations["WebAuthnController_startGoogleReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/two-factor/webauthn/register/reauth/start": {
         parameters: {
             query?: never;
@@ -573,7 +590,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start WebAuthn reauthentication for removing a credential (passwordless accounts) */
+        /** Start WebAuthn second-factor verification for removing a credential */
         post: operations["WebAuthnController_startRemove"];
         delete?: never;
         options?: never;
@@ -590,7 +607,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Remove a registered security key or passkey (password or WebAuthn reauthentication required) */
+        /** Remove a registered security key or passkey (password when set plus an enrolled second factor or recovery code required) */
         post: operations["WebAuthnController_remove"];
         delete?: never;
         options?: never;
@@ -6740,6 +6757,10 @@ export interface components {
              */
             createdAt: string;
         };
+        WebAuthnGoogleReauthStartResponseDto: {
+            /** @description URL to navigate the browser to for fresh account-bound Google reauthentication. */
+            redirectUrl: string;
+        };
         WebAuthnListResponseDto: {
             credentials: components["schemas"]["WebAuthnCredentialResponseDto"][];
             /** @description Unused shared recovery codes remaining. */
@@ -6748,6 +6769,8 @@ export interface components {
             hasPassword: boolean;
             /** @description Whether an authenticator app (TOTP) is currently enabled for this account. */
             totpEnabled: boolean;
+            /** @description Whether fresh Google reauthentication is available for this account. */
+            googleReauthAvailable: boolean;
         };
         WebAuthnRegisterConfirmResponseDto: {
             credential: components["schemas"]["WebAuthnCredentialResponseDto"];
@@ -6757,6 +6780,8 @@ export interface components {
         WebAuthnRegisterStartDto: {
             /** @description Current account password (required when the account has a password). */
             password?: string;
+            /** @description Fresh single-use Google reauthentication proof token (required for first passkey enrollment on passwordless Google-only accounts). */
+            googleReauthToken?: string;
             /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled). */
             code?: string;
             /** @description An unused recovery code (accepted as a step-up alternative when MFA is already enrolled, e.g. replacing a lost key). */
@@ -6787,10 +6812,14 @@ export interface components {
         WebAuthnDeleteDto: {
             /** @description Current account password for confirmation (required when the account has a password). */
             password?: string;
-            /** @description Challenge token returned by /:id/delete/start (for passwordless accounts). */
+            /** @description Challenge token returned by /:id/delete/start when confirming with an enrolled security key or passkey. */
             challengeToken?: string;
-            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() (for passwordless accounts). */
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() for an enrolled security key or passkey. */
             credentialJson?: string;
+            /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled). */
+            code?: string;
+            /** @description An unused recovery code (accepted as a second-factor alternative when removing a key). */
+            recoveryCode?: string;
         };
         WebAuthnRecoveryCodesConfirmDto: {
             /** @description Current account password for confirmation (required when the account has a password). */
@@ -22118,6 +22147,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebAuthnListResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startGoogleReauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnGoogleReauthStartResponseDto"];
                 };
             };
         };

@@ -29,6 +29,7 @@ import { TwoFactorRecoveryCodesResponseDto } from './dtos/TwoFactor.dto';
 import {
   WebAuthnCredentialResponseDto,
   WebAuthnDeleteDto,
+  WebAuthnGoogleReauthStartResponseDto,
   WebAuthnListResponseDto,
   WebAuthnOptionsResponseDto,
   WebAuthnRecoveryCodesConfirmDto,
@@ -45,6 +46,7 @@ import {
 @ApiTags('Auth')
 @ApiExtraModels(
   WebAuthnCredentialResponseDto,
+  WebAuthnGoogleReauthStartResponseDto,
   WebAuthnListResponseDto,
   WebAuthnOptionsResponseDto,
   WebAuthnRegisterConfirmResponseDto,
@@ -75,14 +77,40 @@ export class WebAuthnController {
     schema: { $ref: getSchemaPath(WebAuthnListResponseDto) },
   })
   async list(): Promise<WebAuthnListResponseDto> {
-    const [credentials, recoveryCodesRemaining, hasPassword, totpEnabled] =
-      await Promise.all([
-        this.webAuthnService.listCredentials(this.userId),
-        this.twoFactorService.getRecoveryCodesRemaining(this.userId),
-        this.webAuthnService.userHasPassword(this.userId),
-        this.twoFactorService.isEnabled(this.userId),
-      ]);
-    return { credentials, recoveryCodesRemaining, hasPassword, totpEnabled };
+    const [
+      credentials,
+      recoveryCodesRemaining,
+      hasPassword,
+      totpEnabled,
+      googleReauthAvailable,
+    ] = await Promise.all([
+      this.webAuthnService.listCredentials(this.userId),
+      this.twoFactorService.getRecoveryCodesRemaining(this.userId),
+      this.webAuthnService.userHasPassword(this.userId),
+      this.twoFactorService.isEnabled(this.userId),
+      this.webAuthnService.canUseGoogleReauth(this.userId),
+    ]);
+    return {
+      credentials,
+      recoveryCodesRemaining,
+      hasPassword,
+      totpEnabled,
+      googleReauthAvailable,
+    };
+  }
+
+  @Post('/reauth/google/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Start fresh account-bound Google reauthentication before registering a first passkey on a Google-only account',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnGoogleReauthStartResponseDto) },
+  })
+  startGoogleReauth(): Promise<WebAuthnGoogleReauthStartResponseDto> {
+    return this.webAuthnService.startGoogleReauth(this.userId);
   }
 
   @Post('/register/reauth/start')
@@ -161,7 +189,7 @@ export class WebAuthnController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Start WebAuthn reauthentication for removing a credential (passwordless accounts)',
+      'Start WebAuthn second-factor verification for removing a credential',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({
@@ -178,7 +206,7 @@ export class WebAuthnController {
   @HttpCode(204)
   @ApiOperation({
     summary:
-      'Remove a registered security key or passkey (password or WebAuthn reauthentication required)',
+      'Remove a registered security key or passkey (password when set plus an enrolled second factor or recovery code required)',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: WebAuthnDeleteDto })
@@ -191,6 +219,8 @@ export class WebAuthnController {
       password: body.password,
       challengeToken: body.challengeToken,
       credentialJson: body.credentialJson,
+      code: body.code,
+      recoveryCode: body.recoveryCode,
     });
   }
 

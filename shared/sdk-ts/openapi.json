@@ -854,6 +854,28 @@
         ]
       }
     },
+    "/api/auth/two-factor/webauthn/reauth/google/start": {
+      "post": {
+        "operationId": "WebAuthnController_startGoogleReauth",
+        "summary": "Start fresh account-bound Google reauthentication before registering a first passkey on a Google-only account",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnGoogleReauthStartResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/two-factor/webauthn/register/reauth/start": {
       "post": {
         "operationId": "WebAuthnController_startRegisterReauth",
@@ -984,7 +1006,7 @@
     "/api/auth/two-factor/webauthn/{id}/delete/start": {
       "post": {
         "operationId": "WebAuthnController_startRemove",
-        "summary": "Start WebAuthn reauthentication for removing a credential (passwordless accounts)",
+        "summary": "Start WebAuthn second-factor verification for removing a credential",
         "parameters": [
           {
             "name": "id",
@@ -1015,7 +1037,7 @@
     "/api/auth/two-factor/webauthn/{id}/delete": {
       "post": {
         "operationId": "WebAuthnController_remove",
-        "summary": "Remove a registered security key or passkey (password or WebAuthn reauthentication required)",
+        "summary": "Remove a registered security key or passkey (password when set plus an enrolled second factor or recovery code required)",
         "parameters": [
           {
             "name": "id",
@@ -30943,6 +30965,18 @@
           "createdAt"
         ]
       },
+      "WebAuthnGoogleReauthStartResponseDto": {
+        "type": "object",
+        "properties": {
+          "redirectUrl": {
+            "type": "string",
+            "description": "URL to navigate the browser to for fresh account-bound Google reauthentication."
+          }
+        },
+        "required": [
+          "redirectUrl"
+        ]
+      },
       "WebAuthnListResponseDto": {
         "type": "object",
         "properties": {
@@ -30963,13 +30997,18 @@
           "totpEnabled": {
             "type": "boolean",
             "description": "Whether an authenticator app (TOTP) is currently enabled for this account."
+          },
+          "googleReauthAvailable": {
+            "type": "boolean",
+            "description": "Whether fresh Google reauthentication is available for this account."
           }
         },
         "required": [
           "credentials",
           "recoveryCodesRemaining",
           "hasPassword",
-          "totpEnabled"
+          "totpEnabled",
+          "googleReauthAvailable"
         ]
       },
       "WebAuthnRegisterConfirmResponseDto": {
@@ -30996,6 +31035,10 @@
           "password": {
             "type": "string",
             "description": "Current account password (required when the account has a password)."
+          },
+          "googleReauthToken": {
+            "type": "string",
+            "description": "Fresh single-use Google reauthentication proof token (required for first passkey enrollment on passwordless Google-only accounts)."
           },
           "code": {
             "type": "string",
@@ -31060,11 +31103,19 @@
           },
           "challengeToken": {
             "type": "string",
-            "description": "Challenge token returned by /:id/delete/start (for passwordless accounts)."
+            "description": "Challenge token returned by /:id/delete/start when confirming with an enrolled security key or passkey."
           },
           "credentialJson": {
             "type": "string",
-            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() (for passwordless accounts)."
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() for an enrolled security key or passkey."
+          },
+          "code": {
+            "type": "string",
+            "description": "Current 6-digit TOTP authenticator code (accepted when TOTP is enabled)."
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "An unused recovery code (accepted as a second-factor alternative when removing a key)."
           }
         }
       },

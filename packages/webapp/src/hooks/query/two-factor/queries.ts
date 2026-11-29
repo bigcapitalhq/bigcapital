@@ -11,6 +11,7 @@ import {
   renameWebAuthnCredential,
   startTwoFactorSetup,
   startWebAuthnDelete,
+  startWebAuthnGoogleReauth,
   startWebAuthnRecoveryCodes,
   startWebAuthnRegisterReauth,
   startWebAuthnRegistration,
@@ -36,6 +37,7 @@ import type {
   TwoFactorVerifyBody,
   WebAuthnCredential,
   WebAuthnDeleteBody,
+  WebAuthnGoogleReauthStartResponse,
   WebAuthnListResponse,
   WebAuthnOptionsResponse,
   WebAuthnRecoveryCodesConfirmBody,
@@ -194,6 +196,20 @@ export function useWebAuthnCredentials(
     ...props,
     queryKey: twoFactorKeys.webauthn(),
     queryFn: () => fetchWebAuthnCredentials(fetcher),
+  });
+}
+
+/**
+ * Starts fresh Google reauthentication for passwordless first passkey setup.
+ */
+export function useStartWebAuthnGoogleReauth(
+  props?: UseMutationOptions<WebAuthnGoogleReauthStartResponse, Error, void>,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...props,
+    mutationFn: () => startWebAuthnGoogleReauth(fetcher),
   });
 }
 
