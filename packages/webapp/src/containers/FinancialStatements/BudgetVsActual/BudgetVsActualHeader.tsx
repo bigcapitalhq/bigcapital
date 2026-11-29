@@ -137,6 +137,6 @@ export const BudgetVsActualHeader = FF.pipe(
 
 const BudgetVsActualFinancialHeader = styled(FinancialStatementHeader)`
   .bp4-drawer {
-    max-height: 380px;
+    max-height: 460px;
   }
 `;

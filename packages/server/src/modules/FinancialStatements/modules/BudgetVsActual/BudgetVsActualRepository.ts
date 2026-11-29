@@ -2,22 +2,15 @@ import { Inject, Injectable, Scope } from '@nestjs/common';
 import * as moment from 'moment';
 import { isEmpty, uniq } from 'lodash';
 import { ModelObject } from 'objection';
-import { flow } from 'fp-ts/function';
 import { Budget } from '@/modules/Budgets/models/Budget';
 import { BudgetEntry } from '@/modules/Budgets/models/BudgetEntry';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
-import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
-import { GConstructor } from '@/common/types/Constructor';
-import { FinancialDatePeriods } from '../../common/FinancialDatePeriods';
-import { FinancialSheet } from '../../common/FinancialSheet';
 import { IBudgetVsActualQuery } from './BudgetVsActual.types';
 
 @Injectable({ scope: Scope.TRANSIENT })
-export class BudgetVsActualRepository extends flow(FinancialDatePeriods)(
-  class {} as GConstructor<FinancialSheet>,
-) {
+export class BudgetVsActualRepository {
   @Inject(Budget.name)
   public budgetModel: TenantModelProxy<typeof Budget>;
 
@@ -29,9 +22,6 @@ export class BudgetVsActualRepository extends flow(FinancialDatePeriods)(
 
   @Inject(Account.name)
   public accountModel: TenantModelProxy<typeof Account>;
-
-  @Inject(TenancyContext)
-  public tenancyContext: TenancyContext;
 
   /**
    * The report query.
@@ -59,11 +49,6 @@ export class BudgetVsActualRepository extends flow(FinancialDatePeriods)(
   public accounts: ModelObject<Account>[] = [];
 
   /**
-   * The report date periods.
-   */
-  public periods: { fromDate: string; toDate: string }[] = [];
-
-  /**
    * Sets the report filter query.
    * @param {IBudgetVsActualQuery} query
    */
@@ -75,22 +60,11 @@ export class BudgetVsActualRepository extends flow(FinancialDatePeriods)(
    * Async report repository initialization.
    */
   public asyncInitialize = async (): Promise<void> => {
-    await this.initBaseCurrency();
     await this.initBudget();
     this.initQuery();
     await this.initBudgetEntries();
     await this.initActualTransactions();
     await this.initAccounts();
-    this.initPeriods();
-  };
-
-  /**
-   * Initialize the base currency.
-   */
-  private initBaseCurrency = async (): Promise<void> => {
-    const metadata = await this.tenancyContext.getTenantMetadata();
-
-    this.baseCurrency = metadata?.baseCurrency;
   };
 
   /**
@@ -184,16 +158,5 @@ export class BudgetVsActualRepository extends flow(FinancialDatePeriods)(
       .query()
       .whereIn('id', accountsIds)
       .orderBy('code', 'ASC');
-  };
-
-  /**
-   * Initialize the report date periods.
-   */
-  private initPeriods = (): void => {
-    this.periods = this.getDateRanges(
-      this.query.fromDate,
-      this.query.toDate,
-      this.query.displayColumnsBy,
-    );
   };
 }

@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -8,9 +9,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ToNumber } from '@/common/decorators/Validators';
 import { NumberFormatQueryDto } from '@/modules/BankingTransactions/dtos/NumberFormatQuery.dto';
+import { parseBoolean } from '@/utils/parse-boolean';
 import { FinancialSheetBranchesQueryDto } from '../../dtos/FinancialSheetBranchesQuery.dto';
 import { BudgetVsActualDisplayColumnsBy } from './BudgetVsActual.types';
 
@@ -47,6 +49,24 @@ export class BudgetVsActualQueryDto extends FinancialSheetBranchesQueryDto {
     enum: ['month', 'quarter', 'year'],
   })
   displayColumnsBy: BudgetVsActualDisplayColumnsBy = 'month';
+
+  @ApiPropertyOptional({
+    description: 'Whether to display the difference amount column',
+    default: false,
+  })
+  @IsBoolean()
+  @Transform(({ value }) => parseBoolean(value, false))
+  @IsOptional()
+  showDifference: boolean = false;
+
+  @ApiPropertyOptional({
+    description: 'Whether to display the difference percentage column',
+    default: false,
+  })
+  @IsBoolean()
+  @Transform(({ value }) => parseBoolean(value, false))
+  @IsOptional()
+  showDifferencePercentage: boolean = false;
 
   @IsArray()
   @IsOptional()

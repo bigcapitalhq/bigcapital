@@ -16,6 +16,8 @@ export const getDefaultBudgetVsActualQuery = () => ({
   fromDate: '',
   toDate: '',
   numberFormat: {},
+  showDifference: false,
+  showDifferencePercentage: false,
 });
 
 /**

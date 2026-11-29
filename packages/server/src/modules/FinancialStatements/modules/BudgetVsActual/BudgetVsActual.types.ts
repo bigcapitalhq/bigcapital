@@ -14,6 +14,16 @@ export interface IBudgetVsActualQuery {
   numberFormat: INumberFormatQuery;
   branchesIds?: number[];
   accountsIds?: number[];
+
+  /**
+   * Whether the difference amount column is displayed.
+   */
+  showDifference: boolean;
+
+  /**
+   * Whether the difference percentage column is displayed.
+   */
+  showDifferencePercentage: boolean;
 }
 
 export interface IBudgetVsActualPeriod {
@@ -30,11 +40,11 @@ export interface IBudgetVsActualCell {
   actual: number;
   formattedActual: string;
 
-  variance: number;
-  formattedVariance: string;
+  difference: number;
+  formattedDifference: string;
 
-  percentage: number;
-  formattedPercentage: string;
+  differencePercentage: number;
+  formattedDifferencePercentage: string;
 }
 
 export interface IBudgetVsActualAccountRow {
@@ -46,13 +56,15 @@ export interface IBudgetVsActualAccountRow {
   total: IBudgetVsActualCell;
 }
 
+export interface IBudgetVsActualTotals {
+  periods: IBudgetVsActualCell[];
+  total: IBudgetVsActualCell;
+}
+
 export interface IBudgetVsActualReportData {
   periods: IBudgetVsActualPeriod[];
   accounts: IBudgetVsActualAccountRow[];
-  totals: {
-    periods: IBudgetVsActualCell[];
-    total: IBudgetVsActualCell;
-  };
+  totals: IBudgetVsActualTotals;
 }
 
 export interface IBudgetVsActualMeta extends IFinancialSheetCommonMeta {

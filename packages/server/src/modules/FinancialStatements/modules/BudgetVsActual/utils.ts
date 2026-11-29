@@ -27,6 +27,8 @@ export const getDefaultBudgetVsActualQuery = () => ({
   numberFormat: getDefaultNumberFormat(),
   branchesIds: [],
   accountsIds: [],
+  showDifference: false,
+  showDifferencePercentage: false,
 });
 
 /**

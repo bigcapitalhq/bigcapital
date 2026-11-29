@@ -330,12 +330,12 @@ describe('Budgets (e2e)', () => {
     expect(response.body.data.accounts.length).toBeGreaterThan(0);
     expect(response.body.data.totals.total.budget).toEqual(4000);
 
-    // The variance should equal the actual minus the budget and the
-    // percentage should equal the variance over the budget.
+    // The difference should equal the actual minus the budget and the
+    // percentage should equal the difference over the budget.
     const total = response.body.data.totals.total;
-    expect(total.variance).toEqual(total.actual - total.budget);
-    expect(total.percentage).toEqual(
-      total.budget !== 0 ? total.variance / total.budget : 0,
+    expect(total.difference).toEqual(total.actual - total.budget);
+    expect(total.difference_percentage).toEqual(
+      total.budget !== 0 ? total.difference / total.budget : 0,
     );
     expect(response.body.meta.budget_name).toEqual(budget.name);
   });
@@ -354,6 +354,51 @@ describe('Budgets (e2e)', () => {
     expect(response.body.table).toBeDefined();
     expect(response.body.table.columns.length).toBeGreaterThan(0);
     expect(response.body.table.rows.length).toBeGreaterThan(0);
+
+    // The budget and actual columns are grouped under each period.
+    const periodColumn = response.body.table.columns.find(
+      (column) => column.key === 'period-2024-01',
+    );
+    expect(periodColumn).toBeDefined();
+    expect(periodColumn.children.map((column) => column.key)).toEqual([
+      'budget_2024-01',
+      'actual_2024-01',
+    ]);
+
+    // The totals are grouped under the total parent column.
+    const totalColumn = response.body.table.columns.find(
+      (column) => column.key === 'total',
+    );
+    expect(totalColumn.children.map((column) => column.key)).toEqual([
+      'total_budget',
+      'total_actual',
+    ]);
+  });
+
+  it('/reports/budget-vs-actual (GET) with the difference columns toggled on', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({
+        budgetId: budget.id,
+        showDifference: true,
+        showDifferencePercentage: true,
+      })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/json+table')
+      .expect(200);
+
+    const periodColumn = response.body.table.columns.find(
+      (column) => column.key === 'period-2024-01',
+    );
+    expect(periodColumn.children.map((column) => column.key)).toEqual([
+      'budget_2024-01',
+      'actual_2024-01',
+      'difference_2024-01',
+      'difference_percentage_2024-01',
+    ]);
   });
 
   it('/reports/budget-vs-actual (GET) with CSV accept type', async () => {
@@ -369,6 +414,11 @@ describe('Budgets (e2e)', () => {
 
     expect(response.headers['content-type']).toContain('text/csv');
     expect(response.text.split('\n').length).toBeGreaterThan(3);
+
+    // Nested column groups are flattened into composed headers on export.
+    const header = response.text.split('\n')[0];
+    expect(header).toContain('Jan 2024 - Budget');
+    expect(header).toContain('Total - Budget');
   });
 
   it('/reports/budget-vs-actual (GET) with XLSX accept type', async () => {

@@ -20,7 +20,7 @@ describe('BudgetVsActual', () => {
     return report.reportData();
   };
 
-  it('computes the variance as actual minus the budget', () => {
+  it('computes the difference as actual minus the budget', () => {
     const repository = {
       accounts: [
         {
@@ -41,19 +41,22 @@ describe('BudgetVsActual', () => {
           account: { accountNormal: 'credit' },
         },
       ],
-      periods: [{ fromDate: '2024-01-01', toDate: '2024-01-31' }],
     };
     const report = buildReport(repository);
 
+    expect(report.periods).toHaveLength(1);
+    expect(report.periods[0].key).toEqual('2024-01');
     expect(report.accounts[0].total.budget).toEqual(150000);
     expect(report.accounts[0].total.actual).toEqual(159000);
-    expect(report.accounts[0].total.variance).toEqual(9000);
-    expect(report.accounts[0].total.formattedVariance).toEqual('$9,000.00');
-    expect(report.accounts[0].total.percentage).toEqual(0.06);
-    expect(report.accounts[0].total.formattedPercentage).toEqual('%6.00');
+    expect(report.accounts[0].total.difference).toEqual(9000);
+    expect(report.accounts[0].total.formattedDifference).toEqual('$9,000.00');
+    expect(report.accounts[0].total.differencePercentage).toEqual(0.06);
+    expect(report.accounts[0].total.formattedDifferencePercentage).toEqual(
+      '%6.00',
+    );
   });
 
-  it('computes a negative variance when the actual is below the budget', () => {
+  it('computes a negative difference when the actual is below the budget', () => {
     const repository = {
       accounts: [
         {
@@ -74,15 +77,44 @@ describe('BudgetVsActual', () => {
           account: { accountNormal: 'debit' },
         },
       ],
-      periods: [{ fromDate: '2024-01-01', toDate: '2024-01-31' }],
     };
     const report = buildReport(repository);
 
     expect(report.accounts[0].total.actual).toEqual(141000);
-    expect(report.accounts[0].total.variance).toEqual(-9000);
-    expect(report.accounts[0].total.formattedVariance).toEqual('-$9,000.00');
-    expect(report.accounts[0].total.percentage).toEqual(-0.06);
-    expect(report.accounts[0].total.formattedPercentage).toEqual('-%6.00');
+    expect(report.accounts[0].total.difference).toEqual(-9000);
+    expect(report.accounts[0].total.formattedDifference).toEqual('-$9,000.00');
+    expect(report.accounts[0].total.differencePercentage).toEqual(-0.06);
+    expect(report.accounts[0].total.formattedDifferencePercentage).toEqual(
+      '-%6.00',
+    );
+  });
+
+  it('computes a zero difference percentage when the budget is zero', () => {
+    const repository = {
+      accounts: [
+        {
+          id: 1,
+          code: '4000',
+          name: 'Sales',
+          accountType: 'income',
+          accountNormal: 'credit',
+        },
+      ],
+      budgetEntries: [],
+      actualTransactions: [
+        {
+          accountId: 1,
+          date: '2024-01',
+          credit: '159000',
+          debit: '0',
+          account: { accountNormal: 'credit' },
+        },
+      ],
+    };
+    const report = buildReport(repository);
+
+    expect(report.accounts[0].total.difference).toEqual(159000);
+    expect(report.accounts[0].total.differencePercentage).toEqual(0);
   });
 
   it('sums the report totals of all accounts', () => {
@@ -123,14 +155,13 @@ describe('BudgetVsActual', () => {
           account: { accountNormal: 'debit' },
         },
       ],
-      periods: [{ fromDate: '2024-01-01', toDate: '2024-01-31' }],
     };
     const report = buildReport(repository);
 
     expect(report.totals.total.budget).toEqual(200000);
     expect(report.totals.total.actual).toEqual(219000);
-    expect(report.totals.total.variance).toEqual(19000);
-    expect(report.totals.total.percentage).toEqual(0.095);
-    expect(report.totals.periods[0].variance).toEqual(19000);
+    expect(report.totals.total.difference).toEqual(19000);
+    expect(report.totals.total.differencePercentage).toEqual(0.095);
+    expect(report.totals.periods[0].difference).toEqual(19000);
   });
 });

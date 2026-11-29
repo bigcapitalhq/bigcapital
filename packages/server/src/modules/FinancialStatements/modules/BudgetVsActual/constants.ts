@@ -1,3 +1,8 @@
+export enum BUDGET_VS_ACTUAL_ROW_TYPE {
+  ACCOUNT = 'ACCOUNT',
+  TOTAL = 'TOTAL',
+}
+
 export const HtmlTableCustomCss = `
 table tr.row-type--total td{
   font-weight: 600;

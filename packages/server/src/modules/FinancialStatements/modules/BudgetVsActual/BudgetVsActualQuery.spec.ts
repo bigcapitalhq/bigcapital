@@ -4,6 +4,7 @@ import {
   getPeriodLabel,
   mergeQueryWithDefaults,
 } from './utils';
+import { BudgetVsActualQuery } from './BudgetVsActualQuery';
 
 describe('BudgetVsActualQuery', () => {
   it('applies the default query values', () => {
@@ -14,6 +15,8 @@ describe('BudgetVsActualQuery', () => {
     expect(query.numberFormat.precision).toEqual(2);
     expect(query.branchesIds).toEqual([]);
     expect(query.accountsIds).toEqual([]);
+    expect(query.showDifference).toEqual(false);
+    expect(query.showDifferencePercentage).toEqual(false);
   });
 
   it('keeps the given query values over the defaults', () => {
@@ -22,11 +25,29 @@ describe('BudgetVsActualQuery', () => {
       displayColumnsBy: 'year',
       fromDate: '2024-01-01',
       toDate: '2024-12-31',
+      showDifference: true,
+      showDifferencePercentage: true,
     } as any);
 
     expect(query.displayColumnsBy).toEqual('year');
     expect(query.fromDate).toEqual('2024-01-01');
     expect(query.toDate).toEqual('2024-12-31');
+    expect(query.showDifference).toEqual(true);
+    expect(query.showDifferencePercentage).toEqual(true);
+  });
+
+  it('exposes the difference columns state through the query predicates', () => {
+    const hiddenQuery = new BudgetVsActualQuery({ budgetId: 1 } as any);
+    expect(hiddenQuery.isDifferenceActive()).toEqual(false);
+    expect(hiddenQuery.isDifferencePercentageActive()).toEqual(false);
+
+    const visibleQuery = new BudgetVsActualQuery({
+      budgetId: 1,
+      showDifference: true,
+      showDifferencePercentage: true,
+    } as any);
+    expect(visibleQuery.isDifferenceActive()).toEqual(true);
+    expect(visibleQuery.isDifferencePercentageActive()).toEqual(true);
   });
 
   it('retrieves the period keys based on the display columns type', () => {
