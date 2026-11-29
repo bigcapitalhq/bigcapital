@@ -409,11 +409,15 @@ export class WebAuthnService {
       );
     }
 
-    if (allCreds.length === 1 && organizationId) {
-      const totpEnabled = await this.twoFactorService.isEnabled(userId);
+    const isLastKey = allCreds.length === 1;
+    const totpEnabled = isLastKey
+      ? await this.twoFactorService.isEnabled(userId)
+      : false;
+
+    if (isLastKey && !totpEnabled && organizationId) {
       const orgRequired =
         await this.policyService.isRequiredForOrganization(organizationId);
-      if (!totpEnabled && orgRequired) {
+      if (orgRequired) {
         throw new ServiceError(
           TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
           'Your organization requires two-factor authentication. Add another method before removing your last key.',
@@ -427,6 +431,11 @@ export class WebAuthnService {
       .query()
       .where({ id: target.id, userId })
       .delete();
+
+    // Clear shared recovery codes when no primary MFA method remains.
+    if (isLastKey && !totpEnabled) {
+      await this.twoFactorService.clearRecoveryCodes(userId);
+    }
   }
 
   /**
@@ -670,12 +679,16 @@ export class WebAuthnService {
     challenge: string;
     rememberMe?: boolean;
   }): Promise<void> {
+    const now = new Date();
     const tokenHash = sha256(params.tokenKey);
     const expiresAt = new Date(
-      Date.now() + WEBAUTHN_CHALLENGE_TTL_SECONDS * 1000,
+      now.getTime() + WEBAUTHN_CHALLENGE_TTL_SECONDS * 1000,
     );
 
-    // Replace any unconsumed challenge for the same tokenHash (e.g. re-prepare)
+    // Prune expired/consumed rows so public passkey requests do not grow unbounded.
+    await this.removeStaleChallenges(now);
+
+    // Replace any unconsumed challenge for the same tokenHash (e.g. re-prepare).
     await this.challengeModel.query().where('tokenHash', tokenHash).delete();
     await this.challengeModel.query().insert({
       tokenHash,
@@ -685,6 +698,14 @@ export class WebAuthnService {
       rememberMe: Boolean(params.rememberMe),
       expiresAt,
     });
+  }
+
+  private async removeStaleChallenges(now = new Date()): Promise<void> {
+    await this.challengeModel
+      .query()
+      .where('expiresAt', '<', now)
+      .orWhereNotNull('consumedAt')
+      .delete();
   }
 
   /**

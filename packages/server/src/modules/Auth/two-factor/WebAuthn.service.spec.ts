@@ -1,7 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import * as simplewebauthn from '@simplewebauthn/server';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { TwoFactorService } from './TwoFactor.service';
 import { WebAuthnService } from './WebAuthn.service';
+import { RecoveryCodeMfaMethod } from './methods/RecoveryCodeMfaMethod';
 import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
 import { TWO_FACTOR_ERRORS } from './TwoFactor.constants';
 
@@ -93,10 +95,21 @@ describe('WebAuthnService', () => {
         const filters: Record<string, any> = {};
         let nullField: string | null = null;
         let gtField: [string, Date] | null = null;
+        let ltField: [string, Date] | null = null;
+        let orNotNullField: string | null = null;
         let patchData: any = null;
 
         const match = () =>
           challenges.filter((r) => {
+            if (ltField || orNotNullField) {
+              const isLt = ltField
+                ? new Date(r[ltField[0]]) < ltField[1]
+                : false;
+              const isNotNull = orNotNullField
+                ? r[orNotNullField] != null
+                : false;
+              return isLt || isNotNull;
+            }
             if (!Object.entries(filters).every(([k, v]) => r[k] === v)) {
               return false;
             }
@@ -110,6 +123,8 @@ describe('WebAuthnService', () => {
           where(a: any, b?: any, c?: any) {
             if (c !== undefined && b === '>') {
               gtField = [a, c];
+            } else if (c !== undefined && b === '<') {
+              ltField = [a, c];
             } else if (typeof a === 'string') {
               filters[a] = b;
             } else {
@@ -119,6 +134,10 @@ describe('WebAuthnService', () => {
           },
           whereNull(field: string) {
             nullField = field;
+            return builder;
+          },
+          orWhereNotNull(field: string) {
+            orNotNullField = field;
             return builder;
           },
           first() {
@@ -172,6 +191,9 @@ describe('WebAuthnService', () => {
     const twoFactorService: any = {
       isEnabled: jest.fn().mockResolvedValue(false),
       ensureRecoveryCodes: jest.fn().mockResolvedValue(['aaaa-bbbb-cccc-dddd']),
+      clearRecoveryCodes: jest.fn().mockResolvedValue(undefined),
+      hasRecoveryCodes: jest.fn().mockResolvedValue(true),
+      consumeRecoveryCode: jest.fn().mockResolvedValue(true),
     };
 
     const policyService: any = {
@@ -442,6 +464,156 @@ describe('WebAuthnService', () => {
       ).rejects.toMatchObject({
         errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
       });
+    });
+
+    it('clears shared recovery codes when removing the last key and TOTP is off', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Only Key',
+        credentialId: 'cred-only',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await service.deleteCredential(7, 1, 'valid-pass', 'org-1');
+
+      expect(credentials).toHaveLength(0);
+      expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledWith(7);
+    });
+
+    it('keeps recovery codes when removing a key while TOTP remains enabled', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      twoFactorService.isEnabled.mockResolvedValue(true);
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Key',
+        credentialId: 'cred-1',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await service.deleteCredential(7, 1, 'valid-pass', 'org-1');
+
+      expect(credentials).toHaveLength(0);
+      expect(twoFactorService.clearRecoveryCodes).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('stale challenge pruning', () => {
+    it('prunes expired and consumed challenges before storing a new one', async () => {
+      const { service, challenges } = createFixture();
+      challenges.push(
+        {
+          id: 100,
+          tokenHash: 'expired-hash',
+          userId: null,
+          purpose: 'passkey_signin',
+          challenge: 'old',
+          expiresAt: new Date(Date.now() - 60_000),
+          consumedAt: null,
+        },
+        {
+          id: 101,
+          tokenHash: 'consumed-hash',
+          userId: null,
+          purpose: 'passkey_signin',
+          challenge: 'used',
+          expiresAt: new Date(Date.now() + 60_000),
+          consumedAt: new Date(),
+        },
+        {
+          id: 102,
+          tokenHash: 'active-hash',
+          userId: null,
+          purpose: 'passkey_signin',
+          challenge: 'live',
+          expiresAt: new Date(Date.now() + 60_000),
+          consumedAt: null,
+        },
+      );
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'fresh-chal',
+        rpId: 'books.example.com',
+      } as any);
+
+      await service.startPasskeySignin(false);
+
+      expect(challenges.map((c) => c.challenge)).toEqual([
+        'live',
+        'fresh-chal',
+      ]);
+    });
+  });
+
+  describe('RecoveryCodeMfaMethod', () => {
+    it('requires an enrolled primary method (TOTP or WebAuthn) in addition to unused recovery codes', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      const method = new RecoveryCodeMfaMethod(twoFactorService, service);
+
+      // Neither TOTP nor WebAuthn enrolled -> not enrolled even if recovery codes exist
+      await expect(method.isEnrolled(7)).resolves.toBe(false);
+
+      // With a WebAuthn key -> enrolled
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Key',
+        credentialId: 'cred-1',
+        publicKey: 'abc',
+        counter: 0,
+      });
+      await expect(method.isEnrolled(7)).resolves.toBe(true);
+    });
+  });
+
+  describe('TwoFactorService.disable with WebAuthn', () => {
+    it('preserves shared recovery codes when disabling TOTP while WebAuthn credentials remain', async () => {
+      const totpDelete = jest.fn().mockResolvedValue(1);
+      const recoveryDelete = jest.fn().mockResolvedValue(1);
+      const userTwoFactorModel: any = {
+        transaction: jest.fn((fn: any) => fn({})),
+        query: jest.fn(() => ({
+          findById: jest.fn().mockResolvedValue({ userId: 7, isEnabled: true }),
+          where: () => ({ delete: totpDelete }),
+        })),
+      };
+      const recoveryCodeModel: any = {
+        query: jest.fn(() => ({ where: () => ({ delete: recoveryDelete }) })),
+      };
+      const webAuthnModel: any = {
+        query: jest.fn(() => ({
+          where: () => ({
+            select: () => ({ first: jest.fn().mockResolvedValue({ id: 1 }) }),
+          }),
+        })),
+      };
+      const systemUserModel: any = {
+        query: () => ({
+          findById: jest.fn().mockResolvedValue({
+            id: 7,
+            checkPassword: jest.fn().mockResolvedValue(true),
+          }),
+        }),
+      };
+
+      const tfService = new TwoFactorService(
+        userTwoFactorModel,
+        recoveryCodeModel,
+        systemUserModel,
+        {} as any,
+        {} as any,
+        webAuthnModel,
+      );
+      jest.spyOn(tfService, 'isEnabled').mockResolvedValue(true);
+      jest.spyOn(tfService, 'verifySecondFactor').mockResolvedValue(true);
+
+      await tfService.disable(7, 'valid-pass', { code: '123456' });
+
+      expect(totpDelete).toHaveBeenCalledTimes(1);
+      expect(recoveryDelete).not.toHaveBeenCalled();
     });
   });
 });

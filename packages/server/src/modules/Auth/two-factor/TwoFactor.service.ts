@@ -1,9 +1,16 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { UserTwoFactor } from './models/UserTwoFactor.model';
 import { UserTwoFactorRecoveryCode } from './models/UserTwoFactorRecoveryCode.model';
+import { UserWebAuthnCredential } from './models/UserWebAuthnCredential.model';
 import { TwoFactorCryptoService } from './TwoFactorCrypto.service';
 import { buildOtpauthUri, generateTotpSecret, verifyTotpCode } from './totp';
 import {
@@ -55,6 +62,10 @@ export class TwoFactorService {
 
     private readonly cryptoService: TwoFactorCryptoService,
     private readonly configService: ConfigService,
+
+    @Optional()
+    @Inject(UserWebAuthnCredential.name)
+    private readonly webAuthnCredentialModel?: typeof UserWebAuthnCredential,
   ) {}
 
   /**
@@ -220,8 +231,9 @@ export class TwoFactorService {
   }
 
   /**
-   * Turns two-factor authentication off, after checking the password and a
-   * second factor. Removes the secret and the recovery codes.
+   * Turns TOTP two-factor authentication off, after checking the password and
+   * a second factor. Preserves shared recovery codes if the user still has
+   * WebAuthn security keys or passkeys registered.
    */
   public async disable(
     userId: number,
@@ -229,7 +241,29 @@ export class TwoFactorService {
     factor: TwoFactorSecondFactor,
   ): Promise<void> {
     await this.assertPasswordAndSecondFactor(userId, password, factor);
+    const hasWebAuthn = this.webAuthnCredentialModel
+      ? Boolean(
+          await this.webAuthnCredentialModel
+            .query()
+            .where('userId', userId)
+            .select('id')
+            .first(),
+        )
+      : false;
+
+    if (hasWebAuthn) {
+      await this.userTwoFactorModel.query().where('userId', userId).delete();
+      return;
+    }
     await this.removeAll(userId);
+  }
+
+  /**
+   * Deletes all recovery codes of the user (called when the last primary MFA
+   * method is removed).
+   */
+  public async clearRecoveryCodes(userId: number): Promise<void> {
+    await this.recoveryCodeModel.query().where('userId', userId).delete();
   }
 
   /**
