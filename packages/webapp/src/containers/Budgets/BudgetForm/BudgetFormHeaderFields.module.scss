@@ -1,0 +1,36 @@
+@import '@/style/_common';
+
+.root {
+  :global(.#{$ns}-form-group) {
+    margin-bottom: 0;
+
+    &:global(.#{$ns}-inline) {
+      max-width: 450px;
+    }
+
+    :global(.#{$ns}-label) {
+      min-width: 150px;
+      font-weight: 500;
+    }
+
+    :global(.#{$ns}-form-content) {
+      width: 100%;
+    }
+  }
+}
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+
+  > * {
+    flex: 1 1 320px;
+  }
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+}

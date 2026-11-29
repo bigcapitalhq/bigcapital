@@ -186,6 +186,7 @@ export function BudgetPrefillPopover({
       <Button
         icon={<Icon icon={'history'} />}
         text={intl.get('budget.form.prefill.button')}
+        small
       />
     </Popover>
   );

@@ -10,13 +10,11 @@ import {
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-import '@/style/pages/Budgets/Form.scss';
 import { BudgetEntriesTable } from './BudgetEntriesTable';
 import { BudgetFormSchema } from './BudgetForm.schema';
 import { BudgetFormFloatingActions } from './BudgetFormFloatingActions';
-import { BudgetFormHeaderFields } from './BudgetFormHeaderFields';
+import { BudgetFormHeader } from './BudgetFormHeader';
 import { useBudgetFormContext } from './BudgetFormProvider';
-import { BudgetFormSummary } from './BudgetFormSummary';
 import {
   getBudgetAccounts,
   getBudgetAccountTree,
@@ -66,7 +64,7 @@ function BudgetFormBody() {
         'page-form--budget',
       )}
     >
-      <BudgetFormHeaderFields />
+      <BudgetFormHeader />
 
       <div className={classNames(CLASSES.PAGE_FORM_BODY)}>
         <ErrorMessage
@@ -78,10 +76,6 @@ function BudgetFormBody() {
         <BudgetEntriesTable
           periods={periods}
           accountTree={accountTree}
-          visibleAccounts={visibleAccounts}
-        />
-        <BudgetFormSummary
-          periods={periods}
           visibleAccounts={visibleAccounts}
         />
       </div>
