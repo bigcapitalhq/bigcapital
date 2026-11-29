@@ -12,7 +12,7 @@ import type { WithBudgetsActionsProps } from './withBudgetsActions';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
-import { TABLES } from '@/constants/tables';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { useAbilityContext } from '@/hooks';
 
@@ -60,6 +60,7 @@ function BudgetsDataTableInner({
     isBudgetsLoading,
     isBudgetsFetching,
     isEmptyStatus,
+    budgetsTableSize,
   } = useBudgetsListContext();
 
   // Budgets table columns.
@@ -88,7 +89,7 @@ function BudgetsDataTableInner({
       total={pagination?.total}
       loading={isBudgetsLoading}
       fetching={isBudgetsFetching}
-      compact={false}
+      compact={isSmallTableSize(budgetsTableSize)}
       query={budgetsTableState}
       setQuery={setBudgetsTableState}
       {...selection}

@@ -1,16 +1,27 @@
-import { Alert, Button, Classes, Intent } from '@blueprintjs/core';
+import {
+  Alert,
+  Button,
+  Classes,
+  Intent,
+  NavbarDivider,
+  NavbarGroup,
+} from '@blueprintjs/core';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { useBudgetsListContext } from './BudgetsListProvider';
 import {
   AppToaster,
   Can,
   DashboardActionsBar,
+  DashboardRowsHeightButton,
   FormattedMessage as T,
   Icon,
 } from '@/components';
 import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
+import { TABLES } from '@/constants/tables';
 import { useBulkDeleteBudgets } from '@/hooks/query/budgets';
+import { useSaveSettings } from '@/hooks/query/settings';
 
 interface BudgetsActionsBarProps {
   selectedIds: number[];
@@ -27,10 +38,18 @@ export function BudgetsActionsBar({
   const history = useHistory();
   const [budgetIdsToDelete, setBudgetIdsToDelete] = useState<number[]>([]);
   const { mutate: bulkDeleteBudgets, isPending } = useBulkDeleteBudgets();
+  const { budgetsTableSize } = useBudgetsListContext();
+  const { mutate: saveSettings } = useSaveSettings();
 
   // Handle the new budget button click.
   const handleNewBudgetClick = () => {
     history.push('/budgets/new');
+  };
+
+  const handleTableRowSizeChange = (size: string) => {
+    saveSettings({
+      options: [{ group: TABLES.BUDGETS, key: 'tableSize', value: size }],
+    });
   };
 
   const closeBulkDeleteAlert = () => setBudgetIdsToDelete([]);
@@ -59,42 +78,53 @@ export function BudgetsActionsBar({
 
   return (
     <DashboardActionsBar>
-      <Can I={BudgetAction.Create} a={AbilitySubject.Budget}>
-        <Button
-          className={Classes.MINIMAL}
-          icon={<Icon icon={'plus'} />}
-          text={<T id={'budget.form.new_title'} />}
-          onClick={handleNewBudgetClick}
-        />
-      </Can>
-      <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
-        {selectedIds.length > 0 && (
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
-            text={<T id="delete" />}
-            intent={Intent.DANGER}
-            onClick={() => setBudgetIdsToDelete(selectedIds)}
-          />
-        )}
-        <Alert
-          cancelButtonText={intl.get('cancel')}
-          confirmButtonText={intl.get('delete')}
-          icon="trash"
-          intent={Intent.DANGER}
-          isOpen={budgetIdsToDelete.length > 0}
-          loading={isPending}
-          onCancel={closeBulkDeleteAlert}
-          onConfirm={handleConfirmBulkDelete}
-        >
-          <p>
-            <T
-              id="budget.bulk_delete_confirm"
-              values={{ count: budgetIdsToDelete.length }}
+      <NavbarGroup>
+        {selectedIds.length > 0 ? (
+          <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
+            <Button
+              className={Classes.MINIMAL}
+              icon={<Icon icon="trash-16" iconSize={16} />}
+              text={<T id="delete" />}
+              intent={Intent.DANGER}
+              onClick={() => setBudgetIdsToDelete(selectedIds)}
             />
-          </p>
-        </Alert>
-      </Can>
+            <Alert
+              cancelButtonText={intl.get('cancel')}
+              confirmButtonText={intl.get('delete')}
+              icon="trash"
+              intent={Intent.DANGER}
+              isOpen={budgetIdsToDelete.length > 0}
+              loading={isPending}
+              onCancel={closeBulkDeleteAlert}
+              onConfirm={handleConfirmBulkDelete}
+            >
+              <p>
+                <T
+                  id="budget.bulk_delete_confirm"
+                  values={{ count: budgetIdsToDelete.length }}
+                />
+              </p>
+            </Alert>
+          </Can>
+        ) : (
+          <>
+            <Can I={BudgetAction.Create} a={AbilitySubject.Budget}>
+              <Button
+                className={Classes.MINIMAL}
+                icon={<Icon icon={'plus'} />}
+                text={<T id={'budget.form.new_title'} />}
+                onClick={handleNewBudgetClick}
+              />
+            </Can>
+            <NavbarDivider />
+            <DashboardRowsHeightButton
+              value={budgetsTableSize}
+              onChange={handleTableRowSizeChange}
+            />
+            <NavbarDivider />
+          </>
+        )}
+      </NavbarGroup>
     </DashboardActionsBar>
   );
 }

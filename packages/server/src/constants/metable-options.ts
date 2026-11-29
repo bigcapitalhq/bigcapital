@@ -83,6 +83,11 @@ export const SettingsOptions = {
       type: 'string',
     },
   },
+  budgets: {
+    table_size: {
+      type: 'string',
+    },
+  },
   sales_estimates: {
     next_number: {
       type: 'string',
