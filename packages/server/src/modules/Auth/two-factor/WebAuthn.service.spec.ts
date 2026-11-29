@@ -37,9 +37,18 @@ describe('WebAuthnService', () => {
     const makeFilter = (rows: any[], conds: Record<string, any>) =>
       rows.filter((r) => Object.entries(conds).every(([k, v]) => r[k] === v));
 
+    let trxQueue: Promise<any> = Promise.resolve();
+    const userRowForUpdate = jest.fn();
+    const credForUpdate = jest.fn();
+
     const credentialModel: any = {
       name: 'UserWebAuthnCredential',
-      transaction: jest.fn((fn: any) => fn({})),
+      transaction: jest.fn((fn: any) => {
+        const trx = { id: 'trx-handle' };
+        const run = trxQueue.then(() => fn(trx));
+        trxQueue = run.catch(() => undefined);
+        return run;
+      }),
       query: jest.fn(() => {
         const filters: Record<string, any> = {};
         const builder: any = {
@@ -49,6 +58,10 @@ describe('WebAuthnService', () => {
             return builder;
           },
           select() {
+            return builder;
+          },
+          forUpdate() {
+            credForUpdate();
             return builder;
           },
           orderBy() {
@@ -188,6 +201,14 @@ describe('WebAuthnService', () => {
           .mockImplementation((id: number) =>
             Promise.resolve(id === user.id ? user : undefined),
           ),
+        where: jest.fn().mockImplementation((_col: string, id: number) => ({
+          forUpdate: () => {
+            userRowForUpdate(id);
+            return {
+              first: () => Promise.resolve(id === user.id ? user : undefined),
+            };
+          },
+        })),
       }),
     };
 
@@ -230,6 +251,8 @@ describe('WebAuthnService', () => {
       challenges,
       twoFactorService,
       policyService,
+      userRowForUpdate,
+      credForUpdate,
     };
   };
 
@@ -632,7 +655,10 @@ describe('WebAuthnService', () => {
       await service.deleteCredential(7, 1, { password: 'valid-pass' });
 
       expect(credentials).toHaveLength(0);
-      expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledWith(7);
+      expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledWith(
+        7,
+        expect.anything(),
+      );
     });
 
     it('keeps recovery codes when removing a key while TOTP remains enabled', async () => {
@@ -715,6 +741,85 @@ describe('WebAuthnService', () => {
       await expect(service.startCredentialDelete(7, 1)).rejects.toMatchObject({
         errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
       });
+    });
+
+    it('serializes concurrent removals of two keys so an MFA-required user cannot remove both', async () => {
+      const {
+        service,
+        credentials,
+        policyService,
+        userRowForUpdate,
+        credForUpdate,
+      } = createFixture();
+      policyService.isRequiredForUser.mockResolvedValue(true);
+      credentials.push(
+        {
+          id: 1,
+          userId: 7,
+          name: 'Key A',
+          credentialId: 'cred-a',
+          publicKey: 'abc',
+          counter: 0,
+        },
+        {
+          id: 2,
+          userId: 7,
+          name: 'Key B',
+          credentialId: 'cred-b',
+          publicKey: 'def',
+          counter: 0,
+        },
+      );
+
+      const results = await Promise.allSettled([
+        service.deleteCredential(7, 1, { password: 'valid-pass' }),
+        service.deleteCredential(7, 2, { password: 'valid-pass' }),
+      ]);
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected',
+      );
+      expect(rejected?.reason).toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
+      });
+      expect(credentials).toHaveLength(1);
+      expect(userRowForUpdate).toHaveBeenCalledWith(7);
+      expect(credForUpdate).toHaveBeenCalled();
+    });
+
+    it('clears recovery codes when concurrent removals delete the final two keys without TOTP', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      credentials.push(
+        {
+          id: 1,
+          userId: 7,
+          name: 'Key A',
+          credentialId: 'cred-a',
+          publicKey: 'abc',
+          counter: 0,
+        },
+        {
+          id: 2,
+          userId: 7,
+          name: 'Key B',
+          credentialId: 'cred-b',
+          publicKey: 'def',
+          counter: 0,
+        },
+      );
+
+      await Promise.all([
+        service.deleteCredential(7, 1, { password: 'valid-pass' }),
+        service.deleteCredential(7, 2, { password: 'valid-pass' }),
+      ]);
+
+      expect(credentials).toHaveLength(0);
+      expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledTimes(1);
+      expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledWith(
+        7,
+        expect.anything(),
+      );
     });
   });
 
@@ -894,6 +999,11 @@ describe('WebAuthnService', () => {
           findById: jest.fn().mockResolvedValue({
             id: 7,
             checkPassword: jest.fn().mockResolvedValue(true),
+          }),
+          where: () => ({
+            forUpdate: () => ({
+              first: jest.fn().mockResolvedValue({ id: 7 }),
+            }),
           }),
         }),
       };

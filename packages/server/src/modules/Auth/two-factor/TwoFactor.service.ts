@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { TransactionOrKnex } from 'objection';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { UserTwoFactor } from './models/UserTwoFactor.model';
@@ -71,8 +72,11 @@ export class TwoFactorService {
   /**
    * Whether the given user has two-factor authentication turned on.
    */
-  public async isEnabled(userId: number): Promise<boolean> {
-    const state = await this.getState(userId);
+  public async isEnabled(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<boolean> {
+    const state = await this.getState(userId, trx);
     return !!state?.isEnabled;
   }
 
@@ -241,21 +245,30 @@ export class TwoFactorService {
     factor: TwoFactorSecondFactor,
   ): Promise<void> {
     await this.assertPasswordAndSecondFactor(userId, password, factor);
-    const hasWebAuthn = this.webAuthnCredentialModel
-      ? Boolean(
-          await this.webAuthnCredentialModel
-            .query()
-            .where('userId', userId)
-            .select('id')
-            .first(),
-        )
-      : false;
+    await this.userTwoFactorModel.transaction(async (trx) => {
+      await this.systemUserModel
+        .query(trx)
+        .where('id', userId)
+        .forUpdate()
+        .first();
+      const hasWebAuthn = this.webAuthnCredentialModel
+        ? Boolean(
+            await this.webAuthnCredentialModel
+              .query(trx)
+              .where('userId', userId)
+              .select('id')
+              .first(),
+          )
+        : false;
 
-    if (hasWebAuthn) {
-      await this.userTwoFactorModel.query().where('userId', userId).delete();
-      return;
-    }
-    await this.removeAll(userId);
+      await this.userTwoFactorModel.query(trx).where('userId', userId).delete();
+      if (!hasWebAuthn) {
+        await this.recoveryCodeModel
+          .query(trx)
+          .where('userId', userId)
+          .delete();
+      }
+    });
   }
 
   /**
@@ -277,8 +290,11 @@ export class TwoFactorService {
    * Deletes all recovery codes of the user (called when the last primary MFA
    * method is removed).
    */
-  public async clearRecoveryCodes(userId: number): Promise<void> {
-    await this.recoveryCodeModel.query().where('userId', userId).delete();
+  public async clearRecoveryCodes(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<void> {
+    await this.recoveryCodeModel.query(trx).where('userId', userId).delete();
   }
 
   /**
@@ -326,8 +342,11 @@ export class TwoFactorService {
     });
   }
 
-  private async getState(userId: number): Promise<UserTwoFactor | undefined> {
-    return this.userTwoFactorModel.query().findById(userId);
+  private async getState(
+    userId: number,
+    trx?: TransactionOrKnex,
+  ): Promise<UserTwoFactor | undefined> {
+    return this.userTwoFactorModel.query(trx).findById(userId);
   }
 
   private hasActivePendingSetup(state?: UserTwoFactor): boolean {

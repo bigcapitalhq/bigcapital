@@ -484,9 +484,6 @@ export class WebAuthnService {
       );
     }
 
-    const allCreds = await this.credentialModel.query().where('userId', userId);
-    const target = allCreds.find((c) => c.id === credentialRecordId);
-
     if (user.password) {
       const passwordValid =
         !!auth.password && (await user.checkPassword(auth.password));
@@ -499,6 +496,9 @@ export class WebAuthnService {
         );
       }
     } else {
+      const allCreds = await this.credentialModel
+        .query()
+        .where('userId', userId);
       if (!auth.challengeToken || !auth.credentialJson) {
         throw new ServiceError(
           TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
@@ -550,44 +550,61 @@ export class WebAuthnService {
       }
     }
 
-    if (!target) {
-      throw new ServiceError(
-        TWO_FACTOR_ERRORS.WEBAUTHN_CREDENTIAL_NOT_FOUND,
-        'Security key or passkey not found.',
-        null,
-        HttpStatus.NOT_FOUND,
-      );
-    }
+    // Serialize MFA removals per user inside one transaction so concurrent
+    // deletions cannot bypass the last-key org policy or skip recovery-code
+    // cleanup.
+    await this.credentialModel.transaction(async (trx) => {
+      await this.systemUserModel
+        .query(trx)
+        .where('id', userId)
+        .forUpdate()
+        .first();
 
-    const isLastKey = allCreds.length === 1;
-    const totpEnabled = isLastKey
-      ? await this.twoFactorService.isEnabled(userId)
-      : false;
+      const currentCreds = await this.credentialModel
+        .query(trx)
+        .where('userId', userId)
+        .forUpdate();
+      const target = currentCreds.find((c) => c.id === credentialRecordId);
 
-    if (isLastKey && !totpEnabled) {
-      const orgRequired = await this.policyService.isRequiredForUser(
-        userId,
-        user.tenantId,
-      );
-      if (orgRequired) {
+      if (!target) {
         throw new ServiceError(
-          TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
-          'Your organization requires two-factor authentication. Add another method before removing your last key.',
+          TWO_FACTOR_ERRORS.WEBAUTHN_CREDENTIAL_NOT_FOUND,
+          'Security key or passkey not found.',
           null,
-          HttpStatus.BAD_REQUEST,
+          HttpStatus.NOT_FOUND,
         );
       }
-    }
 
-    await this.credentialModel
-      .query()
-      .where({ id: target.id, userId })
-      .delete();
+      const isLastKey = currentCreds.length === 1;
+      const totpEnabled = isLastKey
+        ? await this.twoFactorService.isEnabled(userId, trx)
+        : false;
 
-    // Clear shared recovery codes when no primary MFA method remains.
-    if (isLastKey && !totpEnabled) {
-      await this.twoFactorService.clearRecoveryCodes(userId);
-    }
+      if (isLastKey && !totpEnabled) {
+        const orgRequired = await this.policyService.isRequiredForUser(
+          userId,
+          user.tenantId,
+        );
+        if (orgRequired) {
+          throw new ServiceError(
+            TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
+            'Your organization requires two-factor authentication. Add another method before removing your last key.',
+            null,
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      await this.credentialModel
+        .query(trx)
+        .where({ id: target.id, userId })
+        .delete();
+
+      // Clear shared recovery codes when no primary MFA method remains.
+      if (isLastKey && !totpEnabled) {
+        await this.twoFactorService.clearRecoveryCodes(userId, trx);
+      }
+    });
   }
 
   /**
