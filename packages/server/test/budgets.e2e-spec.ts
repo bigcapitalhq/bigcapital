@@ -1,0 +1,472 @@
+import request = require('supertest');
+import { faker } from '@faker-js/faker';
+import { ConflictException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
+import { BudgetType, ERRORS } from '@/modules/Budgets/types/Budgets.types';
+import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
+import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
+
+const enableFeature = (value: number) =>
+  request(app.getHttpServer())
+    .put('/settings')
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader)
+    .send({
+      options: [{ group: 'features', key: 'budgeting', value }],
+    });
+
+const makeBudgetRequest = () => ({
+  name: faker.string.uuid(),
+  budget_type: BudgetType.BalanceSheet,
+  description: 'The annual budget of test.',
+  fromDate: '2024-01-01',
+  toDate: '2024-12-31',
+  entries: [
+    { accountId: 1003, date: '2024-01-01', amount: 1000 },
+    { accountId: 1003, date: '2024-02-01', amount: 1000 },
+    { accountId: 1004, date: '2024-01-01', amount: 2000 },
+  ],
+});
+
+const createBudget = async () => {
+  const response = await request(app.getHttpServer())
+    .post('/budgets')
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader)
+    .send(makeBudgetRequest());
+
+  return response.body;
+};
+
+const bulkDeleteBudgets = (ids: number[]) =>
+  request(app.getHttpServer())
+    .post('/budgets/bulk-delete')
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader)
+    .send({ ids });
+
+const getBudget = (id: number) =>
+  request(app.getHttpServer())
+    .get(`/budgets/${id}`)
+    .set('organization-id', orgainzationId)
+    .set('Authorization', AuthorizationHeader);
+
+describe('Budgets (e2e)', () => {
+  beforeAll(async () => {
+    await enableFeature(1).expect(200);
+  });
+
+  afterAll(async () => {
+    await enableFeature(0).expect(200);
+  });
+
+  it('/budgets (POST)', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(makeBudgetRequest())
+      .expect(201);
+
+    expect(response.body.name).toBeDefined();
+    expect(response.body.budget_type).toBe(BudgetType.BalanceSheet);
+    expect(response.body.entries).toHaveLength(3);
+    expect(response.body.formatted_from_date).toBeDefined();
+    expect(response.body.total_budget_amount).toEqual(4000);
+  });
+
+  it('/budgets/:id (GET)', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get(`/budgets/${budget.id}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    expect(response.body.id).toEqual(budget.id);
+    expect(response.body.entries.length).toBeGreaterThan(0);
+    expect(response.body.entries[0].account_name).toBeDefined();
+  });
+
+  it('/budgets (GET) returns the paginated list', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get(
+        `/budgets?page=1&pageSize=5&searchKeyword=${encodeURIComponent(budget.name)}`,
+      )
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    expect(response.body.pagination).toBeDefined();
+    expect(response.body.pagination.page).toBe(1);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].budget_type).toBe(BudgetType.BalanceSheet);
+    expect(response.body.data[0].total_budget_amount).toEqual(4000);
+    expect(response.body.data[0].formatted_created_at).toEqual(
+      expect.stringMatching(/\d/),
+    );
+  });
+
+  it('/budgets/:id (PUT)', async () => {
+    const budget = await createBudget();
+    const { budget_type: _type, ...requestBody } = makeBudgetRequest();
+    const editedBudget = {
+      ...requestBody,
+      entries: [
+        { accountId: 1004, date: '2024-03-01', amount: 500 },
+        { accountId: 1004, date: '2024-04-01', amount: 500 },
+      ],
+    };
+    const response = await request(app.getHttpServer())
+      .put(`/budgets/${budget.id}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(editedBudget)
+      .expect(200);
+
+    expect(response.body.id).toEqual(budget.id);
+    expect(response.body.budget_type).toBe(BudgetType.BalanceSheet);
+    expect(response.body.entries).toHaveLength(2);
+    expect(response.body.total_budget_amount).toEqual(1000);
+  });
+
+  it('creates a P/L budget with income and expenses and rejects balance-sheet entries on edit', async () => {
+    const { budget_type: _type, ...requestBody } = makeBudgetRequest();
+    const { body: budget } = await request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send({
+        ...requestBody,
+        budget_type: BudgetType.ProfitAndLoss,
+        entries: [
+          { accountId: 1025, date: '2024-01-01', amount: 1000 },
+          { accountId: 1020, date: '2024-01-01', amount: 500 },
+        ],
+      })
+      .expect(201);
+
+    expect(budget.budget_type).toBe(BudgetType.ProfitAndLoss);
+    const response = await request(app.getHttpServer())
+      .put(`/budgets/${budget.id}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(requestBody)
+      .expect(400);
+
+    expect(response.body.errors[0].type).toBe(
+      ERRORS.BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH,
+    );
+    const { body: saved } = await getBudget(budget.id).expect(200);
+    expect(saved.total_budget_amount).toBe(1500);
+  });
+
+  it('rejects income entries in a balance-sheet budget', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send({
+        ...makeBudgetRequest(),
+        entries: [{ accountId: 1025, date: '2024-01-01', amount: 1000 }],
+      })
+      .expect(400);
+
+    expect(response.body.errors[0].type).toBe(
+      ERRORS.BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH,
+    );
+  });
+
+  it('/budgets/:id (DELETE)', async () => {
+    const budget = await createBudget();
+
+    await request(app.getHttpServer())
+      .delete(`/budgets/${budget.id}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    const response = await request(app.getHttpServer())
+      .get(`/budgets?searchKeyword=${budget.name}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    expect(response.body.data).toHaveLength(0);
+  });
+
+  it('bulk deletes only the selected budgets and accepts retries', async () => {
+    const first = await createBudget();
+    const second = await createBudget();
+    const unselected = await createBudget();
+    const ids = [first.id, second.id, first.id];
+
+    await bulkDeleteBudgets(ids).expect(200);
+    await bulkDeleteBudgets(ids).expect(200);
+
+    await getBudget(first.id).expect(404);
+    await getBudget(second.id).expect(404);
+    await getBudget(unselected.id).expect(200);
+  });
+
+  it('rolls back the batch if a budget deletion fails', async () => {
+    const first = await createBudget();
+    const second = await createBudget();
+    const eventEmitter = app.get(EventEmitter2);
+    const rejectSecondDeletion = ({ budgetId }: IBudgetDeletedPayload) => {
+      if (budgetId === second.id) {
+        throw new ConflictException('Budget deletion failed.');
+      }
+    };
+
+    eventEmitter.on(events.budgets.onDeleted, rejectSecondDeletion);
+    try {
+      await bulkDeleteBudgets([first.id, second.id]).expect(409);
+    } finally {
+      eventEmitter.off(events.budgets.onDeleted, rejectSecondDeletion);
+    }
+
+    const responses = await Promise.all([
+      getBudget(first.id).expect(200),
+      getBudget(second.id).expect(200),
+    ]);
+    for (const { body } of responses) {
+      expect(body.entries).toHaveLength(3);
+    }
+  });
+
+  it('rejects empty and invalid budget selections', async () => {
+    await bulkDeleteBudgets([]).expect(400);
+    await bulkDeleteBudgets([0, 1.5]).expect(400);
+  });
+
+  it('/budgets (POST) should reject entries outside the budget date range', () => {
+    const budget = {
+      ...makeBudgetRequest(),
+      entries: [{ accountId: 1003, date: '2025-01-01', amount: 1000 }],
+    };
+    return request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(budget)
+      .expect(400);
+  });
+
+  it('/budgets (POST) should reject non-existing accounts', () => {
+    const budget = {
+      ...makeBudgetRequest(),
+      entries: [{ accountId: 999999, date: '2024-01-01', amount: 1000 }],
+    };
+    return request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(budget)
+      .expect(400);
+  });
+
+  it('/budgets (POST) should reject duplicate account/month entries', () => {
+    const budget = {
+      ...makeBudgetRequest(),
+      entries: [
+        { accountId: 1003, date: '2024-01-01', amount: 1000 },
+        { accountId: 1003, date: '2024-01-15', amount: 1000 },
+      ],
+    };
+    return request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(budget)
+      .expect(400);
+  });
+
+  it('/budgets/prefill (GET)', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/budgets/prefill')
+      .query({
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+        sourceYear: 2023,
+      })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    expect(response.body.source_year).toEqual(2023);
+    expect(Array.isArray(response.body.entries)).toBe(true);
+  });
+
+  it('/budgets/prefill (GET) rejects a source year after the budget year', () => {
+    return request(app.getHttpServer())
+      .get('/budgets/prefill')
+      .query({
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+        sourceYear: 2025,
+      })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(400);
+  });
+
+  it('/reports/budget-vs-actual (GET)', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id, displayColumnsBy: 'month' })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(200);
+
+    expect(response.body.data).toBeDefined();
+    expect(response.body.data.periods).toHaveLength(12);
+    expect(response.body.data.accounts.length).toBeGreaterThan(0);
+    expect(response.body.data.totals.total.budget).toEqual(4000);
+
+    // The difference should equal the actual minus the budget and the
+    // percentage should equal the difference over the budget.
+    const total = response.body.data.totals.total;
+    expect(total.difference).toEqual(total.actual - total.budget);
+    expect(total.difference_percentage).toEqual(
+      total.budget !== 0 ? total.difference / total.budget : 0,
+    );
+    expect(response.body.meta.budget_name).toEqual(budget.name);
+  });
+
+  it('/reports/budget-vs-actual (GET) with table accept type', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/json+table')
+      .expect(200);
+
+    expect(response.body.table).toBeDefined();
+    expect(response.body.table.columns.length).toBeGreaterThan(0);
+    expect(response.body.table.rows.length).toBeGreaterThan(0);
+
+    // The budget and actual columns are grouped under each period.
+    const periodColumn = response.body.table.columns.find(
+      (column) => column.key === 'period-2024-01',
+    );
+    expect(periodColumn).toBeDefined();
+    expect(periodColumn.children.map((column) => column.key)).toEqual([
+      'budget_2024-01',
+      'actual_2024-01',
+    ]);
+
+    // The totals are grouped under the total parent column.
+    const totalColumn = response.body.table.columns.find(
+      (column) => column.key === 'total',
+    );
+    expect(totalColumn.children.map((column) => column.key)).toEqual([
+      'total_budget',
+      'total_actual',
+    ]);
+  });
+
+  it('/reports/budget-vs-actual (GET) with the difference columns toggled on', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({
+        budgetId: budget.id,
+        showDifference: true,
+        showDifferencePercentage: true,
+      })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/json+table')
+      .expect(200);
+
+    const periodColumn = response.body.table.columns.find(
+      (column) => column.key === 'period-2024-01',
+    );
+    expect(periodColumn.children.map((column) => column.key)).toEqual([
+      'budget_2024-01',
+      'actual_2024-01',
+      'difference_2024-01',
+      'difference_percentage_2024-01',
+    ]);
+  });
+
+  it('/reports/budget-vs-actual (GET) with CSV accept type', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/csv')
+      .expect(200);
+
+    expect(response.headers['content-type']).toContain('text/csv');
+    expect(response.text.split('\n').length).toBeGreaterThan(3);
+
+    // Nested column groups are flattened into composed headers on export.
+    const header = response.text.split('\n')[0];
+    expect(header).toContain('Jan 2024 - Budget');
+    expect(header).toContain('Total - Budget');
+  });
+
+  it('/reports/budget-vs-actual (GET) with XLSX accept type', async () => {
+    const budget = await createBudget();
+
+    const response = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/xlsx')
+      .buffer(true)
+      .parse((message, callback) => {
+        const chunks: Buffer[] = [];
+        message.on('data', (chunk) => chunks.push(chunk));
+        message.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200)
+      .expect(
+        'Content-Type',
+        /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/,
+      );
+
+    expect(Buffer.isBuffer(response.body)).toBe(true);
+  });
+
+  it('rejects the budgeting endpoints when the feature is disabled', async () => {
+    await enableFeature(0).expect(200);
+
+    const budgetsResponse = await request(app.getHttpServer())
+      .get('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(400);
+
+    expect(budgetsResponse.body.errors[0].type).toBe(
+      'BUDGETING_FEATURE_NOT_ENABLED',
+    );
+
+    const reportResponse = await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: 1 })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .expect(400);
+
+    expect(reportResponse.body.errors[0].type).toBe(
+      'BUDGETING_FEATURE_NOT_ENABLED',
+    );
+  });
+});

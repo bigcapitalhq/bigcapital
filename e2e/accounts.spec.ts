@@ -37,40 +37,13 @@ async function openNewAccountDialog(page: Page) {
 }
 
 /**
- * Selects the given account type inside the account form dialog.
- *
- * The account type Select cannot be opened with a mouse click (the popover
- * only responds to keyboard input), and opening it is intermittent. Retry by
- * focusing the button, pressing Enter to open the popover, then immediately
- * clicking the matching menu item before the popover collapses.
+ * Select the account type through the dialog's dropdown.
  */
 async function selectAccountType(page: Page, dialog: Locator, type: string) {
   const button = dialog.getByTestId('account-type-select');
-
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await button.focus();
-    await page.keyboard.press('Enter');
-
-    const clicked = await page.evaluate((type) => {
-      const items = Array.from(
-        document.querySelectorAll('[data-testId="account-type-option"]'),
-      );
-      for (const item of items) {
-        if ((item as HTMLElement).innerText.trim().startsWith(type)) {
-          (item as HTMLElement).click();
-          return true;
-        }
-      }
-      return false;
-    }, type);
-
-    if (clicked) {
-      await expect(button).toContainText(type, { timeout: 5_000 });
-      return;
-    }
-    await page.keyboard.press('Escape');
-  }
-  throw new Error(`Failed to select the ${type} account type.`);
+  await button.click();
+  await page.getByTestId('account-type-option').getByText(type, { exact: true }).first().click();
+  await expect(button).toContainText(type);
 }
 
 /**
@@ -86,8 +59,9 @@ async function createAccount(
 ) {
   const dialog = await openNewAccountDialog(page);
 
-  await selectAccountType(page, dialog, type);
   await dialog.getByTestId('account-name-input').fill(name);
+  // Opening the picker blurs and validates the name. Its menu must stay open.
+  await selectAccountType(page, dialog, type);
   await dialog.getByTestId('account-code-input').fill(code);
   await dialog.getByRole('button', { name: 'Submit' }).click();
 
@@ -104,7 +78,16 @@ async function createAccount(
  */
 async function filterAccountsBy(page: Page, text: string) {
   await page.getByRole('button', { name: /filter|filters applied/i }).click();
-  await page.getByPlaceholder('Value').first().fill(text);
+  await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/api/accounts' &&
+        !!url.searchParams.get('stringified_filter_roles')?.includes(text)
+      );
+    }),
+    page.getByPlaceholder('Value').first().fill(text),
+  ]);
 
   const row = page.getByTestId('account-row').filter({ hasText: text }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -125,7 +108,7 @@ async function deleteAccountViaRow(page: Page, row: Locator) {
 
   await expect(page.getByTestId('account-delete-alert')).toBeVisible();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .filter({ hasText: 'Once you delete this account' })
     .getByRole('button', { name: 'Delete' })
     .click();
@@ -172,7 +155,61 @@ test.describe('accounts chart', () => {
     await createAccount(page, { name, code });
 
     const row = await filterAccountsBy(page, name);
-    await expect(row).toContainText(code, { timeout: 15_000 });
+    const id = await row.getAttribute('data-account-id');
+    await expect(
+      page.locator(`[data-account-id="${id}"]`).getByText(code, { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('opens and bulk-selects the intended child account', async ({ page }) => {
+    await waitForAccountsChart(page);
+    const name = accountName();
+    const childName = `${name} child`;
+    await createAccount(page, { name, code: accountCode() });
+    const parent = await filterAccountsBy(page, name);
+    await parent.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'New Child Account' }).click();
+
+    const dialog = page.getByTestId('account-form-dialog');
+    await dialog.getByTestId('account-name-input').fill(childName);
+    await dialog.getByTestId('account-code-input').fill(accountCode());
+    await dialog.getByRole('button', { name: 'Submit' }).click();
+    await expect(dialog).toBeHidden();
+
+    const child = page.getByTestId('account-row').filter({ hasText: childName });
+    await parent.getByRole('button', { name: /expand row/i }).click();
+    await expect(child).toBeVisible();
+    await expect(page.locator('.drawer-portal')).toBeHidden();
+    await page.getByRole('button', { name: 'Collapse all accounts' }).click();
+    await expect(child).toBeHidden();
+    await page.getByRole('button', { name: 'Expand all accounts' }).click();
+    await expect(child).toBeVisible();
+
+    const id = await child.getAttribute('data-account-id');
+    const [details] = await Promise.all([
+      page.waitForResponse(
+        (response) => new URL(response.url()).pathname === `/api/accounts/${id}`,
+      ),
+      child.click(),
+    ]);
+    expect(details.ok()).toBeTruthy();
+    await expect(page.locator('.drawer-portal')).toContainText(childName);
+    await page.keyboard.press('Escape');
+
+    const childCheckbox = page.getByRole('checkbox', {
+      name: 'Select row 2',
+      exact: true,
+    });
+    await childCheckbox.press('Space');
+    await expect(childCheckbox).toBeChecked();
+    await page.getByRole('button', { name: 'Inactivate', exact: true }).click();
+    const [bulkRequest] = await Promise.all([
+      page.waitForRequest('**/api/accounts/bulk-inactivate'),
+      page.getByRole('button', { name: 'Inactivate (1)', exact: true }).click(),
+    ]);
+    expect(bulkRequest.postDataJSON().ids).toEqual([Number(id)]);
+    await expect(parent).toBeVisible();
+    await expect(child).toBeHidden();
   });
 
   test('should edit an account successfully.', async ({ page }) => {

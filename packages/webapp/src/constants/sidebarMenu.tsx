@@ -8,6 +8,7 @@ import {
   InventoryAdjustmentAction,
   SaleEstimateAction,
   SaleInvoiceAction,
+  RecurringInvoiceAction,
   SaleReceiptAction,
   PaymentReceiveAction,
   BillAction,
@@ -16,10 +17,12 @@ import {
   VendorAction,
   AccountAction,
   ManualJournalAction,
+  RecurringJournalAction,
   ExpenseAction,
   CashflowAction,
   PreferencesAbility,
   TaxRateAction,
+  BudgetAction,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import {
@@ -43,6 +46,7 @@ export interface SidebarMenuItem {
   divider?: boolean;
   feature?: string;
   permission?: SidebarMenuItemPermission;
+  aiAssistant?: boolean;
   children?: SidebarMenuItem[];
 }
 
@@ -56,6 +60,14 @@ export const SidebarMenu: SidebarMenuItem[] = [
     disabled: false,
     href: '/',
     matchExact: true,
+  },
+  {
+    text: <T id={'sidebar.ai_assistant'} />,
+    type: ISidebarMenuItemType.Link,
+    disabled: false,
+    href: '/ai',
+    matchExact: true,
+    aiAssistant: true,
   },
   // ---------------
   // # Sales & Inventory
@@ -180,6 +192,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
             permission: {
               subject: AbilitySubject.Invoice,
               ability: SaleInvoiceAction.View,
+            },
+          },
+          {
+            text: <T id={'sidebar.recurring_invoices'} />,
+            href: '/recurring-invoices',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.RecurringInvoice,
+              ability: RecurringInvoiceAction.View,
             },
           },
           {
@@ -421,6 +442,26 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 },
               },
               {
+                text: <T id={'sidebar.budgets'} />,
+                href: '/budgets',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.Budgeting,
+                permission: {
+                  subject: AbilitySubject.Budget,
+                  ability: BudgetAction.View,
+                },
+              },
+              {
+                text: <T id={'sidebar.recurring_journals'} />,
+                href: '/recurring-journals',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.RecurringJournals,
+                permission: {
+                  subject: AbilitySubject.RecurringJournal,
+                  ability: RecurringJournalAction.View,
+                },
+              },
+              {
                 text: <T id={'sidebar.transactions_locaking'} />,
                 href: '/transactions-locking',
                 type: ISidebarMenuItemType.Link,
@@ -475,6 +516,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
             permission: {
               subject: AbilitySubject.Cashflow,
               ability: CashflowAction.View,
+            },
+          },
+          {
+            text: <T id={'sidebar.reconcile'} />,
+            href: '/reconcile',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Cashflow,
+              ability: CashflowAction.Reconcile,
             },
           },
           {
@@ -637,6 +687,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
             },
           },
           {
+            text: <T id="report.reconciliation_status.title" />,
+            href: '/financial-reports/reconciliation-status',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.READ_RECONCILIATION_STATUS,
+            },
+          },
+          {
             text: <T id={'sidebar.profit_loss_sheet'} />,
             href: '/financial-reports/profit-loss-sheet',
             type: ISidebarMenuItemType.Link,
@@ -672,6 +731,22 @@ export const SidebarMenu: SidebarMenuItem[] = [
               ability: ReportsAction.READ_AP_AGING_SUMMARY,
             },
           },
+          {
+            text: <T id={'sidebar.budget_vs_actual'} />,
+            href: '/financial-reports/budget-vs-actual',
+            type: ISidebarMenuItemType.Link,
+            feature: Features.Budgeting,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+            },
+          },
+        ],
+      },
+      {
+        text: <T id={'sidebar.sales_purchases'} />,
+        type: ISidebarMenuItemType.Group,
+        children: [
           {
             text: <T id={'sidebar.sales_purchases'} />,
             type: ISidebarMenuItemType.Group,
@@ -762,12 +837,31 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 },
               },
               {
+                text: <T id={'sidebar.batch_details'} />,
+                href: '/financial-reports/batch-details',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.BatchTracking,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_BATCH_DETAILS,
+                },
+              },
+              {
                 text: <T id={'sidebar.inventory_valuation'} />,
                 href: '/financial-reports/inventory-valuation',
                 type: ISidebarMenuItemType.Link,
                 permission: {
                   subject: AbilitySubject.Report,
                   ability: ReportsAction.READ_INVENTORY_VALUATION_SUMMARY,
+                },
+              },
+              {
+                text: <T id={'sidebar.inventory_summary'} />,
+                href: '/financial-reports/inventory-summary',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_INVENTORY_SUMMARY,
                 },
               },
             ],

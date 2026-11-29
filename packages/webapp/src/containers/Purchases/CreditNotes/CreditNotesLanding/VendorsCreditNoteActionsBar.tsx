@@ -110,7 +110,7 @@ function VendorsCreditNoteActionsBarInner({
 
   if (!isEmpty(vendorsCreditNoteSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(vendorsCreditNoteSelectedRows as number[]);
+      openBulkDeleteDialog(vendorsCreditNoteSelectedRows);
     };
 
     return (
@@ -193,7 +193,7 @@ function VendorsCreditNoteActionsBarInner({
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>

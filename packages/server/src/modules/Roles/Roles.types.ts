@@ -32,10 +32,21 @@ export enum RoleAction {
   Delete = 'Delete',
 }
 
+export enum RecurringJournalAction {
+  View = 'View',
+  Create = 'Create',
+  Edit = 'Edit',
+  Delete = 'Delete',
+}
+
 export interface ISubjectAbilitySchema {
   key: string;
   label: string;
   default?: boolean;
+  /**
+   * Feature flag that has to be enabled for the ability to be exposed.
+   */
+  feature?: string;
 }
 
 export interface ISubjectAbilitiesSchema {
@@ -44,6 +55,10 @@ export interface ISubjectAbilitiesSchema {
   description?: string;
   abilities?: ISubjectAbilitySchema[];
   extraAbilities?: ISubjectAbilitySchema[];
+  /**
+   * Feature flag that has to be enabled for the subject to be exposed.
+   */
+  feature?: string;
 }
 
 export enum AbilitySubject {
@@ -52,6 +67,8 @@ export enum AbilitySubject {
   Report = 'Report',
   Account = 'Account',
   SaleInvoice = 'SaleInvoice',
+  RecurringInvoice = 'RecurringInvoice',
+  RecurringJournal = 'RecurringJournal',
   SaleEstimate = 'SaleEstimate',
   SaleReceipt = 'SaleReceipt',
   PaymentReceive = 'PaymentReceive',
@@ -67,11 +84,13 @@ export enum AbilitySubject {
   VendorCredit = 'VendorCredit',
   Project = 'Project',
   TaxRate = 'TaxRate',
+  Webhook = 'Webhook',
   AuditLog = 'AuditLog',
   Role = 'Role',
   Warehouse = 'Warehouse',
   Branch = 'Branch',
   Attachment = 'Attachment',
+  Budget = 'Budget',
 }
 
 export interface IRoleCreatedPayload {

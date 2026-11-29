@@ -62,6 +62,45 @@ export function FeaturesForm() {
         />
       </FFormGroup>
 
+      {/* ----------- Recurring Journals ----------- */}
+      <FFormGroup
+        name={'features.recurringJournals'}
+        inline={true}
+        helperText={<T id={'features.recurring_journals.helper_text'} />}
+      >
+        <FSwitch
+          name={'features.recurringJournals'}
+          labelElement={<T id={'features.recurring_journals'} />}
+          large={true}
+        />
+      </FFormGroup>
+
+      {/* ----------- Budgeting ----------- */}
+      <FFormGroup
+        name={'features.budgeting'}
+        inline={true}
+        helperText={<T id={'features.budgeting.helper_text'} />}
+      >
+        <FSwitch
+          name={'features.budgeting'}
+          labelElement={<T id={'features.budgeting'} />}
+          large={true}
+        />
+      </FFormGroup>
+
+      {/* ----------- Batch Tracking ----------- */}
+      <FFormGroup
+        name={'features.batchTracking'}
+        inline={true}
+        helperText={<T id={'features.batch_tracking.helper_text'} />}
+      >
+        <FSwitch
+          name={'features.batchTracking'}
+          labelElement={<T id={'features.batch_tracking'} />}
+          large={true}
+        />
+      </FFormGroup>
+
       <CardFooterActions>
         <Button intent={Intent.PRIMARY} loading={isSubmitting} type="submit">
           <T id={'save'} />

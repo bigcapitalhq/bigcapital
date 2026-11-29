@@ -130,7 +130,7 @@ function ReceiptActionsBarInner({
 
   if (!isEmpty(receiptSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(receiptSelectedRows as number[]);
+      openBulkDeleteDialog(receiptSelectedRows);
     };
     return (
       <DashboardActionsBar>
@@ -222,7 +222,7 @@ function ReceiptActionsBarInner({
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>

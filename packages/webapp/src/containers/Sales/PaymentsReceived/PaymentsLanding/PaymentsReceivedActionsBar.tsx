@@ -107,7 +107,7 @@ function PaymentsReceivedActionsBarInner({
 
   if (!isEmpty(paymentReceivesSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(paymentReceivesSelectedRows as number[]);
+      openBulkDeleteDialog(paymentReceivesSelectedRows);
     };
     return (
       <DashboardActionsBar>
@@ -186,7 +186,7 @@ function PaymentsReceivedActionsBarInner({
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>

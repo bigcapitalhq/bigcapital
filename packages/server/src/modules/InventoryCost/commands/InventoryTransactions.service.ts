@@ -10,7 +10,10 @@ import { InventoryCostLotTracker } from '../models/InventoryCostLotTracker';
 import { InventoryTransaction } from '../models/InventoryTransaction';
 import { events } from '@/common/events/events';
 import { IInventoryTransactionsCreatedPayload } from '../types/InventoryCost.types';
-import { transformItemEntriesToInventory } from '../utils';
+import {
+  groupInventoryTransactionsByTypeId,
+  transformItemEntriesToInventory,
+} from '../utils';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { InventoryStockGuard } from './InventoryStockGuard.service';
 
@@ -24,6 +27,7 @@ export class InventoryTransactionsService {
    */
   constructor(
     private readonly eventEmitter: EventEmitter2,
+    private readonly stockGuard: InventoryStockGuard,
 
     @Inject(InventoryTransaction.name)
     private readonly inventoryTransactionModel: TenantModelProxy<
@@ -34,8 +38,6 @@ export class InventoryTransactionsService {
     private readonly inventoryCostLotTracker: TenantModelProxy<
       typeof InventoryCostLotTracker
     >,
-
-    private readonly stockGuard: InventoryStockGuard,
   ) {}
 
   /**
@@ -53,13 +55,27 @@ export class InventoryTransactionsService {
     // Prevent inventory transactions that would make the items stock negative.
     await this.stockGuard.assertSufficientStock(transactions, override, trx);
 
-    const bulkInsertOpers = [];
-
-    transactions.forEach((transaction: IInventoryTransactionRecord) => {
-      const oper = this.recordInventoryTransaction(transaction, override, trx);
-      bulkInsertOpers.push(oper);
-    });
-    const inventoryTransactions = await Promise.all(bulkInsertOpers);
+    if (override) {
+      const references = groupInventoryTransactionsByTypeId(
+        transactions.map(({ transactionId, transactionType }) => ({
+          transactionId,
+          transactionType,
+        })),
+      );
+      for (const [reference] of references) {
+        await this.deleteInventoryTransactions(
+          reference.transactionId,
+          reference.transactionType,
+          trx,
+          false,
+        );
+      }
+    }
+    const inventoryTransactions = await Promise.all(
+      transactions.map((transaction) =>
+        this.recordInventoryTransaction(transaction, false, trx),
+      ),
+    );
 
     // Triggers `onInventoryTransactionsCreated` event.
     await this.eventEmitter.emitAsync(
@@ -152,14 +168,11 @@ export class InventoryTransactionsService {
     validateStock: boolean = true,
   ): Promise<{ oldInventoryTransactions: InventoryTransaction[] }> {
     // Retrieve the inventory transactions of the given sale invoice.
-    let oldInventoryTransactionsQuery = this.inventoryTransactionModel()
-      .query(trx)
-      .where({ transactionId, transactionType });
-
-    if (trx) {
-      oldInventoryTransactionsQuery = oldInventoryTransactionsQuery.forUpdate();
-    }
-    const oldInventoryTransactions = await oldInventoryTransactionsQuery;
+    const oldInventoryTransactions = await this.findInventoryTransactions(
+      transactionId,
+      transactionType,
+      trx,
+    );
 
     // Prevent deleting the transactions that would make the items stock negative.
     if (validateStock) {
@@ -186,6 +199,28 @@ export class InventoryTransactionsService {
       } as IInventoryTransactionsDeletedPayload,
     );
     return { oldInventoryTransactions };
+  }
+
+  /**
+   * Retrieves the stored inventory transactions of the given reference.
+   * @param {number} transactionId - Transaction reference id.
+   * @param {string} transactionType - Transaction reference type.
+   * @param {Knex.Transaction} trx - Knex transaction.
+   * @return {Promise<InventoryTransaction[]>}
+   */
+  private async findInventoryTransactions(
+    transactionId: number,
+    transactionType: string,
+    trx?: Knex.Transaction,
+  ): Promise<InventoryTransaction[]> {
+    let query = this.inventoryTransactionModel()
+      .query(trx)
+      .where({ transactionId, transactionType });
+
+    if (trx) {
+      query = query.forUpdate();
+    }
+    return query;
   }
 
   /**

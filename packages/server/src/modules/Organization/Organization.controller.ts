@@ -17,6 +17,7 @@ import {
   Param,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { ClsService } from 'nestjs-cls';
 import { BuildOrganizationService } from './commands/BuildOrganization.service';
 import {
   BuildOrganizationDto,
@@ -37,6 +38,7 @@ import {
 import { GetCurrentOrganizationResponseDto } from './dtos/GetCurrentOrganizationResponse.dto';
 import { OrganizationBuildJobResponseDto } from './dtos/OrganizationBuildJobResponse.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { SkipSubscriptionCheck } from '@/modules/Subscription/decorators/SkipSubscriptionCheck.decorator';
 import { OrgBaseCurrencyMutateAbilitiesResponseDto } from './dtos/OrgBaseCurrencyMutateAbilitiesResponse.dto';
 
 @ApiTags('Organization')
@@ -44,6 +46,7 @@ import { OrgBaseCurrencyMutateAbilitiesResponseDto } from './dtos/OrgBaseCurrenc
 @IgnoreTenantInitializedRoute()
 @IgnoreTenantSeededRoute()
 @IgnoreTenantModelsInitialize()
+@SkipSubscriptionCheck()
 @ApiExtraModels(GetCurrentOrganizationResponseDto)
 @ApiExtraModels(OrganizationBuildJobResponseDto)
 @ApiExtraModels(OrgBaseCurrencyMutateAbilitiesResponseDto)
@@ -55,6 +58,7 @@ export class OrganizationController {
     private readonly updateOrganizationService: UpdateOrganizationService,
     private readonly getBuildOrganizationJobService: GetBuildOrganizationBuildJob,
     private readonly orgBaseCurrencyLockingService: OrganizationBaseCurrencyLocking,
+    private readonly cls: ClsService,
   ) {}
 
   @Post('build')
@@ -99,7 +103,11 @@ export class OrganizationController {
     },
   })
   async buildJob(@Param('buildJobId') buildJobId: string) {
-    return this.getBuildOrganizationJobService.getJobDetails(buildJobId);
+    const userId = this.cls.get<number>('userId');
+    return this.getBuildOrganizationJobService.getJobDetails(
+      buildJobId,
+      userId,
+    );
   }
 
   @Get('current')

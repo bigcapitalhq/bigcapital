@@ -131,6 +131,20 @@ export const events = {
   },
 
   /**
+   * Budgets service.
+   */
+  budgets: {
+    onCreating: 'onBudgetCreating',
+    onCreated: 'onBudgetCreated',
+
+    onEditing: 'onBudgetEditing',
+    onEdited: 'onBudgetEdited',
+
+    onDeleting: 'onBudgetDeleting',
+    onDeleted: 'onBudgetDeleted',
+  },
+
+  /**
    * Expenses service.
    */
   expenses: {
@@ -465,6 +479,17 @@ export const events = {
   },
 
   /**
+   * Bank reconciliation service events.
+   */
+  bankReconciliation: {
+    onCreated: 'onBankReconciliationCreated',
+    onUpdated: 'onBankReconciliationUpdated',
+    onFinished: 'onBankReconciliationFinished',
+    onUndone: 'onBankReconciliationUndone',
+    onDeleted: 'onBankReconciliationDeleted',
+  },
+
+  /**
    * Roles service events.
    */
   roles: {
@@ -796,5 +821,6 @@ export const events = {
     onVendorTransactionsViewed: 'onVendorTransactionsViewed',
     onSalesByItemViewed: 'onSalesByItemViewed',
     onPurchasesByItemViewed: 'onPurchasesByItemViewed',
+    onBudgetVsActualViewed: 'onBudgetVsActualViewed',
   },
 };

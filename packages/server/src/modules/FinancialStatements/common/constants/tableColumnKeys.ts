@@ -179,6 +179,20 @@ export type InventoryValuationColumnKey =
   (typeof INVENTORY_VALUATION_COLUMN_KEYS)[keyof typeof INVENTORY_VALUATION_COLUMN_KEYS];
 
 // ----------------------------------------
+// # Inventory summary.
+// ----------------------------------------
+export const INVENTORY_SUMMARY_COLUMN_KEYS = {
+  ITEM_NAME: 'item_name',
+  OPENING_STOCK: 'opening_stock',
+  QUANTITY_IN: 'quantity_in',
+  QUANTITY_OUT: 'quantity_out',
+  CLOSING_STOCK: 'closing_stock',
+} as const;
+
+export type InventorySummaryColumnKey =
+  (typeof INVENTORY_SUMMARY_COLUMN_KEYS)[keyof typeof INVENTORY_SUMMARY_COLUMN_KEYS];
+
+// ----------------------------------------
 // # Inventory item details.
 // ----------------------------------------
 export const INVENTORY_ITEM_DETAILS_COLUMN_KEYS = {
@@ -210,3 +224,22 @@ export const SALES_TAX_LIABILITY_COLUMN_KEYS = {
 
 export type SalesTaxLiabilityColumnKey =
   (typeof SALES_TAX_LIABILITY_COLUMN_KEYS)[keyof typeof SALES_TAX_LIABILITY_COLUMN_KEYS];
+
+// ----------------------------------------
+// # Budget vs actual.
+// ----------------------------------------
+export const BUDGET_VS_ACTUAL_COLUMN_KEYS = {
+  ACCOUNT: 'account',
+  BUDGET: 'budget',
+  ACTUAL: 'actual',
+  DIFFERENCE: 'difference',
+  DIFFERENCE_PERCENTAGE: 'difference_percentage',
+  TOTAL: 'total',
+  TOTAL_BUDGET: 'total_budget',
+  TOTAL_ACTUAL: 'total_actual',
+  TOTAL_DIFFERENCE: 'total_difference',
+  TOTAL_DIFFERENCE_PERCENTAGE: 'total_difference_percentage',
+} as const;
+
+export type BudgetVsActualColumnKey =
+  (typeof BUDGET_VS_ACTUAL_COLUMN_KEYS)[keyof typeof BUDGET_VS_ACTUAL_COLUMN_KEYS];

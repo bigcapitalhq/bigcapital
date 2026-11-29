@@ -41,6 +41,9 @@ export const salesByItemsFilterDrawerSelector = (state: RootState) =>
 export const inventoryValuationFilterDrawerSelector = (state: RootState) =>
   filterDrawerByTypeSelector('inventoryValuation')(state);
 
+export const inventorySummaryFilterDrawerSelector = (state: RootState) =>
+  filterDrawerByTypeSelector('inventorySummary')(state);
+
 export const customerBalanceSummaryFilterDrawerSelector = (state: RootState) =>
   filterDrawerByTypeSelector('customersBalanceSummary')(state);
 
@@ -68,6 +71,9 @@ export const unrealizedGainOrLossFilterDrawerSelector = (state: RootState) =>
 export const salesTaxLiabilitySummaryFilterDrawerSelector = (
   state: RootState,
 ) => filterDrawerByTypeSelector('salesTaxLiabilitySummary')(state);
+
+export const budgetVsActualFilterDrawerSelector = (state: RootState) =>
+  filterDrawerByTypeSelector('budgetVsActual')(state);
 
 export const getBalanceSheetFilterDrawer = createSelector(
   balanceSheetFilterDrawerSelector,
@@ -113,6 +119,10 @@ export const getInventoryValuationFilterDrawer = createSelector(
   inventoryValuationFilterDrawerSelector,
   (isOpen) => isOpen,
 );
+export const getInventorySummaryFilterDrawer = createSelector(
+  inventorySummaryFilterDrawerSelector,
+  (isOpen) => isOpen,
+);
 export const getCustomersBalanceSummaryFilterDrawer = createSelector(
   customerBalanceSummaryFilterDrawerSelector,
   (isOpen) => isOpen,
@@ -147,5 +157,9 @@ export const getUnrealizedGainOrLossFilterDrawer = createSelector(
 );
 export const getSalesTaxLiabilitySummaryFilterDrawer = createSelector(
   salesTaxLiabilitySummaryFilterDrawerSelector,
+  (isOpen) => isOpen,
+);
+export const getBudgetVsActualFilterDrawer = createSelector(
+  budgetVsActualFilterDrawerSelector,
   (isOpen) => isOpen,
 );

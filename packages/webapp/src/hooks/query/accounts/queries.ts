@@ -23,6 +23,7 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
+import { budgetsKeys } from '../budgets/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { accountsKeys } from './query-keys';
@@ -43,6 +44,7 @@ const commonInvalidateQueries = (
     queryKey: accountsKeys.transactions(null).slice(0, 1),
   });
   queryClient.invalidateQueries({ queryKey: cashflowAccountsKeys.all() });
+  queryClient.invalidateQueries({ queryKey: budgetsKeys.accounts() });
   queryClient.invalidateQueries({ queryKey: financialReportsKeys.all() });
 };
 

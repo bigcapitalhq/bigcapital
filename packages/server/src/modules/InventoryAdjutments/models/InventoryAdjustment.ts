@@ -1,14 +1,17 @@
 import { Model } from 'objection';
+import type { Account } from '@/modules/Accounts/models/Account.model';
 import { InventoryAdjustmentEntry } from './InventoryAdjustmentEntry';
 import { TenantBaseModel } from '@/modules/System/models/TenantBaseModel';
 import { InjectModelMeta } from '@/modules/Tenancy/TenancyModels/decorators/InjectModelMeta.decorator';
 import { InventoryAdjustmentMeta } from './InventoryAdjustment.meta';
+import { TInventoryTransactionDirection } from '@/modules/InventoryCost/types/InventoryCost.types';
 
 @InjectModelMeta(InventoryAdjustmentMeta)
 export class InventoryAdjustment extends TenantBaseModel {
   public readonly date!: string;
   public readonly type!: string;
   public readonly adjustmentAccountId!: number;
+  public readonly adjustmentAccount: Account;
   public readonly reason?: string;
   public readonly referenceNo!: string;
   public readonly description?: string;
@@ -52,7 +55,7 @@ export class InventoryAdjustment extends TenantBaseModel {
   /**
    * Retrieve formatted reference type.
    */
-  get inventoryDirection(): string {
+  get inventoryDirection(): TInventoryTransactionDirection {
     return InventoryAdjustment.getInventoryDirection(this.type);
   }
 
@@ -64,12 +67,12 @@ export class InventoryAdjustment extends TenantBaseModel {
     return !!this.publishedAt;
   }
 
-  static getInventoryDirection(type) {
+  static getInventoryDirection(type): TInventoryTransactionDirection {
     const directions = {
       increment: 'IN',
       decrement: 'OUT',
     };
-    return directions[type] || '';
+    return directions[type] || ('' as TInventoryTransactionDirection);
   }
 
   /**

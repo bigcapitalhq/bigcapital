@@ -135,7 +135,7 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
     const handleCreateItemSelect = useCallback(
       (item: ItemSuggestModel | Partial<ItemSuggestModel>) => {
         if (!('id' in item) || !item.id) {
-          openDrawer(DRAWERS.QUICK_CREATE_ITEM);
+          openDrawer(DRAWERS.QUICK_CREATE_ITEM, { name: item.name });
         }
       },
       [openDrawer],
@@ -160,7 +160,7 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
       labelAccessor: 'code' as const,
       inputProps: { placeholder: defaultSelectText },
       resetOnClose: true,
-      popoverProps: { minimal: true, boundary: 'window' as const },
+      popoverProps: { minimal: true, rootBoundary: 'viewport' as const },
       createNewItemRenderer: maybeCreateNewItemRenderer,
       createNewItemFromQuery: maybeCreateNewItemFromQuery,
       createNewItemPosition: 'top' as const,

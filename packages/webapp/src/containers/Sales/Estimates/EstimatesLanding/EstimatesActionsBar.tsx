@@ -100,7 +100,7 @@ function EstimateActionsBar({
     useBulkDeleteEstimatesDialog();
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(estimatesSelectedRows as number[]);
+    openBulkDeleteDialog(estimatesSelectedRows);
   };
 
   if (!isEmpty(estimatesSelectedRows)) {
@@ -186,7 +186,7 @@ function EstimateActionsBar({
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>

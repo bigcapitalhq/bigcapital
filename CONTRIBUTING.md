@@ -33,8 +33,9 @@ Contributions via pull requests are much appreciated. Once the approach is agree
 ---
 
 ## Local Setup Prerequisites
-  - The application currently supports **Node.js v18.x**.
-  - `pnpm` packages manager, (from pnpm [guide](https://pnpm.io/installation) pick any installation method).
+
+- **Node.js 22**. If you use nvm, run `nvm install` from the repository root.
+- **pnpm 9**. Install it with `npm install --global pnpm@9`.
 
 ## Contribute to Backend
 
@@ -83,6 +84,10 @@ And you should get something like that.
 ```
 Batch 1 run: 6 migrations
 ```
+
+- Optional integrations (such as [Google Sign-In](docs/google-auth.md)) are
+  configured through the same root `.env` file. See the
+  [`docs/`](docs/) directory for integration-specific setup guides.
 
 - Next, start the server.
 
