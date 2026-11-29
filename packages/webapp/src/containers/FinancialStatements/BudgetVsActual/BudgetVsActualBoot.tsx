@@ -48,6 +48,8 @@ function BudgetVsActualBoot({ filter, ...props }: BudgetVsActualBootProps) {
       displayColumnsBy: parsed.displayColumnsBy || 'month',
       accountsIds: accountsIds?.length ? accountsIds : undefined,
       numberFormat: parsed.numberFormat,
+      showDifference: Boolean(parsed.showDifference),
+      showDifferencePercentage: Boolean(parsed.showDifferencePercentage),
     } as BudgetVsActualTableQuery;
   }, [filter]);
 

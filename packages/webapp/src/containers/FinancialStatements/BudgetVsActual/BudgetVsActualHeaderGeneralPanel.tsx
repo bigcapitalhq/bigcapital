@@ -7,6 +7,7 @@ import { displayColumnsByOptions } from '../constants';
 import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
 import {
   AccountsMultiSelect,
+  FCheckbox,
   FFormGroup,
   FSelect,
   Row,
@@ -102,6 +103,29 @@ export function BudgetVsActualHeaderGeneralPanel() {
               popoverProps={{ minimal: true }}
               fastField
             />
+          </FFormGroup>
+        </Col>
+      </Row>
+
+      <Row>
+        <Col xs={12}>
+          <FFormGroup
+            name={'showDifference'}
+            label={intl.get('budget_vs_actual.columns')}
+            inline={false}
+          >
+            <div>
+              <FCheckbox
+                inline={true}
+                label={intl.get('budget_vs_actual.difference')}
+                name={'showDifference'}
+              />
+              <FCheckbox
+                inline={true}
+                label={intl.get('budget_vs_actual.difference_percentage')}
+                name={'showDifferencePercentage'}
+              />
+            </div>
           </FFormGroup>
         </Col>
       </Row>

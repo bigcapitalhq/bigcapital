@@ -9,6 +9,9 @@ type AlignValue = (typeof Align)[keyof typeof Align];
 
 interface BudgetVsActualTableColumn {
   key?: string;
+  label?: string;
+  cellIndex?: number;
+  children?: BudgetVsActualTableColumn[];
   Header?: string;
   id?: string;
   accessor?: string;
@@ -18,36 +21,42 @@ interface BudgetVsActualTableColumn {
   textOverview?: boolean;
   align?: AlignValue;
   disableSortBy?: boolean;
+  columns?: BudgetVsActualTableColumn[];
 }
 
 type ColumnMapper = (
   data: any[],
-) => (column: Record<string, any>) => BudgetVsActualTableColumn;
+) => (column: BudgetVsActualTableColumn) => BudgetVsActualTableColumn;
 
 type ColumnMatcher = (
-  column: Record<string, any>,
+  column: BudgetVsActualTableColumn,
 ) => FO.Option<BudgetVsActualTableColumn>;
 
 const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
 
-const isAccountColumn = (column: Record<string, any>) =>
+const isAccountColumn = (column: BudgetVsActualTableColumn) =>
   column.key === 'account';
+
+const isGroupColumn = (column: BudgetVsActualTableColumn) =>
+  Array.isArray(column.children) && column.children.length > 0;
 
 /**
  * The period columns carry a dynamic suffix (e.g. `budget_2025-01`), so the
  * money columns are matched by prefix/known total keys instead of exact keys.
  */
-const isMoneyColumn = (column: Record<string, any>) => {
-  const key = column.key as string | undefined;
+const isMoneyColumn = (column: BudgetVsActualTableColumn) => {
+  const key = column.key;
   return (
     !!key &&
     (key.startsWith('budget_') ||
       key.startsWith('actual_') ||
+      key.startsWith('difference_') ||
+      key.startsWith('difference_percentage_') ||
       [
         'total_budget',
         'total_actual',
-        'variance',
-        'variance_percentage',
+        'total_difference',
+        'total_difference_percentage',
       ].includes(key))
   );
 };
@@ -55,7 +64,7 @@ const isMoneyColumn = (column: Record<string, any>) => {
 const accountAccessor: ColumnMapper = (_data) => (column) => ({
   key: column.key,
   Header: column.label,
-  accessor: getTableCellValueAccessor(column.cellIndex),
+  accessor: getTableCellValueAccessor(column.cellIndex as number),
   sticky: 'left',
   width: 300,
   textOverview: true,
@@ -63,7 +72,7 @@ const accountAccessor: ColumnMapper = (_data) => (column) => ({
 });
 
 const moneyAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex);
+  const accessor = getTableCellValueAccessor(column.cellIndex as number);
 
   return {
     key: column.key,
@@ -77,14 +86,32 @@ const moneyAccessor: ColumnMapper = (data) => (column) => {
   };
 };
 
+/**
+ * Grouped columns mapper.
+ *
+ * The report emits a parent column per period (plus the total group) with
+ * sub-columns for the budget, actual and the optional difference columns.
+ * Recursively maps the children so each leaf keeps its own cell accessor.
+ */
+const groupAccessor: ColumnMapper = (data) => (column) => ({
+  key: column.key,
+  Header: column.label,
+  columns: FA.map((child: BudgetVsActualTableColumn) =>
+    dynamicColumnMapper(data)(child),
+  )(column.children ?? []),
+  align: Align.Center,
+  disableSortBy: true,
+});
+
 const dynamicColumnMatchers = (data: any[]): ColumnMatcher[] => [
+  when(isGroupColumn, groupAccessor(data)),
   when(isAccountColumn, accountAccessor(data)),
   when(isMoneyColumn, moneyAccessor(data)),
 ];
 
 const dynamicColumnMapper =
   (data: any[]) =>
-  (column: Record<string, any>): BudgetVsActualTableColumn =>
+  (column: BudgetVsActualTableColumn): BudgetVsActualTableColumn =>
     FF.pipe(
       column,
       firstMatch(dynamicColumnMatchers(data)),

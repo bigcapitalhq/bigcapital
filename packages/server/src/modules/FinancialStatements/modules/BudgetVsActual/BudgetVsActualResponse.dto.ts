@@ -19,28 +19,28 @@ export class BudgetVsActualCellDto {
   formattedActual: string;
 
   @ApiProperty({
-    description: 'Variance amount (actual - budget)',
+    description: 'Difference amount (actual - budget)',
     example: 9000,
   })
-  variance: number;
+  difference: number;
 
   @ApiProperty({
-    description: 'Formatted variance amount',
+    description: 'Formatted difference amount',
     example: '$9,000.00',
   })
-  formattedVariance: string;
+  formattedDifference: string;
 
   @ApiProperty({
-    description: 'Variance percentage of the budget',
+    description: 'Difference percentage of the budget',
     example: 0.06,
   })
-  percentage: number;
+  differencePercentage: number;
 
   @ApiProperty({
-    description: 'Formatted variance percentage',
+    description: 'Formatted difference percentage',
     example: '%6.00',
   })
-  formattedPercentage: string;
+  formattedDifferencePercentage: string;
 }
 
 export class BudgetVsActualPeriodDto {

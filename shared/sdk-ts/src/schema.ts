@@ -19227,25 +19227,25 @@ export interface components {
              */
             formattedActual: string;
             /**
-             * @description Variance amount (actual - budget)
+             * @description Difference amount (actual - budget)
              * @example 9000
              */
-            variance: number;
+            difference: number;
             /**
-             * @description Formatted variance amount
+             * @description Formatted difference amount
              * @example $9,000.00
              */
-            formattedVariance: string;
+            formattedDifference: string;
             /**
-             * @description Variance percentage of the budget
+             * @description Difference percentage of the budget
              * @example 0.06
              */
-            percentage: number;
+            differencePercentage: number;
             /**
-             * @description Formatted variance percentage
+             * @description Formatted difference percentage
              * @example %6.00
              */
-            formattedPercentage: string;
+            formattedDifferencePercentage: string;
         };
         BudgetVsActualAccountRowDto: {
             /**
@@ -36922,6 +36922,10 @@ export interface operations {
                 toDate?: string;
                 /** @description How to display the report columns */
                 displayColumnsBy?: "month" | "quarter" | "year";
+                /** @description Whether to display the difference amount column */
+                showDifference?: boolean;
+                /** @description Whether to display the difference percentage column */
+                showDifferencePercentage?: boolean;
                 /** @description Array of account IDs to include */
                 accountsIds?: string[];
                 /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
@@ -36974,10 +36978,10 @@ export interface operations {
                      *                 "formattedBudget": "$150,000.00",
                      *                 "actual": 159000,
                      *                 "formattedActual": "$159,000.00",
-                     *                 "variance": 9000,
-                     *                 "formattedVariance": "$9,000.00",
-                     *                 "percentage": 0.06,
-                     *                 "formattedPercentage": "%6.00"
+                     *                 "difference": 9000,
+                     *                 "formattedDifference": "$9,000.00",
+                     *                 "differencePercentage": 0.06,
+                     *                 "formattedDifferencePercentage": "%6.00"
                      *               }
                      *             ],
                      *             "total": {
@@ -36985,10 +36989,10 @@ export interface operations {
                      *               "formattedBudget": "$150,000.00",
                      *               "actual": 159000,
                      *               "formattedActual": "$159,000.00",
-                     *               "variance": 9000,
-                     *               "formattedVariance": "$9,000.00",
-                     *               "percentage": 0.06,
-                     *               "formattedPercentage": "%6.00"
+                     *               "difference": 9000,
+                     *               "formattedDifference": "$9,000.00",
+                     *               "differencePercentage": 0.06,
+                     *               "formattedDifferencePercentage": "%6.00"
                      *             }
                      *           }
                      *         ],
@@ -36999,10 +37003,10 @@ export interface operations {
                      *             "formattedBudget": "$150,000.00",
                      *             "actual": 159000,
                      *             "formattedActual": "$159,000.00",
-                     *             "variance": 9000,
-                     *             "formattedVariance": "$9,000.00",
-                     *             "percentage": 0.06,
-                     *             "formattedPercentage": "%6.00"
+                     *             "difference": 9000,
+                     *             "formattedDifference": "$9,000.00",
+                     *             "differencePercentage": 0.06,
+                     *             "formattedDifferencePercentage": "%6.00"
                      *           }
                      *         }
                      *       },
@@ -37010,7 +37014,9 @@ export interface operations {
                      *         "budgetId": 1,
                      *         "fromDate": "2024-01-01",
                      *         "toDate": "2024-12-31",
-                     *         "displayColumnsBy": "month"
+                     *         "displayColumnsBy": "month",
+                     *         "showDifference": true,
+                     *         "showDifferencePercentage": true
                      *       },
                      *       "meta": {
                      *         "organizationName": "Bigcapital, Inc.",

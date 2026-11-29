@@ -25478,6 +25478,26 @@
             }
           },
           {
+            "name": "showDifference",
+            "required": false,
+            "in": "query",
+            "description": "Whether to display the difference amount column",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "showDifferencePercentage",
+            "required": false,
+            "in": "query",
+            "description": "Whether to display the difference percentage column",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
             "name": "accountsIds",
             "required": false,
             "in": "query",
@@ -25543,10 +25563,10 @@
                             "formattedBudget": "$150,000.00",
                             "actual": 159000,
                             "formattedActual": "$159,000.00",
-                            "variance": 9000,
-                            "formattedVariance": "$9,000.00",
-                            "percentage": 0.06,
-                            "formattedPercentage": "%6.00"
+                            "difference": 9000,
+                            "formattedDifference": "$9,000.00",
+                            "differencePercentage": 0.06,
+                            "formattedDifferencePercentage": "%6.00"
                           }
                         ],
                         "total": {
@@ -25554,10 +25574,10 @@
                           "formattedBudget": "$150,000.00",
                           "actual": 159000,
                           "formattedActual": "$159,000.00",
-                          "variance": 9000,
-                          "formattedVariance": "$9,000.00",
-                          "percentage": 0.06,
-                          "formattedPercentage": "%6.00"
+                          "difference": 9000,
+                          "formattedDifference": "$9,000.00",
+                          "differencePercentage": 0.06,
+                          "formattedDifferencePercentage": "%6.00"
                         }
                       }
                     ],
@@ -25568,10 +25588,10 @@
                         "formattedBudget": "$150,000.00",
                         "actual": 159000,
                         "formattedActual": "$159,000.00",
-                        "variance": 9000,
-                        "formattedVariance": "$9,000.00",
-                        "percentage": 0.06,
-                        "formattedPercentage": "%6.00"
+                        "difference": 9000,
+                        "formattedDifference": "$9,000.00",
+                        "differencePercentage": 0.06,
+                        "formattedDifferencePercentage": "%6.00"
                       }
                     }
                   },
@@ -25579,7 +25599,9 @@
                     "budgetId": 1,
                     "fromDate": "2024-01-01",
                     "toDate": "2024-12-31",
-                    "displayColumnsBy": "month"
+                    "displayColumnsBy": "month",
+                    "showDifference": true,
+                    "showDifferencePercentage": true
                   },
                   "meta": {
                     "organizationName": "Bigcapital, Inc.",
@@ -53104,24 +53126,24 @@
             "description": "Formatted actual amount",
             "example": "$800.00"
           },
-          "variance": {
+          "difference": {
             "type": "number",
-            "description": "Variance amount (actual - budget)",
+            "description": "Difference amount (actual - budget)",
             "example": 9000
           },
-          "formattedVariance": {
+          "formattedDifference": {
             "type": "string",
-            "description": "Formatted variance amount",
+            "description": "Formatted difference amount",
             "example": "$9,000.00"
           },
-          "percentage": {
+          "differencePercentage": {
             "type": "number",
-            "description": "Variance percentage of the budget",
+            "description": "Difference percentage of the budget",
             "example": 0.06
           },
-          "formattedPercentage": {
+          "formattedDifferencePercentage": {
             "type": "string",
-            "description": "Formatted variance percentage",
+            "description": "Formatted difference percentage",
             "example": "%6.00"
           }
         },
@@ -53130,10 +53152,10 @@
           "formattedBudget",
           "actual",
           "formattedActual",
-          "variance",
-          "formattedVariance",
-          "percentage",
-          "formattedPercentage"
+          "difference",
+          "formattedDifference",
+          "differencePercentage",
+          "formattedDifferencePercentage"
         ]
       },
       "BudgetVsActualAccountRowDto": {
