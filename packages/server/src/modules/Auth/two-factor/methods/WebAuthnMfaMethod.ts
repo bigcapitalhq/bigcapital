@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { TwoFactorChallengeInvalidException } from '../TwoFactor.exceptions';
 import { WebAuthnService } from '../WebAuthn.service';
 import type {
   MfaCredential,
@@ -70,7 +71,10 @@ export class WebAuthnMfaMethod implements MfaMethodProvider {
         'mfa_setup',
       );
       return recoveryCodes ?? [];
-    } catch {
+    } catch (error) {
+      if (error instanceof TwoFactorChallengeInvalidException) {
+        throw error;
+      }
       return null;
     }
   }

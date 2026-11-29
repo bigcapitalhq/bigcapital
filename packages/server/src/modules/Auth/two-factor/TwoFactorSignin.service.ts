@@ -197,6 +197,10 @@ export class TwoFactorSigninService {
     if (!challenge) {
       throw new TwoFactorChallengeInvalidException();
     }
+    if (await this.methodRegistry.hasAnyEnrolled(challenge.userId)) {
+      await this.challengeService.invalidateSetupChallenges(challenge.userId);
+      throw new TwoFactorChallengeInvalidException();
+    }
     this.assertMethodOffered(challenge, method);
 
     const provider = this.methodRegistry.require(method);
@@ -221,6 +225,10 @@ export class TwoFactorSigninService {
     credential?: MfaCredential,
   ): Promise<TwoFactorSigninResult> {
     const challenge = await this.openAttempt(challengeToken, 'setup');
+    if (await this.methodRegistry.hasAnyEnrolled(challenge.userId)) {
+      await this.challengeService.invalidateSetupChallenges(challenge.userId);
+      throw new TwoFactorChallengeInvalidException();
+    }
     this.assertMethodOffered(challenge, method);
 
     const provider = this.methodRegistry.require(method);
@@ -239,6 +247,7 @@ export class TwoFactorSigninService {
     }
     await this.challengeService.markMethod(challenge, method);
     const result = await this.finish(challenge);
+    await this.challengeService.invalidateSetupChallenges(challenge.userId);
 
     return { ...result, recoveryCodes };
   }

@@ -728,6 +728,71 @@ describe('WebAuthnService', () => {
     });
   });
 
+  describe('mfa_setup rejects enrollment after primary factor exists', () => {
+    it('rejects startRegistration(mfa_setup) once a WebAuthn key or TOTP is enrolled', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Existing Key',
+        credentialId: 'existing-cred',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await expect(
+        service.startRegistration(7, {
+          purpose: 'mfa_setup',
+          boundChallengeToken: 'stale-setup-tok',
+        }),
+      ).rejects.toThrow(TwoFactorChallengeInvalidException);
+
+      credentials.length = 0;
+      twoFactorService.isEnabled.mockResolvedValue(true);
+
+      await expect(
+        service.startRegistration(7, {
+          purpose: 'mfa_setup',
+          boundChallengeToken: 'stale-setup-tok-2',
+        }),
+      ).rejects.toThrow(TwoFactorChallengeInvalidException);
+    });
+
+    it('rejects confirmRegistration(mfa_setup) if a primary factor was enrolled concurrently', async () => {
+      const { service, credentials } = createFixture();
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'setup-chal-1',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      await service.startRegistration(7, {
+        purpose: 'mfa_setup',
+        boundChallengeToken: 'stale-setup-confirm',
+      });
+
+      // Simulate another setup challenge enrolling a credential first.
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'First Key',
+        credentialId: 'first-cred',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await expect(
+        service.confirmRegistration(
+          7,
+          'stale-setup-confirm',
+          JSON.stringify({ id: 'attacker-cred' }),
+          'Attacker Key',
+          'mfa_setup',
+        ),
+      ).rejects.toThrow(TwoFactorChallengeInvalidException);
+      expect(mockedWebAuthn.verifyRegistrationResponse).not.toHaveBeenCalled();
+    });
+  });
+
   describe('WebAuthnController throttling', () => {
     it('marks WebAuthnController with AUTH_THROTTLE_ROUTE metadata', () => {
       expect(

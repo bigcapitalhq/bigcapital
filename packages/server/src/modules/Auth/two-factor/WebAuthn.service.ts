@@ -228,6 +228,13 @@ export class WebAuthnService {
     }
 
     const existing = await this.credentialModel.query().where('userId', userId);
+    const purpose = options?.purpose ?? 'register';
+    if (
+      purpose === 'mfa_setup' &&
+      (existing.length > 0 || (await this.twoFactorService.isEnabled(userId)))
+    ) {
+      throw new TwoFactorChallengeInvalidException();
+    }
     const { rpID, rpName } = this.resolveRpConfig();
 
     const displayName =
@@ -251,7 +258,6 @@ export class WebAuthnService {
       },
     });
 
-    const purpose = options?.purpose ?? 'register';
     const challengeToken = options?.boundChallengeToken ?? randomToken();
     await this.storeChallenge({
       tokenKey: this.tokenKey(purpose, challengeToken),
@@ -277,6 +283,14 @@ export class WebAuthnService {
     name: string,
     purpose: 'register' | 'mfa_setup' = 'register',
   ): Promise<{ credential: WebAuthnCredentialView; recoveryCodes?: string[] }> {
+    if (
+      purpose === 'mfa_setup' &&
+      ((await this.hasCredentials(userId)) ||
+        (await this.twoFactorService.isEnabled(userId)))
+    ) {
+      throw new TwoFactorChallengeInvalidException();
+    }
+
     const challengeRow = await this.consumeChallenge(
       this.tokenKey(purpose, challengeToken),
       purpose,
