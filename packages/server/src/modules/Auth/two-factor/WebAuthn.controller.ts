@@ -9,7 +9,6 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiExtraModels,
@@ -21,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { ClsService } from 'nestjs-cls';
 import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
+import { AuthThrottle } from '../../App/AppThrottle.throttlers';
 import { RejectApiKeyGuard } from './RejectApiKey.guard';
 import { AllowWithoutTwoFactor } from './TwoFactor.constants';
 import { TwoFactorService } from './TwoFactor.service';
@@ -52,7 +52,7 @@ import {
 @TenantAgnosticRoute()
 @AllowWithoutTwoFactor()
 @UseGuards(RejectApiKeyGuard)
-@Throttle({ auth: {} })
+@AuthThrottle()
 export class WebAuthnController {
   constructor(
     private readonly webAuthnService: WebAuthnService,
@@ -62,10 +62,6 @@ export class WebAuthnController {
 
   private get userId(): number {
     return this.clsService.get<number>('userId');
-  }
-
-  private get organizationId(): string | undefined {
-    return this.clsService.get<string>('organizationId');
   }
 
   @Get()
@@ -137,11 +133,28 @@ export class WebAuthnController {
     return this.webAuthnService.renameCredential(this.userId, id, body.name);
   }
 
+  @Post('/:id/delete/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Start WebAuthn reauthentication for removing a credential (passwordless accounts)',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
+  })
+  startRemove(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startCredentialDelete(this.userId, id);
+  }
+
   @Post('/:id/delete')
   @HttpCode(204)
   @ApiOperation({
     summary:
-      'Remove a registered security key or passkey (password confirmation required)',
+      'Remove a registered security key or passkey (password or WebAuthn reauthentication required)',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: WebAuthnDeleteDto })
@@ -150,12 +163,11 @@ export class WebAuthnController {
     @Param('id', ParseIntPipe) id: number,
     @Body() body: WebAuthnDeleteDto,
   ): Promise<void> {
-    await this.webAuthnService.deleteCredential(
-      this.userId,
-      id,
-      body.password,
-      this.organizationId,
-    );
+    await this.webAuthnService.deleteCredential(this.userId, id, {
+      password: body.password,
+      challengeToken: body.challengeToken,
+      credentialJson: body.credentialJson,
+    });
   }
 
   @Post('/recovery-codes/start')

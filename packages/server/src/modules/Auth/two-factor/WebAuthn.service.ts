@@ -383,22 +383,69 @@ export class WebAuthnService {
   }
 
   /**
-   * Removes one registered credential after verifying the user's password.
-   * Refuses removing the last MFA method when the active organization requires
-   * two-factor authentication.
+   * Starts WebAuthn reauthentication for removing a credential (used by
+   * passwordless accounts such as Google-only users).
+   */
+  public async startCredentialDelete(
+    userId: number,
+    credentialRecordId: number,
+  ): Promise<{ challengeToken: string; optionsJson: string }> {
+    const allCreds = await this.credentialModel.query().where('userId', userId);
+    const target = allCreds.find((c) => c.id === credentialRecordId);
+
+    if (!target) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CREDENTIAL_NOT_FOUND,
+        'Security key or passkey not found.',
+        null,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const { rpID } = this.resolveRpConfig();
+    const authOptions = await generateAuthenticationOptions({
+      rpID,
+      userVerification: 'required',
+      allowCredentials: allCreds.map((cred) => ({
+        id: cred.credentialId,
+        transports: parseTransports(cred.transports),
+      })),
+    });
+
+    const challengeToken = randomToken();
+    await this.storeChallenge({
+      tokenKey: this.tokenKey('delete_cred', challengeToken),
+      userId,
+      purpose: 'delete_cred',
+      challenge: authOptions.challenge,
+    });
+
+    return {
+      challengeToken,
+      optionsJson: JSON.stringify(authOptions),
+    };
+  }
+
+  /**
+   * Removes one registered credential after reauthentication: password for
+   * accounts with a password, or a UV-required WebAuthn assertion for
+   * passwordless (e.g. Google-only) accounts. Refuses removing the last MFA
+   * method when any active organization the user belongs to requires MFA.
    */
   public async deleteCredential(
     userId: number,
     credentialRecordId: number,
-    password: string,
-    organizationId?: string,
+    auth: {
+      password?: string;
+      challengeToken?: string;
+      credentialJson?: string;
+    },
   ): Promise<void> {
     const user = await this.systemUserModel.query().findById(userId);
-    const passwordValid = !!password && (await user?.checkPassword(password));
-    if (!passwordValid) {
+    if (!user) {
       throw new ServiceError(
         TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
-        'The password is not correct.',
+        'Authentication verification failed.',
         null,
         HttpStatus.BAD_REQUEST,
       );
@@ -406,6 +453,69 @@ export class WebAuthnService {
 
     const allCreds = await this.credentialModel.query().where('userId', userId);
     const target = allCreds.find((c) => c.id === credentialRecordId);
+
+    if (user.password) {
+      const passwordValid =
+        !!auth.password && (await user.checkPassword(auth.password));
+      if (!passwordValid) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+          'The password is not correct.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    } else {
+      if (!auth.challengeToken || !auth.credentialJson) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+          'Verify with a security key or passkey to remove this credential.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const challengeRow = await this.consumeChallenge(
+        this.tokenKey('delete_cred', auth.challengeToken),
+        'delete_cred',
+        userId,
+      );
+      if (!challengeRow) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
+          'The security key challenge has expired. Try again.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const response = parseJsonPayload<AuthenticationResponseJSON>(
+        auth.credentialJson,
+      );
+      const verifierCred = response?.id
+        ? allCreds.find((c) => c.credentialId === response.id)
+        : undefined;
+      if (!verifierCred || !response) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+          'Could not verify the security key or passkey.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const valid = await this.verifyAssertionAgainstStored(
+        verifierCred,
+        response,
+        challengeRow.challenge,
+        true,
+      );
+      if (!valid) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+          'Could not verify the security key or passkey.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
 
     if (!target) {
       throw new ServiceError(
@@ -421,9 +531,11 @@ export class WebAuthnService {
       ? await this.twoFactorService.isEnabled(userId)
       : false;
 
-    if (isLastKey && !totpEnabled && organizationId) {
-      const orgRequired =
-        await this.policyService.isRequiredForOrganization(organizationId);
+    if (isLastKey && !totpEnabled) {
+      const orgRequired = await this.policyService.isRequiredForUser(
+        userId,
+        user.tenantId,
+      );
       if (orgRequired) {
         throw new ServiceError(
           TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,

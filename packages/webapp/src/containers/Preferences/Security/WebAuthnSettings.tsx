@@ -25,6 +25,7 @@ import {
   useConfirmWebAuthnRegistration,
   useDeleteWebAuthnCredential,
   useRenameWebAuthnCredential,
+  useStartWebAuthnDelete,
   useStartWebAuthnRecoveryCodes,
   useStartWebAuthnRegistration,
   useWebAuthnCredentials,
@@ -54,15 +55,16 @@ export function WebAuthnSettings() {
   const [password, setPassword] = useState('');
   const [registering, setRegistering] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const { mutateAsync: startReg } = useStartWebAuthnRegistration();
   const { mutateAsync: confirmReg } = useConfirmWebAuthnRegistration();
   const { mutateAsync: startRecovery } = useStartWebAuthnRecoveryCodes();
   const { mutateAsync: confirmRecovery } = useConfirmWebAuthnRecoveryCodes();
+  const { mutateAsync: startDelete } = useStartWebAuthnDelete();
   const { mutateAsync: renameCred, isPending: isRenaming } =
     useRenameWebAuthnCredential();
-  const { mutateAsync: deleteCred, isPending: isDeleting } =
-    useDeleteWebAuthnCredential();
+  const { mutateAsync: deleteCred } = useDeleteWebAuthnCredential();
 
   const supported = browserSupportsWebAuthn();
   const credentials = data?.credentials ?? [];
@@ -130,16 +132,39 @@ export function WebAuthnSettings() {
 
   const handleDeleteSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (mode.kind !== 'delete' || !password) return;
+    if (mode.kind !== 'delete') return;
+    setDeleting(true);
     try {
-      await deleteCred({ id: mode.credential.id, password });
+      if (password) {
+        await deleteCred({ id: mode.credential.id, password });
+      } else {
+        const options = await startDelete({ id: mode.credential.id });
+        const assertion = await startAuthentication({
+          optionsJSON: JSON.parse(options.optionsJson),
+        });
+        await deleteCred({
+          id: mode.credential.id,
+          challengeToken: options.challengeToken,
+          credentialJson: JSON.stringify(assertion),
+        });
+      }
       AppToaster.show({
         message: intl.get('webauthn.removed_success'),
         intent: Intent.SUCCESS,
       });
       toIdle();
-    } catch (error) {
-      showError(error);
+    } catch (error: unknown) {
+      const errName = (error as { name?: string })?.name;
+      if (errName === 'NotAllowedError' || errName === 'AbortError') {
+        AppToaster.show({
+          message: intl.get('webauthn.prompt_cancelled'),
+          intent: Intent.WARNING,
+        });
+      } else {
+        showError(error);
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -273,13 +298,15 @@ export function WebAuthnSettings() {
             <Button
               type="submit"
               intent={Intent.DANGER}
-              loading={isDeleting}
-              disabled={!password}
+              loading={deleting}
+              disabled={!password && !supported}
               data-testId="webauthn-delete-confirm"
             >
-              {intl.get('webauthn.remove_button')}
+              {password
+                ? intl.get('webauthn.remove_button')
+                : intl.get('webauthn.remove_with_key_button')}
             </Button>
-            <Button onClick={toIdle} disabled={isDeleting}>
+            <Button onClick={toIdle} disabled={deleting}>
               {intl.get('cancel')}
             </Button>
           </Actions>

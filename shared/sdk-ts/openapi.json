@@ -949,10 +949,41 @@
         ]
       }
     },
+    "/api/auth/two-factor/webauthn/{id}/delete/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRemove",
+        "summary": "Start WebAuthn reauthentication for removing a credential (passwordless accounts)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/two-factor/webauthn/{id}/delete": {
       "post": {
         "operationId": "WebAuthnController_remove",
-        "summary": "Remove a registered security key or passkey (password confirmation required)",
+        "summary": "Remove a registered security key or passkey (password or WebAuthn reauthentication required)",
         "parameters": [
           {
             "name": "id",
@@ -30934,12 +30965,17 @@
         "properties": {
           "password": {
             "type": "string",
-            "description": "Current account password for confirmation."
+            "description": "Current account password for confirmation (required when the account has a password)."
+          },
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /:id/delete/start (for passwordless accounts)."
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() (for passwordless accounts)."
           }
-        },
-        "required": [
-          "password"
-        ]
+        }
       },
       "WebAuthnRecoveryCodesConfirmDto": {
         "type": "object",

@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import * as simplewebauthn from '@simplewebauthn/server';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TwoFactorService } from './TwoFactor.service';
+import { WebAuthnController } from './WebAuthn.controller';
 import { WebAuthnService } from './WebAuthn.service';
 import { RecoveryCodeMfaMethod } from './methods/RecoveryCodeMfaMethod';
 import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
@@ -201,6 +202,7 @@ describe('WebAuthnService', () => {
 
     const policyService: any = {
       isRequiredForOrganization: jest.fn().mockResolvedValue(false),
+      isRequiredForUser: jest.fn().mockResolvedValue(false),
     };
 
     const configMap: Record<string, string> = {
@@ -573,9 +575,9 @@ describe('WebAuthnService', () => {
   });
 
   describe('deleteCredential', () => {
-    it('blocks removing the last key when organization requires MFA and TOTP is off', async () => {
+    it('blocks removing the last key when any active org requires MFA (resolved server-side without header)', async () => {
       const { service, credentials, policyService } = createFixture();
-      policyService.isRequiredForOrganization.mockResolvedValue(true);
+      policyService.isRequiredForUser.mockResolvedValue(true);
       credentials.push({
         id: 1,
         userId: 7,
@@ -586,10 +588,14 @@ describe('WebAuthnService', () => {
       });
 
       await expect(
-        service.deleteCredential(7, 1, 'valid-pass', 'org-1'),
+        service.deleteCredential(7, 1, { password: 'valid-pass' }),
       ).rejects.toMatchObject({
         errorType: TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
       });
+      expect(policyService.isRequiredForUser).toHaveBeenCalledWith(
+        7,
+        undefined,
+      );
       expect(credentials).toHaveLength(1);
     });
 
@@ -606,7 +612,7 @@ describe('WebAuthnService', () => {
       });
 
       await expect(
-        service.deleteCredential(7, 1, 'wrong-pass', 'org-1'),
+        service.deleteCredential(7, 1, { password: 'wrong-pass' }),
       ).rejects.toMatchObject({
         errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
       });
@@ -623,7 +629,7 @@ describe('WebAuthnService', () => {
         counter: 0,
       });
 
-      await service.deleteCredential(7, 1, 'valid-pass', 'org-1');
+      await service.deleteCredential(7, 1, { password: 'valid-pass' });
 
       expect(credentials).toHaveLength(0);
       expect(twoFactorService.clearRecoveryCodes).toHaveBeenCalledWith(7);
@@ -641,10 +647,66 @@ describe('WebAuthnService', () => {
         counter: 0,
       });
 
-      await service.deleteCredential(7, 1, 'valid-pass', 'org-1');
+      await service.deleteCredential(7, 1, { password: 'valid-pass' });
 
       expect(credentials).toHaveLength(0);
       expect(twoFactorService.clearRecoveryCodes).not.toHaveBeenCalled();
+    });
+
+    it('allows passwordless (Google-only) accounts to remove a lost key via UV-required WebAuthn assertion from another key', async () => {
+      const { service, user, credentials } = createFixture();
+      user.password = '' as any;
+      credentials.push(
+        {
+          id: 1,
+          userId: 7,
+          name: 'Lost Key',
+          credentialId: 'cred-lost',
+          publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+          counter: 0,
+        },
+        {
+          id: 2,
+          userId: 7,
+          name: 'Working Passkey',
+          credentialId: 'cred-working',
+          publicKey: Buffer.from([4, 5, 6]).toString('base64url'),
+          counter: 1,
+        },
+      );
+
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'del-chal-1',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 2,
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          userVerified: true,
+        },
+      } as any);
+
+      const started = await service.startCredentialDelete(7, 1);
+      await service.deleteCredential(7, 1, {
+        challengeToken: started.challengeToken,
+        credentialJson: JSON.stringify({ id: 'cred-working' }),
+      });
+
+      expect(credentials.map((c) => c.id)).toEqual([2]);
+      expect(mockedWebAuthn.verifyAuthenticationResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ requireUserVerification: true }),
+      );
+    });
+  });
+
+  describe('WebAuthnController throttling', () => {
+    it('marks WebAuthnController with AUTH_THROTTLE_ROUTE metadata', () => {
+      expect(
+        Reflect.getMetadata('AUTH_THROTTLE_ROUTE', WebAuthnController),
+      ).toBe(true);
     });
   });
 

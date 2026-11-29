@@ -10,6 +10,7 @@ import {
   regenerateTwoFactorRecoveryCodes,
   renameWebAuthnCredential,
   startTwoFactorSetup,
+  startWebAuthnDelete,
   startWebAuthnRecoveryCodes,
   startWebAuthnRegistration,
   updateOrganizationTwoFactor,
@@ -257,7 +258,21 @@ export function useRenameWebAuthnCredential(
 }
 
 /**
- * Removes one registered security key or passkey (password required).
+ * Starts WebAuthn reauthentication for removing a credential (passwordless accounts).
+ */
+export function useStartWebAuthnDelete(
+  props?: UseMutationOptions<WebAuthnOptionsResponse, Error, { id: number }>,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...props,
+    mutationFn: ({ id }) => startWebAuthnDelete(fetcher, id),
+  });
+}
+
+/**
+ * Removes one registered security key or passkey (password or WebAuthn reauth).
  */
 export function useDeleteWebAuthnCredential(
   props?: UseMutationOptions<void, Error, { id: number } & WebAuthnDeleteBody>,
@@ -267,8 +282,8 @@ export function useDeleteWebAuthnCredential(
 
   return useMutation({
     ...props,
-    mutationFn: ({ id, password }) =>
-      deleteWebAuthnCredential(fetcher, id, { password }),
+    mutationFn: ({ id, ...body }) =>
+      deleteWebAuthnCredential(fetcher, id, body),
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: twoFactorKeys.all() });
       props?.onSuccess?.(...args);

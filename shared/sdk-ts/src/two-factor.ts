@@ -14,6 +14,7 @@ export const TWO_FACTOR_ROUTES = {
   WEBAUTHN_REGISTER_START: '/api/auth/two-factor/webauthn/register/start',
   WEBAUTHN_REGISTER_CONFIRM: '/api/auth/two-factor/webauthn/register/confirm',
   WEBAUTHN_RENAME: '/api/auth/two-factor/webauthn/{id}',
+  WEBAUTHN_DELETE_START: '/api/auth/two-factor/webauthn/{id}/delete/start',
   WEBAUTHN_DELETE: '/api/auth/two-factor/webauthn/{id}/delete',
   WEBAUTHN_RECOVERY_CODES_START:
     '/api/auth/two-factor/webauthn/recovery-codes/start',
@@ -182,6 +183,18 @@ export async function renameWebAuthnCredential(
     .create();
   const { data } = await patch({ id, ...body } as never);
   return data as WebAuthnCredential;
+}
+
+export async function startWebAuthnDelete(
+  fetcher: ApiFetcher,
+  id: number
+): Promise<WebAuthnOptionsResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_DELETE_START)
+    .method('post')
+    .create();
+  const { data } = await post({ id } as never);
+  return data as WebAuthnOptionsResponse;
 }
 
 export async function deleteWebAuthnCredential(

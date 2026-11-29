@@ -116,11 +116,35 @@ export class WebAuthnRenameDto {
 }
 
 export class WebAuthnDeleteDto {
-  @ApiProperty({ description: 'Current account password for confirmation.' })
+  @ApiProperty({
+    description:
+      'Current account password for confirmation (required when the account has a password).',
+    required: false,
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(128)
-  password: string;
+  password?: string;
+
+  @ApiProperty({
+    description:
+      'Challenge token returned by /:id/delete/start (for passwordless accounts).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  challengeToken?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized AuthenticationResponseJSON from startAuthentication() (for passwordless accounts).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32768)
+  credentialJson?: string;
 }
 
 export class WebAuthnRecoveryCodesConfirmDto {
