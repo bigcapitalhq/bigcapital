@@ -1,0 +1,128 @@
+import { Classes } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useFormikContext } from 'formik';
+import React from 'react';
+import intl from 'react-intl-universal';
+import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
+import type { BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FInputGroup } from '@/components/Forms/BlueprintFormik';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { formattedAmount } from '@/utils';
+
+const column = createColumnHelper<BP_TableFeatures, BudgetAccountTreeRow>();
+
+interface BudgetAmountCellProps {
+  accountId: number;
+  accountName: string;
+  period: BudgetPeriod;
+}
+
+/**
+ * Editable budget amount cell.
+ */
+function BudgetAmountCell({
+  accountId,
+  accountName,
+  period,
+}: BudgetAmountCellProps) {
+  const fieldName = `entries.${getEntryFieldKey(accountId, period.key)}`;
+  const label = `${accountName} ${period.label}`;
+
+  return (
+    <FInputGroup
+      name={fieldName}
+      autoComplete={'off'}
+      placeholder={'0'}
+      aria-label={label}
+      fastField
+    />
+  );
+}
+
+interface BudgetRowTotalCellProps {
+  accountId: number;
+  periods: BudgetPeriod[];
+  currencyCode?: string;
+}
+
+/**
+ * The total budgeted amount of the account row.
+ */
+function BudgetRowTotalCell({
+  accountId,
+  periods,
+  currencyCode,
+}: BudgetRowTotalCellProps) {
+  const { values } = useFormikContext<BudgetFormValues>();
+  const total = getAccountEntriesTotal(values, accountId, periods);
+
+  return (
+    <span className={'budget-account-total'}>
+      {formattedAmount(total, currencyCode, { noZero: true })}
+    </span>
+  );
+}
+
+export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
+  const currencyCode = useCurrentOrganizationBaseCurrency();
+
+  return React.useMemo(
+    () =>
+      column.columns([
+        column.accessor('name', {
+          id: 'name',
+          header: intl.get('budget.form.account'),
+          size: 270,
+          meta: { verticalAlign: 'middle' },
+        }),
+        column.display({
+          id: 'code',
+          header: intl.get('budget.form.code'),
+          size: 90,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+          cell: ({ row }) => row.original.account?.code,
+        }),
+        ...periods.map((period) =>
+          column.display({
+            id: period.key,
+            header: period.label,
+            size: 130,
+            meta: {
+              textAlign: 'right',
+              tabularNums: true,
+              bodyCellClassName: 'budget-entry-cell',
+            },
+            cell: ({ row }) =>
+              row.original.account ? (
+                <BudgetAmountCell
+                  accountId={row.original.account.id}
+                  accountName={row.original.name}
+                  period={period}
+                />
+              ) : null,
+          }),
+        ),
+        column.display({
+          id: 'total',
+          header: intl.get('budget.form.total'),
+          size: 140,
+          meta: {
+            textAlign: 'right',
+            tabularNums: true,
+            bodyCellClassName: 'budget-total-cell',
+          },
+          cell: ({ row }) =>
+            row.original.account ? (
+              <BudgetRowTotalCell
+                accountId={row.original.account.id}
+                periods={periods}
+                currencyCode={currencyCode}
+              />
+            ) : null,
+        }),
+      ]),
+    [periods, currencyCode],
+  );
+}

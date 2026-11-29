@@ -201,19 +201,6 @@ export function parseAmount(value: string | number | null | undefined): number {
 }
 
 /**
- * Sanitizes the amount input while the user is typing.
- */
-export function sanitizeAmountInput(value: string): string {
-  const cleaned = value.replace(/[^\d.]/g, '');
-  const [integer, ...fraction] = cleaned.split('.');
-
-  if (fraction.length === 0) {
-    return integer;
-  }
-  return `${integer}.${fraction.join('').slice(0, 3)}`;
-}
-
-/**
  * Formats the amount input on blur.
  */
 export function formatAmountInput(value: string | number | null | undefined) {
