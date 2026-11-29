@@ -6753,6 +6753,8 @@ export interface components {
             password?: string;
             /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled). */
             code?: string;
+            /** @description An unused recovery code (accepted as a step-up alternative when MFA is already enrolled, e.g. replacing a lost key). */
+            recoveryCode?: string;
             /** @description Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey. */
             reauthChallengeToken?: string;
             /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey. */

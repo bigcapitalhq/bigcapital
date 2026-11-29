@@ -85,6 +85,16 @@ export class WebAuthnRegisterStartDto {
 
   @ApiProperty({
     description:
+      'An unused recovery code (accepted as a step-up alternative when MFA is already enrolled, e.g. replacing a lost key).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
+
+  @ApiProperty({
+    description:
       'Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey.',
     required: false,
   })

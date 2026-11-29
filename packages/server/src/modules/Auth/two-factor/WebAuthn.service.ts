@@ -271,6 +271,7 @@ export class WebAuthnService {
       reauth?: {
         password?: string;
         code?: string;
+        recoveryCode?: string;
         reauthChallengeToken?: string;
         reauthCredentialJson?: string;
       };
@@ -357,6 +358,19 @@ export class WebAuthnService {
             throw new ServiceError(
               TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
               'The authentication code is not correct.',
+              null,
+              HttpStatus.BAD_REQUEST,
+            );
+          }
+        } else if (reauth?.recoveryCode) {
+          const valid = await this.twoFactorService.consumeRecoveryCode(
+            userId,
+            reauth.recoveryCode,
+          );
+          if (!valid) {
+            throw new ServiceError(
+              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+              'The recovery code is not correct.',
               null,
               HttpStatus.BAD_REQUEST,
             );
@@ -1159,15 +1173,34 @@ export class WebAuthnService {
     const { newCounter, credentialDeviceType, credentialBackedUp } =
       verification.authenticationInfo;
 
-    await this.credentialModel.query().patchAndFetchById(stored.id, {
-      counter: newCounter,
-      deviceType: credentialDeviceType ?? stored.deviceType ?? null,
-      backedUp:
-        typeof credentialBackedUp === 'boolean'
-          ? credentialBackedUp
-          : stored.backedUp,
-      lastUsedAt: new Date(),
-    });
+    // Persist the signature counter atomically so concurrent assertions cannot
+    // move a positive counter backwards or both succeed with the same counter.
+    const updateQuery = this.credentialModel
+      .query()
+      .patch({
+        counter: newCounter,
+        deviceType: credentialDeviceType ?? stored.deviceType ?? null,
+        backedUp:
+          typeof credentialBackedUp === 'boolean'
+            ? credentialBackedUp
+            : stored.backedUp,
+        lastUsedAt: new Date(),
+      })
+      .where('id', stored.id);
+
+    if (newCounter > 0) {
+      updateQuery.where('counter', '<', newCounter);
+    } else {
+      updateQuery.where('counter', 0);
+    }
+
+    const updated = await updateQuery;
+    if (Number(updated) !== 1) {
+      this.logger.warn(
+        `WebAuthn counter update rejected for credential ${stored.id} (newCounter=${newCounter})`,
+      );
+      return false;
+    }
 
     return true;
   }

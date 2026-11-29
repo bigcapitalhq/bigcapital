@@ -55,7 +55,10 @@ export function WebAuthnSettings() {
   const [keyName, setKeyName] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
-  const [reauthWithTotp, setReauthWithTotp] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [addReauthMethod, setAddReauthMethod] = useState<
+    'key' | 'totp' | 'recovery' | null
+  >(null);
   const [registering, setRegistering] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -76,15 +79,17 @@ export function WebAuthnSettings() {
   const hasPassword = data?.hasPassword ?? true;
   const totpEnabled = data?.totpEnabled ?? false;
   const hasExistingMfa = credentials.length > 0 || totpEnabled;
-  const useTotpForAddReauth =
-    totpEnabled && (credentials.length === 0 || reauthWithTotp);
+  const defaultAddReauthMethod: 'key' | 'totp' | 'recovery' =
+    credentials.length > 0 ? 'key' : totpEnabled ? 'totp' : 'recovery';
+  const activeAddReauthMethod = addReauthMethod ?? defaultAddReauthMethod;
 
   const toIdle = () => {
     setMode({ kind: 'idle' });
     setKeyName('');
     setPassword('');
     setTotpCode('');
-    setReauthWithTotp(false);
+    setRecoveryCode('');
+    setAddReauthMethod(null);
   };
 
   const handleAddSubmit = async (event: React.FormEvent) => {
@@ -92,19 +97,32 @@ export function WebAuthnSettings() {
     const trimmed = keyName.trim();
     if (!trimmed) return;
     if (hasPassword && !password) return;
-    if (hasExistingMfa && useTotpForAddReauth && !totpCode.trim()) return;
+    if (hasExistingMfa && activeAddReauthMethod === 'totp' && !totpCode.trim())
+      return;
+    if (
+      hasExistingMfa &&
+      activeAddReauthMethod === 'recovery' &&
+      !recoveryCode.trim()
+    )
+      return;
     setRegistering(true);
     try {
       let reauthPayload: {
         password?: string;
         code?: string;
+        recoveryCode?: string;
         reauthChallengeToken?: string;
         reauthCredentialJson?: string;
       } = hasPassword ? { password } : {};
 
       if (hasExistingMfa) {
-        if (useTotpForAddReauth) {
+        if (activeAddReauthMethod === 'totp') {
           reauthPayload = { ...reauthPayload, code: totpCode.trim() };
+        } else if (activeAddReauthMethod === 'recovery') {
+          reauthPayload = {
+            ...reauthPayload,
+            recoveryCode: recoveryCode.trim(),
+          };
         } else {
           const reauthOpts = await startRegReauth();
           const assertion = await startAuthentication({
@@ -134,6 +152,8 @@ export function WebAuthnSettings() {
       if (res.recoveryCodes?.length) {
         setPassword('');
         setTotpCode('');
+        setRecoveryCode('');
+        setAddReauthMethod(null);
         setMode({ kind: 'codes', codes: res.recoveryCodes });
       } else {
         toIdle();
@@ -264,9 +284,11 @@ export function WebAuthnSettings() {
           <Text className={Classes.TEXT_MUTED}>
             {intl.get(
               hasExistingMfa
-                ? useTotpForAddReauth
+                ? activeAddReauthMethod === 'totp'
                   ? 'webauthn.add_reauth_totp_hint'
-                  : 'webauthn.add_reauth_key_hint'
+                  : activeAddReauthMethod === 'recovery'
+                    ? 'webauthn.add_reauth_recovery_hint'
+                    : 'webauthn.add_reauth_key_hint'
                 : 'webauthn.add_hint',
             )}
           </Text>
@@ -291,7 +313,7 @@ export function WebAuthnSettings() {
               />
             </FormGroup>
           )}
-          {hasExistingMfa && useTotpForAddReauth && (
+          {hasExistingMfa && activeAddReauthMethod === 'totp' && (
             <FormGroup label={intl.get('two_factor.code_label')}>
               <InputGroup
                 value={totpCode}
@@ -303,22 +325,62 @@ export function WebAuthnSettings() {
               />
             </FormGroup>
           )}
-          {credentials.length > 0 && totpEnabled && (
-            <Button
-              minimal
-              small
-              onClick={() => {
-                setTotpCode('');
-                setReauthWithTotp((v) => !v);
-              }}
-              disabled={registering}
-            >
-              {intl.get(
-                useTotpForAddReauth
-                  ? 'webauthn.use_existing_key_instead'
-                  : 'webauthn.use_totp_code_instead',
+          {hasExistingMfa && activeAddReauthMethod === 'recovery' && (
+            <FormGroup label={intl.get('two_factor.recovery_code_label')}>
+              <InputGroup
+                value={recoveryCode}
+                onChange={(e) => setRecoveryCode(e.target.value)}
+                placeholder="xxxx-xxxx-xxxx-xxxx"
+                maxLength={64}
+                data-testId="webauthn-add-recovery-code"
+              />
+            </FormGroup>
+          )}
+          {hasExistingMfa && (
+            <Actions>
+              {credentials.length > 0 && activeAddReauthMethod !== 'key' && (
+                <Button
+                  minimal
+                  small
+                  onClick={() => {
+                    setTotpCode('');
+                    setRecoveryCode('');
+                    setAddReauthMethod('key');
+                  }}
+                  disabled={registering}
+                >
+                  {intl.get('webauthn.use_existing_key_instead')}
+                </Button>
               )}
-            </Button>
+              {totpEnabled && activeAddReauthMethod !== 'totp' && (
+                <Button
+                  minimal
+                  small
+                  onClick={() => {
+                    setRecoveryCode('');
+                    setAddReauthMethod('totp');
+                  }}
+                  disabled={registering}
+                >
+                  {intl.get('webauthn.use_totp_code_instead')}
+                </Button>
+              )}
+              {recoveryCodesRemaining > 0 &&
+                activeAddReauthMethod !== 'recovery' && (
+                  <Button
+                    minimal
+                    small
+                    onClick={() => {
+                      setTotpCode('');
+                      setAddReauthMethod('recovery');
+                    }}
+                    disabled={registering}
+                    data-testId="webauthn-add-use-recovery"
+                  >
+                    {intl.get('webauthn.use_recovery_code_instead')}
+                  </Button>
+                )}
+            </Actions>
           )}
           <Actions>
             <Button
@@ -329,7 +391,12 @@ export function WebAuthnSettings() {
               disabled={
                 !keyName.trim() ||
                 (hasPassword && !password) ||
-                (hasExistingMfa && useTotpForAddReauth && !totpCode.trim())
+                (hasExistingMfa &&
+                  activeAddReauthMethod === 'totp' &&
+                  !totpCode.trim()) ||
+                (hasExistingMfa &&
+                  activeAddReauthMethod === 'recovery' &&
+                  !recoveryCode.trim())
               }
               data-testId="webauthn-add-confirm"
             >
@@ -524,7 +591,8 @@ export function WebAuthnSettings() {
                   setKeyName('');
                   setPassword('');
                   setTotpCode('');
-                  setReauthWithTotp(false);
+                  setRecoveryCode('');
+                  setAddReauthMethod(null);
                   setMode({ kind: 'add' });
                 }}
                 data-testId="webauthn-add-start"

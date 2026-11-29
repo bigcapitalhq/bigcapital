@@ -34,9 +34,6 @@ describe('WebAuthnService', () => {
       checkPassword: jest.fn().mockResolvedValue(true),
     };
 
-    const makeFilter = (rows: any[], conds: Record<string, any>) =>
-      rows.filter((r) => Object.entries(conds).every(([k, v]) => r[k] === v));
-
     let trxQueue: Promise<any> = Promise.resolve();
     const userRowForUpdate = jest.fn();
     const credForUpdate = jest.fn();
@@ -51,10 +48,27 @@ describe('WebAuthnService', () => {
       }),
       query: jest.fn(() => {
         const filters: Record<string, any> = {};
+        let ltField: [string, number] | null = null;
+        let patchData: any = null;
+        const matchCreds = () =>
+          credentials.filter((r) => {
+            if (!Object.entries(filters).every(([k, v]) => r[k] === v)) {
+              return false;
+            }
+            if (ltField && !(Number(r[ltField[0]]) < ltField[1])) {
+              return false;
+            }
+            return true;
+          });
         const builder: any = {
-          where(a: any, b?: any) {
-            if (typeof a === 'string') filters[a] = b;
-            else Object.assign(filters, a);
+          where(a: any, b?: any, c?: any) {
+            if (c !== undefined && b === '<') {
+              ltField = [a, c];
+            } else if (typeof a === 'string') {
+              filters[a] = b;
+            } else {
+              Object.assign(filters, a);
+            }
             return builder;
           },
           select() {
@@ -64,14 +78,18 @@ describe('WebAuthnService', () => {
             credForUpdate();
             return builder;
           },
+          patch(data: any) {
+            patchData = data;
+            return builder;
+          },
           orderBy() {
-            return Promise.resolve([...makeFilter(credentials, filters)]);
+            return Promise.resolve([...matchCreds()]);
           },
           first() {
-            return Promise.resolve(makeFilter(credentials, filters)[0]);
+            return Promise.resolve(matchCreds()[0]);
           },
           delete() {
-            const matched = makeFilter(credentials, filters);
+            const matched = matchCreds();
             matched.forEach((m) => {
               const i = credentials.indexOf(m);
               if (i >= 0) credentials.splice(i, 1);
@@ -95,10 +113,12 @@ describe('WebAuthnService', () => {
             return Promise.resolve(row);
           },
           then(resolve: any, reject: any) {
-            return Promise.resolve(makeFilter(credentials, filters)).then(
-              resolve,
-              reject,
-            );
+            if (patchData) {
+              const matched = matchCreds();
+              matched.forEach((m) => Object.assign(m, patchData));
+              return Promise.resolve(matched.length).then(resolve, reject);
+            }
+            return Promise.resolve(matchCreds()).then(resolve, reject);
           },
         };
         return builder;
@@ -446,6 +466,54 @@ describe('WebAuthnService', () => {
       );
     });
 
+    it('allows replacing a lost key via password + recovery code (and recovery code alone for passwordless accounts)', async () => {
+      const { service, user, credentials, twoFactorService } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Lost YubiKey',
+        credentialId: 'cred-lost',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 4,
+      });
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-replacement-key',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      const started = await service.startRegistration(7, {
+        reauth: {
+          password: 'valid-pass',
+          recoveryCode: 'aaaa-bbbb-cccc-dddd',
+        },
+      });
+      expect(started.challengeToken).toBeTruthy();
+      expect(twoFactorService.consumeRecoveryCode).toHaveBeenCalledWith(
+        7,
+        'aaaa-bbbb-cccc-dddd',
+      );
+
+      // Invalid recovery code is rejected
+      twoFactorService.consumeRecoveryCode.mockResolvedValueOnce(false);
+      await expect(
+        service.startRegistration(7, {
+          reauth: {
+            password: 'valid-pass',
+            recoveryCode: 'bad-code',
+          },
+        }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
+      // Passwordless account can also step up with a recovery code alone
+      user.password = '' as any;
+      const startedPwless = await service.startRegistration(7, {
+        reauth: { recoveryCode: 'eeee-ffff-gggg-hhhh' },
+      });
+      expect(startedPwless.challengeToken).toBeTruthy();
+    });
+
     it('rejects a pre-MFA Settings registration challenge if MFA was enabled before confirmation', async () => {
       const { service, twoFactorService } = createFixture();
       mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
@@ -524,6 +592,148 @@ describe('WebAuthnService', () => {
         JSON.stringify({ id: 'cred-1' }),
       );
       expect(replay).toBe(false);
+    });
+
+    it('rejects out-of-order lower or duplicate positive counters without moving the stored counter backwards', async () => {
+      const { service, credentials } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'YubiKey',
+        credentialId: 'cred-counter',
+        publicKey: Buffer.from([9, 8, 7]).toString('base64url'),
+        counter: 10,
+        transports: JSON.stringify(['usb']),
+        deviceType: 'singleDevice',
+        backedUp: false,
+        lastUsedAt: null,
+        createdAt: new Date(),
+      });
+
+      mockedWebAuthn.generateAuthenticationOptions
+        .mockResolvedValueOnce({
+          challenge: 'chal-a',
+          rpId: 'books.example.com',
+        } as any)
+        .mockResolvedValueOnce({
+          challenge: 'chal-b',
+          rpId: 'books.example.com',
+        } as any)
+        .mockResolvedValueOnce({
+          challenge: 'chal-c',
+          rpId: 'books.example.com',
+        } as any);
+
+      await service.prepareMfaVerification(7, 'tok-a');
+      await service.prepareMfaVerification(7, 'tok-b');
+      await service.prepareMfaVerification(7, 'tok-c');
+
+      // Higher counter (12) persists first
+      let releaseSlowVerify!: () => void;
+      const slowGate = new Promise<void>((resolve) => {
+        releaseSlowVerify = resolve;
+      });
+
+      mockedWebAuthn.verifyAuthenticationResponse
+        .mockImplementationOnce(async () => {
+          await slowGate;
+          return {
+            verified: true,
+            authenticationInfo: {
+              newCounter: 11,
+              credentialDeviceType: 'singleDevice',
+              credentialBackedUp: false,
+              userVerified: false,
+            },
+          } as any;
+        })
+        .mockResolvedValueOnce({
+          verified: true,
+          authenticationInfo: {
+            newCounter: 12,
+            credentialDeviceType: 'singleDevice',
+            credentialBackedUp: false,
+            userVerified: false,
+          },
+        } as any)
+        .mockResolvedValueOnce({
+          verified: true,
+          authenticationInfo: {
+            newCounter: 12,
+            credentialDeviceType: 'singleDevice',
+            credentialBackedUp: false,
+            userVerified: false,
+          },
+        } as any);
+
+      // Start tok-a (will verify with counter 11 after tok-b finishes with 12)
+      const pendingA = service.verifyMfaAssertion(
+        7,
+        'tok-a',
+        JSON.stringify({ id: 'cred-counter' }),
+      );
+      const okB = await service.verifyMfaAssertion(
+        7,
+        'tok-b',
+        JSON.stringify({ id: 'cred-counter' }),
+      );
+      expect(okB).toBe(true);
+      expect(credentials[0].counter).toBe(12);
+
+      // Release tok-a: its stale counter (11 < 12) must be rejected without lowering stored counter
+      releaseSlowVerify();
+      expect(await pendingA).toBe(false);
+      expect(credentials[0].counter).toBe(12);
+
+      // Duplicate positive counter (12 === 12) must also be rejected atomically
+      const dupC = await service.verifyMfaAssertion(
+        7,
+        'tok-c',
+        JSON.stringify({ id: 'cred-counter' }),
+      );
+      expect(dupC).toBe(false);
+      expect(credentials[0].counter).toBe(12);
+    });
+
+    it('accepts counter-less passkeys where both stored and new counter are 0', async () => {
+      const { service, credentials } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Touch ID',
+        credentialId: 'cred-zero',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 0,
+        transports: JSON.stringify(['internal']),
+        deviceType: 'multiDevice',
+        backedUp: true,
+        lastUsedAt: null,
+        createdAt: new Date(),
+      });
+
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'chal-zero',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 0,
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          userVerified: true,
+        },
+      } as any);
+
+      await service.prepareMfaVerification(7, 'tok-zero');
+      expect(
+        await service.verifyMfaAssertion(
+          7,
+          'tok-zero',
+          JSON.stringify({ id: 'cred-zero' }),
+        ),
+      ).toBe(true);
+      expect(credentials[0].counter).toBe(0);
     });
   });
 
