@@ -13122,6 +13122,90 @@
         ]
       }
     },
+    "/api/budgets/prefill": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetPrefill",
+        "summary": "Retrieves the budget entries prefilled from previous actuals.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "Budget start date",
+            "schema": {
+              "example": "2024-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Budget end date",
+            "schema": {
+              "example": "2024-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceYear",
+            "required": false,
+            "in": "query",
+            "description": "The year to source the actual amounts from. Defaults to the year before the budget start date.",
+            "schema": {
+              "example": 2023,
+              "type": "number"
+            }
+          },
+          {
+            "name": "budgetType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "balance_sheet",
+                "profit_and_loss"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The prefilled budget entries have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPrefillResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/credit-notes": {
       "post": {
         "operationId": "CreditNotesController_createCreditNote",
@@ -41603,6 +41687,15 @@
             "description": "Budget name",
             "example": "Annual budget 2024"
           },
+          "budgetType": {
+            "type": "string",
+            "description": "Budget type. Null for legacy budgets with both account groups.",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "nullable": true
+          },
           "description": {
             "type": "string",
             "description": "Budget description",
@@ -41646,11 +41739,70 @@
         "required": [
           "id",
           "name",
+          "budgetType",
           "fromDate",
           "toDate",
           "formattedFromDate",
           "formattedToDate",
           "formattedCreatedAt",
+          "entries"
+        ]
+      },
+      "BudgetPrefillEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number",
+            "description": "Account ID",
+            "example": 1
+          },
+          "date": {
+            "type": "string",
+            "description": "Target budget month date (the first day of the month)",
+            "example": "2024-01-01"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Actual amount",
+            "example": 1000
+          }
+        },
+        "required": [
+          "accountId",
+          "date",
+          "amount"
+        ]
+      },
+      "BudgetPrefillResponseDto": {
+        "type": "object",
+        "properties": {
+          "sourceYear": {
+            "type": "number",
+            "description": "The year the actual amounts were sourced from",
+            "example": 2023
+          },
+          "fromDate": {
+            "type": "string",
+            "description": "Budget start date",
+            "example": "2024-01-01"
+          },
+          "toDate": {
+            "type": "string",
+            "description": "Budget end date",
+            "example": "2024-12-31"
+          },
+          "entries": {
+            "description": "The budget entries prefilled from the actual amounts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetPrefillEntryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sourceYear",
+          "fromDate",
+          "toDate",
           "entries"
         ]
       },
@@ -41701,6 +41853,14 @@
             "items": {
               "$ref": "#/components/schemas/BudgetEntryDto"
             }
+          },
+          "budgetType": {
+            "type": "string",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "default": "profit_and_loss"
           }
         },
         "required": [

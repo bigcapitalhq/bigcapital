@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
+import { BudgetType, ERRORS } from '@/modules/Budgets/types/Budgets.types';
 import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
@@ -17,6 +18,7 @@ const enableFeature = (value: number) =>
 
 const makeBudgetRequest = () => ({
   name: faker.string.uuid(),
+  budget_type: BudgetType.BalanceSheet,
   description: 'The annual budget of test.',
   fromDate: '2024-01-01',
   toDate: '2024-12-31',
@@ -68,6 +70,7 @@ describe('Budgets (e2e)', () => {
       .expect(201);
 
     expect(response.body.name).toBeDefined();
+    expect(response.body.budget_type).toBe(BudgetType.BalanceSheet);
     expect(response.body.entries).toHaveLength(3);
     expect(response.body.formatted_from_date).toBeDefined();
     expect(response.body.total_budget_amount).toEqual(4000);
@@ -101,6 +104,7 @@ describe('Budgets (e2e)', () => {
     expect(response.body.pagination).toBeDefined();
     expect(response.body.pagination.page).toBe(1);
     expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].budget_type).toBe(BudgetType.BalanceSheet);
     expect(response.body.data[0].total_budget_amount).toEqual(4000);
     expect(response.body.data[0].formatted_created_at).toEqual(
       expect.stringMatching(/\d/),
@@ -109,8 +113,9 @@ describe('Budgets (e2e)', () => {
 
   it('/budgets/:id (PUT)', async () => {
     const budget = await createBudget();
+    const { budget_type: _type, ...requestBody } = makeBudgetRequest();
     const editedBudget = {
-      ...makeBudgetRequest(),
+      ...requestBody,
       entries: [
         { accountId: 1004, date: '2024-03-01', amount: 500 },
         { accountId: 1004, date: '2024-04-01', amount: 500 },
@@ -124,8 +129,56 @@ describe('Budgets (e2e)', () => {
       .expect(200);
 
     expect(response.body.id).toEqual(budget.id);
+    expect(response.body.budget_type).toBe(BudgetType.BalanceSheet);
     expect(response.body.entries).toHaveLength(2);
     expect(response.body.total_budget_amount).toEqual(1000);
+  });
+
+  it('creates a P/L budget with income and expenses and rejects balance-sheet entries on edit', async () => {
+    const { budget_type: _type, ...requestBody } = makeBudgetRequest();
+    const { body: budget } = await request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send({
+        ...requestBody,
+        budget_type: BudgetType.ProfitAndLoss,
+        entries: [
+          { accountId: 1025, date: '2024-01-01', amount: 1000 },
+          { accountId: 1020, date: '2024-01-01', amount: 500 },
+        ],
+      })
+      .expect(201);
+
+    expect(budget.budget_type).toBe(BudgetType.ProfitAndLoss);
+    const response = await request(app.getHttpServer())
+      .put(`/budgets/${budget.id}`)
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send(requestBody)
+      .expect(400);
+
+    expect(response.body.errors[0].type).toBe(
+      ERRORS.BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH,
+    );
+    const { body: saved } = await getBudget(budget.id).expect(200);
+    expect(saved.total_budget_amount).toBe(1500);
+  });
+
+  it('rejects income entries in a balance-sheet budget', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/budgets')
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .send({
+        ...makeBudgetRequest(),
+        entries: [{ accountId: 1025, date: '2024-01-01', amount: 1000 }],
+      })
+      .expect(400);
+
+    expect(response.body.errors[0].type).toBe(
+      ERRORS.BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH,
+    );
   });
 
   it('/budgets/:id (DELETE)', async () => {

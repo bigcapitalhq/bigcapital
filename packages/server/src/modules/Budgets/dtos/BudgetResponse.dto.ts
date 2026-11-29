@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, ValidateNested } from 'class-validator';
+import { BudgetType } from '../types/Budgets.types';
 
 export class BudgetEntryResponseDto {
   @ApiProperty({ description: 'Budget entry ID', example: 1 })
@@ -86,6 +87,14 @@ export class BudgetResponseDto {
 
   @ApiProperty({ description: 'Budget name', example: 'Annual budget 2024' })
   name: string;
+
+  @ApiProperty({
+    description:
+      'Budget type. Null for legacy budgets with both account groups.',
+    enum: BudgetType,
+    nullable: true,
+  })
+  budgetType: BudgetType | null;
 
   @ApiPropertyOptional({
     description: 'Budget description',

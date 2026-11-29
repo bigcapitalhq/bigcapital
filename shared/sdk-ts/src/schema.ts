@@ -3375,6 +3375,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budgets/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the budget entries prefilled from previous actuals. */
+        get: operations["BudgetsController_getBudgetPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/credit-notes": {
         parameters: {
             query?: never;
@@ -13920,6 +13937,11 @@ export interface components {
              */
             name: string;
             /**
+             * @description Budget type. Null for legacy budgets with both account groups.
+             * @enum {string|null}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss" | null;
+            /**
              * @description Budget description
              * @example The annual budget of the organization
              */
@@ -13954,6 +13976,42 @@ export interface components {
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryResponseDto"][];
         };
+        BudgetPrefillEntryResponseDto: {
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Target budget month date (the first day of the month)
+             * @example 2024-01-01
+             */
+            date: string;
+            /**
+             * @description Actual amount
+             * @example 1000
+             */
+            amount: number;
+        };
+        BudgetPrefillResponseDto: {
+            /**
+             * @description The year the actual amounts were sourced from
+             * @example 2023
+             */
+            sourceYear: number;
+            /**
+             * @description Budget start date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * @description Budget end date
+             * @example 2024-12-31
+             */
+            toDate: string;
+            /** @description The budget entries prefilled from the actual amounts */
+            entries: components["schemas"]["BudgetPrefillEntryResponseDto"][];
+        };
         BudgetEntryDto: {
             /** @description Account ID */
             accountId: number;
@@ -13973,6 +14031,11 @@ export interface components {
             toDate: Record<string, never>;
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryDto"][];
+            /**
+             * @default profit_and_loss
+             * @enum {string}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss";
         };
         EditBudgetDto: {
             /** @description Budget name */
@@ -28625,6 +28688,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    BudgetsController_getBudgetPrefill: {
+        parameters: {
+            query: {
+                /** @description Budget start date */
+                fromDate: string;
+                /** @description Budget end date */
+                toDate: string;
+                /** @description The year to source the actual amounts from. Defaults to the year before the budget start date. */
+                sourceYear?: number;
+                budgetType?: "balance_sheet" | "profit_and_loss";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prefilled budget entries have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPrefillResponseDto"];
+                };
             };
         };
     };

@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsDateString,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -13,6 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { BudgetType } from '../types/Budgets.types';
 
 export class BudgetEntryDto {
   @ApiProperty({ description: 'Account ID' })
@@ -60,5 +62,10 @@ export class CommandBudgetDto {
   entries: BudgetEntryDto[];
 }
 
-export class CreateBudgetDto extends CommandBudgetDto {}
+export class CreateBudgetDto extends CommandBudgetDto {
+  @ApiPropertyOptional({ enum: BudgetType, default: BudgetType.ProfitAndLoss })
+  @IsOptional()
+  @IsEnum(BudgetType)
+  budgetType?: BudgetType;
+}
 export class EditBudgetDto extends CommandBudgetDto {}

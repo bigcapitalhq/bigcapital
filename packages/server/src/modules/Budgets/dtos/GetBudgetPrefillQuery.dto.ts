@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsInt, IsOptional, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
 import { ToNumber } from '@/common/decorators/Validators';
+import { BudgetType } from '../types/Budgets.types';
 
 export class GetBudgetPrefillQueryDto {
   @ApiProperty({
@@ -27,4 +28,9 @@ export class GetBudgetPrefillQueryDto {
   @IsInt()
   @Min(1900)
   sourceYear?: number;
+
+  @ApiPropertyOptional({ enum: BudgetType })
+  @IsOptional()
+  @IsEnum(BudgetType)
+  budgetType?: BudgetType;
 }

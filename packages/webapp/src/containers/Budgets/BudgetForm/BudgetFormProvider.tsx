@@ -54,7 +54,10 @@ function BudgetFormProvider({ budgetId, children }: BudgetFormProviderProps) {
   const getSubmitPayload = () => submitPayloadRef.current;
 
   const accounts = useMemo<Account[]>(() => accountsData ?? [], [accountsData]);
-  const accountRows = useMemo(() => getBudgetAccountRows(accounts), [accounts]);
+  const accountRows = useMemo(
+    () => getBudgetAccountRows(accounts, budget),
+    [accounts, budget],
+  );
 
   const isNewMode = !budgetId;
   const isFormLoading =

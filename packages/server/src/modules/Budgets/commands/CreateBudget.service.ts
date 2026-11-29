@@ -12,6 +12,7 @@ import { CreateBudgetDto } from '../dtos/Budget.dto';
 import { BudgetTransformer } from '../queries/BudgetTransformer';
 import { BudgetValidator } from './BudgetValidator.service';
 import {
+  BudgetType,
   IBudgetCreatedPayload,
   IBudgetCreatingPayload,
 } from '../types/Budgets.types';
@@ -60,10 +61,11 @@ export class CreateBudgetService {
     // Validates the budget date range and entries.
     this.validator.validateDateRange(budgetDTO);
     this.validator.validateEntries(budgetDTO);
-    await this.validator.validateAccountsExistance(budgetDTO);
+    const budgetType = budgetDTO.budgetType ?? BudgetType.ProfitAndLoss;
+    await this.validator.validateAccounts(budgetDTO, budgetType);
 
     // Transform the budget DTO to model.
-    const budgetObj = this.transformDTOToModel(budgetDTO);
+    const budgetObj = { ...this.transformDTOToModel(budgetDTO), budgetType };
 
     const budget = await this.uow.withTransaction(
       async (trx: Knex.Transaction) => {

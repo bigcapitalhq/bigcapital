@@ -104,13 +104,15 @@ interface BudgetEntriesTableProps {
  */
 export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
   const { accountRows } = useBudgetFormContext();
-  const { values, setFieldValue } = useFormikContext<BudgetFormValues>();
+  const {
+    values: { budgetType },
+    setFieldValue,
+  } = useFormikContext<BudgetFormValues>();
   const currencyCode = useCurrentOrganizationBaseCurrency();
 
   const visibleAccounts = React.useMemo(
-    () =>
-      getVisibleBudgetAccounts(accountRows, values.includeBalanceSheetAccounts),
-    [accountRows, values.includeBalanceSheetAccounts],
+    () => getVisibleBudgetAccounts(accountRows, budgetType),
+    [accountRows, budgetType],
   );
 
   const columns = React.useMemo(
@@ -198,7 +200,10 @@ export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
         className={'budget-entries__toolbar'}
       >
         <Group spacing={8}>
-          <BudgetPrefillPopover periods={periods} />
+          <BudgetPrefillPopover
+            periods={periods}
+            visibleAccounts={visibleAccounts}
+          />
           <Button
             icon={<Icon icon={'eraser'} />}
             text={intl.get('budget.form.clear_entries')}

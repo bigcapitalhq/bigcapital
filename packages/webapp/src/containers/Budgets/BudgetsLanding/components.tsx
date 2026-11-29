@@ -1,10 +1,11 @@
-import { Classes, Intent, Menu, MenuItem } from '@blueprintjs/core';
+import { Classes, Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { BUDGET_TYPES } from '../constants';
 import type { Budget } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Can, Icon } from '@/components';
+import { Can, Group, Icon } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
@@ -67,6 +68,27 @@ export function useBudgetsTableColumns() {
           id: 'name',
           header: intl.get('budget.col_name'),
           size: 220,
+        }),
+        column.accessor('budgetType', {
+          header: intl.get('budget.col_type'),
+          size: 100,
+          enableSorting: false,
+          cell: ({ getValue }) => {
+            const budgetType = getValue();
+            const types = budgetType
+              ? [BUDGET_TYPES[budgetType]]
+              : Object.values(BUDGET_TYPES);
+
+            return (
+              <Group spacing={4}>
+                {types.map(({ label, tag }) => (
+                  <Tag key={tag} minimal title={intl.get(label)}>
+                    {tag}
+                  </Tag>
+                ))}
+              </Group>
+            );
+          },
         }),
         column.accessor(
           (budget) => `${budget.formattedFromDate} – ${budget.formattedToDate}`,

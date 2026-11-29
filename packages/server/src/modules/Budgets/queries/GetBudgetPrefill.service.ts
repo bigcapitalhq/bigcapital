@@ -8,7 +8,7 @@ import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetBudgetPrefillQueryDto } from '../dtos/GetBudgetPrefillQuery.dto';
 import { BudgetPrefillResponseDto } from '../dtos/BudgetResponse.dto';
-import { ERRORS } from '../types/Budgets.types';
+import { BUDGET_ACCOUNT_ROOT_TYPES, ERRORS } from '../types/Budgets.types';
 
 interface IBudgetActualRow {
   accountId: number;
@@ -90,8 +90,17 @@ export class GetBudgetPrefill {
     const accounts = await this.accountModel()
       .query()
       .whereIn('id', accountsIds);
+    const allowedRootTypes = filterDTO.budgetType
+      ? BUDGET_ACCOUNT_ROOT_TYPES[filterDTO.budgetType]
+      : undefined;
     const accountsMap = new Map(
-      accounts.map((account) => [account.id, account]),
+      accounts
+        .filter(
+          (account) =>
+            !allowedRootTypes ||
+            allowedRootTypes.includes(account.accountRootType),
+        )
+        .map((account) => [account.id, account]),
     );
 
     // Aggregates the actual amounts indexed by account ID and target month.

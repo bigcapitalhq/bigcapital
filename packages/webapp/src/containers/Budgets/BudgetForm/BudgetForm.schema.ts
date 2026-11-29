@@ -1,7 +1,6 @@
 import moment from 'moment';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
-import { parseAmount } from './utils';
 import type { BudgetFormValues } from './types';
 import { DATATYPES_LENGTH } from '@/constants/dataTypes';
 
@@ -30,12 +29,4 @@ export const BudgetFormSchema = Yup.object().shape({
         return !moment(toDate).isBefore(fromDate, 'month');
       },
     ),
-  entries: Yup.object().test(
-    'budget-at-least-one-entry',
-    intl.get('budget.form.entries_required'),
-    (entries) =>
-      Object.values((entries ?? {}) as Record<string, string>).some(
-        (value) => parseAmount(value) > 0,
-      ),
-  ),
 });
