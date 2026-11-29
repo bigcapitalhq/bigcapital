@@ -13507,6 +13507,18 @@
               "example": 2023,
               "type": "number"
             }
+          },
+          {
+            "name": "budgetType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "balance_sheet",
+                "profit_and_loss"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -42299,6 +42311,15 @@
             "description": "Budget name",
             "example": "Annual budget 2024"
           },
+          "budgetType": {
+            "type": "string",
+            "description": "Budget type. Null for legacy budgets with both account groups.",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "nullable": true
+          },
           "description": {
             "type": "string",
             "description": "Budget description",
@@ -42342,6 +42363,7 @@
         "required": [
           "id",
           "name",
+          "budgetType",
           "fromDate",
           "toDate",
           "formattedFromDate",
@@ -42455,6 +42477,14 @@
             "items": {
               "$ref": "#/components/schemas/BudgetEntryDto"
             }
+          },
+          "budgetType": {
+            "type": "string",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "default": "profit_and_loss"
           }
         },
         "required": [

@@ -1,27 +1,23 @@
 import type { ApiFetcher } from "./fetch-utils";
-import { rawRequest } from "./fetch-utils";
 import { paths } from "./schema";
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from "./utils";
 
-const BUDGETS_SCHEMA_ROUTES = {
+export const BUDGETS_ROUTES = {
   LIST: "/api/budgets",
   BY_ID: "/api/budgets/{id}",
   BULK_DELETE: "/api/budgets/bulk-delete",
+  PREFILL: "/api/budgets/prefill",
 } as const satisfies Record<string, keyof paths>;
 
-export const BUDGETS_ROUTES = {
-  ...BUDGETS_SCHEMA_ROUTES,
-  PREFILL: "/api/budgets/prefill",
-} as const;
-
 export type BudgetsListResponse = OpResponseBody<
-  OpForPath<typeof BUDGETS_SCHEMA_ROUTES.LIST, "get">
+  OpForPath<typeof BUDGETS_ROUTES.LIST, "get">
 >;
 export type Budget = OpResponseBody<
-  OpForPath<typeof BUDGETS_SCHEMA_ROUTES.BY_ID, "get">
+  OpForPath<typeof BUDGETS_ROUTES.BY_ID, "get">
 >;
+export type BudgetType = NonNullable<Budget["budgetType"]>;
 export type GetBudgetsQuery = OpQueryParams<
-  OpForPath<typeof BUDGETS_SCHEMA_ROUTES.LIST, "get">
+  OpForPath<typeof BUDGETS_ROUTES.LIST, "get">
 >;
 export type BulkDeleteBudgetsBody = OpRequestBody<
   OpForPath<typeof BUDGETS_ROUTES.BULK_DELETE, "post">
@@ -44,32 +40,19 @@ export interface BudgetEntryInput {
  */
 export interface CreateBudgetBody {
   name: string;
+  budgetType?: BudgetType;
   description?: string;
   fromDate: string;
   toDate: string;
   entries: BudgetEntryInput[];
 }
 
-export type EditBudgetBody = CreateBudgetBody;
+export type EditBudgetBody = Omit<CreateBudgetBody, "budgetType">;
 
-export interface GetBudgetPrefillQuery {
-  fromDate: string;
-  toDate: string;
-  sourceYear?: number;
-}
-
-export interface BudgetPrefillEntry {
-  accountId: number;
-  date: string;
-  amount: number;
-}
-
-export interface BudgetPrefillResponse {
-  sourceYear: number;
-  fromDate: string;
-  toDate: string;
-  entries: BudgetPrefillEntry[];
-}
+type BudgetPrefillOperation = OpForPath<typeof BUDGETS_ROUTES.PREFILL, "get">;
+export type GetBudgetPrefillQuery = OpQueryParams<BudgetPrefillOperation>;
+export type BudgetPrefillResponse = OpResponseBody<BudgetPrefillOperation>;
+export type BudgetPrefillEntry = BudgetPrefillResponse["entries"][number];
 
 export async function fetchBudgets(
   fetcher: ApiFetcher,
@@ -126,24 +109,12 @@ export async function bulkDeleteBudgets(
 
 /**
  * Retrieves the budget entries prefilled from the previous years' actuals.
- *
- * The prefill endpoint is newer than the checked-in OpenAPI schema, so this
- * function uses the SDK's raw request helper until the schema is regenerated.
  */
 export async function fetchBudgetPrefill(
   fetcher: ApiFetcher,
   query: GetBudgetPrefillQuery,
 ): Promise<BudgetPrefillResponse> {
-  const params = new URLSearchParams({
-    fromDate: query.fromDate,
-    toDate: query.toDate,
-  });
-  if (query.sourceYear != null) {
-    params.set("sourceYear", String(query.sourceYear));
-  }
-  return rawRequest<BudgetPrefillResponse>(
-    fetcher,
-    "GET",
-    `${BUDGETS_ROUTES.PREFILL}?${params.toString()}`,
-  );
+  const get = fetcher.path(BUDGETS_ROUTES.PREFILL).method("get").create();
+  const { data } = await get(query);
+  return data;
 }

@@ -1,10 +1,10 @@
-import { Checkbox, Classes, Position } from '@blueprintjs/core';
-import { ErrorMessage, useField, useFormikContext } from 'formik';
+import { Classes, FormGroup, HTMLSelect, Position } from '@blueprintjs/core';
+import { ErrorMessage, useField } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { BUDGET_TYPES } from '../constants';
 import { useBudgetFormContext } from './BudgetFormProvider';
-import { getVisibleBudgetAccounts, parseEntryFieldKey } from './utils';
-import type { BudgetFormValues } from './types';
+import type { BudgetType } from '@bigcapital/sdk-ts';
 import {
   Card,
   Col,
@@ -25,34 +25,8 @@ const DATE_INPUT_MAX_DATE = new Date(2200, 11, 31);
  */
 export function BudgetFormHeaderFields() {
   const dateInputFormatter = useDateInputFormatter();
-  const { accountRows } = useBudgetFormContext();
-  const { values, setFieldValue } = useFormikContext<BudgetFormValues>();
-  const [includeBalanceSheetField, , includeBalanceSheetHelpers] =
-    useField<boolean>('includeBalanceSheetAccounts');
-
-  // Handle the balance sheet accounts checkbox change.
-  const handleIncludeBalanceSheetChange = (
-    event: React.FormEvent<HTMLInputElement>,
-  ) => {
-    const checked = event.currentTarget.checked;
-
-    if (!checked) {
-      // Remove the entries of the balance sheet accounts as they are no
-      // longer visible in the budget table.
-      const visibleAccounts = getVisibleBudgetAccounts(accountRows, false);
-      const visibleAccountIds = new Set(
-        visibleAccounts.map((account) => account.id),
-      );
-      const entries = Object.fromEntries(
-        Object.entries(values.entries).filter(([fieldKey]) => {
-          const parsedKey = parseEntryFieldKey(fieldKey);
-          return parsedKey ? visibleAccountIds.has(parsedKey[0]) : false;
-        }),
-      );
-      setFieldValue('entries', entries);
-    }
-    includeBalanceSheetHelpers.setValue(checked);
-  };
+  const { isNewMode } = useBudgetFormContext();
+  const [budgetTypeField] = useField<BudgetType | null>('budgetType');
 
   return (
     <Card className="budget-form__header-card">
@@ -87,6 +61,34 @@ export function BudgetFormHeaderFields() {
               rows={2}
             />
           </FFormGroup>
+        </Col>
+      </Row>
+
+      <Row>
+        <Col xs={12} md={6}>
+          <FormGroup
+            label={intl.get('budget.form.budget_type')}
+            labelFor={'budget-type'}
+          >
+            <HTMLSelect
+              id={'budget-type'}
+              name={budgetTypeField.name}
+              value={budgetTypeField.value ?? ''}
+              onChange={budgetTypeField.onChange}
+              onBlur={budgetTypeField.onBlur}
+              disabled={!isNewMode}
+              fill={true}
+            >
+              {budgetTypeField.value === null && (
+                <option value="">{intl.get('budget.type.mixed')}</option>
+              )}
+              {Object.entries(BUDGET_TYPES).map(([type, { label }]) => (
+                <option key={type} value={type}>
+                  {intl.get(label)}
+                </option>
+              ))}
+            </HTMLSelect>
+          </FormGroup>
         </Col>
       </Row>
 
@@ -130,16 +132,6 @@ export function BudgetFormHeaderFields() {
 
       <p className={Classes.TEXT_MUTED + ' budget-form__hint'}>
         {intl.get('budget.form.period_hint')}
-      </p>
-
-      <Checkbox
-        checked={includeBalanceSheetField.value}
-        onChange={handleIncludeBalanceSheetChange}
-        label={intl.get('budget.form.include_balance_sheet_accounts')}
-        className={'budget-form__include-balance-sheet'}
-      />
-      <p className={Classes.TEXT_MUTED + ' budget-form__hint'}>
-        {intl.get('budget.form.include_balance_sheet_accounts_hint')}
       </p>
     </Card>
   );

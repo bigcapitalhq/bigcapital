@@ -1,6 +1,6 @@
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { GetBudgetPrefill } from './GetBudgetPrefill.service';
-import { ERRORS } from '../types/Budgets.types';
+import { BudgetType, ERRORS } from '../types/Budgets.types';
 
 function createTransactionQueryMock(rows: unknown[]) {
   const query = {
@@ -76,6 +76,35 @@ describe('GetBudgetPrefill', () => {
 
     expect(result.entries).toEqual([]);
   });
+
+  it.each([
+    [BudgetType.BalanceSheet, 2],
+    [BudgetType.ProfitAndLoss, 1],
+  ])(
+    'returns only %s accounts when a budget type is selected',
+    async (budgetType, accountId) => {
+      const { service } = createService(
+        [
+          { accountId: 1, month: '2023-01', credit: 100, debit: 0 },
+          { accountId: 2, month: '2023-01', credit: 100, debit: 0 },
+        ],
+        [
+          { id: 1, accountNormal: 'credit', accountRootType: 'income' },
+          { id: 2, accountNormal: 'credit', accountRootType: 'liability' },
+        ],
+      );
+
+      const result = await service.getBudgetPrefill({
+        fromDate: '2024-01-01',
+        toDate: '2024-01-31',
+        budgetType,
+      });
+
+      expect(result.entries).toEqual([
+        { accountId, date: '2024-01-01', amount: 100 },
+      ]);
+    },
+  );
 
   it('returns an empty entries list when there are no transactions', async () => {
     const { service } = createService([], []);

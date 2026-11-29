@@ -14249,6 +14249,11 @@ export interface components {
              */
             name: string;
             /**
+             * @description Budget type. Null for legacy budgets with both account groups.
+             * @enum {string|null}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss" | null;
+            /**
              * @description Budget description
              * @example The annual budget of the organization
              */
@@ -14338,6 +14343,11 @@ export interface components {
             toDate: Record<string, never>;
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryDto"][];
+            /**
+             * @default profit_and_loss
+             * @enum {string}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss";
         };
         EditBudgetDto: {
             /** @description Budget name */
@@ -29245,6 +29255,7 @@ export interface operations {
                 toDate: string;
                 /** @description The year to source the actual amounts from. Defaults to the year before the budget start date. */
                 sourceYear?: number;
+                budgetType?: "balance_sheet" | "profit_and_loss";
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */

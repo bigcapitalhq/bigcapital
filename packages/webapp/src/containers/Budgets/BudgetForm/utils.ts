@@ -1,6 +1,12 @@
 import moment from 'moment';
 import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
-import type { Account, Budget, BudgetPrefillEntry } from '@bigcapital/sdk-ts';
+import type {
+  Account,
+  Budget,
+  BudgetPrefillEntry,
+  BudgetType,
+  EditBudgetBody,
+} from '@bigcapital/sdk-ts';
 import { ACCOUNT_TYPES, ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
 
 const FISCAL_YEAR_MONTHS = [
@@ -54,26 +60,21 @@ export function getAccountRootType(accountType: string): string {
 }
 
 /**
- * Determines whether the given account is a balance sheet account.
- */
-export function isBalanceSheetAccount(account: {
-  accountType: string;
-}): boolean {
-  const rootType = getAccountRootType(account.accountType);
-
-  return (
-    rootType === ACCOUNT_ROOT_TYPE.ASSET ||
-    rootType === ACCOUNT_ROOT_TYPE.LIABILITY ||
-    rootType === ACCOUNT_ROOT_TYPE.EQUITY
-  );
-}
-
-/**
  * Retrieves the budget account rows sorted by account code.
  */
-export function getBudgetAccountRows(accounts: Account[]): BudgetAccountRow[] {
+export function getBudgetAccountRows(
+  accounts: Account[],
+  budget?: Budget,
+): BudgetAccountRow[] {
+  const budgetedAccountIds = new Set(
+    budget?.entries.map((entry) => entry.accountId),
+  );
+
   return accounts
-    .filter((account) => account.active !== false)
+    .filter(
+      (account) =>
+        account.active !== false || budgetedAccountIds.has(account.id),
+    )
     .map((account) => ({
       id: account.id,
       code: account.code ?? '',
@@ -81,7 +82,6 @@ export function getBudgetAccountRows(accounts: Account[]): BudgetAccountRow[] {
       accountType: account.accountType,
       accountTypeLabel: account.accountTypeLabel ?? account.accountType,
       rootType: getAccountRootType(account.accountType),
-      isBalanceSheet: isBalanceSheetAccount(account),
     }))
     .sort((a, b) => {
       return a.code.localeCompare(b.code, undefined, { numeric: true });
@@ -93,11 +93,23 @@ export function getBudgetAccountRows(accounts: Account[]): BudgetAccountRow[] {
  */
 export function getVisibleBudgetAccounts(
   accountRows: BudgetAccountRow[],
-  includeBalanceSheetAccounts: boolean,
+  budgetType: BudgetType | null,
 ): BudgetAccountRow[] {
-  return includeBalanceSheetAccounts
-    ? accountRows
-    : accountRows.filter((account) => !account.isBalanceSheet);
+  if (budgetType === null) {
+    return accountRows;
+  }
+  const rootTypes =
+    budgetType === 'balance_sheet'
+      ? [
+          ACCOUNT_ROOT_TYPE.ASSET,
+          ACCOUNT_ROOT_TYPE.LIABILITY,
+          ACCOUNT_ROOT_TYPE.EQUITY,
+        ]
+      : [ACCOUNT_ROOT_TYPE.INCOME, ACCOUNT_ROOT_TYPE.EXPENSE];
+
+  return accountRows.filter((account) =>
+    rootTypes.some((rootType) => rootType === account.rootType),
+  );
 }
 
 /**
@@ -176,7 +188,6 @@ export function getBudgetPeriods(
  */
 export function getBudgetFormInitialValues(
   budget: Budget | undefined,
-  accountRows: BudgetAccountRow[],
   fiscalYear?: string,
 ): BudgetFormValues {
   if (budget) {
@@ -186,20 +197,12 @@ export function getBudgetFormInitialValues(
         String(entry.amount),
       ]),
     );
-    const balanceSheetAccountIds = new Set(
-      accountRows
-        .filter((account) => account.isBalanceSheet)
-        .map((account) => account.id),
-    );
-
     return {
       name: budget.name,
+      budgetType: budget.budgetType,
       description: budget.description ?? '',
       fromDate: moment(budget.fromDate).toDate(),
       toDate: moment(budget.toDate).toDate(),
-      includeBalanceSheetAccounts: budget.entries.some((entry) =>
-        balanceSheetAccountIds.has(entry.accountId),
-      ),
       entries,
     };
   }
@@ -207,10 +210,10 @@ export function getBudgetFormInitialValues(
 
   return {
     name: '',
+    budgetType: 'profit_and_loss',
     description: '',
     fromDate,
     toDate,
-    includeBalanceSheetAccounts: false,
     entries: {},
   };
 }
@@ -366,13 +369,7 @@ export function transformBudgetFormToRequest(
   values: BudgetFormValues,
   visibleAccounts: BudgetAccountRow[],
   periods: BudgetPeriod[],
-): {
-  name: string;
-  description?: string;
-  fromDate: string;
-  toDate: string;
-  entries: Array<{ accountId: number; date: string; amount: number }>;
-} {
+): EditBudgetBody {
   const accountsIds = new Set(visibleAccounts.map((account) => account.id));
   const periodsMap = new Map(periods.map((period) => [period.key, period]));
 
