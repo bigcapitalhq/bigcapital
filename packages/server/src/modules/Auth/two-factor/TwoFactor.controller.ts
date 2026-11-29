@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpStatus,
+  Optional,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -16,10 +18,15 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ClsService } from 'nestjs-cls';
+import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
 import { TwoFactorService } from './TwoFactor.service';
+import { WebAuthnService } from './WebAuthn.service';
 import { RejectApiKeyGuard } from './RejectApiKey.guard';
-import { AllowWithoutTwoFactor } from './TwoFactor.constants';
+import {
+  AllowWithoutTwoFactor,
+  TWO_FACTOR_ERRORS,
+} from './TwoFactor.constants';
 import {
   TwoFactorConfirmSetupDto,
   TwoFactorRecoveryCodesResponseDto,
@@ -46,6 +53,8 @@ export class TwoFactorController {
   constructor(
     private readonly twoFactorService: TwoFactorService,
     private readonly clsService: ClsService,
+    @Optional()
+    private readonly webAuthnService?: WebAuthnService,
   ) {}
 
   private get userId(): number {
@@ -90,9 +99,47 @@ export class TwoFactorController {
   async confirmSetup(
     @Body() body: TwoFactorConfirmSetupDto,
   ): Promise<TwoFactorRecoveryCodesResponseDto> {
+    const userId = this.userId;
     const recoveryCodes = await this.twoFactorService.confirmSetup(
-      this.userId,
+      userId,
       body.code,
+      {
+        verifyExistingFactor: async () => {
+          if (
+            body.reauthChallengeToken &&
+            body.reauthCredentialJson &&
+            this.webAuthnService
+          ) {
+            await this.webAuthnService.verifyStepUpAssertion(
+              userId,
+              body.reauthChallengeToken,
+              body.reauthCredentialJson,
+            );
+            return;
+          }
+          if (body.recoveryCode) {
+            const valid = await this.twoFactorService.consumeRecoveryCode(
+              userId,
+              body.recoveryCode,
+            );
+            if (!valid) {
+              throw new ServiceError(
+                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                'The recovery code is not correct.',
+                null,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+            return;
+          }
+          throw new ServiceError(
+            TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+            'Confirm with an existing security key, passkey, or recovery code before enabling an authenticator app.',
+            null,
+            HttpStatus.BAD_REQUEST,
+          );
+        },
+      },
     );
     return { recoveryCodes };
   }

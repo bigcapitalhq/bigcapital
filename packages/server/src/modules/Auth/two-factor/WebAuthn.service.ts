@@ -254,6 +254,68 @@ export class WebAuthnService {
   }
 
   /**
+   * Verifies a single-use step-up assertion issued by `startRegisterReauth`
+   * against one of the user's already-registered WebAuthn credentials.
+   * Requires user verification (biometric/PIN) on passwordless accounts.
+   */
+  public async verifyStepUpAssertion(
+    userId: number,
+    challengeToken: string,
+    credentialJson: string,
+    prefetched?: {
+      existing?: UserWebAuthnCredential[];
+      requiresPassword?: boolean;
+    },
+  ): Promise<void> {
+    const existing =
+      prefetched?.existing ??
+      (await this.credentialModel.query().where('userId', userId));
+    const requiresPassword =
+      prefetched?.requiresPassword ?? (await this.userHasPassword(userId));
+
+    const reauthRow = await this.consumeChallenge(
+      this.tokenKey('register_reauth', challengeToken),
+      'register_reauth',
+      userId,
+    );
+    if (!reauthRow) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
+        'The security key challenge has expired. Try again.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const response =
+      parseJsonPayload<AuthenticationResponseJSON>(credentialJson);
+    const verifierCred = response?.id
+      ? existing.find((c) => c.credentialId === response.id)
+      : undefined;
+    if (!verifierCred || !response) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const valid = await this.verifyAssertionAgainstStored(
+      verifierCred,
+      response,
+      reauthRow.challenge,
+      !requiresPassword,
+    );
+    if (!valid) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  /**
    * Starts credential registration for a signed-in user (Settings) or during
    * org-enforced MFA setup (when `boundChallengeToken` is passed).
    *
@@ -309,47 +371,12 @@ export class WebAuthnService {
 
       if (hasExistingMfa) {
         if (reauth?.reauthChallengeToken && reauth?.reauthCredentialJson) {
-          const reauthRow = await this.consumeChallenge(
-            this.tokenKey('register_reauth', reauth.reauthChallengeToken),
-            'register_reauth',
+          await this.verifyStepUpAssertion(
             userId,
-          );
-          if (!reauthRow) {
-            throw new ServiceError(
-              TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
-              'The security key challenge has expired. Try again.',
-              null,
-              HttpStatus.BAD_REQUEST,
-            );
-          }
-          const response = parseJsonPayload<AuthenticationResponseJSON>(
+            reauth.reauthChallengeToken,
             reauth.reauthCredentialJson,
+            { existing, requiresPassword },
           );
-          const verifierCred = response?.id
-            ? existing.find((c) => c.credentialId === response.id)
-            : undefined;
-          if (!verifierCred || !response) {
-            throw new ServiceError(
-              TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
-              'Could not verify the security key or passkey.',
-              null,
-              HttpStatus.BAD_REQUEST,
-            );
-          }
-          const valid = await this.verifyAssertionAgainstStored(
-            verifierCred,
-            response,
-            reauthRow.challenge,
-            !requiresPassword,
-          );
-          if (!valid) {
-            throw new ServiceError(
-              TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
-              'Could not verify the security key or passkey.',
-              null,
-              HttpStatus.BAD_REQUEST,
-            );
-          }
         } else if (totpEnabled && reauth?.code) {
           const valid = await this.twoFactorService.verifySecondFactor(userId, {
             code: reauth.code,

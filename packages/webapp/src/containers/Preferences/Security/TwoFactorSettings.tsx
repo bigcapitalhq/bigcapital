@@ -7,6 +7,10 @@ import {
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+} from '@simplewebauthn/browser';
 import moment from 'moment';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
@@ -24,7 +28,9 @@ import {
   useDisableTwoFactor,
   useRegenerateTwoFactorRecoveryCodes,
   useStartTwoFactorSetup,
+  useStartWebAuthnRegisterReauth,
   useTwoFactorStatus,
+  useWebAuthnCredentials,
 } from '@/hooks/query';
 
 type Mode =
@@ -46,9 +52,12 @@ const showError = (error: unknown) =>
  */
 export function TwoFactorSettings() {
   const { data: status, isLoading } = useTwoFactorStatus();
+  const { data: webauthn } = useWebAuthnCredentials();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const { mutateAsync: startSetup, isPending: isStarting } =
     useStartTwoFactorSetup();
+  const hasWebAuthn = (webauthn?.credentials.length ?? 0) > 0;
+  const webauthnRecoveryCodesRemaining = webauthn?.recoveryCodesRemaining ?? 0;
 
   const handleStartSetup = () => {
     startSetup()
@@ -88,6 +97,8 @@ export function TwoFactorSettings() {
         <SetupStep
           secret={mode.secret}
           otpauthUrl={mode.otpauthUrl}
+          hasWebAuthn={hasWebAuthn}
+          recoveryCodesRemaining={webauthnRecoveryCodesRemaining}
           onConfirmed={(codes) => setMode({ kind: 'codes', codes })}
           onCancel={toIdle}
         />
@@ -163,35 +174,89 @@ export function TwoFactorSettings() {
 interface SetupStepProps {
   secret: string;
   otpauthUrl: string;
+  hasWebAuthn: boolean;
+  recoveryCodesRemaining: number;
   onConfirmed: (codes: string[]) => void;
   onCancel: () => void;
 }
 
 /**
- * Scan the QR code, enter a code to confirm.
+ * Scan the QR code, enter a code to confirm (plus existing security key or
+ * recovery code when WebAuthn is already enrolled).
  */
 function SetupStep({
   secret,
   otpauthUrl,
+  hasWebAuthn,
+  recoveryCodesRemaining,
   onConfirmed,
   onCancel,
 }: SetupStepProps) {
   const [code, setCode] = useState('');
-  const { mutateAsync: confirm, isPending } = useConfirmTwoFactorSetup();
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const { mutateAsync: startRegReauth } = useStartWebAuthnRegisterReauth();
+  const { mutateAsync: confirm } = useConfirmTwoFactorSetup();
+  const supported = browserSupportsWebAuthn();
 
-  const handleConfirm = (event: React.FormEvent) => {
+  const handleConfirm = async (event: React.FormEvent) => {
     event.preventDefault();
-    confirm({ code })
-      .then((data) => onConfirmed(data.recoveryCodes))
-      .catch((error) => {
+    if (code.length !== 6) return;
+    if (hasWebAuthn && useRecovery && !recoveryCode.trim()) return;
+    setSubmitting(true);
+    try {
+      let stepUp: {
+        reauthChallengeToken?: string;
+        reauthCredentialJson?: string;
+        recoveryCode?: string;
+      } = {};
+
+      if (hasWebAuthn) {
+        if (useRecovery) {
+          stepUp = { recoveryCode: recoveryCode.trim() };
+        } else {
+          const reauthOpts = await startRegReauth();
+          const assertion = await startAuthentication({
+            optionsJSON: JSON.parse(reauthOpts.optionsJson),
+          });
+          stepUp = {
+            reauthChallengeToken: reauthOpts.challengeToken,
+            reauthCredentialJson: JSON.stringify(assertion),
+          };
+        }
+      }
+
+      const data = await confirm({ code, ...stepUp });
+      onConfirmed(data.recoveryCodes);
+    } catch (error: unknown) {
+      const errName = (error as { name?: string })?.name;
+      if (errName === 'NotAllowedError' || errName === 'AbortError') {
+        AppToaster.show({
+          message: intl.get('webauthn.prompt_cancelled'),
+          intent: Intent.WARNING,
+        });
+      } else {
         setCode('');
         showError(error);
-      });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleConfirm}>
       <Text>{intl.get('two_factor.setup_scan')}</Text>
+      {hasWebAuthn && (
+        <Text className={Classes.TEXT_MUTED}>
+          {intl.get(
+            useRecovery
+              ? 'two_factor.setup_reauth_recovery_hint'
+              : 'two_factor.setup_reauth_key_hint',
+          )}
+        </Text>
+      )}
       <SetupGrid>
         <TwoFactorQrCode otpauthUrl={otpauthUrl} />
         <div>
@@ -210,19 +275,51 @@ function SetupStep({
               data-testId="two-factor-code-input"
             />
           </FormGroup>
+          {hasWebAuthn && useRecovery && (
+            <FormGroup label={intl.get('two_factor.recovery_code_label')}>
+              <InputGroup
+                value={recoveryCode}
+                onChange={(event) => setRecoveryCode(event.target.value)}
+                placeholder="xxxx-xxxx-xxxx-xxxx"
+                maxLength={64}
+                data-testId="two-factor-setup-recovery-code"
+              />
+            </FormGroup>
+          )}
+          {hasWebAuthn && (recoveryCodesRemaining > 0 || useRecovery) && (
+            <Button
+              minimal
+              small
+              onClick={() => {
+                setRecoveryCode('');
+                setUseRecovery((v) => !v);
+              }}
+              disabled={submitting}
+            >
+              {intl.get(
+                useRecovery
+                  ? 'webauthn.use_existing_key_instead'
+                  : 'webauthn.use_recovery_code_instead',
+              )}
+            </Button>
+          )}
         </div>
       </SetupGrid>
       <Actions>
         <Button
           type="submit"
           intent={Intent.PRIMARY}
-          loading={isPending}
-          disabled={code.length !== 6}
+          loading={submitting}
+          disabled={
+            code.length !== 6 ||
+            (hasWebAuthn && useRecovery && !recoveryCode.trim()) ||
+            (hasWebAuthn && !useRecovery && !supported)
+          }
           data-testId="two-factor-setup-confirm"
         >
           {intl.get('two_factor.confirm_button')}
         </Button>
-        <Button minimal onClick={onCancel}>
+        <Button minimal onClick={onCancel} disabled={submitting}>
           {intl.get('cancel')}
         </Button>
       </Actions>

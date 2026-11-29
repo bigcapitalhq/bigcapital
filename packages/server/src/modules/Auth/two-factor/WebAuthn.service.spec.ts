@@ -7,6 +7,7 @@ import { WebAuthnService } from './WebAuthn.service';
 import { RecoveryCodeMfaMethod } from './methods/RecoveryCodeMfaMethod';
 import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
 import { TWO_FACTOR_ERRORS } from './TwoFactor.constants';
+import { generateTotpCode, generateTotpSecret } from './totp';
 
 jest.mock('@simplewebauthn/server', () => ({
   generateRegistrationOptions: jest.fn(),
@@ -1363,6 +1364,105 @@ describe('WebAuthnService', () => {
 
       expect(totpDelete).toHaveBeenCalledTimes(1);
       expect(recoveryDelete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('TwoFactorService.confirmSetup with WebAuthn', () => {
+    const createTotpSetupFixture = () => {
+      const secret = generateTotpSecret();
+      const validCode = generateTotpCode(secret);
+      const patchFn = jest.fn().mockReturnValue({
+        where: () => ({
+          whereNull: () => ({
+            where: jest.fn().mockResolvedValue(1),
+          }),
+        }),
+      });
+      const recoveryInsert = jest.fn().mockResolvedValue(undefined);
+      const userTwoFactorModel: any = {
+        transaction: jest.fn((fn: any) => fn({})),
+        query: jest.fn(() => ({
+          findById: jest.fn().mockResolvedValue({
+            userId: 7,
+            isEnabled: false,
+            pendingSecret: `enc:${secret}`,
+            pendingCreatedAt: new Date(),
+          }),
+          patch: patchFn,
+        })),
+      };
+      const recoveryCodeModel: any = {
+        transaction: jest.fn((fn: any) => fn({})),
+        query: jest.fn(() => ({
+          where: () => ({ delete: jest.fn().mockResolvedValue(1) }),
+          insert: recoveryInsert,
+        })),
+      };
+      const webAuthnModel: any = {
+        query: jest.fn(() => ({
+          where: () => ({
+            select: () => ({ first: jest.fn().mockResolvedValue({ id: 1 }) }),
+          }),
+        })),
+      };
+      const systemUserModel: any = {
+        query: () => ({
+          where: () => ({
+            forUpdate: () => ({
+              first: jest.fn().mockResolvedValue({ id: 7 }),
+            }),
+          }),
+        }),
+      };
+      const cryptoService: any = {
+        decrypt: jest.fn((val: string) => val.replace(/^enc:/, '')),
+      };
+      const tfService = new TwoFactorService(
+        userTwoFactorModel,
+        recoveryCodeModel,
+        systemUserModel,
+        cryptoService,
+        {} as any,
+        webAuthnModel,
+      );
+      return { tfService, validCode, patchFn, recoveryInsert };
+    };
+
+    it('rejects confirming TOTP on a WebAuthn-protected account without existing-factor proof', async () => {
+      const { tfService, validCode, patchFn, recoveryInsert } =
+        createTotpSetupFixture();
+
+      await expect(tfService.confirmSetup(7, validCode)).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+      expect(patchFn).not.toHaveBeenCalled();
+      expect(recoveryInsert).not.toHaveBeenCalled();
+    });
+
+    it('allows confirming TOTP on a WebAuthn-protected account once existing-factor proof succeeds', async () => {
+      const { tfService, validCode, patchFn } = createTotpSetupFixture();
+      const verifyExistingFactor = jest.fn().mockResolvedValue(undefined);
+
+      const codes = await tfService.confirmSetup(7, validCode, {
+        verifyExistingFactor,
+      });
+
+      expect(verifyExistingFactor).toHaveBeenCalledTimes(1);
+      expect(patchFn).toHaveBeenCalledTimes(1);
+      expect(codes.length).toBeGreaterThan(0);
+    });
+
+    it('does not consume existing-factor proof when the TOTP setup code itself is invalid', async () => {
+      const { tfService, patchFn } = createTotpSetupFixture();
+      const verifyExistingFactor = jest.fn().mockResolvedValue(undefined);
+
+      await expect(
+        tfService.confirmSetup(7, '000000', { verifyExistingFactor }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.CODE_INVALID,
+      });
+      expect(verifyExistingFactor).not.toHaveBeenCalled();
+      expect(patchFn).not.toHaveBeenCalled();
     });
   });
 });

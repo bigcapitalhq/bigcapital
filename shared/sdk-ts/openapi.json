@@ -30843,6 +30843,18 @@
             "type": "string",
             "description": "6-digit code from the authenticator app.",
             "example": "123456"
+          },
+          "reauthChallengeToken": {
+            "type": "string",
+            "description": "Challenge token from /auth/two-factor/webauthn/register/reauth/start (required when WebAuthn is already enrolled, unless using recoveryCode)."
+          },
+          "reauthCredentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from an existing security key or passkey."
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "An unused recovery code (alternative existing factor when WebAuthn is already enrolled)."
           }
         },
         "required": [

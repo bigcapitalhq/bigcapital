@@ -6700,6 +6700,12 @@ export interface components {
              * @example 123456
              */
             code: string;
+            /** @description Challenge token from /auth/two-factor/webauthn/register/reauth/start (required when WebAuthn is already enrolled, unless using recoveryCode). */
+            reauthChallengeToken?: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from an existing security key or passkey. */
+            reauthCredentialJson?: string;
+            /** @description An unused recovery code (alternative existing factor when WebAuthn is already enrolled). */
+            recoveryCode?: string;
         };
         TwoFactorVerifyDto: {
             /** @description The current password of the user. */

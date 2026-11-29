@@ -17,6 +17,36 @@ export class TwoFactorConfirmSetupDto {
   @IsNotEmpty()
   @MaxLength(16)
   code: string;
+
+  @ApiProperty({
+    description:
+      'Challenge token from /auth/two-factor/webauthn/register/reauth/start (required when WebAuthn is already enrolled, unless using recoveryCode).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  reauthChallengeToken?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized AuthenticationResponseJSON from an existing security key or passkey.',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32768)
+  reauthCredentialJson?: string;
+
+  @ApiProperty({
+    description:
+      'An unused recovery code (alternative existing factor when WebAuthn is already enrolled).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
 }
 
 /**
