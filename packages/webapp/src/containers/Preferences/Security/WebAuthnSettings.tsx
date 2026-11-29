@@ -27,6 +27,7 @@ import {
   useRenameWebAuthnCredential,
   useStartWebAuthnDelete,
   useStartWebAuthnRecoveryCodes,
+  useStartWebAuthnRegisterReauth,
   useStartWebAuthnRegistration,
   useWebAuthnCredentials,
 } from '@/hooks/query';
@@ -53,10 +54,13 @@ export function WebAuthnSettings() {
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const [keyName, setKeyName] = useState('');
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [reauthWithTotp, setReauthWithTotp] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const { mutateAsync: startRegReauth } = useStartWebAuthnRegisterReauth();
   const { mutateAsync: startReg } = useStartWebAuthnRegistration();
   const { mutateAsync: confirmReg } = useConfirmWebAuthnRegistration();
   const { mutateAsync: startRecovery } = useStartWebAuthnRecoveryCodes();
@@ -70,20 +74,51 @@ export function WebAuthnSettings() {
   const credentials = data?.credentials ?? [];
   const recoveryCodesRemaining = data?.recoveryCodesRemaining ?? 0;
   const hasPassword = data?.hasPassword ?? true;
+  const totpEnabled = data?.totpEnabled ?? false;
+  const hasExistingMfa = credentials.length > 0 || totpEnabled;
+  const useTotpForAddReauth =
+    totpEnabled && (credentials.length === 0 || reauthWithTotp);
 
   const toIdle = () => {
     setMode({ kind: 'idle' });
     setKeyName('');
     setPassword('');
+    setTotpCode('');
+    setReauthWithTotp(false);
   };
 
   const handleAddSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = keyName.trim();
     if (!trimmed) return;
+    if (hasPassword && !password) return;
+    if (hasExistingMfa && useTotpForAddReauth && !totpCode.trim()) return;
     setRegistering(true);
     try {
-      const options = await startReg();
+      let reauthPayload: {
+        password?: string;
+        code?: string;
+        reauthChallengeToken?: string;
+        reauthCredentialJson?: string;
+      } = hasPassword ? { password } : {};
+
+      if (hasExistingMfa) {
+        if (useTotpForAddReauth) {
+          reauthPayload = { ...reauthPayload, code: totpCode.trim() };
+        } else {
+          const reauthOpts = await startRegReauth();
+          const assertion = await startAuthentication({
+            optionsJSON: JSON.parse(reauthOpts.optionsJson),
+          });
+          reauthPayload = {
+            ...reauthPayload,
+            reauthChallengeToken: reauthOpts.challengeToken,
+            reauthCredentialJson: JSON.stringify(assertion),
+          };
+        }
+      }
+
+      const options = await startReg(reauthPayload);
       const attestation = await startRegistration({
         optionsJSON: JSON.parse(options.optionsJson),
       });
@@ -97,6 +132,8 @@ export function WebAuthnSettings() {
         intent: Intent.SUCCESS,
       });
       if (res.recoveryCodes?.length) {
+        setPassword('');
+        setTotpCode('');
         setMode({ kind: 'codes', codes: res.recoveryCodes });
       } else {
         toIdle();
@@ -225,7 +262,13 @@ export function WebAuthnSettings() {
       {mode.kind === 'add' && (
         <form onSubmit={handleAddSubmit}>
           <Text className={Classes.TEXT_MUTED}>
-            {intl.get('webauthn.add_hint')}
+            {intl.get(
+              hasExistingMfa
+                ? useTotpForAddReauth
+                  ? 'webauthn.add_reauth_totp_hint'
+                  : 'webauthn.add_reauth_key_hint'
+                : 'webauthn.add_hint',
+            )}
           </Text>
           <FormGroup label={intl.get('webauthn.key_name_label')}>
             <InputGroup
@@ -237,13 +280,57 @@ export function WebAuthnSettings() {
               data-testId="webauthn-add-name"
             />
           </FormGroup>
+          {hasPassword && (
+            <FormGroup label={intl.get('password')}>
+              <InputGroup
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                data-testId="webauthn-add-password"
+              />
+            </FormGroup>
+          )}
+          {hasExistingMfa && useTotpForAddReauth && (
+            <FormGroup label={intl.get('two_factor.code_label')}>
+              <InputGroup
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={10}
+                data-testId="webauthn-add-totp-code"
+              />
+            </FormGroup>
+          )}
+          {credentials.length > 0 && totpEnabled && (
+            <Button
+              minimal
+              small
+              onClick={() => {
+                setTotpCode('');
+                setReauthWithTotp((v) => !v);
+              }}
+              disabled={registering}
+            >
+              {intl.get(
+                useTotpForAddReauth
+                  ? 'webauthn.use_existing_key_instead'
+                  : 'webauthn.use_totp_code_instead',
+              )}
+            </Button>
+          )}
           <Actions>
             <Button
               type="submit"
               icon="key"
               intent={Intent.PRIMARY}
               loading={registering}
-              disabled={!keyName.trim()}
+              disabled={
+                !keyName.trim() ||
+                (hasPassword && !password) ||
+                (hasExistingMfa && useTotpForAddReauth && !totpCode.trim())
+              }
               data-testId="webauthn-add-confirm"
             >
               {intl.get('webauthn.register_button')}
@@ -435,6 +522,9 @@ export function WebAuthnSettings() {
                 intent={Intent.PRIMARY}
                 onClick={() => {
                   setKeyName('');
+                  setPassword('');
+                  setTotpCode('');
+                  setReauthWithTotp(false);
                   setMode({ kind: 'add' });
                 }}
                 data-testId="webauthn-add-start"

@@ -12,6 +12,7 @@ import {
   startTwoFactorSetup,
   startWebAuthnDelete,
   startWebAuthnRecoveryCodes,
+  startWebAuthnRegisterReauth,
   startWebAuthnRegistration,
   updateOrganizationTwoFactor,
 } from '@bigcapital/sdk-ts';
@@ -40,6 +41,7 @@ import type {
   WebAuthnRecoveryCodesConfirmBody,
   WebAuthnRegisterConfirmBody,
   WebAuthnRegisterConfirmResponse,
+  WebAuthnRegisterStartBody,
   WebAuthnRenameBody,
 } from '@bigcapital/sdk-ts';
 
@@ -196,16 +198,35 @@ export function useWebAuthnCredentials(
 }
 
 /**
- * Starts WebAuthn registration for the signed-in user.
+ * Starts WebAuthn reauthentication with an existing key before adding another.
  */
-export function useStartWebAuthnRegistration(
+export function useStartWebAuthnRegisterReauth(
   props?: UseMutationOptions<WebAuthnOptionsResponse, Error, void>,
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useMutation({
     ...props,
-    mutationFn: () => startWebAuthnRegistration(fetcher),
+    mutationFn: () => startWebAuthnRegisterReauth(fetcher),
+  });
+}
+
+/**
+ * Starts WebAuthn registration for the signed-in user (after step-up reauth).
+ */
+export function useStartWebAuthnRegistration(
+  props?: UseMutationOptions<
+    WebAuthnOptionsResponse,
+    Error,
+    WebAuthnRegisterStartBody
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...props,
+    mutationFn: (body: WebAuthnRegisterStartBody) =>
+      startWebAuthnRegistration(fetcher, body),
   });
 }
 

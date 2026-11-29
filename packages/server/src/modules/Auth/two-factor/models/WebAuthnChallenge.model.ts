@@ -2,6 +2,8 @@ import { SystemModel } from '@/modules/System/models/SystemModel';
 
 export type WebAuthnChallengePurpose =
   | 'register'
+  | 'register_initial'
+  | 'register_reauth'
   | 'mfa_verify'
   | 'mfa_setup'
   | 'passkey_signin'

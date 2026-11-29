@@ -496,6 +496,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/two-factor/webauthn/register/reauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start WebAuthn reauthentication with an existing key before registering another credential */
+        post: operations["WebAuthnController_startRegisterReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/two-factor/webauthn/register/start": {
         parameters: {
             query?: never;
@@ -505,7 +522,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start registering a security key or passkey: returns WebAuthn creation options */
+        /** Start registering a security key or passkey: verifies reauthentication and returns WebAuthn creation options */
         post: operations["WebAuthnController_startRegister"];
         delete?: never;
         options?: never;
@@ -6723,11 +6740,23 @@ export interface components {
             recoveryCodesRemaining: number;
             /** @description Whether the signed-in account has a local password configured. */
             hasPassword: boolean;
+            /** @description Whether an authenticator app (TOTP) is currently enabled for this account. */
+            totpEnabled: boolean;
         };
         WebAuthnRegisterConfirmResponseDto: {
             credential: components["schemas"]["WebAuthnCredentialResponseDto"];
             /** @description Single-use recovery codes generated if this is the first MFA method enrolled. Shown once. */
             recoveryCodes?: string[];
+        };
+        WebAuthnRegisterStartDto: {
+            /** @description Current account password (required when the account has a password). */
+            password?: string;
+            /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled). */
+            code?: string;
+            /** @description Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey. */
+            reauthChallengeToken?: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey. */
+            reauthCredentialJson?: string;
         };
         WebAuthnRegisterConfirmDto: {
             /** @description Challenge token returned by /register/start. */
@@ -22075,7 +22104,7 @@ export interface operations {
             };
         };
     };
-    WebAuthnController_startRegister: {
+    WebAuthnController_startRegisterReauth: {
         parameters: {
             query?: never;
             header?: never;
@@ -22083,6 +22112,29 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRegisterStartDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

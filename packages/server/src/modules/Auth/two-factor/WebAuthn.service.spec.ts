@@ -214,6 +214,7 @@ describe('WebAuthnService', () => {
 
     const twoFactorService: any = {
       isEnabled: jest.fn().mockResolvedValue(false),
+      verifySecondFactor: jest.fn().mockResolvedValue(true),
       ensureRecoveryCodes: jest.fn().mockResolvedValue(['aaaa-bbbb-cccc-dddd']),
       clearRecoveryCodes: jest.fn().mockResolvedValue(undefined),
       rotateRecoveryCodes: jest.fn().mockResolvedValue(['new1-new2-new3-new4']),
@@ -313,7 +314,9 @@ describe('WebAuthnService', () => {
         },
       } as any);
 
-      const started = await service.startRegistration(7);
+      const started = await service.startRegistration(7, {
+        reauth: { password: 'valid-pass' },
+      });
       expect(started.challengeToken).toBeTruthy();
       expect(JSON.parse(started.optionsJson).challenge).toBe(
         'reg-challenge-123',
@@ -341,6 +344,133 @@ describe('WebAuthnService', () => {
           'Replay',
         ),
       ).rejects.toThrow(ServiceError);
+    });
+
+    it('rejects Settings registration when password is missing or wrong', async () => {
+      const { service, user } = createFixture();
+      await expect(service.startRegistration(7)).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
+      user.checkPassword.mockResolvedValue(false);
+      await expect(
+        service.startRegistration(7, { reauth: { password: 'wrong' } }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+    });
+
+    it('rejects adding a key in Settings without an existing factor when TOTP or WebAuthn is already enabled', async () => {
+      const { service, twoFactorService, credentials } = createFixture();
+      twoFactorService.isEnabled.mockResolvedValue(true);
+
+      await expect(
+        service.startRegistration(7, { reauth: { password: 'valid-pass' } }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
+      twoFactorService.isEnabled.mockResolvedValue(false);
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Existing Key',
+        credentialId: 'cred-existing',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 0,
+      });
+
+      await expect(
+        service.startRegistration(7, { reauth: { password: 'valid-pass' } }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+    });
+
+    it('allows adding a key in Settings with password + TOTP code when TOTP is enabled', async () => {
+      const { service, twoFactorService } = createFixture();
+      twoFactorService.isEnabled.mockResolvedValue(true);
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-after-totp',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      const started = await service.startRegistration(7, {
+        reauth: { password: 'valid-pass', code: '123456' },
+      });
+      expect(started.challengeToken).toBeTruthy();
+      expect(twoFactorService.verifySecondFactor).toHaveBeenCalledWith(7, {
+        code: '123456',
+      });
+    });
+
+    it('allows adding a second key via existing WebAuthn reauthentication (UV-required for passwordless accounts)', async () => {
+      const { service, user, credentials } = createFixture();
+      user.password = '' as any;
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Primary Passkey',
+        credentialId: 'cred-primary',
+        publicKey: Buffer.from([1, 2, 3]).toString('base64url'),
+        counter: 2,
+      });
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'reauth-chal-1',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 3,
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          userVerified: true,
+        },
+      } as any);
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-second-key',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      const reauth = await service.startRegisterReauth(7);
+      const started = await service.startRegistration(7, {
+        reauth: {
+          reauthChallengeToken: reauth.challengeToken,
+          reauthCredentialJson: JSON.stringify({ id: 'cred-primary' }),
+        },
+      });
+      expect(started.challengeToken).toBeTruthy();
+      expect(mockedWebAuthn.verifyAuthenticationResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ requireUserVerification: true }),
+      );
+    });
+
+    it('rejects a pre-MFA Settings registration challenge if MFA was enabled before confirmation', async () => {
+      const { service, twoFactorService } = createFixture();
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-pre-mfa',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      const started = await service.startRegistration(7, {
+        reauth: { password: 'valid-pass' },
+      });
+
+      // Victim enables TOTP before attacker confirms the pre-MFA challenge
+      twoFactorService.isEnabled.mockResolvedValue(true);
+
+      await expect(
+        service.confirmRegistration(
+          7,
+          started.challengeToken,
+          JSON.stringify({ id: 'attacker-key' }),
+          'Attacker Key',
+        ),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
+      });
+      expect(mockedWebAuthn.verifyRegistrationResponse).not.toHaveBeenCalled();
     });
   });
 

@@ -54,6 +54,54 @@ export class WebAuthnListResponseDto {
       'Whether the signed-in account has a local password configured.',
   })
   hasPassword: boolean;
+
+  @ApiProperty({
+    description:
+      'Whether an authenticator app (TOTP) is currently enabled for this account.',
+  })
+  totpEnabled: boolean;
+}
+
+export class WebAuthnRegisterStartDto {
+  @ApiProperty({
+    description:
+      'Current account password (required when the account has a password).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  password?: string;
+
+  @ApiProperty({
+    description:
+      'Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  code?: string;
+
+  @ApiProperty({
+    description:
+      'Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey.',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  reauthChallengeToken?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey.',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32768)
+  reauthCredentialJson?: string;
 }
 
 export class WebAuthnOptionsResponseDto {

@@ -34,6 +34,7 @@ import {
   WebAuthnRecoveryCodesConfirmDto,
   WebAuthnRegisterConfirmDto,
   WebAuthnRegisterConfirmResponseDto,
+  WebAuthnRegisterStartDto,
   WebAuthnRenameDto,
 } from './dtos/WebAuthn.dto';
 
@@ -74,27 +75,48 @@ export class WebAuthnController {
     schema: { $ref: getSchemaPath(WebAuthnListResponseDto) },
   })
   async list(): Promise<WebAuthnListResponseDto> {
-    const [credentials, recoveryCodesRemaining, hasPassword] =
+    const [credentials, recoveryCodesRemaining, hasPassword, totpEnabled] =
       await Promise.all([
         this.webAuthnService.listCredentials(this.userId),
         this.twoFactorService.getRecoveryCodesRemaining(this.userId),
         this.webAuthnService.userHasPassword(this.userId),
+        this.twoFactorService.isEnabled(this.userId),
       ]);
-    return { credentials, recoveryCodesRemaining, hasPassword };
+    return { credentials, recoveryCodesRemaining, hasPassword, totpEnabled };
+  }
+
+  @Post('/register/reauth/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Start WebAuthn reauthentication with an existing key before registering another credential',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
+  })
+  startRegisterReauth(): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startRegisterReauth(this.userId);
   }
 
   @Post('/register/start')
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Start registering a security key or passkey: returns WebAuthn creation options',
+      'Start registering a security key or passkey: verifies reauthentication and returns WebAuthn creation options',
   })
+  @ApiBody({ type: WebAuthnRegisterStartDto, required: false })
   @ApiResponse({
     status: 200,
     schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
   })
-  startRegister(): Promise<WebAuthnOptionsResponseDto> {
-    return this.webAuthnService.startRegistration(this.userId);
+  startRegister(
+    @Body() body: WebAuthnRegisterStartDto,
+  ): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startRegistration(this.userId, {
+      purpose: 'register',
+      reauth: body,
+    });
   }
 
   @Post('/register/confirm')

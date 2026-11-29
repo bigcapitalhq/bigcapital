@@ -854,11 +854,43 @@
         ]
       }
     },
+    "/api/auth/two-factor/webauthn/register/reauth/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRegisterReauth",
+        "summary": "Start WebAuthn reauthentication with an existing key before registering another credential",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/two-factor/webauthn/register/start": {
       "post": {
         "operationId": "WebAuthnController_startRegister",
-        "summary": "Start registering a security key or passkey: returns WebAuthn creation options",
+        "summary": "Start registering a security key or passkey: verifies reauthentication and returns WebAuthn creation options",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRegisterStartDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -30903,12 +30935,17 @@
           "hasPassword": {
             "type": "boolean",
             "description": "Whether the signed-in account has a local password configured."
+          },
+          "totpEnabled": {
+            "type": "boolean",
+            "description": "Whether an authenticator app (TOTP) is currently enabled for this account."
           }
         },
         "required": [
           "credentials",
           "recoveryCodesRemaining",
-          "hasPassword"
+          "hasPassword",
+          "totpEnabled"
         ]
       },
       "WebAuthnRegisterConfirmResponseDto": {
@@ -30928,6 +30965,27 @@
         "required": [
           "credential"
         ]
+      },
+      "WebAuthnRegisterStartDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current account password (required when the account has a password)."
+          },
+          "code": {
+            "type": "string",
+            "description": "Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled)."
+          },
+          "reauthChallengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey."
+          },
+          "reauthCredentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey."
+          }
+        }
       },
       "WebAuthnRegisterConfirmDto": {
         "type": "object",

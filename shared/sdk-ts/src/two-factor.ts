@@ -11,6 +11,8 @@ export const TWO_FACTOR_ROUTES = {
   RECOVERY_CODES: '/api/auth/two-factor/recovery-codes',
   DISABLE: '/api/auth/two-factor/disable',
   WEBAUTHN_LIST: '/api/auth/two-factor/webauthn',
+  WEBAUTHN_REGISTER_REAUTH_START:
+    '/api/auth/two-factor/webauthn/register/reauth/start',
   WEBAUTHN_REGISTER_START: '/api/auth/two-factor/webauthn/register/start',
   WEBAUTHN_REGISTER_CONFIRM: '/api/auth/two-factor/webauthn/register/confirm',
   WEBAUTHN_RENAME: '/api/auth/two-factor/webauthn/{id}',
@@ -49,6 +51,9 @@ export type WebAuthnListResponse = OpResponseBody<
 >;
 export type WebAuthnCredential = WebAuthnListResponse['credentials'][number];
 export type WebAuthnOptionsResponse = OpResponseBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_START, 'post'>
+>;
+export type WebAuthnRegisterStartBody = OpRequestBody<
   OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_START, 'post'>
 >;
 export type WebAuthnRegisterConfirmBody = OpRequestBody<
@@ -149,14 +154,26 @@ export async function fetchWebAuthnCredentials(
   return data as WebAuthnListResponse;
 }
 
-export async function startWebAuthnRegistration(
+export async function startWebAuthnRegisterReauth(
   fetcher: ApiFetcher
+): Promise<WebAuthnOptionsResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_REAUTH_START)
+    .method('post')
+    .create();
+  const { data } = await post({} as never);
+  return data as WebAuthnOptionsResponse;
+}
+
+export async function startWebAuthnRegistration(
+  fetcher: ApiFetcher,
+  body: WebAuthnRegisterStartBody = {}
 ): Promise<WebAuthnOptionsResponse> {
   const post = fetcher
     .path(TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_START)
     .method('post')
     .create();
-  const { data } = await post({} as never);
+  const { data } = await post(body as never);
   return data as WebAuthnOptionsResponse;
 }
 
