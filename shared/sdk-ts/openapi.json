@@ -13206,6 +13206,60 @@
         ]
       }
     },
+    "/api/budgets/accounts": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetAccounts",
+        "summary": "Retrieves accounts grouped for the budget form.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "budgetId",
+            "required": false,
+            "in": "query",
+            "description": "Budget ID used to retain inactive accounts with saved entries.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetAccountsResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The budget was not found."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/credit-notes": {
       "post": {
         "operationId": "CreditNotesController_createCreditNote",
@@ -41924,6 +41978,84 @@
         },
         "required": [
           "ids"
+        ]
+      },
+      "BudgetAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "accountTypeLabel": {
+            "type": "string"
+          },
+          "rootType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "accountTypeLabel",
+          "rootType"
+        ]
+      },
+      "BudgetAccountTreeRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "account:12"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/BudgetAccountDto"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "children"
+        ]
+      },
+      "BudgetAccountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "balanceSheet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "profitAndLoss": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "unclassifiedAccounts": {
+            "description": "Accounts available only to legacy mixed budgets.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "balanceSheet",
+          "profitAndLoss",
+          "unclassifiedAccounts"
         ]
       },
       "CreditNoteHtmlContentResponseDto": {

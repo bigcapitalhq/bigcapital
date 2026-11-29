@@ -2,14 +2,17 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Ability } from '@casl/ability';
 import {
   ApiExtraModels,
   ApiOperation,
@@ -24,9 +27,12 @@ import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
+import { AccountAction } from '@/modules/Accounts/Accounts.types';
 import { BudgetsApplication } from './BudgetsApplication.service';
 import { BulkDeleteBudgetsDto } from './dtos/BulkDeleteBudgets.dto';
 import { CreateBudgetDto, EditBudgetDto } from './dtos/Budget.dto';
+import { BudgetAccountsResponseDto } from './dtos/BudgetAccountsResponse.dto';
+import { GetBudgetAccountsQueryDto } from './dtos/GetBudgetAccountsQuery.dto';
 import { GetBudgetPrefillQueryDto } from './dtos/GetBudgetPrefillQuery.dto';
 import { GetBudgetsQueryDto } from './dtos/GetBudgetsQuery.dto';
 import {
@@ -130,6 +136,24 @@ export class BudgetsController {
   })
   public getBudgetPrefill(@Query() filterDTO: GetBudgetPrefillQueryDto) {
     return this.budgetsApplication.getBudgetPrefill(filterDTO);
+  }
+
+  @Get('accounts')
+  @RequirePermission(AccountAction.VIEW, AbilitySubject.Account)
+  @ApiOperation({ summary: 'Retrieves accounts grouped for the budget form.' })
+  @ApiResponse({ status: 200, type: BudgetAccountsResponseDto })
+  @ApiResponse({ status: 404, description: 'The budget was not found.' })
+  public getBudgetAccounts(
+    @Query() { budgetId }: GetBudgetAccountsQueryDto,
+    @Req() { ability }: { ability: Ability },
+  ) {
+    if (
+      budgetId != null &&
+      !ability.can(BudgetAction.View, AbilitySubject.Budget)
+    ) {
+      throw new ForbiddenException('You do not have permission to View Budget');
+    }
+    return this.budgetsApplication.getBudgetAccounts(budgetId ?? undefined);
   }
 
   @Get(':id')

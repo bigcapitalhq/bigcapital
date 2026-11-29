@@ -3,32 +3,32 @@ import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { useBudgetFormContext } from './BudgetFormProvider';
-import { getBudgetTotals, getVisibleBudgetAccounts } from './utils';
+import { getBudgetTotals } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetAccount } from '@bigcapital/sdk-ts';
 import { Card } from '@/components';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
 interface BudgetFormSummaryProps {
   periods: BudgetPeriod[];
+  visibleAccounts: BudgetAccount[];
 }
 
 /**
  * Budget form totals summary.
  */
-export function BudgetFormSummary({ periods }: BudgetFormSummaryProps) {
-  const { accountRows } = useBudgetFormContext();
+export function BudgetFormSummary({
+  periods,
+  visibleAccounts,
+}: BudgetFormSummaryProps) {
   const { values } = useFormikContext<BudgetFormValues>();
   const currencyCode = useCurrentOrganizationBaseCurrency();
 
-  const totals = React.useMemo(() => {
-    const visibleAccounts = getVisibleBudgetAccounts(
-      accountRows,
-      values.budgetType,
-    );
-    return getBudgetTotals(values, visibleAccounts, periods);
-  }, [accountRows, periods, values]);
+  const totals = React.useMemo(
+    () => getBudgetTotals(values, visibleAccounts, periods),
+    [visibleAccounts, periods, values],
+  );
 
   return (
     <Card className={'budget-form__summary'}>

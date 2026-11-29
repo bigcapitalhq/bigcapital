@@ -56,10 +56,15 @@
   }
 
   .budget-account-name {
-    display: inline-block;
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .budget-entries__table .budget-section-cell {
+    background-color: var(--color-datatable-head-background);
+    font-weight: 600;
   }
 
   .budget-total-cell {

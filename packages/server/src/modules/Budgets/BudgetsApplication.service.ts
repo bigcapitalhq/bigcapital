@@ -3,6 +3,7 @@ import { CreateBudgetService } from './commands/CreateBudget.service';
 import { EditBudgetService } from './commands/EditBudget.service';
 import { DeleteBudgetService } from './commands/DeleteBudget.service';
 import { GetBudget } from './queries/GetBudget.service';
+import { GetBudgetAccounts } from './queries/GetBudgetAccounts.service';
 import { GetBudgets } from './queries/GetBudgets.service';
 import { GetBudgetPrefill } from './queries/GetBudgetPrefill.service';
 import { CreateBudgetDto, EditBudgetDto } from './dtos/Budget.dto';
@@ -18,6 +19,7 @@ export class BudgetsApplication {
     private readonly getBudgetService: GetBudget,
     private readonly getBudgetsService: GetBudgets,
     private readonly getBudgetPrefillService: GetBudgetPrefill,
+    private readonly getBudgetAccountsService: GetBudgetAccounts,
   ) {}
 
   /**
@@ -63,6 +65,10 @@ export class BudgetsApplication {
    */
   public getBudgetPrefill = (filterDTO: GetBudgetPrefillQueryDto) => {
     return this.getBudgetPrefillService.getBudgetPrefill(filterDTO);
+  };
+
+  public getBudgetAccounts = (budgetId?: number) => {
+    return this.getBudgetAccountsService.getBudgetAccounts(budgetId);
   };
 
   /**

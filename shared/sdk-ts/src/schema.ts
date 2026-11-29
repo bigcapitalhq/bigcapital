@@ -3392,6 +3392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budgets/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves accounts grouped for the budget form. */
+        get: operations["BudgetsController_getBudgetAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/credit-notes": {
         parameters: {
             query?: never;
@@ -14059,6 +14076,25 @@ export interface components {
              *     ]
              */
             ids: number[];
+        };
+        BudgetAccountDto: {
+            id: number;
+            code: string;
+            accountTypeLabel: string;
+            rootType: string;
+        };
+        BudgetAccountTreeRowDto: {
+            /** @example account:12 */
+            id: string;
+            name: string;
+            account?: components["schemas"]["BudgetAccountDto"];
+            children: components["schemas"]["BudgetAccountTreeRowDto"][];
+        };
+        BudgetAccountsResponseDto: {
+            balanceSheet: components["schemas"]["BudgetAccountTreeRowDto"][];
+            profitAndLoss: components["schemas"]["BudgetAccountTreeRowDto"][];
+            /** @description Accounts available only to legacy mixed budgets. */
+            unclassifiedAccounts: components["schemas"]["BudgetAccountTreeRowDto"][];
         };
         CreditNoteHtmlContentResponseDto: {
             /**
@@ -28721,6 +28757,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BudgetPrefillResponseDto"];
                 };
+            };
+        };
+    };
+    BudgetsController_getBudgetAccounts: {
+        parameters: {
+            query?: {
+                /** @description Budget ID used to retain inactive accounts with saved entries. */
+                budgetId?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetAccountsResponseDto"];
+                };
+            };
+            /** @description The budget was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

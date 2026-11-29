@@ -6,22 +6,21 @@ import { useField, useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
-import { useBudgetFormContext } from './BudgetFormProvider';
 import { BudgetPrefillPopover } from './BudgetPrefillPopover';
 import {
   formatAmountInput,
   getAccountEntriesTotal,
   getEntryFieldKey,
-  getVisibleBudgetAccounts,
   sanitizeAmountInput,
 } from './utils';
-import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetAccount, BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { EmptyStatus, Group, Icon } from '@/components';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
-const column = createColumnHelper<BP_TableFeatures, BudgetAccountRow>();
+const column = createColumnHelper<BP_TableFeatures, BudgetAccountTreeRow>();
 
 interface BudgetAmountCellProps {
   accountId: number;
@@ -97,47 +96,54 @@ function BudgetRowTotalCell({
 
 interface BudgetEntriesTableProps {
   periods: BudgetPeriod[];
+  accountTree: BudgetAccountTreeRow[];
+  visibleAccounts: BudgetAccount[];
 }
 
 /**
  * Budget entries table.
  */
-export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
-  const { accountRows } = useBudgetFormContext();
+export function BudgetEntriesTable({
+  periods,
+  accountTree,
+  visibleAccounts,
+}: BudgetEntriesTableProps) {
   const {
     values: { budgetType },
     setFieldValue,
   } = useFormikContext<BudgetFormValues>();
   const currencyCode = useCurrentOrganizationBaseCurrency();
 
-  const visibleAccounts = React.useMemo(
-    () => getVisibleBudgetAccounts(accountRows, budgetType),
-    [accountRows, budgetType],
-  );
-
   const columns = React.useMemo(
     () =>
       column.columns([
-        column.accessor('code', {
-          id: 'code',
-          header: intl.get('budget.form.code'),
-          size: 90,
-        }),
         column.accessor('name', {
           id: 'name',
           header: intl.get('budget.form.account'),
-          size: 230,
+          size: 270,
+          meta: { verticalAlign: 'middle' },
           cell: ({ getValue }) => (
-            <span className={'budget-account-name'}>{getValue()}</span>
+            <span className={'budget-account-name'} title={getValue()}>
+              {getValue()}
+            </span>
           ),
         }),
-        column.accessor('accountTypeLabel', {
+        column.display({
+          id: 'code',
+          header: intl.get('budget.form.code'),
+          size: 90,
+          cell: ({ row }) => row.original.account?.code,
+        }),
+        column.display({
           id: 'type',
           header: intl.get('budget.form.account_type'),
           size: 130,
-          cell: ({ getValue }) => (
-            <span className={Classes.TEXT_MUTED}>{getValue()}</span>
-          ),
+          cell: ({ row }) =>
+            row.original.account ? (
+              <span className={Classes.TEXT_MUTED}>
+                {row.original.account.accountTypeLabel}
+              </span>
+            ) : null,
         }),
         ...periods.map((period) =>
           column.display({
@@ -149,13 +155,14 @@ export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
               tabularNums: true,
               bodyCellClassName: 'budget-entry-cell',
             },
-            cell: ({ row }) => (
-              <BudgetAmountCell
-                accountId={row.original.id}
-                accountName={row.original.name}
-                period={period}
-              />
-            ),
+            cell: ({ row }) =>
+              row.original.account ? (
+                <BudgetAmountCell
+                  accountId={row.original.account.id}
+                  accountName={row.original.name}
+                  period={period}
+                />
+              ) : null,
           }),
         ),
         column.display({
@@ -167,13 +174,14 @@ export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
             tabularNums: true,
             bodyCellClassName: 'budget-total-cell',
           },
-          cell: ({ row }) => (
-            <BudgetRowTotalCell
-              accountId={row.original.id}
-              periods={periods}
-              currencyCode={currencyCode}
-            />
-          ),
+          cell: ({ row }) =>
+            row.original.account ? (
+              <BudgetRowTotalCell
+                accountId={row.original.account.id}
+                periods={periods}
+                currencyCode={currencyCode}
+              />
+            ) : null,
         }),
       ]),
     [periods, currencyCode],
@@ -218,10 +226,22 @@ export function BudgetEntriesTable({ periods }: BudgetEntriesTableProps) {
       </Group>
 
       <div className={'budget-entries__table'}>
-        <BlueprintTable<BudgetAccountRow>
+        <BlueprintTable<BudgetAccountTreeRow>
+          key={budgetType ?? 'mixed'}
           columns={columns}
-          data={visibleAccounts}
-          getRowId={(row) => String(row.id)}
+          data={accountTree}
+          getRowId={(row) => row.id}
+          getSubRows={(row) => row.children}
+          initialExpandedRows={true}
+          autoResetExpanded={false}
+          rowExpanderButtonProps={(row) => ({
+            'aria-label': row.original.name,
+          })}
+          getCellProps={({ row }) =>
+            row.original.account
+              ? undefined
+              : { className: 'budget-section-cell' }
+          }
           enableRowHeader={false}
           enableRowVirtualization={true}
           overscanRowCount={10}
