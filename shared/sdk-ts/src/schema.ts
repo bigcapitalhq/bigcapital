@@ -122,6 +122,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/signin/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start passwordless passkey sign-in: returns WebAuthn authentication options */
+        post: operations["AuthController_signinPasskeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/signin/passkey/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a discoverable passkey assertion and sign in without a password */
+        post: operations["AuthController_signinPasskeyVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/signin/2fa/setup": {
         parameters: {
             query?: never;
@@ -439,6 +473,91 @@ export interface paths {
         put?: never;
         /** Turn two-factor off (password and a code required) */
         post: operations["TwoFactorController_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered security keys and passkeys for the signed-in user */
+        get: operations["WebAuthnController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/register/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start registering a security key or passkey: returns WebAuthn creation options */
+        post: operations["WebAuthnController_startRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/register/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify and save a new security key or passkey (returns recovery codes on first MFA enrollment) */
+        post: operations["WebAuthnController_confirmRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a registered security key or passkey */
+        patch: operations["WebAuthnController_rename"];
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a registered security key or passkey (password confirmation required) */
+        post: operations["WebAuthnController_remove"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3375,6 +3494,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budgets/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the budget entries prefilled from previous actuals. */
+        get: operations["BudgetsController_getBudgetPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/credit-notes": {
         parameters: {
             query?: never;
@@ -6218,6 +6354,24 @@ export interface components {
             method: "totp" | "recovery_code" | "email_otp" | "webauthn";
             /** @description The method is ready for its credential. */
             ready: boolean;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialRequestOptionsJSON, when method is `webauthn`. */
+            optionsJson?: string;
+        };
+        MfaSetupStartResponseDto: {
+            /** @enum {string} */
+            method?: "totp" | "recovery_code" | "email_otp" | "webauthn";
+            /** @description The new TOTP secret, base32. */
+            secret?: string;
+            /** @description otpauth:// URI for TOTP QR code. */
+            otpauthUrl?: string;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialCreationOptionsJSON, when method is `webauthn`. */
+            optionsJson?: string;
+        };
+        WebAuthnOptionsResponseDto: {
+            /** @description Single-use challenge token to echo back during confirmation. */
+            challengeToken: string;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialCreationOptions or RequestOptions. */
+            optionsJson: string;
         };
         AuthSigninDto: {
             /**
@@ -6265,6 +6419,8 @@ export interface components {
              * @example k7m2-q9xd-3fha-p8tw
              */
             recoveryCode?: string;
+            /** @description JSON-serialized WebAuthn AuthenticationResponseJSON, when method is `webauthn`. */
+            credentialJson?: string;
         };
         MfaPrepareDto: {
             /** @description The challenge token returned by POST /auth/signin. */
@@ -6287,7 +6443,24 @@ export interface components {
              * @description 6-digit code from the authenticator app.
              * @example 123456
              */
-            code: string;
+            code?: string;
+            /** @description JSON-serialized WebAuthn RegistrationResponseJSON, when method is `webauthn`. */
+            credentialJson?: string;
+            /**
+             * @description Friendly label for the new security key or passkey.
+             * @example YubiKey 5C
+             */
+            name?: string;
+        };
+        PasskeySigninOptionsDto: {
+            /** @description Whether to issue a longer-lived session token. */
+            rememberMe?: boolean;
+        };
+        PasskeySigninVerifyDto: {
+            /** @description Challenge token returned by POST /auth/signin/passkey/options. */
+            challengeToken: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication(). */
+            credentialJson: string;
         };
         TwoFactorSigninSetupDto: {
             /** @description The challenge token returned by POST /auth/signin with two_factor_setup_required. */
@@ -6470,6 +6643,58 @@ export interface components {
             code?: string;
             /** @description One of the recovery codes, instead of `code`. */
             recoveryCode?: string;
+        };
+        WebAuthnCredentialResponseDto: {
+            /** @description Credential record ID. */
+            id: number;
+            /** @description User-chosen label for this key or passkey. */
+            name: string;
+            /** @description Authenticator device type (singleDevice or multiDevice). */
+            deviceType: string | null;
+            /** @description Whether the credential is backed up (synced passkey). */
+            backedUp: boolean;
+            /** @description Supported authenticator transports (usb, nfc, internal, hybrid). */
+            transports: string[];
+            /**
+             * Format: date-time
+             * @description When this key was last used to authenticate.
+             */
+            lastUsedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When this key was registered.
+             */
+            createdAt: string;
+        };
+        WebAuthnListResponseDto: {
+            credentials: components["schemas"]["WebAuthnCredentialResponseDto"][];
+        };
+        WebAuthnRegisterConfirmResponseDto: {
+            credential: components["schemas"]["WebAuthnCredentialResponseDto"];
+            /** @description Single-use recovery codes generated if this is the first MFA method enrolled. Shown once. */
+            recoveryCodes?: string[];
+        };
+        WebAuthnRegisterConfirmDto: {
+            /** @description Challenge token returned by /register/start. */
+            challengeToken: string;
+            /**
+             * @description Friendly name for the security key or passkey.
+             * @example YubiKey 5C
+             */
+            name: string;
+            /** @description JSON-serialized RegistrationResponseJSON from startRegistration(). */
+            credentialJson: string;
+        };
+        WebAuthnRenameDto: {
+            /**
+             * @description New friendly name for the security key or passkey.
+             * @example Work MacBook Touch ID
+             */
+            name: string;
+        };
+        WebAuthnDeleteDto: {
+            /** @description Current account password for confirmation. */
+            password: string;
         };
         OrganizationTwoFactorResponseDto: {
             /** @description Whether the organization requires two-factor authentication. */
@@ -13954,6 +14179,42 @@ export interface components {
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryResponseDto"][];
         };
+        BudgetPrefillEntryResponseDto: {
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Target budget month date (the first day of the month)
+             * @example 2024-01-01
+             */
+            date: string;
+            /**
+             * @description Actual amount
+             * @example 1000
+             */
+            amount: number;
+        };
+        BudgetPrefillResponseDto: {
+            /**
+             * @description The year the actual amounts were sourced from
+             * @example 2023
+             */
+            sourceYear: number;
+            /**
+             * @description Budget start date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * @description Budget end date
+             * @example 2024-12-31
+             */
+            toDate: string;
+            /** @description The budget entries prefilled from the actual amounts */
+            entries: components["schemas"]["BudgetPrefillEntryResponseDto"][];
+        };
         BudgetEntryDto: {
             /** @description Account ID */
             accountId: number;
@@ -21225,7 +21486,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFactorSetupResponseDto"];
+                    "application/json": components["schemas"]["MfaSetupStartResponseDto"];
                 };
             };
         };
@@ -21250,6 +21511,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthSigninSetupConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_signinPasskeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PasskeySigninOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_signinPasskeyVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeySigninVerifyDto"];
+            };
+        };
+        responses: {
+            /** @description Sign-in successful. Returns access token and workspace IDs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSigninResponseDto"];
                 };
             };
         };
@@ -21674,6 +21982,116 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebAuthnController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnListResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_confirmRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRegisterConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnRegisterConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRenameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnCredentialResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnDeleteDto"];
+            };
+        };
+        responses: {
+            /** @description Credential removed. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28625,6 +29043,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    BudgetsController_getBudgetPrefill: {
+        parameters: {
+            query: {
+                /** @description Budget start date */
+                fromDate: string;
+                /** @description Budget end date */
+                toDate: string;
+                /** @description The year to source the actual amounts from. Defaults to the year before the budget start date. */
+                sourceYear?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prefilled budget entries have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPrefillResponseDto"];
+                };
             };
         };
     };

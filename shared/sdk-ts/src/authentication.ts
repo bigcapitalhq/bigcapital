@@ -14,6 +14,8 @@ export const AUTH_ROUTES = {
   SIGNIN_MFA_PREPARE: '/api/auth/signin/mfa/prepare',
   SIGNIN_MFA_SETUP_START: '/api/auth/signin/mfa/setup/start',
   SIGNIN_MFA_SETUP_CONFIRM: '/api/auth/signin/mfa/setup/confirm',
+  SIGNIN_PASSKEY_OPTIONS: '/api/auth/signin/passkey/options',
+  SIGNIN_PASSKEY_VERIFY: '/api/auth/signin/passkey/verify',
   SIGNUP: '/api/auth/signup',
   SIGNUP_VERIFY: '/api/auth/signup/verify',
   SEND_RESET_PASSWORD: '/api/auth/send_reset_password',
@@ -79,6 +81,19 @@ export type AuthMfaSetupConfirmBody = OpRequestBody<
 >;
 export type AuthMfaSetupConfirmResponse = OpResponseBody<
   OpForPath<typeof AUTH_ROUTES.SIGNIN_MFA_SETUP_CONFIRM, 'post'>
+>;
+
+export type AuthPasskeySigninOptionsBody = OpRequestBody<
+  OpForPath<typeof AUTH_ROUTES.SIGNIN_PASSKEY_OPTIONS, 'post'>
+>;
+export type AuthPasskeySigninOptionsResponse = OpResponseBody<
+  OpForPath<typeof AUTH_ROUTES.SIGNIN_PASSKEY_OPTIONS, 'post'>
+>;
+export type AuthPasskeySigninVerifyBody = OpRequestBody<
+  OpForPath<typeof AUTH_ROUTES.SIGNIN_PASSKEY_VERIFY, 'post'>
+>;
+export type AuthPasskeySigninVerifyResponse = OpResponseBody<
+  OpForPath<typeof AUTH_ROUTES.SIGNIN_PASSKEY_VERIFY, 'post'>
 >;
 
 export type AuthSignupBody = OpRequestBody<
@@ -240,6 +255,36 @@ export async function mfaSetupConfirm(
     .create();
   const { data } = await post(body as never);
   return data as AuthMfaSetupConfirmResponse;
+}
+
+/**
+ * Starts passwordless discoverable passkey sign-in.
+ */
+export async function passkeySigninOptions(
+  fetcher: ApiFetcher,
+  body?: AuthPasskeySigninOptionsBody
+): Promise<AuthPasskeySigninOptionsResponse> {
+  const post = fetcher
+    .path(AUTH_ROUTES.SIGNIN_PASSKEY_OPTIONS)
+    .method('post')
+    .create();
+  const { data } = await post((body ?? {}) as never);
+  return data as AuthPasskeySigninOptionsResponse;
+}
+
+/**
+ * Verifies a passwordless passkey assertion and signs in.
+ */
+export async function passkeySigninVerify(
+  fetcher: ApiFetcher,
+  body: AuthPasskeySigninVerifyBody
+): Promise<AuthPasskeySigninVerifyResponse> {
+  const post = fetcher
+    .path(AUTH_ROUTES.SIGNIN_PASSKEY_VERIFY)
+    .method('post')
+    .create();
+  const { data } = await post(body as never);
+  return data as AuthPasskeySigninVerifyResponse;
 }
 
 /**

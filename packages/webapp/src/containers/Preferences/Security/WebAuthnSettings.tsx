@@ -1,0 +1,395 @@
+import {
+  Button,
+  Classes,
+  FormGroup,
+  InputGroup,
+  Intent,
+  Spinner,
+  Tag,
+} from '@blueprintjs/core';
+import {
+  browserSupportsWebAuthn,
+  startRegistration,
+} from '@simplewebauthn/browser';
+import moment from 'moment';
+import React, { useState } from 'react';
+import intl from 'react-intl-universal';
+import styled from 'styled-components';
+import type { WebAuthnCredential } from '@bigcapital/sdk-ts';
+import { AppToaster } from '@/components';
+import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
+import { getTwoFactorErrorMessage } from '@/containers/TwoFactor/utils';
+import {
+  useConfirmWebAuthnRegistration,
+  useDeleteWebAuthnCredential,
+  useRenameWebAuthnCredential,
+  useStartWebAuthnRegistration,
+  useWebAuthnCredentials,
+} from '@/hooks/query';
+
+type Mode =
+  | { kind: 'idle' }
+  | { kind: 'add' }
+  | { kind: 'codes'; codes: string[] }
+  | { kind: 'rename'; credential: WebAuthnCredential }
+  | { kind: 'delete'; credential: WebAuthnCredential };
+
+const showError = (error: unknown) =>
+  AppToaster.show({
+    message: getTwoFactorErrorMessage(error),
+    intent: Intent.DANGER,
+  });
+
+/**
+ * Security keys & passkeys (WebAuthn) management under Preferences -> Security.
+ */
+export function WebAuthnSettings() {
+  const { data, isLoading } = useWebAuthnCredentials();
+  const [mode, setMode] = useState<Mode>({ kind: 'idle' });
+  const [keyName, setKeyName] = useState('');
+  const [password, setPassword] = useState('');
+  const [registering, setRegistering] = useState(false);
+
+  const { mutateAsync: startReg } = useStartWebAuthnRegistration();
+  const { mutateAsync: confirmReg } = useConfirmWebAuthnRegistration();
+  const { mutateAsync: renameCred, isPending: isRenaming } =
+    useRenameWebAuthnCredential();
+  const { mutateAsync: deleteCred, isPending: isDeleting } =
+    useDeleteWebAuthnCredential();
+
+  const supported = browserSupportsWebAuthn();
+  const credentials = data?.credentials ?? [];
+
+  const toIdle = () => {
+    setMode({ kind: 'idle' });
+    setKeyName('');
+    setPassword('');
+  };
+
+  const handleAddSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = keyName.trim();
+    if (!trimmed) return;
+    setRegistering(true);
+    try {
+      const options = await startReg();
+      const attestation = await startRegistration({
+        optionsJSON: JSON.parse(options.optionsJson),
+      });
+      const res = await confirmReg({
+        challengeToken: options.challengeToken,
+        name: trimmed,
+        credentialJson: JSON.stringify(attestation),
+      });
+      AppToaster.show({
+        message: intl.get('webauthn.added_success'),
+        intent: Intent.SUCCESS,
+      });
+      if (res.recoveryCodes?.length) {
+        setMode({ kind: 'codes', codes: res.recoveryCodes });
+      } else {
+        toIdle();
+      }
+    } catch (error: unknown) {
+      const errName = (error as { name?: string })?.name;
+      if (errName === 'NotAllowedError' || errName === 'AbortError') {
+        AppToaster.show({
+          message: intl.get('webauthn.prompt_cancelled'),
+          intent: Intent.WARNING,
+        });
+      } else {
+        showError(error);
+      }
+    } finally {
+      setRegistering(false);
+    }
+  };
+
+  const handleRenameSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (mode.kind !== 'rename' || !keyName.trim()) return;
+    try {
+      await renameCred({ id: mode.credential.id, name: keyName.trim() });
+      AppToaster.show({
+        message: intl.get('webauthn.renamed_success'),
+        intent: Intent.SUCCESS,
+      });
+      toIdle();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  const handleDeleteSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (mode.kind !== 'delete' || !password) return;
+    try {
+      await deleteCred({ id: mode.credential.id, password });
+      AppToaster.show({
+        message: intl.get('webauthn.removed_success'),
+        intent: Intent.SUCCESS,
+      });
+      toIdle();
+    } catch (error) {
+      showError(error);
+    }
+  };
+
+  if (isLoading) {
+    return <Spinner size={30} />;
+  }
+
+  return (
+    <Root data-testId="webauthn-settings">
+      <Header>
+        <h3>{intl.get('webauthn.title')}</h3>
+        {credentials.length > 0 ? (
+          <Tag intent={Intent.SUCCESS} minimal>
+            {intl.get('webauthn.keys_count', { count: credentials.length })}
+          </Tag>
+        ) : (
+          <Tag minimal>{intl.get('two_factor.not_enabled')}</Tag>
+        )}
+      </Header>
+
+      {mode.kind === 'codes' && (
+        <TwoFactorRecoveryCodes codes={mode.codes} onDone={toIdle} />
+      )}
+
+      {mode.kind === 'add' && (
+        <form onSubmit={handleAddSubmit}>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('webauthn.add_hint')}
+          </Text>
+          <FormGroup label={intl.get('webauthn.key_name_label')}>
+            <InputGroup
+              value={keyName}
+              onChange={(e) => setKeyName(e.target.value)}
+              placeholder={intl.get('webauthn.key_name_placeholder')}
+              maxLength={100}
+              autoFocus
+              data-testId="webauthn-add-name"
+            />
+          </FormGroup>
+          <Actions>
+            <Button
+              type="submit"
+              icon="key"
+              intent={Intent.PRIMARY}
+              loading={registering}
+              disabled={!keyName.trim()}
+              data-testId="webauthn-add-confirm"
+            >
+              {intl.get('webauthn.register_button')}
+            </Button>
+            <Button onClick={toIdle} disabled={registering}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </form>
+      )}
+
+      {mode.kind === 'rename' && (
+        <form onSubmit={handleRenameSubmit}>
+          <FormGroup label={intl.get('webauthn.key_name_label')}>
+            <InputGroup
+              value={keyName}
+              onChange={(e) => setKeyName(e.target.value)}
+              maxLength={100}
+              autoFocus
+              data-testId="webauthn-rename-input"
+            />
+          </FormGroup>
+          <Actions>
+            <Button
+              type="submit"
+              intent={Intent.PRIMARY}
+              loading={isRenaming}
+              disabled={!keyName.trim()}
+            >
+              {intl.get('save')}
+            </Button>
+            <Button onClick={toIdle} disabled={isRenaming}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </form>
+      )}
+
+      {mode.kind === 'delete' && (
+        <form onSubmit={handleDeleteSubmit}>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('webauthn.remove_hint', { name: mode.credential.name })}
+          </Text>
+          <FormGroup label={intl.get('password')}>
+            <InputGroup
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              autoFocus
+              data-testId="webauthn-delete-password"
+            />
+          </FormGroup>
+          <Actions>
+            <Button
+              type="submit"
+              intent={Intent.DANGER}
+              loading={isDeleting}
+              disabled={!password}
+              data-testId="webauthn-delete-confirm"
+            >
+              {intl.get('webauthn.remove_button')}
+            </Button>
+            <Button onClick={toIdle} disabled={isDeleting}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </form>
+      )}
+
+      {mode.kind === 'idle' && (
+        <>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('webauthn.description')}
+          </Text>
+
+          {credentials.length > 0 && (
+            <KeyList>
+              {credentials.map((cred) => (
+                <KeyRow key={cred.id} data-testId={`webauthn-key-${cred.id}`}>
+                  <KeyInfo>
+                    <KeyNameRow>
+                      <strong>{cred.name}</strong>
+                      <Tag minimal>
+                        {cred.backedUp || cred.deviceType === 'multiDevice'
+                          ? intl.get('webauthn.badge_passkey')
+                          : intl.get('webauthn.badge_security_key')}
+                      </Tag>
+                    </KeyNameRow>
+                    <KeyMeta className={Classes.TEXT_MUTED}>
+                      {intl.get('webauthn.added_on', {
+                        date: moment(cred.createdAt).format('LL'),
+                      })}
+                      {cred.lastUsedAt
+                        ? ` · ${intl.get('webauthn.last_used', {
+                            date: moment(cred.lastUsedAt).fromNow(),
+                          })}`
+                        : ''}
+                    </KeyMeta>
+                  </KeyInfo>
+                  <RowActions>
+                    <Button
+                      small
+                      minimal
+                      onClick={() => {
+                        setKeyName(cred.name);
+                        setMode({ kind: 'rename', credential: cred });
+                      }}
+                    >
+                      {intl.get('webauthn.rename_button')}
+                    </Button>
+                    <Button
+                      small
+                      minimal
+                      intent={Intent.DANGER}
+                      onClick={() => {
+                        setPassword('');
+                        setMode({ kind: 'delete', credential: cred });
+                      }}
+                    >
+                      {intl.get('webauthn.remove_button')}
+                    </Button>
+                  </RowActions>
+                </KeyRow>
+              ))}
+            </KeyList>
+          )}
+
+          {supported ? (
+            <Button
+              icon="key"
+              intent={Intent.PRIMARY}
+              onClick={() => {
+                setKeyName('');
+                setMode({ kind: 'add' });
+              }}
+              data-testId="webauthn-add-start"
+            >
+              {intl.get('webauthn.add_button')}
+            </Button>
+          ) : (
+            <Text className={Classes.TEXT_MUTED}>
+              {intl.get('webauthn.unsupported_browser')}
+            </Text>
+          )}
+        </>
+      )}
+    </Root>
+  );
+}
+
+const Root = styled.div`
+  max-width: 560px;
+`;
+
+const Header = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+  }
+`;
+
+const Text = styled.p`
+  margin: 0 0 12px;
+  line-height: 1.5;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+`;
+
+const KeyList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+`;
+
+const KeyRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--x-color-border, #d5d5d5);
+  border-radius: 4px;
+`;
+
+const KeyInfo = styled.div`
+  min-width: 0;
+`;
+
+const KeyNameRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
+
+const KeyMeta = styled.div`
+  font-size: 12px;
+  margin-top: 3px;
+`;
+
+const RowActions = styled.div`
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+`;

@@ -14,14 +14,13 @@ export class RecoveryCodeMfaMethod implements MfaMethodProvider {
   constructor(private readonly twoFactorService: TwoFactorService) {}
 
   async isEnrolled(userId: number): Promise<boolean> {
-    const status = await this.twoFactorService.getStatus(userId);
-
-    return status.enabled && status.recoveryCodesRemaining > 0;
+    return this.twoFactorService.hasRecoveryCodes(userId);
   }
 
   verify(userId: number, credential: MfaCredential): Promise<boolean> {
-    return this.twoFactorService.verifySecondFactor(userId, {
-      recoveryCode: credential.recoveryCode,
-    });
+    return this.twoFactorService.consumeRecoveryCode(
+      userId,
+      credential.recoveryCode,
+    );
   }
 }

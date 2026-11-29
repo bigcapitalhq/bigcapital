@@ -10,6 +10,11 @@ export const TWO_FACTOR_ROUTES = {
   SETUP_CONFIRM: '/api/auth/two-factor/setup/confirm',
   RECOVERY_CODES: '/api/auth/two-factor/recovery-codes',
   DISABLE: '/api/auth/two-factor/disable',
+  WEBAUTHN_LIST: '/api/auth/two-factor/webauthn',
+  WEBAUTHN_REGISTER_START: '/api/auth/two-factor/webauthn/register/start',
+  WEBAUTHN_REGISTER_CONFIRM: '/api/auth/two-factor/webauthn/register/confirm',
+  WEBAUTHN_RENAME: '/api/auth/two-factor/webauthn/{id}',
+  WEBAUTHN_DELETE: '/api/auth/two-factor/webauthn/{id}/delete',
   ORGANIZATION: '/api/organization/two-factor',
 } as const satisfies Record<string, keyof paths>;
 
@@ -33,6 +38,25 @@ export type OrganizationTwoFactor = OpResponseBody<
 >;
 export type OrganizationTwoFactorBody = OpRequestBody<
   OpForPath<typeof TWO_FACTOR_ROUTES.ORGANIZATION, 'put'>
+>;
+export type WebAuthnListResponse = OpResponseBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_LIST, 'get'>
+>;
+export type WebAuthnCredential = WebAuthnListResponse['credentials'][number];
+export type WebAuthnOptionsResponse = OpResponseBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_START, 'post'>
+>;
+export type WebAuthnRegisterConfirmBody = OpRequestBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_CONFIRM, 'post'>
+>;
+export type WebAuthnRegisterConfirmResponse = OpResponseBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_CONFIRM, 'post'>
+>;
+export type WebAuthnRenameBody = OpRequestBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_RENAME, 'patch'>
+>;
+export type WebAuthnDeleteBody = OpRequestBody<
+  OpForPath<typeof TWO_FACTOR_ROUTES.WEBAUTHN_DELETE, 'post'>
 >;
 
 export async function fetchTwoFactorStatus(
@@ -104,4 +128,63 @@ export async function updateOrganizationTwoFactor(
     .create();
   const { data } = await put(body as never);
   return data as OrganizationTwoFactor;
+}
+
+export async function fetchWebAuthnCredentials(
+  fetcher: ApiFetcher
+): Promise<WebAuthnListResponse> {
+  const get = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_LIST)
+    .method('get')
+    .create();
+  const { data } = await get({});
+  return data as WebAuthnListResponse;
+}
+
+export async function startWebAuthnRegistration(
+  fetcher: ApiFetcher
+): Promise<WebAuthnOptionsResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_START)
+    .method('post')
+    .create();
+  const { data } = await post({} as never);
+  return data as WebAuthnOptionsResponse;
+}
+
+export async function confirmWebAuthnRegistration(
+  fetcher: ApiFetcher,
+  body: WebAuthnRegisterConfirmBody
+): Promise<WebAuthnRegisterConfirmResponse> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_REGISTER_CONFIRM)
+    .method('post')
+    .create();
+  const { data } = await post(body as never);
+  return data as WebAuthnRegisterConfirmResponse;
+}
+
+export async function renameWebAuthnCredential(
+  fetcher: ApiFetcher,
+  id: number,
+  body: WebAuthnRenameBody
+): Promise<WebAuthnCredential> {
+  const patch = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_RENAME)
+    .method('patch')
+    .create();
+  const { data } = await patch({ id, ...body } as never);
+  return data as WebAuthnCredential;
+}
+
+export async function deleteWebAuthnCredential(
+  fetcher: ApiFetcher,
+  id: number,
+  body: WebAuthnDeleteBody
+): Promise<void> {
+  const post = fetcher
+    .path(TWO_FACTOR_ROUTES.WEBAUTHN_DELETE)
+    .method('post')
+    .create();
+  await post({ id, ...body } as never);
 }

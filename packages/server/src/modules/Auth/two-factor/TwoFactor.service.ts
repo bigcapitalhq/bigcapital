@@ -233,6 +233,41 @@ export class TwoFactorService {
   }
 
   /**
+   * Whether the user has at least one unused recovery code (works for both
+   * TOTP and WebAuthn-only enrollments).
+   */
+  public async hasRecoveryCodes(userId: number): Promise<boolean> {
+    return (await this.countRemainingRecoveryCodes(userId)) > 0;
+  }
+
+  /**
+   * Generates a fresh set of recovery codes only when the user has none left.
+   * Returns the plaintext codes when generated (shown once), or undefined when
+   * existing unused codes remain.
+   */
+  public async ensureRecoveryCodes(
+    userId: number,
+  ): Promise<string[] | undefined> {
+    if (await this.hasRecoveryCodes(userId)) {
+      return undefined;
+    }
+    return this.replaceRecoveryCodes(userId);
+  }
+
+  /**
+   * Consumes a single-use recovery code without requiring TOTP to be enabled.
+   */
+  public async consumeRecoveryCode(
+    userId: number,
+    recoveryCode?: string,
+  ): Promise<boolean> {
+    if (!recoveryCode) {
+      return false;
+    }
+    return this.useRecoveryCode(userId, recoveryCode);
+  }
+
+  /**
    * Removes every two-factor record of the user (no checks).
    */
   public async removeAll(userId: number): Promise<void> {

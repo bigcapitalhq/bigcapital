@@ -38,6 +38,7 @@ import {
   MfaPrepareResponseDto,
   MfaSetupConfirmDto,
   MfaSetupStartDto,
+  MfaSetupStartResponseDto,
   MfaVerifyDto,
 } from './dtos/MfaSignin.dto';
 import { LocalAuthGuard } from './guards/Local.guard';
@@ -47,12 +48,18 @@ import { buildUrlWithQuery } from './Auth.utils';
 import { SystemUser } from '../System/models/SystemUser';
 import { NoActiveWorkspaceException } from './exceptions/NoActiveWorkspace.exception';
 import { TwoFactorSigninService } from './two-factor/TwoFactorSignin.service';
+import { WebAuthnService } from './two-factor/WebAuthn.service';
 import {
   TwoFactorSigninDto,
   TwoFactorSigninSetupConfirmDto,
   TwoFactorSigninSetupDto,
 } from './two-factor/dtos/TwoFactorSignin.dto';
 import { TwoFactorSetupResponseDto } from './two-factor/dtos/TwoFactor.dto';
+import {
+  PasskeySigninOptionsDto,
+  PasskeySigninVerifyDto,
+  WebAuthnOptionsResponseDto,
+} from './two-factor/dtos/WebAuthn.dto';
 import { AuthThrottle } from '../App/AppThrottle.throttlers';
 
 @Controller('/auth')
@@ -65,6 +72,8 @@ import { AuthThrottle } from '../App/AppThrottle.throttlers';
   MfaChallengeDto,
   MfaMethodDescriptorDto,
   MfaPrepareResponseDto,
+  MfaSetupStartResponseDto,
+  WebAuthnOptionsResponseDto,
 )
 @PublicRoute()
 @AuthThrottle()
@@ -73,6 +82,7 @@ export class AuthController {
     private readonly authApp: AuthenticationApplication,
     private readonly authSignin: AuthSigninService,
     private readonly twoFactorSignin: TwoFactorSigninService,
+    private readonly webAuthnService: WebAuthnService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -146,7 +156,11 @@ export class AuthController {
     const { user, rememberMe } = await this.twoFactorSignin.completeWithMethod(
       body.challengeToken,
       body.method,
-      { code: body.code, recoveryCode: body.recoveryCode },
+      {
+        code: body.code,
+        recoveryCode: body.recoveryCode,
+        credentialJson: body.credentialJson,
+      },
     );
     return this.authSignin.issueSigninResponse(user, rememberMe);
   }
@@ -175,16 +189,16 @@ export class AuthController {
   @ApiBody({ type: MfaSetupStartDto })
   @ApiResponse({
     status: 200,
-    schema: { $ref: getSchemaPath(TwoFactorSetupResponseDto) },
+    schema: { $ref: getSchemaPath(MfaSetupStartResponseDto) },
   })
   async signinMfaSetupStart(
     @Body() body: MfaSetupStartDto,
-  ): Promise<TwoFactorSetupResponseDto> {
+  ): Promise<MfaSetupStartResponseDto> {
     const setup = await this.twoFactorSignin.startSetup(
       body.challengeToken,
       body.method ?? 'totp',
     );
-    return setup as TwoFactorSetupResponseDto;
+    return setup as MfaSetupStartResponseDto;
   }
 
   @Post('/signin/mfa/setup/confirm')
@@ -204,14 +218,55 @@ export class AuthController {
     const { user, rememberMe, recoveryCodes } =
       await this.twoFactorSignin.confirmSetup(
         body.challengeToken,
-        body.code,
+        body.code ?? '',
         body.method ?? 'totp',
+        {
+          credentialJson: body.credentialJson,
+          name: body.name,
+        },
       );
     const response = await this.authSignin.issueSigninResponse(
       user,
       rememberMe,
     );
     return { ...response, recoveryCodes };
+  }
+
+  @Post('/signin/passkey/options')
+  @ApiOperation({
+    summary:
+      'Start passwordless passkey sign-in: returns WebAuthn authentication options',
+  })
+  @ApiBody({ type: PasskeySigninOptionsDto, required: false })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
+  })
+  signinPasskeyOptions(
+    @Body() body?: PasskeySigninOptionsDto,
+  ): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startPasskeySignin(Boolean(body?.rememberMe));
+  }
+
+  @Post('/signin/passkey/verify')
+  @ApiOperation({
+    summary:
+      'Verify a discoverable passkey assertion and sign in without a password',
+  })
+  @ApiBody({ type: PasskeySigninVerifyDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Sign-in successful. Returns access token and workspace IDs.',
+    schema: { $ref: getSchemaPath(AuthSigninResponseDto) },
+  })
+  async signinPasskeyVerify(
+    @Body() body: PasskeySigninVerifyDto,
+  ): Promise<AuthSigninResponseDto> {
+    const { user, rememberMe } = await this.webAuthnService.verifyPasskeySignin(
+      body.challengeToken,
+      body.credentialJson,
+    );
+    return this.authSignin.issueSigninResponse(user, rememberMe);
   }
 
   @Post('/signin/2fa/setup')

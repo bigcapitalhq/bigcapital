@@ -1,0 +1,447 @@
+import { ConfigService } from '@nestjs/config';
+import * as simplewebauthn from '@simplewebauthn/server';
+import { ServiceError } from '@/modules/Items/ServiceError';
+import { WebAuthnService } from './WebAuthn.service';
+import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
+import { TWO_FACTOR_ERRORS } from './TwoFactor.constants';
+
+jest.mock('@simplewebauthn/server', () => ({
+  generateRegistrationOptions: jest.fn(),
+  verifyRegistrationResponse: jest.fn(),
+  generateAuthenticationOptions: jest.fn(),
+  verifyAuthenticationResponse: jest.fn(),
+}));
+
+describe('WebAuthnService', () => {
+  const mockedWebAuthn = simplewebauthn as jest.Mocked<typeof simplewebauthn>;
+
+  const createFixture = (configValues: Record<string, string> = {}) => {
+    const credentials: any[] = [];
+    const challenges: any[] = [];
+    let nextCredId = 1;
+    let nextChalId = 1;
+
+    const user = {
+      id: 7,
+      email: 'owner@example.com',
+      firstName: 'Alex',
+      lastName: 'Rivera',
+      checkPassword: jest.fn().mockResolvedValue(true),
+    };
+
+    const makeFilter = (rows: any[], conds: Record<string, any>) =>
+      rows.filter((r) => Object.entries(conds).every(([k, v]) => r[k] === v));
+
+    const credentialModel: any = {
+      name: 'UserWebAuthnCredential',
+      transaction: jest.fn((fn: any) => fn({})),
+      query: jest.fn(() => {
+        const filters: Record<string, any> = {};
+        const builder: any = {
+          where(a: any, b?: any) {
+            if (typeof a === 'string') filters[a] = b;
+            else Object.assign(filters, a);
+            return builder;
+          },
+          select() {
+            return builder;
+          },
+          orderBy() {
+            return Promise.resolve([...makeFilter(credentials, filters)]);
+          },
+          first() {
+            return Promise.resolve(makeFilter(credentials, filters)[0]);
+          },
+          delete() {
+            const matched = makeFilter(credentials, filters);
+            matched.forEach((m) => {
+              const i = credentials.indexOf(m);
+              if (i >= 0) credentials.splice(i, 1);
+            });
+            return Promise.resolve(matched.length);
+          },
+          insertAndFetch(data: any) {
+            const row = {
+              id: nextCredId++,
+              createdAt: new Date('2026-11-28T00:00:00Z'),
+              updatedAt: new Date('2026-11-28T00:00:00Z'),
+              lastUsedAt: null,
+              ...data,
+            };
+            credentials.push(row);
+            return Promise.resolve(row);
+          },
+          patchAndFetchById(id: number, patch: any) {
+            const row = credentials.find((c) => c.id === id);
+            Object.assign(row, patch);
+            return Promise.resolve(row);
+          },
+          then(resolve: any, reject: any) {
+            return Promise.resolve(makeFilter(credentials, filters)).then(
+              resolve,
+              reject,
+            );
+          },
+        };
+        return builder;
+      }),
+    };
+
+    const challengeModel: any = {
+      name: 'WebAuthnChallenge',
+      query: jest.fn(() => {
+        const filters: Record<string, any> = {};
+        let nullField: string | null = null;
+        let gtField: [string, Date] | null = null;
+        let patchData: any = null;
+
+        const match = () =>
+          challenges.filter((r) => {
+            if (!Object.entries(filters).every(([k, v]) => r[k] === v)) {
+              return false;
+            }
+            if (nullField && r[nullField] != null) return false;
+            if (gtField && !(new Date(r[gtField[0]]) > gtField[1]))
+              return false;
+            return true;
+          });
+
+        const builder: any = {
+          where(a: any, b?: any, c?: any) {
+            if (c !== undefined && b === '>') {
+              gtField = [a, c];
+            } else if (typeof a === 'string') {
+              filters[a] = b;
+            } else {
+              Object.assign(filters, a);
+            }
+            return builder;
+          },
+          whereNull(field: string) {
+            nullField = field;
+            return builder;
+          },
+          first() {
+            return Promise.resolve(match()[0]);
+          },
+          insert(data: any) {
+            const row = {
+              id: nextChalId++,
+              consumedAt: null,
+              createdAt: new Date(),
+              ...data,
+            };
+            challenges.push(row);
+            return Promise.resolve(row);
+          },
+          patch(data: any) {
+            patchData = data;
+            return builder;
+          },
+          delete() {
+            const matched = match();
+            matched.forEach((m) => {
+              const i = challenges.indexOf(m);
+              if (i >= 0) challenges.splice(i, 1);
+            });
+            return Promise.resolve(matched.length);
+          },
+          then(resolve: any, reject: any) {
+            if (patchData) {
+              const matched = match();
+              matched.forEach((m) => Object.assign(m, patchData));
+              return Promise.resolve(matched.length).then(resolve, reject);
+            }
+            return Promise.resolve(match()).then(resolve, reject);
+          },
+        };
+        return builder;
+      }),
+    };
+
+    const systemUserModel: any = {
+      query: () => ({
+        findById: jest
+          .fn()
+          .mockImplementation((id: number) =>
+            Promise.resolve(id === user.id ? user : undefined),
+          ),
+      }),
+    };
+
+    const twoFactorService: any = {
+      isEnabled: jest.fn().mockResolvedValue(false),
+      ensureRecoveryCodes: jest.fn().mockResolvedValue(['aaaa-bbbb-cccc-dddd']),
+    };
+
+    const policyService: any = {
+      isRequiredForOrganization: jest.fn().mockResolvedValue(false),
+    };
+
+    const configMap: Record<string, string> = {
+      'app.baseUrl': 'https://books.example.com',
+      'twoFactor.issuer': 'Bigcapital',
+      ...configValues,
+    };
+    const configService = {
+      get: jest.fn((key: string) => configMap[key]),
+    } as unknown as ConfigService;
+
+    const service = new WebAuthnService(
+      credentialModel,
+      challengeModel,
+      systemUserModel,
+      twoFactorService,
+      policyService,
+      configService,
+    );
+
+    return {
+      service,
+      user,
+      credentials,
+      challenges,
+      twoFactorService,
+      policyService,
+    };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('resolveRpConfig', () => {
+    it('derives rpID and expectedOrigin from BASE_URL when explicit overrides are unset', () => {
+      const { service } = createFixture({
+        'app.baseUrl': 'https://accounting.example.org/app',
+      });
+
+      expect(service.resolveRpConfig()).toEqual({
+        rpID: 'accounting.example.org',
+        rpName: 'Bigcapital',
+        expectedOrigin: 'https://accounting.example.org',
+      });
+    });
+
+    it('supports explicit WEBAUTHN_RP_ID, WEBAUTHN_RP_NAME, and comma-separated WEBAUTHN_ORIGIN', () => {
+      const { service } = createFixture({
+        'twoFactor.webauthnRpId': 'example.org',
+        'twoFactor.webauthnRpName': 'Acme Books',
+        'twoFactor.webauthnOrigin':
+          'https://app.example.org, https://books.example.org',
+      });
+
+      expect(service.resolveRpConfig()).toEqual({
+        rpID: 'example.org',
+        rpName: 'Acme Books',
+        expectedOrigin: [
+          'https://app.example.org',
+          'https://books.example.org',
+        ],
+      });
+    });
+  });
+
+  describe('registration', () => {
+    it('generates options, verifies attestation, stores credential, and returns recovery codes on first MFA enrollment', async () => {
+      const { service, credentials, twoFactorService } = createFixture();
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-challenge-123',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+      mockedWebAuthn.verifyRegistrationResponse.mockResolvedValue({
+        verified: true,
+        registrationInfo: {
+          credential: {
+            id: 'cred-abc',
+            publicKey: new Uint8Array([1, 2, 3, 4]),
+            counter: 0,
+            transports: ['usb', 'nfc'],
+          },
+          credentialDeviceType: 'singleDevice',
+          credentialBackedUp: false,
+        },
+      } as any);
+
+      const started = await service.startRegistration(7);
+      expect(started.challengeToken).toBeTruthy();
+      expect(JSON.parse(started.optionsJson).challenge).toBe(
+        'reg-challenge-123',
+      );
+
+      const confirmed = await service.confirmRegistration(
+        7,
+        started.challengeToken,
+        JSON.stringify({ id: 'cred-abc' }),
+        'YubiKey 5C',
+      );
+
+      expect(confirmed.credential.name).toBe('YubiKey 5C');
+      expect(confirmed.credential.transports).toEqual(['usb', 'nfc']);
+      expect(confirmed.recoveryCodes).toEqual(['aaaa-bbbb-cccc-dddd']);
+      expect(credentials).toHaveLength(1);
+      expect(twoFactorService.ensureRecoveryCodes).toHaveBeenCalledWith(7);
+
+      // Single-use challenge cannot be replayed
+      await expect(
+        service.confirmRegistration(
+          7,
+          started.challengeToken,
+          JSON.stringify({ id: 'cred-abc' }),
+          'Replay',
+        ),
+      ).rejects.toThrow(ServiceError);
+    });
+  });
+
+  describe('MFA verification', () => {
+    it('prepares options, verifies assertion, updates counter, and rejects replay', async () => {
+      const { service, credentials } = createFixture();
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'YubiKey',
+        credentialId: 'cred-1',
+        publicKey: Buffer.from([9, 8, 7]).toString('base64url'),
+        counter: 1,
+        transports: JSON.stringify(['usb']),
+        deviceType: 'singleDevice',
+        backedUp: false,
+        lastUsedAt: null,
+        createdAt: new Date(),
+      });
+
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'mfa-chal-1',
+        rpId: 'books.example.com',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 2,
+          credentialDeviceType: 'singleDevice',
+          credentialBackedUp: false,
+          userVerified: false,
+        },
+      } as any);
+
+      const prep = await service.prepareMfaVerification(7, 'mfa-tok-1');
+      expect(JSON.parse(prep.optionsJson).challenge).toBe('mfa-chal-1');
+
+      const ok = await service.verifyMfaAssertion(
+        7,
+        'mfa-tok-1',
+        JSON.stringify({ id: 'cred-1' }),
+      );
+      expect(ok).toBe(true);
+      expect(credentials[0].counter).toBe(2);
+      expect(credentials[0].lastUsedAt).toBeInstanceOf(Date);
+
+      // Replaying the same challenge token fails
+      const replay = await service.verifyMfaAssertion(
+        7,
+        'mfa-tok-1',
+        JSON.stringify({ id: 'cred-1' }),
+      );
+      expect(replay).toBe(false);
+    });
+  });
+
+  describe('passwordless passkey sign-in', () => {
+    it('requires user verification and returns the authenticated user', async () => {
+      const { service, credentials, user } = createFixture();
+      credentials.push({
+        id: 2,
+        userId: 7,
+        name: 'Touch ID',
+        credentialId: 'passkey-1',
+        publicKey: Buffer.from([5, 6, 7]).toString('base64url'),
+        counter: 0,
+        transports: JSON.stringify(['internal']),
+        deviceType: 'multiDevice',
+        backedUp: true,
+        lastUsedAt: null,
+        createdAt: new Date(),
+      });
+
+      mockedWebAuthn.generateAuthenticationOptions.mockResolvedValue({
+        challenge: 'pk-chal-1',
+        rpId: 'books.example.com',
+        userVerification: 'required',
+      } as any);
+      mockedWebAuthn.verifyAuthenticationResponse.mockResolvedValue({
+        verified: true,
+        authenticationInfo: {
+          newCounter: 1,
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          userVerified: true,
+        },
+      } as any);
+
+      const opts = await service.startPasskeySignin(true);
+      const result = await service.verifyPasskeySignin(
+        opts.challengeToken,
+        JSON.stringify({ id: 'passkey-1' }),
+      );
+
+      expect(result.user.id).toBe(user.id);
+      expect(result.rememberMe).toBe(true);
+      expect(mockedWebAuthn.verifyAuthenticationResponse).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requireUserVerification: true,
+          expectedChallenge: 'pk-chal-1',
+        }),
+      );
+
+      // Replaying fails with challenge invalid
+      await expect(
+        service.verifyPasskeySignin(
+          opts.challengeToken,
+          JSON.stringify({ id: 'passkey-1' }),
+        ),
+      ).rejects.toThrow(TwoFactorChallengeInvalidException);
+    });
+  });
+
+  describe('deleteCredential', () => {
+    it('blocks removing the last key when organization requires MFA and TOTP is off', async () => {
+      const { service, credentials, policyService } = createFixture();
+      policyService.isRequiredForOrganization.mockResolvedValue(true);
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Only Key',
+        credentialId: 'cred-only',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await expect(
+        service.deleteCredential(7, 1, 'valid-pass', 'org-1'),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
+      });
+      expect(credentials).toHaveLength(1);
+    });
+
+    it('rejects wrong password', async () => {
+      const { service, user, credentials } = createFixture();
+      user.checkPassword.mockResolvedValue(false);
+      credentials.push({
+        id: 1,
+        userId: 7,
+        name: 'Key',
+        credentialId: 'cred-1',
+        publicKey: 'abc',
+        counter: 0,
+      });
+
+      await expect(
+        service.deleteCredential(7, 1, 'wrong-pass', 'org-1'),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+    });
+  });
+});

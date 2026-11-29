@@ -9,6 +9,10 @@ export const TWO_FACTOR_ERROR_TYPES = {
   SETUP_NOT_STARTED: 'TWO_FACTOR_SETUP_NOT_STARTED',
   ALREADY_ENABLED: 'TWO_FACTOR_ALREADY_ENABLED',
   ENABLE_OWN_FIRST: 'TWO_FACTOR_ENABLE_OWN_FIRST',
+  WEBAUTHN_CHALLENGE_INVALID: 'WEBAUTHN_CHALLENGE_INVALID',
+  WEBAUTHN_VERIFICATION_FAILED: 'WEBAUTHN_VERIFICATION_FAILED',
+  WEBAUTHN_CREDENTIAL_NOT_FOUND: 'WEBAUTHN_CREDENTIAL_NOT_FOUND',
+  WEBAUTHN_LAST_METHOD_REQUIRED: 'WEBAUTHN_LAST_METHOD_REQUIRED',
 } as const;
 
 /**
@@ -42,6 +46,14 @@ export function getTwoFactorErrorMessage(error: unknown): string {
       return intl.get('two_factor.error.setup_expired');
     case TWO_FACTOR_ERROR_TYPES.ENABLE_OWN_FIRST:
       return intl.get('two_factor.error.enable_own_first');
+    case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_CHALLENGE_INVALID:
+      return intl.get('webauthn.error.challenge_invalid');
+    case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_VERIFICATION_FAILED:
+      return intl.get('webauthn.error.verification_failed');
+    case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_CREDENTIAL_NOT_FOUND:
+      return intl.get('webauthn.error.not_found');
+    case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_LAST_METHOD_REQUIRED:
+      return intl.get('webauthn.error.last_method_required');
     default:
       return intl.get('something_wrong');
   }

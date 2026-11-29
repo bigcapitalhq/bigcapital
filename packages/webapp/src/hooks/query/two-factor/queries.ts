@@ -1,10 +1,15 @@
 import {
   confirmTwoFactorSetup,
+  confirmWebAuthnRegistration,
+  deleteWebAuthnCredential,
   disableTwoFactor,
   fetchOrganizationTwoFactor,
   fetchTwoFactorStatus,
+  fetchWebAuthnCredentials,
   regenerateTwoFactorRecoveryCodes,
+  renameWebAuthnCredential,
   startTwoFactorSetup,
+  startWebAuthnRegistration,
   updateOrganizationTwoFactor,
 } from '@bigcapital/sdk-ts';
 import {
@@ -25,6 +30,13 @@ import type {
   TwoFactorSetupResponse,
   TwoFactorStatus,
   TwoFactorVerifyBody,
+  WebAuthnCredential,
+  WebAuthnDeleteBody,
+  WebAuthnListResponse,
+  WebAuthnOptionsResponse,
+  WebAuthnRegisterConfirmBody,
+  WebAuthnRegisterConfirmResponse,
+  WebAuthnRenameBody,
 } from '@bigcapital/sdk-ts';
 
 /**
@@ -159,6 +171,103 @@ export function useUpdateOrganizationTwoFactor(
     onSuccess: (...args) => {
       queryClient.invalidateQueries({ queryKey: twoFactorKeys.organization() });
       queryClient.invalidateQueries({ queryKey: organizationKeys.current() });
+      props?.onSuccess?.(...args);
+    },
+  });
+}
+
+/**
+ * Lists registered security keys and passkeys for the signed-in user.
+ */
+export function useWebAuthnCredentials(
+  props?: Omit<UseQueryOptions<WebAuthnListResponse>, 'queryKey' | 'queryFn'>,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useQuery({
+    ...props,
+    queryKey: twoFactorKeys.webauthn(),
+    queryFn: () => fetchWebAuthnCredentials(fetcher),
+  });
+}
+
+/**
+ * Starts WebAuthn registration for the signed-in user.
+ */
+export function useStartWebAuthnRegistration(
+  props?: UseMutationOptions<WebAuthnOptionsResponse, Error, void>,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...props,
+    mutationFn: () => startWebAuthnRegistration(fetcher),
+  });
+}
+
+/**
+ * Confirms WebAuthn registration and invalidates security queries.
+ */
+export function useConfirmWebAuthnRegistration(
+  props?: UseMutationOptions<
+    WebAuthnRegisterConfirmResponse,
+    Error,
+    WebAuthnRegisterConfirmBody
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    ...props,
+    mutationFn: (values: WebAuthnRegisterConfirmBody) =>
+      confirmWebAuthnRegistration(fetcher, values),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: twoFactorKeys.all() });
+      props?.onSuccess?.(...args);
+    },
+  });
+}
+
+/**
+ * Renames one registered security key or passkey.
+ */
+export function useRenameWebAuthnCredential(
+  props?: UseMutationOptions<
+    WebAuthnCredential,
+    Error,
+    { id: number } & WebAuthnRenameBody
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    ...props,
+    mutationFn: ({ id, name }) =>
+      renameWebAuthnCredential(fetcher, id, { name }),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: twoFactorKeys.webauthn() });
+      props?.onSuccess?.(...args);
+    },
+  });
+}
+
+/**
+ * Removes one registered security key or passkey (password required).
+ */
+export function useDeleteWebAuthnCredential(
+  props?: UseMutationOptions<void, Error, { id: number } & WebAuthnDeleteBody>,
+) {
+  const fetcher = useApiFetcher();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    ...props,
+    mutationFn: ({ id, password }) =>
+      deleteWebAuthnCredential(fetcher, id, { password }),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: twoFactorKeys.all() });
       props?.onSuccess?.(...args);
     },
   });

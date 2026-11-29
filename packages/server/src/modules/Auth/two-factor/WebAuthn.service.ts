@@ -1,0 +1,722 @@
+import * as crypto from 'crypto';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+  type AuthenticationResponseJSON,
+  type AuthenticatorTransport,
+  type RegistrationResponseJSON,
+} from '@simplewebauthn/server';
+import { SystemUser } from '@/modules/System/models/SystemUser';
+import { ServiceError } from '@/modules/Items/ServiceError';
+import { UserWebAuthnCredential } from './models/UserWebAuthnCredential.model';
+import {
+  WebAuthnChallenge,
+  type WebAuthnChallengePurpose,
+} from './models/WebAuthnChallenge.model';
+import { TwoFactorService } from './TwoFactor.service';
+import { TwoFactorPolicyService } from './TwoFactorPolicy.service';
+import {
+  TWO_FACTOR_ERRORS,
+  WEBAUTHN_CHALLENGE_TTL_SECONDS,
+} from './TwoFactor.constants';
+import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
+
+export interface WebAuthnCredentialView {
+  id: number;
+  name: string;
+  deviceType: string | null;
+  backedUp: boolean;
+  transports: string[];
+  lastUsedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface WebAuthnRpConfig {
+  rpID: string;
+  rpName: string;
+  expectedOrigin: string | string[];
+}
+
+export interface PasskeySigninResult {
+  user: SystemUser;
+  rememberMe: boolean;
+}
+
+const VALID_TRANSPORTS = new Set<string>([
+  'ble',
+  'cable',
+  'hybrid',
+  'internal',
+  'nfc',
+  'smart-card',
+  'usb',
+]);
+
+function sha256(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function randomToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+function parseTransports(raw?: string | null): AuthenticatorTransport[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (t): t is AuthenticatorTransport =>
+        typeof t === 'string' && VALID_TRANSPORTS.has(t),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function parseJsonPayload<T>(raw: string): T | null {
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      return null;
+    }
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}
+
+function toView(row: UserWebAuthnCredential): WebAuthnCredentialView {
+  return {
+    id: row.id,
+    name: row.name,
+    deviceType: row.deviceType ?? null,
+    backedUp: Boolean(row.backedUp),
+    transports: parseTransports(row.transports),
+    lastUsedAt: row.lastUsedAt ?? null,
+    createdAt: row.createdAt,
+  };
+}
+
+/**
+ * WebAuthn (hardware security keys and passkeys): credential registration,
+ * MFA verification/setup, and passwordless discoverable passkey sign-in.
+ */
+@Injectable()
+export class WebAuthnService {
+  private readonly logger = new Logger(WebAuthnService.name);
+
+  constructor(
+    @Inject(UserWebAuthnCredential.name)
+    private readonly credentialModel: typeof UserWebAuthnCredential,
+
+    @Inject(WebAuthnChallenge.name)
+    private readonly challengeModel: typeof WebAuthnChallenge,
+
+    @Inject(SystemUser.name)
+    private readonly systemUserModel: typeof SystemUser,
+
+    private readonly twoFactorService: TwoFactorService,
+    private readonly policyService: TwoFactorPolicyService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  /**
+   * Resolves WebAuthn RP ID, RP display name, and expected origin(s) from
+   * explicit env vars, falling back to BASE_URL (or localhost in dev).
+   */
+  public resolveRpConfig(): WebAuthnRpConfig {
+    const rpName =
+      this.configService.get<string>('twoFactor.webauthnRpName') ||
+      this.configService.get<string>('twoFactor.issuer') ||
+      'Bigcapital';
+    const configuredRpId = (
+      this.configService.get<string>('twoFactor.webauthnRpId') || ''
+    ).trim();
+    const configuredOrigins = (
+      this.configService.get<string>('twoFactor.webauthnOrigin') || ''
+    )
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const baseUrl = (
+      this.configService.get<string>('app.baseUrl') || ''
+    ).trim();
+
+    let derivedRpId = 'localhost';
+    let derivedOrigin = 'http://localhost:4000';
+
+    if (baseUrl) {
+      try {
+        const parsed = new URL(baseUrl);
+        derivedRpId = parsed.hostname;
+        derivedOrigin = parsed.origin;
+      } catch {
+        this.logger.warn(`Invalid BASE_URL for WebAuthn config: ${baseUrl}`);
+      }
+    }
+
+    const rpID = configuredRpId || derivedRpId;
+    const expectedOrigin =
+      configuredOrigins.length > 1
+        ? configuredOrigins
+        : configuredOrigins[0] || derivedOrigin;
+
+    return { rpID, rpName, expectedOrigin };
+  }
+
+  /**
+   * Whether the user has at least one registered security key or passkey.
+   */
+  public async hasCredentials(userId: number): Promise<boolean> {
+    const row = await this.credentialModel
+      .query()
+      .where('userId', userId)
+      .select('id')
+      .first();
+    return Boolean(row);
+  }
+
+  /**
+   * Lists registered security keys and passkeys for the user (no public keys).
+   */
+  public async listCredentials(
+    userId: number,
+  ): Promise<WebAuthnCredentialView[]> {
+    const rows = await this.credentialModel
+      .query()
+      .where('userId', userId)
+      .orderBy('createdAt', 'desc');
+    return rows.map(toView);
+  }
+
+  /**
+   * Starts credential registration for a signed-in user (Settings) or during
+   * org-enforced MFA setup (when `boundChallengeToken` is passed).
+   */
+  public async startRegistration(
+    userId: number,
+    options?: {
+      purpose?: 'register' | 'mfa_setup';
+      boundChallengeToken?: string;
+    },
+  ): Promise<{ challengeToken: string; optionsJson: string }> {
+    const user = await this.systemUserModel.query().findById(userId);
+    if (!user) {
+      throw new TwoFactorChallengeInvalidException();
+    }
+
+    const existing = await this.credentialModel.query().where('userId', userId);
+    const { rpID, rpName } = this.resolveRpConfig();
+
+    const displayName =
+      [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+      user.email;
+
+    const regOptions = await generateRegistrationOptions({
+      rpName,
+      rpID,
+      userID: new Uint8Array(Buffer.from(String(user.id), 'utf8')),
+      userName: user.email,
+      userDisplayName: displayName,
+      attestationType: 'none',
+      excludeCredentials: existing.map((cred) => ({
+        id: cred.credentialId,
+        transports: parseTransports(cred.transports),
+      })),
+      authenticatorSelection: {
+        residentKey: 'preferred',
+        userVerification: 'preferred',
+      },
+    });
+
+    const purpose = options?.purpose ?? 'register';
+    const challengeToken = options?.boundChallengeToken ?? randomToken();
+    await this.storeChallenge({
+      tokenKey: this.tokenKey(purpose, challengeToken),
+      userId,
+      purpose,
+      challenge: regOptions.challenge,
+    });
+
+    return {
+      challengeToken,
+      optionsJson: JSON.stringify(regOptions),
+    };
+  }
+
+  /**
+   * Verifies and persists a new WebAuthn credential. If the user had no unused
+   * recovery codes yet, generates and returns them once.
+   */
+  public async confirmRegistration(
+    userId: number,
+    challengeToken: string,
+    credentialJson: string,
+    name: string,
+    purpose: 'register' | 'mfa_setup' = 'register',
+  ): Promise<{ credential: WebAuthnCredentialView; recoveryCodes?: string[] }> {
+    const challengeRow = await this.consumeChallenge(
+      this.tokenKey(purpose, challengeToken),
+      purpose,
+      userId,
+    );
+    if (!challengeRow) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CHALLENGE_INVALID,
+        'The registration challenge has expired. Try again.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const response = parseJsonPayload<RegistrationResponseJSON>(credentialJson);
+    if (!response) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Invalid security key or passkey response.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const { rpID, expectedOrigin } = this.resolveRpConfig();
+    let verification;
+    try {
+      verification = await verifyRegistrationResponse({
+        response,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin,
+        expectedRPID: rpID,
+        requireUserVerification: false,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `WebAuthn registration failed for user ${userId}: ${error?.message}`,
+      );
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (!verification.verified || !verification.registrationInfo) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the security key or passkey.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const { credential, credentialDeviceType, credentialBackedUp } =
+      verification.registrationInfo;
+
+    const cleanName = (name || '').trim() || 'Security key';
+    const transports =
+      credential.transports && credential.transports.length > 0
+        ? JSON.stringify(credential.transports)
+        : null;
+
+    const inserted = await this.credentialModel.query().insertAndFetch({
+      userId,
+      name: cleanName.slice(0, 100),
+      credentialId: credential.id,
+      publicKey: Buffer.from(credential.publicKey).toString('base64url'),
+      counter: credential.counter,
+      transports,
+      deviceType: credentialDeviceType ?? null,
+      backedUp: Boolean(credentialBackedUp),
+    });
+
+    const recoveryCodes =
+      await this.twoFactorService.ensureRecoveryCodes(userId);
+
+    return {
+      credential: toView(inserted),
+      ...(recoveryCodes ? { recoveryCodes } : {}),
+    };
+  }
+
+  /**
+   * Renames one of the user's registered credentials.
+   */
+  public async renameCredential(
+    userId: number,
+    credentialRecordId: number,
+    name: string,
+  ): Promise<WebAuthnCredentialView> {
+    const cleanName = (name || '').trim();
+    const existing = await this.credentialModel
+      .query()
+      .where({ id: credentialRecordId, userId })
+      .first();
+
+    if (!existing) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CREDENTIAL_NOT_FOUND,
+        'Security key or passkey not found.',
+        null,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const updated = await this.credentialModel
+      .query()
+      .patchAndFetchById(existing.id, { name: cleanName.slice(0, 100) });
+
+    return toView(updated);
+  }
+
+  /**
+   * Removes one registered credential after verifying the user's password.
+   * Refuses removing the last MFA method when the active organization requires
+   * two-factor authentication.
+   */
+  public async deleteCredential(
+    userId: number,
+    credentialRecordId: number,
+    password: string,
+    organizationId?: string,
+  ): Promise<void> {
+    const user = await this.systemUserModel.query().findById(userId);
+    const passwordValid = !!password && (await user?.checkPassword(password));
+    if (!passwordValid) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        'The password is not correct.',
+        null,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const allCreds = await this.credentialModel.query().where('userId', userId);
+    const target = allCreds.find((c) => c.id === credentialRecordId);
+
+    if (!target) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_CREDENTIAL_NOT_FOUND,
+        'Security key or passkey not found.',
+        null,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    if (allCreds.length === 1 && organizationId) {
+      const totpEnabled = await this.twoFactorService.isEnabled(userId);
+      const orgRequired =
+        await this.policyService.isRequiredForOrganization(organizationId);
+      if (!totpEnabled && orgRequired) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.WEBAUTHN_LAST_METHOD_REQUIRED,
+          'Your organization requires two-factor authentication. Add another method before removing your last key.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    await this.credentialModel
+      .query()
+      .where({ id: target.id, userId })
+      .delete();
+  }
+
+  /**
+   * Prepares WebAuthn authentication options for an in-progress MFA sign-in
+   * challenge (`POST /auth/signin/mfa/prepare` with `method: 'webauthn'`).
+   */
+  public async prepareMfaVerification(
+    userId: number,
+    mfaChallengeToken: string,
+  ): Promise<{ optionsJson: string }> {
+    const creds = await this.credentialModel.query().where('userId', userId);
+    const { rpID } = this.resolveRpConfig();
+
+    const authOptions = await generateAuthenticationOptions({
+      rpID,
+      userVerification: 'preferred',
+      allowCredentials: creds.map((cred) => ({
+        id: cred.credentialId,
+        transports: parseTransports(cred.transports),
+      })),
+    });
+
+    await this.storeChallenge({
+      tokenKey: this.tokenKey('mfa_verify', mfaChallengeToken),
+      userId,
+      purpose: 'mfa_verify',
+      challenge: authOptions.challenge,
+    });
+
+    return { optionsJson: JSON.stringify(authOptions) };
+  }
+
+  /**
+   * Verifies a WebAuthn assertion for an MFA second-factor challenge.
+   */
+  public async verifyMfaAssertion(
+    userId: number,
+    mfaChallengeToken: string,
+    credentialJson: string,
+  ): Promise<boolean> {
+    if (!mfaChallengeToken || !credentialJson) {
+      return false;
+    }
+
+    const challengeRow = await this.consumeChallenge(
+      this.tokenKey('mfa_verify', mfaChallengeToken),
+      'mfa_verify',
+      userId,
+    );
+    if (!challengeRow) {
+      return false;
+    }
+
+    const response =
+      parseJsonPayload<AuthenticationResponseJSON>(credentialJson);
+    if (!response?.id) {
+      return false;
+    }
+
+    const stored = await this.credentialModel
+      .query()
+      .where({ userId, credentialId: response.id })
+      .first();
+    if (!stored) {
+      return false;
+    }
+
+    return this.verifyAssertionAgainstStored(
+      stored,
+      response,
+      challengeRow.challenge,
+      false,
+    );
+  }
+
+  /**
+   * Starts passwordless discoverable passkey sign-in (public route).
+   */
+  public async startPasskeySignin(
+    rememberMe = false,
+  ): Promise<{ challengeToken: string; optionsJson: string }> {
+    const { rpID } = this.resolveRpConfig();
+    const authOptions = await generateAuthenticationOptions({
+      rpID,
+      userVerification: 'required',
+    });
+
+    const challengeToken = randomToken();
+    await this.storeChallenge({
+      tokenKey: this.tokenKey('passkey_signin', challengeToken),
+      userId: null,
+      purpose: 'passkey_signin',
+      challenge: authOptions.challenge,
+      rememberMe,
+    });
+
+    return {
+      challengeToken,
+      optionsJson: JSON.stringify(authOptions),
+    };
+  }
+
+  /**
+   * Verifies a passwordless discoverable passkey assertion (requires UV).
+   */
+  public async verifyPasskeySignin(
+    challengeToken: string,
+    credentialJson: string,
+  ): Promise<PasskeySigninResult> {
+    const challengeRow = await this.consumeChallenge(
+      this.tokenKey('passkey_signin', challengeToken),
+      'passkey_signin',
+      null,
+    );
+    if (!challengeRow) {
+      throw new TwoFactorChallengeInvalidException();
+    }
+
+    const response =
+      parseJsonPayload<AuthenticationResponseJSON>(credentialJson);
+    if (!response?.id) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the passkey.',
+        null,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const stored = await this.credentialModel
+      .query()
+      .where('credentialId', response.id)
+      .first();
+    if (!stored) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the passkey.',
+        null,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const valid = await this.verifyAssertionAgainstStored(
+      stored,
+      response,
+      challengeRow.challenge,
+      true,
+    );
+    if (!valid) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the passkey.',
+        null,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const user = await this.systemUserModel.query().findById(stored.userId);
+    if (!user) {
+      throw new ServiceError(
+        TWO_FACTOR_ERRORS.WEBAUTHN_VERIFICATION_FAILED,
+        'Could not verify the passkey.',
+        null,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    return {
+      user,
+      rememberMe: Boolean(challengeRow.rememberMe),
+    };
+  }
+
+  /**
+   * Removes all WebAuthn records for a user (used by admin CLI recovery).
+   */
+  public async removeAll(userId: number): Promise<void> {
+    await this.credentialModel.transaction(async (trx) => {
+      await this.challengeModel.query(trx).where('userId', userId).delete();
+      await this.credentialModel.query(trx).where('userId', userId).delete();
+    });
+  }
+
+  private async verifyAssertionAgainstStored(
+    stored: UserWebAuthnCredential,
+    response: AuthenticationResponseJSON,
+    expectedChallenge: string,
+    requireUserVerification: boolean,
+  ): Promise<boolean> {
+    const { rpID, expectedOrigin } = this.resolveRpConfig();
+    let verification;
+    try {
+      verification = await verifyAuthenticationResponse({
+        response,
+        expectedChallenge,
+        expectedOrigin,
+        expectedRPID: rpID,
+        requireUserVerification,
+        credential: {
+          id: stored.credentialId,
+          publicKey: new Uint8Array(Buffer.from(stored.publicKey, 'base64url')),
+          counter: Number(stored.counter ?? 0),
+          transports: parseTransports(stored.transports),
+        },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `WebAuthn verification failed for credential ${stored.id}: ${error?.message}`,
+      );
+      return false;
+    }
+
+    if (!verification.verified || !verification.authenticationInfo) {
+      return false;
+    }
+
+    const { newCounter, credentialDeviceType, credentialBackedUp } =
+      verification.authenticationInfo;
+
+    await this.credentialModel.query().patchAndFetchById(stored.id, {
+      counter: newCounter,
+      deviceType: credentialDeviceType ?? stored.deviceType ?? null,
+      backedUp:
+        typeof credentialBackedUp === 'boolean'
+          ? credentialBackedUp
+          : stored.backedUp,
+      lastUsedAt: new Date(),
+    });
+
+    return true;
+  }
+
+  private tokenKey(purpose: WebAuthnChallengePurpose, token: string): string {
+    return `${purpose}:${token}`;
+  }
+
+  private async storeChallenge(params: {
+    tokenKey: string;
+    userId: number | null;
+    purpose: WebAuthnChallengePurpose;
+    challenge: string;
+    rememberMe?: boolean;
+  }): Promise<void> {
+    const tokenHash = sha256(params.tokenKey);
+    const expiresAt = new Date(
+      Date.now() + WEBAUTHN_CHALLENGE_TTL_SECONDS * 1000,
+    );
+
+    // Replace any unconsumed challenge for the same tokenHash (e.g. re-prepare)
+    await this.challengeModel.query().where('tokenHash', tokenHash).delete();
+    await this.challengeModel.query().insert({
+      tokenHash,
+      userId: params.userId,
+      purpose: params.purpose,
+      challenge: params.challenge,
+      rememberMe: Boolean(params.rememberMe),
+      expiresAt,
+    });
+  }
+
+  /**
+   * Atomically consumes a matching, unexpired, unused WebAuthn challenge.
+   */
+  private async consumeChallenge(
+    tokenKey: string,
+    purpose: WebAuthnChallengePurpose,
+    userId: number | null,
+  ): Promise<WebAuthnChallenge | null> {
+    const tokenHash = sha256(tokenKey);
+    const now = new Date();
+    const row = await this.challengeModel
+      .query()
+      .where({ tokenHash, purpose })
+      .whereNull('consumedAt')
+      .where('expiresAt', '>', now)
+      .first();
+
+    if (!row) {
+      return null;
+    }
+    if (userId !== null && row.userId !== userId) {
+      return null;
+    }
+
+    const updated = await this.challengeModel
+      .query()
+      .patch({ consumedAt: now })
+      .where('id', row.id)
+      .whereNull('consumedAt');
+
+    return updated === 1 ? row : null;
+  }
+}
