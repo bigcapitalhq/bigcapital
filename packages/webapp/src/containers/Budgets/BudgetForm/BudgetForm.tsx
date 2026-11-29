@@ -18,9 +18,10 @@ import { BudgetFormHeaderFields } from './BudgetFormHeaderFields';
 import { useBudgetFormContext } from './BudgetFormProvider';
 import { BudgetFormSummary } from './BudgetFormSummary';
 import {
+  getBudgetAccounts,
+  getBudgetAccountTree,
   getBudgetFormInitialValues,
   getBudgetPeriods,
-  getVisibleBudgetAccounts,
   transformBudgetFormToRequest,
 } from './utils';
 import type { BudgetFormValues } from './types';
@@ -41,7 +42,16 @@ interface ApiError {
  * Budget form body.
  */
 function BudgetFormBody() {
+  const { accountTrees } = useBudgetFormContext();
   const { values } = useFormikContext<BudgetFormValues>();
+  const accountTree = React.useMemo(
+    () => getBudgetAccountTree(accountTrees, values.budgetType),
+    [accountTrees, values.budgetType],
+  );
+  const visibleAccounts = React.useMemo(
+    () => getBudgetAccounts(accountTree),
+    [accountTree],
+  );
 
   const periods = React.useMemo(
     () => getBudgetPeriods(values.fromDate, values.toDate),
@@ -65,8 +75,15 @@ function BudgetFormBody() {
             <div className={'budget-form__error'}>{message}</div>
           )}
         />
-        <BudgetEntriesTable periods={periods} />
-        <BudgetFormSummary periods={periods} />
+        <BudgetEntriesTable
+          periods={periods}
+          accountTree={accountTree}
+          visibleAccounts={visibleAccounts}
+        />
+        <BudgetFormSummary
+          periods={periods}
+          visibleAccounts={visibleAccounts}
+        />
       </div>
 
       <BudgetFormFloatingActions />
@@ -81,7 +98,7 @@ export function BudgetForm() {
   const history = useHistory();
   const {
     budget,
-    accountRows,
+    accountTrees,
     fiscalYear,
     isNewMode,
     createBudgetMutate,
@@ -113,9 +130,8 @@ export function BudgetForm() {
 
     const submitPayload = getSubmitPayload();
     const periods = getBudgetPeriods(values.fromDate, values.toDate);
-    const visibleAccounts = getVisibleBudgetAccounts(
-      accountRows,
-      values.budgetType,
+    const visibleAccounts = getBudgetAccounts(
+      getBudgetAccountTree(accountTrees, values.budgetType),
     );
     const request = transformBudgetFormToRequest(
       values,

@@ -1,15 +1,10 @@
-import React, { createContext, useMemo, useRef } from 'react';
-import { getBudgetAccountRows } from './utils';
+import React, { createContext, useRef } from 'react';
 import type { BudgetFormContextValue, BudgetFormSubmitPayload } from './types';
-import type {
-  Account,
-  CreateBudgetBody,
-  EditBudgetBody,
-} from '@bigcapital/sdk-ts';
+import type { CreateBudgetBody, EditBudgetBody } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
 import {
-  useAccounts,
   useBudget,
+  useBudgetAccounts,
   useCreateBudget,
   useEditBudget,
   useCurrentOrganization,
@@ -33,10 +28,8 @@ function BudgetFormProvider({ budgetId, children }: BudgetFormProviderProps) {
     enabled: !!budgetId,
   });
 
-  // Fetches the flat accounts list.
-  const { data: accountsData, isLoading: isAccountsLoading } = useAccounts({
-    structure: 'flat',
-  });
+  const { data: accountTrees, isLoading: isAccountsLoading } =
+    useBudgetAccounts(budgetId);
 
   // Fetches the current organization metadata (fiscal year and date format).
   const { data: organization, isLoading: isOrganizationLoading } =
@@ -53,12 +46,6 @@ function BudgetFormProvider({ budgetId, children }: BudgetFormProviderProps) {
   };
   const getSubmitPayload = () => submitPayloadRef.current;
 
-  const accounts = useMemo<Account[]>(() => accountsData ?? [], [accountsData]);
-  const accountRows = useMemo(
-    () => getBudgetAccountRows(accounts, budget),
-    [accounts, budget],
-  );
-
   const isNewMode = !budgetId;
   const isFormLoading =
     isBudgetLoading || isAccountsLoading || isOrganizationLoading;
@@ -66,8 +53,7 @@ function BudgetFormProvider({ budgetId, children }: BudgetFormProviderProps) {
   const provider: BudgetFormContextValue = {
     budgetId,
     budget,
-    accounts,
-    accountRows,
+    accountTrees,
     fiscalYear: organization?.metadata?.fiscalYear,
     isNewMode,
     isFormLoading,

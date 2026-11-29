@@ -1,6 +1,6 @@
 import type {
-  Account,
   Budget,
+  BudgetAccountsResponse,
   BudgetType,
   CreateBudgetBody,
   EditBudgetBody,
@@ -19,16 +19,6 @@ export interface BudgetPeriod {
    * The first day of the month in `YYYY-MM-DD` format.
    */
   date: string;
-}
-
-export interface BudgetAccountRow {
-  [key: string]: unknown;
-  id: number;
-  code: string;
-  name: string;
-  accountType: string;
-  accountTypeLabel: string;
-  rootType: string;
 }
 
 export interface BudgetFormValues {
@@ -50,8 +40,7 @@ export interface BudgetFormSubmitPayload {
 export interface BudgetFormContextValue {
   budgetId?: number;
   budget: Budget | undefined;
-  accounts: Account[];
-  accountRows: BudgetAccountRow[];
+  accountTrees: BudgetAccountsResponse | undefined;
   fiscalYear?: string;
   isNewMode: boolean;
   isFormLoading: boolean;

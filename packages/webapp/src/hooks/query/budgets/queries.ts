@@ -1,6 +1,7 @@
 import {
   fetchBudgets,
   fetchBudget,
+  fetchBudgetAccounts,
   deleteBudget,
   bulkDeleteBudgets,
   createBudget,
@@ -26,6 +27,7 @@ import type {
   GetBudgetPrefillQuery,
   BudgetPrefillResponse,
 } from '@bigcapital/sdk-ts';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -55,6 +57,16 @@ export function useBudget(
     queryKey: budgetsKeys.detail(budgetId!),
     queryFn: () => fetchBudget(fetcher, budgetId!),
     enabled: !!budgetId && (props?.enabled ?? true),
+  });
+}
+
+export function useBudgetAccounts(budgetId?: number) {
+  const { currentLocale: locale } = useAppIntlContext();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true, locale });
+
+  return useQuery({
+    queryKey: [...budgetsKeys.accounts(), budgetId, locale],
+    queryFn: () => fetchBudgetAccounts(fetcher, { budgetId }),
   });
 }
 

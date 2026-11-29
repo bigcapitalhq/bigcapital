@@ -1,13 +1,15 @@
 import moment from 'moment';
-import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetFormValues, BudgetPeriod } from './types';
 import type {
-  Account,
   Budget,
+  BudgetAccount,
+  BudgetAccountsResponse,
+  BudgetAccountTreeRow,
   BudgetPrefillEntry,
   BudgetType,
   EditBudgetBody,
 } from '@bigcapital/sdk-ts';
-import { ACCOUNT_TYPES, ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
+import { ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
 
 const FISCAL_YEAR_MONTHS = [
   'january',
@@ -52,64 +54,33 @@ export function parseEntryFieldKey(
   return [accountId, periodKey];
 }
 
-/**
- * Retrieves the account root type from the account type key.
- */
-export function getAccountRootType(accountType: string): string {
-  return ACCOUNT_TYPES.find((type) => type.key === accountType)?.rootType ?? '';
-}
-
-/**
- * Retrieves the budget account rows sorted by account code.
- */
-export function getBudgetAccountRows(
-  accounts: Account[],
-  budget?: Budget,
-): BudgetAccountRow[] {
-  const budgetedAccountIds = new Set(
-    budget?.entries.map((entry) => entry.accountId),
-  );
-
-  return accounts
-    .filter(
-      (account) =>
-        account.active !== false || budgetedAccountIds.has(account.id),
-    )
-    .map((account) => ({
-      id: account.id,
-      code: account.code ?? '',
-      name: account.name,
-      accountType: account.accountType,
-      accountTypeLabel: account.accountTypeLabel ?? account.accountType,
-      rootType: getAccountRootType(account.accountType),
-    }))
-    .sort((a, b) => {
-      return a.code.localeCompare(b.code, undefined, { numeric: true });
-    });
-}
-
-/**
- * Retrieves the account rows visible in the budget form.
- */
-export function getVisibleBudgetAccounts(
-  accountRows: BudgetAccountRow[],
+export function getBudgetAccountTree(
+  trees: BudgetAccountsResponse | undefined,
   budgetType: BudgetType | null,
-): BudgetAccountRow[] {
-  if (budgetType === null) {
-    return accountRows;
+): BudgetAccountTreeRow[] {
+  if (!trees) {
+    return [];
   }
-  const rootTypes =
-    budgetType === 'balance_sheet'
-      ? [
-          ACCOUNT_ROOT_TYPE.ASSET,
-          ACCOUNT_ROOT_TYPE.LIABILITY,
-          ACCOUNT_ROOT_TYPE.EQUITY,
-        ]
-      : [ACCOUNT_ROOT_TYPE.INCOME, ACCOUNT_ROOT_TYPE.EXPENSE];
+  if (budgetType === 'balance_sheet') {
+    return trees.balanceSheet;
+  }
+  if (budgetType === 'profit_and_loss') {
+    return trees.profitAndLoss;
+  }
+  return [
+    ...trees.balanceSheet,
+    ...trees.profitAndLoss,
+    ...trees.unclassifiedAccounts,
+  ];
+}
 
-  return accountRows.filter((account) =>
-    rootTypes.some((rootType) => rootType === account.rootType),
-  );
+export function getBudgetAccounts(
+  rows: BudgetAccountTreeRow[],
+): BudgetAccount[] {
+  return rows.flatMap(({ account, children }) => {
+    const descendants = getBudgetAccounts(children);
+    return account ? [account, ...descendants] : descendants;
+  });
 }
 
 /**
@@ -274,7 +245,7 @@ export function getAccountEntriesTotal(
  */
 export function getBudgetTotals(
   values: BudgetFormValues,
-  accountRows: BudgetAccountRow[],
+  accountRows: BudgetAccount[],
   periods: BudgetPeriod[],
 ): {
   total: number;
@@ -326,7 +297,7 @@ export function getBudgetTotals(
 export function applyPrefillEntries(
   values: BudgetFormValues,
   prefillEntries: BudgetPrefillEntry[],
-  visibleAccounts: BudgetAccountRow[],
+  visibleAccounts: BudgetAccount[],
   periods: BudgetPeriod[],
   adjustmentPercentage: number,
 ): Record<string, string> {
@@ -367,7 +338,7 @@ export function applyPrefillEntries(
  */
 export function transformBudgetFormToRequest(
   values: BudgetFormValues,
-  visibleAccounts: BudgetAccountRow[],
+  visibleAccounts: BudgetAccount[],
   periods: BudgetPeriod[],
 ): EditBudgetBody {
   const accountsIds = new Set(visibleAccounts.map((account) => account.id));
