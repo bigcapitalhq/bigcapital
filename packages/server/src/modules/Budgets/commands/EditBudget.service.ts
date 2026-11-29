@@ -72,7 +72,7 @@ export class EditBudgetService {
     // Validates the budget date range and entries.
     this.validator.validateDateRange(budgetDTO);
     this.validator.validateEntries(budgetDTO);
-    await this.validator.validateAccountsExistance(budgetDTO);
+    await this.validator.validateAccounts(budgetDTO, oldBudget.budgetType);
 
     // Transform the budget DTO to model.
     const budgetObj = this.transformDTOToModel(budgetDTO);

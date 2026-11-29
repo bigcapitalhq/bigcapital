@@ -13,28 +13,35 @@ import { useFormikContext } from 'formik';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { useBudgetFormContext } from './BudgetFormProvider';
-import {
-  applyPrefillEntries,
-  getVisibleBudgetAccounts,
-  parseAmount,
-} from './utils';
-import type { BudgetFormValues, BudgetPeriod } from './types';
+import { applyPrefillEntries, parseAmount } from './utils';
+import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
 import { AppToaster, Icon, FormattedMessage as T } from '@/components';
 import { useBudgetPrefill } from '@/hooks/query';
 
 interface BudgetPrefillPopoverProps {
   periods: BudgetPeriod[];
+  visibleAccounts: BudgetAccountRow[];
 }
 
 /**
  * Budget prefill popover, prefills the budget entries from a previous year's
  * actual amounts.
  */
-export function BudgetPrefillPopover({ periods }: BudgetPrefillPopoverProps) {
-  const { values, setFieldValue } = useFormikContext<BudgetFormValues>();
-  const { accountRows } = useBudgetFormContext();
+export function BudgetPrefillPopover({
+  periods,
+  visibleAccounts,
+}: BudgetPrefillPopoverProps) {
+  const { values, setValues } = useFormikContext<BudgetFormValues>();
+  const { budgetType, fromDate, toDate } = values;
   const { mutateAsync: prefillBudget, isPending } = useBudgetPrefill();
+  const pendingRequest = React.useRef<symbol>();
+
+  React.useLayoutEffect(
+    () => () => {
+      pendingRequest.current = undefined;
+    },
+    [budgetType, fromDate, toDate, visibleAccounts],
+  );
 
   const [isOpen, setIsOpen] = React.useState(false);
   const targetYear = values.fromDate
@@ -57,17 +64,26 @@ export function BudgetPrefillPopover({ periods }: BudgetPrefillPopoverProps) {
 
   // Handles the prefill button click.
   const handlePrefill = async () => {
-    if (!values.fromDate || !values.toDate) {
+    if (!fromDate || !toDate) {
       return;
     }
+    const request = Symbol();
+    pendingRequest.current = request;
     try {
       const response = await prefillBudget({
-        fromDate: moment(values.fromDate).format('YYYY-MM-DD'),
-        toDate: moment(values.toDate).format('YYYY-MM-DD'),
+        fromDate: moment(fromDate).format('YYYY-MM-DD'),
+        toDate: moment(toDate).format('YYYY-MM-DD'),
+        budgetType: budgetType ?? undefined,
         sourceYear,
       });
 
-      if (response.entries.length === 0) {
+      if (pendingRequest.current !== request) {
+        return;
+      }
+      const accountIds = new Set(visibleAccounts.map(({ id }) => id));
+      if (
+        !response.entries.some(({ accountId }) => accountIds.has(accountId))
+      ) {
         AppToaster.show({
           message: intl.get('budget.form.prefill.no_actuals', {
             year: sourceYear,
@@ -76,19 +92,16 @@ export function BudgetPrefillPopover({ periods }: BudgetPrefillPopoverProps) {
         });
         return;
       }
-      const visibleAccounts = getVisibleBudgetAccounts(
-        accountRows,
-        values.includeBalanceSheetAccounts,
-      );
-      const nextEntries = applyPrefillEntries(
-        values,
-        response.entries,
-        visibleAccounts,
-        periods,
-        parseAmount(adjustmentPercentage) || 0,
-      );
-
-      setFieldValue('entries', nextEntries, false);
+      setValues((currentValues) => ({
+        ...currentValues,
+        entries: applyPrefillEntries(
+          currentValues,
+          response.entries,
+          visibleAccounts,
+          periods,
+          parseAmount(adjustmentPercentage),
+        ),
+      }));
       setIsOpen(false);
 
       AppToaster.show({
@@ -98,6 +111,9 @@ export function BudgetPrefillPopover({ periods }: BudgetPrefillPopoverProps) {
         intent: Intent.SUCCESS,
       });
     } catch (_error) {
+      if (pendingRequest.current !== request) {
+        return;
+      }
       AppToaster.show({
         message: intl.get('budget.form.prefill.error'),
         intent: Intent.DANGER,

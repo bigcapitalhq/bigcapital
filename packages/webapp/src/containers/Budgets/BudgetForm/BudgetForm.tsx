@@ -91,14 +91,19 @@ export function BudgetForm() {
 
   // Form initial values.
   const initialValues = React.useMemo(
-    () => getBudgetFormInitialValues(budget, accountRows, fiscalYear),
-    [budget, accountRows, fiscalYear],
+    () => getBudgetFormInitialValues(budget, fiscalYear),
+    [budget, fiscalYear],
   );
 
   // Handles the form submit.
   const handleSubmit = (
     values: BudgetFormValues,
-    { setSubmitting, setErrors, resetForm }: FormikHelpers<BudgetFormValues>,
+    {
+      setSubmitting,
+      setErrors,
+      setFieldError,
+      resetForm,
+    }: FormikHelpers<BudgetFormValues>,
   ) => {
     if (!values.fromDate || !values.toDate) {
       setSubmitting(false);
@@ -110,13 +115,18 @@ export function BudgetForm() {
     const periods = getBudgetPeriods(values.fromDate, values.toDate);
     const visibleAccounts = getVisibleBudgetAccounts(
       accountRows,
-      values.includeBalanceSheetAccounts,
+      values.budgetType,
     );
     const request = transformBudgetFormToRequest(
       values,
       visibleAccounts,
       periods,
     );
+    if (request.entries.length === 0) {
+      setFieldError('entries', intl.get('budget.form.entries_required'));
+      setSubmitting(false);
+      return;
+    }
 
     const onSuccess = () => {
       AppToaster.show({
@@ -148,6 +158,9 @@ export function BudgetForm() {
           case 'BUDGET_ENTRIES_ACCOUNT_NOT_FOUND':
             formErrors.entries = intl.get('budget.form.accounts_invalid');
             break;
+          case 'BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH':
+            formErrors.entries = intl.get('budget.form.accounts_type_mismatch');
+            break;
         }
       });
       if (Object.keys(formErrors).length > 0) {
@@ -161,7 +174,12 @@ export function BudgetForm() {
     };
 
     if (isNewMode) {
-      createBudgetMutate(request).then(onSuccess).catch(onError);
+      createBudgetMutate({
+        ...request,
+        budgetType: values.budgetType ?? undefined,
+      })
+        .then(onSuccess)
+        .catch(onError);
     } else if (budget) {
       editBudgetMutate([budget.id, request]).then(onSuccess).catch(onError);
     } else {
