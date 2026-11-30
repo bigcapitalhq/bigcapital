@@ -4,7 +4,15 @@ import intl from 'react-intl-universal';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
-export const getDashboardRoutes = () => [
+// The dashboard routes are built once and cached so the `React.lazy`
+// component references stay stable across renders. Building them on every
+// call (plain factory) recreates each lazy component type, which makes React
+// unmount and remount the matched page on any re-render — e.g. query-string
+// only navigations such as bank transactions tab switches.
+let cachedDashboardRoutes: ReturnType<typeof buildDashboardRoutes> | null =
+  null;
+
+const buildDashboardRoutes = () => [
   // Accounts.
   {
     path: '/accounts/import',
@@ -1461,3 +1469,10 @@ export const getDashboardRoutes = () => [
     breadcrumb: intl.get('homepage'),
   },
 ];
+
+export const getDashboardRoutes = () => {
+  if (!cachedDashboardRoutes) {
+    cachedDashboardRoutes = buildDashboardRoutes();
+  }
+  return cachedDashboardRoutes;
+};
