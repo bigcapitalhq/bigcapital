@@ -30,6 +30,7 @@ import {
   FormattedMessage as T,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
 } from '@/components';
@@ -48,11 +49,13 @@ interface InvoiceActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   invoicesFilterRoles: any[];
+  invoicesSearchKeyword?: string;
 }
 
 function InvoiceActionsBar({
   setInvoicesTableState,
   invoicesFilterRoles,
+  invoicesSearchKeyword,
   invoicesSelectedRows = [],
   openDialog,
   openDrawer,
@@ -183,6 +186,12 @@ function InvoiceActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={invoicesSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setInvoicesTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -218,6 +227,7 @@ export const InvoicesActionsBar = FF.pipe(
   withDialogActions,
   withInvoices(({ invoicesTableState, invoicesSelectedRows }) => ({
     invoicesFilterRoles: invoicesTableState.filterRoles,
+    invoicesSearchKeyword: invoicesTableState.searchKeyword,
     invoicesSelectedRows,
   })),
   withInvoiceActions,

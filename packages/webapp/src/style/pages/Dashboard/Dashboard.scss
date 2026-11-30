@@ -333,6 +333,17 @@ $dashboard-views-bar-height: 44px;
           background: #0069ff;
         }
       }
+
+      .dashboard-table-search-input {
+        width: 220px;
+        margin-right: 4px;
+
+        .#{$ns}-button {
+          padding: 0 4px;
+          min-width: 20px;
+          min-height: 20px;
+        }
+      }
     }
   }
 
@@ -507,6 +518,13 @@ $dashboard-views-bar-height: 44px;
 
     .numeric-cell {
       font-variant-numeric: tabular-nums;
+    }
+
+    .dashboard-truncated-text {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .#{$ns}-table-pagination-bar {

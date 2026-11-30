@@ -26,6 +26,7 @@ import {
   DashboardActionViewsList,
   DashboardActionsBar,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   AdvancedFilterPopover,
   FormattedMessage as T,
 } from '@/components';
@@ -41,6 +42,7 @@ interface ExpensesActionsBarInnerProps
     Pick<WithDialogActionsProps, 'openDialog'>,
     Pick<WithExpensesProps, 'expensesSelectedRows'> {
   expensesFilterConditions: IFilterRole[];
+  expensesSearchKeyword?: string;
 }
 
 /**
@@ -52,6 +54,7 @@ function ExpensesActionsBar({
 
   // #withExpenses
   expensesFilterConditions,
+  expensesSearchKeyword,
   expensesSelectedRows = [],
 
   // #withDialogActions
@@ -202,6 +205,12 @@ function ExpensesActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={expensesSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setExpensesTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -216,6 +225,7 @@ export const ExpenseActionsBar = FF.pipe(
   ExpensesActionsBar,
   withExpenses(({ expensesTableState, expensesSelectedRows }) => ({
     expensesFilterConditions: expensesTableState.filterRoles,
+    expensesSearchKeyword: expensesTableState.searchKeyword,
     expensesSelectedRows,
   })),
   withExpensesActions,

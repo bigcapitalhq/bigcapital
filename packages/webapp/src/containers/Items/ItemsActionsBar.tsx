@@ -30,6 +30,7 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
 } from '@/components';
 import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -43,6 +44,7 @@ interface ItemsActionsBarInnerProps
     WithItemsActionsProps,
     WithDialogActionsProps {
   itemsFilterRoles: IFilterRole[];
+  itemsSearchKeyword?: string;
   itemsInactiveMode: boolean | undefined;
 }
 
@@ -53,6 +55,7 @@ function ItemsActionsBarInner({
   // #withItems
   itemsSelectedRows,
   itemsFilterRoles,
+  itemsSearchKeyword,
 
   // #withItemActions
   setItemsTableState,
@@ -217,6 +220,12 @@ function ItemsActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={itemsSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setItemsTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -235,5 +244,6 @@ export const ItemsActionsBar = FF.pipe(
     itemsSelectedRows,
     itemsInactiveMode: itemsTableState.inactiveMode,
     itemsFilterRoles: itemsTableState.filterRoles,
+    itemsSearchKeyword: itemsTableState.searchKeyword,
   })),
 );

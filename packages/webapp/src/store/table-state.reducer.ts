@@ -15,15 +15,23 @@ export const createTableStateReducers = (
   ) => {
     const { queries } = action.payload;
 
-    state.tableState = {
+    const nextState: Partial<TableQuery> = {
       ...state.tableState,
       ...queries,
-      // Reset the pagination once the filter roles change, otherwise the list
-      // may request a page that no longer exists.
-      ...(queries.filterRoles !== undefined && queries.pageIndex === undefined
+      // Reset the pagination once the filter roles or search keyword change,
+      // otherwise the list may request a page that no longer exists.
+      ...((queries.filterRoles !== undefined ||
+        queries.searchKeyword !== undefined) &&
+      queries.pageIndex === undefined
         ? { pageIndex: 0 }
         : {}),
     };
+
+    if (!nextState.searchKeyword) {
+      delete nextState.searchKeyword;
+    }
+
+    state.tableState = nextState;
   },
 
   [`${RESOURCE_NAME}/${TYPES.TABLE_STATE_RESET}`]: (state: {

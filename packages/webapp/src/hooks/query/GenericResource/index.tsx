@@ -4,6 +4,7 @@ import {
   fetchItems,
   fetchSaleReceipts,
   fetchBills,
+  fetchExpenses,
   fetchPaymentsReceived,
   fetchBillPayments,
   fetchCustomers,
@@ -87,6 +88,7 @@ function getResourceFetcherFromType(type: string): ResourceFetcher | undefined {
     [RESOURCES_TYPES.ITEM]: fetchItems as ResourceFetcher,
     [RESOURCES_TYPES.RECEIPT]: fetchSaleReceipts as ResourceFetcher,
     [RESOURCES_TYPES.BILL]: fetchBills as ResourceFetcher,
+    [RESOURCES_TYPES.EXPENSE]: fetchExpenses as ResourceFetcher,
     [RESOURCES_TYPES.PAYMENT_RECEIVE]: fetchPaymentsReceived as ResourceFetcher,
     [RESOURCES_TYPES.PAYMENT_MADE]: fetchBillPayments as ResourceFetcher,
     [RESOURCES_TYPES.CUSTOMER]: fetchCustomers as ResourceFetcher,
@@ -146,6 +148,10 @@ const transformBills: ResourceDataTransformer = (data) => ({
   items: data?.data ?? [],
 });
 
+const transformExpenses: ResourceDataTransformer = (data) => ({
+  items: data?.data ?? [],
+});
+
 const transformManualJournals: ResourceDataTransformer = (data) => ({
   items: data?.data ?? [],
 });
@@ -183,6 +189,7 @@ const transformResourceData =
       [RESOURCES_TYPES.CUSTOMER]: transformCustomers,
       [RESOURCES_TYPES.VENDOR]: transformVendors,
       [RESOURCES_TYPES.BILL]: transformBills,
+      [RESOURCES_TYPES.EXPENSE]: transformExpenses,
       [RESOURCES_TYPES.MANUAL_JOURNAL]: transformManualJournals,
       [RESOURCES_TYPES.ACCOUNT]: transformAccounts,
       [RESOURCES_TYPES.CREDIT_NOTE]: transformCreditNotes,

@@ -21,6 +21,7 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
@@ -41,11 +42,13 @@ interface PaymentMadeActionsBarProps
     WithPaymentMadeActionsProps,
     WithDialogActionsProps {
   paymentMadesFilterConditions: any[];
+  paymentMadesSearchKeyword?: string;
 }
 
 function PaymentMadeActionsBarInner({
   setPaymentMadesTableState,
   paymentMadesFilterConditions,
+  paymentMadesSearchKeyword,
   paymentMadesSelectedRows,
   openDialog,
 }: PaymentMadeActionsBarProps) {
@@ -169,6 +172,12 @@ function PaymentMadeActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={paymentMadesSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setPaymentMadesTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -184,6 +193,7 @@ export const PaymentMadeActionsBar = FF.pipe(
   withDialogActions,
   withPaymentMade(({ paymentMadesTableState, paymentMadesSelectedRows }) => ({
     paymentMadesFilterConditions: paymentMadesTableState.filterRoles,
+    paymentMadesSearchKeyword: paymentMadesTableState.searchKeyword,
     paymentMadesSelectedRows,
   })),
   withPaymentMadeActions,

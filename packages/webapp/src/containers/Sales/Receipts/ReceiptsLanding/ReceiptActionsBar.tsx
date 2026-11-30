@@ -27,6 +27,7 @@ import {
   Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   FormattedMessage as T,
   DashboardRowsHeightButton,
 } from '@/components';
@@ -51,6 +52,7 @@ interface ReceiptActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   receiptsFilterConditions: any[];
+  receiptsSearchKeyword?: string;
 }
 
 /**
@@ -62,6 +64,7 @@ function ReceiptActionsBarInner({
 
   // #withReceipts
   receiptsFilterConditions,
+  receiptsSearchKeyword,
   receiptSelectedRows = [],
 
   // #withDialogActions
@@ -217,6 +220,12 @@ function ReceiptActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={receiptsSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setReceiptsTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -252,6 +261,7 @@ export const ReceiptActionsBar = FF.pipe(
   withDialogActions,
   withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
     receiptsFilterConditions: receiptTableState.filterRoles,
+    receiptsSearchKeyword: receiptTableState.searchKeyword,
     receiptSelectedRows,
   })),
   withReceiptsActions,

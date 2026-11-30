@@ -1,4 +1,10 @@
-import { Button, Classes, NavbarDivider, NavbarGroup } from '@blueprintjs/core';
+import {
+  Alignment,
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+} from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -12,6 +18,7 @@ import {
   DashboardActionViewsList,
   DashboardActionsBar,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   FormattedMessage as T,
   Icon,
 } from '@/components';
@@ -24,11 +31,13 @@ import { recurringInvoicesKeys } from '@/hooks/query';
 interface RecurringInvoicesActionsBarProps
   extends WithRecurringInvoiceActionsProps {
   recurringInvoicesFilterRoles: any[];
+  recurringInvoicesSearchKeyword?: string;
 }
 
 function RecurringInvoicesActionsBarInner({
   setRecurringInvoicesTableState,
   recurringInvoicesFilterRoles,
+  recurringInvoicesSearchKeyword,
 }: RecurringInvoicesActionsBarProps) {
   const history = useHistory();
   const queryClient = useQueryClient();
@@ -77,6 +86,14 @@ function RecurringInvoicesActionsBarInner({
           />
         </AdvancedFilterPopover>
         <NavbarDivider />
+      </NavbarGroup>
+      <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={recurringInvoicesSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setRecurringInvoicesTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon={'refresh'} />}

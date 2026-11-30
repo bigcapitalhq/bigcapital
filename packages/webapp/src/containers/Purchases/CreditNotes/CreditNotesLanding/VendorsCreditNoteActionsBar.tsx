@@ -30,6 +30,7 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
 } from '@/components';
@@ -56,11 +57,13 @@ interface VendorsCreditNoteActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   vendorCreditFilterRoles: any[];
+  vendorCreditSearchKeyword?: string;
 }
 
 function VendorsCreditNoteActionsBarInner({
   setVendorCreditsTableState,
   vendorCreditFilterRoles,
+  vendorCreditSearchKeyword,
   vendorsCreditNoteSelectedRows,
   setVendorsCreditNoteTableState,
   openDialog,
@@ -188,6 +191,12 @@ function VendorsCreditNoteActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={vendorCreditSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setVendorsCreditNoteTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -224,6 +233,7 @@ export const VendorsCreditNoteActionsBar = FF.pipe(
   withVendorsCreditNotes(
     ({ vendorsCreditNoteTableState, vendorsCreditNoteSelectedRows }) => ({
       vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
+      vendorCreditSearchKeyword: vendorsCreditNoteTableState.searchKeyword,
       vendorsCreditNoteSelectedRows,
     }),
   ),

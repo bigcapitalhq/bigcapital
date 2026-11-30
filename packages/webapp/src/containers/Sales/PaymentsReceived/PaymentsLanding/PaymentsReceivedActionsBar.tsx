@@ -27,6 +27,7 @@ import {
   Icon,
   Can,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   AdvancedFilterPopover,
   FormattedMessage as T,
   DashboardRowsHeightButton,
@@ -51,11 +52,13 @@ interface PaymentsReceivedActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   paymentFilterConditions: any[];
+  paymentSearchKeyword?: string;
 }
 
 function PaymentsReceivedActionsBarInner({
   setPaymentReceivesTableState,
   paymentFilterConditions,
+  paymentSearchKeyword,
   paymentReceivesSelectedRows,
   openDialog,
   openDrawer,
@@ -181,6 +184,12 @@ function PaymentsReceivedActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={paymentSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setPaymentReceivesTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -218,6 +227,7 @@ export const PaymentsReceivedActionsBar = FF.pipe(
     ({ paymentReceivesTableState, paymentReceivesSelectedRows }) => ({
       paymentReceivesTableState,
       paymentFilterConditions: paymentReceivesTableState.filterRoles,
+      paymentSearchKeyword: paymentReceivesTableState.searchKeyword,
       paymentReceivesSelectedRows,
     }),
   ),

@@ -30,6 +30,7 @@ import {
   Can,
   DashboardActionViewsList,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
 } from '@/components';
@@ -48,11 +49,13 @@ interface EstimateActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   estimatesFilterRoles: any[];
+  estimatesSearchKeyword?: string;
 }
 
 function EstimateActionsBar({
   setEstimatesTableState,
   estimatesFilterRoles,
+  estimatesSearchKeyword,
   estimatesSelectedRows = [],
   openDialog,
   openDrawer,
@@ -181,6 +184,12 @@ function EstimateActionsBar({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={estimatesSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setEstimatesTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -216,6 +225,7 @@ export const EstimatesActionsBar = FF.pipe(
   withDialogActions,
   withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
     estimatesFilterRoles: estimatesTableState.filterRoles,
+    estimatesSearchKeyword: estimatesTableState.searchKeyword,
     estimatesSelectedRows: estimatesSelectedRows || [],
   })),
   withEstimatesActions,

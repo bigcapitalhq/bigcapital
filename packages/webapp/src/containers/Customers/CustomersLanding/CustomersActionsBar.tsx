@@ -24,6 +24,7 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
 } from '@/components';
@@ -39,6 +40,7 @@ interface CustomerActionsBarInnerProps
     WithDialogActionsProps {
   customersSelectedRows: number[];
   customersFilterConditions: IFilterRole[];
+  customersSearchKeyword?: string;
   customersInactiveMode: boolean | undefined;
 }
 
@@ -49,6 +51,7 @@ function CustomerActionsBar({
   // #withCustomers
   customersSelectedRows = [],
   customersFilterConditions,
+  customersSearchKeyword,
 
   // #withCustomersActions
   setCustomersTableState,
@@ -214,6 +217,12 @@ function CustomerActionsBar({
         </Can>
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={customersSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setCustomersTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -231,6 +240,7 @@ export const CustomersActionsBar = FF.pipe(
     customersSelectedRows,
     customersInactiveMode: customersTableState.inactiveMode,
     customersFilterConditions: customersTableState.filterRoles,
+    customersSearchKeyword: customersTableState.searchKeyword,
   })),
   withCustomersActions,
 );

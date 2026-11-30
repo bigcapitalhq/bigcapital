@@ -8,4 +8,5 @@ export interface TableQuery {
   customViewId?: number | null;
   inactiveMode?: boolean;
   sortBy?: Array<{ id: string; desc: boolean }>;
+  searchKeyword?: string;
 }

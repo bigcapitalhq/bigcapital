@@ -55,6 +55,9 @@ function RecurringInvoicesListInner({
         recurringInvoicesFilterRoles={
           recurringInvoicesTableState?.filterRoles || []
         }
+        recurringInvoicesSearchKeyword={
+          recurringInvoicesTableState?.searchKeyword
+        }
       />
       <RecurringInvoicesListDrawers />
       <RecurringInvoicesListContent />

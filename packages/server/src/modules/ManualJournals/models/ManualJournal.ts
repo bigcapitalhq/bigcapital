@@ -201,6 +201,7 @@ export class ManualJournal extends TenantBaseModel {
     return [
       { fieldKey: 'journal_number', comparator: 'contains' },
       { condition: 'or', fieldKey: 'reference', comparator: 'contains' },
+      { condition: 'or', fieldKey: 'description', comparator: 'contains' },
       { condition: 'or', fieldKey: 'amount', comparator: 'equals' },
     ];
   }

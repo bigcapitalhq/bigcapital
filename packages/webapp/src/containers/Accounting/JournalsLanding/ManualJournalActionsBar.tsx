@@ -22,6 +22,7 @@ import {
   Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Can,
@@ -41,6 +42,7 @@ interface ManualJournalActionsBarInnerProps
     WithManualJournalsActionsProps,
     WithDialogActionsProps {
   manualJournalsFilterConditions: IFilterRole[];
+  manualJournalsSearchKeyword?: string;
 }
 
 /**
@@ -52,6 +54,7 @@ function ManualJournalActionsBarInner({
 
   // #withManualJournals
   manualJournalsFilterConditions,
+  manualJournalsSearchKeyword,
   manualJournalsSelectedRows = [],
 
   // #withDialogActions
@@ -205,6 +208,12 @@ function ManualJournalActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={manualJournalsSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setManualJournalsTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -220,6 +229,7 @@ export const ManualJournalActionsBar = FF.pipe(
   withManualJournals(
     ({ manualJournalsTableState, manualJournalsSelectedRows }) => ({
       manualJournalsFilterConditions: manualJournalsTableState.filterRoles,
+      manualJournalsSearchKeyword: manualJournalsTableState.searchKeyword,
       manualJournalsSelectedRows,
     }),
   ),

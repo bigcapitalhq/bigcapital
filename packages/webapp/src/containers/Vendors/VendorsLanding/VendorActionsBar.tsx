@@ -23,6 +23,7 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardActionsBar,
   DashboardRowsHeightButton,
   AdvancedFilterPopover,
@@ -39,6 +40,7 @@ interface VendorActionsBarInnerProps
     WithDialogActionsProps {
   vendorsSelectedRows: number[];
   vendorsFilterConditions: IFilterRole[];
+  vendorsSearchKeyword?: string;
   vendorsInactiveMode: boolean | undefined;
 }
 
@@ -49,6 +51,7 @@ function VendorActionsBarInner({
   // #withVendors
   vendorsSelectedRows = [],
   vendorsFilterConditions,
+  vendorsSearchKeyword,
 
   // #withVendorActions
   setVendorsTableState,
@@ -203,6 +206,12 @@ function VendorActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={vendorsSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setVendorsTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -220,6 +229,7 @@ export const VendorActionsBar = FF.pipe(
     vendorsSelectedRows,
     vendorsInactiveMode: vendorsTableState.inactiveMode,
     vendorsFilterConditions: vendorsTableState.filterRoles,
+    vendorsSearchKeyword: vendorsTableState.searchKeyword,
   })),
   withVendorsActions,
 );

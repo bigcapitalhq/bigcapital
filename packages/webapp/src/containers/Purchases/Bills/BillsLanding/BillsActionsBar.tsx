@@ -23,6 +23,7 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
@@ -43,11 +44,13 @@ interface BillActionsBarProps
     WithBillsActionsProps,
     WithDialogActionsProps {
   billsConditionsRoles: any[];
+  billsSearchKeyword?: string;
 }
 
 function BillActionsBar({
   setBillsTableState,
   billsConditionsRoles,
+  billsSearchKeyword,
   billsSelectedRows,
   openDialog,
 }: BillActionsBarProps) {
@@ -179,6 +182,12 @@ function BillActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={billsSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setBillsTableState({ searchKeyword });
+          }}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -194,6 +203,7 @@ export const BillsActionsBar = FF.pipe(
   withDialogActions,
   withBills(({ billsTableState, billsSelectedRows }) => ({
     billsConditionsRoles: billsTableState.filterRoles,
+    billsSearchKeyword: billsTableState.searchKeyword,
     billsSelectedRows,
   })),
   withBillsActions,

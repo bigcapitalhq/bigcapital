@@ -29,6 +29,7 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
+  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
 } from '@/components';
@@ -46,10 +47,12 @@ interface CreditNotesActionsBarProps
     WithDialogActionsProps,
     WithDrawerActionsProps {
   creditNoteFilterRoles: any[];
+  creditNoteSearchKeyword?: string;
 }
 
 function CreditNotesActionsBarInner({
   creditNoteFilterRoles,
+  creditNoteSearchKeyword,
   creditNotesSelectedRows,
   setCreditNotesTableState,
   openDialog,
@@ -178,6 +181,12 @@ function CreditNotesActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardTableSearchInput
+          value={creditNoteSearchKeyword}
+          onSearchChange={(searchKeyword) => {
+            setCreditNotesTableState({ searchKeyword });
+          }}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -213,6 +222,7 @@ export const CreditNotesActionsBar = FF.pipe(
   withDialogActions,
   withCreditNotes(({ creditNoteTableState, creditNotesSelectedRows }) => ({
     creditNoteFilterRoles: creditNoteTableState.filterRoles,
+    creditNoteSearchKeyword: creditNoteTableState.searchKeyword,
     creditNotesSelectedRows,
   })),
   withCreditNotesActions,
