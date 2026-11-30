@@ -17523,6 +17523,56 @@
               "example": 1000,
               "type": "number"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based), enables pagination",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page, enables pagination",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "columnSortBy",
+            "required": false,
+            "in": "query",
+            "description": "Column to sort by",
+            "schema": {
+              "example": "period",
+              "enum": [
+                "reconciled_at",
+                "period",
+                "ending_balance",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Sort order (asc/desc)",
+            "schema": {
+              "example": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -46154,6 +46204,28 @@
           "updatedAt"
         ]
       },
+      "BankReconciliationsPaginationDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
       "BankReconciliationListMetaDto": {
         "type": "object",
         "properties": {
@@ -46247,12 +46319,16 @@
               "$ref": "#/components/schemas/BankReconciliationResponseDto"
             }
           },
+          "pagination": {
+            "$ref": "#/components/schemas/BankReconciliationsPaginationDto"
+          },
           "meta": {
             "$ref": "#/components/schemas/BankReconciliationListMetaDto"
           }
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },
