@@ -4,6 +4,19 @@ export enum BankReconciliationStatus {
   Voided = 'voided',
 }
 
+/**
+ * Maps the table column ids exposed by the API to the database columns.
+ */
+export const BANK_RECONCILIATION_SORT_COLUMNS = {
+  reconciled_at: 'reconciledAt',
+  period: 'endDate',
+  ending_balance: 'endingBalance',
+  status: 'status',
+} as const;
+
+export type BankReconciliationSortColumn =
+  keyof typeof BANK_RECONCILIATION_SORT_COLUMNS;
+
 export type BankReconciliationTransactionStatus =
   | 'categorized'
   | 'matched'

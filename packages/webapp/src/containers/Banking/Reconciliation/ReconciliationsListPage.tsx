@@ -6,27 +6,32 @@ import {
   Intent,
   NavbarDivider,
   NavbarGroup,
-  Spinner,
-  Tag,
 } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import type { BankReconciliationResponse } from '@bigcapital/sdk-ts';
-import { DashboardActionsBar, DashboardPageContent, Icon } from '@/components';
+import { ReconciliationsTable } from './ReconciliationsTable';
+import type { TableQuery } from '@/store/store.types';
+import {
+  DashboardActionsBar,
+  DashboardPageContent,
+  EmptyStatus,
+  Icon,
+} from '@/components';
 import { AccountDetailsBar } from '@/containers/CashFlow/AccountTransactions/AccountTransactionsDetailsBar';
 import { ReconciliationTheme } from '@/containers/CashFlow/AccountTransactions/Reconciliation/styles';
 import {
   formatReconciliationAccountPrompt,
-  formatReconciliationDate,
-  formatReconciliationPeriod,
-  getStatusIntent,
   getReconciliationErrorMessage,
-  getReconciliationStatusLabel,
 } from '@/containers/CashFlow/AccountTransactions/Reconciliation/utils';
 import { useAccount, useCashflowAccounts } from '@/hooks/query';
-import { useBankReconciliations } from '@/hooks/query/banking';
+import {
+  useBankReconciliations,
+  type BankReconciliationsListQuery,
+} from '@/hooks/query/banking';
+
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Reconciliation history of a single bank account.
@@ -35,6 +40,40 @@ export function ReconciliationsListPage() {
   const { accountId: accountIdParam } = useParams<{ accountId: string }>();
   const accountId = Number(accountIdParam);
   const history = useHistory();
+
+  const [tableState, setTableState] = React.useState<Partial<TableQuery>>({
+    pageIndex: 0,
+    pageSize: DEFAULT_PAGE_SIZE,
+  });
+
+  // Table updates arrive separately (sorting, pagination), so merge them.
+  const handleTableStateChange = React.useCallback(
+    (updates: Partial<TableQuery>) => {
+      setTableState((state) => ({ ...state, ...updates }));
+    },
+    [],
+  );
+
+  // Start from the first page whenever the account changes.
+  React.useEffect(() => {
+    setTableState((state) => ({ ...state, pageIndex: 0 }));
+  }, [accountId]);
+
+  const listQuery = React.useMemo<BankReconciliationsListQuery>(() => {
+    const sort = tableState.sortBy?.[0];
+
+    return {
+      page: (tableState.pageIndex ?? 0) + 1,
+      pageSize: tableState.pageSize ?? DEFAULT_PAGE_SIZE,
+      ...(sort
+        ? {
+            columnSortBy:
+              sort.id as BankReconciliationsListQuery['columnSortBy'],
+            sortOrder: sort.desc ? 'desc' : 'asc',
+          }
+        : {}),
+    };
+  }, [tableState]);
 
   const {
     data: account,
@@ -53,10 +92,15 @@ export function ReconciliationsListPage() {
     isFetching,
     error,
     refetch,
-  } = useBankReconciliations(accountId);
+  } = useBankReconciliations(accountId, listQuery);
 
   const reconciliations = listResponse?.data ?? [];
   const meta = listResponse?.meta;
+  const total = listResponse?.pagination?.total;
+
+  const hasLoadError = !isLoading && (Boolean(error) || !meta);
+  const isUnsupported = !isLoading && meta !== undefined && !meta.isSupported;
+  const isEmpty = !hasLoadError && !isUnsupported && !isLoading && total === 0;
 
   const handleBackClick = () => {
     history.push(`/cashflow-accounts/${accountId}/transactions`);
@@ -77,14 +121,8 @@ export function ReconciliationsListPage() {
     history.push(`/reconcile/${accountId}/${meta.inProgressId}`);
   };
 
-  const handleRowClick = (reconciliation: BankReconciliationResponse) => {
-    history.push(
-      `/cashflow-accounts/${accountId}/reconciliations/${reconciliation.id}`,
-    );
-  };
-
   return (
-    <ReconciliationTheme>
+    <PageTheme>
       <DashboardActionsBar>
         <NavbarGroup>
           <Button
@@ -141,13 +179,7 @@ export function ReconciliationsListPage() {
       />
 
       <DashboardPageContent>
-        {isLoading && (
-          <LoadingWrap>
-            <Spinner size={28} />
-          </LoadingWrap>
-        )}
-
-        {!isLoading && (error || !meta) && (
+        {hasLoadError && (
           <ContentWrap>
             <Callout
               intent={Intent.DANGER}
@@ -164,186 +196,61 @@ export function ReconciliationsListPage() {
           </ContentWrap>
         )}
 
-        {!isLoading && meta && !meta.isSupported && (
+        {isUnsupported && (
           <ContentWrap>
             <Callout
               intent={Intent.WARNING}
               title={intl.get('banking.reconciliation.unavailable')}
             >
-              {meta.unsupportedReason ||
+              {meta?.unsupportedReason ||
                 intl.get('banking.reconciliation.unavailable_hint')}
             </Callout>
           </ContentWrap>
         )}
 
-        {!isLoading && meta && meta.isSupported && (
-          <ContentWrap>
-            {reconciliations.length === 0 ? (
-              <EmptyState>
-                <EmptyTitle>
-                  {intl.get('banking.reconciliation.empty_history')}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {formatReconciliationAccountPrompt(meta.accountName)}
-                </EmptyDescription>
-                <Button
-                  intent={Intent.PRIMARY}
-                  icon={<Icon icon="plus" iconSize={16} />}
-                  text={intl.get('banking.reconciliation.start')}
-                  onClick={handleStartClick}
-                />
-              </EmptyState>
-            ) : (
-              <TableCard>
-                <Table>
-                  <thead>
-                    <tr>
-                      <th className="reconciled">
-                        {intl.get('report.reconciliation_status.reconciled')}
-                      </th>
-                      <th>{intl.get('banking.reconciliation.period_title')}</th>
-                      <th className="money">
-                        {intl.get('banking.reconciliation.closing_balance')}
-                      </th>
-                      <th className="status">{intl.get('status')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reconciliations.map((reconciliation) => (
-                      <tr
-                        key={reconciliation.id}
-                        onClick={() => handleRowClick(reconciliation)}
-                        data-testId="reconciliation-list-row"
-                      >
-                        <td className="reconciled">
-                          {formatReconciliationDate(
-                            reconciliation.reconciledAt,
-                          ) || '—'}
-                        </td>
-                        <td>
-                          {formatReconciliationPeriod(
-                            reconciliation.startDate,
-                            reconciliation.endDate,
-                          )}
-                        </td>
-                        <td className="money">
-                          {reconciliation.formattedEndingBalance || '—'}
-                        </td>
-                        <td className="status">
-                          <Tag
-                            minimal
-                            intent={getStatusIntent(reconciliation.status)}
-                          >
-                            {getReconciliationStatusLabel(
-                              reconciliation.status,
-                            )}
-                          </Tag>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </TableCard>
-            )}
-          </ContentWrap>
+        {isEmpty && meta && (
+          <EmptyStatus
+            title={intl.get('banking.reconciliation.empty_history')}
+            description={formatReconciliationAccountPrompt(meta.accountName)}
+            action={
+              <Button
+                intent={Intent.PRIMARY}
+                icon={<Icon icon="plus" iconSize={16} />}
+                text={intl.get('banking.reconciliation.start')}
+                onClick={handleStartClick}
+              />
+            }
+          />
+        )}
+
+        {!hasLoadError && !isUnsupported && !isEmpty && (
+          <ReconciliationsTable
+            accountId={accountId}
+            reconciliations={reconciliations}
+            total={total}
+            loading={isLoading}
+            fetching={isFetching}
+            query={tableState}
+            setQuery={handleTableStateChange}
+          />
         )}
       </DashboardPageContent>
-    </ReconciliationTheme>
+    </PageTheme>
   );
 }
 
-const LoadingWrap = styled.div`
+const PageTheme = styled(ReconciliationTheme)`
   display: flex;
-  justify-content: center;
-  padding: 60px 0;
+  flex: 1 0 0;
+  flex-direction: column;
+  min-height: 0;
+
+  .dashboard__page-content,
+  .dashboard__datatable {
+    min-height: 0;
+  }
 `;
 
 const ContentWrap = styled.div`
   padding: 20px 20px 30px;
-`;
-
-const EmptyState = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 60px 24px;
-  border: 1px solid var(--x-recon-border);
-  border-radius: 4px;
-  background: var(--x-recon-surface);
-`;
-
-const EmptyTitle = styled.h3`
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-`;
-
-const EmptyDescription = styled.div`
-  max-width: 420px;
-  font-size: 13px;
-  color: var(--x-recon-text-muted);
-  margin-bottom: 8px;
-`;
-
-const TableCard = styled.div`
-  overflow-x: auto;
-  border: 1px solid var(--x-recon-border);
-  border-radius: 4px;
-  background: var(--x-recon-surface);
-`;
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--x-recon-text);
-
-  th,
-  td {
-    padding: 11px 14px;
-    font-size: 13px;
-    border-bottom: 1px solid var(--x-recon-border-light);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--x-recon-text-muted);
-    font-weight: 600;
-    background: var(--x-recon-table-header-background);
-  }
-
-  tbody tr {
-    cursor: pointer;
-  }
-
-  tbody tr:hover {
-    background: var(--x-recon-table-row-hover);
-  }
-
-  td.money,
-  th.money {
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  th.reconciled,
-  td.reconciled {
-    width: 150px;
-    white-space: nowrap;
-  }
-
-  th.status,
-  td.status {
-    width: 130px;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
 `;

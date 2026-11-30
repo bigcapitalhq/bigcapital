@@ -16841,6 +16841,14 @@ export interface components {
             /** @description Last update date */
             updatedAt: string;
         };
+        BankReconciliationsPaginationDto: {
+            /** @example 42 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            pageSize: number;
+        };
         BankReconciliationListMetaDto: {
             accountId: number;
             accountName: string;
@@ -16863,6 +16871,7 @@ export interface components {
         };
         BankReconciliationsListResponseDto: {
             data: components["schemas"]["BankReconciliationResponseDto"][];
+            pagination: components["schemas"]["BankReconciliationsPaginationDto"];
             meta: components["schemas"]["BankReconciliationListMetaDto"];
         };
         CreateBankReconciliationDto: {
@@ -31145,6 +31154,14 @@ export interface operations {
             query: {
                 /** @description Bank account ID */
                 accountId: number;
+                /** @description Page number (1-based), enables pagination */
+                page?: number;
+                /** @description Number of items per page, enables pagination */
+                pageSize?: number;
+                /** @description Column to sort by */
+                columnSortBy?: "reconciled_at" | "period" | "ending_balance" | "status";
+                /** @description Sort order (asc/desc) */
+                sortOrder?: "asc" | "desc";
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
