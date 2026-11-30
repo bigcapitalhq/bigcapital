@@ -1,11 +1,12 @@
 import { isEmpty } from 'lodash';
 import React, { createContext } from 'react';
-import { DialogContent } from '@/components';
+import type { BankRuleTableRow } from './hooks';
 import { useBankRules } from '@/hooks/query/banking';
 
 interface RulesListBootValues {
-  bankRules: any;
+  bankRules?: BankRuleTableRow[];
   isBankRulesLoading: boolean;
+  isBankRulesFetching: boolean;
   isEmptyState: boolean;
 }
 
@@ -18,22 +19,22 @@ interface RulesListBootProps {
 }
 
 function RulesListBoot({ ...props }: RulesListBootProps) {
-  const { data: bankRules, isLoading: isBankRulesLoading } = useBankRules();
+  const {
+    data: bankRules,
+    isLoading: isBankRulesLoading,
+    isFetching: isBankRulesFetching,
+  } = useBankRules();
 
   const isEmptyState = !isBankRulesLoading && isEmpty(bankRules);
-  const isLoading = isBankRulesLoading;
 
   const provider = {
-    bankRules,
+    bankRules: bankRules as BankRuleTableRow[] | undefined,
     isBankRulesLoading,
+    isBankRulesFetching,
     isEmptyState,
   } as RulesListBootValues;
 
-  return (
-    <DialogContent isLoading={isLoading}>
-      <RulesListBootContext.Provider {...props} value={provider} />
-    </DialogContent>
-  );
+  return <RulesListBootContext.Provider {...props} value={provider} />;
 }
 
 const useRulesListBoot = () =>
