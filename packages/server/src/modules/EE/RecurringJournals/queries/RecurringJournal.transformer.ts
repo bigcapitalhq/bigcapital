@@ -39,10 +39,9 @@ export class RecurringJournalTransformer extends Transformer {
   };
 
   protected amountFormatted = (recurringJournal: RecurringJournal) => {
-    return this.formatMoney(
-      recurringJournal.amount,
-      { currencyCode: recurringJournal.currencyCode }
-    );
+    return this.formatMoney(recurringJournal.amount, {
+      currencyCode: recurringJournal.currencyCode,
+    });
   };
 
   protected entries = (recurringJournal: RecurringJournal) => {
