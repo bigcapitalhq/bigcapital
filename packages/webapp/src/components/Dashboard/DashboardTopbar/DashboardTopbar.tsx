@@ -121,7 +121,7 @@ function DashboardTopbar({
         </div>
 
         <div className="dashboard__breadcrumbs">
-          <DashboardBreadcrumbs />
+          <DashboardBreadcrumbs pageTitle={pageTitle} />
         </div>
         <DashboardBackLink />
       </div>
