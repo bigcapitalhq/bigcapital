@@ -3,10 +3,10 @@ import { useEffect, lazy } from 'react';
 import styled from 'styled-components';
 import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBankingActions } from '../withBankingActions';
+import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountTransactionsUncategorizeFilter } from './AccountTransactionsUncategorizeFilter';
 import type { WithBankingActionsProps } from '../withBankingActions';
 import type { ComponentType } from 'react';
-import { useAppQueryString } from '@/hooks';
 
 const Box = styled.div`
   margin: 30px 15px;
@@ -19,18 +19,20 @@ function AllTransactionsUncategorizedRoot({
   // #withBankingActions
   closeMatchingTransactionAside,
 }: AllTransactionsUncategorizedProps) {
-  // Close the match aside once leaving the page.
+  const { uncategorizedTab } = useAccountTransactionsContext();
+
+  // Close the match aside when leaving the current table.
   useEffect(
     () => () => {
       closeMatchingTransactionAside();
     },
-    [closeMatchingTransactionAside],
+    [closeMatchingTransactionAside, uncategorizedTab],
   );
 
   return (
     <Box>
       <AccountTransactionsUncategorizeFilter />
-      <AccountTransactionsSwitcher />
+      <AccountTransactionsSwitcher uncategorizedTab={uncategorizedTab} />
     </Box>
   );
 }
@@ -65,10 +67,11 @@ const PendingTransactions = lazy(
 /**
  * Switches between the account transactions tables.
  */
-function AccountTransactionsSwitcher() {
-  const [locationQuery] = useAppQueryString();
-  const uncategorizedTab = locationQuery?.uncategorizedFilter;
-
+function AccountTransactionsSwitcher({
+  uncategorizedTab,
+}: {
+  uncategorizedTab: string;
+}) {
   switch (uncategorizedTab) {
     case 'excluded':
       return <AccountExcludedTransactins />;

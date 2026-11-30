@@ -1,7 +1,7 @@
 import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React, { Suspense, lazy } from 'react';
-import { Redirect } from 'react-router-dom';
+import { Redirect, useParams } from 'react-router-dom';
 import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBanking } from '../withBanking';
 import { AccountTransactionsActionsBar } from './AccountTransactionsActionsBar';
@@ -28,8 +28,11 @@ function AccountTransactionsListRoot({
   // #withBanking
   openMatchingTransactionAside,
 }: AccountTransactionsListRootProps) {
+  const { id } = useParams<{ id: string }>();
+  const accountId = parseInt(id ?? '', 10);
+
   return (
-    <AccountTransactionsProvider>
+    <AccountTransactionsProvider key={accountId} accountId={accountId}>
       <CashFlowDrawers />
 
       <AppContentShell hideAside={!openMatchingTransactionAside}>
@@ -44,9 +47,7 @@ function AccountTransactionsMain() {
   const { setScrollableRef } = useAccountTransactionsContext();
 
   return (
-    <AppContentShell.Main
-      ref={(e: HTMLDivElement | null) => setScrollableRef(e)}
-    >
+    <AppContentShell.Main ref={setScrollableRef}>
       <AccountTransactionsActionsBar />
       <AccountTransactionsLoadingBar />
       <AccountTransactionsDetailsBar />

@@ -4,6 +4,12 @@ import intl from 'react-intl-universal';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
+const AccountTransactionsList = lazy(() =>
+  import(
+    '@/containers/CashFlow/AccountTransactions/AccountTransactionsList'
+  ).then((m) => ({ default: m.AccountTransactionsList })),
+);
+
 export const getDashboardRoutes = () => [
   // Accounts.
   {
@@ -1367,11 +1373,7 @@ export const getDashboardRoutes = () => [
   },
   {
     path: `/cashflow-accounts/:id/transactions`,
-    component: lazy(() =>
-      import(
-        '@/containers/CashFlow/AccountTransactions/AccountTransactionsList'
-      ).then((m) => ({ default: m.AccountTransactionsList })),
-    ),
+    component: AccountTransactionsList,
     sidebarExpand: false,
     backLink: true,
     pageTitle: intl.get('banking.label_account_transactions'),

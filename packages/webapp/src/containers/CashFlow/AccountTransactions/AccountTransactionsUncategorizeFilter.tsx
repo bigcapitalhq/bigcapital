@@ -6,7 +6,6 @@ import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountUncategorizedDateFilter } from './UncategorizedTransactions/AccountUncategorizedDateFilter';
 import { Group } from '@/components';
 import { TagsControl } from '@/components/TagsControl';
-import { useAppQueryString } from '@/hooks';
 import { when } from '@/utils/fp';
 
 interface TagsControlOption {
@@ -15,8 +14,8 @@ interface TagsControlOption {
 }
 
 export function AccountTransactionsUncategorizeFilter() {
-  const { bankAccountMetaSummary } = useAccountTransactionsContext();
-  const [locationQuery, setLocationQuery] = useAppQueryString();
+  const { bankAccountMetaSummary, uncategorizedTab, setUncategorizedTab } =
+    useAccountTransactionsContext();
 
   const totalUncategorized =
     bankAccountMetaSummary?.totalUncategorizedTransactions ?? 0;
@@ -24,10 +23,6 @@ export function AccountTransactionsUncategorizeFilter() {
     bankAccountMetaSummary?.totalRecognizedTransactions ?? 0;
 
   const totalPending = bankAccountMetaSummary?.totalPendingTransactions ?? 0;
-
-  const handleTabsChange = (value: string) => {
-    setLocationQuery({ uncategorizedFilter: value });
-  };
 
   const options = useMemo<TagsControlOption[]>(() => {
     const baseOptions: TagsControlOption[] = [
@@ -75,8 +70,8 @@ export function AccountTransactionsUncategorizeFilter() {
         <TagsControl
           // @ts-expect-error TagsControl types label as string but renders JSX at runtime
           options={options}
-          value={locationQuery?.uncategorizedFilter || 'all'}
-          onValueChange={handleTabsChange}
+          value={uncategorizedTab}
+          onValueChange={setUncategorizedTab}
         />
         <Divider />
         <AccountUncategorizedDateFilter />
@@ -84,8 +79,8 @@ export function AccountTransactionsUncategorizeFilter() {
 
       <TagsControl
         options={[{ value: 'excluded', label: 'Excluded' }]}
-        value={locationQuery?.uncategorizedFilter || 'all'}
-        onValueChange={handleTabsChange}
+        value={uncategorizedTab}
+        onValueChange={setUncategorizedTab}
       />
     </Group>
   );

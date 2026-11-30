@@ -1,6 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query';
 import React, { Dispatch, SetStateAction, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import type {
   Account,
   BankingAccountSummaryResponse,
@@ -8,13 +7,13 @@ import type {
   SettingsGroup,
 } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
-import { useAppQueryString } from '@/hooks';
 import {
   useCashflowAccounts,
   useAccount,
   useSettingsCashflowTransactions,
 } from '@/hooks/query';
 import { useGetBankAccountSummaryMeta } from '@/hooks/query/banking';
+import { useAppQueryString } from '@/hooks/useQueryString';
 
 /**
  * `BankingAccountSummaryResponse` SDK type only declares name + uncategorized +
@@ -43,12 +42,15 @@ export interface AccountTransactionsContextValue {
 
   filterTab: string;
   setFilterTab: (value: string) => void;
+  uncategorizedTab: string;
+  setUncategorizedTab: (value: string) => void;
 
   scrollableRef: HTMLElement | null;
   setScrollableRef: Dispatch<SetStateAction<HTMLElement | null>>;
 }
 
 interface AccountTransactionsProviderProps {
+  accountId: number;
   query?: Record<string, unknown>;
   children?: React.ReactNode;
 }
@@ -62,18 +64,16 @@ const AccountTransactionsContext =
  * Account transctions provider.
  */
 function AccountTransactionsProvider({
+  accountId,
   query,
   children,
 }: AccountTransactionsProviderProps) {
-  const { id } = useParams<{ id: string }>();
-  const accountId = parseInt(id ?? '', 10);
-
   const [locationQuery, setLocationQuery] = useAppQueryString();
+  const { filter, uncategorizedFilter } = locationQuery;
+  const filterTab = (typeof filter === 'string' && filter) || 'all';
+  const uncategorizedTab =
+    (typeof uncategorizedFilter === 'string' && uncategorizedFilter) || 'all';
 
-  const filterTab = locationQuery?.filter || 'all';
-  const setFilterTab = (value: string) => {
-    setLocationQuery({ filter: value });
-  };
   // Retrieves cashflow accounts.
   const {
     data: cashflowAccounts,
@@ -118,7 +118,17 @@ function AccountTransactionsProvider({
     isBankAccountMetaSummaryFetching,
 
     filterTab,
-    setFilterTab,
+    setFilterTab: (value) => {
+      if (filterTab !== value) {
+        setLocationQuery({ filter: value });
+      }
+    },
+    uncategorizedTab,
+    setUncategorizedTab: (value) => {
+      if (uncategorizedTab !== value) {
+        setLocationQuery({ uncategorizedFilter: value });
+      }
+    },
 
     scrollableRef,
     setScrollableRef,

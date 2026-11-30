@@ -1,6 +1,14 @@
 import * as qs from 'qs';
-import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import {
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useHistory, useLocation } from 'react-router-dom';
 
 export type QueryStringResult = [
   Record<string, any>,
@@ -20,6 +28,8 @@ type ParseOptions = {
 };
 
 type StringifyOptions = Record<string, unknown>;
+
+const defaultParseOptions: ParseOptions = {};
 
 /**
  * Checks if a string represents a number (including negatives, decimals, scientific notation)
@@ -77,6 +87,23 @@ const createDecoder = (parseNumbers: boolean, parseBooleans: boolean) => {
   };
 };
 
+function getParseConfig(parseOptions: ParseOptions = defaultParseOptions) {
+  const {
+    parseNumbers = false,
+    parseBooleans = false,
+    ...qsParseOptions
+  } = parseOptions;
+
+  return {
+    ...qsParseOptions,
+    ...(parseNumbers || parseBooleans
+      ? {
+          decoder: createDecoder(parseNumbers, parseBooleans),
+        }
+      : {}),
+  };
+}
+
 /**
  * Query string.
  * @param {Location} location
@@ -93,25 +120,8 @@ export function useQueryString(
 ): QueryStringResult {
   const isFirst = useRef(true);
 
-  // Extract parseNumbers and parseBooleans from parseOptions
-  const {
-    parseNumbers = false,
-    parseBooleans = false,
-    ...qsParseOptions
-  } = parseOptions || {};
-
-  // Create decoder if needed
-  const parseConfig = {
-    ...qsParseOptions,
-    ...(parseNumbers || parseBooleans
-      ? {
-          decoder: createDecoder(parseNumbers, parseBooleans),
-        }
-      : {}),
-  };
-
   const [state, setState] = useState(
-    qs.parse(location.search.substring(1), parseConfig),
+    qs.parse(location.search.substring(1), getParseConfig(parseOptions)),
   );
 
   useEffect((): void => {
@@ -140,27 +150,45 @@ export function useQueryString(
 }
 
 /**
- * Query string hook integrate with react router of the application.
- * @param {NavigateCallback} navigate
- * @param {ParseOptions} parseOptions
- * @returns {QueryStringResult}
+ * Reads query parameters from the current route and merges updates into the URL.
  */
 export const useAppQueryString = (
   navigate?: NavigateCallback,
-  parseOptions: ParseOptions = {},
+  parseOptions: ParseOptions = defaultParseOptions,
 ): QueryStringResult => {
   const history = useHistory();
-
-  return useQueryString(
-    window.location,
-    (pathnameWithParams, pathname, stringifiedParams) => {
-      history.push({ pathname, search: stringifiedParams });
-      navigate && navigate(pathnameWithParams, pathname, stringifiedParams);
-    },
-    {
-      parseNumbers: true,
-      parseBooleans: true,
-      ...parseOptions,
-    },
+  const { search } = useLocation();
+  const parseConfig = useMemo(
+    () =>
+      getParseConfig({
+        parseNumbers: true,
+        parseBooleans: true,
+        ...parseOptions,
+      }),
+    [parseOptions],
   );
+  const query = useMemo(
+    () => qs.parse(search.substring(1), parseConfig),
+    [search, parseConfig],
+  );
+
+  const setQuery = useCallback<QueryStringResult[1]>(
+    (values) => {
+      const { pathname, search, hash, state } = history.location;
+      const currentQuery = qs.parse(search.substring(1), parseConfig);
+      const currentSearch = qs.stringify(currentQuery);
+      const updates =
+        typeof values === 'function' ? values(currentQuery) : values;
+      const nextSearch = qs.stringify({ ...currentQuery, ...updates });
+
+      if (nextSearch === currentSearch) {
+        return;
+      }
+      history.push({ pathname, search: nextSearch, hash, state });
+      navigate?.(`${pathname}?${nextSearch}`, pathname, nextSearch);
+    },
+    [history, navigate, parseConfig],
+  );
+
+  return [query, setQuery];
 };
