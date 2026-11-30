@@ -94,13 +94,17 @@ export function WebAuthnSettings() {
   const activeAddReauthMethod = addReauthMethod ?? defaultAddReauthMethod;
   const needsGoogleReauth =
     !hasPassword &&
-    (credentials.length === 0 || activeAddReauthMethod === 'recovery');
+    (credentials.length === 0 || activeAddReauthMethod !== 'key');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('webauthn_reauth');
     const err = params.get('webauthn_reauth_error');
     if (!token && !err) return;
+
+    const target = window.sessionStorage.getItem('bc_google_reauth_target');
+    if (target === 'totp') return;
+    window.sessionStorage.removeItem('bc_google_reauth_target');
 
     params.delete('webauthn_reauth');
     params.delete('webauthn_reauth_error');
@@ -111,6 +115,11 @@ export function WebAuthnSettings() {
     window.history.replaceState({}, '', nextUrl);
 
     if (token) {
+      if (target === 'webauthn:totp') {
+        setAddReauthMethod('totp');
+      } else if (target === 'webauthn:recovery') {
+        setAddReauthMethod('recovery');
+      }
       setGoogleReauthToken(token);
       setMode({ kind: 'add' });
     } else if (err) {
@@ -134,9 +143,17 @@ export function WebAuthnSettings() {
 
   const handleGoogleReauthStart = async () => {
     try {
+      const target =
+        hasExistingMfa && activeAddReauthMethod === 'totp'
+          ? 'webauthn:totp'
+          : hasExistingMfa && activeAddReauthMethod === 'recovery'
+            ? 'webauthn:recovery'
+            : 'webauthn';
+      window.sessionStorage.setItem('bc_google_reauth_target', target);
       const { redirectUrl } = await startGoogleReauth();
       window.location.assign(redirectUrl);
     } catch (error) {
+      window.sessionStorage.removeItem('bc_google_reauth_target');
       showError(error);
     }
   };
@@ -363,6 +380,16 @@ export function WebAuthnSettings() {
                 data-testId="webauthn-google-reauth-start"
               >
                 {intl.get('webauthn.google_reauth_button')}
+              </Button>
+            )}
+            {credentials.length > 0 && (
+              <Button
+                minimal
+                small
+                onClick={() => setAddReauthMethod('key')}
+                disabled={isStartingGoogleReauth}
+              >
+                {intl.get('webauthn.use_existing_key_instead')}
               </Button>
             )}
             <Button onClick={toIdle} disabled={isStartingGoogleReauth}>

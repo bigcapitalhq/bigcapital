@@ -12,7 +12,7 @@ import {
   startAuthentication,
 } from '@simplewebauthn/browser';
 import moment from 'moment';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { AppToaster } from '@/components';
@@ -28,6 +28,7 @@ import {
   useDisableTwoFactor,
   useRegenerateTwoFactorRecoveryCodes,
   useStartTwoFactorSetup,
+  useStartWebAuthnGoogleReauth,
   useStartWebAuthnRegisterReauth,
   useTwoFactorStatus,
   useWebAuthnCredentials,
@@ -35,6 +36,7 @@ import {
 
 type Mode =
   | { kind: 'idle' }
+  | { kind: 'reauth' }
   | { kind: 'setup'; secret: string; otpauthUrl: string }
   | { kind: 'codes'; codes: string[] }
   | { kind: 'regenerate' }
@@ -54,12 +56,61 @@ export function TwoFactorSettings() {
   const { data: status, isLoading } = useTwoFactorStatus();
   const { data: webauthn } = useWebAuthnCredentials();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
+  const [googleReauthToken, setGoogleReauthToken] = useState<string | null>(
+    null,
+  );
   const { mutateAsync: startSetup, isPending: isStarting } =
     useStartTwoFactorSetup();
+  const { mutateAsync: startGoogleReauth, isPending: isStartingGoogleReauth } =
+    useStartWebAuthnGoogleReauth();
   const hasWebAuthn = (webauthn?.credentials.length ?? 0) > 0;
+  const hasPassword = webauthn?.hasPassword ?? true;
+  const googleReauthAvailable = webauthn?.googleReauthAvailable ?? false;
+  const needsGoogleReauth = !hasPassword && !hasWebAuthn;
   const webauthnRecoveryCodesRemaining = webauthn?.recoveryCodesRemaining ?? 0;
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('webauthn_reauth');
+    const err = params.get('webauthn_reauth_error');
+    if (!token && !err) return;
+
+    const target = window.sessionStorage.getItem('bc_google_reauth_target');
+    if (target !== 'totp') return;
+    window.sessionStorage.removeItem('bc_google_reauth_target');
+
+    params.delete('webauthn_reauth');
+    params.delete('webauthn_reauth_error');
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${
+      nextSearch ? `?${nextSearch}` : ''
+    }${window.location.hash}`;
+    window.history.replaceState({}, '', nextUrl);
+
+    if (token) {
+      setGoogleReauthToken(token);
+      startSetup()
+        .then((data) =>
+          setMode({
+            kind: 'setup',
+            secret: data.secret,
+            otpauthUrl: data.otpauthUrl,
+          }),
+        )
+        .catch(showError);
+    } else if (err) {
+      AppToaster.show({
+        message: intl.get('webauthn.google_reauth_failed'),
+        intent: Intent.DANGER,
+      });
+    }
+  }, [startSetup]);
+
   const handleStartSetup = () => {
+    if (needsGoogleReauth && !googleReauthToken) {
+      setMode({ kind: 'reauth' });
+      return;
+    }
     startSetup()
       .then((data) =>
         setMode({
@@ -70,7 +121,22 @@ export function TwoFactorSettings() {
       )
       .catch(showError);
   };
-  const toIdle = () => setMode({ kind: 'idle' });
+
+  const handleGoogleReauthStart = async () => {
+    try {
+      window.sessionStorage.setItem('bc_google_reauth_target', 'totp');
+      const { redirectUrl } = await startGoogleReauth();
+      window.location.assign(redirectUrl);
+    } catch (error) {
+      window.sessionStorage.removeItem('bc_google_reauth_target');
+      showError(error);
+    }
+  };
+
+  const toIdle = () => {
+    setGoogleReauthToken(null);
+    setMode({ kind: 'idle' });
+  };
 
   if (isLoading || !status) {
     return <Spinner size={30} />;
@@ -93,13 +159,40 @@ export function TwoFactorSettings() {
         <TwoFactorRecoveryCodes codes={mode.codes} onDone={toIdle} />
       )}
 
+      {mode.kind === 'reauth' && (
+        <div>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('two_factor.google_reauth_hint')}
+          </Text>
+          <Actions>
+            {googleReauthAvailable && (
+              <Button
+                intent={Intent.PRIMARY}
+                loading={isStartingGoogleReauth}
+                onClick={handleGoogleReauthStart}
+                data-testId="two-factor-google-reauth-start"
+              >
+                {intl.get('webauthn.google_reauth_button')}
+              </Button>
+            )}
+            <Button minimal onClick={toIdle} disabled={isStartingGoogleReauth}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </div>
+      )}
+
       {mode.kind === 'setup' && (
         <SetupStep
           secret={mode.secret}
           otpauthUrl={mode.otpauthUrl}
           hasWebAuthn={hasWebAuthn}
+          googleReauthToken={googleReauthToken}
           recoveryCodesRemaining={webauthnRecoveryCodesRemaining}
-          onConfirmed={(codes) => setMode({ kind: 'codes', codes })}
+          onConfirmed={(codes) => {
+            setGoogleReauthToken(null);
+            setMode({ kind: 'codes', codes });
+          }}
           onCancel={toIdle}
         />
       )}
@@ -175,6 +268,7 @@ interface SetupStepProps {
   secret: string;
   otpauthUrl: string;
   hasWebAuthn: boolean;
+  googleReauthToken: string | null;
   recoveryCodesRemaining: number;
   onConfirmed: (codes: string[]) => void;
   onCancel: () => void;
@@ -182,12 +276,14 @@ interface SetupStepProps {
 
 /**
  * Scan the QR code, enter a code to confirm (plus existing security key or
- * recovery code when WebAuthn is already enrolled).
+ * recovery code when WebAuthn is already enrolled, or Google reauth proof on
+ * passwordless accounts).
  */
 function SetupStep({
   secret,
   otpauthUrl,
   hasWebAuthn,
+  googleReauthToken,
   recoveryCodesRemaining,
   onConfirmed,
   onCancel,
@@ -210,7 +306,8 @@ function SetupStep({
         reauthChallengeToken?: string;
         reauthCredentialJson?: string;
         recoveryCode?: string;
-      } = {};
+        googleReauthToken?: string;
+      } = googleReauthToken ? { googleReauthToken } : {};
 
       if (hasWebAuthn) {
         if (useRecovery) {

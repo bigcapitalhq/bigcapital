@@ -2680,6 +2680,7 @@
   "webauthn.use_recovery_code_instead": "Use a recovery code instead",
   "two_factor.setup_reauth_key_hint": "You already have a security key or passkey registered. You will be prompted to verify it when enabling your authenticator app.",
   "two_factor.setup_reauth_recovery_hint": "Enter an unused recovery code along with your authenticator app code to enable it.",
+  "two_factor.google_reauth_hint": "Confirm your Google account before enabling an authenticator app.",
   "webauthn.key_name_label": "Key name",
   "webauthn.key_name_placeholder": "e.g. YubiKey 5C or MacBook Touch ID",
   "webauthn.default_key_name": "Security key",
