@@ -1,3 +1,5 @@
+import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import * as FF from 'fp-ts/function';
 import { BankRulesTableActionsMenu } from './_components';
 import { BankRulesLandingEmptyState } from './BankRulesLandingEmptyState';
@@ -6,15 +8,17 @@ import { useRulesListBoot } from './RulesListBoot';
 import type { BankRuleTableRow } from './hooks';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { DashboardContentTable, MaterialProgressBar } from '@/components';
 import {
-  DataTable,
-  DashboardContentTable,
-  TableSkeletonHeader,
-  TableSkeletonRows,
-} from '@/components';
+  getDashboardTableProps,
+  getRowId,
+  TABLE_LOADING_OPTIONS,
+} from '@/components/Datatable/blueprintTable';
 import { DialogsName } from '@/constants/dialogs';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+
+const EMPTY_ROWS: BankRuleTableRow[] = [];
 
 interface RulesTableProps
   extends WithAlertActionsProps,
@@ -33,7 +37,8 @@ function RulesTable({
 }: RulesTableProps) {
   // Invoices table columns.
   const columns = useBankRulesTableColumns();
-  const { bankRules, isEmptyState } = useRulesListBoot();
+  const { bankRules, isEmptyState, isBankRulesLoading, isBankRulesFetching } =
+    useRulesListBoot();
 
   // Handle edit bank rule.
   const handleDeleteBankRule = ({ id }: BankRuleTableRow) => {
@@ -50,31 +55,32 @@ function RulesTable({
     return <BankRulesLandingEmptyState />;
   }
 
+  const payload = {
+    onDelete: handleDeleteBankRule,
+    onEdit: handleEditBankRule,
+  };
+
   return (
     <DashboardContentTable>
-      <DataTable
+      {isBankRulesFetching && !isBankRulesLoading && <MaterialProgressBar />}
+      <BlueprintTable
         columns={columns}
-        data={bankRules}
-        loading={false}
-        headerLoading={false}
-        progressBarLoading={false}
-        manualSortBy={false}
-        selectionColumn={false}
-        noInitialFetch={true}
-        sticky={true}
-        pagination={false}
-        manualPagination={false}
-        autoResetSortBy={false}
-        autoResetPage={false}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={BankRulesTableActionsMenu}
-        // onCellClick={handleCellClick}
-        size={'medium'}
-        rowTestId={'bank-rule-row'}
-        payload={{
-          onDelete: handleDeleteBankRule,
-          onEdit: handleEditBankRule,
+        data={bankRules ?? EMPTY_ROWS}
+        getRowId={getRowId}
+        enableRowHeader={false}
+        {...getDashboardTableProps(false)}
+        enableSorting
+        enableGhostCells
+        loadingOptions={isBankRulesLoading ? TABLE_LOADING_OPTIONS : undefined}
+        enableBodyContextMenu={!isBankRulesFetching}
+        getCellProps={({ column }) => ({
+          'data-testId': column.id === 'name' ? 'bank-rule-row' : undefined,
+        })}
+        bodyContextMenuRenderer={(context) => {
+          const row = context.getTargetRow();
+          return (
+            row && <BankRulesTableActionsMenu row={row} payload={payload} />
+          );
         }}
       />
     </DashboardContentTable>
