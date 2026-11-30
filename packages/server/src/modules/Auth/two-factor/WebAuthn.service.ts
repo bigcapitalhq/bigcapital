@@ -284,15 +284,16 @@ export class WebAuthnService {
   }
 
   /**
-   * Completes account-bound Google reauthentication in the OAuth callback,
-   * verifying that the returned Google account matches the initiating user
-   * and issuing a short-lived single-use proof token.
+   * Completes account-bound Google reauthentication inside GoogleStrategy
+   * before normal sign-in/sign-up runs, verifying that the returned Google
+   * profile id matches the initiating user's linked Google account without
+   * creating a new user or workspace on mismatch.
    */
-  public async completeGoogleReauth(
+  public async verifyGoogleReauthProfile(
     pendingToken: string,
-    authedUser: SystemUser,
-  ): Promise<string | null> {
-    if (!pendingToken || !authedUser?.id || authedUser.active === false) {
+    profile: { id?: string },
+  ): Promise<{ user: SystemUser; proofToken: string } | null> {
+    if (!pendingToken || !profile?.id) {
       return null;
     }
     const pendingRow = await this.consumeChallenge(
@@ -302,20 +303,45 @@ export class WebAuthnService {
     );
     if (
       !pendingRow ||
-      pendingRow.userId !== authedUser.id ||
-      !authedUser.googleId ||
-      pendingRow.challenge !== authedUser.googleId
+      !pendingRow.userId ||
+      pendingRow.challenge !== profile.id
     ) {
+      return null;
+    }
+    const user = await this.systemUserModel.query().findById(pendingRow.userId);
+    if (!user || user.active === false || user.googleId !== profile.id) {
       return null;
     }
     const proofToken = randomToken();
     await this.storeChallenge({
       tokenKey: this.tokenKey('google_reauth', proofToken),
-      userId: authedUser.id,
+      userId: user.id,
       purpose: 'google_reauth',
-      challenge: authedUser.googleId,
+      challenge: user.googleId,
     });
-    return proofToken;
+    return { user, proofToken };
+  }
+
+  /**
+   * Consumes a single-use account-bound Google reauthentication proof token.
+   */
+  public async consumeGoogleReauthProof(
+    userId: number,
+    proofToken?: string,
+  ): Promise<boolean> {
+    if (!proofToken) {
+      return false;
+    }
+    const user = await this.systemUserModel.query().findById(userId);
+    if (!user?.googleId) {
+      return false;
+    }
+    const googleRow = await this.consumeChallenge(
+      this.tokenKey('google_reauth', proofToken),
+      'google_reauth',
+      userId,
+    );
+    return Boolean(googleRow && googleRow.challenge === user.googleId);
   }
 
   /**
@@ -504,59 +530,73 @@ export class WebAuthnService {
             { existing, requiresPassword },
           );
           authMeta = { a: 'webauthn', cid: verifierCred.id };
-        } else if (totpEnabled && reauth?.code) {
-          const valid = await this.twoFactorService.verifySecondFactor(userId, {
-            code: reauth.code,
-          });
-          if (!valid) {
-            throw new ServiceError(
-              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
-              'The authentication code is not correct.',
-              null,
-              HttpStatus.BAD_REQUEST,
-            );
-          }
-          authMeta = { a: 'totp' };
-        } else if (reauth?.recoveryCode) {
-          // Validate without consuming yet; consume atomically in confirmRegistration.
-          const rcId = await this.twoFactorService.findMatchingRecoveryCodeId(
-            userId,
-            reauth.recoveryCode,
-          );
-          if (rcId === null) {
-            throw new ServiceError(
-              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
-              'The recovery code is not correct.',
-              null,
-              HttpStatus.BAD_REQUEST,
-            );
-          }
-          authMeta = { a: 'recovery', rcid: rcId };
         } else {
-          throw new ServiceError(
-            TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
-            'Confirm with your existing two-factor method before adding another key.',
-            null,
-            HttpStatus.BAD_REQUEST,
-          );
+          // On passwordless Google-only accounts without an existing passkey
+          // assertion (e.g. TOTP-only or lost-key recovery), require fresh
+          // primary Google reauthentication in addition to the second factor.
+          if (!requiresPassword) {
+            const googleOk = await this.consumeGoogleReauthProof(
+              userId,
+              reauth?.googleReauthToken,
+            );
+            if (!googleOk) {
+              throw new ServiceError(
+                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                'Confirm with Google sign-in before registering a passkey.',
+                null,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+          }
+
+          if (totpEnabled && reauth?.code) {
+            const valid = await this.twoFactorService.verifySecondFactor(
+              userId,
+              { code: reauth.code },
+            );
+            if (!valid) {
+              throw new ServiceError(
+                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                'The authentication code is not correct.',
+                null,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+            authMeta = { a: 'totp' };
+          } else if (reauth?.recoveryCode) {
+            // Validate without consuming yet; consume atomically in confirmRegistration.
+            const rcId = await this.twoFactorService.findMatchingRecoveryCodeId(
+              userId,
+              reauth.recoveryCode,
+            );
+            if (rcId === null) {
+              throw new ServiceError(
+                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                'The recovery code is not correct.',
+                null,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
+            authMeta = { a: 'recovery', rcid: rcId };
+          } else {
+            throw new ServiceError(
+              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+              'Confirm with your existing two-factor method before adding another key.',
+              null,
+              HttpStatus.BAD_REQUEST,
+            );
+          }
         }
       } else if (requiresPassword) {
         authMeta = { a: 'password' };
       } else {
         // Passwordless account enrolling its first passkey requires fresh
         // account-bound Google reauthentication.
-        const googleRow = reauth?.googleReauthToken
-          ? await this.consumeChallenge(
-              this.tokenKey('google_reauth', reauth.googleReauthToken),
-              'google_reauth',
-              userId,
-            )
-          : null;
-        if (
-          !googleRow ||
-          !user.googleId ||
-          googleRow.challenge !== user.googleId
-        ) {
+        const googleOk = await this.consumeGoogleReauthProof(
+          userId,
+          reauth?.googleReauthToken,
+        );
+        if (!googleOk) {
           throw new ServiceError(
             TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
             'Confirm with Google sign-in before registering your first passkey.',

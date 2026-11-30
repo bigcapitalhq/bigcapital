@@ -6723,6 +6723,8 @@ export interface components {
             reauthCredentialJson?: string;
             /** @description An unused recovery code (alternative existing factor when WebAuthn is already enrolled). */
             recoveryCode?: string;
+            /** @description Fresh single-use Google reauthentication proof token (required for passwordless Google-only accounts without WebAuthn). */
+            googleReauthToken?: string;
         };
         TwoFactorVerifyDto: {
             /** @description The current password of the user. */

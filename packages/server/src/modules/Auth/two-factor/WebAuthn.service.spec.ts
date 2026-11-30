@@ -4,6 +4,8 @@ import { ServiceError } from '@/modules/Items/ServiceError';
 import { TwoFactorService } from './TwoFactor.service';
 import { WebAuthnController } from './WebAuthn.controller';
 import { WebAuthnService } from './WebAuthn.service';
+import { GoogleStrategy } from '../strategies/Google.strategy';
+import { GOOGLE_OAUTH_REAUTH_COOKIE } from '../strategies/GoogleOAuthState.store';
 import { RecoveryCodeMfaMethod } from './methods/RecoveryCodeMfaMethod';
 import { TwoFactorChallengeInvalidException } from './TwoFactor.exceptions';
 import { TWO_FACTOR_ERRORS } from './TwoFactor.constants';
@@ -547,12 +549,67 @@ describe('WebAuthnService', () => {
         errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
       });
 
-      // Passwordless account can also step up with a recovery code alone
+      // Passwordless account replacing a lost key requires fresh Google reauth + recovery code
       user.password = '' as any;
+      await expect(
+        service.startRegistration(7, {
+          reauth: { recoveryCode: 'eeee-ffff-gggg-hhhh' },
+        }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
+      const { redirectUrl: rcRedir } = await service.startGoogleReauth(7);
+      const rcPending = new URL(
+        rcRedir,
+        'https://books.example.com',
+      ).searchParams.get('reauth')!;
+      const rcVerified = await service.verifyGoogleReauthProfile(rcPending, {
+        id: user.googleId,
+      });
+      expect(rcVerified?.proofToken).toBeTruthy();
+
       const startedPwless = await service.startRegistration(7, {
-        reauth: { recoveryCode: 'eeee-ffff-gggg-hhhh' },
+        reauth: {
+          googleReauthToken: rcVerified!.proofToken,
+          recoveryCode: 'eeee-ffff-gggg-hhhh',
+        },
       });
       expect(startedPwless.challengeToken).toBeTruthy();
+    });
+
+    it('requires fresh Google reauth on passwordless accounts even when TOTP is already enabled', async () => {
+      const { service, user, twoFactorService } = createFixture();
+      user.password = '' as any;
+      twoFactorService.isEnabled.mockResolvedValue(true);
+
+      // TOTP code alone is rejected without primary Google reauth
+      await expect(
+        service.startRegistration(7, { reauth: { code: '123456' } }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
+      const { redirectUrl } = await service.startGoogleReauth(7);
+      const pendingToken = new URL(
+        redirectUrl,
+        'https://books.example.com',
+      ).searchParams.get('reauth')!;
+      const verified = await service.verifyGoogleReauthProfile(pendingToken, {
+        id: user.googleId,
+      });
+      mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
+        challenge: 'reg-google-plus-totp',
+        rp: { id: 'books.example.com', name: 'Bigcapital' },
+      } as any);
+
+      const started = await service.startRegistration(7, {
+        reauth: {
+          googleReauthToken: verified!.proofToken,
+          code: '123456',
+        },
+      });
+      expect(started.challengeToken).toBeTruthy();
     });
 
     it('requires fresh account-bound Google reauth and UV-required enrollment for first passkey on Google-only accounts', async () => {
@@ -571,13 +628,29 @@ describe('WebAuthnService', () => {
       ).searchParams.get('reauth')!;
       expect(pendingToken).toBeTruthy();
 
-      // Wrong Google account cannot complete reauth for user 7
-      const wrongProof = await service.completeGoogleReauth(pendingToken, {
-        ...user,
-        id: 999,
-        googleId: 'other-google-sub',
-      } as any);
-      expect(wrongProof).toBeNull();
+      // Wrong / unregistered Google profile is rejected BEFORE normal signup runs
+      const authGoogleSignin = {
+        validateGoogleProfile: jest.fn(),
+      };
+      const strategy = new GoogleStrategy(
+        { get: jest.fn().mockReturnValue('http://localhost/cb') } as any,
+        {} as any,
+        authGoogleSignin as any,
+        service,
+      );
+      await expect(
+        strategy.validate(
+          {
+            headers: {
+              cookie: `${GOOGLE_OAUTH_REAUTH_COOKIE}=${encodeURIComponent(pendingToken)}`,
+            },
+          },
+          'at',
+          'rt',
+          { id: 'unregistered-google-sub' } as any,
+        ),
+      ).rejects.toThrow('Google account mismatch.');
+      expect(authGoogleSignin.validateGoogleProfile).not.toHaveBeenCalled();
 
       // Start fresh for the real account
       const { redirectUrl: redirectUrl2 } = await service.startGoogleReauth(7);
@@ -585,10 +658,17 @@ describe('WebAuthnService', () => {
         redirectUrl2,
         'https://books.example.com',
       ).searchParams.get('reauth')!;
-      const proofToken = await service.completeGoogleReauth(
-        pendingToken2,
-        user as any,
-      );
+      const reauthReq: any = {
+        headers: {
+          cookie: `${GOOGLE_OAUTH_REAUTH_COOKIE}=${encodeURIComponent(pendingToken2)}`,
+        },
+      };
+      const authedUser = await strategy.validate(reauthReq, 'at', 'rt', {
+        id: user.googleId,
+      } as any);
+      expect(authedUser).toBe(user);
+      expect(authGoogleSignin.validateGoogleProfile).not.toHaveBeenCalled();
+      const proofToken: string = reauthReq.googleReauthProofToken;
       expect(proofToken).toBeTruthy();
 
       mockedWebAuthn.generateRegistrationOptions.mockResolvedValue({
@@ -1696,7 +1776,12 @@ describe('WebAuthnService', () => {
   });
 
   describe('TwoFactorService.confirmSetup with WebAuthn', () => {
-    const createTotpSetupFixture = () => {
+    const createTotpSetupFixture = (opts?: {
+      hasWebAuthn?: boolean;
+      hasPassword?: boolean;
+    }) => {
+      const hasWebAuthn = opts?.hasWebAuthn ?? true;
+      const hasPassword = opts?.hasPassword ?? true;
       const secret = generateTotpSecret();
       const validCode = generateTotpCode(secret);
       const patchFn = jest.fn().mockReturnValue({
@@ -1729,15 +1814,24 @@ describe('WebAuthnService', () => {
       const webAuthnModel: any = {
         query: jest.fn(() => ({
           where: () => ({
-            select: () => ({ first: jest.fn().mockResolvedValue({ id: 1 }) }),
+            select: () => ({
+              first: jest
+                .fn()
+                .mockResolvedValue(hasWebAuthn ? { id: 1 } : undefined),
+            }),
           }),
         })),
       };
+      const userRow = {
+        id: 7,
+        password: hasPassword ? 'hashed-pw' : '',
+      };
       const systemUserModel: any = {
         query: () => ({
+          findById: jest.fn().mockResolvedValue(userRow),
           where: () => ({
             forUpdate: () => ({
-              first: jest.fn().mockResolvedValue({ id: 7 }),
+              first: jest.fn().mockResolvedValue(userRow),
             }),
           }),
         }),
@@ -1790,6 +1884,29 @@ describe('WebAuthnService', () => {
         errorType: TWO_FACTOR_ERRORS.CODE_INVALID,
       });
       expect(verifyExistingFactor).not.toHaveBeenCalled();
+      expect(patchFn).not.toHaveBeenCalled();
+    });
+
+    it('invokes verifyPasswordlessPrimary before bootstrapping TOTP on a passwordless account without WebAuthn', async () => {
+      const { tfService, validCode, patchFn } = createTotpSetupFixture({
+        hasWebAuthn: false,
+        hasPassword: false,
+      });
+      const verifyPasswordlessPrimary = jest
+        .fn()
+        .mockRejectedValue(
+          new ServiceError(
+            TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+            'Confirm with Google sign-in before enabling an authenticator app.',
+          ),
+        );
+
+      await expect(
+        tfService.confirmSetup(7, validCode, { verifyPasswordlessPrimary }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+      expect(verifyPasswordlessPrimary).toHaveBeenCalledTimes(1);
       expect(patchFn).not.toHaveBeenCalled();
     });
   });

@@ -104,6 +104,22 @@ export class TwoFactorController {
       userId,
       body.code,
       {
+        verifyPasswordlessPrimary: async () => {
+          const googleOk = this.webAuthnService
+            ? await this.webAuthnService.consumeGoogleReauthProof(
+                userId,
+                body.googleReauthToken,
+              )
+            : false;
+          if (!googleOk) {
+            throw new ServiceError(
+              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+              'Confirm with Google sign-in before enabling an authenticator app.',
+              null,
+              HttpStatus.BAD_REQUEST,
+            );
+          }
+        },
         verifyExistingFactor: async () => {
           if (
             body.reauthChallengeToken &&

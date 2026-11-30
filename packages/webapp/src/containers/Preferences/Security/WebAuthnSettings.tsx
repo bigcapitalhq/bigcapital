@@ -89,10 +89,12 @@ export function WebAuthnSettings() {
   const totpEnabled = data?.totpEnabled ?? false;
   const googleReauthAvailable = data?.googleReauthAvailable ?? false;
   const hasExistingMfa = credentials.length > 0 || totpEnabled;
-  const needsGoogleReauth = !hasPassword && !hasExistingMfa;
   const defaultAddReauthMethod: 'key' | 'totp' | 'recovery' =
     credentials.length > 0 ? 'key' : totpEnabled ? 'totp' : 'recovery';
   const activeAddReauthMethod = addReauthMethod ?? defaultAddReauthMethod;
+  const needsGoogleReauth =
+    !hasPassword &&
+    (credentials.length === 0 || activeAddReauthMethod === 'recovery');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

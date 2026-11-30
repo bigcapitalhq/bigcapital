@@ -47,6 +47,16 @@ export class TwoFactorConfirmSetupDto {
   @IsString()
   @MaxLength(64)
   recoveryCode?: string;
+
+  @ApiProperty({
+    description:
+      'Fresh single-use Google reauthentication proof token (required for passwordless Google-only accounts without WebAuthn).',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  googleReauthToken?: string;
 }
 
 /**

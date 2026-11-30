@@ -405,8 +405,10 @@ export class AuthController {
       return;
     }
     const { user } = req;
-    const reauthPendingToken = readRawCookie(req, GOOGLE_OAUTH_REAUTH_COOKIE);
-    if (reauthPendingToken) {
+    const reauthProofToken: string | undefined = (req as any)
+      .googleReauthProofToken;
+    const reauthCookie = readRawCookie(req, GOOGLE_OAUTH_REAUTH_COOKIE);
+    if (reauthProofToken || reauthCookie) {
       res.clearCookie?.(GOOGLE_OAUTH_REAUTH_COOKIE, {
         path: '/api/auth/google',
       });
@@ -418,11 +420,7 @@ export class AuthController {
         '/preferences/security',
         baseRedirect,
       ).toString();
-      const proofToken = await this.webAuthnService.completeGoogleReauth(
-        reauthPendingToken,
-        user,
-      );
-      if (!proofToken) {
+      if (!reauthProofToken) {
         res.redirect(
           buildUrlWithQuery(securityUrl, {
             webauthn_reauth_error: 'reauth_account_mismatch',
@@ -432,7 +430,7 @@ export class AuthController {
       }
       res.redirect(
         buildUrlWithQuery(securityUrl, {
-          webauthn_reauth: proofToken,
+          webauthn_reauth: reauthProofToken,
         }),
       );
       return;

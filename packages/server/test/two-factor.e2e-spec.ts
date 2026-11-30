@@ -264,12 +264,36 @@ describe('Two-factor authentication (e2e)', () => {
       .send({ required: true })
       .expect(200);
 
-    // Turn our own two-factor off: the old session no longer gets data.
+    // While the organization requires 2FA and no other factor is enrolled,
+    // turning off the last factor is refused.
     await request(app.getHttpServer())
       .post('/auth/two-factor/disable')
       .set('Authorization', AuthorizationHeader)
       .set('organization-id', orgainzationId)
       .send({ password, recovery_code: recoveryCodes[0] })
+      .expect(400);
+
+    // Relax the policy briefly so this user can disable 2FA, then re-enable
+    // the org requirement to verify enforcement on sessions without 2FA.
+    await request(app.getHttpServer())
+      .put('/organization/two-factor')
+      .set('Authorization', AuthorizationHeader)
+      .set('organization-id', orgainzationId)
+      .send({ required: false })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/two-factor/disable')
+      .set('Authorization', AuthorizationHeader)
+      .set('organization-id', orgainzationId)
+      .send({ password, recovery_code: recoveryCodes[1] })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .put('/organization/two-factor')
+      .set('Authorization', AuthorizationHeader)
+      .set('organization-id', orgainzationId)
+      .send({ required: true })
       .expect(200);
 
     const blocked = await request(app.getHttpServer())

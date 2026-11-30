@@ -148,7 +148,10 @@ export class TwoFactorService {
   public async confirmSetup(
     userId: number,
     code: string,
-    options?: { verifyExistingFactor?: () => Promise<void> },
+    options?: {
+      verifyExistingFactor?: () => Promise<void>;
+      verifyPasswordlessPrimary?: () => Promise<void>;
+    },
   ): Promise<string[]> {
     const recoveryCodes = await this.tryConfirmSetup(userId, code, options);
 
@@ -167,7 +170,10 @@ export class TwoFactorService {
   public async tryConfirmSetup(
     userId: number,
     code: string,
-    options?: { verifyExistingFactor?: () => Promise<void> },
+    options?: {
+      verifyExistingFactor?: () => Promise<void>;
+      verifyPasswordlessPrimary?: () => Promise<void>;
+    },
   ): Promise<string[] | null> {
     const state = await this.getState(userId);
 
@@ -201,6 +207,7 @@ export class TwoFactorService {
       : false;
 
     let existingFactorVerified = false;
+    let passwordlessPrimaryVerified = false;
     if (hasWebAuthnBefore) {
       if (!options?.verifyExistingFactor) {
         throw new ServiceError(
@@ -212,12 +219,18 @@ export class TwoFactorService {
       }
       await options.verifyExistingFactor();
       existingFactorVerified = true;
+    } else if (options?.verifyPasswordlessPrimary) {
+      const user = await this.systemUserModel.query().findById(userId);
+      if (user && !user.password) {
+        await options.verifyPasswordlessPrimary();
+        passwordlessPrimaryVerified = true;
+      }
     }
 
     // Serialize activation against concurrent WebAuthn enrollment under the
     // per-user row lock so a newly registered key cannot be bypassed.
     await this.userTwoFactorModel.transaction(async (trx) => {
-      await this.systemUserModel
+      const lockedUser = await this.systemUserModel
         .query(trx)
         .where('id', userId)
         .forUpdate()
@@ -239,6 +252,20 @@ export class TwoFactorService {
             HttpStatus.BAD_REQUEST,
           );
         }
+      }
+      if (
+        options?.verifyPasswordlessPrimary &&
+        !existingFactorVerified &&
+        !passwordlessPrimaryVerified &&
+        lockedUser &&
+        !lockedUser.password
+      ) {
+        throw new ServiceError(
+          TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+          'Confirm with Google sign-in before enabling an authenticator app.',
+          null,
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // Only the pending secret that was checked becomes active, once.
