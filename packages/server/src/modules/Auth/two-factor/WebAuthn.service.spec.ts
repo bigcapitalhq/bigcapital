@@ -603,6 +603,19 @@ describe('WebAuthnService', () => {
         rp: { id: 'books.example.com', name: 'Bigcapital' },
       } as any);
 
+      // A mistyped TOTP code must NOT consume the Google proof so retry succeeds
+      twoFactorService.verifySecondFactor.mockResolvedValueOnce(false);
+      await expect(
+        service.startRegistration(7, {
+          reauth: {
+            googleReauthToken: verified!.proofToken,
+            code: '000000',
+          },
+        }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+      });
+
       const started = await service.startRegistration(7, {
         reauth: {
           googleReauthToken: verified!.proofToken,

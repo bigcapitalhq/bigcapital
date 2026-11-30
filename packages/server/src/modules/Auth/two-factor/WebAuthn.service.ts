@@ -533,20 +533,16 @@ export class WebAuthnService {
         } else {
           // On passwordless Google-only accounts without an existing passkey
           // assertion (e.g. TOTP-only or lost-key recovery), require fresh
-          // primary Google reauthentication in addition to the second factor.
-          if (!requiresPassword) {
-            const googleOk = await this.consumeGoogleReauthProof(
-              userId,
-              reauth?.googleReauthToken,
+          // primary Google reauthentication — check presence first, validate
+          // the second factor, and only consume the Google proof once the
+          // second factor succeeds so a mistyped code does not spend it.
+          if (!requiresPassword && !reauth?.googleReauthToken) {
+            throw new ServiceError(
+              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+              'Confirm with Google sign-in before registering a passkey.',
+              null,
+              HttpStatus.BAD_REQUEST,
             );
-            if (!googleOk) {
-              throw new ServiceError(
-                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
-                'Confirm with Google sign-in before registering a passkey.',
-                null,
-                HttpStatus.BAD_REQUEST,
-              );
-            }
           }
 
           if (totpEnabled && reauth?.code) {
@@ -585,6 +581,21 @@ export class WebAuthnService {
               null,
               HttpStatus.BAD_REQUEST,
             );
+          }
+
+          if (!requiresPassword) {
+            const googleOk = await this.consumeGoogleReauthProof(
+              userId,
+              reauth?.googleReauthToken,
+            );
+            if (!googleOk) {
+              throw new ServiceError(
+                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                'Confirm with Google sign-in before registering a passkey.',
+                null,
+                HttpStatus.BAD_REQUEST,
+              );
+            }
           }
         }
       } else if (requiresPassword) {

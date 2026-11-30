@@ -239,6 +239,12 @@ export function WebAuthnSettings() {
           intent: Intent.WARNING,
         });
       } else {
+        // If Google reauth proof expired or was rejected, clear it so the
+        // user can restart Google reauthentication without cancelling.
+        const msg = getTwoFactorErrorMessage(error);
+        if (needsGoogleReauth && (!hasExistingMfa || /google/i.test(msg))) {
+          setGoogleReauthToken(null);
+        }
         showError(error);
       }
     } finally {
