@@ -65,6 +65,7 @@ export function BudgetVsActualHeaderGeneralPanel() {
               valueAccessor={'id'}
               textAccessor={'name'}
               placeholder={'Select a budget'}
+              buttonProps={{ fill: true }}
               filterable={true}
               popoverProps={{ minimal: true }}
               fastField
@@ -123,6 +124,7 @@ export function BudgetVsActualHeaderGeneralPanel() {
         <Col xs={4}>
           <FinancialStatementsFilter
             items={getBudgetVsActualAccountFilterItems()}
+            buttonProps={{ fill: true }}
           />
         </Col>
       </Row>
