@@ -481,6 +481,7 @@
   "accounts_without_zero_balance": "Konton utan nollbalans",
   "accounts_with_transactions": "Konton med transaktioner",
   "budget_vs_actual.filter_actual_accounts_hint": "Inkludera konton med bokförda transaktioner.",
+  "budget_vs_actual.select_budget": "Välj en budget",
   "budget_vs_actual.filter_budget_accounts": "Budgeterade konton",
   "budget_vs_actual.filter_budget_accounts_hint": "Inkludera konton i den valda budgeten.",
   "budget_vs_actual.filter_budget_and_actual_accounts": "Budgeterade konton och konton med transaktioner",

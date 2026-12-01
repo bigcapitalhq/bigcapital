@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { I18nService } from 'nestjs-i18n';
 import { events } from '@/common/events/events';
@@ -15,7 +16,7 @@ import {
 @Injectable()
 export class BudgetVsActualService {
   constructor(
-    private readonly repository: BudgetVsActualRepository,
+    private readonly moduleRef: ModuleRef,
     private readonly budgetVsActualMeta: BudgetVsActualMeta,
     private readonly actualStatement: BudgetVsActualActualStatement,
     private readonly eventPublisher: EventEmitter2,
@@ -33,27 +34,28 @@ export class BudgetVsActualService {
     // Merges the given query with default query.
     const filter = mergeQueryWithDefaults(query);
 
-    // Loads the report data.
-    this.repository.setFilter(filter);
-    await this.repository.asyncInitialize();
+    // Keep the selected budget and query together for each report run.
+    const repository = await this.moduleRef.resolve(BudgetVsActualRepository);
+    repository.setFilter(filter);
+    await repository.asyncInitialize();
 
     // The normalized query after applying the budget defaults.
-    const normalizedQuery = this.repository.query;
+    const normalizedQuery = repository.query;
 
     // Retrieve the report meta.
     const meta = await this.budgetVsActualMeta.meta(
-      this.repository.budget,
+      repository.budget,
       normalizedQuery,
     );
     // Report instance.
     const reportInstance = new BudgetVsActual(
-      this.repository,
+      repository,
       normalizedQuery,
       this.i18n,
       { baseCurrency: meta.baseCurrency, dateFormat: meta.dateFormat },
     );
     // Report data.
-    const { budgetType } = this.repository.budget;
+    const { budgetType } = repository.budget;
     const actualStatement = budgetType
       ? await this.actualStatement.getStatement(
           budgetType,

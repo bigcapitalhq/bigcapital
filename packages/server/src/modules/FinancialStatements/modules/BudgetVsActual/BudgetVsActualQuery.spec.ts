@@ -3,10 +3,37 @@ import {
   getPeriodKey,
   getPeriodLabel,
   mergeQueryWithDefaults,
+  resolveBudgetVsActualDateRange,
 } from './utils';
 import { BudgetVsActualQuery } from './BudgetVsActualQuery';
 
 describe('BudgetVsActualQuery', () => {
+  describe('report date range', () => {
+    const budget = { fromDate: '2024-01-01', toDate: '2024-12-31' };
+
+    it('uses the saved budget dates when report dates are omitted', () => {
+      expect(resolveBudgetVsActualDateRange({}, budget)).toEqual(budget);
+      expect(
+        resolveBudgetVsActualDateRange({ toDate: '2024-03-31' }, budget),
+      ).toEqual({ fromDate: budget.fromDate, toDate: '2024-03-31' });
+    });
+
+    it('accepts explicit budget boundaries and ranges within them', () => {
+      expect(resolveBudgetVsActualDateRange(budget, budget)).toEqual(budget);
+      const range = { fromDate: '2024-03-15', toDate: '2024-03-15' };
+      expect(resolveBudgetVsActualDateRange(range, budget)).toEqual(range);
+    });
+
+    it.each([
+      { fromDate: '2023-12-31' },
+      { toDate: '2025-01-01' },
+      { fromDate: '2024-05-01', toDate: '2024-03-31' },
+      { toDate: '2024-02-30' },
+    ])('rejects an invalid report range %j', (range) => {
+      expect(() => resolveBudgetVsActualDateRange(range, budget)).toThrow();
+    });
+  });
+
   it('applies the default query values', () => {
     const query = mergeQueryWithDefaults({ budgetId: 1 } as any);
 

@@ -12,6 +12,7 @@ import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { statementTransactionsQuery } from '../../common/statementTransactionsQuery';
 import { IBudgetVsActualQuery } from './BudgetVsActual.types';
+import { resolveBudgetVsActualDateRange } from './utils';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class BudgetVsActualRepository {
@@ -102,17 +103,12 @@ export class BudgetVsActualRepository {
   };
 
   /**
-   * Initialize the report query defaults from the budget.
+   * Resolve the report dates using the selected budget.
    */
   private initQuery = (): void => {
     this.query = {
       ...this.query,
-      fromDate: moment(this.query.fromDate || this.budget.fromDate).format(
-        'YYYY-MM-DD',
-      ),
-      toDate: moment(this.query.toDate || this.budget.toDate).format(
-        'YYYY-MM-DD',
-      ),
+      ...resolveBudgetVsActualDateRange(this.query, this.budget),
     };
   };
 

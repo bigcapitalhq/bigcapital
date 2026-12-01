@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import * as moment from 'moment';
 import { merge } from 'lodash';
 import { INumberFormatQuery } from '../../types/Report.types';
@@ -42,6 +43,41 @@ export const mergeQueryWithDefaults = (
 ): IBudgetVsActualQuery => {
   return merge(getDefaultBudgetVsActualQuery(), query);
 };
+
+type ReportDateRange = Pick<IBudgetVsActualQuery, 'fromDate' | 'toDate'>;
+
+/** Resolves optional report dates against the saved budget's inclusive bounds. */
+export function resolveBudgetVsActualDateRange(
+  query: Partial<ReportDateRange>,
+  budget: ReportDateRange,
+): { fromDate: string; toDate: string } {
+  const budgetFromDate = moment(budget.fromDate);
+  const budgetToDate = moment(budget.toDate);
+  const fromDate = query.fromDate ? moment(query.fromDate) : budgetFromDate;
+  const toDate = query.toDate ? moment(query.toDate) : budgetToDate;
+
+  if (!fromDate.isValid() || !toDate.isValid()) {
+    throw new BadRequestException('Report dates must be valid dates.');
+  }
+  if (fromDate.isAfter(toDate, 'day')) {
+    throw new BadRequestException(
+      'Report start date must be on or before the end date.',
+    );
+  }
+  if (
+    fromDate.isBefore(budgetFromDate, 'day') ||
+    toDate.isAfter(budgetToDate, 'day')
+  ) {
+    throw new BadRequestException(
+      'Report dates must be within the selected budget’s date range.',
+    );
+  }
+
+  return {
+    fromDate: fromDate.format('YYYY-MM-DD'),
+    toDate: toDate.format('YYYY-MM-DD'),
+  };
+}
 
 /**
  * Retrieves the period key of the given date based on the display columns type.

@@ -653,6 +653,7 @@
   "accounts_without_zero_balance": "حسابات ذات رصيد صفر",
   "accounts_with_transactions": "حسابات مع معاملات",
   "budget_vs_actual.filter_actual_accounts_hint": "تضمين الحسابات التي سُجّلت لها معاملات فعلية.",
+  "budget_vs_actual.select_budget": "اختر ميزانية",
   "budget_vs_actual.filter_budget_accounts": "الحسابات المدرجة في الميزانية",
   "budget_vs_actual.filter_budget_accounts_hint": "تضمين الحسابات المدرجة في الميزانية المحددة.",
   "budget_vs_actual.filter_budget_and_actual_accounts": "الحسابات المدرجة في الميزانية والحسابات التي لها معاملات",

@@ -492,6 +492,7 @@
   "accounts_without_zero_balance": "Cuentas sin saldo cero",
   "accounts_with_transactions": "Cuentas con transacciones",
   "budget_vs_actual.filter_actual_accounts_hint": "Incluir las cuentas que tienen transacciones reales registradas.",
+  "budget_vs_actual.select_budget": "Selecciona un presupuesto",
   "budget_vs_actual.filter_budget_accounts": "Cuentas presupuestadas",
   "budget_vs_actual.filter_budget_accounts_hint": "Incluir las cuentas del presupuesto seleccionado.",
   "budget_vs_actual.filter_budget_and_actual_accounts": "Cuentas presupuestadas y cuentas con transacciones",

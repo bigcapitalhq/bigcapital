@@ -400,6 +400,26 @@ describe('Budgets (e2e)', () => {
     ]);
   });
 
+  it('/reports/budget-vs-actual (GET) rejects dates outside the saved budget', async () => {
+    const budget = await createBudget();
+
+    await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id, fromDate: '2023-12-31' })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/json+table')
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id, toDate: '2025-01-01' })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/csv')
+      .expect(400);
+  });
+
   it('/reports/budget-vs-actual (GET) with the difference columns toggled on', async () => {
     const budget = await createBudget();
 
