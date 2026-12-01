@@ -1,5 +1,5 @@
 import { DepGraph } from 'dependency-graph';
-import { chain, isEmpty, castArray, memoize } from 'lodash';
+import { chain, memoize } from 'lodash';
 import type { RolesFormPermission } from './types';
 import {
   getPermissionsSchema,
@@ -14,7 +14,7 @@ interface PermissionItem {
   value: boolean;
   default?: boolean;
   relatedColumn?: string;
-  depend?: unknown;
+  depend?: Array<{ subject?: string; key: string }>;
   label?: string;
 }
 
@@ -246,36 +246,11 @@ export function isServiceFullUnchecked(
 export const handleCheckboxPermissionChange =
   (form: FormLike, permission: PermissionItem, service: PermissionService) =>
   (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { subject } = service;
-    const isChecked = event.currentTarget.checked;
-    const permKey = `${subject}/${permission.key}`;
-
-    const permissionsGraph = memoizedPermissionsGraph();
-    const dependencies = isChecked
-      ? permissionsGraph.dependenciesOf(permKey)
-      : permissionsGraph.dependantsOf(permKey);
-
-    const newDependsPermiss = chain(dependencies)
-      .map((dep: string) => [dep, isChecked])
-      .fromPairs()
-      .value();
-
-    const newPermissions = {
-      ...form.values.permissions,
-      [permKey]: isChecked,
-      ...newDependsPermiss,
-    };
-    const isFullChecked = isServiceFullChecked(subject, newPermissions);
-    const isFullUnchecked = isServiceFullUnchecked(subject, newPermissions);
-    form.setFieldValue(`permissions.${permKey}`, isChecked);
-    form.setFieldValue(
-      `serviceFullAccess.${subject}`,
-      detarmineCheckboxState(isFullChecked, isFullUnchecked),
+    setPermissionValues(
+      form,
+      [`${service.subject}/${permission.key}`],
+      event.currentTarget.checked,
     );
-
-    dependencies.forEach((depKey: string) => {
-      form.setFieldValue(`permissions.${depKey}`, isChecked);
-    });
   };
 
 /**
@@ -292,15 +267,31 @@ function detarmineCheckboxState(
       : FULL_ACCESS_CHECKBOX_STATE.INDETARMINE;
 }
 
-/**
- * Retreive the service all permissions paths.
- */
-export function getServiceAllPermissionsPaths(subject: string): string[] {
-  const service = getPermissionsSchemaService(subject) as PermissionService;
-
-  return service.permissions.map(
-    (perm) => `permissions.${subject}/${perm.key}`,
+function setPermissionValues(form: FormLike, keys: string[], checked: boolean) {
+  const graph = memoizedPermissionsGraph();
+  const affectedKeys = new Set(
+    keys.flatMap((key) => [
+      key,
+      ...(checked ? graph.dependenciesOf(key) : graph.dependantsOf(key)),
+    ]),
   );
+  const permissions = { ...form.values.permissions };
+  const affectedSubjects = new Set<string>();
+
+  for (const key of affectedKeys) {
+    permissions[key] = checked;
+    affectedSubjects.add(key.split('/')[0]);
+  }
+
+  const serviceFullAccess = { ...form.values.serviceFullAccess };
+  for (const subject of affectedSubjects) {
+    serviceFullAccess[subject] = detarmineCheckboxState(
+      isServiceFullChecked(subject, permissions),
+      isServiceFullUnchecked(subject, permissions),
+    );
+  }
+  form.setFieldValue('permissions', permissions);
+  form.setFieldValue('serviceFullAccess', serviceFullAccess);
 }
 
 /**
@@ -309,19 +300,11 @@ export function getServiceAllPermissionsPaths(subject: string): string[] {
 export const handleCheckboxFullAccessChange =
   (service: PermissionService, form: FormLike) =>
   (event: React.ChangeEvent<HTMLInputElement>) => {
-    const isChecked = event.currentTarget.checked;
-    const permsPaths = getServiceAllPermissionsPaths(service.subject);
-
-    form.setFieldValue(`serviceFullAccess.${service.subject}`, isChecked);
-
-    permsPaths.forEach((permissionPath) => {
-      form.setFieldValue(
-        permissionPath,
-        isChecked
-          ? FULL_ACCESS_CHECKBOX_STATE.ON
-          : FULL_ACCESS_CHECKBOX_STATE.OFF,
-      );
-    });
+    setPermissionValues(
+      form,
+      service.permissions.map(({ key }) => `${service.subject}/${key}`),
+      event.currentTarget.checked,
+    );
   };
 
 /**
@@ -360,13 +343,7 @@ export const getPermissionsSchemaGraph = (): DepGraph<PermissionItem> => {
   nodesOrder.forEach((key) => {
     const node = graph.getNodeData(key);
 
-    if (isEmpty(node.depend)) return;
-
-    const depends = castArray<{ subject?: string; key: string }>(
-      node.depend as unknown as { subject?: string; key: string },
-    );
-
-    depends.forEach((dependRelation) => {
+    node.depend?.forEach((dependRelation) => {
       const subject = dependRelation.subject || node.subject;
       graph.addDependency(key, `${subject}/${dependRelation.key}`);
     });

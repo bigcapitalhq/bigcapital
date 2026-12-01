@@ -67,8 +67,11 @@ export class BudgetsApplication {
     return this.getBudgetPrefillService.getBudgetPrefill(filterDTO);
   };
 
-  public getBudgetAccounts = (budgetId?: number) => {
-    return this.getBudgetAccountsService.getBudgetAccounts(budgetId);
+  public getBudgetAccounts = (
+    budgetId?: number,
+    options?: { includeActiveAccounts?: boolean },
+  ) => {
+    return this.getBudgetAccountsService.getBudgetAccounts(budgetId, options);
   };
 
   /**

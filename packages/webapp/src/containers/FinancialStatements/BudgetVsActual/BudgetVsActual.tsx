@@ -1,8 +1,6 @@
-import { NonIdealState } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React, { useEffect } from 'react';
-import intl from 'react-intl-universal';
 import { BudgetVsActualActionsBar } from './BudgetVsActualActionsBar';
 import { BudgetVsActualBody } from './BudgetVsActualBody';
 import { BudgetVsActualBoot } from './BudgetVsActualBoot';
@@ -14,13 +12,7 @@ import {
   withBudgetVsActualActions,
   WithBudgetVsActualActionsProps,
 } from './withBudgetVsActualActions';
-import {
-  Can,
-  Card,
-  DashboardPageContent,
-  FinancialStatement,
-} from '@/components';
-import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
+import { DashboardPageContent, FinancialStatement } from '@/components';
 import { DialogsName } from '@/constants/dialogs';
 
 interface BudgetVsActualProps extends WithBudgetVsActualActionsProps {}
@@ -84,32 +76,7 @@ function BudgetVsActualInner({
   );
 }
 
-const BudgetVsActualConnected = FF.pipe(
+export const BudgetVsActual = FF.pipe(
   BudgetVsActualInner,
   withBudgetVsActualActions,
 );
-
-/**
- * Budget vs actual report page.
- */
-export function BudgetVsActual() {
-  return (
-    <>
-      <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
-        <BudgetVsActualConnected />
-      </Can>
-
-      <Can
-        not
-        I={ReportsAction.READ_BUDGET_VS_ACTUAL}
-        a={AbilitySubject.Report}
-      >
-        <DashboardPageContent>
-          <Card style={{ padding: 20 }}>
-            <NonIdealState title={intl.get('budget_vs_actual.no_access')} />
-          </Card>
-        </DashboardPageContent>
-      </Can>
-    </>
-  );
-}

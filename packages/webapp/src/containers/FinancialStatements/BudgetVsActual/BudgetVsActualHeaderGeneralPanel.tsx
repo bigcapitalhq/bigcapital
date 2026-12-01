@@ -13,7 +13,9 @@ import {
   Row,
   Col,
 } from '@/components';
+import { AbilitySubject, AccountAction } from '@/constants/abilityOption';
 import { useAccounts, useBudgets } from '@/hooks/query';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 const displayColumnsByItems = displayColumnsByOptions.filter((option) =>
   ['month', 'quarter', 'year'].includes(option.by),
@@ -24,12 +26,19 @@ const displayColumnsByItems = displayColumnsByOptions.filter((option) =>
  */
 export function BudgetVsActualHeaderGeneralPanel() {
   const { values, setFieldValue } = useFormikContext<any>();
+  const ability = useAbilityContext();
+  const canViewAccounts = ability.can(
+    AccountAction.View,
+    AbilitySubject.Account,
+  );
 
   // Fetches the budgets list to select from.
   const { data: budgetsData } = useBudgets({ pageSize: 100 });
 
   // Fetches the accounts list.
-  const { data: accounts } = useAccounts();
+  const { data: accounts } = useAccounts(undefined, {
+    enabled: canViewAccounts,
+  });
 
   const budgetSelectItems = useMemo(
     () =>
@@ -130,17 +139,19 @@ export function BudgetVsActualHeaderGeneralPanel() {
         </Col>
       </Row>
 
-      <Row>
-        <Col xs={4}>
-          <FFormGroup
-            label={intl.get('specific_accounts')}
-            name={'accountsIds'}
-            className={Classes.FILL}
-          >
-            <AccountsMultiSelect name="accountsIds" items={accounts ?? []} />
-          </FFormGroup>
-        </Col>
-      </Row>
+      {canViewAccounts ? (
+        <Row>
+          <Col xs={4}>
+            <FFormGroup
+              label={intl.get('specific_accounts')}
+              name={'accountsIds'}
+              className={Classes.FILL}
+            >
+              <AccountsMultiSelect name="accountsIds" items={accounts ?? []} />
+            </FFormGroup>
+          </Col>
+        </Row>
+      ) : null}
     </div>
   );
 }
