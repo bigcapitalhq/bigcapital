@@ -4,7 +4,6 @@ import { index as BillDrawer } from '@/containers/Drawers/BillDrawer';
 import { index as CashflowTransactionDetailDrawer } from '@/containers/Drawers/CashflowTransactionDetailDrawer';
 import { index as CreditNoteDetailDrawer } from '@/containers/Drawers/CreditNoteDetailDrawer';
 import { index as EstimateDetailDrawer } from '@/containers/Drawers/EstimateDetailDrawer';
-import { index as ExpenseDrawer } from '@/containers/Drawers/ExpenseDrawer';
 import { index as InventoryAdjustmentDetailDrawer } from '@/containers/Drawers/InventoryAdjustmentDetailDrawer';
 import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetailDrawer';
 import { index as ManualJournalDrawer } from '@/containers/Drawers/ManualJournalDrawer';
@@ -29,7 +28,6 @@ export function TransactionDetailDrawers() {
       <PaymentReceiveDetailDrawer name={DRAWERS.PAYMENT_RECEIVED_DETAILS} />
       <BillDrawer name={DRAWERS.BILL_DETAILS} />
       <PaymentMadeDetailDrawer name={DRAWERS.PAYMENT_MADE_DETAILS} />
-      <ExpenseDrawer name={DRAWERS.EXPENSE_DETAILS} />
       <ManualJournalDrawer name={DRAWERS.JOURNAL_DETAILS} />
       <CreditNoteDetailDrawer name={DRAWERS.CREDIT_NOTE_DETAILS} />
       <VendorCreditDetailDrawer name={DRAWERS.VENDOR_CREDIT_DETAILS} />

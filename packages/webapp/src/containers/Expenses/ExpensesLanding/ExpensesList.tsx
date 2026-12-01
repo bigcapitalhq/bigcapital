@@ -3,7 +3,6 @@ import React, { useEffect } from 'react';
 import { ExpenseActionsBar } from './ExpenseActionsBar';
 import { ExpenseDataTable } from './ExpenseDataTable';
 import { ExpensesListDialogs } from './ExpensesListDialogs';
-import { ExpensesListDrawers } from './ExpensesListDrawers';
 import { ExpensesListProvider } from './ExpensesListProvider';
 import { withExpenses } from './withExpenses';
 import { withExpensesActions } from './withExpensesActions';
@@ -49,7 +48,6 @@ function ExpensesListInner({
       tableStateChanged={expensesTableStateChanged}
     >
       <ExpenseActionsBar />
-      <ExpensesListDrawers />
       <ExpensesListDialogs />
 
       <DashboardPageContent>
