@@ -717,6 +717,7 @@ export const events = {
 
     onEditing: 'onBankRuleEditing',
     onEdited: 'onBankRuleEdited',
+    onReordered: 'onBankRulesReordered',
 
     onDeleting: 'onBankRuleDeleting',
     onDeleted: 'onBankRuleDeleted',

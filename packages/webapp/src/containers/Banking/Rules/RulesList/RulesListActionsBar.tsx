@@ -1,5 +1,6 @@
-import { Button, Classes, NavbarGroup } from '@blueprintjs/core';
+import { Button, Classes, Intent, NavbarGroup } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
+import { useRulesListBoot } from './RulesListBoot';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { Can, DashboardActionsBar, Icon } from '@/components';
 import { AbilitySubject, BankRuleAction } from '@/constants/abilityOption';
@@ -10,6 +11,14 @@ function RulesListActionsBarRoot({
   // #withDialogActions
   openDialog,
 }: WithDialogActionsProps) {
+  const {
+    hasOrderChanges,
+    canReorderBankRules,
+    isSavingOrder,
+    revertOrder,
+    submitOrder,
+  } = useRulesListBoot();
+
   const handleCreateBtnClick = () => {
     openDialog(DialogsName.BankRuleForm);
   };
@@ -17,14 +26,33 @@ function RulesListActionsBarRoot({
   return (
     <DashboardActionsBar>
       <NavbarGroup>
-        <Can I={BankRuleAction.Create} a={AbilitySubject.BankRule}>
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
-            text={'New Bank Rule'}
-            onClick={handleCreateBtnClick}
-          />
-        </Can>
+        {hasOrderChanges ? (
+          <>
+            <Button
+              minimal
+              intent={Intent.PRIMARY}
+              text="Submit Order"
+              loading={isSavingOrder}
+              disabled={!canReorderBankRules}
+              onClick={submitOrder}
+            />
+            <Button
+              minimal
+              text="Revert"
+              disabled={isSavingOrder}
+              onClick={revertOrder}
+            />
+          </>
+        ) : (
+          <Can I={BankRuleAction.Create} a={AbilitySubject.BankRule}>
+            <Button
+              className={Classes.MINIMAL}
+              icon={<Icon icon="plus" />}
+              text={'New Bank Rule'}
+              onClick={handleCreateBtnClick}
+            />
+          </Can>
+        )}
       </NavbarGroup>
     </DashboardActionsBar>
   );

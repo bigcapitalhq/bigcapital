@@ -4294,6 +4294,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Updates the matching priority of bank rules. */
+        put: operations["BankRulesController_reorderBankRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/rules/{id}": {
         parameters: {
             query?: never;
@@ -16501,7 +16518,7 @@ export interface components {
              * @description The order of the bank rule
              * @example 1
              */
-            order: number;
+            order?: number;
             /**
              * @description The account ID to apply the rule if
              * @example 1
@@ -16549,6 +16566,17 @@ export interface components {
              */
             assignMemo: string;
         };
+        ReorderBankRulesDto: {
+            /**
+             * @description All bank rule IDs in descending priority.
+             * @example [
+             *       3,
+             *       1,
+             *       2
+             *     ]
+             */
+            ruleIds: number[];
+        };
         EditBankRuleDto: {
             /**
              * @description The name of the bank rule
@@ -16559,7 +16587,7 @@ export interface components {
              * @description The order of the bank rule
              * @example 1
              */
-            order: number;
+            order?: number;
             /**
              * @description The account ID to apply the rule if
              * @example 1
@@ -30834,6 +30862,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BankRuleResponseDto"];
                 };
+            };
+        };
+    };
+    BankRulesController_reorderBankRules: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderBankRulesDto"];
+            };
+        };
+        responses: {
+            /** @description The bank rule order was saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list of bank rules changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
