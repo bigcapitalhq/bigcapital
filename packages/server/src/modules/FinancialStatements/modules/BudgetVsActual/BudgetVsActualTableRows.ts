@@ -1,13 +1,19 @@
 import * as A from 'fp-ts/Array';
+import * as O from 'fp-ts/Option';
+import { pipe } from 'fp-ts/function';
 import { I18nService } from 'nestjs-i18n';
 import { GConstructor } from '@/common/types/Constructor';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { IColumnMapperMeta, ITableRow } from '../../types/Table.types';
-import { tableRowMapper } from '../../utils/Table.utils';
+import {
+  statementNodeRowMapper,
+  tableRowMapper,
+} from '../../utils/Table.utils';
 import { BUDGET_VS_ACTUAL_ROW_TYPE } from './constants';
 import {
   IBudgetVsActualAccountRow,
   IBudgetVsActualReportData,
+  IBudgetVsActualStatementRow,
 } from './BudgetVsActual.types';
 import {
   IBudgetVsActualTableColumnGroup,
@@ -31,71 +37,80 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
     public getTableColumnGroups: () => IBudgetVsActualTableColumnGroup[];
     public getAccountColumnLeaf: () => IBudgetVsActualTableColumnLeaf;
 
-    /**
-     * Retrieves the account row columns accessors.
-     * @returns {IColumnMapperMeta[]}
-     */
-    private getAccountRowAccessors = (): IColumnMapperMeta[] => {
-      const accountLeaf = this.getAccountColumnLeaf();
-      const groupAccessors = A.flatten(
-        A.map((group: IBudgetVsActualTableColumnGroup) =>
-          A.map(
-            (leaf: IBudgetVsActualTableColumnLeaf): IColumnMapperMeta => ({
-              key: leaf.key,
-              accessor: leaf.accountAccessor,
-            }),
-          )(group.leaves),
-        )(this.getTableColumnGroups()),
+    protected mapStatementRows: (
+      nodes: IBudgetVsActualStatementRow[],
+      mapNode: (row: IBudgetVsActualStatementRow) => ITableRow,
+    ) => ITableRow[];
+
+    /** Builds cell accessors in the same order as the displayed leaf columns. */
+    private getRowAccessors = (
+      field: 'accountAccessor' | 'totalAccessor',
+    ): IColumnMapperMeta[] =>
+      pipe(
+        this.getTableColumnGroups(),
+        A.chain(({ leaves }) => leaves),
+        A.prepend(this.getAccountColumnLeaf()),
+        A.map((leaf) => ({ key: leaf.key, accessor: leaf[field] })),
       );
 
-      return [
-        { key: accountLeaf.key, accessor: accountLeaf.accountAccessor },
-        ...groupAccessors,
-      ];
-    };
+    /** Maps a statement label and its formatted values to table cells. */
+    private statementNodeTableRowMapper =
+      (accessors: IColumnMapperMeta[]) =>
+      ({
+        id,
+        name,
+        nodeType,
+        cells,
+        total,
+      }: IBudgetVsActualStatementRow): ITableRow =>
+        statementNodeRowMapper(
+          { id, accountName: name, cells, total },
+          accessors,
+          nodeType,
+        );
 
-    /**
-     * Retrieves the total row columns accessors.
-     * @returns {IColumnMapperMeta[]}
-     */
-    private getTotalRowAccessors = (): IColumnMapperMeta[] => {
-      const accountLeaf = this.getAccountColumnLeaf();
-      const groupAccessors = A.flatten(
-        A.map((group: IBudgetVsActualTableColumnGroup) =>
-          A.map(
-            (leaf: IBudgetVsActualTableColumnLeaf): IColumnMapperMeta => ({
-              key: leaf.key,
-              accessor: leaf.totalAccessor,
-            }),
-          )(group.leaves),
-        )(this.getTableColumnGroups()),
+    /** Maps the statement tree to table rows with closing subtotals. */
+    private statementNodesToTableRows = (
+      rows: IBudgetVsActualStatementRow[],
+    ): ITableRow[] =>
+      this.mapStatementRows(
+        rows,
+        this.statementNodeTableRowMapper(
+          this.getRowAccessors('accountAccessor'),
+        ),
       );
 
-      return [
-        { key: accountLeaf.key, accessor: accountLeaf.totalAccessor },
-        ...groupAccessors,
-      ];
-    };
-
-    /**
-     * Retrieves the table data rows.
-     * @returns {ITableRow[]}
-     */
-    public tableData = (): ITableRow[] => {
-      const accountRows = A.map((account: IBudgetVsActualAccountRow) =>
-        tableRowMapper(account, this.getAccountRowAccessors(), {
+    /** Maps a mixed budget's account row to cells and a stable row ID. */
+    private accountTableRowMapper =
+      (accessors: IColumnMapperMeta[]) =>
+      (account: IBudgetVsActualAccountRow): ITableRow =>
+        tableRowMapper(account, accessors, {
+          id: `account:${account.accountId}`,
           rowTypes: [BUDGET_VS_ACTUAL_ROW_TYPE.ACCOUNT],
-        }),
-      )(this.data.accounts);
+        });
 
-      const totalRow = tableRowMapper(
-        this.data.totals,
-        this.getTotalRowAccessors(),
-        {
-          rowTypes: [BUDGET_VS_ACTUAL_ROW_TYPE.TOTAL],
-        },
+    /** Builds the grand Total row displayed for mixed budgets. */
+    private totalTableRow = (): ITableRow =>
+      tableRowMapper(this.data.totals, this.getRowAccessors('totalAccessor'), {
+        id: 'TOTAL',
+        rowTypes: [BUDGET_VS_ACTUAL_ROW_TYPE.TOTAL],
+      });
+
+    /** Builds the flat account list and appends the grand Total row. */
+    private mixedBudgetTableRows = (): ITableRow[] =>
+      pipe(
+        this.data.accounts,
+        A.map(
+          this.accountTableRowMapper(this.getRowAccessors('accountAccessor')),
+        ),
+        A.append(this.totalTableRow()),
       );
 
-      return [...accountRows, totalRow];
-    };
+    /** Selects the grouped or mixed-budget layout for the table and exports. */
+    public tableData = (): ITableRow[] =>
+      pipe(
+        this.data.rows,
+        O.fromNullable,
+        O.match(this.mixedBudgetTableRows, this.statementNodesToTableRows),
+      );
   };

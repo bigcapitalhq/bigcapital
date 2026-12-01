@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, ValidateNested } from 'class-validator';
+import { FinancialTableDataDto } from '../../dtos/FinancialReportResponse.dto';
+import { BUDGET_VS_ACTUAL_ROW_TYPE } from './constants';
 
 export class BudgetVsActualCellDto {
   @ApiProperty({ description: 'Budgeted amount', example: 1000 })
@@ -83,6 +85,32 @@ export class BudgetVsActualAccountRowDto {
   total: BudgetVsActualCellDto;
 }
 
+export class BudgetVsActualStatementRowDto {
+  @ApiProperty({ description: 'Statement row identifier' })
+  id: string;
+
+  @ApiProperty({ description: 'Statement row label' })
+  name: string;
+
+  @ApiProperty({ enum: BUDGET_VS_ACTUAL_ROW_TYPE })
+  nodeType: BUDGET_VS_ACTUAL_ROW_TYPE;
+
+  @ApiPropertyOptional({ description: 'Account ID for account rows' })
+  accountId?: number;
+
+  @ApiProperty({ description: 'Period cells', type: [BudgetVsActualCellDto] })
+  cells: BudgetVsActualCellDto[];
+
+  @ApiProperty({ description: 'Total cell', type: BudgetVsActualCellDto })
+  total: BudgetVsActualCellDto;
+
+  @ApiPropertyOptional({
+    description: 'Child statement rows',
+    type: () => [BudgetVsActualStatementRowDto],
+  })
+  children?: BudgetVsActualStatementRowDto[];
+}
+
 export class BudgetVsActualReportDataDto {
   @ApiProperty({
     description: 'The report date periods',
@@ -104,6 +132,13 @@ export class BudgetVsActualReportDataDto {
 
   @ApiPropertyOptional({ description: 'The report totals' })
   totals: any;
+
+  @ApiPropertyOptional({
+    description:
+      'Statement hierarchy for Profit & Loss and Balance Sheet budgets',
+    type: [BudgetVsActualStatementRowDto],
+  })
+  rows?: BudgetVsActualStatementRowDto[];
 }
 
 export class BudgetVsActualResponseDto {
@@ -119,7 +154,7 @@ export class BudgetVsActualResponseDto {
 
 export class BudgetVsActualTableResponseDto {
   @ApiProperty({ description: 'The report table columns and rows' })
-  table: any;
+  table: FinancialTableDataDto;
 
   @ApiPropertyOptional({ description: 'The report query' })
   query: any;

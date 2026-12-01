@@ -6,6 +6,12 @@ import { events } from '@/common/events/events';
 import { BudgetType, ERRORS } from '@/modules/Budgets/types/Budgets.types';
 import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
+import {
+  createManualJournal,
+  fetchAccountsByCode,
+  findNode,
+} from './_utils/balance-sheet';
+import { authHeaders } from './_utils/gl';
 
 const enableFeature = (value: number) =>
   request(app.getHttpServer())
@@ -329,6 +335,11 @@ describe('Budgets (e2e)', () => {
     expect(response.body.data.periods).toHaveLength(12);
     expect(response.body.data.accounts.length).toBeGreaterThan(0);
     expect(response.body.data.totals.total.budget).toEqual(4000);
+    expect(response.body.data.rows.map(({ id }) => id)).toEqual([
+      'ASSETS',
+      'LIABILITY_EQUITY',
+    ]);
+    expect(response.body.data.rows[0].total.budget).toEqual(4000);
 
     // The difference should equal the actual minus the budget and the
     // percentage should equal the difference over the budget.
@@ -353,7 +364,21 @@ describe('Budgets (e2e)', () => {
 
     expect(response.body.table).toBeDefined();
     expect(response.body.table.columns.length).toBeGreaterThan(0);
-    expect(response.body.table.rows.length).toBeGreaterThan(0);
+    expect(response.body.table.rows.map(({ id }) => id)).toEqual([
+      'ASSETS',
+      'LIABILITY_EQUITY',
+    ]);
+    const [currentAssets] = response.body.table.rows[0].children;
+    expect(currentAssets.id).toEqual('CURRENT_ASSETS');
+    const cashGroup = currentAssets.children.find(
+      ({ id }) => id === 'CASH_EQUIVALENTS',
+    );
+    expect(cashGroup.children.at(-1)).toMatchObject({
+      row_types: ['TOTAL'],
+      cells: expect.arrayContaining([
+        { key: 'account', value: 'Total Cash and cash equivalents' },
+      ]),
+    });
 
     // The budget and actual columns are grouped under each period.
     const periodColumn = response.body.table.columns.find(
@@ -373,6 +398,26 @@ describe('Budgets (e2e)', () => {
       'total_budget',
       'total_actual',
     ]);
+  });
+
+  it('/reports/budget-vs-actual (GET) rejects dates outside the saved budget', async () => {
+    const budget = await createBudget();
+
+    await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id, fromDate: '2023-12-31' })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/json+table')
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/reports/budget-vs-actual')
+      .query({ budgetId: budget.id, toDate: '2025-01-01' })
+      .set('organization-id', orgainzationId)
+      .set('Authorization', AuthorizationHeader)
+      .set('Accept', 'application/csv')
+      .expect(400);
   });
 
   it('/reports/budget-vs-actual (GET) with the difference columns toggled on', async () => {
@@ -444,6 +489,149 @@ describe('Budgets (e2e)', () => {
 
     expect(Buffer.isBuffer(response.body)).toBe(true);
   });
+
+  it.each([
+    {
+      budgetType: BudgetType.BalanceSheet,
+      report: 'balance-sheet',
+      fromDate: '2024-01-01',
+      actualCode: '10001',
+      budgetCode: '10003',
+    },
+    {
+      budgetType: BudgetType.ProfitAndLoss,
+      report: 'profit-loss-sheet',
+      fromDate: '2023-12-01',
+      actualCode: '50002',
+      budgetCode: '50001',
+    },
+  ])(
+    'matches the $report rows and actual amounts',
+    async ({ budgetType, report, fromDate, actualCode, budgetCode }) => {
+      const chart = await fetchAccountsByCode();
+      const journalId = await createManualJournal(chart, {
+        date: '2023-12-15',
+        entries: [
+          { code: '10001', debit: 750 },
+          { code: '50002', credit: 750 },
+        ],
+      });
+
+      try {
+        const toDate = '2024-02-29';
+        const budget = await request(app.getHttpServer())
+          .post('/budgets')
+          .set(authHeaders())
+          .send({
+            name: faker.string.uuid(),
+            budget_type: budgetType,
+            fromDate,
+            toDate,
+            entries: [
+              { accountId: chart[budgetCode].id, date: fromDate, amount: 1000 },
+            ],
+          })
+          .expect(201);
+        const source = await request(app.getHttpServer())
+          .get(`/reports/${report}`)
+          .query({
+            fromDate,
+            toDate,
+            displayColumnsType: 'date_periods',
+            displayColumnsBy: 'month',
+          })
+          .set(authHeaders())
+          .expect(200);
+        const comparison = await request(app.getHttpServer())
+          .get('/reports/budget-vs-actual')
+          .query({ budgetId: budget.body.id, displayColumnsBy: 'month' })
+          .set(authHeaders())
+          .expect(200);
+        const sourceRows = (rows) =>
+          rows.map((row) => ({
+            id: typeof row.id === 'number' ? `account:${row.id}` : row.id,
+            name: row.name,
+            periods: row.horizontal_totals.map(({ total }) => total.amount),
+            total: row.total.amount,
+            children: sourceRows(row.children ?? []),
+          }));
+        const comparisonRows = (rows) =>
+          rows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            periods: row.cells.map(({ actual }) => actual),
+            total: row.total.actual,
+            children: comparisonRows(row.children ?? []),
+          }));
+        expect(comparisonRows(comparison.body.data.rows)).toEqual(
+          sourceRows(source.body.data),
+        );
+        const actualAccountId = chart[actualCode].id;
+        const budgetAccountId = chart[budgetCode].id;
+        const row = findNode(
+          comparison.body.data.rows,
+          `account:${actualAccountId}`,
+        );
+        expect(row.total).toMatchObject({ budget: 0 });
+        expect(row.cells[0].actual).not.toBe(0);
+        const budgetedRow = findNode(
+          comparison.body.data.rows,
+          `account:${budgetAccountId}`,
+        );
+        expect(budgetedRow.cells[0]).toMatchObject({
+          budget: 1000,
+          difference: budgetedRow.cells[0].actual - 1000,
+        });
+        expect(comparison.body.data.totals.total.budget).toEqual(1000);
+
+        const fetchComparison = (filter: Record<string, boolean | string>) =>
+          request(app.getHttpServer())
+            .get('/reports/budget-vs-actual')
+            .query({ budgetId: budget.body.id, ...filter })
+            .set(authHeaders())
+            .expect(200);
+
+        const [actualOnly, budgetOnly, combined, outsideBudgetMonth] =
+          await Promise.all([
+            fetchComparison({ none_transactions: true }),
+            fetchComparison({ budget_accounts: true }),
+            fetchComparison({ budget_accounts: true, none_transactions: true }),
+            fetchComparison({ budget_accounts: true, from_date: '2024-02-01' }),
+          ]);
+        const accountIds = (response: request.Response) =>
+          response.body.data.accounts.map(({ account_id }) => account_id);
+
+        expect(accountIds(actualOnly)).toContain(actualAccountId);
+        expect(findNode(actualOnly.body.data.rows, row.id)?.total).toEqual(
+          row.total,
+        );
+        expect(accountIds(budgetOnly)).toEqual([budgetAccountId]);
+        expect(findNode(budgetOnly.body.data.rows, row.id)).toBeUndefined();
+        const summarizeRows = (rows) =>
+          rows.map(({ id, cells, total }) => ({ id, cells, total }));
+        const unfiltered = comparison.body.data;
+        for (const filtered of [actualOnly, budgetOnly, combined]) {
+          expect(summarizeRows(filtered.body.data.rows)).toEqual(
+            summarizeRows(unfiltered.rows),
+          );
+          expect(filtered.body.data.totals).toEqual(unfiltered.totals);
+        }
+        expect(accountIds(combined).sort()).toEqual(
+          [...new Set([...accountIds(actualOnly), budgetAccountId])].sort(),
+        );
+        expect(
+          findNode(combined.body.data.rows, budgetedRow.id)?.cells,
+        ).toEqual(budgetedRow.cells);
+        expect(accountIds(outsideBudgetMonth)).toEqual([budgetAccountId]);
+        expect(outsideBudgetMonth.body.data.totals.total.budget).toBe(0);
+      } finally {
+        await request(app.getHttpServer())
+          .delete(`/manual-journals/${journalId}`)
+          .set(authHeaders())
+          .expect(200);
+      }
+    },
+  );
 
   it('rejects the budgeting endpoints when the feature is disabled', async () => {
     await enableFeature(0).expect(200);

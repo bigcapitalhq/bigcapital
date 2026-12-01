@@ -3,7 +3,6 @@ import { ModelObject } from 'objection';
 import { castArray } from 'lodash';
 import { flow } from 'fp-ts/function';
 import * as A from 'fp-ts/Array';
-import { isEmpty } from 'lodash';
 import * as moment from 'moment';
 import { transformToMapBy } from '@/utils/transform-to-map-by';
 import { ProfitLossSheetQuery } from './ProfitLossSheetQuery';
@@ -19,6 +18,7 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GConstructor } from '@/common/types/Constructor';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import type { WithAccountingBasis } from '../../common/AccountingBasisService';
+import { statementTransactionsQuery } from '../../common/statementTransactionsQuery';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class ProfitLossSheetRepository extends flow(FinancialDatePeriods)(
@@ -320,22 +320,12 @@ export class ProfitLossSheetRepository extends flow(FinancialDatePeriods)(
   public accountsTotal = async (
     fromDate: moment.MomentInput,
     toDate: moment.MomentInput,
-  ) => {
-    return this.accountTransactionModel()
-      .query()
-      .onBuild((query) => {
-        query.sum('credit as credit');
-        query.sum('debit as debit');
-        query.groupBy('accountId');
-        query.select(['accountId']);
-
-        query.modify('filterDateRange', fromDate, toDate);
-        query.withGraphFetched('account');
-
-        this.commonFilterBranchesQuery(query);
-        query.modify('filterByBasis', this.query.basis);
-      });
-  };
+  ) =>
+    statementTransactionsQuery(this.accountTransactionModel, {
+      ...this.transactionFilters,
+      fromDate,
+      toDate,
+    });
 
   /**
    * Closing accounts date periods.
@@ -346,34 +336,22 @@ export class ProfitLossSheetRepository extends flow(FinancialDatePeriods)(
   public accountsDatePeriods = async (
     fromDate: moment.MomentInput,
     toDate: moment.MomentInput,
-    datePeriodsType,
-  ) => {
-    return this.accountTransactionModel()
-      .query()
-      .onBuild((query) => {
-        query.sum('credit as credit');
-        query.sum('debit as debit');
-        query.groupBy('accountId');
-        query.select(['accountId']);
+    datePeriodsType: string,
+  ) =>
+    statementTransactionsQuery(this.accountTransactionModel, {
+      ...this.transactionFilters,
+      fromDate,
+      toDate,
+      groupBy: datePeriodsType ?? 'month',
+    });
 
-        query.modify('groupByDateFormat', datePeriodsType);
-        query.modify('filterDateRange', fromDate, toDate);
-        query.withGraphFetched('account');
-
-        this.commonFilterBranchesQuery(query);
-        query.modify('filterByBasis', this.query.basis);
-      });
-  };
-
-  /**
-   * Common branches filter query.
-   * @param {Knex.QueryBuilder} query
-   */
-  private commonFilterBranchesQuery = (query: any) => {
-    if (!isEmpty(this.query.query.branchesIds)) {
-      query.modify('filterByBranches', this.query.query.branchesIds);
-    }
-  };
+  /** Applies the same ledger scope to report totals and period columns. */
+  private get transactionFilters() {
+    return {
+      branchesIds: this.query.query.branchesIds,
+      basis: this.query.basis,
+    };
+  }
 
   /**
    * Retrieve accounts of the report.

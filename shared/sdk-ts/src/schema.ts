@@ -19310,6 +19310,22 @@ export interface components {
             /** @description Total cell */
             total: components["schemas"]["BudgetVsActualCellDto"];
         };
+        BudgetVsActualStatementRowDto: {
+            /** @description Statement row identifier */
+            id: string;
+            /** @description Statement row label */
+            name: string;
+            /** @enum {string} */
+            nodeType: "ACCOUNT" | "SECTION" | "TOTAL";
+            /** @description Account ID for account rows */
+            accountId?: number;
+            /** @description Period cells */
+            cells: components["schemas"]["BudgetVsActualCellDto"][];
+            /** @description Total cell */
+            total: components["schemas"]["BudgetVsActualCellDto"];
+            /** @description Child statement rows */
+            children?: components["schemas"]["BudgetVsActualStatementRowDto"][];
+        };
         BudgetVsActualReportDataDto: {
             /** @description The report date periods */
             periods: components["schemas"]["BudgetVsActualPeriodDto"][];
@@ -19317,6 +19333,8 @@ export interface components {
             accounts: components["schemas"]["BudgetVsActualAccountRowDto"][];
             /** @description The report totals */
             totals?: Record<string, never>;
+            /** @description Statement hierarchy for Profit & Loss and Balance Sheet budgets */
+            rows?: components["schemas"]["BudgetVsActualStatementRowDto"][];
         };
         BudgetVsActualResponseDto: {
             /** @description The report data */
@@ -19328,7 +19346,7 @@ export interface components {
         };
         BudgetVsActualTableResponseDto: {
             /** @description The report table columns and rows */
-            table: Record<string, never>;
+            table: components["schemas"]["FinancialTableDataDto"];
             /** @description The report query */
             query?: Record<string, never>;
             /** @description The report meta */
@@ -37005,8 +37023,10 @@ export interface operations {
                 showDifference?: boolean;
                 /** @description Whether to display the difference percentage column */
                 showDifferencePercentage?: boolean;
-                /** @description Array of account IDs to include */
-                accountsIds?: string[];
+                /** @description Include accounts in the selected budget */
+                budgetAccounts?: boolean;
+                /** @description Include accounts with actual transactions. When both account filters are true, include accounts that match either filter. */
+                noneTransactions?: boolean;
                 /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
                 numberFormat?: components["schemas"]["NumberFormatQueryDto"];
             };
