@@ -1,13 +1,23 @@
+import type { Budget } from '@bigcapital/sdk-ts';
 import { useFormikContext } from 'formik';
-import moment from 'moment';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React from 'react';
 import intl from 'react-intl-universal';
 import { displayColumnsByOptions } from '../constants';
-import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
+import { FinancialStatementDateFields } from '../FinancialStatementDateRange';
 import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
-import { getBudgetVsActualAccountFilterItems } from './utils';
-import { FCheckbox, FFormGroup, FSelect, Row, Col } from '@/components';
-import { useBudgets } from '@/hooks/query';
+import {
+  type BudgetVsActualFormValues,
+  getBudgetVsActualAccountFilterItems,
+  getBudgetVsActualDateBounds,
+} from './utils';
+import {
+  BPSelect,
+  FCheckbox,
+  FFormGroup,
+  FSelect,
+  Row,
+  Col,
+} from '@/components';
 
 const displayColumnsByItems = displayColumnsByOptions.filter((option) =>
   ['month', 'quarter', 'year'].includes(option.by),
@@ -16,39 +26,28 @@ const displayColumnsByItems = displayColumnsByOptions.filter((option) =>
 /**
  * Budget vs actual - Header - General panel.
  */
-export function BudgetVsActualHeaderGeneralPanel() {
-  const { values, setFieldValue } = useFormikContext<any>();
-  const { data: budgetsData } = useBudgets({ pageSize: 100 });
+export function BudgetVsActualHeaderGeneralPanel({
+  budgets,
+}: {
+  budgets: Budget[];
+}) {
+  const { values, setValues } = useFormikContext<BudgetVsActualFormValues>();
+  const budgetId = Number(values.budgetId);
+  const selectedBudget = budgets.find(({ id }) => id === budgetId);
+  const dateBounds =
+    selectedBudget && getBudgetVsActualDateBounds(selectedBudget);
 
-  const budgetSelectItems = useMemo(
-    () =>
-      (budgetsData?.data ?? []).map((budget) => ({
-        id: budget.id,
-        name: budget.name,
-      })),
-    [budgetsData?.data],
-  );
+  const handleBudgetChange = (budget: Budget) => {
+    if (budget.id === budgetId) return;
 
-  const selectedBudget = useMemo(
-    () =>
-      (budgetsData?.data ?? []).find((b) => b.id === Number(values.budgetId)),
-    [budgetsData?.data, values.budgetId],
-  );
-
-  // Keeps track of the last selected budget to avoid overriding the custom
-  // report date range when the drawer first mounts.
-  const prevBudgetIdRef = useRef(values.budgetId);
-
-  // Populates the date range with the selected budget dates.
-  useEffect(() => {
-    const prevBudgetId = prevBudgetIdRef.current;
-    prevBudgetIdRef.current = values.budgetId;
-
-    if (values.budgetId && values.budgetId !== prevBudgetId && selectedBudget) {
-      setFieldValue('fromDate', moment(selectedBudget.fromDate).toDate());
-      setFieldValue('toDate', moment(selectedBudget.toDate).toDate());
-    }
-  }, [values.budgetId, selectedBudget, setFieldValue]);
+    const { minDate, maxDate } = getBudgetVsActualDateBounds(budget);
+    setValues({
+      ...values,
+      budgetId: budget.id,
+      fromDate: minDate,
+      toDate: maxDate,
+    });
+  };
 
   return (
     <div>
@@ -57,24 +56,26 @@ export function BudgetVsActualHeaderGeneralPanel() {
           <FFormGroup
             name={'budgetId'}
             label={intl.get('budget_vs_actual.filter_budget')}
-            fastField
           >
-            <FSelect
-              name={'budgetId'}
-              items={budgetSelectItems}
+            <BPSelect<Budget>
+              items={budgets}
+              selectedValue={budgetId}
+              onItemChange={handleBudgetChange}
               valueAccessor={'id'}
               textAccessor={'name'}
-              placeholder={'Select a budget'}
+              placeholder={intl.get('budget_vs_actual.select_budget')}
               buttonProps={{ fill: true }}
               filterable={true}
               popoverProps={{ minimal: true }}
-              fastField
             />
           </FFormGroup>
         </Col>
       </Row>
 
-      <FinancialStatementDateRange />
+      <FinancialStatementDateFields
+        dateBounds={dateBounds}
+        disabled={!selectedBudget}
+      />
 
       <Row>
         <Col xs={4}>

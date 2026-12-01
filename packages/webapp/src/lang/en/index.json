@@ -579,6 +579,7 @@
   "accounts_without_zero_balance": "Accounts without zero-balance",
   "accounts_with_transactions": "Accounts with transactions",
   "budget_vs_actual.filter_actual_accounts_hint": "Include accounts with actual transactions recorded for them.",
+  "budget_vs_actual.select_budget": "Select a budget",
   "budget_vs_actual.filter_budget_accounts": "Budget accounts",
   "budget_vs_actual.filter_budget_accounts_hint": "Include accounts in the selected budget.",
   "budget_vs_actual.filter_budget_and_actual_accounts": "Budget accounts and accounts with transactions",

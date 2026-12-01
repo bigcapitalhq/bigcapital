@@ -1,3 +1,4 @@
+import type { Budget } from '@bigcapital/sdk-ts';
 import moment from 'moment';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
@@ -35,6 +36,16 @@ const accountFilterOptions = [
     noneTransactions: true,
   },
 ] as const;
+
+export interface BudgetVsActualFormValues {
+  budgetId: number | string;
+  displayColumnsType: string;
+  fromDate: Date | string;
+  toDate: Date | string;
+  filterByOption: string;
+  numberFormat: Record<string, unknown>;
+  [key: string]: unknown;
+}
 
 /** Resolves a saved selection to an available report filter. */
 const getAccountFilterOption = (key: unknown) =>
@@ -109,16 +120,44 @@ export const getBudgetVsActualDefaultQuery = () => {
 };
 
 /**
- * Retrieves the budget vs actual query validation.
+ * Retrieves the calendar bounds of a saved budget.
  */
-export const getBudgetVsActualQueryValidation = () =>
-  Yup.object().shape({
+export const getBudgetVsActualDateBounds = (budget: Budget) => ({
+  minDate: moment(budget.fromDate).startOf('day').toDate(),
+  maxDate: moment(budget.toDate).endOf('day').toDate(),
+});
+
+export const getBudgetVsActualQueryValidation = (budgets: Budget[]) => {
+  const budgetDate = Yup.date()
+    .optional()
+    .when('budgetId', (id: number, schema: Yup.DateSchema) => {
+      const budget = budgets.find(({ id: budgetId }) => budgetId === id);
+      if (!budget) return schema;
+
+      const { minDate, maxDate } = getBudgetVsActualDateBounds(budget);
+      return schema.min(minDate).max(maxDate);
+    });
+
+  return Yup.object().shape({
     budgetId: Yup.number()
       .required()
+      .oneOf(
+        budgets.map(({ id }) => id),
+        intl.get('budget_vs_actual.select_budget'),
+      )
       .label(intl.get('budget_vs_actual.filter_budget')),
-    fromDate: Yup.date().optional().label(intl.get('fromDate')),
-    toDate: Yup.date()
-      .min(Yup.ref('fromDate'))
-      .optional()
-      .label(intl.get('toDate')),
+    fromDate: budgetDate.label(intl.get('from_date')),
+    toDate: budgetDate
+      .test(
+        'date-order',
+        intl.get('budget.form.date_range_error'),
+        function (toDate) {
+          const fromDate: Date | undefined = this.parent.fromDate;
+          return (
+            !fromDate || !toDate || !moment(toDate).isBefore(fromDate, 'day')
+          );
+        },
+      )
+      .label(intl.get('to_date')),
   });
+};
