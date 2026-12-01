@@ -1,6 +1,11 @@
 import { BudgetVsActual } from './BudgetVsActual';
 import { BudgetVsActualRepository } from './BudgetVsActualRepository';
-import { IBudgetVsActualQuery } from './BudgetVsActual.types';
+import {
+  IBudgetVsActualQuery,
+  IBudgetVsActualSourceStatement,
+} from './BudgetVsActual.types';
+import { BudgetType } from '@/modules/Budgets/types/Budgets.types';
+import { ACCOUNT_TYPE } from '@/constants/accounts';
 
 describe('BudgetVsActual', () => {
   const query = {
@@ -10,14 +15,18 @@ describe('BudgetVsActual', () => {
     displayColumnsBy: 'month',
   } as IBudgetVsActualQuery;
 
-  const buildReport = (repository) => {
+  const buildReport = (
+    repository,
+    queryOverrides: Partial<IBudgetVsActualQuery> = {},
+    source?: IBudgetVsActualSourceStatement,
+  ) => {
     const report = new BudgetVsActual(
       repository as unknown as BudgetVsActualRepository,
-      query,
-      {} as any,
+      { ...query, ...queryOverrides },
+      { t: (key: string) => key } as never,
       { baseCurrency: 'USD', dateFormat: 'YYYY MMM DD' },
     );
-    return report.reportData();
+    return report.reportData(source);
   };
 
   it('computes the difference as actual minus the budget', () => {
@@ -163,5 +172,270 @@ describe('BudgetVsActual', () => {
     expect(report.totals.total.difference).toEqual(19000);
     expect(report.totals.total.differencePercentage).toEqual(0.095);
     expect(report.totals.periods[0].difference).toEqual(19000);
+    expect(report.rows).toBeUndefined();
+  });
+
+  const account = (
+    id: number,
+    accountType: string,
+    parentAccountId: number | null = null,
+  ) => ({
+    id,
+    name: `Account ${id}`,
+    code: `${id}00`,
+    accountType,
+    parentAccountId,
+  });
+
+  const amounts = (accountId: number, budget: number, actual: number) => ({
+    entry: { accountId, amount: budget, date: '2024-01-01' },
+    transaction: { accountId, debit: actual, credit: 0, date: '2024-01' },
+  });
+
+  it.each([
+    [{}, [1, 2, 3, 4, 5, 6]],
+    [{ noneTransactions: true }, [1, 2, 5]],
+    [{ budgetAccounts: true }, [3, 4, 5]],
+    [{ budgetAccounts: true, noneTransactions: true }, [1, 2, 3, 4, 5]],
+  ] as const)('applies %j to legacy mixed budgets', (filter, visibleIds) => {
+    const accounts = [1, 2, 3, 4, 5, 6].map((id) =>
+      account(id, ACCOUNT_TYPE.CASH),
+    );
+    const report = buildReport(
+      {
+        accounts,
+        budgetAccountIds: new Set([3, 4, 5]),
+        budgetEntries: [
+          amounts(3, 100, 0).entry,
+          amounts(4, 25, 0).entry,
+          { ...amounts(4, -25, 0).entry, date: '2024-02-01' },
+          amounts(5, 10, 10).entry,
+        ],
+        actualTransactions: [
+          amounts(1, 0, 50).transaction,
+          { ...amounts(2, 0, 20).transaction, credit: 20 },
+          amounts(5, 10, 10).transaction,
+        ],
+      },
+      { ...filter, toDate: '2024-02-29' },
+    );
+
+    expect(report.accounts.map(({ accountId }) => accountId)).toEqual(
+      visibleIds,
+    );
+    expect(report.totals.total).toMatchObject({ budget: 110, actual: 60 });
+    expect(report.totals.periods).toMatchObject([
+      { budget: 135, actual: 60 },
+      { budget: -25, actual: 0 },
+    ]);
+  });
+
+  it.each([
+    [{ budgetAccounts: true }, 2],
+    [{ noneTransactions: true }, 3],
+  ] as const)(
+    'preserves statement totals and formulas with %j even when their accounts are hidden',
+    (filter, hiddenId) => {
+      const accounts = [
+        account(1, ACCOUNT_TYPE.INCOME),
+        account(2, ACCOUNT_TYPE.COST_OF_GOODS_SOLD),
+        account(3, ACCOUNT_TYPE.EXPENSE),
+      ];
+      const repository = {
+        budget: { budgetType: BudgetType.ProfitAndLoss },
+        accounts,
+        statementAccounts: accounts,
+        budgetEntries: [amounts(1, 300, 0).entry, amounts(3, 75, 0).entry],
+        budgetAccountIds: new Set([1, 3]),
+        actualTransactions: [
+          amounts(1, 0, 400).transaction,
+          amounts(2, 0, 120).transaction,
+        ],
+      };
+      const all = buildReport(repository);
+      const filtered = buildReport(repository, filter);
+      const summary = ({ id, cells, total }) => ({ id, cells, total });
+
+      expect(filtered.accounts.map(({ accountId }) => accountId)).not.toContain(
+        hiddenId,
+      );
+      expect(
+        filtered.rows
+          .flatMap(({ children }) => children ?? [])
+          .map(({ accountId }) => accountId),
+      ).not.toContain(hiddenId);
+      expect(filtered.rows.map(summary)).toEqual(all.rows.map(summary));
+      expect(filtered.totals).toEqual(all.totals);
+      expect(
+        filtered.rows.find(({ id }) => id === 'GROSS_PROFIT')?.total,
+      ).toMatchObject({
+        budget: 300,
+        actual: 280,
+      });
+      expect(
+        filtered.rows.find(({ id }) => id === 'NET_INCOME')?.total,
+      ).toMatchObject({
+        budget: 225,
+        actual: 280,
+      });
+    },
+  );
+
+  it.each([
+    [{}, [1, 2, 3]],
+    [{ budgetAccounts: true }, [2]],
+    [{ budgetAccounts: true, noneTransactions: true }, [2]],
+  ] as const)(
+    'keeps a budgeted child and its parent with %j when the ledger is empty',
+    (filter, visibleIds) => {
+      const accounts = [
+        account(1, ACCOUNT_TYPE.INCOME),
+        account(2, ACCOUNT_TYPE.INCOME, 1),
+        account(3, ACCOUNT_TYPE.EXPENSE),
+      ];
+      const repository = {
+        budget: { budgetType: BudgetType.ProfitAndLoss },
+        accounts: [accounts[1]],
+        statementAccounts: accounts,
+        budgetEntries: [amounts(2, 100, 0).entry],
+        budgetAccountIds: new Set([2]),
+        actualTransactions: [],
+      };
+      const report = buildReport(repository, filter, { rows: [] });
+
+      expect(report.rows[0]).toMatchObject({
+        total: { budget: 100, actual: 0 },
+        children: [
+          {
+            accountId: 1,
+            children: [{ accountId: 2, total: { budget: 100, actual: 0 } }],
+          },
+        ],
+      });
+      expect(report.totals.total.budget).toBe(100);
+      expect(report.accounts.map(({ accountId }) => accountId)).toEqual(
+        visibleIds,
+      );
+    },
+  );
+
+  it('rolls up Profit & Loss accounts and evaluates each statement formula', () => {
+    const parent = account(1, ACCOUNT_TYPE.INCOME);
+    const child = account(2, ACCOUNT_TYPE.INCOME, parent.id);
+    const accounts = [
+      parent,
+      child,
+      account(3, ACCOUNT_TYPE.COST_OF_GOODS_SOLD),
+      account(4, ACCOUNT_TYPE.EXPENSE),
+      account(5, ACCOUNT_TYPE.OTHER_INCOME),
+    ];
+    const data = [
+      amounts(1, 100, 110),
+      amounts(2, 200, 260),
+      amounts(3, 80, 90),
+      amounts(4, 60, 100),
+      amounts(5, 20, 50),
+    ];
+    const report = buildReport(
+      {
+        budget: { budgetType: BudgetType.ProfitAndLoss },
+        accounts,
+        statementAccounts: accounts,
+        budgetEntries: [
+          ...data.map(({ entry }) => entry),
+          { accountId: child.id, date: '2024-02-01', amount: 50 },
+        ],
+        actualTransactions: data.map(({ transaction }) => transaction),
+      },
+      { toDate: '2024-02-29' },
+    );
+
+    expect(report.rows?.map(({ id }) => id)).toEqual([
+      'INCOME',
+      'COST_OF_SALES',
+      'GROSS_PROFIT',
+      'EXPENSES',
+      'NET_OPERATING_INCOME',
+      'OTHER_INCOME',
+      'NET_INCOME',
+    ]);
+    const [income, , grossProfit, , operatingIncome, , netIncome] = report.rows;
+    expect(income).toMatchObject({
+      cells: [
+        { budget: 300, actual: 370 },
+        { budget: 50, actual: 0 },
+      ],
+      children: [
+        {
+          accountId: parent.id,
+          total: { budget: 350, actual: 370 },
+          children: [
+            { accountId: child.id, total: { budget: 250, actual: 260 } },
+          ],
+        },
+      ],
+    });
+    expect(grossProfit.total).toMatchObject({ budget: 270, actual: 280 });
+    expect(operatingIncome.total).toMatchObject({ budget: 210, actual: 180 });
+    expect(netIncome).toMatchObject({
+      cells: [
+        { budget: 180, actual: 230, difference: 50 },
+        { budget: 50, actual: 0, difference: -50 },
+      ],
+      total: { budget: 230, actual: 230, differencePercentage: 0 },
+    });
+    expect(report.accounts[0].total.budget).toBe(100);
+  });
+
+  it('groups Balance Sheet amounts and retains ancestors of a selected child', () => {
+    const parent = account(1, ACCOUNT_TYPE.CASH);
+    const child = account(2, ACCOUNT_TYPE.CASH, parent.id);
+    const sibling = account(3, ACCOUNT_TYPE.CASH, parent.id);
+    const liability = account(4, ACCOUNT_TYPE.OTHER_CURRENT_LIABILITY);
+    const equity = account(5, ACCOUNT_TYPE.EQUITY);
+    const data = [amounts(2, 100, 120), amounts(4, 0, 45), amounts(5, 30, 25)];
+    const report = buildReport({
+      budget: { budgetType: BudgetType.BalanceSheet },
+      accounts: [child, liability, equity],
+      statementAccounts: [parent, child, sibling, liability, equity],
+      budgetEntries: data.map(({ entry }) => entry),
+      actualTransactions: data.map(({ transaction }) => transaction),
+    });
+
+    expect(report.rows).toMatchObject([
+      {
+        id: 'ASSETS',
+        total: { budget: 100, actual: 120 },
+        children: [
+          {
+            id: 'CURRENT_ASSETS',
+            children: [
+              {
+                id: 'CASH_EQUIVALENTS',
+                children: [
+                  { accountId: parent.id, children: [{ accountId: child.id }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'LIABILITY_EQUITY',
+        total: { budget: 30, actual: 70 },
+        children: [
+          {
+            id: 'LIABILITY',
+            children: [
+              {
+                id: 'CURRENT_LIABILITY',
+                total: { budget: 0, actual: 45, differencePercentage: 0 },
+              },
+            ],
+          },
+          { id: 'EQUITY', children: [{ accountId: equity.id }] },
+        ],
+      },
+    ]);
   });
 });

@@ -1,8 +1,13 @@
+import * as A from 'fp-ts/Array';
 import * as moment from 'moment';
 import { sumBy } from 'lodash';
 import { GConstructor } from '@/common/types/Constructor';
 import { FinancialSheet } from '../../common/FinancialSheet';
-import { IBudgetVsActualPeriod } from './BudgetVsActual.types';
+import {
+  IBudgetVsActualAccountAmounts,
+  IBudgetVsActualActualNode,
+  IBudgetVsActualPeriod,
+} from './BudgetVsActual.types';
 import type { BudgetVsActualRepository } from './BudgetVsActualRepository';
 import { getMonthsKeys } from './utils';
 
@@ -56,6 +61,39 @@ export const BudgetVsActualAmounts = <T extends GConstructor<FinancialSheet>>(
         amounts.set(key, (amounts.get(key) ?? 0) + amount);
       });
       return amounts;
+    };
+
+    /** Indexes direct account amounts from the source statement's rolled-up rows. */
+    public getStatementAccountAmounts = (
+      rows: IBudgetVsActualActualNode[],
+    ): Map<number, IBudgetVsActualAccountAmounts> =>
+      new Map(A.chain(this.statementAccountAmounts)(rows));
+
+    /** Separates an account's own values from the balances of its children. */
+    private statementAccountAmounts = (
+      node: IBudgetVsActualActualNode,
+    ): [number, IBudgetVsActualAccountAmounts][] => {
+      const children = node.children ?? [];
+      const childAmounts = A.chain(this.statementAccountAmounts)(children);
+      if (typeof node.id !== 'number') return childAmounts;
+
+      const periods = A.mapWithIndex(
+        (index, period: { total: { amount: number } }) =>
+          period.total.amount -
+          sumBy(
+            children,
+            (child) => child.horizontalTotals?.[index]?.total.amount ?? 0,
+          ),
+      )(node.horizontalTotals ?? []);
+
+      return A.prepend<[number, IBudgetVsActualAccountAmounts]>([
+        node.id,
+        {
+          periods,
+          total:
+            node.total.amount - sumBy(children, (child) => child.total.amount),
+        },
+      ])(childAmounts);
     };
 
     /**

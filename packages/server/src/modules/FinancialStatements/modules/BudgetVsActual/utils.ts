@@ -26,7 +26,8 @@ export const getDefaultBudgetVsActualQuery = () => ({
   displayColumnsBy: 'month' as BudgetVsActualDisplayColumnsBy,
   numberFormat: getDefaultNumberFormat(),
   branchesIds: [],
-  accountsIds: [],
+  budgetAccounts: false,
+  noneTransactions: false,
   showDifference: false,
   showDifferencePercentage: false,
 });

@@ -25596,15 +25596,23 @@
             }
           },
           {
-            "name": "accountsIds",
+            "name": "budgetAccounts",
             "required": false,
             "in": "query",
-            "description": "Array of account IDs to include",
+            "description": "Include accounts in the selected budget",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "noneTransactions",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts with actual transactions. When both account filters are true, include accounts that match either filter.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -53348,6 +53356,60 @@
           "total"
         ]
       },
+      "BudgetVsActualStatementRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Statement row identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Statement row label"
+          },
+          "nodeType": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "SECTION",
+              "TOTAL"
+            ]
+          },
+          "accountId": {
+            "type": "number",
+            "description": "Account ID for account rows"
+          },
+          "cells": {
+            "description": "Period cells",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualCellDto"
+            }
+          },
+          "total": {
+            "description": "Total cell",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BudgetVsActualCellDto"
+              }
+            ]
+          },
+          "children": {
+            "description": "Child statement rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nodeType",
+          "cells",
+          "total"
+        ]
+      },
       "BudgetVsActualReportDataDto": {
         "type": "object",
         "properties": {
@@ -53368,6 +53430,13 @@
           "totals": {
             "type": "object",
             "description": "The report totals"
+          },
+          "rows": {
+            "description": "Statement hierarchy for Profit & Loss and Balance Sheet budgets",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
           }
         },
         "required": [
@@ -53403,8 +53472,12 @@
         "type": "object",
         "properties": {
           "table": {
-            "type": "object",
-            "description": "The report table columns and rows"
+            "description": "The report table columns and rows",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinancialTableDataDto"
+              }
+            ]
           },
           "query": {
             "type": "object",

@@ -8,10 +8,12 @@ import { BudgetVsActualCell } from './BudgetVsActualCell';
 import { BudgetVsActualDatePeriods } from './BudgetVsActualDatePeriods';
 import { BudgetVsActualQuery } from './BudgetVsActualQuery';
 import type { BudgetVsActualRepository } from './BudgetVsActualRepository';
+import { BudgetVsActualStatementRows } from './BudgetVsActualStatementRows';
 import { BudgetVsActualTotals } from './BudgetVsActualTotals';
 import {
   IBudgetVsActualQuery,
   IBudgetVsActualReportData,
+  IBudgetVsActualSourceStatement,
 } from './BudgetVsActual.types';
 
 export class BudgetVsActual extends BudgetVsActualBase(
@@ -21,6 +23,7 @@ export class BudgetVsActual extends BudgetVsActualBase(
     BudgetVsActualCell,
     BudgetVsActualAccounts,
     BudgetVsActualTotals,
+    BudgetVsActualStatementRows,
   )(FinancialSheet),
 ) {
   /**
@@ -48,24 +51,55 @@ export class BudgetVsActual extends BudgetVsActualBase(
   }
 
   /**
-   * Retrieves the report data.
+   * Builds the report periods, account amounts, totals, and statement rows.
    * @returns {IBudgetVsActualReportData}
    */
-  public reportData = (): IBudgetVsActualReportData => {
+  public reportData = (
+    source?: IBudgetVsActualSourceStatement,
+  ): IBudgetVsActualReportData => {
     const periods = this.getPeriods();
     const budgetAmounts = this.getBudgetAmountsByAccountPeriod();
     const actualAmounts = this.getActualAmountsByAccountPeriod();
+    const statementAmounts =
+      source && this.getStatementAccountAmounts(source.rows);
 
     const accounts = this.getAccountsRows(
       periods,
       budgetAmounts,
       actualAmounts,
+      statementAmounts,
     );
+    const rows = this.getStatementRows(accounts, periods.length, source?.rows);
+
+    return this.filterReportData(
+      {
+        periods,
+        accounts,
+        totals: this.getTotals(accounts, periods),
+        ...(rows && { rows }),
+      },
+      source?.transactionAccountIds,
+    );
+  };
+
+  /** Hides accounts after their amounts have been included in the report totals. */
+  private filterReportData = (
+    data: IBudgetVsActualReportData,
+    transactionAccountIds?: ReadonlySet<number>,
+  ): IBudgetVsActualReportData => {
+    if (!this.query.hasAccountFilter()) {
+      return data;
+    }
+    const matchingIds = this.getMatchingAccountIds(transactionAccountIds);
 
     return {
-      periods,
-      accounts,
-      totals: this.getTotals(accounts, periods),
+      ...data,
+      accounts: data.accounts.filter(({ accountId }) =>
+        matchingIds.has(accountId),
+      ),
+      ...(data.rows && {
+        rows: this.filterStatementRows(matchingIds)(data.rows),
+      }),
     };
   };
 }

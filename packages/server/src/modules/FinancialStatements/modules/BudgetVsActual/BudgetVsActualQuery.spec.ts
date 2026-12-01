@@ -14,7 +14,8 @@ describe('BudgetVsActualQuery', () => {
     expect(query.numberFormat).toBeDefined();
     expect(query.numberFormat.precision).toEqual(2);
     expect(query.branchesIds).toEqual([]);
-    expect(query.accountsIds).toEqual([]);
+    expect(query.budgetAccounts).toEqual(false);
+    expect(query.noneTransactions).toEqual(false);
     expect(query.showDifference).toEqual(false);
     expect(query.showDifferencePercentage).toEqual(false);
   });
@@ -27,6 +28,8 @@ describe('BudgetVsActualQuery', () => {
       toDate: '2024-12-31',
       showDifference: true,
       showDifferencePercentage: true,
+      budgetAccounts: true,
+      noneTransactions: true,
     } as any);
 
     expect(query.displayColumnsBy).toEqual('year');
@@ -34,6 +37,8 @@ describe('BudgetVsActualQuery', () => {
     expect(query.toDate).toEqual('2024-12-31');
     expect(query.showDifference).toEqual(true);
     expect(query.showDifferencePercentage).toEqual(true);
+    expect(query.budgetAccounts).toEqual(true);
+    expect(query.noneTransactions).toEqual(true);
   });
 
   it('exposes the difference columns state through the query predicates', () => {

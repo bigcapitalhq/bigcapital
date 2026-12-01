@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
@@ -68,9 +67,22 @@ export class BudgetVsActualQueryDto extends FinancialSheetBranchesQueryDto {
   @IsOptional()
   showDifferencePercentage: boolean = false;
 
-  @IsArray()
+  @ApiPropertyOptional({
+    description: 'Include accounts in the selected budget',
+    default: false,
+  })
+  @IsBoolean()
+  @Transform(({ value }) => parseBoolean(value, false))
   @IsOptional()
-  @Type(() => Number)
-  @ApiPropertyOptional({ description: 'Array of account IDs to include' })
-  accountsIds: number[];
+  budgetAccounts: boolean = false;
+
+  @ApiPropertyOptional({
+    description:
+      'Include accounts with actual transactions. When both account filters are true, include accounts that match either filter.',
+    default: false,
+  })
+  @IsBoolean()
+  @Transform(({ value }) => parseBoolean(value, false))
+  @IsOptional()
+  noneTransactions: boolean = false;
 }

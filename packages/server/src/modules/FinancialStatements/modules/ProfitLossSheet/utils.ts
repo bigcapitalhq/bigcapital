@@ -47,7 +47,7 @@ export const getDefaultPLQuery = (): IProfitLossSheetQuery => ({
  * @returns
  */
 export const mergeQueryWithDefaults = (
-  query: IProfitLossSheetQuery,
+  query: Partial<IProfitLossSheetQuery>,
 ): IProfitLossSheetQuery => {
   return merge(getDefaultPLQuery(), query);
 };

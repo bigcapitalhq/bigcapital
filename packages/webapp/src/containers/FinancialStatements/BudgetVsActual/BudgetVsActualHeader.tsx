@@ -26,7 +26,7 @@ interface BudgetVsActualFormValues {
   displayColumnsType: string;
   fromDate: Date | string;
   toDate: Date | string;
-  accountsIds: number[];
+  filterByOption: string;
   numberFormat: Record<string, unknown>;
   dateRange?: string;
   [key: string]: unknown;
