@@ -18,7 +18,11 @@ import {
   FormattedMessage as T,
   Icon,
 } from '@/components';
-import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
+import {
+  AbilitySubject,
+  BudgetAction,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { TABLES } from '@/constants/tables';
 import { useBulkDeleteBudgets } from '@/hooks/query/budgets';
 import { useSaveSettings } from '@/hooks/query/settings';
@@ -116,12 +120,14 @@ export function BudgetsActionsBar({
                 onClick={handleNewBudgetClick}
               />
             </Can>
-            <NavbarDivider />
-            <DashboardRowsHeightButton
-              value={budgetsTableSize}
-              onChange={handleTableRowSizeChange}
-            />
-            <NavbarDivider />
+            <Can I={PreferencesAbility.Mutate} a={AbilitySubject.Preferences}>
+              <NavbarDivider />
+              <DashboardRowsHeightButton
+                value={budgetsTableSize}
+                onChange={handleTableRowSizeChange}
+              />
+              <NavbarDivider />
+            </Can>
           </>
         )}
       </NavbarGroup>
