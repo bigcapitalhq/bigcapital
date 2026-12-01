@@ -19,7 +19,11 @@ import styled from 'styled-components';
 import type { WebAuthnCredential } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
-import { getTwoFactorErrorMessage } from '@/containers/TwoFactor/utils';
+import {
+  getTwoFactorErrorMessage,
+  getTwoFactorErrorType,
+  TWO_FACTOR_ERROR_TYPES,
+} from '@/containers/TwoFactor/utils';
 import {
   useConfirmWebAuthnRecoveryCodes,
   useConfirmWebAuthnRegistration,
@@ -239,10 +243,12 @@ export function WebAuthnSettings() {
           intent: Intent.WARNING,
         });
       } else {
-        // If Google reauth proof expired or was rejected, clear it so the
-        // user can restart Google reauthentication without cancelling.
-        const msg = getTwoFactorErrorMessage(error);
-        if (needsGoogleReauth && (!hasExistingMfa || /google/i.test(msg))) {
+        // Clear the Google proof when the server signals it expired or was rejected
+        // so the user can restart Google reauthentication without cancelling.
+        if (
+          getTwoFactorErrorType(error) ===
+          TWO_FACTOR_ERROR_TYPES.WEBAUTHN_GOOGLE_REAUTH_REQUIRED
+        ) {
           setGoogleReauthToken(null);
         }
         showError(error);

@@ -289,12 +289,14 @@ describe('Two-factor authentication (e2e)', () => {
       .send({ password, recovery_code: recoveryCodes[1] })
       .expect(200);
 
-    await request(app.getHttpServer())
-      .put('/organization/two-factor')
-      .set('Authorization', AuthorizationHeader)
-      .set('organization-id', orgainzationId)
-      .send({ required: true })
-      .expect(200);
+    // Restore the org requirement directly via TwoFactorPolicyService (the
+    // HTTP endpoint rejects enabling required=true while the caller has no 2FA).
+    const tenant = await TenantModel.query().findOne({
+      organizationId: orgainzationId,
+    });
+    await app
+      .get(TwoFactorPolicyService)
+      .setRequired(tenant!.id, orgainzationId, true);
 
     const blocked = await request(app.getHttpServer())
       .get('/items')

@@ -21,7 +21,9 @@ import { TwoFactorQrCode } from '@/containers/TwoFactor/TwoFactorQrCode';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
 import {
   getTwoFactorErrorMessage,
+  getTwoFactorErrorType,
   normalizeCodeInput,
+  TWO_FACTOR_ERROR_TYPES,
 } from '@/containers/TwoFactor/utils';
 import {
   useConfirmTwoFactorSetup,
@@ -189,6 +191,10 @@ export function TwoFactorSettings() {
           hasWebAuthn={hasWebAuthn}
           googleReauthToken={googleReauthToken}
           recoveryCodesRemaining={webauthnRecoveryCodesRemaining}
+          onGoogleReauthExpired={() => {
+            setGoogleReauthToken(null);
+            setMode({ kind: 'reauth' });
+          }}
           onConfirmed={(codes) => {
             setGoogleReauthToken(null);
             setMode({ kind: 'codes', codes });
@@ -270,6 +276,7 @@ interface SetupStepProps {
   hasWebAuthn: boolean;
   googleReauthToken: string | null;
   recoveryCodesRemaining: number;
+  onGoogleReauthExpired: () => void;
   onConfirmed: (codes: string[]) => void;
   onCancel: () => void;
 }
@@ -285,6 +292,7 @@ function SetupStep({
   hasWebAuthn,
   googleReauthToken,
   recoveryCodesRemaining,
+  onGoogleReauthExpired,
   onConfirmed,
   onCancel,
 }: SetupStepProps) {
@@ -334,6 +342,12 @@ function SetupStep({
           intent: Intent.WARNING,
         });
       } else {
+        if (
+          getTwoFactorErrorType(error) ===
+          TWO_FACTOR_ERROR_TYPES.WEBAUTHN_GOOGLE_REAUTH_REQUIRED
+        ) {
+          onGoogleReauthExpired();
+        }
         setCode('');
         showError(error);
       }

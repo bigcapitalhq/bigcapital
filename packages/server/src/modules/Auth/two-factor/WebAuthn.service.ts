@@ -538,7 +538,7 @@ export class WebAuthnService {
           // second factor succeeds so a mistyped code does not spend it.
           if (!requiresPassword && !reauth?.googleReauthToken) {
             throw new ServiceError(
-              TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+              TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
               'Confirm with Google sign-in before registering a passkey.',
               null,
               HttpStatus.BAD_REQUEST,
@@ -590,7 +590,7 @@ export class WebAuthnService {
             );
             if (!googleOk) {
               throw new ServiceError(
-                TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+                TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
                 'Confirm with Google sign-in before registering a passkey.',
                 null,
                 HttpStatus.BAD_REQUEST,
@@ -609,7 +609,7 @@ export class WebAuthnService {
         );
         if (!googleOk) {
           throw new ServiceError(
-            TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+            TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
             'Confirm with Google sign-in before registering your first passkey.',
             null,
             HttpStatus.BAD_REQUEST,

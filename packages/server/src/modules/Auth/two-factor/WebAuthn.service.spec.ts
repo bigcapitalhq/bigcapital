@@ -556,7 +556,7 @@ describe('WebAuthnService', () => {
           reauth: { recoveryCode: 'eeee-ffff-gggg-hhhh' },
         }),
       ).rejects.toMatchObject({
-        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
       });
 
       const { redirectUrl: rcRedir } = await service.startGoogleReauth(7);
@@ -587,7 +587,7 @@ describe('WebAuthnService', () => {
       await expect(
         service.startRegistration(7, { reauth: { code: '123456' } }),
       ).rejects.toMatchObject({
-        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
       });
 
       const { redirectUrl } = await service.startGoogleReauth(7);
@@ -623,15 +623,27 @@ describe('WebAuthnService', () => {
         },
       });
       expect(started.challengeToken).toBeTruthy();
+
+      // Reusing an expired/spent Google proof returns WEBAUTHN_GOOGLE_REAUTH_REQUIRED
+      await expect(
+        service.startRegistration(7, {
+          reauth: {
+            googleReauthToken: verified!.proofToken,
+            code: '123456',
+          },
+        }),
+      ).rejects.toMatchObject({
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
+      });
     });
 
     it('requires fresh account-bound Google reauth and UV-required enrollment for first passkey on Google-only accounts', async () => {
       const { service, user } = createFixture();
       user.password = '' as any;
 
-      // Without fresh Google reauth -> rejected
+      // Without fresh Google reauth -> rejected with WEBAUTHN_GOOGLE_REAUTH_REQUIRED
       await expect(service.startRegistration(7)).rejects.toMatchObject({
-        errorType: TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+        errorType: TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
       });
 
       const { redirectUrl } = await service.startGoogleReauth(7);

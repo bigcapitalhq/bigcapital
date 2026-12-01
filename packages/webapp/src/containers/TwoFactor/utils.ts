@@ -13,6 +13,7 @@ export const TWO_FACTOR_ERROR_TYPES = {
   WEBAUTHN_VERIFICATION_FAILED: 'WEBAUTHN_VERIFICATION_FAILED',
   WEBAUTHN_CREDENTIAL_NOT_FOUND: 'WEBAUTHN_CREDENTIAL_NOT_FOUND',
   WEBAUTHN_LAST_METHOD_REQUIRED: 'WEBAUTHN_LAST_METHOD_REQUIRED',
+  WEBAUTHN_GOOGLE_REAUTH_REQUIRED: 'WEBAUTHN_GOOGLE_REAUTH_REQUIRED',
 } as const;
 
 /**
@@ -54,6 +55,8 @@ export function getTwoFactorErrorMessage(error: unknown): string {
       return intl.get('webauthn.error.not_found');
     case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_LAST_METHOD_REQUIRED:
       return intl.get('webauthn.error.last_method_required');
+    case TWO_FACTOR_ERROR_TYPES.WEBAUTHN_GOOGLE_REAUTH_REQUIRED:
+      return intl.get('webauthn.google_reauth_failed');
     default:
       return intl.get('something_wrong');
   }

@@ -261,7 +261,7 @@ export class TwoFactorService {
         !lockedUser.password
       ) {
         throw new ServiceError(
-          TWO_FACTOR_ERRORS.VERIFICATION_FAILED,
+          TWO_FACTOR_ERRORS.WEBAUTHN_GOOGLE_REAUTH_REQUIRED,
           'Confirm with Google sign-in before enabling an authenticator app.',
           null,
           HttpStatus.BAD_REQUEST,
