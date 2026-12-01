@@ -31,6 +31,7 @@ function RulesListActionsBarRoot({
             <Button
               minimal
               intent={Intent.PRIMARY}
+              icon="floppy-disk"
               text="Submit Order"
               loading={isSavingOrder}
               disabled={!canReorderBankRules}
@@ -38,6 +39,7 @@ function RulesListActionsBarRoot({
             />
             <Button
               minimal
+              icon="undo"
               text="Revert"
               disabled={isSavingOrder}
               onClick={revertOrder}
