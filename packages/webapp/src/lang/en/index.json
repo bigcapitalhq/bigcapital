@@ -2498,6 +2498,7 @@
   "budget.bulk_deleted_success": "The selected budgets have been deleted.",
   "budget.bulk_deleted_error": "Something went wrong while deleting the selected budgets.",
   "budget.edit": "Edit Budget",
+  "budget.view": "View Budget",
   "budget.form.new_title": "New Budget",
   "budget.form.edit_title": "Edit Budget",
   "budget.form.details": "Budget Details",

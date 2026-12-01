@@ -24,6 +24,7 @@ export type BudgetTableRow = Budget & {
 interface BudgetActionsMenuPayload {
   onDelete: (budget: BudgetTableRow) => void;
   onViewDetails: (budget: BudgetTableRow) => void;
+  onEdit: (budget: BudgetTableRow) => void;
   onRunBudgetReport: (budget: BudgetTableRow) => void;
 }
 
@@ -37,15 +38,22 @@ interface BudgetActionsMenuProps {
  */
 export function BudgetActionsMenu({
   row: { original },
-  payload: { onDelete, onViewDetails, onRunBudgetReport },
+  payload: { onDelete, onViewDetails, onEdit, onRunBudgetReport },
 }: BudgetActionsMenuProps) {
   return (
     <Menu>
+      <Can I={BudgetAction.View} a={AbilitySubject.Budget}>
+        <MenuItem
+          icon={<Icon icon="eye" iconSize={16} />}
+          text={intl.get('budget.view')}
+          onClick={safeCallback(onViewDetails, original)}
+        />
+      </Can>
       <Can I={BudgetAction.Edit} a={AbilitySubject.Budget}>
         <MenuItem
           icon={<Icon icon="pen" iconSize={16} />}
           text={intl.get('budget.edit')}
-          onClick={safeCallback(onViewDetails, original)}
+          onClick={safeCallback(onEdit, original)}
         />
       </Can>
       <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>

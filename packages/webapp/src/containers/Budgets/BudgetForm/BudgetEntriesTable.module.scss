@@ -6,10 +6,8 @@
   --bp6-table-dark-cell-background-color: var(--color-dark-gray1);
   --bp6-table-dark-cell-border-color: var(--color-dark-gray3);
 
-  height: 480px;
   border: 1px solid var(--color-card-border);
   border-radius: 5px;
-  overflow: hidden;
 
   :global(.bp6-dark) & {
     --x-table-head-background: var(--color-dark-gray2);

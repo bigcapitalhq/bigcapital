@@ -100,6 +100,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('budget.form.edit_title'),
     backLink: true,
     exact: true,
+    sidebarExpand: false,
     feature: Features.Budgeting,
   },
   {
@@ -113,6 +114,23 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('budget.form.new_title'),
     backLink: true,
     exact: true,
+    sidebarExpand: false,
+    feature: Features.Budgeting,
+  },
+  {
+    path: `/budgets/:id`,
+    component: lazy(() =>
+      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+        (m) => ({
+          default: m.BudgetDetailsPage,
+        }),
+      ),
+    ),
+    breadcrumb: intl.get('budget.form.details'),
+    pageTitle: intl.get('budget.form.details'),
+    backLink: true,
+    exact: true,
+    sidebarExpand: false,
     feature: Features.Budgeting,
   },
   {
