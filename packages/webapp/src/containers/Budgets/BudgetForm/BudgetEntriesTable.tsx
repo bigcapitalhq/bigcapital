@@ -50,6 +50,7 @@ export function BudgetEntriesTable({
         }
         enableRowHeader={false}
         enableRowVirtualization={true}
+        autoHeight
         overscanRowCount={10}
         numFrozenColumns={2}
         enableGhostCells={true}
