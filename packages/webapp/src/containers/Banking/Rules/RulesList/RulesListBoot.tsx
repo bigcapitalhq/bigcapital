@@ -1,13 +1,23 @@
-import { isEmpty } from 'lodash';
-import React, { createContext } from 'react';
+import { Intent } from '@blueprintjs/core';
+import { ApiError } from 'openapi-typescript-fetch';
+import React, { createContext, useState } from 'react';
 import type { BankRuleTableRow } from './hooks';
-import { useBankRules } from '@/hooks/query/banking';
+import { AppToaster } from '@/components';
+import { AbilitySubject, BankRuleAction } from '@/constants/abilityOption';
+import { useBankRules, useReorderBankRules } from '@/hooks/query/banking';
+import { useAbilityContext } from '@/hooks/utils';
 
 interface RulesListBootValues {
   bankRules?: BankRuleTableRow[];
   isBankRulesLoading: boolean;
   isBankRulesFetching: boolean;
   isEmptyState: boolean;
+  hasOrderChanges: boolean;
+  canReorderBankRules: boolean;
+  isSavingOrder: boolean;
+  changeOrder: (rows: BankRuleTableRow[]) => void;
+  revertOrder: () => void;
+  submitOrder: () => void;
 }
 
 const RulesListBootContext = createContext<RulesListBootValues>(
@@ -23,16 +33,67 @@ function RulesListBoot({ ...props }: RulesListBootProps) {
     data: bankRules,
     isLoading: isBankRulesLoading,
     isFetching: isBankRulesFetching,
+    refetch,
   } = useBankRules();
+  const { mutate, isPending: isSavingOrder } = useReorderBankRules();
+  const [draftOrder, setDraftOrder] = useState<BankRuleTableRow[] | null>(null);
+  const ability = useAbilityContext();
+  const canReorderBankRules = ability.can(
+    BankRuleAction.Edit,
+    AbilitySubject.BankRule,
+  );
+  const rows = draftOrder ?? bankRules;
 
-  const isEmptyState = !isBankRulesLoading && isEmpty(bankRules);
+  const changeOrder = (rows: BankRuleTableRow[]) => {
+    const isSavedOrder =
+      rows.length === bankRules?.length &&
+      rows.every((rule, index) => rule.id === bankRules[index]?.id);
 
-  const provider = {
-    bankRules: bankRules as BankRuleTableRow[] | undefined,
+    setDraftOrder(isSavedOrder ? null : rows);
+  };
+
+  const submitOrder = () => {
+    if (!draftOrder || !canReorderBankRules || isSavingOrder) return;
+
+    mutate(
+      { ruleIds: draftOrder.map(({ id }) => id) },
+      {
+        onSuccess: () => {
+          setDraftOrder(null);
+          AppToaster.show({
+            message: 'Bank rule order saved.',
+            intent: Intent.SUCCESS,
+          });
+        },
+        onError: (error) => {
+          const isConflict = error instanceof ApiError && error.status === 409;
+          if (isConflict) {
+            setDraftOrder(null);
+            void refetch();
+          }
+          AppToaster.show({
+            message: isConflict
+              ? 'The bank rules changed. Reorder the updated list and submit again.'
+              : 'Could not save the bank rule order. Try again.',
+            intent: Intent.DANGER,
+          });
+        },
+      },
+    );
+  };
+
+  const provider: RulesListBootValues = {
+    bankRules: rows as BankRuleTableRow[] | undefined,
     isBankRulesLoading,
     isBankRulesFetching,
-    isEmptyState,
-  } as RulesListBootValues;
+    isEmptyState: !isBankRulesLoading && !rows?.length,
+    hasOrderChanges: draftOrder !== null,
+    canReorderBankRules,
+    isSavingOrder,
+    changeOrder,
+    revertOrder: () => setDraftOrder(null),
+    submitOrder,
+  };
 
   return <RulesListBootContext.Provider {...props} value={provider} />;
 }

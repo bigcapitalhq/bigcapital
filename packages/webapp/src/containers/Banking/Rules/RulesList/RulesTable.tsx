@@ -5,6 +5,7 @@ import { BankRulesTableActionsMenu } from './_components';
 import { BankRulesLandingEmptyState } from './BankRulesLandingEmptyState';
 import { useBankRulesTableColumns } from './hooks';
 import { useRulesListBoot } from './RulesListBoot';
+import styles from './RulesTable.module.scss';
 import type { BankRuleTableRow } from './hooks';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
@@ -37,8 +38,17 @@ function RulesTable({
 }: RulesTableProps) {
   // Invoices table columns.
   const columns = useBankRulesTableColumns();
-  const { bankRules, isEmptyState, isBankRulesLoading, isBankRulesFetching } =
-    useRulesListBoot();
+  const {
+    bankRules,
+    isEmptyState,
+    isBankRulesLoading,
+    isBankRulesFetching,
+    canReorderBankRules,
+    hasOrderChanges,
+    isSavingOrder,
+    changeOrder,
+  } = useRulesListBoot();
+  const showRowHandles = canReorderBankRules && (bankRules?.length ?? 0) > 1;
 
   // Handle edit bank rule.
   const handleDeleteBankRule = ({ id }: BankRuleTableRow) => {
@@ -64,15 +74,19 @@ function RulesTable({
     <DashboardContentTable>
       {isBankRulesFetching && !isBankRulesLoading && <MaterialProgressBar />}
       <BlueprintTable
+        htmlProps={{ className: styles.table }}
         columns={columns}
         data={bankRules ?? EMPTY_ROWS}
         getRowId={getRowId}
-        enableRowHeader={false}
+        enableRowHeader={showRowHandles}
+        rowHeaderWidth={30}
         {...getDashboardTableProps(false)}
-        enableSorting
+        enableRowReordering={showRowHandles && !isSavingOrder}
+        onRowOrderChange={changeOrder}
+        enableSorting={false}
         enableGhostCells
         loadingOptions={isBankRulesLoading ? TABLE_LOADING_OPTIONS : undefined}
-        enableBodyContextMenu={!isBankRulesFetching}
+        enableBodyContextMenu={!isBankRulesFetching && !hasOrderChanges}
         getCellProps={({ column }) => ({
           'data-testId': column.id === 'name' ? 'bank-rule-row' : undefined,
         })}

@@ -16860,6 +16860,54 @@
         ]
       }
     },
+    "/api/banking/rules/order": {
+      "put": {
+        "operationId": "BankRulesController_reorderBankRules",
+        "summary": "Updates the matching priority of bank rules.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderBankRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The bank rule order was saved."
+          },
+          "409": {
+            "description": "The list of bank rules changed."
+          }
+        },
+        "tags": [
+          "Bank Rules"
+        ]
+      }
+    },
     "/api/banking/rules/{id}": {
       "put": {
         "operationId": "BankRulesController_editBankRule",
@@ -45698,7 +45746,6 @@
         },
         "required": [
           "name",
-          "order",
           "applyIfAccountId",
           "applyIfTransactionType",
           "conditionsType",
@@ -45707,6 +45754,26 @@
           "assignAccountId",
           "assignPayee",
           "assignMemo"
+        ]
+      },
+      "ReorderBankRulesDto": {
+        "type": "object",
+        "properties": {
+          "ruleIds": {
+            "description": "All bank rule IDs in descending priority.",
+            "example": [
+              3,
+              1,
+              2
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "ruleIds"
         ]
       },
       "EditBankRuleDto": {
@@ -45774,7 +45841,6 @@
         },
         "required": [
           "name",
-          "order",
           "applyIfAccountId",
           "applyIfTransactionType",
           "conditionsType",

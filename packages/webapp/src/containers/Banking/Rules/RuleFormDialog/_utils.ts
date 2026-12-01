@@ -3,7 +3,6 @@ import { MoneyCategoryPerCreditAccountRootType } from '@/constants/cashflowOptio
 
 export const initialValues = {
   name: '',
-  order: 0,
   applyIfAccountId: '',
   applyIfTransactionType: 'deposit',
   conditionsType: 'and',
@@ -20,7 +19,6 @@ export const initialValues = {
 
 export interface RuleFormValues {
   name: string;
-  order: number;
   applyIfAccountId: string | number | null;
   applyIfTransactionType: string;
   conditionsType: string;
