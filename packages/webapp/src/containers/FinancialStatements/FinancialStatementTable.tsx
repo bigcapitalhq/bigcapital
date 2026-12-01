@@ -71,11 +71,13 @@ const StatementDataTable = styled(ReportDataTable)`
   --color-table-text-color: #252a31;
   --color-table-total-text-color: #000;
   --color-table-total-border-top: #bbb;
+  --color-table-total-border-bottom: #000;
 
   .${NS}-dark & {
     --color-table-text-color: var(--color-light-gray1);
     --color-table-total-text-color: var(--color-light-gray4);
     --color-table-total-border-top: var(--color-dark-gray5);
+    --color-table-total-border-bottom: var(--color-dark-gray5);
   }
 
   .table .tbody .tr:not(.no-results) {
@@ -100,7 +102,7 @@ const StatementDataTable = styled(ReportDataTable)`
     &.row_type--TOTAL:last-of-type .td,
     &.row_type--TOTAL.row-id--ASSETS .td,
     &.row_type--TOTAL.row-id--LIABILITY_EQUITY .td {
-      border-bottom: 3px double var(--color-table-total-text-color);
+      border-bottom: 3px double var(--color-table-total-border-bottom);
     }
   }
 `;
