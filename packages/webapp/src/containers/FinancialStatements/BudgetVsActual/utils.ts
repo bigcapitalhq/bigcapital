@@ -46,7 +46,7 @@ export const getBudgetVsActualAccountFilterItems = () =>
   accountFilterOptions.map(({ key, label, hint }) => ({
     key,
     name: intl.get(label),
-    hint: intl.get(hint),
+    description: intl.get(hint),
   }));
 
 /** Converts the selected account mode to the report query flags. */

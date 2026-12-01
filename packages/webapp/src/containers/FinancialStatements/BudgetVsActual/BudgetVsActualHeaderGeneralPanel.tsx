@@ -120,7 +120,7 @@ export function BudgetVsActualHeaderGeneralPanel() {
       </Row>
 
       <Row>
-        <Col xs={8}>
+        <Col xs={4}>
           <FinancialStatementsFilter
             items={getBudgetVsActualAccountFilterItems()}
           />
