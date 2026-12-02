@@ -308,6 +308,60 @@ describe('Budgets (e2e)', () => {
     expect(Array.isArray(response.body.entries)).toBe(true);
   });
 
+  it('/budgets/prefill (GET) uses the selected report basis', async () => {
+    const chart = await fetchAccountsByCode();
+    const journalIds: number[] = [];
+
+    try {
+      for (const [basis, amount] of [
+        ['cash', 150],
+        ['accrual', 300],
+        [undefined, 50],
+      ] as const) {
+        journalIds.push(
+          await createManualJournal(chart, {
+            date: '2022-11-15',
+            basis,
+            entries: [
+              { code: '10001', debit: amount },
+              { code: '50002', credit: amount },
+            ],
+          }),
+        );
+      }
+
+      for (const [basis, amount] of [
+        ['cash', 200],
+        ['accrual', 350],
+      ] as const) {
+        const { body } = await request(app.getHttpServer())
+          .get('/budgets/prefill')
+          .set(authHeaders())
+          .query({
+            from_date: '2024-11-01',
+            to_date: '2024-11-30',
+            source_year: 2022,
+            budget_type: BudgetType.ProfitAndLoss,
+            basis,
+          })
+          .expect(200);
+
+        expect(body.entries).toContainEqual({
+          account_id: chart['50002'].id,
+          date: '2024-11-01',
+          amount,
+        });
+      }
+    } finally {
+      for (const id of journalIds) {
+        await request(app.getHttpServer())
+          .delete(`/manual-journals/${id}`)
+          .set(authHeaders())
+          .expect(200);
+      }
+    }
+  });
+
   it('/budgets/prefill (GET) rejects a source year after the budget year', () => {
     return request(app.getHttpServer())
       .get('/budgets/prefill')

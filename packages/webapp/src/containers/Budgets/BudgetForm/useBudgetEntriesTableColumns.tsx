@@ -1,6 +1,6 @@
-import { Classes, Text } from '@blueprintjs/core';
+import { Classes, InputGroup, Text } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
-import { useFormikContext } from 'formik';
+import { FastField, useFormikContext, type FieldProps } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styles from './BudgetEntriesTable.module.scss';
@@ -8,7 +8,6 @@ import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FInputGroup } from '@/components/Forms/BlueprintFormik';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
@@ -32,13 +31,18 @@ function BudgetAmountCell({
   const label = `${accountName} ${period.label}`;
 
   return (
-    <FInputGroup
-      name={fieldName}
-      autoComplete={'off'}
-      placeholder={'0'}
-      aria-label={label}
-      fastField
-    />
+    <FastField name={fieldName}>
+      {({ field }: FieldProps<string | undefined>) => (
+        <InputGroup
+          {...field}
+          id={fieldName}
+          value={field.value ?? ''}
+          autoComplete={'off'}
+          placeholder={'0'}
+          aria-label={label}
+        />
+      )}
+    </FastField>
   );
 }
 

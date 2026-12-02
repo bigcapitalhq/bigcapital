@@ -335,7 +335,6 @@ export function applyPrefillEntries(
   prefillEntries: BudgetPrefillEntry[],
   visibleAccounts: BudgetAccount[],
   periods: BudgetPeriod[],
-  adjustmentPercentage: number,
 ): Record<string, string> {
   const nextEntries = { ...values.entries };
   const accountsIds = new Set(visibleAccounts.map((account) => account.id));
@@ -349,15 +348,13 @@ export function applyPrefillEntries(
     });
   });
 
-  const factor = 1 + adjustmentPercentage / 100;
-
   prefillEntries.forEach((entry) => {
     const periodKey = moment(entry.date).format('YYYY-MM');
 
     if (!accountsIds.has(entry.accountId) || !periodsKeys.has(periodKey)) {
       return;
     }
-    const amount = entry.amount * factor;
+    const amount = entry.amount;
     if (amount <= 0) {
       return;
     }

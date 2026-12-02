@@ -28792,6 +28792,8 @@ export interface operations {
                 /** @description The year to source the actual amounts from. Defaults to the year before the budget start date. */
                 sourceYear?: number;
                 budgetType?: "balance_sheet" | "profit_and_loss";
+                /** @description Accounting basis for the prior-year actuals. */
+                basis?: "cash" | "accrual";
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
