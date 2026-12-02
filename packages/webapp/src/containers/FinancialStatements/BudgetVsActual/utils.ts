@@ -1,9 +1,9 @@
 import type { Budget } from '@bigcapital/sdk-ts';
 import moment from 'moment';
-import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
-import { useAppQueryString } from '@/hooks';
+import { useAccountingReportQuery } from '../useAccountingReportQuery';
+import type { AccountingBasis } from '@/hooks/query/settings';
 import { transformToForm } from '@/utils';
 
 const accountFilterOptions = [
@@ -39,6 +39,7 @@ const accountFilterOptions = [
 
 export interface BudgetVsActualFormValues {
   budgetId: number | string;
+  basis: AccountingBasis;
   displayColumnsType: string;
   fromDate: Date | string;
   toDate: Date | string;
@@ -69,8 +70,11 @@ export const getBudgetVsActualAccountFilter = (key: unknown) => {
 /**
  * Retrieves the default budget vs actual query.
  */
-export const getDefaultBudgetVsActualQuery = () => ({
+export const getDefaultBudgetVsActualQuery = (
+  basis: AccountingBasis = 'accrual',
+) => ({
   budgetId: '',
+  basis,
   displayColumnsType: 'month',
   fromDate: '',
   toDate: '',
@@ -83,12 +87,17 @@ export const getDefaultBudgetVsActualQuery = () => ({
 /**
  * Parses the budget vs actual query.
  */
-const parseBudgetVsActualQuery = (locationQuery: Record<string, any>) => {
-  const defaultQuery = getDefaultBudgetVsActualQuery();
+const parseBudgetVsActualQuery = (
+  locationQuery: Record<string, unknown>,
+  organizationBasis: AccountingBasis,
+): BudgetVsActualFormValues => {
+  const defaultQuery = getDefaultBudgetVsActualQuery(organizationBasis);
+  const { basis } = locationQuery;
 
   return {
     ...defaultQuery,
     ...transformToForm(locationQuery, defaultQuery),
+    basis: basis === 'cash' || basis === 'accrual' ? basis : organizationBasis,
     filterByOption: getAccountFilterOption(locationQuery.filterByOption).key,
   };
 };
@@ -97,15 +106,10 @@ const parseBudgetVsActualQuery = (locationQuery: Record<string, any>) => {
  * Retrieves the budget vs actual query.
  */
 export const useBudgetVsActualQuery = () => {
-  // Retrieves location query.
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-
-  // Merges the default filter query with location URL query.
-  const parsedQuery = useMemo(
-    () => parseBudgetVsActualQuery(locationQuery),
-    [locationQuery],
+  const { query, setLocationQuery } = useAccountingReportQuery(
+    parseBudgetVsActualQuery,
   );
-  return [parsedQuery, setLocationQuery] as const;
+  return [query, setLocationQuery] as const;
 };
 
 /**

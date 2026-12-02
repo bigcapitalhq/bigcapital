@@ -1,3 +1,5 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import {
   getMonthsKeys,
   getPeriodKey,
@@ -6,8 +8,33 @@ import {
   resolveBudgetVsActualDateRange,
 } from './utils';
 import { BudgetVsActualQuery } from './BudgetVsActualQuery';
+import { BudgetVsActualQueryDto } from './BudgetVsActualQuery.dto';
 
 describe('BudgetVsActualQuery', () => {
+  it.each(['cash', 'accrual', undefined])(
+    'accepts accounting basis %s',
+    async (basis) => {
+      const query = plainToInstance(BudgetVsActualQueryDto, {
+        budgetId: 1,
+        basis,
+      });
+
+      expect(await validate(query, { whitelist: true })).toEqual([]);
+      expect(query.basis).toBe(basis);
+    },
+  );
+
+  it('rejects an unknown accounting basis', async () => {
+    const query = plainToInstance(BudgetVsActualQueryDto, {
+      budgetId: 1,
+      basis: 'unknown',
+    });
+
+    expect(await validate(query)).toContainEqual(
+      expect.objectContaining({ property: 'basis' }),
+    );
+  });
+
   describe('report date range', () => {
     const budget = { fromDate: '2024-01-01', toDate: '2024-12-31' };
 

@@ -2,7 +2,10 @@ import { BudgetVsActualTableQuery } from '@bigcapital/sdk-ts';
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { transformDisplayColumnsType } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
-import { getBudgetVsActualAccountFilter } from './utils';
+import {
+  type BudgetVsActualFormValues,
+  getBudgetVsActualAccountFilter,
+} from './utils';
 import { useBudgetVsActualSummary } from '@/hooks/query';
 
 type UseBudgetVsActualSummaryResult = ReturnType<
@@ -20,7 +23,7 @@ interface BudgetVsActualContextValue {
 }
 
 interface BudgetVsActualBootProps {
-  filter: Record<string, unknown>;
+  filter: BudgetVsActualFormValues;
   children?: ReactNode;
 }
 
@@ -41,6 +44,7 @@ function BudgetVsActualBoot({ filter, ...props }: BudgetVsActualBootProps) {
     // date range when omitted.
     return {
       budgetId: parsed.budgetId ? Number(parsed.budgetId) : undefined,
+      basis: filter.basis,
       fromDate: parsed.fromDate || undefined,
       toDate: parsed.toDate || undefined,
       displayColumnsBy: parsed.displayColumnsBy || 'month',

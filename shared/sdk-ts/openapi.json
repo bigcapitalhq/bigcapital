@@ -25544,6 +25544,19 @@
             }
           },
           {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for actuals (defaults to the organization setting)",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "fromDate",
             "required": false,
             "in": "query",
@@ -25703,6 +25716,7 @@
                   },
                   "query": {
                     "budgetId": 1,
+                    "basis": "accrual",
                     "fromDate": "2024-01-01",
                     "toDate": "2024-12-31",
                     "displayColumnsBy": "month",

@@ -1,3 +1,4 @@
+import type { AccountingBasis } from '@/common/types/AccountingBasis';
 import {
   IFinancialSheetCommonMeta,
   INumberFormatQuery,
@@ -13,6 +14,7 @@ export interface IBudgetVsActualQuery {
   toDate: Date | string;
   displayColumnsBy: BudgetVsActualDisplayColumnsBy;
   numberFormat: INumberFormatQuery;
+  basis?: AccountingBasis;
   branchesIds?: number[];
   budgetAccounts?: boolean;
   noneTransactions?: boolean;

@@ -5,6 +5,7 @@ import intl from 'react-intl-universal';
 import { displayColumnsByOptions } from '../constants';
 import { FinancialStatementDateFields } from '../FinancialStatementDateRange';
 import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
+import { RadiosAccountingBasis } from '../RadiosAccountingBasis';
 import {
   type BudgetVsActualFormValues,
   getBudgetVsActualAccountFilterItems,
@@ -129,6 +130,8 @@ export function BudgetVsActualHeaderGeneralPanel({
           />
         </Col>
       </Row>
+
+      <RadiosAccountingBasis />
     </div>
   );
 }

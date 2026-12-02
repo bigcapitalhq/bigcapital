@@ -504,11 +504,12 @@ describe('Budgets (e2e)', () => {
       budgetCode: '50001',
     },
   ])(
-    'matches the $report rows and actual amounts',
+    'matches the $report rows and actual amounts on a cash basis',
     async ({ budgetType, report, fromDate, actualCode, budgetCode }) => {
       const chart = await fetchAccountsByCode();
       const journalId = await createManualJournal(chart, {
         date: fromDate,
+        basis: 'cash',
         entries: [
           { code: '10001', debit: 750 },
           { code: '50002', credit: 750 },
@@ -537,14 +538,20 @@ describe('Budgets (e2e)', () => {
             toDate,
             displayColumnsType: 'date_periods',
             displayColumnsBy: 'month',
+            basis: 'cash',
           })
           .set(authHeaders())
           .expect(200);
         const comparison = await request(app.getHttpServer())
           .get('/reports/budget-vs-actual')
-          .query({ budgetId: budget.body.id, displayColumnsBy: 'month' })
+          .query({
+            budgetId: budget.body.id,
+            displayColumnsBy: 'month',
+            basis: 'cash',
+          })
           .set(authHeaders())
           .expect(200);
+        expect(comparison.body.query.basis).toBe('cash');
         const sourceRows = (rows) =>
           rows.map((row) => ({
             id: typeof row.id === 'number' ? `account:${row.id}` : row.id,
@@ -592,7 +599,7 @@ describe('Budgets (e2e)', () => {
         const fetchComparison = (filter: Record<string, boolean | string>) =>
           request(app.getHttpServer())
             .get('/reports/budget-vs-actual')
-            .query({ budgetId: budget.body.id, ...filter })
+            .query({ budgetId: budget.body.id, basis: 'cash', ...filter })
             .set(authHeaders())
             .expect(200);
 
