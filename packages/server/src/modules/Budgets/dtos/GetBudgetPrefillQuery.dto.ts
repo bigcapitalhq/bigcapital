@@ -21,7 +21,7 @@ export class GetBudgetPrefillQueryDto {
 
   @ApiPropertyOptional({
     description:
-      'The year to source the actual amounts from. Defaults to the year before the budget start date.',
+      'The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date.',
     example: 2023,
   })
   @IsOptional()
@@ -36,7 +36,7 @@ export class GetBudgetPrefillQueryDto {
   budgetType?: BudgetType;
 
   @ApiPropertyOptional({
-    description: 'Accounting basis for the prior-year actuals.',
+    description: 'Accounting basis for the actuals.',
     enum: AccountingBasis,
   })
   @IsOptional()

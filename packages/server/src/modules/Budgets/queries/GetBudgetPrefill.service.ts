@@ -51,7 +51,7 @@ export class GetBudgetPrefill {
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Retrieves prior-year actual amounts aligned to the target budget months. */
+  /** Retrieves actual amounts aligned to the target budget months. */
   public getBudgetPrefill = async (
     query: GetBudgetPrefillQueryDto,
   ): Promise<BudgetPrefillResponseDto> => {
@@ -134,7 +134,7 @@ function resolvePrefillPeriods({
   const sourceYear = requestedSourceYear ?? targetStartYear - 1;
   const yearOffset = targetStartYear - sourceYear;
 
-  if (yearOffset < 1) {
+  if (yearOffset < 0) {
     throw new ServiceError(ERRORS.BUDGET_PREFILL_INVALID_SOURCE_YEAR);
   }
 
@@ -186,8 +186,7 @@ function buildPrefillEntries(
         ? credit - debit
         : debit - credit;
 
-    // Budget entries only accept positive amounts.
-    if (amount <= 0) {
+    if (amount === 0) {
       continue;
     }
 
