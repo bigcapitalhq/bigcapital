@@ -29,8 +29,7 @@ interface BudgetPrefillPopoverProps {
 }
 
 /**
- * Budget prefill popover, prefills the budget entries from a previous year's
- * actual amounts.
+ * Prefills budget entries with actual amounts from the selected source year.
  */
 export function BudgetPrefillPopover({
   periods,
@@ -55,11 +54,14 @@ export function BudgetPrefillPopover({
   const [selectedBasis, setSelectedBasis] = React.useState<AccountingBasis>();
   const targetYear = moment(fromDate).year();
   const sourceYears = Array.from(
-    { length: Math.min(6, Math.max(0, targetYear - 1900)) },
-    (_, index) => targetYear - 1 - index,
+    { length: Math.min(7, Math.max(0, targetYear - 1900 + 1)) },
+    (_, index) => targetYear - index,
   );
+  const [budgetYear, previousYear] = sourceYears;
   const sourceYear =
-    sourceYears.find((year) => year === selectedYear) ?? sourceYears[0];
+    sourceYears.find((year) => year === selectedYear) ??
+    previousYear ??
+    budgetYear;
   const basis = selectedBasis ?? organizationBasis;
   const disabled =
     isSubmitting ||

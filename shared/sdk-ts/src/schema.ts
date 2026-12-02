@@ -28789,10 +28789,10 @@ export interface operations {
                 fromDate: string;
                 /** @description Budget end date */
                 toDate: string;
-                /** @description The year to source the actual amounts from. Defaults to the year before the budget start date. */
+                /** @description The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date. */
                 sourceYear?: number;
                 budgetType?: "balance_sheet" | "profit_and_loss";
-                /** @description Accounting basis for the prior-year actuals. */
+                /** @description Accounting basis for the actuals. */
                 basis?: "cash" | "accrual";
             };
             header: {

@@ -174,14 +174,44 @@ describe('GetBudgetPrefill', () => {
     expect(result.entries).toEqual([]);
   });
 
-  it('rejects a source year that is not before the target year', async () => {
+  it('uses actuals from the budget year without shifting the months', async () => {
+    const { service, transactionQuery } = createService(
+      [{ accountId: 1, month: '2024-02', credit: 40, debit: 0 }],
+      [{ id: 1, accountNormal: 'credit' }],
+    );
+
+    const result = await service.getBudgetPrefill({
+      fromDate: '2024-02-01',
+      toDate: '2024-02-29',
+      sourceYear: 2024,
+    });
+
+    expect(transactionQuery.where).toHaveBeenCalledWith(
+      'date',
+      '>=',
+      '2024-02-01',
+    );
+    expect(transactionQuery.where).toHaveBeenCalledWith(
+      'date',
+      '<=',
+      '2024-02-29',
+    );
+    expect(result).toEqual({
+      sourceYear: 2024,
+      fromDate: '2024-02-01',
+      toDate: '2024-02-29',
+      entries: [{ accountId: 1, date: '2024-02-01', amount: 40 }],
+    });
+  });
+
+  it('rejects a source year after the budget year', async () => {
     const { service } = createService([], []);
 
     await expect(
       service.getBudgetPrefill({
         fromDate: '2024-01-01',
         toDate: '2024-12-31',
-        sourceYear: 2024,
+        sourceYear: 2025,
       }),
     ).rejects.toBeInstanceOf(ServiceError);
 
@@ -189,7 +219,7 @@ describe('GetBudgetPrefill', () => {
       await service.getBudgetPrefill({
         fromDate: '2024-01-01',
         toDate: '2024-12-31',
-        sourceYear: 2024,
+        sourceYear: 2025,
       });
     } catch (error) {
       expect((error as ServiceError).errorType).toBe(

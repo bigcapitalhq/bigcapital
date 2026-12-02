@@ -60,7 +60,7 @@ export class BudgetsApplication {
   };
 
   /**
-   * Retrieves the budget entries prefilled from a previous year's actuals.
+   * Retrieves budget entries prefilled from the selected year's actuals.
    * @param {GetBudgetPrefillQueryDto} filterDTO - Filter DTO.
    */
   public getBudgetPrefill = (filterDTO: GetBudgetPrefillQueryDto) => {

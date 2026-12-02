@@ -13170,7 +13170,7 @@
             "name": "sourceYear",
             "required": false,
             "in": "query",
-            "description": "The year to source the actual amounts from. Defaults to the year before the budget start date.",
+            "description": "The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date.",
             "schema": {
               "example": 2023,
               "type": "number"
@@ -13192,7 +13192,7 @@
             "name": "basis",
             "required": false,
             "in": "query",
-            "description": "Accounting basis for the prior-year actuals.",
+            "description": "Accounting basis for the actuals.",
             "schema": {
               "enum": [
                 "cash",
