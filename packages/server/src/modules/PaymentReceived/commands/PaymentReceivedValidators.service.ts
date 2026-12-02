@@ -153,7 +153,10 @@ export class PaymentReceivedValidators {
         const entryInvoice = storedInvoicesMap.get(entry.invoiceId);
         const { dueAmount } = entryInvoice;
 
-        if (dueAmount < entry.paymentAmount) {
+        const dueAmountCents = Math.round(dueAmount * 100);
+        const paymentAmountCents = Math.round(entry.paymentAmount * 100);
+
+        if (dueAmountCents < paymentAmountCents) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }
       },
