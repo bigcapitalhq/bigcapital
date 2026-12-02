@@ -1,5 +1,6 @@
 import { flow } from 'fp-ts/function';
 import { I18nService } from 'nestjs-i18n';
+import type { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { FinancialTable } from '../../common/FinancialTable';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { FinancialSheetStructure } from '../../common/FinancialSheetStructure';
@@ -34,12 +35,14 @@ export class BudgetVsActualTable extends BudgetVsActualTableBase(
     data: IBudgetVsActualReportData,
     query: IBudgetVsActualQuery,
     i18n: I18nService,
+    budgetType?: BudgetType | null,
   ) {
     super();
 
     this.data = data;
     this.query = new BudgetVsActualQuery(query);
     this.i18n = i18n;
+    this.budgetType = budgetType;
   }
 
   /**

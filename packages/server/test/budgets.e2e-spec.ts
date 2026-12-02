@@ -335,6 +335,9 @@ describe('Budgets (e2e)', () => {
     expect(response.body.data.periods).toHaveLength(12);
     expect(response.body.data.accounts.length).toBeGreaterThan(0);
     expect(response.body.data.totals.total.budget).toEqual(4000);
+    expect(
+      response.body.data.totals.periods.slice(0, 3).map(({ budget }) => budget),
+    ).toEqual([3000, 4000, 4000]);
     expect(response.body.data.rows.map(({ id }) => id)).toEqual([
       'ASSETS',
       'LIABILITY_EQUITY',
@@ -390,14 +393,9 @@ describe('Budgets (e2e)', () => {
       'actual_2024-01',
     ]);
 
-    // The totals are grouped under the total parent column.
-    const totalColumn = response.body.table.columns.find(
-      (column) => column.key === 'total',
+    expect(response.body.table.columns.map(({ key }) => key)).not.toContain(
+      'total',
     );
-    expect(totalColumn.children.map((column) => column.key)).toEqual([
-      'total_budget',
-      'total_actual',
-    ]);
   });
 
   it('/reports/budget-vs-actual (GET) rejects dates outside the saved budget', async () => {
@@ -463,7 +461,7 @@ describe('Budgets (e2e)', () => {
     // Nested column groups are flattened into composed headers on export.
     const header = response.text.split('\n')[0];
     expect(header).toContain('Jan 2024 - Budget');
-    expect(header).toContain('Total - Budget');
+    expect(header).not.toContain('Total - Budget');
   });
 
   it('/reports/budget-vs-actual (GET) with XLSX accept type', async () => {
@@ -587,6 +585,8 @@ describe('Budgets (e2e)', () => {
           budget: 1000,
           difference: budgetedRow.cells[0].actual - 1000,
         });
+        const isBalanceSheet = budgetType === BudgetType.BalanceSheet;
+        expect(budgetedRow.cells.at(-1).budget).toBe(isBalanceSheet ? 1000 : 0);
         expect(comparison.body.data.totals.total.budget).toEqual(1000);
 
         const fetchComparison = (filter: Record<string, boolean | string>) =>
@@ -628,7 +628,9 @@ describe('Budgets (e2e)', () => {
           findNode(combined.body.data.rows, budgetedRow.id)?.cells,
         ).toEqual(budgetedRow.cells);
         expect(accountIds(outsideBudgetMonth)).toEqual([budgetAccountId]);
-        expect(outsideBudgetMonth.body.data.totals.total.budget).toBe(0);
+        expect(outsideBudgetMonth.body.data.totals.total.budget).toBe(
+          isBalanceSheet ? 1000 : 0,
+        );
       } finally {
         await request(app.getHttpServer())
           .delete(`/manual-journals/${journalId}`)
