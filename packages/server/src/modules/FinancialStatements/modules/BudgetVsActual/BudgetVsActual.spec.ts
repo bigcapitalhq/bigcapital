@@ -195,7 +195,7 @@ describe('BudgetVsActual', () => {
     transaction: { accountId, debit: actual, credit: 0, date: '2024-01' },
   });
 
-  it('carries Profit & Loss actuals forward in accounts and statement rows', () => {
+  it('shows Profit & Loss activity within each period and totals the report range', () => {
     const sales = account(1, ACCOUNT_TYPE.INCOME);
     const actuals = {
       total: { amount: 200 },
@@ -241,8 +241,8 @@ describe('BudgetVsActual', () => {
 
     const cells = [
       { budget: 120, actual: 100, difference: -20 },
-      { budget: 150, actual: 200, difference: 50 },
-      { budget: 0, actual: 200, difference: 200 },
+      { budget: 150, actual: 100, difference: -50 },
+      { budget: 0, actual: 0, difference: 0 },
     ];
     const total = { budget: 270, actual: 200, difference: -70 };
     expect(report.accounts[0]).toMatchObject({ cells, total });
@@ -425,7 +425,7 @@ describe('BudgetVsActual', () => {
     expect(income).toMatchObject({
       cells: [
         { budget: 300, actual: 370 },
-        { budget: 50, actual: 370 },
+        { budget: 50, actual: 0 },
       ],
       children: [
         {
@@ -442,7 +442,7 @@ describe('BudgetVsActual', () => {
     expect(netIncome).toMatchObject({
       cells: [
         { budget: 180, actual: 230, difference: 50 },
-        { budget: 50, actual: 230, difference: 180 },
+        { budget: 50, actual: 0, difference: -50 },
       ],
       total: { budget: 230, actual: 230, differencePercentage: 0 },
     });
@@ -457,7 +457,7 @@ describe('BudgetVsActual', () => {
     const equity = account(5, ACCOUNT_TYPE.EQUITY);
     const data = [amounts(2, 100, 120), amounts(4, 0, 45), amounts(5, 30, 25)];
     const report = buildReport({
-      budget: { budgetType: BudgetType.BalanceSheet },
+      budget: { budgetType: BudgetType.BalanceSheet, fromDate: query.fromDate },
       accounts: [child, liability, equity],
       statementAccounts: [parent, child, sibling, liability, equity],
       budgetEntries: data.map(({ entry }) => entry),
@@ -499,5 +499,47 @@ describe('BudgetVsActual', () => {
         ],
       },
     ]);
+  });
+
+  it('compares closing balances when the Balance Sheet starts partway through the budget', () => {
+    const cash = account(1, ACCOUNT_TYPE.CASH);
+    const report = buildReport(
+      {
+        budget: { budgetType: BudgetType.BalanceSheet, fromDate: '2024-01-01' },
+        accounts: [cash],
+        statementAccounts: [cash],
+        budgetEntries: [
+          amounts(cash.id, 100, 0).entry,
+          { accountId: cash.id, date: '2024-03-01', amount: 50 },
+        ],
+        actualTransactions: [],
+      },
+      { fromDate: '2024-02-01', toDate: '2024-04-30' },
+      {
+        rows: [
+          {
+            id: cash.id,
+            name: cash.name,
+            nodeType: 'ACCOUNT',
+            total: { amount: 130 },
+            horizontalTotals: [120, 130, 130].map((amount) => ({
+              total: { amount },
+            })),
+          },
+        ],
+      },
+    );
+
+    const expected = {
+      cells: [
+        { budget: 100, actual: 120, difference: 20 },
+        { budget: 150, actual: 130, difference: -20 },
+        { budget: 150, actual: 130, difference: -20 },
+      ],
+      total: { budget: 150, actual: 130 },
+    };
+    expect(report.accounts[0]).toMatchObject(expected);
+    expect(report.rows[0]).toMatchObject(expected);
+    expect(report.totals.total).toMatchObject(expected.total);
   });
 });
