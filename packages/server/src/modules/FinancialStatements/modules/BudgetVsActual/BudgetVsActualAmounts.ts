@@ -1,7 +1,9 @@
 import * as A from 'fp-ts/Array';
 import * as moment from 'moment';
 import { sumBy } from 'lodash';
+import type { ModelObject } from 'objection';
 import { GConstructor } from '@/common/types/Constructor';
+import type { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import {
   IBudgetVsActualAccountAmounts,
@@ -45,22 +47,40 @@ export const BudgetVsActualAmounts = <T extends GConstructor<FinancialSheet>>(
       const amounts = new Map<string, number>();
 
       this.repository.actualTransactions.forEach((transaction) => {
-        const account =
-          transaction.account ??
-          this.repository.accounts.find(
-            (account) => account.id === transaction.accountId,
-          );
-        const credit = Number(transaction.credit) || 0;
-        const debit = Number(transaction.debit) || 0;
-        const amount =
-          account?.accountNormal === 'credit' ? credit - debit : debit - credit;
-
         const key = `${transaction.accountId}:${moment(transaction.date).format(
           'YYYY-MM',
         )}`;
-        amounts.set(key, (amounts.get(key) ?? 0) + amount);
+        amounts.set(
+          key,
+          (amounts.get(key) ?? 0) +
+            this.getActualTransactionAmount(transaction),
+        );
       });
       return amounts;
+    };
+
+    /** Indexes the opening balances of legacy Balance Sheet accounts. */
+    public getActualOpeningBalances = (): Map<number, number> =>
+      new Map(
+        this.repository.actualOpeningTransactions.map((transaction) => [
+          transaction.accountId,
+          this.getActualTransactionAmount(transaction),
+        ]),
+      );
+
+    private getActualTransactionAmount = (
+      transaction: ModelObject<AccountTransaction>,
+    ): number => {
+      const account =
+        transaction.account ??
+        this.repository.accounts.find(
+          (account) => account.id === transaction.accountId,
+        );
+      const credit = Number(transaction.credit) || 0;
+      const debit = Number(transaction.debit) || 0;
+      return account?.accountNormal === 'credit'
+        ? credit - debit
+        : debit - credit;
     };
 
     /** Indexes direct account amounts from the source statement's rolled-up rows. */

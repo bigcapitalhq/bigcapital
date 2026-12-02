@@ -6,7 +6,10 @@ import { ModelObject } from 'objection';
 import { ACCOUNT_TYPES } from '@/constants/accounts';
 import { Budget } from '@/modules/Budgets/models/Budget';
 import { BudgetEntry } from '@/modules/Budgets/models/BudgetEntry';
-import { BUDGET_ACCOUNT_ROOT_TYPES } from '@/modules/Budgets/types/Budgets.types';
+import {
+  BUDGET_ACCOUNT_ROOT_TYPES,
+  BudgetType,
+} from '@/modules/Budgets/types/Budgets.types';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
@@ -50,6 +53,8 @@ export class BudgetVsActualRepository {
    * The actual transactions of the report grouped by account and month.
    */
   public actualTransactions: ModelObject<AccountTransaction>[] = [];
+
+  public actualOpeningTransactions: ModelObject<AccountTransaction>[] = [];
 
   /**
    * The accounts of the report.
@@ -136,20 +141,35 @@ export class BudgetVsActualRepository {
    * Initialize the actual transactions of the report.
    */
   private initActualTransactions = async (): Promise<void> => {
-    this.actualTransactions = await statementTransactionsQuery(
-      this.accountTransactionModel,
-      {
-        fromDate: this.query.fromDate,
-        toDate: this.query.toDate,
-        groupBy: 'month',
-        branchesIds: this.query.branchesIds,
-      },
-    );
+    const { branchesIds, fromDate, toDate } = this.query;
+    const balanceSheetAccounts = this.accountModel()
+      .query()
+      .select('id')
+      .whereIn(
+        'accountType',
+        this.getStatementAccountTypes(BudgetType.BalanceSheet),
+      );
+
+    [this.actualTransactions, this.actualOpeningTransactions] =
+      await Promise.all([
+        statementTransactionsQuery(this.accountTransactionModel, {
+          branchesIds,
+          fromDate,
+          toDate,
+          groupBy: 'month',
+        }),
+        statementTransactionsQuery(this.accountTransactionModel, {
+          branchesIds,
+          toDate: moment(fromDate).subtract(1, 'day'),
+        }).whereIn('accountId', balanceSheetAccounts),
+      ]);
   };
 
   /** Resolves the chart account types allowed under the budget's root account types. */
-  private getStatementAccountTypes = (): string[] | undefined => {
-    const rootTypes = BUDGET_ACCOUNT_ROOT_TYPES[this.budget.budgetType];
+  private getStatementAccountTypes = (
+    budgetType: BudgetType | null,
+  ): string[] | undefined => {
+    const rootTypes = BUDGET_ACCOUNT_ROOT_TYPES[budgetType];
     return rootTypes
       ? pipe(
           ACCOUNT_TYPES,
@@ -163,7 +183,7 @@ export class BudgetVsActualRepository {
   private initAccounts = async (): Promise<void> => {
     this.statementAccounts = [];
     const accountsQuery = this.accountModel().query().orderBy('code', 'ASC');
-    const accountTypes = this.getStatementAccountTypes();
+    const accountTypes = this.getStatementAccountTypes(this.budget.budgetType);
 
     if (!accountTypes) {
       this.accounts = await accountsQuery;

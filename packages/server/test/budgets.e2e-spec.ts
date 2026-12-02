@@ -506,7 +506,7 @@ describe('Budgets (e2e)', () => {
       budgetCode: '50001',
     },
   ])(
-    'matches the $report rows and actual amounts',
+    'uses cumulative actual amounts from the $report rows',
     async ({ budgetType, report, fromDate, actualCode, budgetCode }) => {
       const chart = await fetchAccountsByCode();
       const journalId = await createManualJournal(chart, {
@@ -548,13 +548,26 @@ describe('Budgets (e2e)', () => {
           .set(authHeaders())
           .expect(200);
         const sourceRows = (rows) =>
-          rows.map((row) => ({
-            id: typeof row.id === 'number' ? `account:${row.id}` : row.id,
-            name: row.name,
-            periods: row.horizontal_totals.map(({ total }) => total.amount),
-            total: row.total.amount,
-            children: sourceRows(row.children ?? []),
-          }));
+          rows.map((row) => {
+            const amounts = row.horizontal_totals.map(
+              ({ total }) => total.amount,
+            );
+            const periods =
+              budgetType === BudgetType.BalanceSheet
+                ? amounts
+                : amounts.map((_, index) =>
+                    amounts
+                      .slice(0, index + 1)
+                      .reduce((sum, amount) => sum + amount, 0),
+                  );
+            return {
+              id: typeof row.id === 'number' ? `account:${row.id}` : row.id,
+              name: row.name,
+              periods,
+              total: row.total.amount,
+              children: sourceRows(row.children ?? []),
+            };
+          });
         const comparisonRows = (rows) =>
           rows.map((row) => ({
             id: row.id,
@@ -574,11 +587,9 @@ describe('Budgets (e2e)', () => {
         );
         expect(row.total).toMatchObject({ budget: 0 });
         expect(row.cells[0].actual).not.toBe(0);
-        if (budgetType === BudgetType.BalanceSheet) {
-          const closingBalance = findNode(source.body.data, actualAccountId)
-            .total.amount;
-          expect(row.cells.at(-1).actual).toBeCloseTo(closingBalance, 2);
-        }
+        const closingBalance = findNode(source.body.data, actualAccountId).total
+          .amount;
+        expect(row.cells.at(-1).actual).toBeCloseTo(closingBalance, 2);
         const budgetedRow = findNode(
           comparison.body.data.rows,
           `account:${budgetAccountId}`,
