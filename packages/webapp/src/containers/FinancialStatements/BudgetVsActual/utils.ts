@@ -6,6 +6,14 @@ import { useAccountingReportQuery } from '../useAccountingReportQuery';
 import type { AccountingBasis } from '@/hooks/query/settings';
 import { transformToForm } from '@/utils';
 
+const defaultAccountFilterOption = {
+  key: 'budget-accounts-and-transactions',
+  label: 'budget_vs_actual.filter_budget_and_actual_accounts',
+  hint: 'budget_vs_actual.filter_budget_and_actual_accounts_hint',
+  budgetAccounts: true,
+  noneTransactions: true,
+} as const;
+
 const accountFilterOptions = [
   {
     key: 'all-accounts',
@@ -28,13 +36,7 @@ const accountFilterOptions = [
     budgetAccounts: true,
     noneTransactions: false,
   },
-  {
-    key: 'budget-accounts-and-transactions',
-    label: 'budget_vs_actual.filter_budget_and_actual_accounts',
-    hint: 'budget_vs_actual.filter_budget_and_actual_accounts_hint',
-    budgetAccounts: true,
-    noneTransactions: true,
-  },
+  defaultAccountFilterOption,
 ] as const;
 
 export interface BudgetVsActualFormValues {
@@ -51,7 +53,7 @@ export interface BudgetVsActualFormValues {
 /** Resolves a saved selection to an available report filter. */
 const getAccountFilterOption = (key: unknown) =>
   accountFilterOptions.find((option) => option.key === key) ??
-  accountFilterOptions[0];
+  defaultAccountFilterOption;
 
 /** Builds the dropdown items using the current report language. */
 export const getBudgetVsActualAccountFilterItems = () =>
@@ -78,7 +80,7 @@ export const getDefaultBudgetVsActualQuery = (
   displayColumnsType: 'month',
   fromDate: '',
   toDate: '',
-  filterByOption: accountFilterOptions[0].key,
+  filterByOption: defaultAccountFilterOption.key,
   numberFormat: {},
   showDifference: false,
   showDifferencePercentage: false,
