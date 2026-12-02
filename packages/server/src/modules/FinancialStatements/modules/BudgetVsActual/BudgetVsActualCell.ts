@@ -1,4 +1,3 @@
-import { sumBy } from 'lodash';
 import { GConstructor } from '@/common/types/Constructor';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { IBudgetVsActualCell } from './BudgetVsActual.types';
@@ -67,16 +66,5 @@ export const BudgetVsActualCell = <T extends GConstructor<FinancialSheet>>(
         formattedDifferencePercentage:
           this.formatTotalPercentage(differencePercentage),
       };
-    };
-
-    /**
-     * Retrieves the total cell of the given cells.
-     * @param {IBudgetVsActualCell[]} cells
-     * @returns {IBudgetVsActualCell}
-     */
-    public getTotalOfCells = (
-      cells: IBudgetVsActualCell[],
-    ): IBudgetVsActualCell => {
-      return this.getTotalCell(sumBy(cells, 'budget'), sumBy(cells, 'actual'));
     };
   };

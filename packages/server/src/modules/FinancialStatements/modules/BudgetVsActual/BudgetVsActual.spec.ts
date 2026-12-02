@@ -21,7 +21,10 @@ describe('BudgetVsActual', () => {
     source?: IBudgetVsActualSourceStatement,
   ) => {
     const report = new BudgetVsActual(
-      repository as unknown as BudgetVsActualRepository,
+      {
+        actualOpeningTransactions: [],
+        ...repository,
+      } as BudgetVsActualRepository,
       { ...query, ...queryOverrides },
       { t: (key: string) => key } as never,
       { baseCurrency: 'USD', dateFormat: 'YYYY MMM DD' },
@@ -192,6 +195,64 @@ describe('BudgetVsActual', () => {
     transaction: { accountId, debit: actual, credit: 0, date: '2024-01' },
   });
 
+  it('carries Profit & Loss actuals forward in accounts and statement rows', () => {
+    const sales = account(1, ACCOUNT_TYPE.INCOME);
+    const actuals = {
+      total: { amount: 200 },
+      horizontalTotals: [100, 100, 0].map((amount) => ({ total: { amount } })),
+    };
+    const report = buildReport(
+      {
+        budget: { budgetType: BudgetType.ProfitAndLoss },
+        accounts: [sales],
+        statementAccounts: [sales],
+        budgetEntries: [
+          amounts(sales.id, 120, 0).entry,
+          { accountId: sales.id, amount: 150, date: '2024-02-01' },
+        ],
+        actualTransactions: [],
+      },
+      { toDate: '2024-03-31' },
+      {
+        rows: [
+          {
+            id: 'INCOME',
+            name: 'Income',
+            nodeType: 'ACCOUNTS',
+            ...actuals,
+            children: [
+              {
+                id: sales.id,
+                name: sales.name,
+                nodeType: 'ACCOUNT',
+                ...actuals,
+              },
+            ],
+          },
+          {
+            id: 'NET_INCOME',
+            name: 'Net income',
+            nodeType: 'EQUATION',
+            ...actuals,
+          },
+        ],
+      },
+    );
+
+    const cells = [
+      { budget: 120, actual: 100, difference: -20 },
+      { budget: 150, actual: 200, difference: 50 },
+      { budget: 0, actual: 200, difference: 200 },
+    ];
+    const total = { budget: 270, actual: 200, difference: -70 };
+    expect(report.accounts[0]).toMatchObject({ cells, total });
+    expect(report.rows).toMatchObject([
+      { cells, total, children: [{ cells, total }] },
+      { cells, total },
+    ]);
+    expect(report.totals).toMatchObject({ periods: cells, total });
+  });
+
   it.each([
     [{}, [1, 2, 3, 4, 5, 6]],
     [{ noneTransactions: true }, [1, 2, 5]],
@@ -216,6 +277,7 @@ describe('BudgetVsActual', () => {
           { ...amounts(2, 0, 20).transaction, credit: 20 },
           amounts(5, 10, 10).transaction,
         ],
+        actualOpeningTransactions: [amounts(6, 0, 15).transaction],
       },
       { ...filter, toDate: '2024-02-29' },
     );
@@ -223,10 +285,10 @@ describe('BudgetVsActual', () => {
     expect(report.accounts.map(({ accountId }) => accountId)).toEqual(
       visibleIds,
     );
-    expect(report.totals.total).toMatchObject({ budget: 110, actual: 60 });
+    expect(report.totals.total).toMatchObject({ budget: 110, actual: 75 });
     expect(report.totals.periods).toMatchObject([
-      { budget: 135, actual: 60 },
-      { budget: -25, actual: 0 },
+      { budget: 135, actual: 75 },
+      { budget: -25, actual: 75 },
     ]);
   });
 
@@ -363,7 +425,7 @@ describe('BudgetVsActual', () => {
     expect(income).toMatchObject({
       cells: [
         { budget: 300, actual: 370 },
-        { budget: 50, actual: 0 },
+        { budget: 50, actual: 370 },
       ],
       children: [
         {
@@ -380,7 +442,7 @@ describe('BudgetVsActual', () => {
     expect(netIncome).toMatchObject({
       cells: [
         { budget: 180, actual: 230, difference: 50 },
-        { budget: 50, actual: 0, difference: -50 },
+        { budget: 50, actual: 230, difference: 180 },
       ],
       total: { budget: 230, actual: 230, differencePercentage: 0 },
     });

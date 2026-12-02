@@ -47,9 +47,7 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       period: IBudgetVsActualPeriod,
     ) => number;
 
-    protected getTotalOfCells: (
-      cells: IBudgetVsActualCell[],
-    ) => IBudgetVsActualCell;
+    protected getActualOpeningBalances: () => Map<number, number>;
 
     protected getTotalCell: (
       budget: number,
@@ -75,26 +73,27 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
      * @param {Map<string, number>} actualAmounts - The actual amounts.
      * @returns {IBudgetVsActualAccountRow}
      */
-    public getAccountRow = (
+    private getAccountRow = (
       account: ModelObject<Account>,
       periods: IBudgetVsActualPeriod[],
       budgetAmounts: Map<string, number>,
       actualAmounts: Map<string, number>,
+      openingBalance: number,
       statementAmounts?: IBudgetVsActualAccountAmounts,
     ): IBudgetVsActualAccountRow => {
-      const cells = A.mapWithIndex(
-        (index: number, period: IBudgetVsActualPeriod) => {
-          const budget = this.getAccountPeriodAmount(
-            budgetAmounts,
-            account.id,
-            period,
-          );
-          const actual =
-            statementAmounts?.periods[index] ??
+      let actual = openingBalance;
+      const cells = periods.map((period, index) => {
+        const budget = this.getAccountPeriodAmount(
+          budgetAmounts,
+          account.id,
+          period,
+        );
+        actual =
+          statementAmounts?.periods[index] ??
+          actual +
             this.getAccountPeriodAmount(actualAmounts, account.id, period);
-          return this.getCell(budget, actual);
-        },
-      )(periods);
+        return this.getCell(budget, actual);
+      });
 
       return {
         accountId: account.id,
@@ -102,9 +101,10 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
         accountName: account.name,
         accountType: account.accountType,
         cells,
-        total: statementAmounts
-          ? this.getTotalCell(sumBy(cells, 'budget'), statementAmounts.total)
-          : this.getTotalOfCells(cells),
+        total: this.getTotalCell(
+          sumBy(cells, 'budget'),
+          statementAmounts?.total ?? actual,
+        ),
       };
     };
 
@@ -121,12 +121,14 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       actualAmounts: Map<string, number>,
       statementAmounts?: Map<number, IBudgetVsActualAccountAmounts>,
     ): IBudgetVsActualAccountRow[] => {
+      const openingBalances = this.getActualOpeningBalances();
       return A.map((account: ModelObject<Account>) =>
         this.getAccountRow(
           account,
           periods,
           budgetAmounts,
           actualAmounts,
+          openingBalances.get(account.id) ?? 0,
           statementAmounts?.get(account.id),
         ),
       )(
