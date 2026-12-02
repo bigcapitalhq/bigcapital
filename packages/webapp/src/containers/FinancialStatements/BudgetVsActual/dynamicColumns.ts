@@ -18,7 +18,7 @@ type BudgetRow = BudgetVsActualTableResponse['table']['rows'][number];
 const isMoneyColumn = ({ key }: ReportColumn) =>
   /^(total_)?(budget|actual|difference|difference_percentage)(_|$)/.test(key);
 
-/** Includes child rows when measuring the width of comparison columns. */
+/** Includes child rows when measuring column widths. */
 const flattenRows = (rows: BudgetRow[]): BudgetRow[] =>
   rows.flatMap((row) => [row, ...flattenRows(row.children ?? [])]);
 
@@ -28,6 +28,7 @@ export const budgetVsActualDynamicColumns = (
   rows: BudgetRow[],
 ): StatementColumn[] => {
   const allRows = flattenRows(rows);
+  const magicSpacing = 10;
 
   /** Matches period headers, the sticky account label and comparison values. */
   const mapColumn = (column: ReportColumn): StatementColumn =>
@@ -40,11 +41,20 @@ export const budgetVsActualDynamicColumns = (
         ),
         when(
           (column) => column.key === 'account',
-          (column) => ({
-            ...statementAccountColumn(column),
-            width: 300,
-            disableSortBy: true,
-          }),
+          (column) => {
+            const cell = statementAccountColumn(column);
+
+            return {
+              ...cell,
+              width: getColumnWidth(
+                allRows,
+                cell.accessor,
+                { magicSpacing, minWidth: 300 },
+                cell.Header,
+              ),
+              disableSortBy: true,
+            };
+          },
         ),
         when(isMoneyColumn, (column) => {
           const cell = statementCellColumn(column);
@@ -53,7 +63,12 @@ export const budgetVsActualDynamicColumns = (
             ...cell,
             id: column.key,
             className: column.key,
-            width: getColumnWidth(allRows, cell.accessor, { minWidth: 120 }),
+            width: getColumnWidth(
+              allRows,
+              cell.accessor,
+              { magicSpacing, minWidth: 100 },
+              cell.Header,
+            ),
             align: Align.Right,
             disableSortBy: true,
           };
