@@ -1,8 +1,9 @@
-import { Classes } from '@blueprintjs/core';
+import { Classes, Text } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
+import styles from './BudgetEntriesTable.module.scss';
 import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
@@ -65,7 +66,10 @@ function BudgetRowTotalCell({
   );
 }
 
-export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
+export function useBudgetEntriesTableColumns(
+  periods: BudgetPeriod[],
+  onAutoFill: (row: BudgetAccountTreeRow) => void,
+) {
   const currencyCode = useCurrentOrganizationBaseCurrency();
 
   return React.useMemo(
@@ -76,6 +80,27 @@ export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
           header: intl.get('budget.form.account'),
           size: 270,
           meta: { verticalAlign: 'middle' },
+          cell: ({ row, getValue }) =>
+            row.original.account ? (
+              <span className={styles.accountNameCell}>
+                <Text ellipsize tagName={'span'}>
+                  {getValue()}
+                </Text>
+                <button
+                  type={'button'}
+                  className={styles.autoFill}
+                  aria-haspopup={'dialog'}
+                  aria-label={intl.get('budget.form.auto_fill.title', {
+                    account: row.original.name,
+                  })}
+                  onClick={() => onAutoFill(row.original)}
+                >
+                  {intl.get('budget.form.auto_fill.button')}
+                </button>
+              </span>
+            ) : (
+              getValue()
+            ),
         }),
         column.display({
           id: 'code',
@@ -123,6 +148,6 @@ export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
             ) : null,
         }),
       ]),
-    [periods, currencyCode],
+    [periods, currencyCode, onAutoFill],
   );
 }

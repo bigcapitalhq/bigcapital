@@ -1,7 +1,9 @@
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import styles from './BudgetEntriesTable.module.scss';
+import { BudgetRowAutoFillDialog } from './BudgetRowAutoFillDialog';
 import { useBudgetEntriesTableColumns } from './useBudgetEntriesTableColumns';
 import type { BudgetPeriod } from './types';
 import type { BudgetAccount, BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
@@ -21,7 +23,9 @@ export function BudgetEntriesTable({
   accountTree,
   visibleAccounts,
 }: BudgetEntriesTableProps) {
-  const columns = useBudgetEntriesTableColumns(periods);
+  const [hoveredAccountId, setHoveredAccountId] = useState<number>();
+  const [autoFillRow, setAutoFillRow] = useState<BudgetAccountTreeRow>();
+  const columns = useBudgetEntriesTableColumns(periods, setAutoFillRow);
 
   if (visibleAccounts.length === 0) {
     return <EmptyStatus title={intl.get('budget.form.no_accounts')} />;
@@ -43,11 +47,20 @@ export function BudgetEntriesTable({
         rowExpanderButtonProps={(row) => ({
           'aria-label': row.original.name,
         })}
-        getCellProps={({ row }) =>
-          row.original.account
-            ? undefined
-            : { className: 'budget-section-cell' }
-        }
+        getCellProps={({ row, column }) => {
+          const { account } = row.original;
+          if (!account) {
+            return { className: 'budget-section-cell' };
+          }
+          return {
+            className:
+              column.id === 'name' && hoveredAccountId === account.id
+                ? styles.hoveredAccountCell
+                : undefined,
+            onMouseEnter: () => setHoveredAccountId(account.id),
+            onMouseLeave: () => setHoveredAccountId(undefined),
+          };
+        }}
         enableRowHeader={false}
         enableRowVirtualization={true}
         autoHeight
@@ -56,6 +69,11 @@ export function BudgetEntriesTable({
         enableGhostCells={true}
         rowHeight={35}
         // columnHeaderHeight={36}
+      />
+      <BudgetRowAutoFillDialog
+        row={autoFillRow}
+        periods={periods}
+        onClose={() => setAutoFillRow(undefined)}
       />
     </div>
   );

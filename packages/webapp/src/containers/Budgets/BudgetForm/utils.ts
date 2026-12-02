@@ -1,3 +1,4 @@
+import { round } from 'lodash';
 import moment from 'moment';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type {
@@ -27,6 +28,16 @@ const FISCAL_YEAR_MONTHS = [
 ];
 
 const ENTRY_FIELD_SEPARATOR = '_';
+
+export const MAX_BUDGET_ENTRY_AMOUNT = 9_999_999_999.999;
+
+export type BudgetRowIncrementMethod = 'percentage' | 'fixed';
+
+interface BudgetRowAutoFillOptions {
+  startingAmount: number;
+  method: BudgetRowIncrementMethod;
+  increment: number;
+}
 
 /**
  * Builds the flat Formik field key of the given account and period.
@@ -209,6 +220,44 @@ export function formatAmountInput(value: string | number | null | undefined) {
     return '';
   }
   return String(Number(amount.toFixed(3)));
+}
+
+export function getBudgetRowAutoFillEntries(
+  accountId: number,
+  periods: readonly BudgetPeriod[],
+  { startingAmount, method, increment }: BudgetRowAutoFillOptions,
+): Record<string, string> | undefined {
+  if (
+    !Number.isFinite(startingAmount) ||
+    startingAmount < 0 ||
+    !Number.isFinite(increment)
+  ) {
+    return;
+  }
+
+  const entries: Record<string, string> = {};
+  const growthFactor = 1 + increment / 100;
+  let amount = startingAmount;
+
+  for (const [index, period] of periods.entries()) {
+    // Prevent floating-point noise from rounding a midpoint down.
+    const roundedAmount = round(amount + Math.abs(amount) * Number.EPSILON, 3);
+    if (
+      roundedAmount < 0 ||
+      !Number.isFinite(roundedAmount) ||
+      roundedAmount > MAX_BUDGET_ENTRY_AMOUNT
+    ) {
+      return;
+    }
+
+    entries[getEntryFieldKey(accountId, period.key)] = String(roundedAmount);
+    amount =
+      method === 'percentage'
+        ? amount * growthFactor
+        : startingAmount + increment * (index + 1);
+  }
+
+  return entries;
 }
 
 /**
