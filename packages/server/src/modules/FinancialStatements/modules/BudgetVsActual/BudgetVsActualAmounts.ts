@@ -100,13 +100,13 @@ export const BudgetVsActualAmounts = <T extends GConstructor<FinancialSheet>>(
      * Retrieves the amount of the given account and date period.
      * @param {Map<string, number>} amounts - The indexed amounts.
      * @param {number} accountId - The account id.
-     * @param {Pick<IBudgetVsActualPeriod, 'fromDate' | 'toDate'>} period - The amount date range.
+     * @param {IBudgetVsActualPeriod} period - The report period.
      * @returns {number}
      */
     public getAccountPeriodAmount = (
       amounts: Map<string, number>,
       accountId: number,
-      period: Pick<IBudgetVsActualPeriod, 'fromDate' | 'toDate'>,
+      period: IBudgetVsActualPeriod,
     ): number => {
       const monthsKeys = getMonthsKeys(period.fromDate, period.toDate);
 

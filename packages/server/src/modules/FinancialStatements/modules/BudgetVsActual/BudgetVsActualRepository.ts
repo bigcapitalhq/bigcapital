@@ -6,10 +6,7 @@ import { ModelObject } from 'objection';
 import { ACCOUNT_TYPES } from '@/constants/accounts';
 import { Budget } from '@/modules/Budgets/models/Budget';
 import { BudgetEntry } from '@/modules/Budgets/models/BudgetEntry';
-import {
-  BUDGET_ACCOUNT_ROOT_TYPES,
-  BudgetType,
-} from '@/modules/Budgets/types/Budgets.types';
+import { BUDGET_ACCOUNT_ROOT_TYPES } from '@/modules/Budgets/types/Budgets.types';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
@@ -119,19 +116,13 @@ export class BudgetVsActualRepository {
    * Initialize the budget entries of the report.
    */
   private initBudgetEntries = async (): Promise<void> => {
-    // Entries before the report start contribute to the opening budget balance.
-    const fromDate =
-      this.budget.budgetType === BudgetType.BalanceSheet
-        ? this.budget.fromDate
-        : this.query.fromDate;
-
     this.budgetEntries = await this.budgetEntryModel()
       .query()
       .where('budgetId', this.budget.id)
       .where(
         'date',
         '>=',
-        moment(fromDate).startOf('month').format('YYYY-MM-DD'),
+        moment(this.query.fromDate).startOf('month').format('YYYY-MM-DD'),
       )
       .where(
         'date',

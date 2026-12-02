@@ -3,7 +3,6 @@ import { ModuleRef } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { I18nService } from 'nestjs-i18n';
 import { events } from '@/common/events/events';
-import type { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { BudgetVsActual } from './BudgetVsActual';
 import { BudgetVsActualActualStatement } from './BudgetVsActualActualStatement';
 import { BudgetVsActualMeta } from './BudgetVsActualMeta';
@@ -27,10 +26,11 @@ export class BudgetVsActualService {
   /**
    * Retrieves the budget vs actual report.
    * @param {IBudgetVsActualQuery} query - The report query.
+   * @returns {Promise<IBudgetVsActualResponse>}
    */
   public budgetVsActual = async (
     query: IBudgetVsActualQuery,
-  ): Promise<IBudgetVsActualResponse & { budgetType: BudgetType | null }> => {
+  ): Promise<IBudgetVsActualResponse> => {
     // Merges the given query with default query.
     const filter = mergeQueryWithDefaults(query);
 
@@ -74,7 +74,6 @@ export class BudgetVsActualService {
       data,
       query: normalizedQuery,
       meta,
-      budgetType,
     };
   };
 }
