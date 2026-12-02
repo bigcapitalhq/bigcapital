@@ -37013,6 +37013,8 @@ export interface operations {
                 branchesIds?: number[];
                 /** @description The budget id */
                 budgetId: number;
+                /** @description Accounting basis for actuals (defaults to the organization setting) */
+                basis?: "cash" | "accrual";
                 /** @description Start date of the report (defaults to the budget start date) */
                 fromDate?: string;
                 /** @description End date of the report (defaults to the budget end date) */
@@ -37111,6 +37113,7 @@ export interface operations {
                      *       },
                      *       "query": {
                      *         "budgetId": 1,
+                     *         "basis": "accrual",
                      *         "fromDate": "2024-01-01",
                      *         "toDate": "2024-12-31",
                      *         "displayColumnsBy": "month",

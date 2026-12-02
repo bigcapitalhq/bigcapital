@@ -13,6 +13,7 @@ import {
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import type { WithAccountingBasis } from '../../common/AccountingBasisService';
 import { statementTransactionsQuery } from '../../common/statementTransactionsQuery';
 import { IBudgetVsActualQuery } from './BudgetVsActual.types';
 import { resolveBudgetVsActualDateRange } from './utils';
@@ -34,7 +35,7 @@ export class BudgetVsActualRepository {
   /**
    * The report query.
    */
-  public query: IBudgetVsActualQuery;
+  public query: WithAccountingBasis<IBudgetVsActualQuery>;
 
   /**
    * The report budget.
@@ -65,9 +66,8 @@ export class BudgetVsActualRepository {
 
   /**
    * Sets the report filter query.
-   * @param {IBudgetVsActualQuery} query
    */
-  public setFilter(query: IBudgetVsActualQuery): void {
+  public setFilter(query: WithAccountingBasis<IBudgetVsActualQuery>): void {
     this.query = query;
   }
 
@@ -147,7 +147,7 @@ export class BudgetVsActualRepository {
    * Initialize the actual transactions of the report.
    */
   private initActualTransactions = async (): Promise<void> => {
-    const { branchesIds, fromDate, toDate } = this.query;
+    const { basis, branchesIds, fromDate, toDate } = this.query;
     const balanceSheetAccounts = this.accountModel()
       .query()
       .select('id')
@@ -159,12 +159,14 @@ export class BudgetVsActualRepository {
     [this.actualTransactions, this.actualOpeningTransactions] =
       await Promise.all([
         statementTransactionsQuery(this.accountTransactionModel, {
+          basis,
           branchesIds,
           fromDate,
           toDate,
           groupBy: 'month',
         }),
         statementTransactionsQuery(this.accountTransactionModel, {
+          basis,
           branchesIds,
           toDate: moment(fromDate).subtract(1, 'day'),
         }).whereIn('accountId', balanceSheetAccounts),

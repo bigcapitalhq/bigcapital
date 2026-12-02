@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { I18nService } from 'nestjs-i18n';
 import { events } from '@/common/events/events';
 import type { BudgetType } from '@/modules/Budgets/types/Budgets.types';
+import { AccountingBasisService } from '../../common/AccountingBasisService';
 import { BudgetVsActual } from './BudgetVsActual';
 import { BudgetVsActualActualStatement } from './BudgetVsActualActualStatement';
 import { BudgetVsActualMeta } from './BudgetVsActualMeta';
@@ -22,6 +23,7 @@ export class BudgetVsActualService {
     private readonly actualStatement: BudgetVsActualActualStatement,
     private readonly eventPublisher: EventEmitter2,
     private readonly i18n: I18nService,
+    private readonly accountingBasisService: AccountingBasisService,
   ) {}
 
   /**
@@ -31,8 +33,9 @@ export class BudgetVsActualService {
   public budgetVsActual = async (
     query: IBudgetVsActualQuery,
   ): Promise<IBudgetVsActualResponse & { budgetType: BudgetType | null }> => {
-    // Merges the given query with default query.
-    const filter = mergeQueryWithDefaults(query);
+    const filter = await this.accountingBasisService.resolveQuery(
+      mergeQueryWithDefaults(query),
+    );
 
     // Keep the selected budget and query together for each report run.
     const repository = await this.moduleRef.resolve(BudgetVsActualRepository);

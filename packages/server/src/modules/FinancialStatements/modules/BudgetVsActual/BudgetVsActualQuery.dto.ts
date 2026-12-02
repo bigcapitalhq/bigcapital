@@ -10,6 +10,7 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { ToNumber } from '@/common/decorators/Validators';
+import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { NumberFormatQueryDto } from '@/modules/BankingTransactions/dtos/NumberFormatQuery.dto';
 import { parseBoolean } from '@/utils/parse-boolean';
 import { FinancialSheetBranchesQueryDto } from '../../dtos/FinancialSheetBranchesQuery.dto';
@@ -21,6 +22,15 @@ export class BudgetVsActualQueryDto extends FinancialSheetBranchesQueryDto {
   @IsInt()
   @ToNumber()
   budgetId: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Accounting basis for actuals (defaults to the organization setting)',
+    enum: AccountingBasis,
+  })
+  @IsEnum(AccountingBasis)
+  @IsOptional()
+  basis?: AccountingBasis;
 
   @ApiPropertyOptional({
     description: 'Start date of the report (defaults to the budget start date)',

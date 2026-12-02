@@ -9,7 +9,7 @@ export function BudgetVsActualTable() {
   const organizationName = useCurrentOrganizationName();
   const { budgetVsActual } = useBudgetVsActualContext();
 
-  const { table, meta } = budgetVsActual ?? {};
+  const { table, meta, query } = budgetVsActual ?? {};
   const columns = useStatementColumns(table, budgetVsActualDynamicColumns);
 
   return (
@@ -18,6 +18,7 @@ export function BudgetVsActualTable() {
       companyName={organizationName}
       sheetType={meta?.sheetName ?? 'Budget vs Actual'}
       dateText={meta?.formattedDateRange}
+      basis={query?.basis}
       columns={columns}
       rows={table?.rows}
       initialExpansionDepth={Number.POSITIVE_INFINITY}

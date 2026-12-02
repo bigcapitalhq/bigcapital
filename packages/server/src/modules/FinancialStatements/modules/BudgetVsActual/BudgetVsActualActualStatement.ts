@@ -64,6 +64,7 @@ export class BudgetVsActualActualStatement {
     toDate: moment(query.toDate).format('YYYY-MM-DD'),
     displayColumnsType: 'date_periods' as const,
     displayColumnsBy: query.displayColumnsBy,
+    basis: query.basis,
     branchesIds: query.branchesIds,
     numberFormat: query.numberFormat,
   });
