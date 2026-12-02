@@ -2,8 +2,10 @@ import * as A from 'fp-ts/Array';
 import * as O from 'fp-ts/Option';
 import { pipe } from 'fp-ts/function';
 import { sumBy } from 'lodash';
+import * as moment from 'moment';
 import { ModelObject } from 'objection';
 import { Account } from '@/modules/Accounts/models/Account.model';
+import { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { GConstructor } from '@/common/types/Constructor';
 import { flatToNestedArray } from '@/utils/flat-to-nested-array';
 import { FinancialSheet } from '../../common/FinancialSheet';
@@ -44,7 +46,7 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
     protected getAccountPeriodAmount: (
       amounts: Map<string, number>,
       accountId: number,
-      period: IBudgetVsActualPeriod,
+      period: Pick<IBudgetVsActualPeriod, 'fromDate' | 'toDate'>,
     ) => number;
 
     protected getActualOpeningBalances: () => Map<number, number>;
@@ -81,16 +83,30 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       openingBalance: number,
       statementAmounts?: IBudgetVsActualAccountAmounts,
     ): IBudgetVsActualAccountRow => {
+      const budgetType = this.repository.budget?.budgetType;
+      const isBalanceSheet = budgetType === BudgetType.BalanceSheet;
+      const hasCumulativeActuals = budgetType !== BudgetType.ProfitAndLoss;
+      const firstPeriod = periods[0];
+      let budget =
+        isBalanceSheet && firstPeriod
+          ? this.getAccountPeriodAmount(budgetAmounts, account.id, {
+              fromDate: this.repository.budget.fromDate,
+              toDate: moment(firstPeriod.fromDate)
+                .subtract(1, 'day')
+                .format('YYYY-MM-DD'),
+            })
+          : 0;
       let actual = openingBalance;
       const cells = periods.map((period, index) => {
-        const budget = this.getAccountPeriodAmount(
+        const periodBudget = this.getAccountPeriodAmount(
           budgetAmounts,
           account.id,
           period,
         );
+        budget = isBalanceSheet ? budget + periodBudget : periodBudget;
         actual =
           statementAmounts?.periods[index] ??
-          actual +
+          (hasCumulativeActuals ? actual : 0) +
             this.getAccountPeriodAmount(actualAmounts, account.id, period);
         return this.getCell(budget, actual);
       });
@@ -102,8 +118,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
         accountType: account.accountType,
         cells,
         total: this.getTotalCell(
-          sumBy(cells, 'budget'),
-          statementAmounts?.total ?? actual,
+          isBalanceSheet ? budget : sumBy(cells, 'budget'),
+          statementAmounts?.total ??
+            (hasCumulativeActuals ? actual : sumBy(cells, 'actual')),
         ),
       };
     };

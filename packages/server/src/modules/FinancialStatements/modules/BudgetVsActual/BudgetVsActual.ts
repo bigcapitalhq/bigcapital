@@ -1,6 +1,5 @@
 import { flow } from 'fp-ts/function';
 import { I18nService } from 'nestjs-i18n';
-import { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { BudgetVsActualAccounts } from './BudgetVsActualAccounts';
 import { BudgetVsActualAmounts } from './BudgetVsActualAmounts';
@@ -12,25 +11,10 @@ import type { BudgetVsActualRepository } from './BudgetVsActualRepository';
 import { BudgetVsActualStatementRows } from './BudgetVsActualStatementRows';
 import { BudgetVsActualTotals } from './BudgetVsActualTotals';
 import {
-  IBudgetVsActualActualNode,
   IBudgetVsActualQuery,
   IBudgetVsActualReportData,
   IBudgetVsActualSourceStatement,
 } from './BudgetVsActual.types';
-
-const accumulateActualPeriods = (
-  node: IBudgetVsActualActualNode,
-): IBudgetVsActualActualNode => {
-  let amount = 0;
-  return {
-    ...node,
-    horizontalTotals: node.horizontalTotals?.map(({ total }) => {
-      amount += total.amount;
-      return { total: { amount } };
-    }),
-    children: node.children?.map(accumulateActualPeriods),
-  };
-};
 
 export class BudgetVsActual extends BudgetVsActualBase(
   flow(
@@ -76,13 +60,8 @@ export class BudgetVsActual extends BudgetVsActualBase(
     const periods = this.getPeriods();
     const budgetAmounts = this.getBudgetAmountsByAccountPeriod();
     const actualAmounts = this.getActualAmountsByAccountPeriod();
-    // Balance Sheet periods already include their opening balances.
-    const actualRows =
-      this.repository.budget?.budgetType === BudgetType.ProfitAndLoss
-        ? source?.rows.map(accumulateActualPeriods)
-        : source?.rows;
     const statementAmounts =
-      actualRows && this.getStatementAccountAmounts(actualRows);
+      source && this.getStatementAccountAmounts(source.rows);
 
     const accounts = this.getAccountsRows(
       periods,
@@ -90,7 +69,7 @@ export class BudgetVsActual extends BudgetVsActualBase(
       actualAmounts,
       statementAmounts,
     );
-    const rows = this.getStatementRows(accounts, periods.length, actualRows);
+    const rows = this.getStatementRows(accounts, periods.length, source?.rows);
 
     return this.filterReportData(
       {
