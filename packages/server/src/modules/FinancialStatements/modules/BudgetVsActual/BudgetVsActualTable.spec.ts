@@ -1,4 +1,5 @@
 import { BudgetVsActualTable } from './BudgetVsActualTable';
+import { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { TableSheet } from '../../common/TableSheet';
 import { ITableColumn } from '../../types/Table.types';
 import {
@@ -77,6 +78,28 @@ const getLeafColumns = (columns: ITableColumn[]): ITableColumn[] =>
   );
 
 describe('BudgetVsActualTable', () => {
+  it.each([
+    [BudgetType.BalanceSheet, ['account', 'period-2024-01', 'period-2024-02']],
+    [
+      BudgetType.ProfitAndLoss,
+      ['account', 'period-2024-01', 'period-2024-02', 'total'],
+    ],
+  ])('uses the matching column groups for %s', (budgetType, expectedKeys) => {
+    const table = new BudgetVsActualTable(
+      reportData,
+      getQuery({ showDifference: true, showDifferencePercentage: true }),
+      i18n,
+      budgetType,
+    );
+    const columns = table.tableColumns();
+    const leafKeys = getLeafColumns(columns).map(({ key }) => key);
+
+    expect(columns.map(({ key }) => key)).toEqual(expectedKeys);
+    for (const row of table.tableData()) {
+      expect(row.cells.map(({ key }) => key)).toEqual(leafKeys);
+    }
+  });
+
   it('groups the budget and actual columns under each period', () => {
     const table = new BudgetVsActualTable(reportData, getQuery(), i18n);
     const columns = table.tableColumns();
