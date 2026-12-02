@@ -25,3 +25,37 @@
     padding: 0;
   }
 }
+
+.accountNameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.autoFill {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--bp-typography-color-primary-rest);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+
+  .hoveredAccountCell &,
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
