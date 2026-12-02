@@ -17,6 +17,7 @@ import { Account } from '@/modules/Accounts/models/Account.model';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GConstructor } from '@/common/types/Constructor';
+import type { DateInput } from '@/common/types/Date';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import type { WithAccountingBasis } from '../../common/AccountingBasisService';
 import { statementTransactionsQuery } from '../../common/statementTransactionsQuery';
@@ -275,9 +276,8 @@ export class BalanceSheetRepository extends flow(
       this.query.toDate as Date,
       this.transactionsGroupType,
     );
-    // Retrieves opening balance of grouped transactions.
-    const periodsOpeningByAccount = await this.closingAccountsTotal(
-      this.query.fromDate as Date,
+    const periodsOpeningByAccount = await this.openingAccountsTotal(
+      this.query.fromDate,
     );
     // Inject to the repository.
     this.periodsAccountsLedger = Ledger.fromTransactions(periodsByAccount);
@@ -311,8 +311,7 @@ export class BalanceSheetRepository extends flow(
       this.query.PYToDate,
       this.transactionsGroupType,
     );
-    // Retrieves opening balance of grouped transactions.
-    const periodsOpeningByAccount = await this.closingAccountsTotal(
+    const periodsOpeningByAccount = await this.openingAccountsTotal(
       this.query.PYFromDate,
     );
     // Inject to the repository.
@@ -347,8 +346,7 @@ export class BalanceSheetRepository extends flow(
       this.query.PPToDate,
       this.transactionsGroupType,
     );
-    // Retrieves opening balance of grouped transactions.
-    const periodsOpeningByAccount = await this.closingAccountsTotal(
+    const periodsOpeningByAccount = await this.openingAccountsTotal(
       this.query.PPFromDate,
     );
     // Inject to the repository.
@@ -389,14 +387,17 @@ export class BalanceSheetRepository extends flow(
     });
 
   /**
-   * Retrieve the opening balance transactions of the report.
-   * @param {Date|string} openingDate -
+   * Retrieves the closing balance through the given date.
    */
-  public closingAccountsTotal = async (openingDate: Date | string) =>
+  public closingAccountsTotal = async (toDate: Date | string) =>
     statementTransactionsQuery(this.accountTransactionModel, {
       ...this.transactionFilters,
-      toDate: openingDate,
+      toDate,
     });
+
+  /** The opening balance is the closing balance on the day before the period. */
+  private openingAccountsTotal = (fromDate: DateInput) =>
+    this.closingAccountsTotal(this.getPreviousPeriodDate(fromDate));
 
   /** Applies the same ledger scope to closing totals and period columns. */
   private get transactionFilters() {
