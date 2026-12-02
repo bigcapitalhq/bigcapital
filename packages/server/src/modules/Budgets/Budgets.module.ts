@@ -11,6 +11,7 @@ import { GetBudget } from './queries/GetBudget.service';
 import { GetBudgetAccounts } from './queries/GetBudgetAccounts.service';
 import { GetBudgets } from './queries/GetBudgets.service';
 import { GetBudgetPrefill } from './queries/GetBudgetPrefill.service';
+import { BudgetPrefillRepository } from './repositories/BudgetPrefill.repository';
 import { BudgetsApplication } from './BudgetsApplication.service';
 import { BudgetsController } from './Budgets.controller';
 import { BudgetsFeatureGuard } from './BudgetsFeatureGuard';
@@ -33,6 +34,7 @@ const models = [
     GetBudgetAccounts,
     GetBudgets,
     GetBudgetPrefill,
+    BudgetPrefillRepository,
     BudgetsApplication,
     BudgetsFeatureGuard,
   ],

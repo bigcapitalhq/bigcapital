@@ -1,45 +1,37 @@
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { BudgetPrefillRepository } from '../repositories/BudgetPrefill.repository';
 import { GetBudgetPrefill } from './GetBudgetPrefill.service';
 import { BudgetType, ERRORS } from '../types/Budgets.types';
 
-function createTransactionQueryMock(rows: unknown[]) {
-  const query = {
+function createService(rows: readonly unknown[] = []) {
+  const transactionQuery = {
     modify: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
-    sum: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
+    whereIn: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
-    groupByRaw: jest.fn().mockReturnThis(),
+    withGraphFetched: jest.fn().mockReturnThis(),
+    modifyGraph: jest.fn().mockReturnThis(),
     castTo: jest.fn().mockResolvedValue(rows),
   };
-  return query;
-}
-
-function createAccountQueryMock(accounts: unknown[]) {
-  return {
-    whereIn: jest.fn().mockResolvedValue(accounts),
+  const accountQuery = {
+    select: jest.fn().mockReturnThis(),
+    whereIn: jest.fn().mockReturnThis(),
   };
-}
-
-function createService(transactionRows: unknown[], accounts: unknown[]) {
-  const transactionQuery = createTransactionQueryMock(transactionRows);
-  const accountQuery = createAccountQueryMock(accounts);
-  const transactionModel = jest.fn(() => ({ query: () => transactionQuery }));
-  const accountModel = jest.fn(() => ({ query: () => accountQuery }));
-
-  const service = new GetBudgetPrefill(
-    transactionModel as never,
-    accountModel as never,
+  const repository = new BudgetPrefillRepository(
+    jest.fn().mockReturnValue({ query: () => transactionQuery }),
+    jest.fn().mockReturnValue({ query: () => accountQuery }),
   );
-  return { service, transactionQuery, accountQuery };
+
+  return { service: new GetBudgetPrefill(repository), transactionQuery };
 }
 
 describe('GetBudgetPrefill', () => {
   it.each([AccountingBasis.Cash, AccountingBasis.Accrual, undefined])(
     'uses the ledger filter for report basis %s',
     async (basis) => {
-      const { service, transactionQuery } = createService([], []);
+      const { service, transactionQuery } = createService();
 
       await service.getBudgetPrefill({
         fromDate: '2024-01-01',
@@ -55,17 +47,31 @@ describe('GetBudgetPrefill', () => {
   );
 
   it('maps actuals to the matching target months and account normal', async () => {
-    const { service } = createService(
-      [
-        { accountId: 1, month: '2023-01', credit: 100, debit: 0 },
-        { accountId: 1, month: '2023-02', credit: 50, debit: 10 },
-        { accountId: 2, month: '2023-01', credit: 0, debit: 200 },
-      ],
-      [
-        { id: 1, accountNormal: 'credit' },
-        { id: 2, accountNormal: 'debit' },
-      ],
-    );
+    const creditAccount = { accountNormal: 'credit' };
+    const debitAccount = { accountNormal: 'debit' };
+    const { service } = createService([
+      {
+        accountId: 1,
+        month: '2023-01',
+        credit: 100,
+        debit: 0,
+        account: creditAccount,
+      },
+      {
+        accountId: 1,
+        month: '2023-02',
+        credit: 50,
+        debit: 10,
+        account: creditAccount,
+      },
+      {
+        accountId: 2,
+        month: '2023-01',
+        credit: 0,
+        debit: 200,
+        account: debitAccount,
+      },
+    ]);
 
     const result = await service.getBudgetPrefill({
       fromDate: '2024-01-01',
@@ -84,10 +90,15 @@ describe('GetBudgetPrefill', () => {
   });
 
   it('shifts both ends of a budget period that spans calendar years', async () => {
-    const { service, transactionQuery } = createService(
-      [{ accountId: 1, month: '2022-02', credit: 25, debit: 0 }],
-      [{ id: 1, accountNormal: 'credit' }],
-    );
+    const { service, transactionQuery } = createService([
+      {
+        accountId: 1,
+        month: '2022-02',
+        credit: 25,
+        debit: 0,
+        account: { accountNormal: 'credit' },
+      },
+    ]);
 
     const result = await service.getBudgetPrefill({
       fromDate: '2023-07-15',
@@ -114,13 +125,11 @@ describe('GetBudgetPrefill', () => {
   });
 
   it('prefills net negative actuals and skips months with a zero balance', async () => {
-    const { service } = createService(
-      [
-        { accountId: 1, month: '2023-01', credit: 150, debit: 100 },
-        { accountId: 1, month: '2023-02', credit: 100, debit: 100 },
-      ],
-      [{ id: 1, accountNormal: 'debit' }],
-    );
+    const account = { accountNormal: 'debit' };
+    const { service } = createService([
+      { accountId: 1, month: '2023-01', credit: 150, debit: 100, account },
+      { accountId: 1, month: '2023-02', credit: 100, debit: 100, account },
+    ]);
 
     const result = await service.getBudgetPrefill({
       fromDate: '2024-01-01',
@@ -139,16 +148,22 @@ describe('GetBudgetPrefill', () => {
   ])(
     'returns only %s accounts when a budget type is selected',
     async (budgetType, accountId) => {
-      const { service } = createService(
-        [
-          { accountId: 1, month: '2023-01', credit: 100, debit: 0 },
-          { accountId: 2, month: '2023-01', credit: 100, debit: 0 },
-        ],
-        [
-          { id: 1, accountNormal: 'credit', accountRootType: 'income' },
-          { id: 2, accountNormal: 'credit', accountRootType: 'liability' },
-        ],
-      );
+      const { service } = createService([
+        {
+          accountId: 1,
+          month: '2023-01',
+          credit: 100,
+          debit: 0,
+          account: { accountNormal: 'credit', accountRootType: 'income' },
+        },
+        {
+          accountId: 2,
+          month: '2023-01',
+          credit: 100,
+          debit: 0,
+          account: { accountNormal: 'credit', accountRootType: 'liability' },
+        },
+      ]);
 
       const result = await service.getBudgetPrefill({
         fromDate: '2024-01-01',
@@ -163,7 +178,7 @@ describe('GetBudgetPrefill', () => {
   );
 
   it('returns an empty entries list when there are no transactions', async () => {
-    const { service } = createService([], []);
+    const { service } = createService();
 
     const result = await service.getBudgetPrefill({
       fromDate: '2024-01-01',
@@ -175,10 +190,15 @@ describe('GetBudgetPrefill', () => {
   });
 
   it('uses actuals from the budget year without shifting the months', async () => {
-    const { service, transactionQuery } = createService(
-      [{ accountId: 1, month: '2024-02', credit: 40, debit: 0 }],
-      [{ id: 1, accountNormal: 'credit' }],
-    );
+    const { service, transactionQuery } = createService([
+      {
+        accountId: 1,
+        month: '2024-02',
+        credit: 40,
+        debit: 0,
+        account: { accountNormal: 'credit' },
+      },
+    ]);
 
     const result = await service.getBudgetPrefill({
       fromDate: '2024-02-01',
@@ -205,26 +225,16 @@ describe('GetBudgetPrefill', () => {
   });
 
   it('rejects a source year after the budget year', async () => {
-    const { service } = createService([], []);
+    const { service } = createService();
+    const result = service.getBudgetPrefill({
+      fromDate: '2024-01-01',
+      toDate: '2024-12-31',
+      sourceYear: 2025,
+    });
 
-    await expect(
-      service.getBudgetPrefill({
-        fromDate: '2024-01-01',
-        toDate: '2024-12-31',
-        sourceYear: 2025,
-      }),
-    ).rejects.toBeInstanceOf(ServiceError);
-
-    try {
-      await service.getBudgetPrefill({
-        fromDate: '2024-01-01',
-        toDate: '2024-12-31',
-        sourceYear: 2025,
-      });
-    } catch (error) {
-      expect((error as ServiceError).errorType).toBe(
-        ERRORS.BUDGET_PREFILL_INVALID_SOURCE_YEAR,
-      );
-    }
+    await expect(result).rejects.toBeInstanceOf(ServiceError);
+    await expect(result).rejects.toMatchObject({
+      errorType: ERRORS.BUDGET_PREFILL_INVALID_SOURCE_YEAR,
+    });
   });
 });

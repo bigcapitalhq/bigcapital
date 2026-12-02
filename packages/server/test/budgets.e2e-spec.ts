@@ -362,6 +362,115 @@ describe('Budgets (e2e)', () => {
     }
   });
 
+  it('prefills balance sheet opening balances once for Budget vs. Actual', async () => {
+    const chart = await fetchAccountsByCode();
+    const accountIds: number[] = [];
+    const journalIds: number[] = [];
+    let budgetId: number | undefined;
+
+    const createAccount = async (accountType: string) => {
+      const code = faker.string.alphanumeric({ length: 6 }).toUpperCase();
+      const name = `Budget prefill ${faker.string.uuid()}`;
+      const { body } = await request(app.getHttpServer())
+        .post('/accounts')
+        .set(authHeaders())
+        .send({ code, name, accountType })
+        .expect(201);
+
+      accountIds.push(body.id);
+      chart[code] = { id: body.id, name, accountType };
+      return code;
+    };
+
+    try {
+      const cash = await createAccount('cash');
+      const equity = await createAccount('equity');
+      journalIds.push(
+        await createManualJournal(chart, {
+          date: '2023-12-31',
+          entries: [
+            { code: cash, debit: 1000 },
+            { code: equity, credit: 1000 },
+          ],
+        }),
+      );
+      journalIds.push(
+        await createManualJournal(chart, {
+          date: '2024-01-01',
+          entries: [
+            { code: cash, debit: 60 },
+            { code: '50002', credit: 60 },
+          ],
+        }),
+      );
+
+      const fromDate = '2024-01-01';
+      const toDate = '2024-02-29';
+      const budgetType = BudgetType.BalanceSheet;
+      const { body: prefill } = await request(app.getHttpServer())
+        .get('/budgets/prefill')
+        .set(authHeaders())
+        .query({
+          fromDate,
+          toDate,
+          budgetType,
+          sourceYear: 2024,
+          basis: 'cash',
+        })
+        .expect(200);
+
+      const entries = prefill.entries.filter(({ account_id }) =>
+        accountIds.includes(account_id),
+      );
+      expect(entries).toEqual([
+        { account_id: chart[cash].id, date: fromDate, amount: 1060 },
+        { account_id: chart[equity].id, date: fromDate, amount: 1000 },
+      ]);
+
+      const { body: budget } = await request(app.getHttpServer())
+        .post('/budgets')
+        .set(authHeaders())
+        .send({
+          name: faker.string.uuid(),
+          budgetType,
+          fromDate,
+          toDate,
+          entries,
+        })
+        .expect(201);
+      budgetId = budget.id;
+
+      const { body: report } = await request(app.getHttpServer())
+        .get('/reports/budget-vs-actual')
+        .set(authHeaders())
+        .query({ budgetId, displayColumnsBy: 'month', basis: 'cash' })
+        .expect(200);
+
+      const accountCells = entries.map(
+        ({ account_id }) =>
+          findNode(report.data.rows, `account:${account_id}`)?.cells,
+      );
+      const expectedCells = entries.map(({ amount }) => {
+        const cell = { budget: amount, actual: amount, difference: 0 };
+        return [cell, cell];
+      });
+      expect(accountCells).toMatchObject(expectedCells);
+    } finally {
+      const cleanupPaths = [
+        ...(budgetId === undefined ? [] : [`/budgets/${budgetId}`]),
+        ...journalIds.map((id) => `/manual-journals/${id}`),
+        ...accountIds.map((id) => `/accounts/${id}`),
+      ];
+      await cleanupPaths.reduce(async (previous, path) => {
+        await previous;
+        await request(app.getHttpServer())
+          .delete(path)
+          .set(authHeaders())
+          .expect(200);
+      }, Promise.resolve());
+    }
+  });
+
   it('/budgets/prefill (GET) rejects a source year after the budget year', () => {
     return request(app.getHttpServer())
       .get('/budgets/prefill')
