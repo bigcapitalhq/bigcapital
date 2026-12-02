@@ -510,7 +510,7 @@ describe('Budgets (e2e)', () => {
     async ({ budgetType, report, fromDate, actualCode, budgetCode }) => {
       const chart = await fetchAccountsByCode();
       const journalId = await createManualJournal(chart, {
-        date: '2023-12-15',
+        date: fromDate,
         entries: [
           { code: '10001', debit: 750 },
           { code: '50002', credit: 750 },
@@ -574,6 +574,11 @@ describe('Budgets (e2e)', () => {
         );
         expect(row.total).toMatchObject({ budget: 0 });
         expect(row.cells[0].actual).not.toBe(0);
+        if (budgetType === BudgetType.BalanceSheet) {
+          const closingBalance = findNode(source.body.data, actualAccountId)
+            .total.amount;
+          expect(row.cells.at(-1).actual).toBeCloseTo(closingBalance, 2);
+        }
         const budgetedRow = findNode(
           comparison.body.data.rows,
           `account:${budgetAccountId}`,
