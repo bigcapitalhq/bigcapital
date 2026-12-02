@@ -3,7 +3,6 @@ import * as A from 'fp-ts/Array';
 import { I18nService } from 'nestjs-i18n';
 import { when } from '@/common/fp';
 import { GConstructor } from '@/common/types/Constructor';
-import { BudgetType } from '@/modules/Budgets/types/Budgets.types';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { BUDGET_VS_ACTUAL_COLUMN_KEYS } from '../../common/constants/tableColumnKeys';
 import { BudgetVsActualQuery } from './BudgetVsActualQuery';
@@ -50,7 +49,6 @@ export const BudgetVsActualTableColumns = <
 ) =>
   class extends Base {
     public data: IBudgetVsActualReportData;
-    public budgetType?: BudgetType | null;
     public query: BudgetVsActualQuery;
     public i18n: I18nService;
 
@@ -288,8 +286,6 @@ export const BudgetVsActualTableColumns = <
           this.getPeriodColumnGroup(period, index),
       )(this.data.periods);
 
-      return this.budgetType === BudgetType.BalanceSheet
-        ? periodGroups
-        : [...periodGroups, this.getTotalColumnGroup()];
+      return [...periodGroups, this.getTotalColumnGroup()];
     };
   };
