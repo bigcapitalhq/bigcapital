@@ -307,7 +307,7 @@ export function getBudgetTotals(
     const account = accountsMap.get(accountId);
     const amount = parseAmount(value);
 
-    if (!account || amount <= 0) {
+    if (!account) {
       return;
     }
     total += amount;
@@ -354,13 +354,11 @@ export function applyPrefillEntries(
     if (!accountsIds.has(entry.accountId) || !periodsKeys.has(periodKey)) {
       return;
     }
-    const amount = entry.amount;
-    if (amount <= 0) {
+    const amount = Number(entry.amount.toFixed(3));
+    if (amount === 0) {
       return;
     }
-    nextEntries[getEntryFieldKey(entry.accountId, periodKey)] = String(
-      Number(amount.toFixed(3)),
-    );
+    nextEntries[getEntryFieldKey(entry.accountId, periodKey)] = String(amount);
   });
 
   return nextEntries;
@@ -387,7 +385,7 @@ export function transformBudgetFormToRequest(
       const period = periodsMap.get(periodKey);
       const amount = Number(parseAmount(value).toFixed(3));
 
-      if (!period || !accountsIds.has(accountId) || amount <= 0) {
+      if (!period || !accountsIds.has(accountId) || amount === 0) {
         return [];
       }
       return [

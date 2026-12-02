@@ -113,19 +113,24 @@ describe('GetBudgetPrefill', () => {
     });
   });
 
-  it('skips months with a net negative actual', async () => {
+  it('prefills net negative actuals and skips months with a zero balance', async () => {
     const { service } = createService(
-      [{ accountId: 1, month: '2023-01', credit: 150, debit: 100 }],
+      [
+        { accountId: 1, month: '2023-01', credit: 150, debit: 100 },
+        { accountId: 1, month: '2023-02', credit: 100, debit: 100 },
+      ],
       [{ id: 1, accountNormal: 'debit' }],
     );
 
     const result = await service.getBudgetPrefill({
       fromDate: '2024-01-01',
-      toDate: '2024-01-31',
+      toDate: '2024-02-29',
       sourceYear: 2023,
     });
 
-    expect(result.entries).toEqual([]);
+    expect(result.entries).toEqual([
+      { accountId: 1, date: '2024-01-01', amount: -50 },
+    ]);
   });
 
   it.each([

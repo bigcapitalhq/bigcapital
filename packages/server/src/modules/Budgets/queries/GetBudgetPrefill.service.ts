@@ -186,8 +186,7 @@ function buildPrefillEntries(
         ? credit - debit
         : debit - credit;
 
-    // Budget entries only accept positive amounts.
-    if (amount <= 0) {
+    if (amount === 0) {
       continue;
     }
 
