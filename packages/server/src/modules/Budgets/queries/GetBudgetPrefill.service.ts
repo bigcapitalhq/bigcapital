@@ -1,31 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import * as moment from 'moment';
-import { raw } from 'objection';
 import { AccountNormal } from '@/modules/Accounts/Accounts.types';
-import { Account } from '@/modules/Accounts/models/Account.model';
-import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { ServiceError } from '@/modules/Items/ServiceError';
-import type { AccountingBasis } from '@/common/types/AccountingBasis';
-import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import type { GetBudgetPrefillQueryDto } from '../dtos/GetBudgetPrefillQuery.dto';
 import type {
   BudgetPrefillEntryResponseDto,
   BudgetPrefillResponseDto,
 } from '../dtos/BudgetResponse.dto';
 import {
-  BUDGET_ACCOUNT_ROOT_TYPES,
-  ERRORS,
-  type BudgetType,
-} from '../types/Budgets.types';
-
-const TRANSACTION_MONTH_SQL = "DATE_FORMAT(date, '%Y-%m')";
-
-interface MonthlyActualRow {
-  readonly accountId: number | string;
-  readonly month: string;
-  readonly credit: number | string | null;
-  readonly debit: number | string | null;
-}
+  BudgetPrefillRepository,
+  type MonthlyBudgetActual,
+} from '../repositories/BudgetPrefill.repository';
+import { ERRORS } from '../types/Budgets.types';
 
 interface PrefillDateRange {
   readonly fromDate: string;
@@ -41,83 +27,40 @@ interface PrefillPeriods {
 
 @Injectable()
 export class GetBudgetPrefill {
-  constructor(
-    @Inject(AccountTransaction.name)
-    private readonly accountTransactionModel: TenantModelProxy<
-      typeof AccountTransaction
-    >,
+  constructor(private readonly repository: BudgetPrefillRepository) {}
 
-    @Inject(Account.name)
-    private readonly accountModel: TenantModelProxy<typeof Account>,
-  ) {}
-
-  /** Retrieves actual amounts aligned to the target budget months. */
+  /**
+   * Loads ledger totals for the selected source period and converts them into
+   * entries for the matching target budget months. Returns the entries with
+   * the resolved source year and the target dates expanded to whole months.
+   */
   public getBudgetPrefill = async (
     query: GetBudgetPrefillQueryDto,
   ): Promise<BudgetPrefillResponseDto> => {
     const { sourceYear, yearOffset, sourcePeriod, targetPeriod } =
       resolvePrefillPeriods(query);
-    const actuals = await this.loadMonthlyActuals(sourcePeriod, query.basis);
-    const accountsById = await this.loadEligibleAccounts(
-      actuals,
-      query.budgetType,
-    );
+    const actuals = await this.repository.getMonthlyActuals({
+      ...sourcePeriod,
+      basis: query.basis,
+      budgetType: query.budgetType,
+    });
 
     return {
       sourceYear,
       ...targetPeriod,
-      entries: buildPrefillEntries(actuals, accountsById, yearOffset),
+      entries: buildPrefillEntries(actuals, yearOffset),
     };
   };
-
-  private loadMonthlyActuals(
-    { fromDate, toDate }: PrefillDateRange,
-    basis?: AccountingBasis,
-  ): PromiseLike<MonthlyActualRow[]> {
-    return this.accountTransactionModel()
-      .query()
-      .modify('filterByBasis', basis)
-      .select('accountId')
-      .select(raw(`${TRANSACTION_MONTH_SQL} AS month`))
-      .sum('credit AS credit')
-      .sum('debit AS debit')
-      .where('date', '>=', fromDate)
-      .where('date', '<=', toDate)
-      .groupBy('accountId')
-      .groupByRaw(TRANSACTION_MONTH_SQL)
-      .castTo<MonthlyActualRow[]>();
-  }
-
-  private async loadEligibleAccounts(
-    actuals: readonly MonthlyActualRow[],
-    budgetType?: BudgetType,
-  ): Promise<ReadonlyMap<number, Account>> {
-    if (actuals.length === 0) {
-      return new Map();
-    }
-
-    const accountIds = [
-      ...new Set(actuals.map(({ accountId }) => Number(accountId))),
-    ];
-    const accounts = await this.accountModel()
-      .query()
-      .whereIn('id', accountIds);
-    const allowedRootTypes = budgetType
-      ? BUDGET_ACCOUNT_ROOT_TYPES[budgetType]
-      : undefined;
-
-    return new Map(
-      accounts
-        .filter(
-          (account) =>
-            !allowedRootTypes ||
-            allowedRootTypes.includes(account.accountRootType),
-        )
-        .map((account) => [account.id, account]),
-    );
-  }
 }
 
+/**
+ * Expands the target dates to whole months and shifts both boundaries by the
+ * same year offset, including for budgets that span calendar years. Defaults
+ * to the year before the budget starts when no source year is selected.
+ *
+ * @throws {ServiceError} If the target end month precedes its start month or
+ * the source year is later than the target start year.
+ */
 function resolvePrefillPeriods({
   fromDate,
   toDate,
@@ -138,7 +81,6 @@ function resolvePrefillPeriods({
     throw new ServiceError(ERRORS.BUDGET_PREFILL_INVALID_SOURCE_YEAR);
   }
 
-  // Shift both boundaries by the same offset for budgets spanning calendar years.
   const sourceFromDate = targetFromDate
     .clone()
     .subtract(yearOffset, 'years')
@@ -162,54 +104,35 @@ function resolvePrefillPeriods({
   };
 }
 
+/**
+ * Nets debits and credits according to each account's normal balance side
+ * and omits zero totals. Dates the entries on the first day of the matching
+ * target month and rounds amounts to three decimal places for storage.
+ * Returns entries ordered by date and account ID.
+ */
 function buildPrefillEntries(
-  actuals: readonly MonthlyActualRow[],
-  accountsById: ReadonlyMap<number, Pick<Account, 'accountNormal'>>,
+  actuals: readonly MonthlyBudgetActual[],
   yearOffset: number,
 ): BudgetPrefillEntryResponseDto[] {
-  const entriesByAccountMonth = new Map<
-    string,
-    BudgetPrefillEntryResponseDto
-  >();
+  return actuals
+    .flatMap(({ accountId, accountNormal, month, credit, debit }) => {
+      const amount =
+        accountNormal === AccountNormal.CREDIT
+          ? credit - debit
+          : debit - credit;
 
-  for (const row of actuals) {
-    const accountId = Number(row.accountId);
-    const account = accountsById.get(accountId);
-    if (!account) {
-      continue;
-    }
+      if (amount === 0) {
+        return [];
+      }
 
-    const credit = Number(row.credit) || 0;
-    const debit = Number(row.debit) || 0;
-    const amount =
-      account.accountNormal === AccountNormal.CREDIT
-        ? credit - debit
-        : debit - credit;
-
-    if (amount === 0) {
-      continue;
-    }
-
-    const targetMonth = moment(row.month, 'YYYY-MM')
-      .add(yearOffset, 'years')
-      .format('YYYY-MM');
-    const date = `${targetMonth}-01`;
-    const key = `${accountId}:${targetMonth}`;
-    const previousAmount = entriesByAccountMonth.get(key)?.amount ?? 0;
-
-    entriesByAccountMonth.set(key, {
-      accountId,
-      date,
-      amount: previousAmount + amount,
-    });
-  }
-
-  return Array.from(entriesByAccountMonth.values(), (entry) => ({
-    ...entry,
-    amount: Number(entry.amount.toFixed(3)),
-  })).sort((left, right) =>
-    left.date === right.date
-      ? left.accountId - right.accountId
-      : left.date.localeCompare(right.date),
-  );
+      const date = moment(month, 'YYYY-MM')
+        .add(yearOffset, 'years')
+        .format('YYYY-MM-DD');
+      return [{ accountId, date, amount: Number(amount.toFixed(3)) }];
+    })
+    .sort((left, right) =>
+      left.date === right.date
+        ? left.accountId - right.accountId
+        : left.date.localeCompare(right.date),
+    );
 }
