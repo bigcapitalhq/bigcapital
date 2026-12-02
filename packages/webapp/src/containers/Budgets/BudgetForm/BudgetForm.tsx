@@ -12,6 +12,7 @@ import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { BudgetEntriesTable } from './BudgetEntriesTable';
 import { BudgetFormSchema } from './BudgetForm.schema';
+import styles from './BudgetForm.module.scss';
 import { BudgetFormFloatingActions } from './BudgetFormFloatingActions';
 import { BudgetFormHeader } from './BudgetFormHeader';
 import { useBudgetFormContext } from './BudgetFormProvider';
@@ -62,6 +63,7 @@ function BudgetFormBody() {
         CLASSES.PAGE_FORM,
         CLASSES.PAGE_FORM_STRIP_STYLE,
         'page-form--budget',
+        styles.page,
       )}
     >
       <BudgetFormHeader />
@@ -80,7 +82,10 @@ function BudgetFormBody() {
         />
       </div>
 
-      <BudgetFormFloatingActions />
+      <BudgetFormFloatingActions
+        periods={periods}
+        visibleAccounts={visibleAccounts}
+      />
     </div>
   );
 }
@@ -203,7 +208,7 @@ export function BudgetForm() {
       validationSchema={BudgetFormSchema}
       onSubmit={handleSubmit}
     >
-      <Form>
+      <Form className={styles.form}>
         <BudgetFormBody />
       </Form>
     </Formik>

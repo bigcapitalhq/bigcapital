@@ -13187,6 +13187,19 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for the prior-year actuals.",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {

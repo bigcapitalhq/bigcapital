@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDateString, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
 import { ToNumber } from '@/common/decorators/Validators';
+import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { BudgetType } from '../types/Budgets.types';
 
 export class GetBudgetPrefillQueryDto {
@@ -33,4 +34,12 @@ export class GetBudgetPrefillQueryDto {
   @IsOptional()
   @IsEnum(BudgetType)
   budgetType?: BudgetType;
+
+  @ApiPropertyOptional({
+    description: 'Accounting basis for the prior-year actuals.',
+    enum: AccountingBasis,
+  })
+  @IsOptional()
+  @IsEnum(AccountingBasis)
+  basis?: AccountingBasis;
 }

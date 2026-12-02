@@ -1,14 +1,17 @@
+import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { GetBudgetPrefill } from './GetBudgetPrefill.service';
 import { BudgetType, ERRORS } from '../types/Budgets.types';
 
 function createTransactionQueryMock(rows: unknown[]) {
   const query = {
+    modify: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     sum: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
-    groupByRaw: jest.fn().mockResolvedValue(rows),
+    groupByRaw: jest.fn().mockReturnThis(),
+    castTo: jest.fn().mockResolvedValue(rows),
   };
   return query;
 }
@@ -33,6 +36,24 @@ function createService(transactionRows: unknown[], accounts: unknown[]) {
 }
 
 describe('GetBudgetPrefill', () => {
+  it.each([AccountingBasis.Cash, AccountingBasis.Accrual, undefined])(
+    'uses the ledger filter for report basis %s',
+    async (basis) => {
+      const { service, transactionQuery } = createService([], []);
+
+      await service.getBudgetPrefill({
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+        basis,
+      });
+
+      expect(transactionQuery.modify).toHaveBeenCalledWith(
+        'filterByBasis',
+        basis,
+      );
+    },
+  );
+
   it('maps actuals to the matching target months and account normal', async () => {
     const { service } = createService(
       [
@@ -60,6 +81,36 @@ describe('GetBudgetPrefill', () => {
       { accountId: 2, date: '2024-01-01', amount: 200 },
       { accountId: 1, date: '2024-02-01', amount: 40 },
     ]);
+  });
+
+  it('shifts both ends of a budget period that spans calendar years', async () => {
+    const { service, transactionQuery } = createService(
+      [{ accountId: 1, month: '2022-02', credit: 25, debit: 0 }],
+      [{ id: 1, accountNormal: 'credit' }],
+    );
+
+    const result = await service.getBudgetPrefill({
+      fromDate: '2023-07-15',
+      toDate: '2024-02-10',
+      sourceYear: 2021,
+    });
+
+    expect(transactionQuery.where).toHaveBeenCalledWith(
+      'date',
+      '>=',
+      '2021-07-01',
+    );
+    expect(transactionQuery.where).toHaveBeenCalledWith(
+      'date',
+      '<=',
+      '2022-02-28',
+    );
+    expect(result).toEqual({
+      sourceYear: 2021,
+      fromDate: '2023-07-01',
+      toDate: '2024-02-29',
+      entries: [{ accountId: 1, date: '2024-02-01', amount: 25 }],
+    });
   });
 
   it('skips months with a net negative actual', async () => {
