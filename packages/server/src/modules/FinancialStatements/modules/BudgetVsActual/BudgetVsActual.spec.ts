@@ -101,7 +101,7 @@ describe('BudgetVsActual', () => {
     );
   });
 
-  it('computes a zero difference percentage when the budget is zero', () => {
+  it('leaves the period difference percentage blank when only actual has a value', () => {
     const repository = {
       accounts: [
         {
@@ -127,6 +127,7 @@ describe('BudgetVsActual', () => {
 
     expect(report.accounts[0].total.difference).toEqual(159000);
     expect(report.accounts[0].total.differencePercentage).toEqual(0);
+    expect(report.accounts[0].cells[0].formattedDifferencePercentage).toBe('');
   });
 
   it('sums the report totals of all accounts', () => {
@@ -193,6 +194,26 @@ describe('BudgetVsActual', () => {
   const amounts = (accountId: number, budget: number, actual: number) => ({
     entry: { accountId, amount: budget, date: '2024-01-01' },
     transaction: { accountId, debit: actual, credit: 0, date: '2024-01' },
+  });
+
+  it('shows zero differences for matching amounts and leaves empty periods blank', () => {
+    const expense = account(1, ACCOUNT_TYPE.EXPENSE);
+    const { entry, transaction } = amounts(expense.id, 100, 100);
+    const report = buildReport(
+      {
+        budget: { budgetType: BudgetType.ProfitAndLoss },
+        accounts: [expense],
+        statementAccounts: [expense],
+        budgetEntries: [entry],
+        actualTransactions: [transaction],
+      },
+      { toDate: '2024-02-29' },
+    );
+
+    expect(report.accounts[0].cells).toMatchObject([
+      { formattedDifference: '0.00', formattedDifferencePercentage: '%0.00' },
+      { formattedDifference: '', formattedDifferencePercentage: '' },
+    ]);
   });
 
   it('shows Profit & Loss activity within each period and totals the report range', () => {

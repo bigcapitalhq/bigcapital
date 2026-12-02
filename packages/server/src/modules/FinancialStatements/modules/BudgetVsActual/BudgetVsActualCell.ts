@@ -22,6 +22,8 @@ export const BudgetVsActualCell = <T extends GConstructor<FinancialSheet>>(
     public getCell = (budget: number, actual: number): IBudgetVsActualCell => {
       const difference = actual - budget;
       const differencePercentage = budget !== 0 ? difference / budget : 0;
+      const differenceFormat =
+        budget !== 0 && actual !== 0 ? { excerptZero: false } : undefined;
 
       return {
         budget,
@@ -31,11 +33,13 @@ export const BudgetVsActualCell = <T extends GConstructor<FinancialSheet>>(
         formattedActual: this.formatNumber(actual),
 
         difference,
-        formattedDifference: this.formatNumber(difference),
+        formattedDifference: this.formatNumber(difference, differenceFormat),
 
         differencePercentage,
-        formattedDifferencePercentage:
-          this.formatPercentage(differencePercentage),
+        formattedDifferencePercentage: this.formatPercentage(
+          differencePercentage,
+          differenceFormat,
+        ),
       };
     };
 
