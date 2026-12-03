@@ -47,7 +47,7 @@ export interface IBudgetVsActualCell {
   difference: number;
   formattedDifference: string;
 
-  differencePercentage: number;
+  differencePercentage: number | null;
   formattedDifferencePercentage: string;
 }
 

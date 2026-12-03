@@ -33,13 +33,17 @@ export class BudgetVsActualCellDto {
   formattedDifference: string;
 
   @ApiProperty({
-    description: 'Difference percentage of the budget',
+    description:
+      'Difference divided by the budget, or null when the budget is zero',
+    type: Number,
+    nullable: true,
     example: 0.06,
   })
-  differencePercentage: number;
+  differencePercentage: number | null;
 
   @ApiProperty({
-    description: 'Formatted difference percentage',
+    description:
+      'Formatted difference percentage, empty when the budget is zero',
     example: '%6.00',
   })
   formattedDifferencePercentage: string;
