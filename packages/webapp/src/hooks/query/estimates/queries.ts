@@ -125,6 +125,7 @@ export function useEstimates(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: estimatesKeys.list(query),
     queryFn: () => fetchSaleEstimates(fetcher, query),

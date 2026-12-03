@@ -34,6 +34,7 @@ import {
   Can,
   If,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardActionViewsList,
 } from '@/components';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
@@ -50,6 +51,7 @@ interface ReceiptActionsBarProps
     WithReceiptsActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   receiptsFilterConditions: any[];
 }
 
@@ -57,6 +59,7 @@ interface ReceiptActionsBarProps
  * Receipts actions bar.
  */
 function ReceiptActionsBarInner({
+  searchKeyword = '',
   // #withReceiptsActions
   setReceiptsTableState,
 
@@ -75,7 +78,8 @@ function ReceiptActionsBarInner({
   const history = useHistory();
 
   // Sale receipts list context.
-  const { receiptsViews, fields, receiptSettings } = useReceiptsListContext();
+  const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
+    useReceiptsListContext();
   const receiptsTableSize = receiptSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -236,6 +240,12 @@ function ReceiptActionsBarInner({
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
         <NavbarDivider />
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -251,6 +261,7 @@ export const ReceiptActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
+    searchKeyword: receiptTableState.searchKeyword,
     receiptsFilterConditions: receiptTableState.filterRoles,
     receiptSelectedRows,
   })),

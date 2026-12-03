@@ -32,6 +32,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -47,10 +48,12 @@ interface EstimateActionsBarProps
     WithEstimatesActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   estimatesFilterRoles: any[];
 }
 
 function EstimateActionsBar({
+  searchKeyword = '',
   setEstimatesTableState,
   estimatesFilterRoles,
   estimatesSelectedRows = [],
@@ -60,7 +63,7 @@ function EstimateActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { estimatesViews, fields, estimatesSettings } =
+  const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
     useEstimatesListContext();
   const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
@@ -200,6 +203,14 @@ function EstimateActionsBar({
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
         <NavbarDivider />
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setEstimatesTableState({ searchKeyword })
+          }
+          isLoading={isEstimatesFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -215,6 +226,7 @@ export const EstimatesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
+    searchKeyword: estimatesTableState.searchKeyword,
     estimatesFilterRoles: estimatesTableState.filterRoles,
     estimatesSelectedRows: estimatesSelectedRows || [],
   })),

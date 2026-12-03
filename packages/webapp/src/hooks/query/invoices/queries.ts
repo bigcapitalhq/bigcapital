@@ -177,6 +177,7 @@ export function useInvoices(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: invoicesKeys.list(query),
     queryFn: () => fetchSaleInvoices(fetcher, query),

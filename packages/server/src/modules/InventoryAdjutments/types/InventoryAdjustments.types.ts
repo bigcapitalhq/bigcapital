@@ -24,6 +24,7 @@ export interface IQuickInventoryAdjustmentDTO {
 export interface IInventoryAdjustmentsFilter {
   page: number;
   pageSize: number;
+  searchKeyword?: string;
 }
 
 export interface IInventoryAdjustmentEventCreatedPayload {

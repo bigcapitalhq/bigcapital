@@ -1894,6 +1894,15 @@
               "example": 12,
               "type": "number"
             }
+          },
+          {
+            "name": "searchKeyword",
+            "required": false,
+            "in": "query",
+            "description": "Search keyword",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

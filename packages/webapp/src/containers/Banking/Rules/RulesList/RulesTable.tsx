@@ -1,6 +1,7 @@
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
 import { BankRulesTableActionsMenu } from './_components';
 import { BankRulesLandingEmptyState } from './BankRulesLandingEmptyState';
 import { useBankRulesTableColumns } from './hooks';
@@ -9,7 +10,11 @@ import styles from './RulesTable.module.scss';
 import type { BankRuleTableRow } from './hooks';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import { DashboardContentTable, MaterialProgressBar } from '@/components';
+import {
+  DashboardContentTable,
+  EmptyStatus,
+  MaterialProgressBar,
+} from '@/components';
 import {
   getDashboardTableProps,
   getRowId,
@@ -40,6 +45,7 @@ function RulesTable({
   const columns = useBankRulesTableColumns();
   const {
     bankRules,
+    isSearching,
     isEmptyState,
     isBankRulesLoading,
     isBankRulesFetching,
@@ -48,7 +54,8 @@ function RulesTable({
     isSavingOrder,
     changeOrder,
   } = useRulesListBoot();
-  const showRowHandles = canReorderBankRules && (bankRules?.length ?? 0) > 1;
+  const showRowHandles =
+    canReorderBankRules && !isSearching && (bankRules?.length ?? 0) > 1;
 
   // Handle edit bank rule.
   const handleDeleteBankRule = ({ id }: BankRuleTableRow) => {
@@ -97,6 +104,9 @@ function RulesTable({
           );
         }}
       />
+      {!isBankRulesLoading && bankRules?.length === 0 && (
+        <EmptyStatus title={intl.get('there_is_no_results_in_the_table')} />
+      )}
     </DashboardContentTable>
   );
 }

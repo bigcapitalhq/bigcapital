@@ -1,5 +1,6 @@
 import {
   Alert,
+  Alignment,
   Button,
   Classes,
   Intent,
@@ -14,6 +15,7 @@ import {
   AppToaster,
   Can,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Icon,
@@ -28,6 +30,8 @@ import { useBulkDeleteBudgets } from '@/hooks/query/budgets';
 import { useSaveSettings } from '@/hooks/query/settings';
 
 interface BudgetsActionsBarProps {
+  searchKeyword: string;
+  onSearchChange: (searchKeyword: string) => void;
   selectedIds: number[];
   onClearSelection: () => void;
 }
@@ -36,13 +40,15 @@ interface BudgetsActionsBarProps {
  * Budgets actions bar.
  */
 export function BudgetsActionsBar({
+  searchKeyword,
+  onSearchChange,
   selectedIds,
   onClearSelection,
 }: BudgetsActionsBarProps) {
   const history = useHistory();
   const [budgetIdsToDelete, setBudgetIdsToDelete] = useState<number[]>([]);
   const { mutate: bulkDeleteBudgets, isPending } = useBulkDeleteBudgets();
-  const { budgetsTableSize } = useBudgetsListContext();
+  const { budgetsTableSize, isBudgetsFetching } = useBudgetsListContext();
   const { mutate: saveSettings } = useSaveSettings();
 
   // Handle the new budget button click.
@@ -131,6 +137,15 @@ export function BudgetsActionsBar({
           </>
         )}
       </NavbarGroup>
+      {selectedIds.length === 0 && (
+        <NavbarGroup align={Alignment.RIGHT}>
+          <DashboardSearchButton
+            value={searchKeyword}
+            onChange={onSearchChange}
+            isLoading={isBudgetsFetching}
+          />
+        </NavbarGroup>
+      )}
     </DashboardActionsBar>
   );
 }

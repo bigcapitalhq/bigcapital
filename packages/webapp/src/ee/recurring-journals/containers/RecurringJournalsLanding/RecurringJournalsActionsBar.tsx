@@ -1,4 +1,10 @@
-import { Button, Classes, NavbarDivider, NavbarGroup } from '@blueprintjs/core';
+import {
+  Alignment,
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+} from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -11,6 +17,7 @@ import {
   Can,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardFilterButton,
   FormattedMessage as T,
   Icon,
@@ -23,16 +30,19 @@ import { recurringJournalsKeys } from '@/ee/recurring-journals/hooks/query';
 
 interface RecurringJournalsActionsBarProps
   extends WithRecurringJournalsActionsProps {
+  searchKeyword?: string;
   recurringJournalsFilterRoles: any[];
 }
 
 function RecurringJournalsActionsBarInner({
+  searchKeyword = '',
   setRecurringJournalsTableState,
   recurringJournalsFilterRoles,
 }: RecurringJournalsActionsBarProps) {
   const history = useHistory();
   const queryClient = useQueryClient();
-  const { recurringJournalsViews, fields } = useRecurringJournalsListContext();
+  const { recurringJournalsViews, fields, isRecurringJournalsFetching } =
+    useRecurringJournalsListContext();
 
   const handleTabChange = (view: { slug?: string } | null) => {
     setRecurringJournalsTableState({ viewSlug: view ? view.slug : null });
@@ -76,6 +86,15 @@ function RecurringJournalsActionsBarInner({
             conditionsCount={recurringJournalsFilterRoles.length}
           />
         </AdvancedFilterPopover>
+      </NavbarGroup>
+      <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setRecurringJournalsTableState({ searchKeyword })
+          }
+          isLoading={isRecurringJournalsFetching}
+        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

@@ -32,6 +32,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -55,10 +56,12 @@ interface VendorsCreditNoteActionsBarProps
     WithVendorActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   vendorCreditFilterRoles: any[];
 }
 
 function VendorsCreditNoteActionsBarInner({
+  searchKeyword = '',
   setVendorCreditsTableState,
   vendorCreditFilterRoles,
   vendorsCreditNoteSelectedRows,
@@ -70,8 +73,13 @@ function VendorsCreditNoteActionsBarInner({
 
   const history = useHistory();
 
-  const { VendorCreditsViews, fields, refresh, vendorCreditSettings } =
-    useVendorsCreditNoteListContext();
+  const {
+    VendorCreditsViews,
+    fields,
+    refresh,
+    vendorCreditSettings,
+    isVendorCreditsFetching,
+  } = useVendorsCreditNoteListContext();
   const creditNoteTableSize = vendorCreditSettings?.tableSize as
     | string
     | undefined;
@@ -207,6 +215,14 @@ function VendorsCreditNoteActionsBarInner({
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
         <NavbarDivider />
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setVendorsCreditNoteTableState({ searchKeyword })
+          }
+          isLoading={isVendorCreditsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -223,6 +239,7 @@ export const VendorsCreditNoteActionsBar = FF.pipe(
   withDialogActions,
   withVendorsCreditNotes(
     ({ vendorsCreditNoteTableState, vendorsCreditNoteSelectedRows }) => ({
+      searchKeyword: vendorsCreditNoteTableState.searchKeyword,
       vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
       vendorsCreditNoteSelectedRows,
     }),

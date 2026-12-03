@@ -166,6 +166,7 @@ export function useJournals(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: manualJournalsKeys.list(query ?? undefined),
     queryFn: async () => fetchManualJournals(fetcher, query ?? {}),
