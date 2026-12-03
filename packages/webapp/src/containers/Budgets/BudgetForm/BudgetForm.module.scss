@@ -10,6 +10,10 @@
   padding-bottom: 0;
 }
 
+.page :global(.page-form__body) {
+  padding-bottom: 40px;
+}
+
 .page .footer {
   position: sticky;
   z-index: 2;

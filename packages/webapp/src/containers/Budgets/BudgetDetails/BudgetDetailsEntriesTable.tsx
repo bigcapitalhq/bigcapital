@@ -1,4 +1,5 @@
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import styles from '../BudgetForm/BudgetEntriesTable.module.scss';
@@ -23,7 +24,11 @@ export function BudgetDetailsEntriesTable({
   visibleAccounts,
   values,
 }: BudgetDetailsEntriesTableProps) {
-  const columns = useBudgetDetailsColumns(periods, values);
+  const columns = useBudgetDetailsColumns(periods, values, accountTree);
+  const defaultColumn = useMemo(
+    () => ({ meta: { verticalAlign: 'middle' as const } }),
+    [],
+  );
 
   if (visibleAccounts.length === 0) {
     return <EmptyStatus title={intl.get('budget.form.no_accounts')} />;
@@ -38,6 +43,7 @@ export function BudgetDetailsEntriesTable({
       <BlueprintTable<BudgetAccountTreeRow>
         columns={columns}
         data={accountTree}
+        defaultColumn={defaultColumn}
         getRowId={(row) => row.id}
         getSubRows={(row) => row.children}
         initialExpandedRows

@@ -83,7 +83,6 @@ export function useBudgetEntriesTableColumns(
           id: 'name',
           header: intl.get('budget.form.account'),
           size: 270,
-          meta: { verticalAlign: 'middle' },
           cell: ({ row, getValue }) =>
             row.original.account ? (
               <span className={styles.accountNameCell}>
