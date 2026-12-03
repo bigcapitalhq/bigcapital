@@ -178,6 +178,7 @@ export function useVendorCredits(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: vendorCreditsKeys.list(query),
     queryFn: () => fetchVendorCredits(fetcher, query),

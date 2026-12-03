@@ -8,6 +8,9 @@ import { useBankRules, useReorderBankRules } from '@/hooks/query/banking';
 import { useAbilityContext } from '@/hooks/utils';
 
 interface RulesListBootValues {
+  searchKeyword: string;
+  setSearchKeyword: (keyword: string) => void;
+  isSearching: boolean;
   bankRules?: BankRuleTableRow[];
   isBankRulesLoading: boolean;
   isBankRulesFetching: boolean;
@@ -29,6 +32,7 @@ interface RulesListBootProps {
 }
 
 function RulesListBoot({ ...props }: RulesListBootProps) {
+  const [searchKeyword, setSearchKeyword] = useState('');
   const {
     data: bankRules,
     isLoading: isBankRulesLoading,
@@ -42,9 +46,25 @@ function RulesListBoot({ ...props }: RulesListBootProps) {
     BankRuleAction.Edit,
     AbilitySubject.BankRule,
   );
-  const rows = draftOrder ?? bankRules;
+  const rows = draftOrder ?? (bankRules as BankRuleTableRow[] | undefined);
+  const keyword = searchKeyword.trim().toLocaleLowerCase();
+  const visibleRows = keyword
+    ? rows?.filter((rule) =>
+        [
+          rule.name,
+          rule.conditionsFormatted,
+          rule.assignAccountName,
+          rule.assignCategoryFormatted,
+        ].some((value) =>
+          String(value ?? '')
+            .toLocaleLowerCase()
+            .includes(keyword),
+        ),
+      )
+    : rows;
 
   const changeOrder = (rows: BankRuleTableRow[]) => {
+    if (keyword) return;
     const isSavedOrder =
       rows.length === bankRules?.length &&
       rows.every((rule, index) => rule.id === bankRules[index]?.id);
@@ -83,7 +103,10 @@ function RulesListBoot({ ...props }: RulesListBootProps) {
   };
 
   const provider: RulesListBootValues = {
-    bankRules: rows as BankRuleTableRow[] | undefined,
+    searchKeyword,
+    setSearchKeyword,
+    isSearching: keyword.length > 0,
+    bankRules: visibleRows,
     isBankRulesLoading,
     isBankRulesFetching,
     isEmptyState: !isBankRulesLoading && !rows?.length,

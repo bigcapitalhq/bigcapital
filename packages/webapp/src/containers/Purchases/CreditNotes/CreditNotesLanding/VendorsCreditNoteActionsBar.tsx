@@ -32,6 +32,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -55,10 +56,12 @@ interface VendorsCreditNoteActionsBarProps
     WithVendorActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   vendorCreditFilterRoles: any[];
 }
 
 function VendorsCreditNoteActionsBarInner({
+  searchKeyword = '',
   setVendorCreditsTableState,
   vendorCreditFilterRoles,
   vendorsCreditNoteSelectedRows,
@@ -70,8 +73,13 @@ function VendorsCreditNoteActionsBarInner({
 
   const history = useHistory();
 
-  const { VendorCreditsViews, fields, refresh, vendorCreditSettings } =
-    useVendorsCreditNoteListContext();
+  const {
+    VendorCreditsViews,
+    fields,
+    refresh,
+    vendorCreditSettings,
+    isVendorCreditsFetching,
+  } = useVendorsCreditNoteListContext();
   const creditNoteTableSize = vendorCreditSettings?.tableSize as
     | string
     | undefined;
@@ -188,6 +196,13 @@ function VendorsCreditNoteActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setVendorsCreditNoteTableState({ searchKeyword })
+          }
+          isLoading={isVendorCreditsFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -223,6 +238,7 @@ export const VendorsCreditNoteActionsBar = FF.pipe(
   withDialogActions,
   withVendorsCreditNotes(
     ({ vendorsCreditNoteTableState, vendorsCreditNoteSelectedRows }) => ({
+      searchKeyword: vendorsCreditNoteTableState.searchKeyword,
       vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
       vendorsCreditNoteSelectedRows,
     }),

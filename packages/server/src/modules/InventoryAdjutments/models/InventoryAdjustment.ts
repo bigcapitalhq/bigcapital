@@ -31,6 +31,14 @@ export class InventoryAdjustment extends TenantBaseModel {
     return 'inventory_adjustments';
   }
 
+  static get searchRoles() {
+    return [
+      { fieldKey: 'reference_no', comparator: 'contains' },
+      { condition: 'or', fieldKey: 'reason', comparator: 'contains' },
+      { condition: 'or', fieldKey: 'description', comparator: 'contains' },
+    ];
+  }
+
   /**
    * Timestamps columns.
    */

@@ -163,6 +163,7 @@ export function useExpenses(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: expensesKeys.list(query ?? undefined),
     queryFn: () => fetchExpenses(fetcher, query ?? {}),

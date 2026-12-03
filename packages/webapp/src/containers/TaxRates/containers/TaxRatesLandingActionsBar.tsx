@@ -1,8 +1,16 @@
-import { NavbarGroup, NavbarDivider, Button, Classes } from '@blueprintjs/core';
+import {
+  Alignment,
+  NavbarGroup,
+  NavbarDivider,
+  Button,
+  Classes,
+} from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
+import { useTaxRatesLandingContext } from './TaxRatesLandingProvider';
 import {
   DashboardActionsBar,
+  DashboardSearchButton,
   FormattedMessage as T,
   Can,
   Icon,
@@ -21,6 +29,8 @@ function TaxRatesActionsBar({
   openDialog,
 }: Pick<WithDialogActionsProps, 'openDialog'>) {
   const history = useHistory();
+  const { searchKeyword, setSearchKeyword, isTaxRatesFetching } =
+    useTaxRatesLandingContext();
 
   // Handle `new item` button click.
   const onClickNewItem = () => {
@@ -59,6 +69,13 @@ function TaxRatesActionsBar({
           icon={<Icon icon="file-export-16" iconSize={16} />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
+        />
+      </NavbarGroup>
+      <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={setSearchKeyword}
+          isLoading={isTaxRatesFetching}
         />
       </NavbarGroup>
     </DashboardActionsBar>

@@ -15,7 +15,10 @@ interface BudgetsListInnerProps
       WithBudgetsProps,
       'budgetsTableState' | 'budgetsTableStateChanged'
     >,
-    Pick<WithBudgetsActionsProps, 'resetBudgetsTableState'> {}
+    Pick<
+      WithBudgetsActionsProps,
+      'resetBudgetsTableState' | 'setBudgetsTableState'
+    > {}
 
 /**
  * Budgets list page.
@@ -27,6 +30,7 @@ function BudgetsListInner({
 
   // #withBudgetsActions
   resetBudgetsTableState,
+  setBudgetsTableState,
 }: BudgetsListInnerProps) {
   const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
 
@@ -44,6 +48,10 @@ function BudgetsListInner({
       tableStateChanged={!!budgetsTableStateChanged}
     >
       <BudgetsActionsBar
+        searchKeyword={budgetsTableState.searchKeyword ?? ''}
+        onSearchChange={(searchKeyword) =>
+          setBudgetsTableState({ searchKeyword })
+        }
         selectedIds={selectedIds}
         onClearSelection={() => setSelectedIds([])}
       />
