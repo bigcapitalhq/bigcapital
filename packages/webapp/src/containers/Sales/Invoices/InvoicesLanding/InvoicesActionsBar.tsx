@@ -186,6 +186,11 @@ function InvoiceActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setInvoicesTableState({ searchKeyword })}
+          isLoading={isInvoicesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -204,12 +209,6 @@ function InvoiceActionsBar({
         >
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
-        <NavbarDivider />
-        <DashboardSearchButton
-          value={searchKeyword}
-          onChange={(searchKeyword) => setInvoicesTableState({ searchKeyword })}
-          isLoading={isInvoicesFetching}
-        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

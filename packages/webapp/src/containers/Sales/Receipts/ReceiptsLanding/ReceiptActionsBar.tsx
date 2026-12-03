@@ -221,6 +221,11 @@ function ReceiptActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -239,12 +244,6 @@ function ReceiptActionsBarInner({
         >
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
-        <NavbarDivider />
-        <DashboardSearchButton
-          value={searchKeyword}
-          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
-          isLoading={isReceiptsFetching}
-        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

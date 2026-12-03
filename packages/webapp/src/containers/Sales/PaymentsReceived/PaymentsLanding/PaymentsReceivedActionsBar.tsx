@@ -188,6 +188,13 @@ function PaymentsReceivedActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentReceivesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentReceivesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -206,14 +213,6 @@ function PaymentsReceivedActionsBarInner({
         >
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
-        <NavbarDivider />
-        <DashboardSearchButton
-          value={searchKeyword}
-          onChange={(searchKeyword) =>
-            setPaymentReceivesTableState({ searchKeyword })
-          }
-          isLoading={isPaymentReceivesFetching}
-        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

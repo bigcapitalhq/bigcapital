@@ -184,6 +184,13 @@ function EstimateActionsBar({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setEstimatesTableState({ searchKeyword })
+          }
+          isLoading={isEstimatesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -202,14 +209,6 @@ function EstimateActionsBar({
         >
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
-        <NavbarDivider />
-        <DashboardSearchButton
-          value={searchKeyword}
-          onChange={(searchKeyword) =>
-            setEstimatesTableState({ searchKeyword })
-          }
-          isLoading={isEstimatesFetching}
-        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

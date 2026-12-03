@@ -186,6 +186,13 @@ function CreditNotesActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setCreditNotesTableState({ searchKeyword })
+          }
+          isLoading={isCreditNotesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -204,14 +211,6 @@ function CreditNotesActionsBarInner({
         >
           <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
         </Popover>
-        <NavbarDivider />
-        <DashboardSearchButton
-          value={searchKeyword}
-          onChange={(searchKeyword) =>
-            setCreditNotesTableState({ searchKeyword })
-          }
-          isLoading={isCreditNotesFetching}
-        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
