@@ -81,6 +81,14 @@ describe('PaymentReceivedValidators', () => {
     ).rejects.toMatchObject({ errorType: 'INVALID_PAYMENT_AMOUNT' });
   });
 
+  it('rejects a third-decimal overpayment above the due amount', async () => {
+    mockInvoices([buildInvoice({ total: 37.94, paymentAmount: 12 })]);
+
+    await expect(
+      validator.validateInvoicesPaymentsAmount([{ invoiceId: 10, paymentAmount: 25.944 }]),
+    ).rejects.toMatchObject({ errorType: 'INVALID_PAYMENT_AMOUNT' });
+  });
+
   it('accepts a payment equal to the invoice due amount', async () => {
     mockInvoices([buildInvoice({ total: 50, paymentAmount: 25 })]);
 
