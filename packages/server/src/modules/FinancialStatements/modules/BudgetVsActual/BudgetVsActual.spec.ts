@@ -101,33 +101,28 @@ describe('BudgetVsActual', () => {
     );
   });
 
-  it('leaves the period difference percentage blank when only actual has a value', () => {
-    const repository = {
-      accounts: [
-        {
-          id: 1,
-          code: '4000',
-          name: 'Sales',
-          accountType: 'income',
-          accountNormal: 'credit',
-        },
-      ],
+  it('returns a null percentage and empty text for an unbudgeted amount', () => {
+    const expense = account(1, ACCOUNT_TYPE.EXPENSE);
+    const report = buildReport({
+      accounts: [expense],
       budgetEntries: [],
-      actualTransactions: [
-        {
-          accountId: 1,
-          date: '2024-01',
-          credit: '159000',
-          debit: '0',
-          account: { accountNormal: 'credit' },
-        },
-      ],
+      actualTransactions: [amounts(expense.id, 0, 15).transaction],
+    });
+    const unbudgeted = {
+      budget: 0,
+      actual: 15,
+      difference: 15,
+      differencePercentage: null,
+      formattedDifferencePercentage: '',
     };
-    const report = buildReport(repository);
-
-    expect(report.accounts[0].total.difference).toEqual(159000);
-    expect(report.accounts[0].total.differencePercentage).toEqual(0);
-    expect(report.accounts[0].cells[0].formattedDifferencePercentage).toBe('');
+    expect(report.accounts[0]).toMatchObject({
+      cells: [unbudgeted],
+      total: unbudgeted,
+    });
+    expect(report.totals).toMatchObject({
+      periods: [unbudgeted],
+      total: unbudgeted,
+    });
   });
 
   it('sums the report totals of all accounts', () => {
@@ -211,9 +206,88 @@ describe('BudgetVsActual', () => {
     );
 
     expect(report.accounts[0].cells).toMatchObject([
-      { formattedDifference: '0.00', formattedDifferencePercentage: '%0.00' },
-      { formattedDifference: '', formattedDifferencePercentage: '' },
+      {
+        formattedDifference: '0.00',
+        differencePercentage: 0,
+        formattedDifferencePercentage: '%0.00',
+      },
+      {
+        formattedDifference: '',
+        differencePercentage: null,
+        formattedDifferencePercentage: '',
+      },
     ]);
+  });
+
+  it.each(['month', 'quarter'] as const)(
+    'returns a null total percentage for offsetting budget entries grouped by %s',
+    (displayColumnsBy) => {
+      const expense = account(1, ACCOUNT_TYPE.EXPENSE);
+      const report = buildReport(
+        {
+          budget: { budgetType: BudgetType.ProfitAndLoss },
+          accounts: [expense],
+          statementAccounts: [expense],
+          budgetEntries: [
+            { accountId: 1, date: '2024-01-01', amount: 10 },
+            { accountId: 1, date: '2024-02-01', amount: 20 },
+            { accountId: 1, date: '2024-03-01', amount: -30 },
+          ],
+          actualTransactions: [amounts(expense.id, 0, 1).transaction],
+        },
+        { toDate: '2024-03-31', displayColumnsBy },
+      );
+      const netZero = {
+        budget: 0,
+        difference: 1,
+        differencePercentage: null,
+        formattedDifferencePercentage: '',
+      };
+      expect(report.accounts[0].total).toMatchObject(netZero);
+      expect(report.totals.total).toMatchObject(netZero);
+      if (displayColumnsBy === 'quarter') {
+        expect(report.totals.periods).toMatchObject([netZero]);
+      }
+    },
+  );
+
+  it('calculates a percentage for a budget of one thousandth', () => {
+    const expense = account(1, ACCOUNT_TYPE.EXPENSE);
+    const { entry, transaction } = amounts(expense.id, 0.001, 0.002);
+    const report = buildReport({
+      accounts: [expense],
+      budgetEntries: [entry],
+      actualTransactions: [transaction],
+    });
+    expect(report.accounts[0].total).toMatchObject({
+      budget: 0.001,
+      differencePercentage: 1,
+      formattedDifferencePercentage: '%100.00',
+    });
+  });
+
+  it('leaves the percentage empty when the net income budget is exactly zero', () => {
+    const accounts = [
+      account(1, ACCOUNT_TYPE.INCOME),
+      account(2, ACCOUNT_TYPE.OTHER_INCOME),
+      account(3, ACCOUNT_TYPE.OTHER_EXPENSE),
+    ];
+    const entries = [amounts(1, 10, 1), amounts(2, 20, 0), amounts(3, 30, 0)];
+    const report = buildReport({
+      budget: { budgetType: BudgetType.ProfitAndLoss },
+      accounts,
+      statementAccounts: accounts,
+      budgetEntries: entries.map(({ entry }) => entry),
+      actualTransactions: entries.map(({ transaction }) => transaction),
+    });
+    const netIncome = report.rows.find(({ id }) => id === 'NET_INCOME');
+    const variance = {
+      budget: 0,
+      difference: 1,
+      differencePercentage: null,
+      formattedDifferencePercentage: '',
+    };
+    expect(netIncome).toMatchObject({ cells: [variance], total: variance });
   });
 
   it('shows Profit & Loss activity within each period and totals the report range', () => {
@@ -512,7 +586,12 @@ describe('BudgetVsActual', () => {
             children: [
               {
                 id: 'CURRENT_LIABILITY',
-                total: { budget: 0, actual: 45, differencePercentage: 0 },
+                total: {
+                  budget: 0,
+                  actual: 45,
+                  differencePercentage: null,
+                  formattedDifferencePercentage: '',
+                },
               },
             ],
           },

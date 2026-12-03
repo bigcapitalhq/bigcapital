@@ -19274,12 +19274,12 @@ export interface components {
              */
             formattedDifference: string;
             /**
-             * @description Difference percentage of the budget
+             * @description Difference divided by the budget, or null when the budget is zero
              * @example 0.06
              */
-            differencePercentage: number;
+            differencePercentage: number | null;
             /**
-             * @description Formatted difference percentage
+             * @description Formatted difference percentage, empty when the budget is zero
              * @example %6.00
              */
             formattedDifferencePercentage: string;

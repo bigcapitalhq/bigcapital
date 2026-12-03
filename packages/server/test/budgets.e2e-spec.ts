@@ -1,5 +1,6 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { read, utils, type WorkBook } from 'xlsx';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
@@ -57,6 +58,17 @@ const getBudget = (id: number) =>
     .get(`/budgets/${id}`)
     .set('organization-id', orgainzationId)
     .set('Authorization', AuthorizationHeader);
+
+function expectBlankPercentageInExport(workbook: WorkBook) {
+  const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+  const [headers, ...rows] = utils.sheet_to_json<string[]>(worksheet, {
+    header: 1,
+    defval: '',
+  });
+  const column = headers.indexOf('Jan 2024 - Diff. %');
+  const row = rows.find(([label]) => label.trim() === 'Liabilities and Equity');
+  expect(row?.[column]).toBe('');
+}
 
 describe('Budgets (e2e)', () => {
   beforeAll(async () => {
@@ -512,8 +524,13 @@ describe('Budgets (e2e)', () => {
     const total = response.body.data.totals.total;
     expect(total.difference).toEqual(total.actual - total.budget);
     expect(total.difference_percentage).toEqual(
-      total.budget !== 0 ? total.difference / total.budget : 0,
+      total.difference / total.budget,
     );
+    expect(response.body.data.rows[1].total).toMatchObject({
+      budget: 0,
+      difference_percentage: null,
+      formatted_difference_percentage: '',
+    });
     expect(response.body.meta.budget_name).toEqual(budget.name);
   });
 
@@ -605,6 +622,13 @@ describe('Budgets (e2e)', () => {
       'difference_2024-01',
       'difference_percentage_2024-01',
     ]);
+    const liabilitiesAndEquity = response.body.table.rows.find(
+      (row) => row.id === 'LIABILITY_EQUITY',
+    );
+    expect(liabilitiesAndEquity.cells).toContainEqual({
+      key: 'difference_percentage_2024-01',
+      value: '',
+    });
   });
 
   it('/reports/budget-vs-actual (GET) with CSV accept type', async () => {
@@ -612,7 +636,7 @@ describe('Budgets (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .get('/reports/budget-vs-actual')
-      .query({ budgetId: budget.id })
+      .query({ budgetId: budget.id, showDifferencePercentage: true })
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
       .set('Accept', 'application/csv')
@@ -625,6 +649,9 @@ describe('Budgets (e2e)', () => {
     const header = response.text.split('\n')[0];
     expect(header).toContain('Jan 2024 - Budget');
     expect(header).not.toContain('Total - Budget');
+    expectBlankPercentageInExport(
+      read(response.text, { type: 'string', raw: true }),
+    );
   });
 
   it('/reports/budget-vs-actual (GET) with XLSX accept type', async () => {
@@ -632,7 +659,7 @@ describe('Budgets (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .get('/reports/budget-vs-actual')
-      .query({ budgetId: budget.id })
+      .query({ budgetId: budget.id, showDifferencePercentage: true })
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
       .set('Accept', 'application/xlsx')
@@ -649,6 +676,7 @@ describe('Budgets (e2e)', () => {
       );
 
     expect(Buffer.isBuffer(response.body)).toBe(true);
+    expectBlankPercentageInExport(read(response.body, { type: 'buffer' }));
   });
 
   it.each([

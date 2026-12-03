@@ -16,7 +16,7 @@ const i18n = {
 
 const makeCell = (budget: number, actual: number): IBudgetVsActualCell => {
   const difference = actual - budget;
-  const differencePercentage = budget !== 0 ? difference / budget : 0;
+  const differencePercentage = budget !== 0 ? difference / budget : null;
 
   return {
     budget,
@@ -26,7 +26,7 @@ const makeCell = (budget: number, actual: number): IBudgetVsActualCell => {
     difference,
     formattedDifference: `${difference}`,
     differencePercentage,
-    formattedDifferencePercentage: `${differencePercentage}`,
+    formattedDifferencePercentage: differencePercentage?.toString() ?? '',
   };
 };
 

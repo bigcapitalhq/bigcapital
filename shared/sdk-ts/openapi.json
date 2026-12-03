@@ -53315,12 +53315,13 @@
           },
           "differencePercentage": {
             "type": "number",
-            "description": "Difference percentage of the budget",
+            "description": "Difference divided by the budget, or null when the budget is zero",
+            "nullable": true,
             "example": 0.06
           },
           "formattedDifferencePercentage": {
             "type": "string",
-            "description": "Formatted difference percentage",
+            "description": "Formatted difference percentage, empty when the budget is zero",
             "example": "%6.00"
           }
         },
