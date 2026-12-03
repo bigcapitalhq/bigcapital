@@ -7,6 +7,17 @@ const validGrouping = (integerPart, sep) =>
     return acc && group.length;
   }, true);
 
+// A currency symbol, optionally behind a short code: $, CA$, R$, Rs., USD
+const CODE = String.raw`(?:[A-Z][A-Za-z]{1,2}(?![\p{L}-])\.?|[A-Z](?=\p{Sc}))`;
+const CURRENCY_PREFIX = new RegExp(
+  String.raw`^(?:${CODE})?\s*\p{Sc}?\s*(?=[\d.,-])`,
+  'u',
+);
+const CURRENCY_PREFIX_BEFORE_BRACKET = new RegExp(
+  String.raw`^(?:${CODE})?\s*\p{Sc}?\s*(?=\()`,
+  'u',
+);
+
 export const multiNumberParse = (
   number: number | string,
   standardDecSep = '.',
@@ -29,14 +40,16 @@ export const multiNumberParse = (
   let negative = false;
 
   // A currency before a bracketed amount: $(5.00)
-  value = value.replace(/^[^\d.,()-]*[\p{L}/]\.\s*/u, '');
-  value = value.replace(/^[^\d.,()-]+(?=\()/, '');
+  value = value.replace(CURRENCY_PREFIX_BEFORE_BRACKET, '');
 
   // (5.00) and 5.00- are negative amounts
   const bracketed = /^\((.*)\)$/.exec(value);
   if (bracketed) {
     negative = true;
     value = bracketed[1].trim();
+  }
+  if (/[()]/.test(value)) {
+    return Number.NaN;
   }
   if (value.endsWith('-')) {
     negative = !negative;
@@ -47,11 +60,10 @@ export const multiNumberParse = (
     return Number.NaN;
   }
   // currency symbols and codes before the amount: $5, -$5, CA$ 5, USD 5, Rs.5
-  value = value.replace(/^[^\d.,-]*[\p{L}/]\.\s*/u, '');
-  value = value.replace(/^[^\d.,-]+/, '');
+  value = value.replace(CURRENCY_PREFIX, '');
   if (value[0] === '-') {
     negative = !negative;
-    value = value.slice(1).replace(/^[^\d.,]+/, '');
+    value = value.slice(1).replace(CURRENCY_PREFIX, '');
   }
 
   // get rid of trailing non-numbers (currency after the amount: 5 €, 5 USD)

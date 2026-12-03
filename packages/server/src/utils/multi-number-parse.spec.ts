@@ -20,7 +20,18 @@ describe('multiNumberParse', () => {
     expect(multiNumberParse(input)).toBe(expected);
   });
 
-  it.each(['5.00 CR', '5.00 DR'])('rejects %s', (input) => {
+  it.each([
+    '5.00 CR',
+    '5.00 DR',
+    'INV-2024-001',
+    'ID-123',
+    'REF-42',
+    'Q4 2024',
+    'Invoice 1234',
+    'Total: 5',
+    'abc5',
+    '(5',
+  ])('rejects %s', (input) => {
     expect(multiNumberParse(input)).toBeNaN();
   });
 });
