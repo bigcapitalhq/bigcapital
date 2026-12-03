@@ -17,12 +17,17 @@
     --bp6-table-font-size-small: 14px;
   }
 
-  :global(.budget-entry-cell) input {
-    box-shadow: 0 0 0;
-    border: 0;
-    background: transparent;
-    height: 100%;
-    padding: 0;
+  :global(.budget-entry-cell) {
+    button:focus-visible {
+      outline: 2px solid var(--bp-typography-color-primary-rest);
+      outline-offset: -2px;
+    }
+
+    input {
+      font: inherit;
+      padding-inline: var(--bp6-table-cell-padding-horizontal, 8px);
+      text-align: inherit;
+    }
   }
 }
 
