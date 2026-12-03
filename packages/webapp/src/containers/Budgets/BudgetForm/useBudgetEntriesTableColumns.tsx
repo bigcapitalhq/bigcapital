@@ -1,6 +1,7 @@
-import { Classes, InputGroup, Text } from '@blueprintjs/core';
+import { BP_EditableCell as EditableCell } from '@bigcapitalhq/blueprintjs-react-table';
+import { Classes, Text } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
-import { FastField, useFormikContext, type FieldProps } from 'formik';
+import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styles from './BudgetEntriesTable.module.scss';
@@ -8,6 +9,7 @@ import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FInputGroup } from '@/components';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
@@ -27,22 +29,32 @@ function BudgetAmountCell({
   accountName,
   period,
 }: BudgetAmountCellProps) {
-  const fieldName = `entries.${getEntryFieldKey(accountId, period.key)}`;
+  const { values, setFieldValue } = useFormikContext<BudgetFormValues>();
+  const entryKey = getEntryFieldKey(accountId, period.key);
+  const fieldName = `entries.${entryKey}`;
   const label = `${accountName} ${period.label}`;
+  const amount = values.entries[entryKey] ?? '';
+  const displayAmount = amount || '0';
 
   return (
-    <FastField name={fieldName}>
-      {({ field }: FieldProps<string | undefined>) => (
-        <InputGroup
-          {...field}
-          id={fieldName}
-          value={field.value ?? ''}
+    <EditableCell
+      value={amount}
+      className={amount ? undefined : Classes.TEXT_MUTED}
+      aria-label={`${label} ${displayAmount}`}
+      onConfirm={(value) => setFieldValue(fieldName, value)}
+      renderEditor={({ value, onChange }) => (
+        <FInputGroup
+          name={fieldName}
+          value={value}
           autoComplete={'off'}
           placeholder={'0'}
           aria-label={label}
+          onChange={(event) => onChange(event.currentTarget.value)}
         />
       )}
-    </FastField>
+    >
+      {displayAmount}
+    </EditableCell>
   );
 }
 
