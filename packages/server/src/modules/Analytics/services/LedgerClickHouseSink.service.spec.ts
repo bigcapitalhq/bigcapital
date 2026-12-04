@@ -96,6 +96,62 @@ describe('LedgerClickHouseSink', () => {
     expect(syncQueue.add).not.toHaveBeenCalled();
   });
 
+  it('queues the deltas only once the tenant transaction commits', async () => {
+    const { sink, syncQueue } = makeSink('org-1');
+    const makeTrx = () =>
+      ({
+        commit: jest.fn(() => Promise.resolve()),
+        rollback: jest.fn(() => Promise.resolve()),
+      }) as any;
+
+    const rolledBackTrx = makeTrx();
+    sink.onLedgerDeleted(
+      [{ accountId: 11, credit: 0, debit: 100 }],
+      rolledBackTrx,
+    );
+    sink.onLedgerCommitted(
+      new Ledger([{ credit: 0, debit: 50, accountId: 11 } as any]),
+      rolledBackTrx,
+    );
+    expect(syncQueue.add).not.toHaveBeenCalled();
+
+    await rolledBackTrx.rollback();
+    expect(syncQueue.add).not.toHaveBeenCalled();
+
+    const committedTrx = makeTrx();
+    sink.onLedgerCommitted(
+      new Ledger([{ credit: 0, debit: 50, accountId: 11 } as any]),
+      committedTrx,
+    );
+    expect(syncQueue.add).not.toHaveBeenCalled();
+
+    await committedTrx.commit();
+    expect(syncQueue.add).toHaveBeenCalledTimes(1);
+    expect(enqueuedPayload(syncQueue).deltas).toEqual([
+      { accountId: 11, credit: 0, debit: 50 },
+    ]);
+  });
+
+  it('does not queue the deltas when the COMMIT query fails', async () => {
+    const { sink, syncQueue } = makeSink('org-1');
+    // Knex resolves commit() even when the COMMIT query fails and rejects
+    // the transaction execution promise instead.
+    const failedTrx = {
+      commit: jest.fn(() => Promise.resolve()),
+      rollback: jest.fn(() => Promise.resolve()),
+      executionPromise: Promise.reject(new Error('Connection lost')),
+    } as any;
+    failedTrx.executionPromise.catch(() => {});
+
+    sink.onLedgerCommitted(
+      new Ledger([{ credit: 0, debit: 50, accountId: 11 } as any]),
+      failedTrx,
+    );
+    await failedTrx.commit();
+
+    expect(syncQueue.add).not.toHaveBeenCalled();
+  });
+
   it('marks the organization as dirty when enqueueing fails', async () => {
     const { sink, syncQueue, dirtySet } = makeSink('org-1');
     syncQueue.add.mockImplementationOnce(() =>

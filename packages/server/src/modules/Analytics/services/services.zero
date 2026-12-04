@@ -1,0 +1,49 @@
+packages/server/src/modules/Analytics/services in bigcapitalhq/bigcapital
+
+What must hold:
+
+1. The analytics sync for a ledger change is queued only after the tenant transaction that made the change has
+   committed.
+2. The analytics workers apply each queued delta to ClickHouse, and the reconcile job rebuilds organizations
+   in the dirty set from the committed tenant ledger.
+3. A ledger change whose database transaction rolls back never adds a delta to the analytics store, and it
+   never leaves a delta there that the next reconcile of that organization does not remove.
+4. Analytics deltas for a ledger commit or delete are queued only after the enclosing database transaction has
+   committed. A command that later fails and rolls back queues no delta.
+5. A commit or delete with an organization context and the integration enabled queues exactly one sync job.
+   The job holds the non-zero, non-cash entries: positive amounts for a commit, and negated amounts of the
+   rows as stored for a delete. A job with no deltas is never queued.
+6. The API server queues a job only for committed ledger changes, with deltas that match the committed rows.
+7. The ledger entries handed to the analytics sink have the same accounts, amounts and basis as the rows
+   written to the tenant database.
+
+What we assume:
+
+8. Each tenant database runs each unit of work as one MySQL transaction that is committed or rolled back as a
+   whole. At the default read-uncommitted isolation, other transactions can see its writes before commit.
+9. In-process events run their subscribers one after another, are awaited before the command continues, and
+   get the command's transaction. They are never lost or delivered twice within one request.
+10. The process can crash at any point. A crash before commit rolls the database back, but analytics jobs
+    already queued to Redis stay queued.
+11. Redis and the job queue can lose a job or deliver it more than once. The dirty set plus the reconcile job
+    rebuild any organization marked dirty.
+12. The analytics workers apply each queued delta to ClickHouse, and the reconcile job rebuilds organizations
+    in the dirty set from the committed tenant ledger.
+13. Several API server instances can handle requests for the same tenant at once, and clients can retry a
+    request after a timeout without an idempotency key.
+14. Each organization's ledger rows, account balances and contact balances live in one MySQL tenant database.
+    A unit-of-work transaction either commits all of a command's writes or rolls all of them back.
+15. The API server or a worker process can crash between any two awaited steps, including between the tenant
+    database commit and the queue add, and between a ClickHouse insert and the dirty-set update.
+16. The reconcile job (dirty organizations or all tenants) runs periodically or on demand. It can run at the
+    same time as live sync jobs for the same organization.
+17. The ClickHouse integration flag and the per-request organization context are set the same way on the API
+    server and the workers.
+18. Callers pass the same transaction to every ledger storage call of one command, and they commit or roll it
+    back after the storage calls return.
+19. The analytics worker applies every queued job's deltas, marking the organization dirty when it cannot
+    apply them.
+20. BullMQ delivers each sync job at least once, not exactly once. A job can run again after a worker crash, a
+    stall or a failed attempt, up to 5 attempts, and jobs for the same organization can run at the same time
+    on several workers.
+21. Redis may lose dirty-set writes, and the all-tenants reconcile is the last line of repair.
