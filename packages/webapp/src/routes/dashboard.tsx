@@ -1,6 +1,12 @@
 // @ts-nocheck
 import { lazy } from 'react';
 import intl from 'react-intl-universal';
+import {
+  AbilitySubject,
+  BudgetAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
+} from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
@@ -100,7 +106,12 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('budget.form.edit_title'),
     backLink: true,
     exact: true,
+    sidebarExpand: false,
     feature: Features.Budgeting,
+    permissions: [
+      BUDGET_VIEW_PERMISSION,
+      { ability: BudgetAction.Edit, subject: AbilitySubject.Budget },
+    ],
   },
   {
     path: `/budgets/new`,
@@ -113,7 +124,29 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('budget.form.new_title'),
     backLink: true,
     exact: true,
+    sidebarExpand: false,
     feature: Features.Budgeting,
+    permissions: [
+      BUDGET_VIEW_PERMISSION,
+      { ability: BudgetAction.Create, subject: AbilitySubject.Budget },
+    ],
+  },
+  {
+    path: `/budgets/:id`,
+    component: lazy(() =>
+      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+        (m) => ({
+          default: m.BudgetDetailsPage,
+        }),
+      ),
+    ),
+    breadcrumb: intl.get('budget.form.details'),
+    pageTitle: intl.get('budget.form.details'),
+    backLink: true,
+    exact: true,
+    sidebarExpand: false,
+    feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION],
   },
   {
     path: `/budgets`,
@@ -125,6 +158,7 @@ const buildDashboardRoutes = () => [
     breadcrumb: intl.get('budgets'),
     pageTitle: intl.get('budgets'),
     feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION],
   },
   {
     path: `/item/categories/import`,
@@ -578,6 +612,7 @@ const buildDashboardRoutes = () => [
     backLink: true,
     sidebarExpand: false,
     feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION, BUDGET_VS_ACTUAL_PERMISSION],
   },
   {
     path: '/financial-reports',

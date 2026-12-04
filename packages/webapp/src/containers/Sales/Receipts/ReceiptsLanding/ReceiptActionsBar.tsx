@@ -27,7 +27,6 @@ import {
   Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   FormattedMessage as T,
   DashboardRowsHeightButton,
 } from '@/components';
@@ -35,6 +34,7 @@ import {
   Can,
   If,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardActionViewsList,
 } from '@/components';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
@@ -51,20 +51,20 @@ interface ReceiptActionsBarProps
     WithReceiptsActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   receiptsFilterConditions: any[];
-  receiptsSearchKeyword?: string;
 }
 
 /**
  * Receipts actions bar.
  */
 function ReceiptActionsBarInner({
+  searchKeyword = '',
   // #withReceiptsActions
   setReceiptsTableState,
 
   // #withReceipts
   receiptsFilterConditions,
-  receiptsSearchKeyword,
   receiptSelectedRows = [],
 
   // #withDialogActions
@@ -78,7 +78,8 @@ function ReceiptActionsBarInner({
   const history = useHistory();
 
   // Sale receipts list context.
-  const { receiptsViews, fields, receiptSettings } = useReceiptsListContext();
+  const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
+    useReceiptsListContext();
   const receiptsTableSize = receiptSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -220,11 +221,10 @@ function ReceiptActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={receiptsSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setReceiptsTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
         />
         <Popover
           minimal={true}
@@ -260,8 +260,8 @@ export const ReceiptActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
+    searchKeyword: receiptTableState.searchKeyword,
     receiptsFilterConditions: receiptTableState.filterRoles,
-    receiptsSearchKeyword: receiptTableState.searchKeyword,
     receiptSelectedRows,
   })),
   withReceiptsActions,

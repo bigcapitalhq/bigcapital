@@ -17,8 +17,8 @@ import {
   Can,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   FormattedMessage as T,
   Icon,
 } from '@/components';
@@ -30,18 +30,19 @@ import { recurringInvoicesKeys } from '@/hooks/query';
 
 interface RecurringInvoicesActionsBarProps
   extends WithRecurringInvoiceActionsProps {
+  searchKeyword?: string;
   recurringInvoicesFilterRoles: any[];
-  recurringInvoicesSearchKeyword?: string;
 }
 
 function RecurringInvoicesActionsBarInner({
+  searchKeyword = '',
   setRecurringInvoicesTableState,
   recurringInvoicesFilterRoles,
-  recurringInvoicesSearchKeyword,
 }: RecurringInvoicesActionsBarProps) {
   const history = useHistory();
   const queryClient = useQueryClient();
-  const { recurringInvoicesViews, fields } = useRecurringInvoicesListContext();
+  const { recurringInvoicesViews, fields, isRecurringInvoicesFetching } =
+    useRecurringInvoicesListContext();
 
   const handleTabChange = (view: { slug?: string } | null) => {
     setRecurringInvoicesTableState({ viewSlug: view ? view.slug : null });
@@ -85,15 +86,16 @@ function RecurringInvoicesActionsBarInner({
             conditionsCount={recurringInvoicesFilterRoles.length}
           />
         </AdvancedFilterPopover>
-        <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={recurringInvoicesSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setRecurringInvoicesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setRecurringInvoicesTableState({ searchKeyword })
+          }
+          isLoading={isRecurringInvoicesFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon={'refresh'} />}

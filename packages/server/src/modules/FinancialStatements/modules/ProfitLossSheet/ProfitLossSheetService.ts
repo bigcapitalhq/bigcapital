@@ -9,13 +9,17 @@ import { ProfitLossSheetRepository } from './ProfitLossSheetRepository';
 import { ProfitLossSheetMeta } from './ProfitLossSheetMeta';
 import { events } from '@/common/events/events';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Scope } from '@nestjs/common';
 import { pipe } from 'fp-ts/function';
 import { I18nService } from 'nestjs-i18n';
-import { AccountingBasisService } from '../../common/AccountingBasisService';
+import {
+  AccountingBasisService,
+  WithAccountingBasis,
+} from '../../common/AccountingBasisService';
 import { normalizeComparisonQuery } from '../../common/normalizeComparisonQuery';
+import { IFinancialReportMeta } from '../../types/Report.types';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class ProfitLossSheetService {
   constructor(
     private readonly profitLossSheetMeta: ProfitLossSheetMeta,
@@ -24,6 +28,27 @@ export class ProfitLossSheetService {
     private readonly profitLossRepository: ProfitLossSheetRepository,
     private readonly accountingBasisService: AccountingBasisService,
   ) {}
+
+  /** Applies the statement defaults and resolves the accounting basis. */
+  public resolveQuery = (query: Partial<IProfitLossSheetQuery>) =>
+    pipe(query, mergeQueryWithDefaults, normalizeComparisonQuery, (filter) =>
+      this.accountingBasisService.resolveQuery(filter),
+    );
+
+  /** Builds Profit & Loss rows alongside the ledger used to calculate them. */
+  public buildStatement = async (
+    query: WithAccountingBasis<IProfitLossSheetQuery>,
+    meta: IFinancialReportMeta,
+  ) => {
+    await this.profitLossRepository.asyncInitialize(query);
+    const rows = new ProfitLossSheet(
+      this.profitLossRepository,
+      query,
+      this.i18nService,
+      meta,
+    ).reportData();
+    return { rows, ledger: this.profitLossRepository.totalAccountsLedger };
+  };
 
   /**
    * Retrieve profit/loss sheet statement.
@@ -37,29 +62,9 @@ export class ProfitLossSheetService {
     query: IProfitLossSheetQuery;
     meta: IProfitLossSheetMeta;
   }> => {
-    const filter = await pipe(
-      query,
-      mergeQueryWithDefaults,
-      normalizeComparisonQuery,
-      (normalizedQuery) =>
-        this.accountingBasisService.resolveQuery(normalizedQuery),
-    );
-
-    // Loads the profit/loss sheet data.
-    await this.profitLossRepository.asyncInitialize(filter);
-
-    // Retrieve the profit/loss sheet meta first to get date format.
+    const filter = await this.resolveQuery(query);
     const meta = await this.profitLossSheetMeta.meta(filter);
-
-    // Profit/Loss report instance.
-    const profitLossInstance = new ProfitLossSheet(
-      this.profitLossRepository,
-      filter,
-      this.i18nService,
-      { baseCurrency: meta.baseCurrency, dateFormat: meta.dateFormat },
-    );
-    // Profit/loss report data and columns.
-    const data = profitLossInstance.reportData();
+    const { rows: data } = await this.buildStatement(filter, meta);
 
     // Triggers `onProfitLossSheetViewed` event.
     await this.eventPublisher.emitAsync(

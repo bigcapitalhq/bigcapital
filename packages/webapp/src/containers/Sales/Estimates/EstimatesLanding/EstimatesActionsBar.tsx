@@ -30,9 +30,9 @@ import {
   Can,
   DashboardActionViewsList,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -48,14 +48,14 @@ interface EstimateActionsBarProps
     WithEstimatesActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   estimatesFilterRoles: any[];
-  estimatesSearchKeyword?: string;
 }
 
 function EstimateActionsBar({
+  searchKeyword = '',
   setEstimatesTableState,
   estimatesFilterRoles,
-  estimatesSearchKeyword,
   estimatesSelectedRows = [],
   openDialog,
   openDrawer,
@@ -63,7 +63,7 @@ function EstimateActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { estimatesViews, fields, estimatesSettings } =
+  const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
     useEstimatesListContext();
   const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
@@ -184,11 +184,12 @@ function EstimateActionsBar({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={estimatesSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setEstimatesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setEstimatesTableState({ searchKeyword })
+          }
+          isLoading={isEstimatesFetching}
         />
         <Popover
           minimal={true}
@@ -224,8 +225,8 @@ export const EstimatesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
+    searchKeyword: estimatesTableState.searchKeyword,
     estimatesFilterRoles: estimatesTableState.filterRoles,
-    estimatesSearchKeyword: estimatesTableState.searchKeyword,
     estimatesSelectedRows: estimatesSelectedRows || [],
   })),
   withEstimatesActions,

@@ -21,6 +21,7 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
 } from '@/components';
@@ -30,7 +31,6 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
 } from '@/components';
 import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -43,8 +43,8 @@ interface ItemsActionsBarInnerProps
   extends Pick<WithItemsProps, 'itemsSelectedRows'>,
     WithItemsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   itemsFilterRoles: IFilterRole[];
-  itemsSearchKeyword?: string;
   itemsInactiveMode: boolean | undefined;
 }
 
@@ -52,10 +52,10 @@ interface ItemsActionsBarInnerProps
  * Items actions bar.
  */
 function ItemsActionsBarInner({
+  searchKeyword = '',
   // #withItems
   itemsSelectedRows,
   itemsFilterRoles,
-  itemsSearchKeyword,
 
   // #withItemActions
   setItemsTableState,
@@ -76,7 +76,8 @@ function ItemsActionsBarInner({
   ).isValidatingBulkDeleteItems;
 
   // Items list context.
-  const { itemsSettings, itemsViews, fields } = useItemsListContext();
+  const { itemsSettings, itemsViews, fields, isItemsFetching } =
+    useItemsListContext();
   const itemsTableSize = itemsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -220,12 +221,12 @@ function ItemsActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={itemsSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setItemsTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setItemsTableState({ searchKeyword })}
+          isLoading={isItemsFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -243,7 +244,7 @@ export const ItemsActionsBar = FF.pipe(
   withItems(({ itemsSelectedRows, itemsTableState }) => ({
     itemsSelectedRows,
     itemsInactiveMode: itemsTableState.inactiveMode,
+    searchKeyword: itemsTableState.searchKeyword,
     itemsFilterRoles: itemsTableState.filterRoles,
-    itemsSearchKeyword: itemsTableState.searchKeyword,
   })),
 );

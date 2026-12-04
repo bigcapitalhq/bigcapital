@@ -28,6 +28,7 @@ export class BudgetVsActualTableInjectable {
       budgetVsActual.data,
       budgetVsActual.query,
       this.i18n,
+      budgetVsActual.budgetType,
     );
     return {
       table: {

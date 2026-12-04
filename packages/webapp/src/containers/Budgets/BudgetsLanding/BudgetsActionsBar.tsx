@@ -1,5 +1,6 @@
 import {
   Alert,
+  Alignment,
   Button,
   Classes,
   Intent,
@@ -14,16 +15,23 @@ import {
   AppToaster,
   Can,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Icon,
 } from '@/components';
-import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
+import {
+  AbilitySubject,
+  BudgetAction,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { TABLES } from '@/constants/tables';
 import { useBulkDeleteBudgets } from '@/hooks/query/budgets';
 import { useSaveSettings } from '@/hooks/query/settings';
 
 interface BudgetsActionsBarProps {
+  searchKeyword: string;
+  onSearchChange: (searchKeyword: string) => void;
   selectedIds: number[];
   onClearSelection: () => void;
 }
@@ -32,13 +40,15 @@ interface BudgetsActionsBarProps {
  * Budgets actions bar.
  */
 export function BudgetsActionsBar({
+  searchKeyword,
+  onSearchChange,
   selectedIds,
   onClearSelection,
 }: BudgetsActionsBarProps) {
   const history = useHistory();
   const [budgetIdsToDelete, setBudgetIdsToDelete] = useState<number[]>([]);
   const { mutate: bulkDeleteBudgets, isPending } = useBulkDeleteBudgets();
-  const { budgetsTableSize } = useBudgetsListContext();
+  const { budgetsTableSize, isBudgetsFetching } = useBudgetsListContext();
   const { mutate: saveSettings } = useSaveSettings();
 
   // Handle the new budget button click.
@@ -116,15 +126,26 @@ export function BudgetsActionsBar({
                 onClick={handleNewBudgetClick}
               />
             </Can>
-            <NavbarDivider />
-            <DashboardRowsHeightButton
-              value={budgetsTableSize}
-              onChange={handleTableRowSizeChange}
-            />
-            <NavbarDivider />
+            <Can I={PreferencesAbility.Mutate} a={AbilitySubject.Preferences}>
+              <NavbarDivider />
+              <DashboardRowsHeightButton
+                value={budgetsTableSize}
+                onChange={handleTableRowSizeChange}
+              />
+              <NavbarDivider />
+            </Can>
           </>
         )}
       </NavbarGroup>
+      {selectedIds.length === 0 && (
+        <NavbarGroup align={Alignment.RIGHT}>
+          <DashboardSearchButton
+            value={searchKeyword}
+            onChange={onSearchChange}
+            isLoading={isBudgetsFetching}
+          />
+        </NavbarGroup>
+      )}
     </DashboardActionsBar>
   );
 }

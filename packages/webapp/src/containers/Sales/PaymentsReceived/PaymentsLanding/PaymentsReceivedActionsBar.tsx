@@ -27,12 +27,12 @@ import {
   Icon,
   Can,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   AdvancedFilterPopover,
   FormattedMessage as T,
   DashboardRowsHeightButton,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import {
   PaymentReceiveAction,
@@ -51,14 +51,14 @@ interface PaymentsReceivedActionsBarProps
     WithPaymentsReceivedActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   paymentFilterConditions: any[];
-  paymentSearchKeyword?: string;
 }
 
 function PaymentsReceivedActionsBarInner({
+  searchKeyword = '',
   setPaymentReceivesTableState,
   paymentFilterConditions,
-  paymentSearchKeyword,
   paymentReceivesSelectedRows,
   openDialog,
   openDrawer,
@@ -67,8 +67,12 @@ function PaymentsReceivedActionsBarInner({
 
   const history = useHistory();
 
-  const { paymentReceivesViews, fields, paymentReceiveSettings } =
-    usePaymentsReceivedListContext();
+  const {
+    paymentReceivesViews,
+    fields,
+    paymentReceiveSettings,
+    isPaymentReceivesFetching,
+  } = usePaymentsReceivedListContext();
   const paymentReceivesTableSize = paymentReceiveSettings?.tableSize as
     | string
     | undefined;
@@ -184,11 +188,12 @@ function PaymentsReceivedActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={paymentSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setPaymentReceivesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentReceivesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentReceivesFetching}
         />
         <Popover
           minimal={true}
@@ -226,8 +231,8 @@ export const PaymentsReceivedActionsBar = FF.pipe(
   withPaymentsReceived(
     ({ paymentReceivesTableState, paymentReceivesSelectedRows }) => ({
       paymentReceivesTableState,
+      searchKeyword: paymentReceivesTableState.searchKeyword,
       paymentFilterConditions: paymentReceivesTableState.filterRoles,
-      paymentSearchKeyword: paymentReceivesTableState.searchKeyword,
       paymentReceivesSelectedRows,
     }),
   ),

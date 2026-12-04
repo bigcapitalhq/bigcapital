@@ -12,15 +12,27 @@ import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
+import styles from './BudgetForm.module.scss';
 import { useBudgetFormContext } from './BudgetFormProvider';
-import type { BudgetFormValues } from './types';
-import { FormattedMessage as T, Group, Icon } from '@/components';
+import { BudgetPrefillPopover } from './BudgetPrefillPopover';
+import type { BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetAccount } from '@bigcapital/sdk-ts';
+import { Can, FormattedMessage as T, Group, Icon } from '@/components';
+import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
+
+interface BudgetFormFloatingActionsProps {
+  periods: BudgetPeriod[];
+  visibleAccounts: BudgetAccount[];
+}
 
 /**
  * Budget form floating actions.
  */
-export function BudgetFormFloatingActions() {
+export function BudgetFormFloatingActions({
+  periods,
+  visibleAccounts,
+}: BudgetFormFloatingActionsProps) {
   const history = useHistory();
   const { isSubmitting, submitForm, resetForm } =
     useFormikContext<BudgetFormValues>();
@@ -48,7 +60,11 @@ export function BudgetFormFloatingActions() {
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}>
+    <Group
+      className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS, styles.footer)}
+      position={'apart'}
+      spacing={10}
+    >
       <Group spacing={10}>
         <ButtonGroup>
           <Button
@@ -93,6 +109,12 @@ export function BudgetFormFloatingActions() {
           text={<T id={'cancel'} />}
         />
       </Group>
-    </div>
+      <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
+        <BudgetPrefillPopover
+          periods={periods}
+          visibleAccounts={visibleAccounts}
+        />
+      </Can>
+    </Group>
   );
 }

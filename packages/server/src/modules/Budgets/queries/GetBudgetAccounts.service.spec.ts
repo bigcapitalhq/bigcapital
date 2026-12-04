@@ -117,6 +117,13 @@ describe('GetBudgetAccounts', () => {
         (row) => row.account?.id,
       ),
     ).toEqual([2]);
+
+    const savedOnly = await service.getBudgetAccounts(42, {
+      includeActiveAccounts: false,
+    });
+    expect(
+      savedOnly.profitAndLoss[0].children.map((row) => row.account?.id),
+    ).toEqual([3]);
   });
 
   it('returns unclassified accounts for legacy mixed budgets', async () => {

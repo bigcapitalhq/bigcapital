@@ -18,8 +18,8 @@ export const createTableStateReducers = (
     const nextState: Partial<TableQuery> = {
       ...state.tableState,
       ...queries,
-      // Reset the pagination once the filter roles or search keyword change,
-      // otherwise the list may request a page that no longer exists.
+      // Reset the pagination once filters or search change, otherwise the list
+      // may request a page that no longer exists.
       ...((queries.filterRoles !== undefined ||
         queries.searchKeyword !== undefined) &&
       queries.pageIndex === undefined

@@ -1,13 +1,15 @@
-import { Classes } from '@blueprintjs/core';
+import { BP_EditableCell as EditableCell } from '@bigcapitalhq/blueprintjs-react-table';
+import { Classes, Text } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
+import styles from './BudgetEntriesTable.module.scss';
 import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FInputGroup } from '@/components/Forms/BlueprintFormik';
+import { FInputGroup } from '@/components';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
@@ -27,17 +29,32 @@ function BudgetAmountCell({
   accountName,
   period,
 }: BudgetAmountCellProps) {
-  const fieldName = `entries.${getEntryFieldKey(accountId, period.key)}`;
+  const { values, setFieldValue } = useFormikContext<BudgetFormValues>();
+  const entryKey = getEntryFieldKey(accountId, period.key);
+  const fieldName = `entries.${entryKey}`;
   const label = `${accountName} ${period.label}`;
+  const amount = values.entries[entryKey] ?? '';
+  const displayAmount = amount || '0';
 
   return (
-    <FInputGroup
-      name={fieldName}
-      autoComplete={'off'}
-      placeholder={'0'}
-      aria-label={label}
-      fastField
-    />
+    <EditableCell
+      value={amount}
+      className={amount ? undefined : Classes.TEXT_MUTED}
+      aria-label={`${label} ${displayAmount}`}
+      onConfirm={(value) => setFieldValue(fieldName, value)}
+      renderEditor={({ value, onChange }) => (
+        <FInputGroup
+          name={fieldName}
+          value={value}
+          autoComplete={'off'}
+          placeholder={'0'}
+          aria-label={label}
+          onChange={(event) => onChange(event.currentTarget.value)}
+        />
+      )}
+    >
+      {displayAmount}
+    </EditableCell>
   );
 }
 
@@ -65,7 +82,10 @@ function BudgetRowTotalCell({
   );
 }
 
-export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
+export function useBudgetEntriesTableColumns(
+  periods: BudgetPeriod[],
+  onAutoFill: (row: BudgetAccountTreeRow) => void,
+) {
   const currencyCode = useCurrentOrganizationBaseCurrency();
 
   return React.useMemo(
@@ -75,7 +95,27 @@ export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
           id: 'name',
           header: intl.get('budget.form.account'),
           size: 270,
-          meta: { verticalAlign: 'middle' },
+          cell: ({ row, getValue }) =>
+            row.original.account ? (
+              <span className={styles.accountNameCell}>
+                <Text ellipsize tagName={'span'}>
+                  {getValue()}
+                </Text>
+                <button
+                  type={'button'}
+                  className={styles.autoFill}
+                  aria-haspopup={'dialog'}
+                  aria-label={intl.get('budget.form.auto_fill.title', {
+                    account: row.original.name,
+                  })}
+                  onClick={() => onAutoFill(row.original)}
+                >
+                  {intl.get('budget.form.auto_fill.button')}
+                </button>
+              </span>
+            ) : (
+              getValue()
+            ),
         }),
         column.display({
           id: 'code',
@@ -123,6 +163,6 @@ export function useBudgetEntriesTableColumns(periods: BudgetPeriod[]) {
             ) : null,
         }),
       ]),
-    [periods, currencyCode],
+    [periods, currencyCode, onAutoFill],
   );
 }

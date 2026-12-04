@@ -23,10 +23,10 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { BillAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -43,14 +43,14 @@ interface BillActionsBarProps
   extends Pick<WithBillsProps, 'billsSelectedRows'>,
     WithBillsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   billsConditionsRoles: any[];
-  billsSearchKeyword?: string;
 }
 
 function BillActionsBar({
+  searchKeyword = '',
   setBillsTableState,
   billsConditionsRoles,
-  billsSearchKeyword,
   billsSelectedRows,
   openDialog,
 }: BillActionsBarProps) {
@@ -59,7 +59,8 @@ function BillActionsBar({
   const history = useHistory();
   const { refresh } = useRefreshBills();
 
-  const { billsViews, fields, billSettings } = useBillsListContext();
+  const { billsViews, fields, billSettings, isBillsFetching } =
+    useBillsListContext();
   const billsTableSize = billSettings?.tableSize as string | undefined;
 
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
@@ -182,12 +183,12 @@ function BillActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={billsSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setBillsTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setBillsTableState({ searchKeyword })}
+          isLoading={isBillsFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -202,8 +203,8 @@ export const BillsActionsBar = FF.pipe(
   BillActionsBar,
   withDialogActions,
   withBills(({ billsTableState, billsSelectedRows }) => ({
+    searchKeyword: billsTableState.searchKeyword,
     billsConditionsRoles: billsTableState.filterRoles,
-    billsSearchKeyword: billsTableState.searchKeyword,
     billsSelectedRows,
   })),
   withBillsActions,

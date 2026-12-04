@@ -37,6 +37,15 @@ export function tableRowMapper(
   };
 }
 
+/** Builds a statement row with its stable identifier and display type. */
+export function statementNodeRowMapper<Node extends { id: number | string }>(
+  node: Node,
+  columns: IColumnMapperMeta[],
+  rowType: string,
+): ITableRow {
+  return tableRowMapper(node, columns, { id: node.id, rowTypes: [rowType] });
+}
+
 export interface IFlatTableColumn {
   key: string;
   label: string;

@@ -229,3 +229,13 @@ export const BudgetAction = {
   Edit: 'Edit',
   Delete: 'Delete',
 } as const;
+
+export const BUDGET_VIEW_PERMISSION = {
+  ability: BudgetAction.View,
+  subject: AbilitySubject.Budget,
+};
+
+export const BUDGET_VS_ACTUAL_PERMISSION = {
+  ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+  subject: AbilitySubject.Report,
+};

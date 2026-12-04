@@ -7,6 +7,7 @@ import styled from 'styled-components';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
 import { BudgetVsActualHeaderGeneralPanel } from './BudgetVsActualHeaderGeneralPanel';
 import {
+  type BudgetVsActualFormValues,
   getDefaultBudgetVsActualQuery,
   getBudgetVsActualQueryValidation,
 } from './utils';
@@ -19,18 +20,8 @@ import {
   WithBudgetVsActualActionsProps,
 } from './withBudgetVsActualActions';
 import { FormattedMessage as T } from '@/components';
+import { useBudget, useBudgets } from '@/hooks/query';
 import { transformToForm } from '@/utils';
-
-interface BudgetVsActualFormValues {
-  budgetId: number | string;
-  displayColumnsType: string;
-  fromDate: Date | string;
-  toDate: Date | string;
-  accountsIds: number[];
-  numberFormat: Record<string, unknown>;
-  dateRange?: string;
-  [key: string]: unknown;
-}
 
 interface BudgetVsActualHeaderOwnProps {
   onSubmitFilter: (values: Record<string, any>) => void;
@@ -59,9 +50,23 @@ function BudgetVsActualHeaderInner({
   toggleBudgetVsActualFilterDrawer: toggleFilterDrawer,
 }: BudgetVsActualHeaderProps) {
   const defaultValues = getDefaultBudgetVsActualQuery();
+  const budgetId = Number(pageFilter.budgetId) || undefined;
+  const { data: budgetsData, isPending: isBudgetsPending } = useBudgets(
+    { pageSize: 100 },
+    { enabled: budgetVsActualFilter },
+  );
+  const listedBudgets = budgetsData?.data ?? [];
+  const isBudgetListed = listedBudgets.some(({ id }) => id === budgetId);
+  const { data: unlistedBudget } = useBudget(budgetId, {
+    enabled: budgetVsActualFilter && !isBudgetsPending && !isBudgetListed,
+  });
+  const budgets =
+    unlistedBudget && !isBudgetListed
+      ? [...listedBudgets, unlistedBudget]
+      : listedBudgets;
 
   // Validation schema.
-  const validationSchema = getBudgetVsActualQueryValidation();
+  const validationSchema = getBudgetVsActualQueryValidation(budgets);
 
   // Filter form initial values.
   const initialValues = transformToForm(
@@ -109,7 +114,7 @@ function BudgetVsActualHeaderInner({
             <Tab
               id="general"
               title={<T id={'general'} />}
-              panel={<BudgetVsActualHeaderGeneralPanel />}
+              panel={<BudgetVsActualHeaderGeneralPanel budgets={budgets} />}
             />
           </Tabs>
 

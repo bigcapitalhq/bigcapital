@@ -21,10 +21,10 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -41,14 +41,14 @@ interface PaymentMadeActionsBarProps
   extends Pick<WithPaymentMadeProps, 'paymentMadesSelectedRows'>,
     WithPaymentMadeActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   paymentMadesFilterConditions: any[];
-  paymentMadesSearchKeyword?: string;
 }
 
 function PaymentMadeActionsBarInner({
+  searchKeyword = '',
   setPaymentMadesTableState,
   paymentMadesFilterConditions,
-  paymentMadesSearchKeyword,
   paymentMadesSelectedRows,
   openDialog,
 }: PaymentMadeActionsBarProps) {
@@ -58,7 +58,7 @@ function PaymentMadeActionsBarInner({
 
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
-  const { paymentMadesViews, fields, billPaymentSettings } =
+  const { paymentMadesViews, fields, billPaymentSettings, isPaymentsFetching } =
     usePaymentMadesListContext();
   const paymentMadesTableSize = billPaymentSettings?.tableSize as
     | string
@@ -172,12 +172,14 @@ function PaymentMadeActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={paymentMadesSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setPaymentMadesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentMadesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentsFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -192,8 +194,8 @@ export const PaymentMadeActionsBar = FF.pipe(
   PaymentMadeActionsBarInner,
   withDialogActions,
   withPaymentMade(({ paymentMadesTableState, paymentMadesSelectedRows }) => ({
+    searchKeyword: paymentMadesTableState.searchKeyword,
     paymentMadesFilterConditions: paymentMadesTableState.filterRoles,
-    paymentMadesSearchKeyword: paymentMadesTableState.searchKeyword,
     paymentMadesSelectedRows,
   })),
   withPaymentMadeActions,

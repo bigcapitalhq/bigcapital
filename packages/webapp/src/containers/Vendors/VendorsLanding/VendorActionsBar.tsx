@@ -23,8 +23,8 @@ import {
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   AdvancedFilterPopover,
 } from '@/components';
@@ -38,9 +38,9 @@ import { useRefreshVendors } from '@/hooks/query/vendors';
 interface VendorActionsBarInnerProps
   extends WithVendorsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   vendorsSelectedRows: number[];
   vendorsFilterConditions: IFilterRole[];
-  vendorsSearchKeyword?: string;
   vendorsInactiveMode: boolean | undefined;
 }
 
@@ -48,10 +48,10 @@ interface VendorActionsBarInnerProps
  * Vendors actions bar.
  */
 function VendorActionsBarInner({
+  searchKeyword = '',
   // #withVendors
   vendorsSelectedRows = [],
   vendorsFilterConditions,
-  vendorsSearchKeyword,
 
   // #withVendorActions
   setVendorsTableState,
@@ -72,7 +72,8 @@ function VendorActionsBarInner({
   ).isValidatingBulkDeleteVendors;
 
   // Vendors list context.
-  const { vendorsViews, fields, vendorsSettings } = useVendorsListContext();
+  const { vendorsViews, fields, vendorsSettings, isVendorsFetching } =
+    useVendorsListContext();
   const vendorsTableSize = vendorsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -206,12 +207,12 @@ function VendorActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={vendorsSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setVendorsTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setVendorsTableState({ searchKeyword })}
+          isLoading={isVendorsFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -228,8 +229,8 @@ export const VendorActionsBar = FF.pipe(
   withVendors(({ vendorsTableState, vendorsSelectedRows }) => ({
     vendorsSelectedRows,
     vendorsInactiveMode: vendorsTableState.inactiveMode,
+    searchKeyword: vendorsTableState.searchKeyword,
     vendorsFilterConditions: vendorsTableState.filterRoles,
-    vendorsSearchKeyword: vendorsTableState.searchKeyword,
   })),
   withVendorsActions,
 );

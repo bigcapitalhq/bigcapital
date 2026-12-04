@@ -29,9 +29,9 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -46,13 +46,13 @@ interface CreditNotesActionsBarProps
     WithCreditNotesActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   creditNoteFilterRoles: any[];
-  creditNoteSearchKeyword?: string;
 }
 
 function CreditNotesActionsBarInner({
+  searchKeyword = '',
   creditNoteFilterRoles,
-  creditNoteSearchKeyword,
   creditNotesSelectedRows,
   setCreditNotesTableState,
   openDialog,
@@ -62,8 +62,13 @@ function CreditNotesActionsBarInner({
 
   const history = useHistory();
 
-  const { CreditNotesView, fields, refresh, creditNoteSettings } =
-    useCreditNoteListContext();
+  const {
+    CreditNotesView,
+    fields,
+    refresh,
+    creditNoteSettings,
+    isCreditNotesFetching,
+  } = useCreditNoteListContext();
   const creditNoteTableSize = creditNoteSettings?.tableSize as
     | string
     | undefined;
@@ -181,11 +186,12 @@ function CreditNotesActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={creditNoteSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setCreditNotesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setCreditNotesTableState({ searchKeyword })
+          }
+          isLoading={isCreditNotesFetching}
         />
         <Popover
           minimal={true}
@@ -221,8 +227,8 @@ export const CreditNotesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withCreditNotes(({ creditNoteTableState, creditNotesSelectedRows }) => ({
+    searchKeyword: creditNoteTableState.searchKeyword,
     creditNoteFilterRoles: creditNoteTableState.filterRoles,
-    creditNoteSearchKeyword: creditNoteTableState.searchKeyword,
     creditNotesSelectedRows,
   })),
   withCreditNotesActions,

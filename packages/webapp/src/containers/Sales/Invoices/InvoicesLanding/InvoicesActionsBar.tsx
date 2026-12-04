@@ -30,9 +30,9 @@ import {
   FormattedMessage as T,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -48,14 +48,14 @@ interface InvoiceActionsBarProps
     WithInvoiceActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   invoicesFilterRoles: any[];
-  invoicesSearchKeyword?: string;
 }
 
 function InvoiceActionsBar({
+  searchKeyword = '',
   setInvoicesTableState,
   invoicesFilterRoles,
-  invoicesSearchKeyword,
   invoicesSelectedRows = [],
   openDialog,
   openDrawer,
@@ -66,7 +66,7 @@ function InvoiceActionsBar({
   const { openBulkDeleteDialog, isValidatingBulkDeleteInvoices } =
     useBulkDeleteInvoicesDialog();
 
-  const { invoicesViews, invoicesFields, invoiceSettings } =
+  const { invoicesViews, invoicesFields, invoiceSettings, isInvoicesFetching } =
     useInvoicesListContext();
   const invoicesTableSize = invoiceSettings?.tableSize as string | undefined;
 
@@ -186,11 +186,10 @@ function InvoiceActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={invoicesSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setInvoicesTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setInvoicesTableState({ searchKeyword })}
+          isLoading={isInvoicesFetching}
         />
         <Popover
           minimal={true}
@@ -226,8 +225,8 @@ export const InvoicesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withInvoices(({ invoicesTableState, invoicesSelectedRows }) => ({
+    searchKeyword: invoicesTableState.searchKeyword,
     invoicesFilterRoles: invoicesTableState.filterRoles,
-    invoicesSearchKeyword: invoicesTableState.searchKeyword,
     invoicesSelectedRows,
   })),
   withInvoiceActions,

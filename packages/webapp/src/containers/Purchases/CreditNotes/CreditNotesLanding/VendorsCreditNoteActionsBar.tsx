@@ -30,9 +30,9 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -56,14 +56,14 @@ interface VendorsCreditNoteActionsBarProps
     WithVendorActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   vendorCreditFilterRoles: any[];
-  vendorCreditSearchKeyword?: string;
 }
 
 function VendorsCreditNoteActionsBarInner({
+  searchKeyword = '',
   setVendorCreditsTableState,
   vendorCreditFilterRoles,
-  vendorCreditSearchKeyword,
   vendorsCreditNoteSelectedRows,
   setVendorsCreditNoteTableState,
   openDialog,
@@ -73,8 +73,13 @@ function VendorsCreditNoteActionsBarInner({
 
   const history = useHistory();
 
-  const { VendorCreditsViews, fields, refresh, vendorCreditSettings } =
-    useVendorsCreditNoteListContext();
+  const {
+    VendorCreditsViews,
+    fields,
+    refresh,
+    vendorCreditSettings,
+    isVendorCreditsFetching,
+  } = useVendorsCreditNoteListContext();
   const creditNoteTableSize = vendorCreditSettings?.tableSize as
     | string
     | undefined;
@@ -191,11 +196,12 @@ function VendorsCreditNoteActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={vendorCreditSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setVendorsCreditNoteTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setVendorsCreditNoteTableState({ searchKeyword })
+          }
+          isLoading={isVendorCreditsFetching}
         />
         <Popover
           minimal={true}
@@ -232,8 +238,8 @@ export const VendorsCreditNoteActionsBar = FF.pipe(
   withDialogActions,
   withVendorsCreditNotes(
     ({ vendorsCreditNoteTableState, vendorsCreditNoteSelectedRows }) => ({
+      searchKeyword: vendorsCreditNoteTableState.searchKeyword,
       vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
-      vendorCreditSearchKeyword: vendorsCreditNoteTableState.searchKeyword,
       vendorsCreditNoteSelectedRows,
     }),
   ),

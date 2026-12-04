@@ -36,6 +36,7 @@ export class GetBudgetAccounts {
 
   public async getBudgetAccounts(
     budgetId?: number,
+    { includeActiveAccounts = true }: { includeActiveAccounts?: boolean } = {},
   ): Promise<BudgetAccountsResponseDto> {
     const [accounts, budget] = await Promise.all([
       this.accountModel()
@@ -61,7 +62,10 @@ export class GetBudgetAccounts {
       budget?.entries.map(({ accountId }) => accountId),
     );
     const rootAccounts = this.getAccountRoots(
-      accounts.filter(({ id, active }) => active || savedAccounts.has(id)),
+      accounts.filter(
+        ({ id, active }) =>
+          savedAccounts.has(id) || (includeActiveAccounts && active),
+      ),
     );
     const balanceSheet: AccountNode[] = [];
     const profitAndLoss: AccountNode[] = [];

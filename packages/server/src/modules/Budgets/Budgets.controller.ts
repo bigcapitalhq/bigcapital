@@ -23,11 +23,15 @@ import {
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
-import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { AccountAction } from '@/modules/Accounts/Accounts.types';
+import {
+  RequirePermission,
+  RequirePermissions,
+} from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
-import { AccountAction } from '@/modules/Accounts/Accounts.types';
+import { ReportsAction } from '@/modules/FinancialStatements/types/Report.types';
 import { BudgetsApplication } from './BudgetsApplication.service';
 import { BulkDeleteBudgetsDto } from './dtos/BulkDeleteBudgets.dto';
 import { CreateBudgetDto, EditBudgetDto } from './dtos/Budget.dto';
@@ -124,7 +128,13 @@ export class BudgetsController {
   }
 
   @Get('prefill')
-  @RequirePermission(BudgetAction.View, AbilitySubject.Budget)
+  @RequirePermissions(
+    { ability: BudgetAction.View, subject: AbilitySubject.Budget },
+    {
+      ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+      subject: AbilitySubject.Report,
+    },
+  )
   @ApiOperation({
     summary: 'Retrieves the budget entries prefilled from previous actuals.',
   })
@@ -139,7 +149,6 @@ export class BudgetsController {
   }
 
   @Get('accounts')
-  @RequirePermission(AccountAction.VIEW, AbilitySubject.Account)
   @ApiOperation({ summary: 'Retrieves accounts grouped for the budget form.' })
   @ApiResponse({ status: 200, type: BudgetAccountsResponseDto })
   @ApiResponse({ status: 404, description: 'The budget was not found.' })
@@ -147,13 +156,20 @@ export class BudgetsController {
     @Query() { budgetId }: GetBudgetAccountsQueryDto,
     @Req() { ability }: { ability: Ability },
   ) {
-    if (
-      budgetId != null &&
-      !ability.can(BudgetAction.View, AbilitySubject.Budget)
-    ) {
-      throw new ForbiddenException('You do not have permission to View Budget');
+    const action = budgetId == null ? BudgetAction.Create : BudgetAction.View;
+    if (!ability.can(action, AbilitySubject.Budget)) {
+      throw new ForbiddenException(
+        `You do not have permission to ${action} Budget`,
+      );
     }
-    return this.budgetsApplication.getBudgetAccounts(budgetId ?? undefined);
+    const includeActiveAccounts =
+      budgetId == null ||
+      ability.can(BudgetAction.Edit, AbilitySubject.Budget) ||
+      ability.can(AccountAction.VIEW, AbilitySubject.Account);
+
+    return this.budgetsApplication.getBudgetAccounts(budgetId ?? undefined, {
+      includeActiveAccounts,
+    });
   }
 
   @Get(':id')

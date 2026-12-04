@@ -6,10 +6,8 @@
   --bp6-table-dark-cell-background-color: var(--color-dark-gray1);
   --bp6-table-dark-cell-border-color: var(--color-dark-gray3);
 
-  height: 480px;
   border: 1px solid var(--color-card-border);
   border-radius: 5px;
-  overflow: hidden;
 
   :global(.bp6-dark) & {
     --x-table-head-background: var(--color-dark-gray2);
@@ -19,11 +17,50 @@
     --bp6-table-font-size-small: 14px;
   }
 
-  :global(.budget-entry-cell) input {
-    box-shadow: 0 0 0;
-    border: 0;
-    background: transparent;
-    height: 100%;
-    padding: 0;
+  :global(.budget-entry-cell) {
+    button:focus-visible {
+      outline: 2px solid var(--bp-typography-color-primary-rest);
+      outline-offset: -2px;
+    }
+
+    input {
+      font: inherit;
+      padding-inline: var(--bp6-table-cell-padding-horizontal, 8px);
+      text-align: inherit;
+    }
+  }
+}
+
+.accountNameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.autoFill {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--bp-typography-color-primary-rest);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+
+  .hoveredAccountCell &,
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+    pointer-events: auto;
   }
 }

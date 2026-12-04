@@ -24,9 +24,9 @@ import {
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { CustomerAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -38,9 +38,9 @@ import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-
 interface CustomerActionsBarInnerProps
   extends WithCustomersActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   customersSelectedRows: number[];
   customersFilterConditions: IFilterRole[];
-  customersSearchKeyword?: string;
   customersInactiveMode: boolean | undefined;
 }
 
@@ -48,10 +48,10 @@ interface CustomerActionsBarInnerProps
  * Customers actions bar.
  */
 function CustomerActionsBar({
+  searchKeyword = '',
   // #withCustomers
   customersSelectedRows = [],
   customersFilterConditions,
-  customersSearchKeyword,
 
   // #withCustomersActions
   setCustomersTableState,
@@ -74,7 +74,7 @@ function CustomerActionsBar({
   const history = useHistory();
 
   // Customers list context.
-  const { customersViews, fields, customersSettings } =
+  const { customersViews, fields, customersSettings, isCustomersFetching } =
     useCustomersListContext();
   const customersTableSize = customersSettings?.tableSize as string | undefined;
 
@@ -217,12 +217,14 @@ function CustomerActionsBar({
         </Can>
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={customersSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setCustomersTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setCustomersTableState({ searchKeyword })
+          }
+          isLoading={isCustomersFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -239,8 +241,8 @@ export const CustomersActionsBar = FF.pipe(
   withCustomers(({ customersSelectedRows, customersTableState }) => ({
     customersSelectedRows,
     customersInactiveMode: customersTableState.inactiveMode,
+    searchKeyword: customersTableState.searchKeyword,
     customersFilterConditions: customersTableState.filterRoles,
-    customersSearchKeyword: customersTableState.searchKeyword,
   })),
   withCustomersActions,
 );

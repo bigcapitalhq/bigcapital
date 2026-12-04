@@ -1,0 +1,9 @@
+.table {
+  :global(.bp6-table-row-name-text) {
+    display: none;
+  }
+
+  :global(.bp6-table-row-reorder-handle) {
+    width: 100%;
+  }
+}

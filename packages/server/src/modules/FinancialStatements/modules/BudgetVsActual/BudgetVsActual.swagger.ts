@@ -60,6 +60,7 @@ export const BudgetVsActualResponseExample = {
   },
   query: {
     budgetId: 1,
+    basis: 'accrual',
     fromDate: '2024-01-01',
     toDate: '2024-12-31',
     displayColumnsBy: 'month',

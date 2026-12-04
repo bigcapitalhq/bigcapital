@@ -71,6 +71,12 @@ function BudgetsDataTableInner({
     openAlert('budget-delete', { budgetId: budget.id });
   };
 
+  const handleViewDetails = (budget: BudgetTableRow) => {
+    if (ability.can(BudgetAction.View, AbilitySubject.Budget)) {
+      history.push(`/budgets/${budget.id}`);
+    }
+  };
+
   const handleEditBudget = (budget: BudgetTableRow) => {
     if (ability.can(BudgetAction.Edit, AbilitySubject.Budget)) {
       history.push(`/budgets/${budget.id}/edit`);
@@ -99,7 +105,8 @@ function BudgetsDataTableInner({
       {...selection}
       actions={{
         onDelete: handleDeleteBudget,
-        onViewDetails: handleEditBudget,
+        onViewDetails: handleViewDetails,
+        onEdit: handleEditBudget,
         onRunBudgetReport: handleRunBudgetReport,
       }}
     />

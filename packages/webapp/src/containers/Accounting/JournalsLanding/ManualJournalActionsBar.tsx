@@ -22,13 +22,13 @@ import {
   Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
-  DashboardTableSearchInput,
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Can,
   If,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -41,20 +41,20 @@ interface ManualJournalActionsBarInnerProps
   extends Pick<WithManualJournalsProps, 'manualJournalsSelectedRows'>,
     WithManualJournalsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   manualJournalsFilterConditions: IFilterRole[];
-  manualJournalsSearchKeyword?: string;
 }
 
 /**
  * Manual journal actions bar.
  */
 function ManualJournalActionsBarInner({
+  searchKeyword = '',
   // #withManualJournalsActions
   setManualJournalsTableState,
 
   // #withManualJournals
   manualJournalsFilterConditions,
-  manualJournalsSearchKeyword,
   manualJournalsSelectedRows = [],
 
   // #withDialogActions
@@ -66,8 +66,12 @@ function ManualJournalActionsBarInner({
   const history = useHistory();
 
   // Manual journals context.
-  const { journalsViews, fields, manualJournalsSettings } =
-    useManualJournalsContext();
+  const {
+    journalsViews,
+    fields,
+    manualJournalsSettings,
+    isManualJournalsFetching,
+  } = useManualJournalsContext();
   const manualJournalsTableSize = manualJournalsSettings?.tableSize as
     | string
     | undefined;
@@ -208,12 +212,14 @@ function ManualJournalActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <DashboardTableSearchInput
-          value={manualJournalsSearchKeyword}
-          onSearchChange={(searchKeyword) => {
-            setManualJournalsTableState({ searchKeyword });
-          }}
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setManualJournalsTableState({ searchKeyword })
+          }
+          isLoading={isManualJournalsFetching}
         />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -228,8 +234,8 @@ export const ManualJournalActionsBar = FF.pipe(
   ManualJournalActionsBarInner,
   withManualJournals(
     ({ manualJournalsTableState, manualJournalsSelectedRows }) => ({
+      searchKeyword: manualJournalsTableState.searchKeyword,
       manualJournalsFilterConditions: manualJournalsTableState.filterRoles,
-      manualJournalsSearchKeyword: manualJournalsTableState.searchKeyword,
       manualJournalsSelectedRows,
     }),
   ),

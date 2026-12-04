@@ -11,7 +11,6 @@ import {
   IsOptional,
   IsString,
   MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
 import { BudgetType } from '../types/Budgets.types';
@@ -31,7 +30,6 @@ export class BudgetEntryDto {
   @ApiProperty({ description: 'Budgeted amount' })
   @ToNumber()
   @IsNumber()
-  @Min(0)
   amount: number;
 }
 

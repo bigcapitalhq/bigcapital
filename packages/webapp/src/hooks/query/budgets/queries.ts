@@ -124,7 +124,7 @@ export function useEditBudget(
 }
 
 /**
- * Fetches the budget entries prefilled from a previous year's actuals.
+ * Fetches budget entries prefilled from the selected year's actuals.
  */
 export function useBudgetPrefill(
   props?: UseMutationOptions<
