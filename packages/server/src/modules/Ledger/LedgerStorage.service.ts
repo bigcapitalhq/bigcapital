@@ -82,6 +82,7 @@ export class LedgerStorageService {
         ? await this.accountTransactionModel()
             .query(trx)
             .whereIn('id', deletedEntryIds)
+            .forUpdate()
             .select('accountId', 'credit', 'debit', 'basis')
         : [];
 
@@ -130,10 +131,12 @@ export class LedgerStorageService {
     referenceType: string | string[],
     trx?: Knex.Transaction,
   ) => {
-    // Retrieves the transactions of the given reference.
+    // Retrieves the transactions of the given reference. Locking read so a
+    // concurrent delete of the same reference sees the rows already removed.
     const transactions = await this.accountTransactionModel()
       .query(trx)
       .modify('filterByReference', referenceId, referenceType)
+      .forUpdate()
       .withGraphFetched('account');
 
     // Creates a new ledger from transaction and reverse the entries.
