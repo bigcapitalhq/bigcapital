@@ -147,13 +147,19 @@ export class PaymentReceivedValidators {
       }),
     );
     const hasWrongPaymentAmount: any[] = [];
+    // Entries of the same invoice are added together before comparing.
+    const invoicesPaidAmounts = new Map<number, number>();
 
     paymentReceiveEntries.forEach(
       (entry: IPaymentReceivedEntryDTO, index: number) => {
         const entryInvoice = storedInvoicesMap.get(entry.invoiceId);
         const { dueAmount } = entryInvoice;
+        const paidAmount =
+          (invoicesPaidAmounts.get(entry.invoiceId) || 0) +
+          entry.paymentAmount;
+        invoicesPaidAmounts.set(entry.invoiceId, paidAmount);
 
-        if (dueAmount < entry.paymentAmount) {
+        if (dueAmount < paidAmount) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }
       },

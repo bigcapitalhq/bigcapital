@@ -12,14 +12,15 @@ What must hold:
 4. Every read that decides what to reverse or rewrite (existing entries, linked payments, the payment being
    deleted) runs inside the command's transaction, with the document locked, so nothing it reads can change
    before the transaction ends.
+5. A payment has at most one entry for a given invoice.
 
 What we assume:
 
-5. Each tenant database runs each unit of work as one MySQL transaction that is committed or rolled back as a
+6. Each tenant database runs each unit of work as one MySQL transaction that is committed or rolled back as a
    whole. At the default read-uncommitted isolation, other transactions can see its writes before commit.
-6. An increment or decrement of a single row is atomic, and row locks taken with FOR UPDATE are held until the
+7. An increment or decrement of a single row is atomic, and row locks taken with FOR UPDATE are held until the
    transaction ends.
-7. In-process events run their subscribers one after another, are awaited before the command continues, and
+8. In-process events run their subscribers one after another, are awaited before the command continues, and
    get the command's transaction. They are never lost or delivered twice within one request.
-8. Several API server instances can handle requests for the same tenant at once, and clients can retry a
+9. Several API server instances can handle requests for the same tenant at once, and clients can retry a
    request after a timeout without an idempotency key.
