@@ -49,15 +49,16 @@ export class DeletePaymentReceivedService {
     paymentReceiveId: number,
     trx?: Knex.Transaction,
   ) {
-    // Retreive payment receive or throw not found service error.
-    const oldPaymentReceive = await this.paymentReceiveModel()
-      .query()
-      .withGraphFetched('entries')
-      .findById(paymentReceiveId)
-      .throwIfNotFound();
-
     // Delete payment receive transaction and associate transactions under UOW env.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Lock the payment row so a concurrent delete waits and then fails as not found.
+      const oldPaymentReceive = await this.paymentReceiveModel()
+        .query(trx)
+        .withGraphFetched('entries')
+        .findById(paymentReceiveId)
+        .forUpdate()
+        .throwIfNotFound();
+
       // Triggers `onPaymentReceiveDeleting` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onDeleting, {
         oldPaymentReceive,

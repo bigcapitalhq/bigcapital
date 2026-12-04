@@ -1,0 +1,25 @@
+packages/server/src/modules/PaymentReceived/commands in bigcapitalhq/bigcapital
+
+What must hold:
+
+1. Two edits or deletes of the same payment or invoice that run at the same time end in the same entries and
+   balances as running them one after the other. A delete never reverses balances twice, and an edit never
+   leaves both old and new entries or entries with no owner.
+2. Deleting a payment locks it inside the delete transaction before reading it. Two concurrent deletes of the
+   same payment reverse its entries and balances at most once, and the second one fails as not found.
+3. After an invoice or payment is deleted, no journal entries with its reference remain, and the balances it
+   changed are back to their earlier values exactly once.
+4. Every read that decides what to reverse or rewrite (existing entries, linked payments, the payment being
+   deleted) runs inside the command's transaction, with the document locked, so nothing it reads can change
+   before the transaction ends.
+
+What we assume:
+
+5. Each tenant database runs each unit of work as one MySQL transaction that is committed or rolled back as a
+   whole. At the default read-uncommitted isolation, other transactions can see its writes before commit.
+6. An increment or decrement of a single row is atomic, and row locks taken with FOR UPDATE are held until the
+   transaction ends.
+7. In-process events run their subscribers one after another, are awaited before the command continues, and
+   get the command's transaction. They are never lost or delivered twice within one request.
+8. Several API server instances can handle requests for the same tenant at once, and clients can retry a
+   request after a timeout without an idempotency key.
