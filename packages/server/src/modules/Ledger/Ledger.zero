@@ -1,0 +1,29 @@
+packages/server/src/modules/Ledger in bigcapitalhq/bigcapital
+
+What must hold:
+
+1. At any committed point, each stored account balance equals the sum of that account's committed accrual-
+   basis entries, and each customer's stored balance equals the sum of that customer's committed accrual-basis
+   receivable and payable entries. Cash-basis entries never change stored balances.
+2. Two concurrent deletes or reverts of the same ledger reference remove its rows at most once, and they queue
+   negated deltas for those rows at most once in total.
+3. Callers that change ledgers concurrently on the same reference pass a transaction, and the database
+   isolation stops two transactions from deleting the same rows twice.
+
+What we assume:
+
+4. Each tenant database runs each unit of work as one MySQL transaction that is committed or rolled back as a
+   whole. At the default read-uncommitted isolation, other transactions can see its writes before commit.
+5. An increment or decrement of a single row is atomic, and row locks taken with FOR UPDATE are held until the
+   transaction ends.
+6. In-process events run their subscribers one after another, are awaited before the command continues, and
+   get the command's transaction. They are never lost or delivered twice within one request.
+7. Several API server instances can handle requests for the same tenant at once, and clients can retry a
+   request after a timeout without an idempotency key.
+8. Callers pass the same transaction to every ledger storage call of one command, and they commit or roll it
+   back after the storage calls return.
+9. The analytics worker applies every queued job's deltas, marking the organization dirty when it cannot apply
+   them.
+10. Each organization's ledger rows, account balances and contact balances live in one MySQL tenant database.
+    A unit-of-work transaction either commits all of a command's writes or rolls all of them back.
+11. Reversing a ledger swaps each entry's credit and debit and keeps its account and basis.

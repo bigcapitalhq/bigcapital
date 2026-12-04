@@ -46,6 +46,13 @@ export class DeleteManualJournalService {
 
     // Deletes the manual journal with associated transactions under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Lock the manual journal row to serialize concurrent deletes.
+      await this.manualJournalModel()
+        .query(trx)
+        .findById(manualJournalId)
+        .forUpdate()
+        .throwIfNotFound();
+
       // Triggers `onManualJournalDeleting` event.
       await this.eventPublisher.emitAsync(events.manualJournals.onDeleting, {
         oldManualJournal,
