@@ -1,6 +1,5 @@
 import {
   Intent,
-  Classes,
   Tooltip,
   Position,
   Tag,
@@ -20,6 +19,7 @@ import {
   Money,
   If,
   Icon,
+  TruncatedTextTooltip,
 } from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
@@ -152,18 +152,7 @@ export const StatusAccessor = (row: ManualJournalTableRow) => {
  * Note column accessor.
  */
 export function NoteAccessor(row: ManualJournalTableRow) {
-  return (
-    <If condition={!!row.description}>
-      <Tooltip
-        className={Classes.TOOLTIP_INDICATOR}
-        content={row.description}
-        position={Position.LEFT_TOP}
-        hoverOpenDelay={50}
-      >
-        <Icon icon={'file-alt'} iconSize={16} />
-      </Tooltip>
-    </If>
-  );
+  return <TruncatedTextTooltip text={row.description} />;
 }
 
 /**
