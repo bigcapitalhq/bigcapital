@@ -1,5 +1,4 @@
 import { Knex } from 'knex';
-import * as async from 'async';
 import { Inject, Injectable } from '@nestjs/common';
 import { PaymentReceivedGLEntries } from '../PaymentReceived/commands/PaymentReceivedGLEntries';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
@@ -34,14 +33,10 @@ export class InvoicePaymentsGLEntriesRewrite {
     paymentsIds: number[],
     trx?: Knex.Transaction,
   ) => {
-    // Initiate a new queue for accounts balance mutation.
-    const rewritePaymentGL = async.queue(this.rewritePaymentsGLEntriesTask, 10);
-
-    paymentsIds.forEach((paymentId: number) => {
-      rewritePaymentGL.push({ paymentId, trx });
-    });
-    if (paymentsIds.length > 0) {
-      await rewritePaymentGL.drain();
+    // Rewrite sequentially on the shared transaction so any failure
+    // propagates and rolls back the caller's transaction.
+    for (const paymentId of paymentsIds) {
+      await this.rewritePaymentsGLEntriesTask({ paymentId, trx });
     }
   };
 
