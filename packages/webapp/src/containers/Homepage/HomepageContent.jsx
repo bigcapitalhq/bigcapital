@@ -1,4 +1,5 @@
-import { Switch } from '@blueprintjs/core';
+import { Button, Tooltip } from '@blueprintjs/core';
+import { EyeOffIcon, EyeOpenIcon } from '@blueprintjs/icons';
 import { AgingCard } from './AgingCard';
 import { BalanceSummaryCard } from './BalanceSummaryCard';
 import { BankAccountCard } from './BankAccountCard';
@@ -34,15 +35,22 @@ function DashboardToolbar({
         <DashboardComparisonSelect initialComparison={period.comparison} />
       </div>
       <div className={styles.toolbarStatus}>
-        <Switch
-          className={styles.sensitiveDataSwitch}
-          role="switch"
-          label="Show sensitive data"
-          checked={showSensitiveData}
-          onChange={(event) =>
-            onShowSensitiveDataChange(event.currentTarget.checked)
+        <Tooltip
+          content={
+            showSensitiveData ? 'Hide sensitive data' : 'Show sensitive data'
           }
-        />
+          placement="top"
+        >
+          <Button
+            type="button"
+            variant="minimal"
+            active={showSensitiveData}
+            aria-label="Show sensitive data"
+            aria-pressed={showSensitiveData}
+            icon={showSensitiveData ? <EyeOpenIcon /> : <EyeOffIcon />}
+            onClick={() => onShowSensitiveDataChange(!showSensitiveData)}
+          />
+        </Tooltip>
         <p className={styles.updatedAt}>{period.lastUpdated}</p>
       </div>
     </header>
