@@ -16,6 +16,7 @@ import {
   chartAxis,
   chartMargin,
   chartTick,
+  createCompactCurrencyFormatter,
   formatDashboardAmount,
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
@@ -48,12 +49,6 @@ function CashFlowChart({ cashFlow, formatAmount }) {
       balance,
     })),
   ];
-  const formatBalanceTick = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: cashFlow.currencyCode,
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format;
 
   return (
     <ResponsiveContainer width="100%" height={chartHeight}>
@@ -79,7 +74,7 @@ function CashFlowChart({ cashFlow, formatAmount }) {
         />
         <YAxis
           domain={['auto', 'auto']}
-          tickFormatter={formatBalanceTick}
+          tickFormatter={createCompactCurrencyFormatter(cashFlow.currencyCode)}
           tick={chartTick}
           tickMargin={8}
           tickLine={false}

@@ -25939,6 +25939,84 @@
         ]
       }
     },
+    "/api/dashboard/net-profit": {
+      "get": {
+        "operationId": "DashboardController_getNetProfit",
+        "summary": "Get net profit and monthly totals for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "comparison",
+            "required": false,
+            "in": "query",
+            "description": "Shift the selected dates back by their duration, one week, one month, or one year",
+            "schema": {
+              "default": "previous_period",
+              "enum": [
+                "previous_period",
+                "previous_week",
+                "previous_month",
+                "previous_year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardNetProfitResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
     "/api/roles": {
       "post": {
         "operationId": "RolesController_createRole",
@@ -53877,6 +53955,63 @@
           "cashIn",
           "cashOut",
           "netChange",
+          "history"
+        ]
+      },
+      "DashboardNetProfitPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the month"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Net profit for the month within the selected dates"
+          }
+        },
+        "required": [
+          "date",
+          "amount"
+        ]
+      },
+      "DashboardNetProfitResponseDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "number",
+            "description": "Net profit or loss for the selected dates"
+          },
+          "previous": {
+            "type": "number",
+            "description": "Net profit or loss for the comparison dates"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "comparisonFromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "comparisonToDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardNetProfitPointDto"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "currencyCode",
+          "comparisonFromDate",
+          "comparisonToDate",
           "history"
         ]
       },

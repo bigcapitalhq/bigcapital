@@ -6,6 +6,7 @@ import { Bill } from '../Bills/models/Bill';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
+import { DashboardCacheService } from './DashboardCache.service';
 import type { DashboardBalanceSummaryResponseDto } from './dtos/DashboardBalanceSummaryResponse.dto';
 
 interface BalanceTotalsRow {
@@ -22,34 +23,44 @@ export class DashboardBalanceSummaryService {
     @Inject(Bill.name)
     private readonly billModel: TenantModelProxy<typeof Bill>,
     private readonly tenancyContext: TenancyContext,
+    private readonly cache: DashboardCacheService,
   ) {}
 
   getReceivables(): Promise<DashboardBalanceSummaryResponseDto> {
-    const invoices = this.saleInvoiceModel()
-      .query()
-      .modify('delivered')
-      .modify('dueInvoices')
-      .whereNotNull('customerId');
+    const asDate = moment().format('YYYY-MM-DD');
+    return this.cache.remember(`receivables:${asDate}`, () => {
+      const invoices = this.saleInvoiceModel()
+        .query()
+        .modify('delivered')
+        .modify('dueInvoices')
+        .whereNotNull('customerId');
 
-    return this.getSummary(invoices, SaleInvoice.dueAmountLocalExpression());
+      return this.getSummary(
+        invoices,
+        SaleInvoice.dueAmountLocalExpression(),
+        asDate,
+      );
+    });
   }
 
   getPayables(): Promise<DashboardBalanceSummaryResponseDto> {
-    const bills = this.billModel()
-      .query()
-      .modify('opened')
-      .modify('dueBills')
-      .whereNotNull('vendorId');
+    const asDate = moment().format('YYYY-MM-DD');
+    return this.cache.remember(`payables:${asDate}`, () => {
+      const bills = this.billModel()
+        .query()
+        .modify('opened')
+        .modify('dueBills')
+        .whereNotNull('vendorId');
 
-    return this.getSummary(bills, Bill.dueAmountLocalExpression());
+      return this.getSummary(bills, Bill.dueAmountLocalExpression(), asDate);
+    });
   }
 
   private async getSummary<T extends Model>(
     query: QueryBuilder<T>,
     dueAmount: RawBuilder,
+    asDate: string,
   ): Promise<DashboardBalanceSummaryResponseDto> {
-    const today = moment();
-    const asDate = today.format('YYYY-MM-DD');
     const [rows, metadata] = await Promise.all([
       query
         .modify('fromDate', asDate)
@@ -80,7 +91,7 @@ export class DashboardBalanceSummaryService {
       notYetDue: Number(balance.notYetDue),
       overdue: Number(balance.overdue),
       currencyCode: metadata.baseCurrency,
-      formattedAsDate: today.format(metadata.dateFormat),
+      formattedAsDate: moment(asDate).format(metadata.dateFormat),
     };
   }
 }

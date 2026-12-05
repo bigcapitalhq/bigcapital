@@ -4,6 +4,15 @@ export function formatDashboardAmount(amount, currencyCode = 'USD') {
   return formattedAmount(amount, currencyCode);
 }
 
+export function createCompactCurrencyFormatter(currencyCode) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: currencyCode,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format;
+}
+
 export const formatWholeDollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',

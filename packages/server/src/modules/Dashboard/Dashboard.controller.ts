@@ -15,10 +15,13 @@ import { RequirePermission } from '../Roles/RequirePermission.decorator';
 import { AbilitySubject } from '../Roles/Roles.types';
 import { DashboardBalanceSummaryService } from './DashboardBalanceSummary.service';
 import { DashboardCashFlowService } from './DashboardCashFlow.service';
+import { DashboardNetProfitService } from './DashboardNetProfit.service';
 import { DashboardService } from './Dashboard.service';
 import { DashboardBalanceSummaryResponseDto } from './dtos/DashboardBalanceSummaryResponse.dto';
-import { DashboardCashFlowQueryDto } from './dtos/DashboardCashFlowQuery.dto';
 import { DashboardCashFlowResponseDto } from './dtos/DashboardCashFlowResponse.dto';
+import { DashboardDateRangeQueryDto } from './dtos/DashboardDateRangeQuery.dto';
+import { DashboardNetProfitQueryDto } from './dtos/DashboardNetProfitQuery.dto';
+import { DashboardNetProfitResponseDto } from './dtos/DashboardNetProfitResponse.dto';
 import { GetDashboardBootMetaResponseDto } from './dtos/GetDashboardBootMetaResponse.dto';
 
 @ApiTags('Dashboard')
@@ -29,6 +32,7 @@ export class DashboardController {
     private readonly dashboardService: DashboardService,
     private readonly balanceSummaryService: DashboardBalanceSummaryService,
     private readonly cashFlowService: DashboardCashFlowService,
+    private readonly netProfitService: DashboardNetProfitService,
   ) {}
 
   @ApiOperation({ summary: 'Get dashboard boot metadata' })
@@ -70,7 +74,19 @@ export class DashboardController {
     summary: 'Get cash balances and movements for the dashboard',
   })
   @ApiOkResponse({ type: DashboardCashFlowResponseDto })
-  getCashFlow(@Query() query: DashboardCashFlowQueryDto) {
+  getCashFlow(@Query() query: DashboardDateRangeQueryDto) {
     return this.cashFlowService.getCashFlow(query);
+  }
+
+  @Get('net-profit')
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission(ReportsAction.READ_PROFIT_LOSS, AbilitySubject.Report)
+  @ApiCommonHeaders()
+  @ApiOperation({
+    summary: 'Get net profit and monthly totals for the dashboard',
+  })
+  @ApiOkResponse({ type: DashboardNetProfitResponseDto })
+  getNetProfit(@Query() query: DashboardNetProfitQueryDto) {
+    return this.netProfitService.getNetProfit(query);
   }
 }

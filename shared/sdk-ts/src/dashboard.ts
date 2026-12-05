@@ -7,6 +7,7 @@ export const DASHBOARD_ROUTES = {
   RECEIVABLES: '/api/dashboard/receivables',
   PAYABLES: '/api/dashboard/payables',
   CASH_FLOW: '/api/dashboard/cash-flow',
+  NET_PROFIT: '/api/dashboard/net-profit',
 } as const satisfies Record<string, keyof paths>;
 
 export type GetDashboardBootMetaResponse = OpResponseBody<
@@ -20,6 +21,10 @@ export type DashboardBalanceSummaryResponse = OpResponseBody<
 type CashFlowOp = OpForPath<typeof DASHBOARD_ROUTES.CASH_FLOW, 'get'>;
 export type DashboardCashFlowQuery = OpQueryParams<CashFlowOp>;
 export type DashboardCashFlowResponse = OpResponseBody<CashFlowOp>;
+
+type NetProfitOp = OpForPath<typeof DASHBOARD_ROUTES.NET_PROFIT, 'get'>;
+export type DashboardNetProfitQuery = OpQueryParams<NetProfitOp>;
+export type DashboardNetProfitResponse = OpResponseBody<NetProfitOp>;
 
 export async function fetchDashboardBootMeta(
   fetcher: ApiFetcher
@@ -50,6 +55,15 @@ export async function fetchDashboardCashFlow(
   query: DashboardCashFlowQuery
 ): Promise<DashboardCashFlowResponse> {
   const get = fetcher.path(DASHBOARD_ROUTES.CASH_FLOW).method('get').create();
+  const { data } = await get(query);
+  return data;
+}
+
+export async function fetchDashboardNetProfit(
+  fetcher: ApiFetcher,
+  query: DashboardNetProfitQuery
+): Promise<DashboardNetProfitResponse> {
+  const get = fetcher.path(DASHBOARD_ROUTES.NET_PROFIT).method('get').create();
   const { data } = await get(query);
   return data;
 }

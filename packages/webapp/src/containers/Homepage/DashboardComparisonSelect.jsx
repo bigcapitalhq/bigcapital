@@ -1,13 +1,8 @@
 import { Button, MenuItem } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
-import { useState } from 'react';
+import { dashboardComparisonLabels } from './dashboardData';
 
-const comparisonOptions = [
-  'Previous period',
-  'Previous week',
-  'Previous month',
-  'Previous year',
-];
+const comparisonOptions = Object.keys(dashboardComparisonLabels);
 
 function handleComparisonKeyDown(event) {
   const { currentTarget, key } = event;
@@ -22,9 +17,7 @@ function handleComparisonKeyDown(event) {
   }
 }
 
-export function DashboardComparisonSelect({ initialComparison }) {
-  const [comparison, setComparison] = useState(initialComparison);
-
+export function DashboardComparisonSelect({ comparison, onComparisonChange }) {
   return (
     <Select
       items={comparisonOptions}
@@ -40,13 +33,13 @@ export function DashboardComparisonSelect({ initialComparison }) {
           roleStructure="listoption"
           active={modifiers.active}
           selected={option === comparison}
-          text={option}
+          text={dashboardComparisonLabels[option]}
           onClick={handleClick}
           onFocus={handleFocus}
         />
       )}
       menuProps={{ 'aria-label': 'Comparison period' }}
-      onItemSelect={setComparison}
+      onItemSelect={onComparisonChange}
       popoverProps={{ minimal: true, matchTargetWidth: true }}
       popoverTargetProps={{
         'aria-label': 'Compare',
@@ -55,7 +48,7 @@ export function DashboardComparisonSelect({ initialComparison }) {
     >
       <Button
         type="button"
-        text={`Compare: ${comparison}`}
+        text={`Compare: ${dashboardComparisonLabels[comparison]}`}
         variant="minimal"
         icon="greater-than"
         endIcon="caret-down"

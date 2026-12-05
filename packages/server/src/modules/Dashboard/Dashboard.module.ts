@@ -1,18 +1,28 @@
 import { Module } from '@nestjs/common';
 import { DashboardService } from './Dashboard.service';
 import { FeaturesModule } from '../Features/Features.module';
+import { FinancialSheetCommonModule } from '../FinancialStatements/common/FinancialSheetCommon.module';
 import { RolesModule } from '../Roles/Roles.module';
 import { DashboardController } from './Dashboard.controller';
 import { DashboardBalanceSummaryService } from './DashboardBalanceSummary.service';
+import { DashboardCacheService } from './DashboardCache.service';
 import { DashboardCashFlowService } from './DashboardCashFlow.service';
+import { DashboardNetProfitService } from './DashboardNetProfit.service';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 
 @Module({
-  imports: [TenancyModule, FeaturesModule, RolesModule],
+  imports: [
+    TenancyModule,
+    FeaturesModule,
+    FinancialSheetCommonModule,
+    RolesModule,
+  ],
   providers: [
     DashboardService,
     DashboardBalanceSummaryService,
+    DashboardCacheService,
     DashboardCashFlowService,
+    DashboardNetProfitService,
   ],
   controllers: [DashboardController],
 })

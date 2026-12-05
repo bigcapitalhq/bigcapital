@@ -5104,6 +5104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/net-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get net profit and monthly totals for the dashboard */
+        get: operations["DashboardController_getNetProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roles": {
         parameters: {
             query?: never;
@@ -19513,6 +19530,28 @@ export interface components {
             /** @description Cash received minus cash paid */
             netChange: number;
             history: components["schemas"]["DashboardCashBalancePointDto"][];
+        };
+        DashboardNetProfitPointDto: {
+            /**
+             * Format: date
+             * @description First day of the month
+             */
+            date: string;
+            /** @description Net profit for the month within the selected dates */
+            amount: number;
+        };
+        DashboardNetProfitResponseDto: {
+            /** @description Net profit or loss for the selected dates */
+            current: number;
+            /** @description Net profit or loss for the comparison dates */
+            previous: number;
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** Format: date */
+            comparisonFromDate: string;
+            /** Format: date */
+            comparisonToDate: string;
+            history: components["schemas"]["DashboardNetProfitPointDto"][];
         };
         RolePermissionResponseDto: {
             /**
@@ -37332,6 +37371,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardCashFlowResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getNetProfit: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+                /** @description Shift the selected dates back by their duration, one week, one month, or one year */
+                comparison?: "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardNetProfitResponseDto"];
                 };
             };
         };

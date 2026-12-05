@@ -20,3 +20,9 @@
 .chart {
   margin-block-start: 16px;
 }
+
+.status {
+  margin-block-start: 5px;
+  color: var(--homepage-muted);
+  font-size: 13px;
+}

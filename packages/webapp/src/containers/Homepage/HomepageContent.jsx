@@ -10,7 +10,6 @@ import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import {
   bankAccounts,
   dashboardPeriod,
-  netProfit,
   payables,
   receivables,
   taskGroups,
@@ -26,6 +25,8 @@ function DashboardToolbar({
   period,
   dateRange,
   onDateRangeChange,
+  comparison,
+  onComparisonChange,
   showSensitiveData,
   onShowSensitiveDataChange,
 }) {
@@ -36,7 +37,10 @@ function DashboardToolbar({
           range={dateRange}
           onRangeChange={onDateRangeChange}
         />
-        <DashboardComparisonSelect initialComparison={period.comparison} />
+        <DashboardComparisonSelect
+          comparison={comparison}
+          onComparisonChange={onComparisonChange}
+        />
       </div>
       <div className={styles.toolbarStatus}>
         <Tooltip
@@ -66,6 +70,7 @@ export function HomepageContent() {
     const today = startOfToday();
     return [startOfMonth(subMonths(today, 5)), today];
   });
+  const [comparison, setComparison] = useState(dashboardPeriod.comparison);
   const [showSensitiveData, setShowSensitiveData] = useLocalStorage(
     'homepage.show_sensitive_data',
     true,
@@ -78,6 +83,8 @@ export function HomepageContent() {
         period={dashboardPeriod}
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
+        comparison={comparison}
+        onComparisonChange={setComparison}
         showSensitiveData={showSensitiveData}
         onShowSensitiveDataChange={setShowSensitiveData}
       />
@@ -94,7 +101,8 @@ export function HomepageContent() {
           showSensitiveData={showSensitiveData}
         />
         <NetProfitCard
-          profit={netProfit}
+          dateRange={dateRange}
+          comparison={comparison}
           showSensitiveData={showSensitiveData}
         />
         <AgingCard

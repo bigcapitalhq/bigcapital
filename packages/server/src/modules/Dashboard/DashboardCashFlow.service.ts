@@ -10,7 +10,8 @@ import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { IsolationLevel } from '../Tenancy/TenancyDB/TransactionsHooks';
 import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
-import type { DashboardCashFlowQueryDto } from './dtos/DashboardCashFlowQuery.dto';
+import { DashboardCacheService } from './DashboardCache.service';
+import type { DashboardDateRangeQueryDto } from './dtos/DashboardDateRangeQuery.dto';
 import type { DashboardCashFlowResponseDto } from './dtos/DashboardCashFlowResponse.dto';
 
 interface CashMovementTotalsRow {
@@ -30,10 +31,11 @@ export class DashboardCashFlowService {
     >,
     private readonly tenancyContext: TenancyContext,
     private readonly unitOfWork: UnitOfWork,
+    private readonly cache: DashboardCacheService,
   ) {}
 
   async getCashFlow(
-    query: DashboardCashFlowQueryDto,
+    query: DashboardDateRangeQueryDto,
   ): Promise<DashboardCashFlowResponseDto> {
     const { fromDate, toDate } = query;
     if (fromDate > toDate) {
@@ -42,6 +44,15 @@ export class DashboardCashFlowService {
       );
     }
 
+    return this.cache.remember(`cash-flow:${fromDate}:${toDate}`, () =>
+      this.calculateCashFlow(query),
+    );
+  }
+
+  private async calculateCashFlow(
+    query: DashboardDateRangeQueryDto,
+  ): Promise<DashboardCashFlowResponseDto> {
+    const { fromDate, toDate } = query;
     const start = moment.utc(fromDate);
     const end = moment.utc(toDate);
     const periodFormat = end.diff(start, 'days') < 31 ? '%Y-%m-%d' : '%Y-%m';
@@ -84,7 +95,7 @@ export class DashboardCashFlowService {
   }
 
   private getLedgerTotals(
-    { fromDate, toDate }: DashboardCashFlowQueryDto,
+    { fromDate, toDate }: DashboardDateRangeQueryDto,
     periodFormat: string,
   ) {
     return this.unitOfWork.withTransaction(
