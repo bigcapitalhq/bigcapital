@@ -10,6 +10,12 @@
   min-inline-size: 0;
 }
 
+.status {
+  margin: 0;
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
 .reportLink:any-link {
   display: inline-block;
   margin-block-start: 14px;

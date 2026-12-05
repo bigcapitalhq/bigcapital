@@ -16,19 +16,23 @@ import {
   chartAxis,
   chartMargin,
   chartTick,
-  formatChartMonth,
-  formatWholeDollars,
+  formatDashboardAmount,
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
+import { useDashboardCashFlow } from './useDashboardCashFlow';
 
 const reportRoute = '/financial-reports/cash-flow';
 const cashFlowActions = [
   { label: 'View cash flow statement', to: reportRoute },
 ];
 
-const monthTicks = [2, 3, 4, 5, 6, 7].map((month) => Date.UTC(2026, month, 1));
-const balanceTicks = [0, 5000, 10000, 15000];
 const chartHeight = 158;
+
+const formatChartDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+}).format;
 
 const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -36,24 +40,35 @@ const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 }).format;
-const formatBalanceTick = (amount) =>
-  amount >= 1000 ? `$${amount / 1000}k` : formatWholeDollars(amount);
+function CashFlowChart({ cashFlow, formatAmount }) {
+  const history = [
+    { date: Date.parse(cashFlow.fromDate), balance: cashFlow.openingBalance },
+    ...cashFlow.history.map(({ date, balance }) => ({
+      date: Date.parse(`${date}T23:59:59.999Z`),
+      balance,
+    })),
+  ];
+  const formatBalanceTick = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: cashFlow.currencyCode,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format;
 
-function CashFlowChart({ history }) {
   return (
     <ResponsiveContainer width="100%" height={chartHeight}>
       <AreaChart
         data={history}
         margin={chartMargin}
-        aria-label="Cash balance from March to August"
+        aria-label="Cash balance over the selected period"
       >
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis
           dataKey="date"
           type="number"
           domain={['dataMin', 'dataMax']}
-          ticks={monthTicks}
-          tickFormatter={formatChartMonth}
+          ticks={history.slice(1).map(({ date }) => date)}
+          tickFormatter={formatChartDate}
           tick={chartTick}
           tickMargin={11}
           tickSize={4}
@@ -63,17 +78,21 @@ function CashFlowChart({ history }) {
           interval="preserveStartEnd"
         />
         <YAxis
-          domain={[0, 15000]}
-          ticks={balanceTicks}
+          domain={['auto', 'auto']}
           tickFormatter={formatBalanceTick}
           tick={chartTick}
           tickMargin={8}
           tickLine={false}
           axisLine={chartAxis}
-          width={36}
+          width={68}
         />
         <ChartTooltip
-          content={<DashboardChartTooltip formatLabel={formatTooltipDate} />}
+          content={
+            <DashboardChartTooltip
+              formatLabel={formatTooltipDate}
+              formatValue={formatAmount}
+            />
+          }
           offset={0}
           isAnimationActive={false}
         />
@@ -92,34 +111,68 @@ function CashFlowChart({ history }) {
   );
 }
 
-export function CashFlowCard({ cashFlow, showSensitiveData }) {
+function CashFlowMetrics({ cashFlow, showSensitiveData, formatAmount }) {
+  const balances = [
+    [`Cash as on ${cashFlow.formattedFromDate}`, cashFlow.openingBalance],
+    ['Cash In', cashFlow.cashIn],
+    ['Cash Out', cashFlow.cashOut],
+    ['Difference', cashFlow.netChange],
+  ];
+
+  return (
+    <dl className={styles.metrics}>
+      {balances.map(([label, amount]) => (
+        <div className={cardStyles.metric} key={label}>
+          <dt>{label}</dt>
+          <dd className={cardStyles.amount}>
+            <DashboardMoney
+              amount={amount}
+              visible={showSensitiveData}
+              format={formatAmount}
+            />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function CashFlowCard({ dateRange, showSensitiveData }) {
+  const result = useDashboardCashFlow(...dateRange);
+  const cashFlow = result?.isSuccess ? result.data : undefined;
+  const formatAmount = (amount) =>
+    formatDashboardAmount(amount, cashFlow.currencyCode);
+
   return (
     <DashboardCard
       className={styles.card}
       title="Cash In and Cash Out"
-      subtitle={cashFlow.asOf}
+      subtitle={cashFlow ? `As of ${cashFlow.formattedToDate}` : undefined}
       actions={cashFlowActions}
     >
       <div className={styles.chartColumn}>
-        {showSensitiveData ? (
-          <CashFlowChart history={cashFlow.history} />
+        {cashFlow ? (
+          showSensitiveData ? (
+            <CashFlowChart cashFlow={cashFlow} formatAmount={formatAmount} />
+          ) : (
+            <HiddenDashboardChart height={chartHeight} />
+          )
         ) : (
-          <HiddenDashboardChart height={chartHeight} />
+          <p className={styles.status} role="status">
+            {result?.isPending ? 'Loading cash flow…' : 'Cash flow unavailable'}
+          </p>
         )}
         <Link className={styles.reportLink} to={reportRoute}>
           Go to cash flow summary statement
         </Link>
       </div>
-      <dl className={styles.metrics}>
-        {cashFlow.balances.map(({ label, amount }) => (
-          <div className={cardStyles.metric} key={label}>
-            <dt>{label}</dt>
-            <dd className={cardStyles.amount}>
-              <DashboardMoney amount={amount} visible={showSensitiveData} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {cashFlow ? (
+        <CashFlowMetrics
+          cashFlow={cashFlow}
+          showSensitiveData={showSensitiveData}
+          formatAmount={formatAmount}
+        />
+      ) : null}
     </DashboardCard>
   );
 }

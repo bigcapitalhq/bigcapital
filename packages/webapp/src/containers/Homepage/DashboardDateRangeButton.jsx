@@ -1,6 +1,6 @@
 import { Button, Popover, PopupKind } from '@blueprintjs/core';
 import { DateRangePicker } from '@blueprintjs/datetime';
-import { formatISO, parseISO } from 'date-fns';
+import { formatISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { useState } from 'react';
 
@@ -10,18 +10,14 @@ const periodDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-export function DashboardDateRangeButton({ initialStart, initialEnd }) {
-  const [range, setRange] = useState(() => [
-    parseISO(initialStart),
-    parseISO(initialEnd),
-  ]);
+export function DashboardDateRangeButton({ range, onRangeChange }) {
   const [isOpen, setIsOpen] = useState(false);
   const [start, end] = range;
 
   function handleRangeChange(nextRange) {
     const [nextStart, nextEnd] = nextRange;
     if (nextStart && nextEnd) {
-      setRange(nextRange);
+      onRangeChange(nextRange);
       setIsOpen(false);
     }
   }

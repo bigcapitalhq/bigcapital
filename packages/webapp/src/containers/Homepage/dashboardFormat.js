@@ -1,7 +1,7 @@
 import { formattedAmount } from '@/utils';
 
-export function formatDashboardAmount(amount) {
-  return formattedAmount(amount, 'USD');
+export function formatDashboardAmount(amount, currencyCode = 'USD') {
+  return formattedAmount(amount, currencyCode);
 }
 
 export const formatWholeDollars = new Intl.NumberFormat('en-US', {

@@ -1,5 +1,7 @@
 import { Button, Tooltip } from '@blueprintjs/core';
 import { EyeOffIcon, EyeOpenIcon } from '@blueprintjs/icons';
+import { startOfMonth, startOfToday, subMonths } from 'date-fns';
+import { useState } from 'react';
 import { AgingCard } from './AgingCard';
 import { BalanceSummaryCard } from './BalanceSummaryCard';
 import { BankAccountCard } from './BankAccountCard';
@@ -7,7 +9,6 @@ import { CashFlowCard } from './CashFlowCard';
 import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import {
   bankAccounts,
-  cashFlow,
   dashboardPeriod,
   netProfit,
   payables,
@@ -18,10 +19,13 @@ import { DashboardDateRangeButton } from './DashboardDateRangeButton';
 import styles from './HomepageContent.module.css';
 import { NetProfitCard } from './NetProfitCard';
 import { TasksCard } from './TasksCard';
+import { useDashboardBalanceSummaries } from './useDashboardBalanceSummaries';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
 
 function DashboardToolbar({
   period,
+  dateRange,
+  onDateRangeChange,
   showSensitiveData,
   onShowSensitiveDataChange,
 }) {
@@ -29,8 +33,8 @@ function DashboardToolbar({
     <header className={styles.toolbar}>
       <div className={styles.period}>
         <DashboardDateRangeButton
-          initialStart={period.start}
-          initialEnd={period.end}
+          range={dateRange}
+          onRangeChange={onDateRangeChange}
         />
         <DashboardComparisonSelect initialComparison={period.comparison} />
       </div>
@@ -58,15 +62,22 @@ function DashboardToolbar({
 }
 
 export function HomepageContent() {
+  const [dateRange, setDateRange] = useState(() => {
+    const today = startOfToday();
+    return [startOfMonth(subMonths(today, 5)), today];
+  });
   const [showSensitiveData, setShowSensitiveData] = useLocalStorage(
     'homepage.show_sensitive_data',
     true,
   );
+  const balanceSummaries = useDashboardBalanceSummaries();
 
   return (
     <main className={styles.root} aria-label="Accounting dashboard">
       <DashboardToolbar
         period={dashboardPeriod}
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
         showSensitiveData={showSensitiveData}
         onShowSensitiveDataChange={setShowSensitiveData}
       />
@@ -79,7 +90,7 @@ export function HomepageContent() {
           />
         ))}
         <CashFlowCard
-          cashFlow={cashFlow}
+          dateRange={dateRange}
           showSensitiveData={showSensitiveData}
         />
         <NetProfitCard
@@ -91,11 +102,13 @@ export function HomepageContent() {
           showSensitiveData={showSensitiveData}
         />
         <BalanceSummaryCard
-          balance={receivables}
+          config={receivables}
+          summary={balanceSummaries.receivables}
           showSensitiveData={showSensitiveData}
         />
         <BalanceSummaryCard
-          balance={payables}
+          config={payables}
+          summary={balanceSummaries.payables}
           showSensitiveData={showSensitiveData}
         />
         <TasksCard groups={taskGroups} showSensitiveData={showSensitiveData} />

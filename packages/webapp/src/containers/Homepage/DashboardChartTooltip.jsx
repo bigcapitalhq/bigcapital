@@ -2,7 +2,13 @@ import { Tooltip } from '@blueprintjs/core';
 import styles from './DashboardChartTooltip.module.css';
 import { formatDashboardAmount } from './dashboardFormat';
 
-export function DashboardChartTooltip({ active, label, payload, formatLabel }) {
+export function DashboardChartTooltip({
+  active,
+  label,
+  payload,
+  formatLabel,
+  formatValue = formatDashboardAmount,
+}) {
   const point = payload?.[0];
 
   if (!active || label == null || point?.value == null) {
@@ -22,7 +28,7 @@ export function DashboardChartTooltip({ active, label, payload, formatLabel }) {
           <div>
             <span>{point.name}</span>
             {': '}
-            {formatDashboardAmount(point.value)}
+            {formatValue(point.value)}
           </div>
         </div>
       }

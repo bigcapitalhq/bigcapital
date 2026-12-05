@@ -25793,6 +25793,152 @@
         ]
       }
     },
+    "/api/dashboard/receivables": {
+      "get": {
+        "operationId": "DashboardController_getReceivables",
+        "summary": "Get outstanding receivables for the dashboard",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBalanceSummaryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/payables": {
+      "get": {
+        "operationId": "DashboardController_getPayables",
+        "summary": "Get outstanding payables for the dashboard",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBalanceSummaryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/cash-flow": {
+      "get": {
+        "operationId": "DashboardController_getCashFlow",
+        "summary": "Get cash balances and movements for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardCashFlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
     "/api/roles": {
       "post": {
         "operationId": "RolesController_createRole",
@@ -53622,6 +53768,116 @@
           "abilities",
           "features",
           "isBigcapitalCloud"
+        ]
+      },
+      "DashboardBalanceSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Total outstanding balance in base currency"
+          },
+          "notYetDue": {
+            "type": "number",
+            "description": "Outstanding balance due today or later"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Outstanding balance due before today"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code",
+            "example": "USD"
+          },
+          "formattedAsDate": {
+            "type": "string",
+            "description": "Balance date in the organization date format"
+          }
+        },
+        "required": [
+          "total",
+          "notYetDue",
+          "overdue",
+          "currencyCode",
+          "formattedAsDate"
+        ]
+      },
+      "DashboardCashBalancePointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Closing balance date"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Closing cash balance in base currency"
+          }
+        },
+        "required": [
+          "date",
+          "balance"
+        ]
+      },
+      "DashboardCashFlowResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "formattedFromDate": {
+            "type": "string",
+            "description": "Start date in the organization date format"
+          },
+          "formattedToDate": {
+            "type": "string",
+            "description": "End date in the organization date format"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "openingBalance": {
+            "type": "number",
+            "description": "Cash balance before the first day"
+          },
+          "cashIn": {
+            "type": "number",
+            "description": "Total cash received during the date range"
+          },
+          "cashOut": {
+            "type": "number",
+            "description": "Total cash paid during the date range"
+          },
+          "netChange": {
+            "type": "number",
+            "description": "Cash received minus cash paid"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCashBalancePointDto"
+            }
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "formattedFromDate",
+          "formattedToDate",
+          "currencyCode",
+          "openingBalance",
+          "cashIn",
+          "cashOut",
+          "netChange",
+          "history"
         ]
       },
       "RolePermissionResponseDto": {

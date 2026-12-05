@@ -6,6 +6,12 @@
   margin: 9px 0 2px;
 }
 
+.status {
+  margin: 9px 0 2px;
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
 .caption {
   display: flex;
   flex-wrap: wrap;
