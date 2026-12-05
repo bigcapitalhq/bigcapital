@@ -1,0 +1,100 @@
+.root {
+  --homepage-background: var(--color-dashboard-insider-background);
+  --homepage-card: var(--color-dashboard-card-background);
+  --homepage-text: #252c36;
+  --homepage-muted: #5f6b7c;
+  --homepage-caption: #606b79;
+  --homepage-border: #d5dce4;
+  --homepage-divider: #dce2e9;
+  --homepage-chart-grid: #e9edf2;
+  --homepage-accent: #255ea5;
+  --homepage-warning: #9b501d;
+  --homepage-warning-marker: #cd4246;
+  --homepage-connected: #15834b;
+  --homepage-cash-line: #406faa;
+  --homepage-cash-fill: #e7effa;
+  --homepage-profit-bar: #648ac3;
+  --homepage-previous-period: #7b8897;
+  --homepage-current-bar: #6594cd;
+  --homepage-overdue-bar: #ad7e5b;
+  --homepage-balance-track: #ced6e0;
+  --homepage-balance-overdue: #6496d3;
+
+  flex: 1 0 auto;
+  min-inline-size: 0;
+  padding: 22px 24px 44px;
+  background-color: var(--homepage-background);
+  color: var(--homepage-text);
+  container-type: inline-size;
+}
+
+:global(.bp6-dark) .root {
+  --homepage-background: #1b2129;
+  --homepage-card: var(--homepage-background);
+  --homepage-text: #f4f6f8;
+  --homepage-muted: #a2acb9;
+  --homepage-caption: #929aa5;
+  --homepage-border: #3d4249;
+  --homepage-divider: #383f49;
+  --homepage-chart-grid: #2a3038;
+  --homepage-accent: #add2ff;
+  --homepage-warning: #e2a277;
+  --homepage-warning-marker: #e76a7c;
+  --homepage-connected: #35ca67;
+  --homepage-cash-line: #7fa1d2;
+  --homepage-cash-fill: #293340;
+  --homepage-profit-bar: #7e9fcb;
+  --homepage-previous-period: #7b8897;
+  --homepage-current-bar: #80abdf;
+  --homepage-overdue-bar: #836451;
+  --homepage-balance-track: #44505f;
+  --homepage-balance-overdue: var(--homepage-accent);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-block-end: 18px;
+}
+
+.period {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.toolbarStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.toolbarStatus .sensitiveDataSwitch {
+  margin: 0;
+  font-size: 12px;
+}
+
+.updatedAt {
+  margin: 0;
+  color: var(--homepage-caption);
+  font-size: 11px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  max-inline-size: 920px;
+  gap: 24px;
+}
+
+@container (max-width: 670px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,22 @@
+.comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin-block-start: 5px;
+  line-height: 24px;
+}
+
+.profitAmount {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.previousAmount {
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
+.chart {
+  margin-block-start: 16px;
+}

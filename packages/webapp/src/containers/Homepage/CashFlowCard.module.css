@@ -1,0 +1,58 @@
+.card {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 18px 24px;
+}
+
+.chartColumn {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+
+.chartTooltip {
+  inline-size: max-content;
+  min-inline-size: 180px;
+}
+
+.tooltipAnchor {
+  display: block;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.reportLink:any-link {
+  display: inline-block;
+  margin-block-start: 14px;
+  color: var(--homepage-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.reportLink:hover {
+  color: var(--homepage-accent);
+}
+
+.metrics {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding-block-start: 24px;
+  padding-inline-end: 24px;
+}
+
+@container (max-width: 560px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metrics {
+    grid-area: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0;
+  }
+}
