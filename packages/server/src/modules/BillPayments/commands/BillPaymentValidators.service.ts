@@ -14,6 +14,9 @@ import {
   EditBillPaymentDto,
 } from '../dtos/BillPayment.dto';
 
+// Amounts are stored with up to 3 decimals; this only absorbs float error.
+const AMOUNT_EPSILON = 1e-9;
+
 @Injectable()
 export class BillPaymentValidators {
   constructor(
@@ -188,7 +191,8 @@ export class BillPaymentValidators {
       const entryBill = storedBillsMap.get(entry.billId);
       const { dueAmount } = entryBill;
 
-      if (dueAmount < entry.paymentAmount) {
+      // Tolerate only binary floating-point error, not a real overpayment.
+      if (entry.paymentAmount - dueAmount > AMOUNT_EPSILON) {
         hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
       }
     });
