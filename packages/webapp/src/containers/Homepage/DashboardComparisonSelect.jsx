@@ -57,6 +57,7 @@ export function DashboardComparisonSelect({ initialComparison }) {
         type="button"
         text={`Compare: ${comparison}`}
         variant="minimal"
+        icon="greater-than"
         endIcon="caret-down"
       />
     </Select>

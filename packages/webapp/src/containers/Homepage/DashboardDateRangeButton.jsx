@@ -48,6 +48,7 @@ export function DashboardDateRangeButton({ initialStart, initialEnd }) {
         type="button"
         active={isOpen}
         variant="minimal"
+        icon="calendar"
         endIcon="caret-down"
       >
         {'Date Range: '}
