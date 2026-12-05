@@ -11,9 +11,8 @@
   --homepage-warning: #9b501d;
   --homepage-warning-marker: #cd4246;
   --homepage-connected: #15834b;
-  --homepage-cash-line: #406faa;
+  --homepage-chart-line: #406faa;
   --homepage-cash-fill: #e7effa;
-  --homepage-profit-bar: #648ac3;
   --homepage-previous-period: #7b8897;
   --homepage-current-bar: #6594cd;
   --homepage-overdue-bar: #ad7e5b;
@@ -41,9 +40,8 @@
   --homepage-warning: #e2a277;
   --homepage-warning-marker: #e76a7c;
   --homepage-connected: #35ca67;
-  --homepage-cash-line: #7fa1d2;
+  --homepage-chart-line: #7fa1d2;
   --homepage-cash-fill: #293340;
-  --homepage-profit-bar: #7e9fcb;
   --homepage-previous-period: #7b8897;
   --homepage-current-bar: #80abdf;
   --homepage-overdue-bar: #836451;

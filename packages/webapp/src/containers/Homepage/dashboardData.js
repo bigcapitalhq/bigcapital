@@ -56,9 +56,19 @@ export const cashFlow = {
   ],
 };
 
+const netProfitHistory = [
+  ['2026-03-01', -156],
+  ['2026-04-01', -127],
+  ['2026-05-01', -75],
+  ['2026-06-01', -31],
+  ['2026-07-01', 0],
+  ['2026-08-01', 123],
+].map(([date, amount]) => ({ date: Date.parse(date), amount }));
+
 export const netProfit = {
-  previous: 0,
-  current: 123,
+  history: netProfitHistory,
+  previous: netProfitHistory.at(-2).amount,
+  current: netProfitHistory.at(-1).amount,
 };
 
 const agingBuckets = [

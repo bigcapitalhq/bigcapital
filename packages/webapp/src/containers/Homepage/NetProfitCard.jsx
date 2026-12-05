@@ -1,14 +1,21 @@
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  LabelList,
+  Line,
+  LineChart,
   ResponsiveContainer,
+  Tooltip as ChartTooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import { DashboardCard } from './DashboardCard';
-import { chartAxis, chartTick, formatWholeDollars } from './dashboardFormat';
+import { DashboardChartTooltip } from './DashboardChartTooltip';
+import {
+  chartAxis,
+  chartMargin,
+  chartTick,
+  formatChartMonth,
+  formatWholeDollars,
+} from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
 import styles from './NetProfitCard.module.css';
 
@@ -18,68 +25,63 @@ const profitActions = [
     to: '/financial-reports/profit-loss-sheet',
   },
 ];
-const profitTicks = [0, 75, 150];
-const chartMargin = { top: 13, right: 0, bottom: 1, left: 0 };
 const chartHeight = 125;
 
-function NetProfitChart({ profit }) {
-  const comparison = [
-    {
-      period: 'Previous period',
-      amount: profit.previous,
-      fill: 'var(--homepage-previous-period)',
-    },
-    {
-      period: 'Current period',
-      amount: profit.current,
-      fill: 'var(--homepage-profit-bar)',
-    },
-  ];
+const formatTooltipMonth = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+}).format;
 
+function NetProfitChart({ history }) {
   return (
     <ResponsiveContainer width="100%" height={chartHeight}>
-      <BarChart
-        data={comparison}
+      <LineChart
+        data={history}
         margin={chartMargin}
-        accessibilityLayer={false}
+        aria-label="Monthly net profit"
       >
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis
-          dataKey="period"
+          dataKey="date"
+          type="number"
+          domain={['dataMin', 'dataMax']}
+          ticks={history.map(({ date }) => date)}
+          tickFormatter={formatChartMonth}
           tick={chartTick}
-          tickMargin={10}
-          tickLine={false}
+          tickMargin={11}
+          tickSize={4}
           axisLine={chartAxis}
-          height={25}
-          padding={{ right: 16 }}
+          tickLine={chartAxis}
+          height={29}
+          interval="preserveStartEnd"
+          padding={{ right: 12 }}
         />
         <YAxis
-          domain={[0, 150]}
-          ticks={profitTicks}
+          domain={['auto', 'auto']}
+          tickCount={3}
           tickFormatter={formatWholeDollars}
           tick={chartTick}
-          tickMargin={9}
+          tickMargin={8}
           tickLine={false}
-          axisLine={false}
+          axisLine={chartAxis}
           width={42}
         />
-        <Bar
-          dataKey="amount"
-          barSize={42}
-          minPointSize={1.5}
-          radius={[2, 2, 0, 0]}
+        <ChartTooltip
+          content={<DashboardChartTooltip formatLabel={formatTooltipMonth} />}
+          offset={0}
           isAnimationActive={false}
-        >
-          <LabelList
-            dataKey="amount"
-            position="top"
-            offset={5}
-            formatter={formatWholeDollars}
-            fill="var(--homepage-muted)"
-            fontSize={10}
-          />
-        </Bar>
-      </BarChart>
+        />
+        <Line
+          name="Net profit"
+          dataKey="amount"
+          type="linear"
+          stroke="var(--homepage-chart-line)"
+          strokeWidth={1.5}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </LineChart>
     </ResponsiveContainer>
   );
 }
@@ -101,9 +103,7 @@ export function NetProfitCard({ profit, showSensitiveData }) {
       </div>
       <div className={styles.chart}>
         {showSensitiveData ? (
-          <div aria-hidden="true">
-            <NetProfitChart profit={profit} />
-          </div>
+          <NetProfitChart history={profit.history} />
         ) : (
           <HiddenDashboardChart height={chartHeight} />
         )}

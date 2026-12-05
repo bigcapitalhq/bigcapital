@@ -1,4 +1,3 @@
-import { Tooltip } from '@blueprintjs/core';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -12,10 +11,12 @@ import {
 import styles from './CashFlowCard.module.css';
 import { DashboardCard } from './DashboardCard';
 import cardStyles from './DashboardCard.module.css';
+import { DashboardChartTooltip } from './DashboardChartTooltip';
 import {
   chartAxis,
+  chartMargin,
   chartTick,
-  formatDashboardAmount,
+  formatChartMonth,
   formatWholeDollars,
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
@@ -27,13 +28,8 @@ const cashFlowActions = [
 
 const monthTicks = [2, 3, 4, 5, 6, 7].map((month) => Date.UTC(2026, month, 1));
 const balanceTicks = [0, 5000, 10000, 15000];
-const chartMargin = { top: 10, right: 1, bottom: 0, left: 0 };
 const chartHeight = 158;
 
-const formatMonth = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC',
-}).format;
 const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -42,36 +38,6 @@ const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
 }).format;
 const formatBalanceTick = (amount) =>
   amount >= 1000 ? `$${amount / 1000}k` : formatWholeDollars(amount);
-
-function CashFlowTooltip({ active, label, payload }) {
-  const balance = payload?.[0];
-
-  if (!active || label == null || balance?.value == null) {
-    return null;
-  }
-
-  return (
-    <Tooltip
-      isOpen
-      usePortal={false}
-      openOnTargetFocus={false}
-      placement="right"
-      popoverClassName={styles.chartTooltip}
-      content={
-        <div role="status" aria-live="polite">
-          <div>{formatTooltipDate(label)}</div>
-          <div>
-            <span>{balance.name}</span>
-            {': '}
-            {formatDashboardAmount(balance.value)}
-          </div>
-        </div>
-      }
-    >
-      <span className={styles.tooltipAnchor} aria-hidden="true" />
-    </Tooltip>
-  );
-}
 
 function CashFlowChart({ history }) {
   return (
@@ -87,7 +53,7 @@ function CashFlowChart({ history }) {
           type="number"
           domain={['dataMin', 'dataMax']}
           ticks={monthTicks}
-          tickFormatter={formatMonth}
+          tickFormatter={formatChartMonth}
           tick={chartTick}
           tickMargin={11}
           tickSize={4}
@@ -107,7 +73,7 @@ function CashFlowChart({ history }) {
           width={36}
         />
         <ChartTooltip
-          content={<CashFlowTooltip />}
+          content={<DashboardChartTooltip formatLabel={formatTooltipDate} />}
           offset={0}
           isAnimationActive={false}
         />
@@ -115,7 +81,7 @@ function CashFlowChart({ history }) {
           name="Cash balance"
           dataKey="balance"
           type="stepAfter"
-          stroke="var(--homepage-cash-line)"
+          stroke="var(--homepage-chart-line)"
           fill="var(--homepage-cash-fill)"
           fillOpacity={1}
           strokeWidth={1.5}
