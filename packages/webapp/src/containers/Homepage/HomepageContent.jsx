@@ -44,6 +44,7 @@ function DashboardToolbar({
           <Button
             type="button"
             variant="minimal"
+            size="small"
             active={showSensitiveData}
             aria-label="Show sensitive data"
             aria-pressed={showSensitiveData}
