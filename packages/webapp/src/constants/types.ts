@@ -10,17 +10,6 @@ export interface MenuItemOption {
   value: string;
 }
 
-export interface HomepageShortcutOption extends Partial<PermissionOption> {
-  title: ReactNode;
-  description: ReactNode;
-  link: string;
-}
-
-export interface HomepageSectionOption {
-  sectionTitle: ReactNode;
-  shortcuts: HomepageShortcutOption[];
-}
-
 export interface PreferencesMenuItem {
   text: ReactNode;
   disabled?: boolean;

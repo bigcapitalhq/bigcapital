@@ -5053,6 +5053,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get outstanding receivables for the dashboard */
+        get: operations["DashboardController_getReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get outstanding payables for the dashboard */
+        get: operations["DashboardController_getPayables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get cash balances and movements for the dashboard */
+        get: operations["DashboardController_getCashFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/net-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get net profit and monthly totals for the dashboard */
+        get: operations["DashboardController_getNetProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roles": {
         parameters: {
             query?: never;
@@ -19417,6 +19485,73 @@ export interface components {
              * @example true
              */
             isBigcapitalCloud: boolean;
+        };
+        DashboardBalanceSummaryResponseDto: {
+            /** @description Total outstanding balance in base currency */
+            total: number;
+            /** @description Outstanding balance due today or later */
+            notYetDue: number;
+            /** @description Outstanding balance due before today */
+            overdue: number;
+            /**
+             * @description Organization base currency code
+             * @example USD
+             */
+            currencyCode: string;
+            /** @description Balance date in the organization date format */
+            formattedAsDate: string;
+        };
+        DashboardCashBalancePointDto: {
+            /**
+             * Format: date
+             * @description Closing balance date
+             */
+            date: string;
+            /** @description Closing cash balance in base currency */
+            balance: number;
+        };
+        DashboardCashFlowResponseDto: {
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            /** @description Start date in the organization date format */
+            formattedFromDate: string;
+            /** @description End date in the organization date format */
+            formattedToDate: string;
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** @description Cash balance before the first day */
+            openingBalance: number;
+            /** @description Total cash received during the date range */
+            cashIn: number;
+            /** @description Total cash paid during the date range */
+            cashOut: number;
+            /** @description Cash received minus cash paid */
+            netChange: number;
+            history: components["schemas"]["DashboardCashBalancePointDto"][];
+        };
+        DashboardNetProfitPointDto: {
+            /**
+             * Format: date
+             * @description First day of the month
+             */
+            date: string;
+            /** @description Net profit for the month within the selected dates */
+            amount: number;
+        };
+        DashboardNetProfitResponseDto: {
+            /** @description Net profit or loss for the selected dates */
+            current: number;
+            /** @description Net profit or loss for the comparison dates */
+            previous: number;
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** Format: date */
+            comparisonFromDate: string;
+            /** Format: date */
+            comparisonToDate: string;
+            history: components["schemas"]["DashboardNetProfitPointDto"][];
         };
         RolePermissionResponseDto: {
             /**
@@ -37159,6 +37294,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetDashboardBootMetaResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getReceivables: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardBalanceSummaryResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getPayables: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardBalanceSummaryResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getCashFlow: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardCashFlowResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getNetProfit: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+                /** @description Shift the selected dates back by their duration, one week, one month, or one year */
+                comparison?: "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardNetProfitResponseDto"];
                 };
             };
         };
