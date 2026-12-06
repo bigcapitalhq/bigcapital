@@ -6,6 +6,7 @@ import {
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
+  ManualJournalAction,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
@@ -56,6 +57,73 @@ const buildDashboardRoutes = () => [
     sidebarExpand: false,
     backLink: true,
     defaultSearchResource: RESOURCES_TYPES.MANUAL_JOURNAL,
+  },
+  {
+    path: '/manual-journals/templates/new',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.new'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Create,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates/:id/edit',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.edit'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Edit,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
+        (m) => ({
+          default: m.JournalTemplatesPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.title'),
+    backLink: '/manual-journals',
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
   },
   {
     path: `/manual-journals/:id/edit`,

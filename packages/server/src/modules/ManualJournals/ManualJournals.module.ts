@@ -13,6 +13,7 @@ import { TrackingCategoriesModule } from '../TrackingCategories/TrackingCategori
 import { ManualJournalsController } from './ManualJournals.controller';
 import { ManualJournalsApplication } from './ManualJournalsApplication.service';
 import { GetManualJournal } from './queries/GetManualJournal.service';
+import { GetManualJournalProjects } from './queries/GetManualJournalProjects.service';
 import { ManualJournalWriteGLSubscriber } from './commands/ManualJournalGLEntriesSubscriber';
 import { ManualJournalGLEntries } from './commands/ManualJournalGLEntries';
 import { LedgerModule } from '../Ledger/Ledger.module';
@@ -22,6 +23,8 @@ import { GetManualJournals } from './queries/GetManualJournals.service';
 import { DynamicListModule } from '../DynamicListing/DynamicList.module';
 import { BulkDeleteManualJournalsService } from './BulkDeleteManualJournals.service';
 import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteManualJournals.service';
+import { RegisterTenancyModel } from '../Tenancy/TenancyModels/Tenancy.module';
+import { ManualJournalProject } from './models/ManualJournalProject';
 
 @Module({
   imports: [
@@ -30,6 +33,7 @@ import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteMan
     TrackingCategoriesModule,
     LedgerModule,
     DynamicListModule,
+    RegisterTenancyModel(ManualJournalProject),
   ],
   controllers: [ManualJournalsController],
   providers: [
@@ -44,6 +48,7 @@ import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteMan
     AutoIncrementOrdersService,
     ManualJournalsApplication,
     GetManualJournal,
+    GetManualJournalProjects,
     GetManualJournals,
     ManualJournalGLEntries,
     ManualJournalWriteGLSubscriber,
