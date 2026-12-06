@@ -3,6 +3,8 @@ import { DateRangePicker } from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { useState } from 'react';
+import { getDateRangePickerOptions } from './getDateRangePickerOptions';
+import { useCurrentOrganizationMetadata } from '@/hooks/query/organization/queries';
 
 const periodDate = new Intl.DateTimeFormat('en-US', {
   month: 'long',
@@ -11,6 +13,8 @@ const periodDate = new Intl.DateTimeFormat('en-US', {
 });
 
 export function DashboardDateRangeButton({ range, onRangeChange }) {
+  const fiscalYear = useCurrentOrganizationMetadata()?.fiscalYear;
+  const { maxDate, shortcuts } = getDateRangePickerOptions(fiscalYear);
   const [isOpen, setIsOpen] = useState(false);
   const [start, end] = range;
 
@@ -35,7 +39,9 @@ export function DashboardDateRangeButton({ range, onRangeChange }) {
             allowSingleDayRange
             defaultValue={range}
             locale={enUS}
+            maxDate={maxDate}
             onChange={handleRangeChange}
+            shortcuts={shortcuts}
           />
         </div>
       }
