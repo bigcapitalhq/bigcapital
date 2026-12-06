@@ -13,6 +13,7 @@ import { TrackingCategoriesModule } from '../TrackingCategories/TrackingCategori
 import { ManualJournalsController } from './ManualJournals.controller';
 import { ManualJournalsApplication } from './ManualJournalsApplication.service';
 import { GetManualJournal } from './queries/GetManualJournal.service';
+import { GetManualJournalProjects } from './queries/GetManualJournalProjects.service';
 import { ManualJournalWriteGLSubscriber } from './commands/ManualJournalGLEntriesSubscriber';
 import { ManualJournalGLEntries } from './commands/ManualJournalGLEntries';
 import { LedgerModule } from '../Ledger/Ledger.module';
@@ -22,6 +23,11 @@ import { GetManualJournals } from './queries/GetManualJournals.service';
 import { DynamicListModule } from '../DynamicListing/DynamicList.module';
 import { BulkDeleteManualJournalsService } from './BulkDeleteManualJournals.service';
 import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteManualJournals.service';
+import { RegisterTenancyModel } from '../Tenancy/TenancyModels/Tenancy.module';
+import { ManualJournalTemplatesController } from './ManualJournalTemplates.controller';
+import { ManualJournalTemplatesService } from './ManualJournalTemplates.service';
+import { ManualJournalProject } from './models/ManualJournalProject';
+import { ManualJournalTemplate } from './models/ManualJournalTemplate';
 
 @Module({
   imports: [
@@ -30,9 +36,12 @@ import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteMan
     TrackingCategoriesModule,
     LedgerModule,
     DynamicListModule,
+    RegisterTenancyModel(ManualJournalTemplate),
+    RegisterTenancyModel(ManualJournalProject),
   ],
-  controllers: [ManualJournalsController],
+  controllers: [ManualJournalsController, ManualJournalTemplatesController],
   providers: [
+    ManualJournalTemplatesService,
     CreateManualJournalService,
     EditManualJournal,
     DeleteManualJournalService,
@@ -44,6 +53,7 @@ import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteMan
     AutoIncrementOrdersService,
     ManualJournalsApplication,
     GetManualJournal,
+    GetManualJournalProjects,
     GetManualJournals,
     ManualJournalGLEntries,
     ManualJournalWriteGLSubscriber,

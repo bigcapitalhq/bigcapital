@@ -23,6 +23,7 @@ export * from './expenses';
 export * from './export';
 export * from './import';
 export * from './manual-journals';
+export * from './manual-journal-templates';
 export * from './tracking-categories';
 export * from './roles';
 export * from './users';

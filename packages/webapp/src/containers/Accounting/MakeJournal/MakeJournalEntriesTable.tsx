@@ -1,9 +1,16 @@
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useJournalTableEntriesColumns } from './components';
 import { useMakeJournalFormContextOptional } from './MakeJournalProvider';
 import { updateAdjustEntries, type MakeJournalEntry } from './utils';
 import { DataTableEditable } from '@/components';
+import { Features } from '@/constants';
+import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
+import { useManualJournalProjects } from '@/hooks/query/manual-journals/queries';
+import { useTaxRates } from '@/hooks/query/tax-rates';
+import { useFeatureCan } from '@/hooks/state';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import {
   saveInvoke,
   updateMinEntriesLines,
@@ -25,6 +32,8 @@ type MakeJournalEntriesTableProps = {
   branches?: any[];
   trackingCategories?: any[];
   usedCategoryIds?: Set<number>;
+  templateMode?: 'type' | 'amount';
+  showDimensions?: boolean;
 };
 
 /**
@@ -43,6 +52,8 @@ export function MakeJournalEntriesTable({
   branches: branchesProp,
   trackingCategories: trackingCategoriesProp,
   usedCategoryIds,
+  templateMode,
+  showDimensions = false,
 }: MakeJournalEntriesTableProps) {
   const context = useMakeJournalFormContextOptional();
   const accounts = accountsProp ?? context?.accounts ?? [];
@@ -50,11 +61,28 @@ export function MakeJournalEntriesTable({
   const branches = branchesProp ?? context?.branches ?? [];
   const trackingCategories =
     trackingCategoriesProp ?? context?.trackingCategories ?? [];
+  const ability = useAbilityContext();
+  const { featureCan } = useFeatureCan();
+  const showProjects = showDimensions && !templateMode;
+  const supportsTaxRates = showDimensions || !!templateMode;
+  const canViewTaxRates =
+    featureCan(Features.SalesTax) &&
+    ability.can(TaxRateAction.View, AbilitySubject.TaxRate);
+  const showTaxRates =
+    supportsTaxRates &&
+    (canViewTaxRates || entries.some((entry) => entry.taxRateId));
+  const { data: projects } = useManualJournalProjects(showProjects);
+  const { data: taxRates } = useTaxRates({
+    enabled: supportsTaxRates && canViewTaxRates,
+  });
 
   // Memorized data table columns.
   const columns = useJournalTableEntriesColumns({
     trackingCategories,
     usedCategoryIds,
+    templateMode,
+    showProjects,
+    showTaxRates,
   });
 
   // Handles update datatable data.
@@ -63,12 +91,17 @@ export function MakeJournalEntriesTable({
     columnId: string,
     value: string | number | unknown[],
   ) => {
-    const newRows: MakeJournalEntry[] = FF.pipe(
-      entries, // Update entry of the given row index and column id.
-      updateTableCell(rowIndex, columnId, value), // Update journal entries total.
-      updateAdjustEntries(rowIndex, columnId, value), // Auto-adding new lines.
-      updateAutoAddNewLine(defaultEntry, ['accountId', 'credit', 'debit']),
-    );
+    const updatedRows = updateTableCell(rowIndex, columnId, value)(entries);
+    const adjustedRows = templateMode
+      ? updatedRows
+      : updateAdjustEntries(rowIndex, columnId, value)(updatedRows);
+    const autoAddFields = templateMode
+      ? ['accountId', 'credit', 'debit', 'note', 'taxRateId']
+      : ['accountId', 'credit', 'debit'];
+    const newRows = updateAutoAddNewLine(
+      defaultEntry,
+      autoAddFields,
+    )(adjustedRows);
 
     saveInvoke(onChange, newRows);
   };
@@ -98,6 +131,26 @@ export function MakeJournalEntriesTable({
         contacts,
         branches,
         trackingCategories,
+        lineOptions: {
+          side: [
+            { value: 'debit', label: intl.get('debit') },
+            { value: 'credit', label: intl.get('credit') },
+          ],
+          projectId: (projects ?? []).map(({ id, name }) => ({
+            value: id,
+            label: name,
+          })),
+          taxRateId: (canViewTaxRates ? (taxRates ?? []) : [])
+            .filter(
+              (taxRate) =>
+                taxRate.active ||
+                entries.some((entry) => entry.taxRateId === taxRate.id),
+            )
+            .map(({ id, nameFormatted }) => ({
+              value: id,
+              label: nameFormatted,
+            })),
+        },
         autoFocus: ['accountId', 0],
         currencyCode,
       }}

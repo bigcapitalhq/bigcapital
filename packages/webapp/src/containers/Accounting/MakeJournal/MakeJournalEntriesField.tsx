@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { FastField, type FieldProps } from 'formik';
+import { FastField, useFormikContext, type FieldProps } from 'formik';
 import { MakeJournalEntriesTable } from './MakeJournalEntriesTable';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
 import {
@@ -13,6 +13,9 @@ import { CLASSES } from '@/constants/classes';
 
 export function MakeJournalEntriesField() {
   const { accounts, contacts, branches } = useMakeJournalFormContext();
+  const {
+    values: { currencyCode },
+  } = useFormikContext<MakeJournalFormValues>();
 
   return (
     <div className={classNames(CLASSES.PAGE_FORM_BODY)}>
@@ -21,6 +24,7 @@ export function MakeJournalEntriesField() {
         contacts={contacts}
         accounts={accounts}
         branches={branches}
+        currencyCode={currencyCode}
         shouldUpdate={entriesFieldShouldUpdate}
       >
         {({
@@ -37,6 +41,7 @@ export function MakeJournalEntriesField() {
             initialLinesNumber={MIN_LINES_NUMBER}
             error={error}
             currencyCode={values.currencyCode}
+            showDimensions
           />
         )}
       </FastField>

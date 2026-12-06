@@ -7,8 +7,12 @@ import { CLASSES } from '@/constants/classes';
 
 // Input form cell renderer.
 const MoneyFieldCellRenderer = ({
-  row: { index, moneyInputGroupProps = {} },
-  column: { id, moneyInputGroupProps: columnMoneyInputGroupProps = {} },
+  row: { index, original, moneyInputGroupProps = {} },
+  column: {
+    id,
+    getPlaceholder,
+    moneyInputGroupProps: columnMoneyInputGroupProps = {},
+  },
   cell: { value: initialValue },
   payload: { errors, updateData },
 }) => {
@@ -42,6 +46,7 @@ const MoneyFieldCellRenderer = ({
     <FormGroup intent={error ? Intent.DANGER : null} className={CLASSES.FILL}>
       <MoneyInputGroup
         value={value}
+        placeholder={getPlaceholder?.(original, id)}
         // prefix={'$'}
         onChange={handleFieldChange}
         onBlur={handleFieldBlur}

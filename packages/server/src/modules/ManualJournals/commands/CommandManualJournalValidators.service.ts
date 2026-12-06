@@ -6,11 +6,13 @@ import { Account } from '@/modules/Accounts/models/Account.model';
 import { ManualJournal } from '../models/ManualJournal';
 import { Contact } from '@/modules/Contacts/models/Contact';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { TaxRateModel } from '@/modules/TaxRates/models/TaxRate.model';
 import {
   CreateManualJournalDto,
   EditManualJournalDto,
   ManualJournalEntryDto,
 } from '../dtos/ManualJournal.dto';
+import { ManualJournalProject } from '../models/ManualJournalProject';
 
 @Injectable()
 export class CommandManualJournalValidators {
@@ -23,15 +25,22 @@ export class CommandManualJournalValidators {
 
     @Inject(Contact.name)
     private readonly contactModel: TenantModelProxy<typeof Contact>,
+
+    @Inject(ManualJournalProject.name)
+    private readonly projectModel: TenantModelProxy<
+      typeof ManualJournalProject
+    >,
+
+    @Inject(TaxRateModel.name)
+    private readonly taxRateModel: TenantModelProxy<typeof TaxRateModel>,
   ) {}
 
   /**
    * Validate manual journal credit and debit should be equal.
-   * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO
    */
-  public valdiateCreditDebitTotalEquals(
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
-  ) {
+  public valdiateCreditDebitTotalEquals(manualJournalDTO: {
+    entries: Pick<ManualJournalEntryDto, 'debit' | 'credit'>[];
+  }) {
     const totalCredit = round(
       sumBy(manualJournalDTO.entries, (entry) => entry.credit || 0),
       2,
@@ -50,12 +59,10 @@ export class CommandManualJournalValidators {
 
   /**
    * Validate manual entries accounts existance on the storage.
-   * @param {number} tenantId -
-   * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO -
    */
-  public async validateAccountsExistance(
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
-  ) {
+  public async validateAccountsExistance(manualJournalDTO: {
+    entries: Pick<ManualJournalEntryDto, 'accountId'>[];
+  }) {
     const manualAccountsIds = manualJournalDTO.entries.map((e) => e.accountId);
     const accounts = await this.accountModel()
       .query()
@@ -65,6 +72,63 @@ export class CommandManualJournalValidators {
 
     if (difference(manualAccountsIds, storedAccountsIds).length > 0) {
       throw new ServiceError(ERRORS.ACCOUNTS_IDS_NOT_FOUND);
+    }
+  }
+
+  public async validateEntryDimensions(
+    entries: Pick<ManualJournalEntryDto, 'projectId' | 'taxRateId'>[],
+  ): Promise<void> {
+    await Promise.all([
+      this.validateProjects(entries),
+      this.validateTaxRates(entries),
+    ]);
+  }
+
+  private async validateProjects(
+    entries: Pick<ManualJournalEntryDto, 'projectId'>[],
+  ): Promise<void> {
+    const projectIds = [
+      ...new Set(
+        entries.flatMap(({ projectId }) =>
+          projectId == null ? [] : [projectId],
+        ),
+      ),
+    ];
+    if (projectIds.length === 0) return;
+
+    const projects = await this.projectModel()
+      .query()
+      .findByIds(projectIds)
+      .select('id');
+    if (projects.length !== projectIds.length) {
+      throw new ServiceError(
+        'MANUAL_JOURNAL_PROJECT_NOT_FOUND',
+        'Select a project that exists in this organization.',
+      );
+    }
+  }
+
+  public async validateTaxRates(
+    entries: Pick<ManualJournalEntryDto, 'taxRateId'>[],
+  ): Promise<void> {
+    const taxRateIds = [
+      ...new Set(
+        entries.flatMap(({ taxRateId }) =>
+          taxRateId == null ? [] : [taxRateId],
+        ),
+      ),
+    ];
+    if (taxRateIds.length === 0) return;
+
+    const taxRates = await this.taxRateModel()
+      .query()
+      .findByIds(taxRateIds)
+      .select('id');
+    if (taxRates.length !== taxRateIds.length) {
+      throw new ServiceError(
+        'MANUAL_JOURNAL_TAX_RATE_NOT_FOUND',
+        'Select a tax rate that exists in this organization.',
+      );
     }
   }
 
@@ -278,7 +342,10 @@ export class CommandManualJournalValidators {
    * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO
    */
   public validateJournalCurrencyWithAccountsCurrency = async (
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
+    manualJournalDTO: {
+      entries: Pick<ManualJournalEntryDto, 'accountId'>[];
+      currencyCode?: string;
+    },
     baseCurrency: string,
   ) => {
     const accountsIds = manualJournalDTO.entries.map((e) => e.accountId);

@@ -68,6 +68,7 @@ export class ManualJournalGL {
 
       branchId: entry.branchId,
       projectId: entry.projectId,
+      taxRateId: entry.taxRateId,
       trackingCategories: (entry.trackingCategories ?? []).map(
         (assignment) => ({
           categoryId: assignment.categoryId,

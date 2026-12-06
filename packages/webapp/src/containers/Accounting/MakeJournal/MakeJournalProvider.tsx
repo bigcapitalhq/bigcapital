@@ -16,6 +16,7 @@ import {
   useAccounts,
   useAutoCompleteContacts,
   useCurrencies,
+  useCurrentOrganization,
   useJournal,
   useCreateJournal,
   useEditJournal,
@@ -93,6 +94,7 @@ function MakeJournalProvider({
 
   // Load the currencies list.
   const { data: currencies, isLoading: isCurrenciesLoading } = useCurrencies();
+  const { isLoading: isOrganizationLoading } = useCurrentOrganization();
 
   // Load the details of the given manual journal.
   const { data: manualJournal, isLoading: isJournalLoading } = useJournal(
@@ -162,6 +164,7 @@ function MakeJournalProvider({
         isCurrenciesLoading ||
         isContactsLoading ||
         isSettingsLoading ||
+        (!journalId && isOrganizationLoading) ||
         isTrackingCategoriesLoading
       }
       name={'make-journal-page'}
