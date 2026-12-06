@@ -81,11 +81,13 @@ export function DashboardCard({
         </h2>
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
       </header>
-      <DashboardCardActions
-        actions={actions}
-        actionPopover={actionPopover}
-        title={title}
-      />
+      {actions?.length || actionPopover ? (
+        <DashboardCardActions
+          actions={actions ?? []}
+          actionPopover={actionPopover}
+          title={title}
+        />
+      ) : null}
       {children}
     </section>
   );

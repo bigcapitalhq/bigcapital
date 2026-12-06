@@ -26337,6 +26337,68 @@
         ]
       }
     },
+    "/api/dashboard/income-and-expenses": {
+      "get": {
+        "operationId": "DashboardController_getIncomeAndExpenses",
+        "summary": "Get income and expenses for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardIncomeAndExpensesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
     "/api/roles": {
       "post": {
         "operationId": "RolesController_createRole",
@@ -54532,6 +54594,58 @@
           "currencyCode",
           "comparisonFromDate",
           "comparisonToDate",
+          "history"
+        ]
+      },
+      "DashboardIncomeAndExpensesPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the month"
+          },
+          "income": {
+            "type": "number",
+            "description": "Income for the month within the selected dates"
+          },
+          "expenses": {
+            "type": "number",
+            "description": "Expenses for the month within the selected dates"
+          }
+        },
+        "required": [
+          "date",
+          "income",
+          "expenses"
+        ]
+      },
+      "DashboardIncomeAndExpensesResponseDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "income": {
+            "type": "number",
+            "description": "Total income for the selected dates"
+          },
+          "expenses": {
+            "type": "number",
+            "description": "Total expenses for the selected dates"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardIncomeAndExpensesPointDto"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "income",
+          "expenses",
           "history"
         ]
       },

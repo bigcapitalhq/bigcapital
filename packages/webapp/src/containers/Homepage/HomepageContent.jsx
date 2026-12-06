@@ -15,6 +15,7 @@ import {
 } from './dashboardData';
 import { DashboardDateRangeButton } from './DashboardDateRangeButton';
 import styles from './HomepageContent.module.css';
+import { IncomeExpensesCard } from './IncomeExpensesCard';
 import { NetProfitCard } from './NetProfitCard';
 import { TasksCard } from './TasksCard';
 import { useDashboardBalanceSummaries } from './useDashboardBalanceSummaries';
@@ -28,6 +29,10 @@ import { useCashflowAccounts } from '@/hooks/query/cashflow-accounts';
 import { useSaveSettings, useSettings } from '@/hooks/query/settings';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
+
+const SHOW_INVOICES_OWED_TO_YOU = false;
+const SHOW_BILLS_YOU_OWE = false;
+const SHOW_TASKS = false;
 
 const bankAccountSettings = ['primaryBankAccountId', 'secondaryBankAccountId'];
 
@@ -165,10 +170,16 @@ export function HomepageContent() {
           comparison={comparison}
           showSensitiveData={showSensitiveData}
         />
-        <AgingCard
-          balance={receivables}
+        <IncomeExpensesCard
+          dateRange={dateRange}
           showSensitiveData={showSensitiveData}
         />
+        {SHOW_INVOICES_OWED_TO_YOU && (
+          <AgingCard
+            balance={receivables}
+            showSensitiveData={showSensitiveData}
+          />
+        )}
         <BalanceSummaryCard
           config={receivables}
           summary={balanceSummaries.receivables}
@@ -179,8 +190,15 @@ export function HomepageContent() {
           summary={balanceSummaries.payables}
           showSensitiveData={showSensitiveData}
         />
-        <TasksCard groups={taskGroups} showSensitiveData={showSensitiveData} />
-        <AgingCard balance={payables} showSensitiveData={showSensitiveData} />
+        {SHOW_TASKS && (
+          <TasksCard
+            groups={taskGroups}
+            showSensitiveData={showSensitiveData}
+          />
+        )}
+        {SHOW_BILLS_YOU_OWE && (
+          <AgingCard balance={payables} showSensitiveData={showSensitiveData} />
+        )}
       </div>
     </main>
   );

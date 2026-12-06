@@ -1,3 +1,5 @@
+import { Classes } from '@blueprintjs/core';
+import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -157,7 +159,15 @@ export function CashFlowCard({ dateRange, showSensitiveData }) {
             {result?.isPending ? 'Loading cash flow…' : 'Cash flow unavailable'}
           </p>
         )}
-        <Link className={styles.reportLink} to={reportRoute}>
+        <Link
+          className={classNames(
+            styles.reportButton,
+            Classes.BUTTON,
+            Classes.MINIMAL,
+            Classes.SMALL,
+          )}
+          to={reportRoute}
+        >
           Go to cash flow summary statement
         </Link>
       </div>

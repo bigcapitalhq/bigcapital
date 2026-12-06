@@ -9,9 +9,9 @@ export function DashboardChartTooltip({
   formatLabel,
   formatValue = formatDashboardAmount,
 }) {
-  const point = payload?.[0];
+  const points = payload?.filter(({ value }) => value != null);
 
-  if (!active || label == null || point?.value == null) {
+  if (!active || label == null || !points?.length) {
     return null;
   }
 
@@ -25,11 +25,13 @@ export function DashboardChartTooltip({
       content={
         <div role="status" aria-live="polite">
           <div>{formatLabel ? formatLabel(label) : label}</div>
-          <div>
-            <span>{point.name}</span>
-            {': '}
-            {formatValue(point.value)}
-          </div>
+          {points.map((point) => (
+            <div key={point.dataKey}>
+              <span>{point.name}</span>
+              {': '}
+              {formatValue(point.value)}
+            </div>
+          ))}
         </div>
       }
     >

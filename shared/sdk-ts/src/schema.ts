@@ -5185,6 +5185,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/income-and-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get income and expenses for the dashboard */
+        get: operations["DashboardController_getIncomeAndExpenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roles": {
         parameters: {
             query?: never;
@@ -19683,6 +19700,26 @@ export interface components {
             /** Format: date */
             comparisonToDate: string;
             history: components["schemas"]["DashboardNetProfitPointDto"][];
+        };
+        DashboardIncomeAndExpensesPointDto: {
+            /**
+             * Format: date
+             * @description First day of the month
+             */
+            date: string;
+            /** @description Income for the month within the selected dates */
+            income: number;
+            /** @description Expenses for the month within the selected dates */
+            expenses: number;
+        };
+        DashboardIncomeAndExpensesResponseDto: {
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** @description Total income for the selected dates */
+            income: number;
+            /** @description Total expenses for the selected dates */
+            expenses: number;
+            history: components["schemas"]["DashboardIncomeAndExpensesPointDto"][];
         };
         RolePermissionResponseDto: {
             /**
@@ -37714,6 +37751,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardNetProfitResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getIncomeAndExpenses: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardIncomeAndExpensesResponseDto"];
                 };
             };
         };

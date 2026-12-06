@@ -1,0 +1,45 @@
+.card {
+  --expenses-line: #8951a8;
+}
+
+:global(.bp6-dark) .card {
+  --expenses-line: #c79ae0;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 5px 0 0;
+  line-height: 20px;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.total dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.seriesLabel {
+  color: var(--homepage-caption);
+  font-size: 12px;
+}
+
+.swatch {
+  display: inline-block;
+  inline-size: 16px;
+  margin-inline-end: 6px;
+  border-block-start: 1.5px solid;
+  vertical-align: middle;
+}
+
+.status {
+  margin-block-start: 5px;
+  color: var(--homepage-muted);
+  font-size: 13px;
+}

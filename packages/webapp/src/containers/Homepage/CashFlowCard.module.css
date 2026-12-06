@@ -16,16 +16,8 @@
   font-size: 13px;
 }
 
-.reportLink:any-link {
-  display: inline-block;
+.reportButton {
   margin-block-start: 14px;
-  color: var(--homepage-text);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.reportLink:hover {
-  color: var(--homepage-accent);
 }
 
 .metrics {

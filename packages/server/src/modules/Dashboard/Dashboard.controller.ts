@@ -15,11 +15,13 @@ import { RequirePermission } from '../Roles/RequirePermission.decorator';
 import { AbilitySubject } from '../Roles/Roles.types';
 import { DashboardBalanceSummaryService } from './DashboardBalanceSummary.service';
 import { DashboardCashFlowService } from './DashboardCashFlow.service';
+import { DashboardIncomeAndExpensesService } from './DashboardIncomeAndExpenses.service';
 import { DashboardNetProfitService } from './DashboardNetProfit.service';
 import { DashboardService } from './Dashboard.service';
 import { DashboardBalanceSummaryResponseDto } from './dtos/DashboardBalanceSummaryResponse.dto';
 import { DashboardCashFlowResponseDto } from './dtos/DashboardCashFlowResponse.dto';
 import { DashboardDateRangeQueryDto } from './dtos/DashboardDateRangeQuery.dto';
+import { DashboardIncomeAndExpensesResponseDto } from './dtos/DashboardIncomeAndExpensesResponse.dto';
 import { DashboardNetProfitQueryDto } from './dtos/DashboardNetProfitQuery.dto';
 import { DashboardNetProfitResponseDto } from './dtos/DashboardNetProfitResponse.dto';
 import { GetDashboardBootMetaResponseDto } from './dtos/GetDashboardBootMetaResponse.dto';
@@ -32,6 +34,7 @@ export class DashboardController {
     private readonly dashboardService: DashboardService,
     private readonly balanceSummaryService: DashboardBalanceSummaryService,
     private readonly cashFlowService: DashboardCashFlowService,
+    private readonly incomeAndExpensesService: DashboardIncomeAndExpensesService,
     private readonly netProfitService: DashboardNetProfitService,
   ) {}
 
@@ -88,5 +91,15 @@ export class DashboardController {
   @ApiOkResponse({ type: DashboardNetProfitResponseDto })
   getNetProfit(@Query() query: DashboardNetProfitQueryDto) {
     return this.netProfitService.getNetProfit(query);
+  }
+
+  @Get('income-and-expenses')
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission(ReportsAction.READ_PROFIT_LOSS, AbilitySubject.Report)
+  @ApiCommonHeaders()
+  @ApiOperation({ summary: 'Get income and expenses for the dashboard' })
+  @ApiOkResponse({ type: DashboardIncomeAndExpensesResponseDto })
+  getIncomeAndExpenses(@Query() query: DashboardDateRangeQueryDto) {
+    return this.incomeAndExpensesService.getIncomeAndExpenses(query);
   }
 }
