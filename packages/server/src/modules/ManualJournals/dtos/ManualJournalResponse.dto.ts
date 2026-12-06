@@ -40,13 +40,6 @@ export class ManualJournalEntryResponseDto {
   @ApiPropertyOptional({ description: 'Project ID', example: 1 })
   projectId?: number;
 
-  @ApiPropertyOptional({
-    description: 'Tax rate assigned to this journal line',
-    nullable: true,
-    type: Number,
-  })
-  taxRateId?: number | null;
-
   @ApiPropertyOptional({ description: 'Account details' })
   account?: any;
 

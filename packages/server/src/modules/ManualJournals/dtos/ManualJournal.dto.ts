@@ -67,17 +67,6 @@ export class ManualJournalEntryDto {
   projectId?: number;
 
   @ApiPropertyOptional({
-    description: 'Tax rate assigned to this journal line',
-    nullable: true,
-    type: Number,
-  })
-  @ToNumber()
-  @IsOptional()
-  @IsInt()
-  @IsPositive()
-  taxRateId?: number | null;
-
-  @ApiPropertyOptional({
     description: 'Tracking category assignments of the entry',
     type: [TrackingCategoryAssignmentDto],
   })

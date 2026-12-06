@@ -11,20 +11,8 @@ export async function up(knex: Knex): Promise<void> {
     table.boolean('enter_amount').notNullable().defaultTo(false);
     table.json('entries').notNullable();
   });
-
-  await knex.schema.alterTable('manual_journals_entries', (table) => {
-    table
-      .integer('tax_rate_id')
-      .unsigned()
-      .references('id')
-      .inTable('tax_rates');
-  });
 }
 
 export async function down(knex: Knex): Promise<void> {
-  await knex.schema.alterTable('manual_journals_entries', (table) => {
-    table.dropForeign('tax_rate_id');
-    table.dropColumn('tax_rate_id');
-  });
   await knex.schema.dropTable('manual_journal_templates');
 }

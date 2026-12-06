@@ -43,7 +43,6 @@ export class PrepareManualJournalTemplate {
         { entries, currencyCode },
         baseCurrency,
       ),
-      this.validator.validateTaxRates(entries),
     ]);
 
     return {
@@ -53,11 +52,10 @@ export class PrepareManualJournalTemplate {
       basis: dto.basis ?? null,
       currencyCode,
       enterAmount,
-      entries: entries.map(({ accountId, side, amount, note, taxRateId }) => ({
+      entries: entries.map(({ accountId, side, amount, note }) => ({
         accountId,
         side,
         note,
-        taxRateId,
         ...(enterAmount && { amount }),
       })),
     };

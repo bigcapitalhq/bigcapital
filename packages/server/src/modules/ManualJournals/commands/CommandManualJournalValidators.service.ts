@@ -6,7 +6,6 @@ import { Account } from '@/modules/Accounts/models/Account.model';
 import { ManualJournal } from '../models/ManualJournal';
 import { Contact } from '@/modules/Contacts/models/Contact';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
-import { TaxRateModel } from '@/modules/TaxRates/models/TaxRate.model';
 import {
   CreateManualJournalDto,
   EditManualJournalDto,
@@ -30,9 +29,6 @@ export class CommandManualJournalValidators {
     private readonly projectModel: TenantModelProxy<
       typeof ManualJournalProject
     >,
-
-    @Inject(TaxRateModel.name)
-    private readonly taxRateModel: TenantModelProxy<typeof TaxRateModel>,
   ) {}
 
   /**
@@ -76,12 +72,9 @@ export class CommandManualJournalValidators {
   }
 
   public async validateEntryDimensions(
-    entries: Pick<ManualJournalEntryDto, 'projectId' | 'taxRateId'>[],
+    entries: Pick<ManualJournalEntryDto, 'projectId'>[],
   ): Promise<void> {
-    await Promise.all([
-      this.validateProjects(entries),
-      this.validateTaxRates(entries),
-    ]);
+    await this.validateProjects(entries);
   }
 
   private async validateProjects(
@@ -104,30 +97,6 @@ export class CommandManualJournalValidators {
       throw new ServiceError(
         'MANUAL_JOURNAL_PROJECT_NOT_FOUND',
         'Select a project that exists in this organization.',
-      );
-    }
-  }
-
-  public async validateTaxRates(
-    entries: Pick<ManualJournalEntryDto, 'taxRateId'>[],
-  ): Promise<void> {
-    const taxRateIds = [
-      ...new Set(
-        entries.flatMap(({ taxRateId }) =>
-          taxRateId == null ? [] : [taxRateId],
-        ),
-      ),
-    ];
-    if (taxRateIds.length === 0) return;
-
-    const taxRates = await this.taxRateModel()
-      .query()
-      .findByIds(taxRateIds)
-      .select('id');
-    if (taxRates.length !== taxRateIds.length) {
-      throw new ServiceError(
-        'MANUAL_JOURNAL_TAX_RATE_NOT_FOUND',
-        'Select a tax rate that exists in this organization.',
       );
     }
   }

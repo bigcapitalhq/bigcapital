@@ -41775,11 +41775,6 @@
             "description": "Project ID",
             "example": 1
           },
-          "taxRateId": {
-            "type": "number",
-            "description": "Tax rate assigned to this journal line",
-            "nullable": true
-          },
           "account": {
             "type": "object",
             "description": "Account details"
@@ -42004,11 +41999,6 @@
             "type": "number",
             "description": "Project ID"
           },
-          "taxRateId": {
-            "type": "number",
-            "description": "Tax rate assigned to this journal line",
-            "nullable": true
-          },
           "trackingCategories": {
             "description": "Tracking category assignments of the entry",
             "type": "array",
@@ -42230,9 +42220,6 @@
           "note": {
             "type": "string",
             "maxLength": 255
-          },
-          "taxRateId": {
-            "type": "number"
           }
         },
         "required": [

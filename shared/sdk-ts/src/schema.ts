@@ -13754,8 +13754,6 @@ export interface components {
              * @example 1
              */
             projectId?: number;
-            /** @description Tax rate assigned to this journal line */
-            taxRateId?: number | null;
             /** @description Account details */
             account?: Record<string, never>;
             /** @description Contact details */
@@ -13910,8 +13908,6 @@ export interface components {
             branchId?: number;
             /** @description Project ID */
             projectId?: number;
-            /** @description Tax rate assigned to this journal line */
-            taxRateId?: number | null;
             /** @description Tracking category assignments of the entry */
             trackingCategories?: components["schemas"]["TrackingCategoryAssignmentDto"][];
         };
@@ -14003,7 +13999,6 @@ export interface components {
             /** @description Amount for the selected debit or credit side. */
             amount?: number;
             note?: string;
-            taxRateId?: number;
         };
         ManualJournalTemplateResponseDto: {
             name: string;

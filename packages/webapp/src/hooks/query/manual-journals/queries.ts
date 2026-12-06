@@ -1,7 +1,6 @@
 import {
   fetchManualJournals,
   fetchManualJournal,
-  fetchManualJournalProjects,
   createManualJournal,
   editManualJournal,
   deleteManualJournal,
@@ -16,7 +15,6 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
-import { useAuthOrganizationId } from '../../state/authentication';
 import { useApiFetcher } from '../../useRequest';
 import { accountsKeys } from '../accounts/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
@@ -185,16 +183,6 @@ export function useJournal(
     queryKey: manualJournalsKeys.detail(id),
     queryFn: () => fetchManualJournal(fetcher, id!),
     enabled: id != null && (props?.enabled ?? true),
-  });
-}
-
-export function useManualJournalProjects(enabled: boolean) {
-  const organizationId = useAuthOrganizationId();
-  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
-  return useQuery({
-    queryKey: ['manual-journal-projects', organizationId],
-    queryFn: () => fetchManualJournalProjects(fetcher),
-    enabled,
   });
 }
 

@@ -20,11 +20,10 @@ export class ManualJournalTemplateTransformer extends Transformer {
     basis,
     currencyCode,
     enterAmount,
-    entries: entries.map(({ accountId, side, amount, note, taxRateId }) => ({
+    entries: entries.map(({ accountId, side, amount, note }) => ({
       accountId,
       side,
       note,
-      taxRateId,
       ...(enterAmount && { amount }),
     })),
   });

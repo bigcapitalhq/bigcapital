@@ -27,22 +27,16 @@ import {
   type MakeJournalFormValues,
   type MakeJournalErrorResponse,
 } from './utils';
-import type { ManualJournalTemplate } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { CLASSES } from '@/constants/classes';
-import { applyJournalTemplate } from '@/ee/journal-templates/containers/journalTemplateFormValues';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { transactionNumber } from '@/utils';
 
 /**
  * Journal entries form.
  */
-function MakeJournalEntriesFormInner({
-  initialTemplate,
-}: {
-  initialTemplate?: ManualJournalTemplate;
-}) {
+function MakeJournalEntriesFormInner() {
   const baseCurrency = useCurrentOrganizationBaseCurrency();
 
   // Journal form context.
@@ -74,24 +68,24 @@ function MakeJournalEntriesFormInner({
     journalNextNumber,
   );
   // Form initial values.
-  const initialValues = useMemo<MakeJournalFormValues>(() => {
-    if (!isEmpty(manualJournal)) return transformToEditForm(manualJournal);
-
-    const journal = {
-      ...defaultManualJournal,
-      ...(journalAutoIncrement && { journalNumber }),
-      currencyCode: baseCurrency ?? '',
-    };
-    return initialTemplate
-      ? applyJournalTemplate(journal, initialTemplate, baseCurrency ?? '')
-      : journal;
-  }, [
-    manualJournal,
-    baseCurrency,
-    journalNumber,
-    journalAutoIncrement,
-    initialTemplate,
-  ]);
+  const initialValues = useMemo<MakeJournalFormValues>(
+    () => ({
+      ...(!isEmpty(manualJournal)
+        ? {
+            ...transformToEditForm(manualJournal),
+          }
+        : {
+            ...defaultManualJournal,
+            // If the auto-increment mode is enabled, take the next journal
+            // number from the settings.
+            ...(journalAutoIncrement && {
+              journalNumber,
+            }),
+            currencyCode: baseCurrency ?? '',
+          }),
+    }),
+    [manualJournal, baseCurrency, journalNumber, journalAutoIncrement],
+  );
 
   // Handle the form submiting.
   const handleSubmit = (

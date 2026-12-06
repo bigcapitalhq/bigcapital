@@ -19,14 +19,12 @@ import {
   Stack,
 } from '@/components';
 import { useDateInputFormatter } from '@/hooks';
-import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 /**
  * Make journal entries header fields.
  */
 export function MakeJournalEntriesHeader() {
   const { currencies } = useMakeJournalFormContext();
-  const baseCurrency = useCurrentOrganizationBaseCurrency();
   const form = useFormikContext<MakeJournalFormValues>();
   const theme = useTheme();
   const fieldsClassName = getMakeJournalFieldsStyle(theme);
@@ -125,10 +123,7 @@ export function MakeJournalEntriesHeader() {
           items={currencies}
           onItemChange={(currencyItem: Record<string, unknown>) => {
             form.setFieldValue('currencyCode', currencyItem.currencyCode);
-            form.setFieldValue(
-              'exchangeRate',
-              currencyItem.currencyCode === baseCurrency ? 1 : '',
-            );
+            form.setFieldValue('exchangeRate', '');
           }}
           popoverProps={{
             inline: true,

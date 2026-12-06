@@ -8,21 +8,14 @@ import {
   DrawerLoading,
   TextOverviewTooltipCell,
 } from '@/components';
-import { Features, TableStyle } from '@/constants';
-import {
-  AbilitySubject,
-  AccountAction,
-  TaxRateAction,
-} from '@/constants/abilityOption';
+import { TableStyle } from '@/constants';
+import { AbilitySubject, AccountAction } from '@/constants/abilityOption';
 import { useAccounts } from '@/hooks/query/accounts';
-import { useTaxRates } from '@/hooks/query/tax-rates';
-import { useFeatureCan } from '@/hooks/state';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface JournalTemplateEntryRow {
   accountName: string;
   note: string;
-  taxRate: string;
   side: string;
   debit: string;
   credit: string;
@@ -44,15 +37,10 @@ export function JournalTemplateEntriesTable({
 }) {
   const { entries, enterAmount } = template;
   const ability = useAbilityContext();
-  const { featureCan } = useFeatureCan();
   const canViewAccounts = ability.can(
     AccountAction.View,
     AbilitySubject.Account,
   );
-  const showTaxRates = entries.some(({ taxRateId }) => taxRateId != null);
-  const canViewTaxRates =
-    featureCan(Features.SalesTax) &&
-    ability.can(TaxRateAction.View, AbilitySubject.TaxRate);
   const accounts = useAccounts(
     { structure: 'flat' },
     { enabled: canViewAccounts },
@@ -71,30 +59,20 @@ export function JournalTemplateEntriesTable({
         entries.some(({ accountId }) => !accountNames.has(accountId)),
     },
   );
-  const taxRateQuery = useTaxRates({
-    enabled: showTaxRates && canViewTaxRates,
-  });
   const inactiveAccounts = canViewAccounts
     ? inactiveAccountsQuery.data
     : undefined;
-  const taxRates = canViewTaxRates ? taxRateQuery.data : undefined;
   const locale = intl.getInitOptions().currentLocale;
 
   const rows = useMemo<JournalTemplateEntryRow[]>(() => {
     const inactiveNames = new Map(
       inactiveAccounts?.map(({ id, name }) => [id, name]),
     );
-    const taxRateNames = new Map(
-      taxRates?.map(({ id, name, nameFormatted }) => [
-        id,
-        nameFormatted || name,
-      ]),
-    );
     const amountFormat = new Intl.NumberFormat(locale, {
       maximumFractionDigits: 3,
     });
 
-    return entries.map(({ accountId, amount, note, side, taxRateId }) => {
+    return entries.map(({ accountId, amount, note, side }) => {
       const displayedAmount =
         amount == null ? '—' : amountFormat.format(amount);
 
@@ -104,19 +82,12 @@ export function JournalTemplateEntriesTable({
           inactiveNames.get(accountId) ??
           intl.get('journal_template.unavailable_option', { id: accountId }),
         note: note || '—',
-        taxRate:
-          taxRateId == null
-            ? '—'
-            : (taxRateNames.get(taxRateId) ??
-              intl.get('journal_template.unavailable_option', {
-                id: taxRateId,
-              })),
         side: intl.get(side),
         debit: side === 'debit' ? displayedAmount : '—',
         credit: side === 'credit' ? displayedAmount : '—',
       };
     });
-  }, [entries, accountNames, inactiveAccounts, taxRates, locale]);
+  }, [entries, accountNames, inactiveAccounts, locale]);
 
   const columns = useMemo(() => {
     const columns: JournalTemplateEntryColumn[] = [
@@ -128,15 +99,6 @@ export function JournalTemplateEntriesTable({
       },
       { Header: intl.get('note'), accessor: 'note', width: 145, ...textColumn },
     ];
-
-    if (showTaxRates) {
-      columns.push({
-        Header: intl.get('journal_template.tax_rate'),
-        accessor: 'taxRate',
-        width: 125,
-        ...textColumn,
-      });
-    }
 
     if (enterAmount) {
       columns.push(
@@ -165,15 +127,11 @@ export function JournalTemplateEntriesTable({
     }
 
     return columns;
-  }, [enterAmount, showTaxRates]);
+  }, [enterAmount]);
 
   return (
     <DrawerLoading
-      loading={
-        accounts.isLoading ||
-        inactiveAccountsQuery.isLoading ||
-        taxRateQuery.isLoading
-      }
+      loading={accounts.isLoading || inactiveAccountsQuery.isLoading}
     >
       <CommercialDocEntriesTable
         columns={columns}

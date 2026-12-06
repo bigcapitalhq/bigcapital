@@ -8,7 +8,6 @@ import { useMakeJournalFormContext } from './MakeJournalProvider';
 import type {
   ManualJournal,
   CreateManualJournalBody,
-  ManualJournalTemplateBody,
 } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import {
@@ -42,8 +41,6 @@ const ERROR = {
   COULD_NOT_ASSIGN_DIFFERENT_CURRENCY_TO_ACCOUNTS:
     'COULD_NOT_ASSIGN_DIFFERENT_CURRENCY_TO_ACCOUNTS',
   TRACKING_CATEGORY_MODULE_NOT_ALLOWED: 'TRACKING_CATEGORY_MODULE_NOT_ALLOWED',
-  PROJECT_NOT_FOUND: 'MANUAL_JOURNAL_PROJECT_NOT_FOUND',
-  TAX_RATE_NOT_FOUND: 'MANUAL_JOURNAL_TAX_RATE_NOT_FOUND',
 } as const;
 
 export const MIN_LINES_NUMBER = 1;
@@ -60,15 +57,11 @@ export type MakeJournalEntry = {
   debit: string | number;
   contactId: string | number;
   branchId: string | number;
-  projectId?: string | number;
-  taxRateId?: string | number;
-  side?: ManualJournalTemplateBody['entries'][number]['side'] | '';
   trackingCategories: MakeJournalTrackingCategoryAssignment[];
   note: string;
 };
 
 export type MakeJournalFormValues = {
-  templateId?: number;
   journalNumber: string;
   journalNumberManually: string;
   journalType: string;
@@ -79,7 +72,7 @@ export type MakeJournalFormValues = {
   currencyCode: string;
   publish: '' | boolean;
   branchId: string | number;
-  exchangeRate: string | number;
+  exchangeRate: number;
   entries: MakeJournalEntry[];
   attachments: unknown[];
 };
@@ -101,8 +94,6 @@ export const defaultEntry: MakeJournalEntry = {
   debit: '',
   contactId: '',
   branchId: '',
-  projectId: '',
-  taxRateId: '',
   trackingCategories: [],
   note: '',
 };
@@ -173,9 +164,7 @@ export function transformFormValuesToRequest(
   );
   const entries = orderingLinesIndexes(nonZeroEntries).map(
     (entry: MakeJournalEntry) => ({
-      ...omit(entry, 'side'),
-      projectId: entry.projectId ? Number(entry.projectId) : undefined,
-      taxRateId: entry.taxRateId ? Number(entry.taxRateId) : null,
+      ...entry,
       trackingCategories: (entry.trackingCategories ?? [])
         .filter(
           (assignment: MakeJournalTrackingCategoryAssignment) =>
@@ -190,18 +179,11 @@ export function transformFormValuesToRequest(
   const attachments = transformAttachmentsToRequest(values);
 
   return {
-    ...omit(values, [
-      'templateId',
-      'journalNumberManually',
-      'entries',
-      'attachments',
-    ]),
+    ...omit(values, ['journalNumberManually', 'entries', 'attachments']),
     ...(values.journalNumberManually && {
       journalNumber: values.journalNumber,
     }),
     branchId: values.branchId === '' ? undefined : Number(values.branchId),
-    exchangeRate:
-      values.exchangeRate === '' ? undefined : Number(values.exchangeRate),
     // The general basis is stored as `null` on the server.
     basis: values.basis || null,
     publish,
@@ -323,12 +305,6 @@ export const transformErrors = (
       intl.get('tracking_categories.error.not_available_for_manual_journals'),
     );
   }
-  if (getError(ERROR.PROJECT_NOT_FOUND)) {
-    toastMessages.push(intl.get('manual_journals.project_unavailable'));
-  }
-  if (getError(ERROR.TAX_RATE_NOT_FOUND)) {
-    toastMessages.push(intl.get('journal_template.tax_unavailable'));
-  }
   setErrors({ ...newErrors });
 
   if (toastMessages.length > 0) {
@@ -345,7 +321,6 @@ type EntriesFieldShouldUpdateProps = {
   accounts?: unknown[];
   contacts?: unknown[];
   branches?: unknown[];
-  currencyCode?: string;
   shouldUpdateDeps?: {
     accounts?: unknown[];
     contacts?: unknown[];
@@ -364,7 +339,6 @@ export const entriesFieldShouldUpdate = (
     newProps.accounts !== oldProps.accounts ||
     newProps.contacts !== oldProps.contacts ||
     newProps.branches !== oldProps.branches ||
-    newProps.currencyCode !== oldProps.currencyCode ||
     (defaultFastFieldShouldUpdate(newProps, oldProps) as boolean)
   );
 };

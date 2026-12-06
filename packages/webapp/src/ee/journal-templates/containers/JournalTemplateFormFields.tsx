@@ -1,22 +1,19 @@
-import {
-  Button,
-  Callout,
-  Intent,
-  SegmentedControl,
-  Switch,
-} from '@blueprintjs/core';
+import { Button, Intent, SegmentedControl, Switch } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Form, useFormikContext } from 'formik';
+import { useEffect, useRef } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useJournalTemplateFormContext } from './JournalTemplateFormBoot';
+import { JournalTemplateFormEntriesTable } from './JournalTemplateFormEntriesTable';
 import {
   switchJournalTemplateMode,
   type JournalTemplateFormValues,
 } from './journalTemplateFormValues';
 import { JOURNAL_TEMPLATE_REPORTING_LABELS } from './journalTemplateLabels';
 import {
+  AppToaster,
   FFormGroup,
   FieldRequiredHint,
   FInputGroup,
@@ -27,11 +24,9 @@ import {
 } from '@/components';
 import { DATATYPES_LENGTH } from '@/constants/dataTypes';
 import { getMakeJournalFieldsStyle } from '@/containers/Accounting/MakeJournal/fieldsStyle';
-import { MakeJournalEntriesTable } from '@/containers/Accounting/MakeJournal/MakeJournalEntriesTable';
-import { defaultEntry } from '@/containers/Accounting/MakeJournal/utils';
 
 export function JournalTemplateFormFields() {
-  const { accounts, currencies, taxRates } = useJournalTemplateFormContext();
+  const { accounts, currencies } = useJournalTemplateFormContext();
   const history = useHistory();
   const theme = useTheme();
   const {
@@ -40,9 +35,25 @@ export function JournalTemplateFormFields() {
     setValues,
     errors,
     submitCount,
-    status,
     isSubmitting,
   } = useFormikContext<JournalTemplateFormValues>();
+  const notifiedSubmitCount = useRef(0);
+
+  useEffect(() => {
+    if (
+      submitCount === 0 ||
+      submitCount === notifiedSubmitCount.current ||
+      typeof errors.entries !== 'string'
+    ) {
+      return;
+    }
+    notifiedSubmitCount.current = submitCount;
+    AppToaster.show({
+      intent: Intent.DANGER,
+      message: errors.entries,
+    });
+  }, [submitCount, errors.entries]);
+
   const reportingOptions = Object.entries(
     JOURNAL_TEMPLATE_REPORTING_LABELS,
   ).map(([value, key]) => ({ value, label: intl.get(key) }));
@@ -160,21 +171,10 @@ export function JournalTemplateFormFields() {
                 )
               }
             />
-            <MakeJournalEntriesTable
-              templateMode={values.enterAmount ? 'amount' : 'type'}
+            <JournalTemplateFormEntriesTable
               accounts={accounts}
-              taxRates={taxRates}
-              entries={values.entries}
-              defaultEntry={defaultEntry}
               currencyCode={values.currencyCode}
-              onChange={(entries) => void setFieldValue('entries', entries)}
             />
-            {submitCount > 0 && typeof errors.entries === 'string' && (
-              <Callout intent={Intent.DANGER}>{errors.entries}</Callout>
-            )}
-            {typeof status === 'string' && (
-              <Callout intent={Intent.DANGER}>{status}</Callout>
-            )}
           </Stack>
         </PageForm.Body>
         <PageForm.Footer>

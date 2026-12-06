@@ -6,10 +6,8 @@ import type {
   CurrenciesListResponse,
   ManualJournalTemplate,
   ManualJournalTemplateBody,
-  TaxRatesListResponse,
 } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
-import { useJournalTaxRates } from '@/containers/Accounting/MakeJournal/useJournalTaxRates';
 import {
   useManualJournalTemplate,
   useSaveManualJournalTemplate,
@@ -25,7 +23,6 @@ interface JournalTemplateFormContextValue {
   currencies: CurrenciesListResponse;
   baseCurrency: string;
   template: ManualJournalTemplate | undefined;
-  taxRates: TaxRatesListResponse | undefined;
   saveTemplate: (values: ManualJournalTemplateBody) => Promise<void>;
 }
 
@@ -61,16 +58,14 @@ export function JournalTemplateFormBoot({
     templateIdParam !== undefined && templateId === undefined;
 
   const template = useManualJournalTemplate(templateId);
-  const accounts = useAccounts();
+  const accounts = useAccounts({ structure: 'flat' });
   const currencies = useCurrencies();
   const organization = useCurrentOrganization();
-  const { taxRates, isTaxRatesLoading } = useJournalTaxRates();
   const { mutateAsync: saveTemplate } =
     useSaveManualJournalTemplate(templateId);
 
   const requiredQueries = [template, accounts, currencies, organization];
-  const isLoading =
-    requiredQueries.some((query) => query.isLoading) || isTaxRatesLoading;
+  const isLoading = requiredQueries.some((query) => query.isLoading);
   const hasLoadError =
     hasInvalidId ||
     requiredQueries.some((query) => query.isError && !query.data);
@@ -80,7 +75,6 @@ export function JournalTemplateFormBoot({
     currencies: currencies.data ?? [],
     baseCurrency: organization.data?.metadata?.baseCurrency ?? '',
     template: template.data,
-    taxRates,
     saveTemplate,
   };
 

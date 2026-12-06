@@ -1,5 +1,5 @@
 import { Intent } from '@blueprintjs/core';
-import { Formik, type FormikHelpers } from 'formik';
+import { Formik } from 'formik';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useJournalTemplateFormContext } from './JournalTemplateFormBoot';
@@ -17,11 +17,7 @@ export function JournalTemplateForm() {
   const { baseCurrency, template, saveTemplate } =
     useJournalTemplateFormContext();
 
-  const handleSubmit = async (
-    values: JournalTemplateFormValues,
-    { setStatus }: FormikHelpers<JournalTemplateFormValues>,
-  ) => {
-    setStatus(undefined);
+  const handleSubmit = async (values: JournalTemplateFormValues) => {
     try {
       await saveTemplate(journalTemplateRequest(values));
       AppToaster.show({
@@ -30,7 +26,10 @@ export function JournalTemplateForm() {
       });
       history.push('/manual-journals/templates');
     } catch (error) {
-      setStatus(templateSaveError(error));
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: templateSaveError(error),
+      });
     }
   };
 
@@ -54,8 +53,6 @@ function templateSaveError(error: unknown): string {
       return intl.get(
         'make_journal.errors.should_add_accounts_in_same_currency_or_base_currency',
       );
-    case 'MANUAL_JOURNAL_TAX_RATE_NOT_FOUND':
-      return intl.get('journal_template.tax_unavailable');
     default:
       return intl.get('journal_template.save_error');
   }

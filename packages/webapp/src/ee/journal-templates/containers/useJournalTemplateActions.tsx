@@ -28,13 +28,6 @@ export function useJournalTemplateActions({
 
   return [
     {
-      permission: ManualJournalAction.Create,
-      icon: 'document' as const,
-      text: intl.get('journal_template.use'),
-      onClick: () =>
-        navigateToForm(`/make-journal-entry?templateId=${template.id}`),
-    },
-    {
       permission: ManualJournalAction.Edit,
       icon: <Icon icon="pen-18" />,
       text: intl.get('edit'),

@@ -1,4 +1,4 @@
-import { round, sumBy } from 'lodash';
+import { round, sumBy, uniqueId } from 'lodash';
 import intl from 'react-intl-universal';
 import type {
   ManualJournalTemplate,
@@ -6,34 +6,54 @@ import type {
 } from '@bigcapital/sdk-ts';
 import type { FormikErrors } from 'formik';
 import { DATATYPES_LENGTH } from '@/constants/dataTypes';
-import {
-  defaultEntry,
-  type MakeJournalEntry,
-  type MakeJournalFormValues,
-} from '@/containers/Accounting/MakeJournal/utils';
+
+export type JournalTemplateSide = 'debit' | 'credit';
+
+export interface JournalTemplateLine {
+  [key: string]: unknown;
+  key: string;
+  accountId: string | number;
+  side: JournalTemplateSide | '';
+  debit: string | number;
+  credit: string | number;
+  note: string;
+}
 
 export interface JournalTemplateFormValues {
   name: string;
   description: string;
   reference: string;
-  basis: MakeJournalFormValues['basis'];
+  basis: ManualJournalTemplate['basis'] | '';
   currencyCode: string;
   enterAmount: boolean;
-  entries: MakeJournalEntry[];
+  entries: JournalTemplateLine[];
 }
 
-function templateEntries(template: ManualJournalTemplate): MakeJournalEntry[] {
+export function createJournalTemplateLine(
+  side?: JournalTemplateSide,
+): JournalTemplateLine {
+  return {
+    key: uniqueId('journal-template-line-'),
+    accountId: '',
+    side: side ?? '',
+    debit: '',
+    credit: '',
+    note: '',
+  };
+}
+
+function templateEntries(
+  template: ManualJournalTemplate,
+): JournalTemplateLine[] {
   return [
-    ...template.entries.map(({ accountId, side, amount, note, taxRateId }) => ({
-      ...defaultEntry,
+    ...template.entries.map(({ accountId, side, amount, note }) => ({
+      ...createJournalTemplateLine(side),
       accountId,
-      side,
       debit: template.enterAmount && side === 'debit' ? (amount ?? '') : '',
       credit: template.enterAmount && side === 'credit' ? (amount ?? '') : '',
       note: note ?? '',
-      taxRateId: taxRateId ?? '',
     })),
-    defaultEntry,
+    createJournalTemplateLine(),
   ];
 }
 
@@ -51,31 +71,9 @@ export function journalTemplateFormValues(
     entries: template
       ? templateEntries(template)
       : [
-          { ...defaultEntry, side: 'debit' },
-          { ...defaultEntry, side: 'credit' },
+          createJournalTemplateLine('debit'),
+          createJournalTemplateLine('credit'),
         ],
-  };
-}
-
-export function applyJournalTemplate(
-  journal: MakeJournalFormValues,
-  template: ManualJournalTemplate,
-  baseCurrency: string,
-): MakeJournalFormValues {
-  return {
-    ...journal,
-    templateId: template.id,
-    description: template.description,
-    reference: template.reference ?? '',
-    basis: template.basis ?? '',
-    currencyCode: template.currencyCode,
-    exchangeRate:
-      template.currencyCode === baseCurrency
-        ? 1
-        : template.currencyCode === journal.currencyCode
-          ? journal.exchangeRate
-          : '',
-    entries: templateEntries(template),
   };
 }
 
@@ -102,14 +100,8 @@ export function switchJournalTemplateMode(
   };
 }
 
-function hasLineDetails(entry: MakeJournalEntry): boolean {
-  return !!(
-    entry.accountId ||
-    entry.debit ||
-    entry.credit ||
-    entry.taxRateId ||
-    entry.note
-  );
+export function hasLineDetails(entry: JournalTemplateLine): boolean {
+  return !!(entry.accountId || entry.debit || entry.credit || entry.note);
 }
 
 function validateTemplateLines(
@@ -123,7 +115,7 @@ function validateTemplateLines(
     return intl.get('journal_template.text_too_long');
   }
   if (values.enterAmount) {
-    const onePositiveAmount = (entry: MakeJournalEntry) => {
+    const onePositiveAmount = (entry: JournalTemplateLine) => {
       const debit = Number(entry.debit);
       const credit = Number(entry.credit);
       return (debit > 0 && credit === 0) || (credit > 0 && debit === 0);
@@ -203,7 +195,6 @@ export function journalTemplateRequest(
         accountId: Number(entry.accountId),
         side,
         amount: enterAmount ? Number(entry[side]) : undefined,
-        taxRateId: entry.taxRateId ? Number(entry.taxRateId) : undefined,
         note: entry.note || undefined,
       };
     }),

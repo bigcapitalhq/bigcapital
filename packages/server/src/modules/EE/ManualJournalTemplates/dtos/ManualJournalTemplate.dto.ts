@@ -49,12 +49,6 @@ export class ManualJournalTemplateEntryDto {
   @IsString()
   @MaxLength(255)
   note?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsInt()
-  @IsPositive()
-  taxRateId?: number;
 }
 
 export class ManualJournalTemplateDto {

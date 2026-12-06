@@ -1,9 +1,8 @@
 import * as FF from 'fp-ts/function';
-import intl from 'react-intl-universal';
+import React from 'react';
 import { useJournalTableEntriesColumns } from './components';
 import { useMakeJournalFormContextOptional } from './MakeJournalProvider';
 import { updateAdjustEntries, type MakeJournalEntry } from './utils';
-import type { TaxRatesListResponse } from '@bigcapital/sdk-ts';
 import { DataTableEditable } from '@/components';
 import {
   saveInvoke,
@@ -25,10 +24,7 @@ type MakeJournalEntriesTableProps = {
   contacts?: any[];
   branches?: any[];
   trackingCategories?: any[];
-  taxRates?: TaxRatesListResponse;
   usedCategoryIds?: Set<number>;
-  templateMode?: 'type' | 'amount';
-  showDimensions?: boolean;
 };
 
 /**
@@ -46,10 +42,7 @@ export function MakeJournalEntriesTable({
   contacts: contactsProp,
   branches: branchesProp,
   trackingCategories: trackingCategoriesProp,
-  taxRates: taxRatesProp,
   usedCategoryIds,
-  templateMode,
-  showDimensions = false,
 }: MakeJournalEntriesTableProps) {
   const context = useMakeJournalFormContextOptional();
   const accounts = accountsProp ?? context?.accounts ?? [];
@@ -57,20 +50,11 @@ export function MakeJournalEntriesTable({
   const branches = branchesProp ?? context?.branches ?? [];
   const trackingCategories =
     trackingCategoriesProp ?? context?.trackingCategories ?? [];
-  const showProjects = showDimensions && !templateMode;
-  const projects = showProjects ? (context?.projects ?? []) : [];
-  const taxRates = templateMode ? taxRatesProp : context?.taxRates;
-  const showTaxRates =
-    (showDimensions || !!templateMode) &&
-    (taxRates !== undefined || entries.some((entry) => entry.taxRateId));
 
   // Memorized data table columns.
   const columns = useJournalTableEntriesColumns({
     trackingCategories,
     usedCategoryIds,
-    templateMode,
-    showProjects,
-    showTaxRates,
   });
 
   // Handles update datatable data.
@@ -79,17 +63,12 @@ export function MakeJournalEntriesTable({
     columnId: string,
     value: string | number | unknown[],
   ) => {
-    const updatedRows = updateTableCell(rowIndex, columnId, value)(entries);
-    const adjustedRows = templateMode
-      ? updatedRows
-      : updateAdjustEntries(rowIndex, columnId, value)(updatedRows);
-    const autoAddFields = templateMode
-      ? ['accountId', 'credit', 'debit', 'note', 'taxRateId']
-      : ['accountId', 'credit', 'debit'];
-    const newRows = updateAutoAddNewLine(
-      defaultEntry,
-      autoAddFields,
-    )(adjustedRows);
+    const newRows: MakeJournalEntry[] = FF.pipe(
+      entries, // Update entry of the given row index and column id.
+      updateTableCell(rowIndex, columnId, value), // Update journal entries total.
+      updateAdjustEntries(rowIndex, columnId, value), // Auto-adding new lines.
+      updateAutoAddNewLine(defaultEntry, ['accountId', 'credit', 'debit']),
+    );
 
     saveInvoke(onChange, newRows);
   };
@@ -119,26 +98,6 @@ export function MakeJournalEntriesTable({
         contacts,
         branches,
         trackingCategories,
-        lineOptions: {
-          side: [
-            { value: 'debit', text: intl.get('debit') },
-            { value: 'credit', text: intl.get('credit') },
-          ],
-          projectId: projects.map(({ id, name }) => ({
-            value: id,
-            text: name,
-          })),
-          taxRateId: (showTaxRates ? (taxRates ?? []) : [])
-            .filter(
-              (taxRate) =>
-                taxRate.active ||
-                entries.some((entry) => entry.taxRateId === taxRate.id),
-            )
-            .map(({ id, nameFormatted }) => ({
-              value: id,
-              text: nameFormatted,
-            })),
-        },
         autoFocus: ['accountId', 0],
         currencyCode,
       }}
