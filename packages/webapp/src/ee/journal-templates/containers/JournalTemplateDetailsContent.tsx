@@ -101,21 +101,21 @@ function JournalTemplateDetailsHeader({
 
   return (
     <CommercialDocHeader>
-      <CommercialDocTopHeader>
-        <DetailsMenu>
-          {formattedTotal && (
+      {formattedTotal && (
+        <CommercialDocTopHeader>
+          <DetailsMenu>
             <DetailItem label={intl.get('total')}>
               <h3 className="big-number">{formattedTotal}</h3>
             </DetailItem>
-          )}
-          <DetailItem label={intl.get('type')}>
-            <Tag round minimal>
-              {getJournalTemplateTypeLabel(enterAmount)}
-            </Tag>
-          </DetailItem>
-        </DetailsMenu>
-      </CommercialDocTopHeader>
+          </DetailsMenu>
+        </CommercialDocTopHeader>
+      )}
       <DetailsMenu direction="horizantal" minLabelSize="180px">
+        <DetailItem label={intl.get('type')}>
+          <Tag round minimal>
+            {getJournalTemplateTypeLabel(enterAmount)}
+          </Tag>
+        </DetailItem>
         <DetailItem label={intl.get('journal_template.reporting_method')}>
           {getJournalTemplateReportingLabel(basis)}
         </DetailItem>
