@@ -4,32 +4,40 @@ import { useMakeJournalFormContext } from './MakeJournalProvider';
 import { useSetPrimaryBranchToForm } from './utils';
 import {
   BranchSelect,
+  Can,
   FormTopbar,
   DetailsBarSkeletonBase,
   FormBranchSelectButton,
 } from '@/components';
 import { Features } from '@/constants';
+import { AbilitySubject, ManualJournalAction } from '@/constants/abilityOption';
+import { UseJournalTemplateButton } from '@/ee/journal-templates/containers/UseJournalTemplateButton';
 import { useFeatureCan } from '@/hooks/state';
 
 /**
  * Make journal form topbar.
  */
 export function MakeJournalFormTopBar() {
-  // Features guard.
   const { featureCan } = useFeatureCan();
+  const { isNewMode } = useMakeJournalFormContext();
+  const showBranches = featureCan(Features.Branches);
 
   // Sets the primary branch to form.
   useSetPrimaryBranchToForm();
 
-  // Can't display the navigation bar if branches feature is not enabled.
-  if (!featureCan(Features.Branches)) {
+  if (!showBranches && !isNewMode) {
     return null;
   }
 
   return (
     <FormTopbar>
       <NavbarGroup align={Alignment.LEFT}>
-        <MakeJournalFormSelectBranch />
+        {showBranches && <MakeJournalFormSelectBranch />}
+        {isNewMode && (
+          <Can I={ManualJournalAction.View} a={AbilitySubject.ManualJournal}>
+            <UseJournalTemplateButton />
+          </Can>
+        )}
       </NavbarGroup>
     </FormTopbar>
   );

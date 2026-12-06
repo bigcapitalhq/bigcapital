@@ -9,11 +9,16 @@ import {
 import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { JournalLineOptionCell } from './JournalLineOptionCell';
 import {
   useMakeJournalFormContext,
   useMakeJournalFormContextOptional,
 } from './MakeJournalProvider';
-import { useJournalIsForeign, type MakeJournalFormValues } from './utils';
+import {
+  useJournalIsForeign,
+  type MakeJournalEntry,
+  type MakeJournalFormValues,
+} from './utils';
 import {
   ExchangeRateInputGroup,
   Icon,
@@ -120,14 +125,24 @@ export const ActionsCellRenderer = ({
 };
 ActionsCellRenderer.cellType = CellType.Button;
 
+function journalAmountPlaceholder(entry: MakeJournalEntry, id: string) {
+  return entry.side === id
+    ? intl.get('journal_template.enter_line_amount')
+    : undefined;
+}
+
 /**
  * Retrieve columns of make journal entries table.
  */
 export const useJournalTableEntriesColumns = (options?: {
   trackingCategories?: any[];
   usedCategoryIds?: Set<number>;
+  templateMode?: 'type' | 'amount';
+  showProjects?: boolean;
+  showTaxRates?: boolean;
 }) => {
   const { featureCan } = useFeatureCan();
+  const { templateMode, showProjects, showTaxRates } = options ?? {};
   const context = useMakeJournalFormContextOptional();
   const trackingCategories = React.useMemo(
     () => options?.trackingCategories ?? context?.trackingCategories ?? [],
@@ -176,34 +191,76 @@ export const useJournalTableEntriesColumns = (options?: {
         Cell: AccountsListFieldCell,
         disableSortBy: true,
         width: 160,
-        fieldProps: { allowCreate: true },
+        fieldProps: { allowCreate: !templateMode },
       },
-      {
-        Header: DebitHeaderCell,
-        accessor: 'debit',
-        Cell: MoneyFieldCell,
-        disableSortBy: true,
-        width: 100,
-        align: Align.Right,
-      },
-      {
-        Header: CreditHeaderCell,
-        accessor: 'credit',
-        Cell: MoneyFieldCell,
-        disableSortBy: true,
-        width: 100,
-        align: Align.Right,
-      },
-      {
-        Header: ContactHeaderCell,
-        id: 'contactId',
-        accessor: 'contactId',
-        Cell: ContactsListFieldCell,
-        disableSortBy: true,
-        width: 120,
-      },
+      ...(templateMode === 'type'
+        ? [
+            {
+              Header: intl.get('journal_template.debit_or_credit'),
+              accessor: 'side',
+              Cell: JournalLineOptionCell,
+              disableSortBy: true,
+              width: 135,
+            },
+          ]
+        : [
+            {
+              Header: DebitHeaderCell,
+              accessor: 'debit',
+              Cell: MoneyFieldCell,
+              disableSortBy: true,
+              width: 100,
+              align: Align.Right,
+              getPlaceholder: journalAmountPlaceholder,
+              moneyInputGroupProps: { 'aria-label': intl.get('debit') },
+            },
+            {
+              Header: CreditHeaderCell,
+              accessor: 'credit',
+              Cell: MoneyFieldCell,
+              disableSortBy: true,
+              width: 100,
+              align: Align.Right,
+              getPlaceholder: journalAmountPlaceholder,
+              moneyInputGroupProps: { 'aria-label': intl.get('credit') },
+            },
+          ]),
+      ...(showProjects
+        ? [
+            {
+              Header: intl.get('manual_journals.project'),
+              accessor: 'projectId',
+              Cell: JournalLineOptionCell,
+              disableSortBy: true,
+              width: 140,
+            },
+          ]
+        : []),
+      ...(showTaxRates
+        ? [
+            {
+              Header: intl.get('tax'),
+              accessor: 'taxRateId',
+              Cell: JournalLineOptionCell,
+              disableSortBy: true,
+              width: 130,
+            },
+          ]
+        : []),
+      ...(!templateMode
+        ? [
+            {
+              Header: ContactHeaderCell,
+              id: 'contactId',
+              accessor: 'contactId',
+              Cell: ContactsListFieldCell,
+              disableSortBy: true,
+              width: 120,
+            },
+          ]
+        : []),
 
-      ...(featureCan(Features.Branches)
+      ...(!templateMode && featureCan(Features.Branches)
         ? [
             {
               Header: intl.get('branch'),
@@ -215,7 +272,7 @@ export const useJournalTableEntriesColumns = (options?: {
             },
           ]
         : []),
-      ...(featureCan(Features.TrackingCategories)
+      ...(!templateMode && featureCan(Features.TrackingCategories)
         ? visibleCategories.map((category) => ({
             Header: category.active
               ? category.name
@@ -255,7 +312,7 @@ export const useJournalTableEntriesColumns = (options?: {
         align: Align.Center,
       },
     ],
-    [featureCan, visibleCategories],
+    [featureCan, visibleCategories, templateMode, showProjects, showTaxRates],
   );
 };
 

@@ -13,6 +13,7 @@ import {
 import { ManualJournalsApplication } from './ManualJournalsApplication.service';
 import {
   ApiExtraModels,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -24,7 +25,11 @@ import {
   EditManualJournalDto,
 } from './dtos/ManualJournal.dto';
 import { GetManualJournalsQueryDto } from './dtos/GetManualJournalsQuery.dto';
-import { ManualJournalResponseDto } from './dtos/ManualJournalResponse.dto';
+import {
+  ManualJournalProjectDto,
+  ManualJournalResponseDto,
+} from './dtos/ManualJournalResponse.dto';
+import { GetManualJournalProjects } from './queries/GetManualJournalProjects.service';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import {
   BulkDeleteDto,
@@ -46,7 +51,10 @@ import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class ManualJournalsController {
-  constructor(private manualJournalsApplication: ManualJournalsApplication) {}
+  constructor(
+    private manualJournalsApplication: ManualJournalsApplication,
+    private readonly getManualJournalProjects: GetManualJournalProjects,
+  ) {}
 
   @Post('validate-bulk-delete')
   @RequirePermission(ManualJournalAction.Delete, AbilitySubject.ManualJournal)
@@ -160,6 +168,13 @@ export class ManualJournalsController {
   })
   public publishManualJournal(@Param('id') manualJournalId: number) {
     return this.manualJournalsApplication.publishManualJournal(manualJournalId);
+  }
+
+  @Get('projects')
+  @RequirePermission(ManualJournalAction.View, AbilitySubject.ManualJournal)
+  @ApiOkResponse({ type: [ManualJournalProjectDto] })
+  public getProjects(): Promise<ManualJournalProjectDto[]> {
+    return this.getManualJournalProjects.getProjects();
   }
 
   @Get(':id')

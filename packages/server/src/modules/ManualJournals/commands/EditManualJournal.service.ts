@@ -50,6 +50,7 @@ export class EditManualJournal {
 
     // Validates entries accounts existance.
     await this.validator.validateAccountsExistance(manualJournalDTO);
+    await this.validator.validateEntryDimensions(manualJournalDTO.entries);
 
     // Validates the manual journal number uniquiness.
     if (manualJournalDTO.journalNumber) {

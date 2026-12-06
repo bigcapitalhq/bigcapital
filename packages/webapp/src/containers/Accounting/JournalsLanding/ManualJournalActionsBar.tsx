@@ -158,6 +158,14 @@ function ManualJournalActionsBarInner({
             onClick={onClickNewManualJournal}
           />
         </Can>
+        <Can I={ManualJournalAction.View} a={AbilitySubject.ManualJournal}>
+          <Button
+            minimal
+            icon="document"
+            text={<T id="journal_template.title" />}
+            onClick={() => history.push('/manual-journals/templates')}
+          />
+        </Can>
         <AdvancedFilterPopover
           advancedFilterProps={{
             conditions: manualJournalsFilterConditions,

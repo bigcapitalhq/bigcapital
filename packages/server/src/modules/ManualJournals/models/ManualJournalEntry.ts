@@ -15,6 +15,7 @@ export class ManualJournalEntry extends BaseModel {
 
   branchId!: number;
   projectId?: number;
+  taxRateId?: number | null;
 
   contact?: Contact;
   account?: Account;

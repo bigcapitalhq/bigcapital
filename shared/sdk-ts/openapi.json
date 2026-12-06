@@ -12731,6 +12731,326 @@
         ]
       }
     },
+    "/api/manual-journals/projects": {
+      "get": {
+        "operationId": "ManualJournalsController_getProjects",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualJournalProjectDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journals"
+        ]
+      }
+    },
+    "/api/manual-journal-templates": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_list",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualJournalTemplateSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "post": {
+        "operationId": "ManualJournalTemplatesController_create",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/{id}": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_get",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "put": {
+        "operationId": "ManualJournalTemplatesController_update",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "delete": {
+        "operationId": "ManualJournalTemplatesController_delete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/bulk-delete": {
+      "post": {
+        "operationId": "ManualJournalTemplatesController_bulkDelete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteManualJournalTemplatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The matching templates were deleted."
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
     "/api/budgets": {
       "post": {
         "operationId": "BudgetsController_createBudget",
@@ -41455,6 +41775,11 @@
             "description": "Project ID",
             "example": 1
           },
+          "taxRateId": {
+            "type": "number",
+            "description": "Tax rate assigned to this journal line",
+            "nullable": true
+          },
           "account": {
             "type": "object",
             "description": "Account details"
@@ -41679,6 +42004,11 @@
             "type": "number",
             "description": "Project ID"
           },
+          "taxRateId": {
+            "type": "number",
+            "description": "Tax rate assigned to this journal line",
+            "nullable": true
+          },
           "trackingCategories": {
             "description": "Tracking category assignments of the entry",
             "type": "array",
@@ -41828,6 +42158,209 @@
         "required": [
           "date",
           "entries"
+        ]
+      },
+      "ManualJournalProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ManualJournalTemplateSummaryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "currencyCode",
+          "enterAmount",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateEntryDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount for the selected debit or credit side."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "taxRateId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accountId",
+          "side"
+        ]
+      },
+      "ManualJournalTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "currencyCode",
+          "enterAmount",
+          "entries",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "enterAmount",
+          "entries"
+        ]
+      },
+      "BulkDeleteManualJournalTemplatesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "IDs of the journal templates to delete",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "example": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "BudgetEntryResponseDto": {

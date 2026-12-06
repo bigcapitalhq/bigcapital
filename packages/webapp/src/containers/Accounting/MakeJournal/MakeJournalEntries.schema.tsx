@@ -20,7 +20,10 @@ const Schema = Yup.object().shape({
   branchId: Yup.string(),
   reference: Yup.string().nullable().min(1).max(DATATYPES_LENGTH.STRING),
   description: Yup.string().min(1).max(DATATYPES_LENGTH.STRING).nullable(),
-  exchangeRate: Yup.number(),
+  exchangeRate: Yup.number().when('templateId', {
+    is: (templateId: number | undefined) => templateId !== undefined,
+    then: Yup.number().required().positive().label(intl.get('exchange_rate')),
+  }),
   entries: Yup.array().of(
     Yup.object().shape({
       credit: Yup.number().nullable(),
