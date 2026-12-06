@@ -509,6 +509,13 @@ $dashboard-views-bar-height: 44px;
       font-variant-numeric: tabular-nums;
     }
 
+    .dashboard-truncated-text {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .#{$ns}-table-pagination-bar {
       --bp6-table-text-color-muted: var(--color-gray2);
       --bp6-table-dark-text-color-muted: var(--color-gray2);

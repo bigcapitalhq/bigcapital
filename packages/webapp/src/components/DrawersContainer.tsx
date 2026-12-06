@@ -1,6 +1,7 @@
 import { DRAWERS } from '@/constants/drawers';
 import { BrandingTemplatesDrawer } from '@/containers/BrandingTemplates/BrandingTemplatesDrawer';
 import { index as CustomerDetailsDrawer } from '@/containers/Drawers/CustomerDetailsDrawer';
+import { index as ExpenseDrawer } from '@/containers/Drawers/ExpenseDrawer';
 import NotificationsDrawer from '@/containers/Drawers/NotificationsDrawer/NotificationsDrawer';
 import { index as QuickCreateCustomerDrawer } from '@/containers/Drawers/QuickCreateCustomerDrawer';
 import { index as QuickCreateItemDrawer } from '@/containers/Drawers/QuickCreateItemDrawer';
@@ -32,6 +33,7 @@ export default function DrawersContainer() {
     <div>
       <CustomerDetailsDrawer name={DRAWERS.CUSTOMER_DETAILS} />
       <VendorDetailsDrawer name={DRAWERS.VENDOR_DETAILS} />
+      <ExpenseDrawer name={DRAWERS.EXPENSE_DETAILS} />
       <QuickCreateCustomerDrawer name={DRAWERS.QUICK_CREATE_CUSTOMER} />
       <QuickCreateItemDrawer name={DRAWERS.QUICK_CREATE_ITEM} />
       <QuickWriteVendorDrawer name={DRAWERS.QUICK_WRITE_VENDOR} />
