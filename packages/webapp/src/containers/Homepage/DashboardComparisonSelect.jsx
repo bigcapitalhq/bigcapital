@@ -1,4 +1,4 @@
-import { Button, MenuItem } from '@blueprintjs/core';
+import { Button, Classes, MenuItem } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
 import { dashboardComparisonLabels } from './dashboardData';
 
@@ -48,11 +48,13 @@ export function DashboardComparisonSelect({ comparison, onComparisonChange }) {
     >
       <Button
         type="button"
-        text={`Compare: ${dashboardComparisonLabels[comparison]}`}
         variant="minimal"
         icon="greater-than"
         endIcon="caret-down"
-      />
+      >
+        <span className={Classes.TEXT_MUTED}>{'Compare: '}</span>
+        {dashboardComparisonLabels[comparison]}
+      </Button>
     </Select>
   );
 }

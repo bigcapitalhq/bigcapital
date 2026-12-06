@@ -1,4 +1,4 @@
-import { Button, Popover, PopupKind } from '@blueprintjs/core';
+import { Button, Classes, Popover, PopupKind } from '@blueprintjs/core';
 import { DateRangePicker } from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
@@ -47,7 +47,7 @@ export function DashboardDateRangeButton({ range, onRangeChange }) {
         icon="calendar"
         endIcon="caret-down"
       >
-        {'Date Range: '}
+        <span className={Classes.TEXT_MUTED}>{'Date Range: '}</span>
         <time dateTime={formatISO(start, { representation: 'date' })}>
           {periodDate.format(start)}
         </time>
