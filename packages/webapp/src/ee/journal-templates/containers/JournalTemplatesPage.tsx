@@ -26,7 +26,7 @@ import {
   useBulkDeleteManualJournalTemplates,
   useDeleteManualJournalTemplate,
   useManualJournalTemplates,
-} from '@/hooks/query/manual-journals/templates';
+} from '@/ee/journal-templates/hooks/query/queries';
 import { useDrawerActions } from '@/hooks/state/dashboard';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 

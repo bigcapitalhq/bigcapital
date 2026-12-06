@@ -35,14 +35,14 @@ import { getMakeJournalFieldsStyle } from '@/containers/Accounting/MakeJournal/f
 import { MakeJournalEntriesTable } from '@/containers/Accounting/MakeJournal/MakeJournalEntriesTable';
 import { defaultEntry } from '@/containers/Accounting/MakeJournal/utils';
 import {
+  useManualJournalTemplate,
+  useSaveManualJournalTemplate,
+} from '@/ee/journal-templates/hooks/query/queries';
+import {
   useAccounts,
   useCurrencies,
   useCurrentOrganization,
 } from '@/hooks/query';
-import {
-  useManualJournalTemplate,
-  useSaveManualJournalTemplate,
-} from '@/hooks/query/manual-journals/templates';
 
 export function JournalTemplateFormPage() {
   const history = useHistory();

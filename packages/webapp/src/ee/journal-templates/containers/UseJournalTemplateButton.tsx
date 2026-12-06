@@ -7,11 +7,11 @@ import { useHistory } from 'react-router-dom';
 import { applyJournalTemplate } from './journalTemplateFormValues';
 import type { MakeJournalFormValues } from '@/containers/Accounting/MakeJournal/utils';
 import { AppToaster } from '@/components';
-import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import {
   useLoadManualJournalTemplate,
   useManualJournalTemplates,
-} from '@/hooks/query/manual-journals/templates';
+} from '@/ee/journal-templates/hooks/query/queries';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 export function UseJournalTemplateButton() {
   const [isOpen, setIsOpen] = useState(false);

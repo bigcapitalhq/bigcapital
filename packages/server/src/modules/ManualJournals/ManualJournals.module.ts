@@ -24,10 +24,7 @@ import { DynamicListModule } from '../DynamicListing/DynamicList.module';
 import { BulkDeleteManualJournalsService } from './BulkDeleteManualJournals.service';
 import { ValidateBulkDeleteManualJournalsService } from './ValidateBulkDeleteManualJournals.service';
 import { RegisterTenancyModel } from '../Tenancy/TenancyModels/Tenancy.module';
-import { ManualJournalTemplatesController } from './ManualJournalTemplates.controller';
-import { ManualJournalTemplatesService } from './ManualJournalTemplates.service';
 import { ManualJournalProject } from './models/ManualJournalProject';
-import { ManualJournalTemplate } from './models/ManualJournalTemplate';
 
 @Module({
   imports: [
@@ -36,12 +33,10 @@ import { ManualJournalTemplate } from './models/ManualJournalTemplate';
     TrackingCategoriesModule,
     LedgerModule,
     DynamicListModule,
-    RegisterTenancyModel(ManualJournalTemplate),
     RegisterTenancyModel(ManualJournalProject),
   ],
-  controllers: [ManualJournalsController, ManualJournalTemplatesController],
+  controllers: [ManualJournalsController],
   providers: [
-    ManualJournalTemplatesService,
     CreateManualJournalService,
     EditManualJournal,
     DeleteManualJournalService,

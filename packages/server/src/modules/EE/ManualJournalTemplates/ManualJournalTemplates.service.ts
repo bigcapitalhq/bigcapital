@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CommandManualJournalValidators } from '@/modules/ManualJournals/commands/CommandManualJournalValidators.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { CommandManualJournalValidators } from './commands/CommandManualJournalValidators.service';
 import {
   JournalTemplateSide,
   ManualJournalTemplateDto,

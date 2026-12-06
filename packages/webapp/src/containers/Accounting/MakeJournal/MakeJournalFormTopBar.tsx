@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { Features } from '@/constants';
 import { AbilitySubject, ManualJournalAction } from '@/constants/abilityOption';
-import { UseJournalTemplateButton } from '@/containers/Accounting/JournalTemplates/UseJournalTemplateButton';
+import { UseJournalTemplateButton } from '@/ee/journal-templates/containers/UseJournalTemplateButton';
 import { useFeatureCan } from '@/hooks/state';
 
 /**

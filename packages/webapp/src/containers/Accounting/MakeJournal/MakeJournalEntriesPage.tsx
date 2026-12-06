@@ -6,7 +6,7 @@ import '@/style/pages/ManualJournal/MakeJournal.scss';
 import { MakeJournalEntriesForm } from './MakeJournalEntriesForm';
 import { MakeJournalProvider } from './MakeJournalProvider';
 import { DashboardInsider } from '@/components';
-import { useManualJournalTemplate } from '@/hooks/query/manual-journals/templates';
+import { useManualJournalTemplate } from '@/ee/journal-templates/hooks/query/queries';
 
 /**
  * Make journal entries page.

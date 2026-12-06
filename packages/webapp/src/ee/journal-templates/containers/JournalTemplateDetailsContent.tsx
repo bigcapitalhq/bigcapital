@@ -22,7 +22,7 @@ import {
   DrawerHeaderContent,
   DrawerLoading,
 } from '@/components';
-import { useManualJournalTemplate } from '@/hooks/query/manual-journals/templates';
+import { useManualJournalTemplate } from '@/ee/journal-templates/hooks/query/queries';
 
 interface JournalTemplateDetailsContentProps {
   templateId: number;

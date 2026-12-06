@@ -1,6 +1,6 @@
-import type { ApiFetcher } from './fetch-utils';
-import type { paths } from './schema';
-import type { OpForPath, OpRequestBody, OpResponseBody } from './utils';
+import type { ApiFetcher } from '../fetch-utils';
+import type { paths } from '../schema';
+import type { OpForPath, OpRequestBody, OpResponseBody } from '../utils';
 
 const ROUTES = {
   list: '/api/manual-journal-templates',

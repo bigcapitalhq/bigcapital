@@ -61,11 +61,11 @@ const buildDashboardRoutes = () => [
   {
     path: '/manual-journals/templates/new',
     component: lazy(() =>
-      import(
-        '@/containers/Accounting/JournalTemplates/JournalTemplateFormPage'
-      ).then((m) => ({
-        default: m.JournalTemplateFormPage,
-      })),
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
     ),
     pageTitle: intl.get('journal_template.new'),
     backLink: '/manual-journals/templates',
@@ -85,11 +85,11 @@ const buildDashboardRoutes = () => [
   {
     path: '/manual-journals/templates/:id/edit',
     component: lazy(() =>
-      import(
-        '@/containers/Accounting/JournalTemplates/JournalTemplateFormPage'
-      ).then((m) => ({
-        default: m.JournalTemplateFormPage,
-      })),
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
     ),
     pageTitle: intl.get('journal_template.edit'),
     backLink: '/manual-journals/templates',
@@ -109,11 +109,11 @@ const buildDashboardRoutes = () => [
   {
     path: '/manual-journals/templates',
     component: lazy(() =>
-      import(
-        '@/containers/Accounting/JournalTemplates/JournalTemplatesPage'
-      ).then((m) => ({
-        default: m.JournalTemplatesPage,
-      })),
+      import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
+        (m) => ({
+          default: m.JournalTemplatesPage,
+        }),
+      ),
     ),
     pageTitle: intl.get('journal_template.title'),
     backLink: '/manual-journals',

@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { ManualJournalAction } from '@/modules/ManualJournals/types/ManualJournals.types';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
@@ -31,7 +32,6 @@ import {
   ManualJournalTemplateSummaryDto,
 } from './dtos/ManualJournalTemplate.dto';
 import { ManualJournalTemplatesService } from './ManualJournalTemplates.service';
-import { ManualJournalAction } from './types/ManualJournals.types';
 
 @Controller('manual-journal-templates')
 @ApiTags('Manual Journal Templates')

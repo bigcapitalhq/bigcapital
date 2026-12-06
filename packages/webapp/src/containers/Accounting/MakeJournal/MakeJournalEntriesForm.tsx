@@ -31,7 +31,7 @@ import type { ManualJournalTemplate } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { CLASSES } from '@/constants/classes';
-import { applyJournalTemplate } from '@/containers/Accounting/JournalTemplates/journalTemplateFormValues';
+import { applyJournalTemplate } from '@/ee/journal-templates/containers/journalTemplateFormValues';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { transactionNumber } from '@/utils';
 
