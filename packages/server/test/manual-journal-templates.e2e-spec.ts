@@ -5,7 +5,7 @@ import { app } from './init-app-test';
 
 const templatesPath = '/manual-journal-templates';
 
-describe('Manual Journal Templates bulk deletion (e2e)', () => {
+describe('Manual Journal Templates (e2e)', () => {
   const createdIds: number[] = [];
 
   const createTemplate = async () => {
@@ -48,6 +48,49 @@ describe('Manual Journal Templates bulk deletion (e2e)', () => {
             .set(authHeaders()),
         ),
     );
+  });
+
+  it('lists template summaries and returns the saved entry amounts on detail reads', async () => {
+    const id = await createTemplate();
+    const { body: template } = await getTemplate(id).expect(200);
+    const { name, description, currency_code: currencyCode } = template;
+    const entries = [
+      { account_id: 1003, side: 'debit', amount: 25 },
+      { account_id: 1004, side: 'credit', amount: 25 },
+    ];
+    const update = (enterAmount: boolean) =>
+      request(app.getHttpServer())
+        .put(`${templatesPath}/${id}`)
+        .set(authHeaders())
+        .send({ name, description, enter_amount: enterAmount, entries });
+
+    await update(true).expect(204);
+    const { body: templates } = await request(app.getHttpServer())
+      .get(templatesPath)
+      .set(authHeaders())
+      .expect(200);
+    expect(templates).toContainEqual({
+      id,
+      name,
+      basis: null,
+      currency_code: currencyCode,
+      enter_amount: true,
+    });
+    await getTemplate(id)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.entries).toEqual(entries);
+      });
+
+    await update(false).expect(204);
+    await getTemplate(id)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.entries).toEqual([
+          { account_id: 1003, side: 'debit' },
+          { account_id: 1004, side: 'credit' },
+        ]);
+      });
   });
 
   it('deletes only the selected templates and accepts retries', async () => {
