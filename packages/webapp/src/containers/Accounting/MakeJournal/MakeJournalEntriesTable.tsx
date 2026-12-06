@@ -133,12 +133,12 @@ export function MakeJournalEntriesTable({
         trackingCategories,
         lineOptions: {
           side: [
-            { value: 'debit', label: intl.get('debit') },
-            { value: 'credit', label: intl.get('credit') },
+            { value: 'debit', text: intl.get('debit') },
+            { value: 'credit', text: intl.get('credit') },
           ],
           projectId: (projects ?? []).map(({ id, name }) => ({
             value: id,
-            label: name,
+            text: name,
           })),
           taxRateId: (canViewTaxRates ? (taxRates ?? []) : [])
             .filter(
@@ -148,7 +148,7 @@ export function MakeJournalEntriesTable({
             )
             .map(({ id, nameFormatted }) => ({
               value: id,
-              label: nameFormatted,
+              text: nameFormatted,
             })),
         },
         autoFocus: ['accountId', 0],

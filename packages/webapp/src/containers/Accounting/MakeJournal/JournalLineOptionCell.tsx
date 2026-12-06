@@ -1,12 +1,12 @@
-import { HTMLSelect } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
+import { BPSelect } from '@/components';
 import { CellType } from '@/constants';
 
 export type JournalLineOptionKey = 'side' | 'projectId' | 'taxRateId';
 
 export interface JournalLineOption {
   value: string | number;
-  label: string;
+  text: string;
 }
 
 interface JournalLineOptionCellProps {
@@ -38,7 +38,7 @@ export function JournalLineOptionCell({
           ...options,
           {
             value,
-            label: intl.get('journal_template.unavailable_option', {
+            text: intl.get('journal_template.unavailable_option', {
               id: value,
             }),
           },
@@ -46,21 +46,24 @@ export function JournalLineOptionCell({
       : options;
 
   return (
-    <HTMLSelect
-      aria-label={intl.get('journal_template.line_field_label', {
-        field: Header,
-        index: row.index + 1,
-      })}
-      fill
-      minimal
-      options={[{ value: '', label: '—' }, ...visibleOptions]}
-      value={value}
-      onChange={(event) => {
-        const selected = visibleOptions.find(
-          (option) => String(option.value) === event.target.value,
-        );
-        payload.updateData(row.index, id, selected?.value ?? '');
+    <BPSelect<JournalLineOption>
+      items={[{ value: '', text: '—' }, ...visibleOptions]}
+      selectedValue={value}
+      filterable={id !== 'side'}
+      popoverProps={{ minimal: true }}
+      buttonProps={{
+        type: 'button',
+        minimal: true,
+        small: true,
+        alignText: 'left',
+        'aria-label': intl.get('journal_template.line_field_label', {
+          field: Header,
+          index: row.index + 1,
+        }),
       }}
+      onItemChange={({ value }: JournalLineOption) =>
+        payload.updateData(row.index, id, value)
+      }
     />
   );
 }

@@ -3,8 +3,8 @@ import type { ManualJournalTemplate } from '@bigcapital/sdk-ts';
 
 export const JOURNAL_TEMPLATE_REPORTING_LABELS = {
   general: 'journal_template.accrual_and_cash',
-  accrual: 'journal_template.accrual_only',
-  cash: 'journal_template.cash_only',
+  accrual: 'journal_template.accrual',
+  cash: 'journal_template.cash',
 } as const;
 
 export function getJournalTemplateTypeLabel(enterAmount: boolean) {

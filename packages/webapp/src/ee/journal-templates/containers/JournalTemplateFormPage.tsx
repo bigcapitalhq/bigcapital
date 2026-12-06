@@ -238,7 +238,7 @@ function JournalTemplateForm({
           </PageForm.Header>
           <Stack spacing={12} className={css({ padding: '18px 32px' })}>
             <Switch
-              className={css({ marginBottom: 0 })}
+              className={css({ alignSelf: 'flex-end', marginBottom: 0 })}
               label={intl.get('journal_template.enter_amount')}
               checked={values.enterAmount}
               onChange={(event) =>
@@ -250,13 +250,6 @@ function JournalTemplateForm({
                 )
               }
             />
-            <div>
-              {intl.get(
-                values.enterAmount
-                  ? 'journal_template.amount_hint'
-                  : 'journal_template.type_hint',
-              )}
-            </div>
             <MakeJournalEntriesTable
               templateMode={values.enterAmount ? 'amount' : 'type'}
               accounts={accounts}
