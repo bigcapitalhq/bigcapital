@@ -52,11 +52,12 @@ export class PrepareManualJournalTemplate {
       basis: dto.basis ?? null,
       currencyCode,
       enterAmount,
-      entries: entries.map(({ accountId, side, amount, note }) => ({
+      entries: entries.map(({ accountId, side, amount, note }, index) => ({
+        index: index + 1,
         accountId,
         side,
-        note,
-        ...(enterAmount && { amount }),
+        note: note ?? null,
+        amount: enterAmount ? amount : null,
       })),
     };
   }

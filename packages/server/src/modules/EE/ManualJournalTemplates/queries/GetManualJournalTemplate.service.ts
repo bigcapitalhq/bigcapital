@@ -19,6 +19,7 @@ export class GetManualJournalTemplate {
     const template = await this.templateModel()
       .query()
       .findById(id)
+      .withGraphFetched('entries')
       .throwIfNotFound();
     return this.transformer.transform(
       template,

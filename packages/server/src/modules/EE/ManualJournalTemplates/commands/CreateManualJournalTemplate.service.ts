@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
+import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
 import { PrepareManualJournalTemplate } from './PrepareManualJournalTemplate.service';
 import type {
   ManualJournalTemplateDto,
@@ -13,6 +14,7 @@ import {
   type ManualJournalTemplateCreatingPayload,
 } from '../ManualJournalTemplates.events';
 import { ManualJournalTemplate } from '../models/ManualJournalTemplate';
+import { ManualJournalTemplateTransformer } from '../queries/ManualJournalTemplate.transformer';
 
 @Injectable()
 export class CreateManualJournalTemplate {
@@ -22,6 +24,7 @@ export class CreateManualJournalTemplate {
       typeof ManualJournalTemplate
     >,
     private readonly prepareTemplate: PrepareManualJournalTemplate,
+    private readonly transformer: TransformerInjectable,
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
   ) {}
@@ -43,7 +46,7 @@ export class CreateManualJournalTemplate {
 
       const template = await this.templateModel()
         .query(trx)
-        .insert(preparedTemplate);
+        .insertGraph(preparedTemplate);
 
       await this.eventEmitter.emitAsync(manualJournalTemplateEvents.onCreated, {
         ...payload,
@@ -51,7 +54,10 @@ export class CreateManualJournalTemplate {
         templateId: template.id,
       } satisfies ManualJournalTemplateCreatedPayload);
 
-      return template;
+      return this.transformer.transform(
+        template,
+        new ManualJournalTemplateTransformer(),
+      );
     });
   }
 }

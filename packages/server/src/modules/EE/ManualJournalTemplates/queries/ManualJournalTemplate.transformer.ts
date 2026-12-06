@@ -23,8 +23,10 @@ export class ManualJournalTemplateTransformer extends Transformer {
     entries: entries.map(({ accountId, side, amount, note }) => ({
       accountId,
       side,
-      note,
-      ...(enterAmount && { amount }),
+      ...(note !== null && note !== undefined && { note }),
+      ...(enterAmount &&
+        amount !== null &&
+        amount !== undefined && { amount: Number(amount) }),
     })),
   });
 }

@@ -9,15 +9,17 @@ import { EditManualJournalTemplate } from './commands/EditManualJournalTemplate.
 import { PrepareManualJournalTemplate } from './commands/PrepareManualJournalTemplate.service';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates.controller';
 import { ManualJournalTemplate } from './models/ManualJournalTemplate';
+import { ManualJournalTemplateEntry } from './models/ManualJournalTemplateEntry';
 import { GetManualJournalTemplate } from './queries/GetManualJournalTemplate.service';
 import { GetManualJournalTemplates } from './queries/GetManualJournalTemplates.service';
 
+const models = [
+  RegisterTenancyModel(ManualJournalTemplate),
+  RegisterTenancyModel(ManualJournalTemplateEntry),
+];
+
 @Module({
-  imports: [
-    TenancyModule,
-    ManualJournalsModule,
-    RegisterTenancyModel(ManualJournalTemplate),
-  ],
+  imports: [TenancyModule, ManualJournalsModule, ...models],
   controllers: [ManualJournalTemplatesController],
   providers: [
     GetManualJournalTemplates,

@@ -25,6 +25,7 @@ export class EditManualJournalTemplate {
 
   async update(id: number, dto: ManualJournalTemplateDto): Promise<void> {
     const preparedTemplate = await this.prepareTemplate.prepare(dto);
+    const { entries, ...templateFields } = preparedTemplate;
 
     await this.uow.withTransaction(async (trx) => {
       const model = this.templateModel();
@@ -44,9 +45,22 @@ export class EditManualJournalTemplate {
         payload,
       );
 
+      await model
+        .query(trx)
+        .patchAndFetchById(id, templateFields)
+        .throwIfNotFound();
+
+      // The template lines are fully replaced on each edit, matching the way
+      // recurring journal entries are updated.
+      await oldTemplate.$relatedQuery('entries', trx).delete();
+      if (entries.length) {
+        await oldTemplate.$relatedQuery('entries', trx).insertGraph(entries);
+      }
+
       const template = await model
         .query(trx)
-        .patchAndFetchById(id, preparedTemplate)
+        .findById(id)
+        .withGraphFetched('entries')
         .throwIfNotFound();
 
       await this.eventEmitter.emitAsync(manualJournalTemplateEvents.onEdited, {
