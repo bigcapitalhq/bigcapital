@@ -12,6 +12,9 @@ import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { EditPaymentReceivedDto } from '../dtos/PaymentReceived.dto';
 
+// Amounts are stored with up to 3 decimals; this only absorbs float error.
+const AMOUNT_EPSILON = 1e-9;
+
 @Injectable()
 export class PaymentReceivedValidators {
   constructor(
@@ -153,7 +156,8 @@ export class PaymentReceivedValidators {
         const entryInvoice = storedInvoicesMap.get(entry.invoiceId);
         const { dueAmount } = entryInvoice;
 
-        if (dueAmount < entry.paymentAmount) {
+        // Tolerate only binary floating-point error, not a real overpayment.
+        if (entry.paymentAmount - dueAmount > AMOUNT_EPSILON) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }
       },
