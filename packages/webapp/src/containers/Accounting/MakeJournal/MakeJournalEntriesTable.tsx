@@ -1,16 +1,10 @@
 import * as FF from 'fp-ts/function';
-import React from 'react';
 import intl from 'react-intl-universal';
 import { useJournalTableEntriesColumns } from './components';
 import { useMakeJournalFormContextOptional } from './MakeJournalProvider';
 import { updateAdjustEntries, type MakeJournalEntry } from './utils';
+import type { TaxRatesListResponse } from '@bigcapital/sdk-ts';
 import { DataTableEditable } from '@/components';
-import { Features } from '@/constants';
-import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
-import { useManualJournalProjects } from '@/hooks/query/manual-journals/queries';
-import { useTaxRates } from '@/hooks/query/tax-rates';
-import { useFeatureCan } from '@/hooks/state';
-import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import {
   saveInvoke,
   updateMinEntriesLines,
@@ -31,6 +25,7 @@ type MakeJournalEntriesTableProps = {
   contacts?: any[];
   branches?: any[];
   trackingCategories?: any[];
+  taxRates?: TaxRatesListResponse;
   usedCategoryIds?: Set<number>;
   templateMode?: 'type' | 'amount';
   showDimensions?: boolean;
@@ -51,6 +46,7 @@ export function MakeJournalEntriesTable({
   contacts: contactsProp,
   branches: branchesProp,
   trackingCategories: trackingCategoriesProp,
+  taxRates: taxRatesProp,
   usedCategoryIds,
   templateMode,
   showDimensions = false,
@@ -61,20 +57,12 @@ export function MakeJournalEntriesTable({
   const branches = branchesProp ?? context?.branches ?? [];
   const trackingCategories =
     trackingCategoriesProp ?? context?.trackingCategories ?? [];
-  const ability = useAbilityContext();
-  const { featureCan } = useFeatureCan();
   const showProjects = showDimensions && !templateMode;
-  const supportsTaxRates = showDimensions || !!templateMode;
-  const canViewTaxRates =
-    featureCan(Features.SalesTax) &&
-    ability.can(TaxRateAction.View, AbilitySubject.TaxRate);
+  const projects = showProjects ? (context?.projects ?? []) : [];
+  const taxRates = templateMode ? taxRatesProp : context?.taxRates;
   const showTaxRates =
-    supportsTaxRates &&
-    (canViewTaxRates || entries.some((entry) => entry.taxRateId));
-  const { data: projects } = useManualJournalProjects(showProjects);
-  const { data: taxRates } = useTaxRates({
-    enabled: supportsTaxRates && canViewTaxRates,
-  });
+    (showDimensions || !!templateMode) &&
+    (taxRates !== undefined || entries.some((entry) => entry.taxRateId));
 
   // Memorized data table columns.
   const columns = useJournalTableEntriesColumns({
@@ -136,11 +124,11 @@ export function MakeJournalEntriesTable({
             { value: 'debit', text: intl.get('debit') },
             { value: 'credit', text: intl.get('credit') },
           ],
-          projectId: (projects ?? []).map(({ id, name }) => ({
+          projectId: projects.map(({ id, name }) => ({
             value: id,
             text: name,
           })),
-          taxRateId: (canViewTaxRates ? (taxRates ?? []) : [])
+          taxRateId: (showTaxRates ? (taxRates ?? []) : [])
             .filter(
               (taxRate) =>
                 taxRate.active ||

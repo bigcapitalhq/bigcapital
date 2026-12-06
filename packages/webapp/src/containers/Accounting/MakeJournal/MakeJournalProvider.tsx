@@ -1,6 +1,8 @@
 import React, { createContext, useState } from 'react';
+import { useJournalTaxRates } from './useJournalTaxRates';
 import type {
   ManualJournal,
+  ManualJournalProjectList,
   CreateManualJournalBody,
   EditManualJournalBody,
   AccountsList,
@@ -8,6 +10,7 @@ import type {
   CurrenciesListResponse,
   ContactsAutoCompleteResponse,
   SettingsGroup,
+  TaxRatesListResponse,
   TrackingCategoriesList,
 } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
@@ -24,6 +27,7 @@ import {
   useSettingsManualJournals,
   useTrackingCategories,
 } from '@/hooks/query';
+import { useManualJournalProjects } from '@/hooks/query/manual-journals/queries';
 import { useFeatureCan } from '@/hooks/state';
 
 type MakeJournalFormSubmitPayload = {
@@ -38,6 +42,8 @@ type MakeJournalFormContextValue = {
   currencies: CurrenciesListResponse;
   branches: BranchesListResponse;
   trackingCategories: TrackingCategoriesList;
+  projects: ManualJournalProjectList;
+  taxRates: TaxRatesListResponse | undefined;
   manualJournal: ManualJournal | undefined;
   submitPayload: MakeJournalFormSubmitPayload;
   isNewMode: boolean;
@@ -122,6 +128,9 @@ function MakeJournalProvider({
   const { data: trackingCategories, isLoading: isTrackingCategoriesLoading } =
     useTrackingCategories({ enabled: isTrackingCategoriesFeatureCan });
 
+  const { data: projects } = useManualJournalProjects(true);
+  const { taxRates } = useJournalTaxRates();
+
   // Submit form payload.
   const [submitPayload, setSubmitPayload] =
     useState<MakeJournalFormSubmitPayload>({});
@@ -136,6 +145,8 @@ function MakeJournalProvider({
     manualJournal,
     branches: branches ?? [],
     trackingCategories: trackingCategories ?? [],
+    projects: projects ?? [],
+    taxRates,
 
     createJournalMutate,
     editJournalMutate,
