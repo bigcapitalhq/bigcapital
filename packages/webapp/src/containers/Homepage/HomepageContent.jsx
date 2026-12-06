@@ -1,4 +1,4 @@
-import { Button, Tooltip } from '@blueprintjs/core';
+import { Button, Intent, Tooltip } from '@blueprintjs/core';
 import { EyeOffIcon, EyeOpenIcon } from '@blueprintjs/icons';
 import { startOfMonth, startOfToday, subMonths } from 'date-fns';
 import { useState } from 'react';
@@ -8,7 +8,6 @@ import { BankAccountCard } from './BankAccountCard';
 import { CashFlowCard } from './CashFlowCard';
 import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import {
-  bankAccounts,
   dashboardPeriod,
   payables,
   receivables,
@@ -19,7 +18,18 @@ import styles from './HomepageContent.module.css';
 import { NetProfitCard } from './NetProfitCard';
 import { TasksCard } from './TasksCard';
 import { useDashboardBalanceSummaries } from './useDashboardBalanceSummaries';
+import { AppToaster } from '@/components/AppToaster';
+import {
+  AbilitySubject,
+  CashflowAction,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
+import { useCashflowAccounts } from '@/hooks/query/cashflow-accounts';
+import { useSaveSettings, useSettings } from '@/hooks/query/settings';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
+
+const bankAccountSettings = ['primaryBankAccountId', 'secondaryBankAccountId'];
 
 function DashboardToolbar({
   period,
@@ -65,6 +75,62 @@ function DashboardToolbar({
   );
 }
 
+function DashboardBankAccountCards({ showSensitiveData }) {
+  const ability = useAbilityContext();
+  const canViewBankAccounts = ability.can(
+    CashflowAction.View,
+    AbilitySubject.Cashflow,
+  );
+  const { data: cashflowAccounts } = useCashflowAccounts(undefined, {
+    enabled: canViewBankAccounts,
+  });
+  const { data: settings, isLoading: isSettingsLoading } = useSettings({
+    enabled: canViewBankAccounts,
+  });
+  const { mutate: saveSettings, isPending: isSaving } = useSaveSettings({
+    onError: () =>
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: 'Could not save the bank account selection. Please try again.',
+      }),
+  });
+
+  if (!canViewBankAccounts || !cashflowAccounts || isSettingsLoading) {
+    return null;
+  }
+
+  const canChangeBankAccount = ability.can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
+  const bankAccounts = cashflowAccounts.filter(
+    ({ accountType }) => accountType === 'bank',
+  );
+
+  return bankAccountSettings.slice(0, bankAccounts.length).map((key, slot) => {
+    const account =
+      bankAccounts.find(({ id }) => id === settings?.homepage?.[key]) ??
+      bankAccounts[slot];
+
+    return (
+      <BankAccountCard
+        key={key}
+        account={account}
+        bankAccounts={bankAccounts}
+        onAccountChange={
+          canChangeBankAccount && settings && !isSaving
+            ? (accountId) =>
+                saveSettings({
+                  options: [{ group: 'homepage', key, value: accountId }],
+                })
+            : undefined
+        }
+        showSensitiveData={showSensitiveData}
+      />
+    );
+  });
+}
+
 export function HomepageContent() {
   const [dateRange, setDateRange] = useState(() => {
     const today = startOfToday();
@@ -89,13 +155,7 @@ export function HomepageContent() {
         onShowSensitiveDataChange={setShowSensitiveData}
       />
       <div className={styles.cards}>
-        {bankAccounts.map((account) => (
-          <BankAccountCard
-            key={account.name}
-            account={account}
-            showSensitiveData={showSensitiveData}
-          />
-        ))}
+        <DashboardBankAccountCards showSensitiveData={showSensitiveData} />
         <CashFlowCard
           dateRange={dateRange}
           showSensitiveData={showSensitiveData}

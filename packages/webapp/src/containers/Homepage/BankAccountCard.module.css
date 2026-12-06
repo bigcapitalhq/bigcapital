@@ -50,3 +50,14 @@
 .reconcileButton {
   margin-block-start: 12px;
 }
+
+.accountPicker {
+  box-sizing: border-box;
+  inline-size: min(280px, calc(100vw - 32px));
+  padding: 12px;
+}
+
+.accountMenu {
+  max-block-size: min(45vh, 320px);
+  overflow-y: auto;
+}

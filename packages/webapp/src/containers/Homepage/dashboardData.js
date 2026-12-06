@@ -10,29 +10,6 @@ export const dashboardComparisonLabels = {
   previous_year: 'Previous year',
 };
 
-export const bankAccounts = [
-  {
-    name: 'Business Bank Account',
-    number: '090-82323-003241',
-    isConnected: true,
-    statementDate: 'Dec 2',
-    statementBalance: 13955.32,
-    bookBalance: 13955.32,
-    difference: 13955.32,
-    unreconciledCount: 27,
-  },
-  {
-    name: 'Saving Bank Account',
-    number: '090-82323-003241',
-    isConnected: false,
-    statementDate: 'Dec 2',
-    statementBalance: 13955.32,
-    bookBalance: 13955.32,
-    difference: 13955.32,
-    unreconciledCount: 27,
-  },
-];
-
 const agingBuckets = [
   { label: 'Not yet due', amount: 16400, isOverdue: false },
   { label: '1–30 days', amount: 4800, isOverdue: true },

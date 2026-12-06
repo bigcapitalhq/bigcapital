@@ -1,29 +1,49 @@
-import { Button, Menu, MenuItem, Popover, Position } from '@blueprintjs/core';
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import styles from './DashboardCard.module.css';
 import { Icon } from '@/components/Icon';
 
-function DashboardCardActions({ title, actions }) {
+function DashboardCardActions({ title, actions, actionPopover }) {
   const history = useHistory();
+  const [openContent, setOpenContent] = useState(null);
+  const isActionOpen = openContent === 'action' && actionPopover != null;
 
   return (
     <div className={styles.actions}>
       <Popover
         minimal
-        position={Position.BOTTOM_RIGHT}
+        placement="bottom-end"
+        popupKind={isActionOpen ? PopupKind.DIALOG : PopupKind.MENU}
+        isOpen={openContent != null}
+        onInteraction={(isOpen) => setOpenContent(isOpen ? 'menu' : null)}
+        shouldReturnFocusOnClose
         content={
-          <Menu aria-label={`${title} actions`}>
-            {actions.map(({ label, to }) => (
-              <MenuItem
-                key={to}
-                text={label}
-                tagName="button"
-                onClick={() => history.push(to)}
-              />
-            ))}
-          </Menu>
+          isActionOpen ? (
+            <div role="dialog" aria-label={actionPopover.label}>
+              {actionPopover.renderContent(() => setOpenContent(null))}
+            </div>
+          ) : (
+            <Menu aria-label={`${title} actions`}>
+              {actions.map(({ label, to }) => (
+                <MenuItem
+                  key={to}
+                  text={label}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+              {actionPopover && (
+                <MenuItem
+                  tagName="button"
+                  text={actionPopover.label}
+                  shouldDismissPopover={false}
+                  onClick={() => setOpenContent('action')}
+                />
+              )}
+            </Menu>
+          )
         }
       >
         <Button
@@ -43,6 +63,7 @@ export function DashboardCard({
   titleAccessory,
   subtitle,
   actions,
+  actionPopover,
   className,
   children,
 }) {
@@ -60,7 +81,11 @@ export function DashboardCard({
         </h2>
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
       </header>
-      <DashboardCardActions actions={actions} title={title} />
+      <DashboardCardActions
+        actions={actions}
+        actionPopover={actionPopover}
+        title={title}
+      />
       {children}
     </section>
   );
