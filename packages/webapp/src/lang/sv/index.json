@@ -167,6 +167,7 @@
   "journal_template.title": "Verifikationsmallar",
   "journal_template.new": "Ny verifikationsmall",
   "journal_template.edit": "Redigera verifikationsmall",
+  "journal_template.use_template": "Använd mall",
   "journal_template.name": "Mallnamn",
   "journal_template.reporting_method": "Redovisningsmetod",
   "journal_template.accrual_and_cash": "Fakturerings- och kontantmetoden",

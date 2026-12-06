@@ -226,6 +226,7 @@
   "journal_template.title": "Journal Templates",
   "journal_template.new": "New Journal Template",
   "journal_template.edit": "Edit Journal Template",
+  "journal_template.use_template": "Use Template",
   "journal_template.name": "Template Name",
   "journal_template.reporting_method": "Reporting Method",
   "journal_template.accrual_and_cash": "Accrual and Cash",

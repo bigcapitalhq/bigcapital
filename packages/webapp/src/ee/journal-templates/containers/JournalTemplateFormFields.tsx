@@ -81,12 +81,14 @@ export function JournalTemplateFormFields() {
                 labelFor="journal-template-name"
                 labelInfo={<FieldRequiredHint />}
                 inline
+                fastField
               >
                 <FInputGroup
                   name="name"
                   id="journal-template-name"
                   maxLength={DATATYPES_LENGTH.STRING}
                   fill
+                  fastField
                 />
               </FFormGroup>
               <FFormGroup
@@ -94,12 +96,14 @@ export function JournalTemplateFormFields() {
                 label={intl.get('reference')}
                 labelFor="journal-template-reference"
                 inline
+                fastField
               >
                 <FInputGroup
                   name="reference"
                   id="journal-template-reference"
                   maxLength={DATATYPES_LENGTH.STRING}
                   fill
+                  fastField
                 />
               </FFormGroup>
               <FFormGroup
@@ -108,6 +112,7 @@ export function JournalTemplateFormFields() {
                 labelFor="journal-template-notes"
                 labelInfo={<FieldRequiredHint />}
                 inline
+                fastField
               >
                 <FTextArea
                   name="description"
@@ -115,6 +120,7 @@ export function JournalTemplateFormFields() {
                   rows={3}
                   maxLength={DATATYPES_LENGTH.STRING}
                   fill
+                  fastField
                 />
               </FFormGroup>
               <FFormGroup
@@ -140,6 +146,7 @@ export function JournalTemplateFormFields() {
                 label={intl.get('currency')}
                 labelFor="journal-template-currency"
                 inline
+                fastField
               >
                 <FSelect
                   name="currencyCode"
@@ -153,6 +160,7 @@ export function JournalTemplateFormFields() {
                     minimal: true,
                     captureDismiss: true,
                   }}
+                  fastField
                 />
               </FFormGroup>
             </Stack>

@@ -174,6 +174,7 @@
   "journal_template.title": "قوالب القيود اليومية",
   "journal_template.new": "قالب قيد يومية جديد",
   "journal_template.edit": "تعديل قالب القيد",
+  "journal_template.use_template": "استخدام القالب",
   "journal_template.name": "اسم القالب",
   "journal_template.reporting_method": "الأساس المحاسبي للتقارير",
   "journal_template.accrual_and_cash": "الاستحقاق والنقدي",

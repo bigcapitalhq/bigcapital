@@ -21,12 +21,22 @@ export function useJournalTemplateActions({
   const ability = useAbilityContext();
   const { closeDrawer } = useDrawerActions();
 
-  const navigateToForm = (path: string) => {
+  const navigateToForm = (path: string, state?: Record<string, unknown>) => {
     closeDrawer(DRAWERS.JOURNAL_TEMPLATE_DETAILS);
-    history.push(path);
+    history.push(path, state);
   };
 
   return [
+    {
+      permission: ManualJournalAction.Create,
+      icon: <Icon icon="play-16" iconSize={16} />,
+      text: intl.get('journal_template.use_template'),
+      intent: Intent.SUCCESS,
+      onClick: () =>
+        navigateToForm(`/make-journal-entry?template_id=${template.id}`, {
+          templateId: template.id,
+        }),
+    },
     {
       permission: ManualJournalAction.Edit,
       icon: <Icon icon="pen-18" />,

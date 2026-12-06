@@ -168,6 +168,7 @@
   "journal_template.title": "Plantillas de asientos",
   "journal_template.new": "Nueva plantilla de asiento",
   "journal_template.edit": "Editar plantilla de asiento",
+  "journal_template.use_template": "Usar plantilla",
   "journal_template.name": "Nombre de la plantilla",
   "journal_template.reporting_method": "Base contable",
   "journal_template.accrual_and_cash": "Devengo y caja",
