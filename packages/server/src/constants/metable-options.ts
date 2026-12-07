@@ -56,6 +56,14 @@ export const SettingsOptions = {
       type: 'string',
     },
   },
+  homepage: {
+    primary_bank_account_id: {
+      type: 'number',
+    },
+    secondary_bank_account_id: {
+      type: 'number',
+    },
+  },
   manual_journals: {
     next_number: {
       type: 'string',

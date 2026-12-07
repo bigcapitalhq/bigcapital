@@ -275,6 +275,10 @@ export class Bill extends TenantBaseModel {
     return this.dueAmount * defaultTo(this.exchangeRate, 1);
   }
 
+  static dueAmountLocalExpression() {
+    return raw(`${BILL_DUE_AMOUNT_SQL} * COALESCE(??, 1)`, 'exchangeRate');
+  }
+
   /**
    * Detarmine whether the bill is open.
    * @return {boolean}

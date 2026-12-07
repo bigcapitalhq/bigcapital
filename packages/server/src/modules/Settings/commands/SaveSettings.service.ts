@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { pick } from 'lodash';
+import { events } from '@/common/events/events';
 import { SettingsStore } from '../SettingsStore';
 import { IOptionDTO, ISettingsDTO, SETTINGS_PROVIDER } from '../Settings.types';
 
@@ -8,6 +10,7 @@ export class SaveSettingsService {
   constructor(
     @Inject(SETTINGS_PROVIDER)
     private readonly settingsStore: () => SettingsStore,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -34,6 +37,14 @@ export class SaveSettingsService {
       settingsStore.set({ ...option });
     });
     await settingsStore.save();
+    if (
+      settingsDTO.options.some(
+        ({ group, key }) =>
+          group === 'organization' && key === 'accounting_basis',
+      )
+    ) {
+      await this.eventEmitter.emitAsync(events.settings.accountingBasisUpdated);
+    }
   }
 
   /**
