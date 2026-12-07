@@ -1,8 +1,8 @@
 import { ERRORS } from '../constants';
 import { PaymentReceivedValidators } from './PaymentReceivedValidators.service';
 
-const buildValidators = () => {
-  const invoices = [{ id: 10, dueAmount: 100 }];
+const buildValidators = (dueAmount = 100) => {
+  const invoices = [{ id: 10, dueAmount }];
 
   const invoicesQuery: any = {
     whereIn: jest.fn(() => Promise.resolve(invoices)),
@@ -29,5 +29,16 @@ describe('PaymentReceivedValidators', () => {
         { invoiceId: 10, paymentAmount: 60 },
       ] as any),
     ).rejects.toMatchObject({ errorType: ERRORS.INVALID_PAYMENT_AMOUNT });
+  });
+
+  it('accepts decimal entries of the same invoice that add up to its due amount', async () => {
+    const validators = buildValidators(0.3);
+
+    await expect(
+      validators.validateInvoicesPaymentsAmount([
+        { invoiceId: 10, paymentAmount: 0.1 },
+        { invoiceId: 10, paymentAmount: 0.2 },
+      ] as any),
+    ).resolves.toBeUndefined();
   });
 });

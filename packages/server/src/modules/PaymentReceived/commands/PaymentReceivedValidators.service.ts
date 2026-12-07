@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { difference, sumBy } from 'lodash';
+import { difference, round, sumBy } from 'lodash';
 import { Knex } from 'knex';
 import { IPaymentReceivedEntryDTO } from '../types/PaymentReceived.types';
 import { ERRORS } from '../constants';
@@ -159,7 +159,8 @@ export class PaymentReceivedValidators {
           entry.paymentAmount;
         invoicesPaidAmounts.set(entry.invoiceId, paidAmount);
 
-        if (dueAmount < paidAmount) {
+        // Payment amounts are stored with three decimal places.
+        if (round(dueAmount, 3) < round(paidAmount, 3)) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }
       },
