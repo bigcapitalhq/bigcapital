@@ -8,16 +8,34 @@ const buildService = () => {
     entries: [{ invoiceId: 10, paymentAmount: 100 }],
   };
 
-  const buildPaymentQuery = () => {
+  // Only a `forUpdate` read inside a transaction holds the row until that transaction ends.
+  let rowLock: Promise<void> = Promise.resolve();
+  const acquireRowLock = (trx: any) => {
+    const previousLock = rowLock;
+    rowLock = new Promise((resolve) => {
+      trx.releaseLock = resolve;
+    });
+    return previousLock;
+  };
+
+  const buildPaymentQuery = (trx?: any) => {
+    let locksRow = false;
     const query: any = {
       withGraphFetched: jest.fn(() => query),
       findById: jest.fn(() => query),
-      forUpdate: jest.fn(() => query),
-      throwIfNotFound: jest.fn(() =>
-        state.paymentExists
-          ? Promise.resolve(payment)
-          : Promise.reject(new Error('NotFoundError')),
-      ),
+      forUpdate: jest.fn(() => {
+        locksRow = true;
+        return query;
+      }),
+      throwIfNotFound: jest.fn(async () => {
+        if (locksRow && trx) {
+          await acquireRowLock(trx);
+        }
+        if (!state.paymentExists) {
+          throw new Error('NotFoundError');
+        }
+        return payment;
+      }),
       delete: jest.fn(() => {
         const deleted = state.paymentExists ? 1 : 0;
         state.paymentExists = false;
@@ -27,7 +45,7 @@ const buildService = () => {
     return query;
   };
   const paymentReceiveModel = jest.fn(() => ({
-    query: jest.fn(() => buildPaymentQuery()),
+    query: jest.fn((trx?: any) => buildPaymentQuery(trx)),
   }));
 
   const entriesQuery: any = {
@@ -40,13 +58,15 @@ const buildService = () => {
 
   const eventPublisher = { emitAsync: jest.fn(() => Promise.resolve()) };
 
-  // Serializes transactions like row locks held until commit.
-  let lock: Promise<any> = Promise.resolve();
+  // Runs transactions side by side and releases the row lock when each one ends.
   const uow = {
-    withTransaction: jest.fn((work: any, trx: any) => {
-      const run = lock.then(() => work(trx ?? { id: 'generated-trx' }));
-      lock = run.catch(() => undefined);
-      return run;
+    withTransaction: jest.fn(async (work: any) => {
+      const trx = { releaseLock: () => {} };
+      try {
+        return await work(trx);
+      } finally {
+        trx.releaseLock();
+      }
     }),
   };
 
