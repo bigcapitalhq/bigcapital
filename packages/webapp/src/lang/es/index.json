@@ -166,6 +166,7 @@
   "manual_journals.project": "Proyecto",
   "manual_journals.project_unavailable": "Uno de los proyectos seleccionados no está disponible. Elige otro o borra la selección.",
   "journal_template.title": "Plantillas de asientos",
+  "journal_template.action_label": "Plantillas",
   "journal_template.new": "Nueva plantilla de asiento",
   "journal_template.edit": "Editar plantilla de asiento",
   "journal_template.use_template": "Usar plantilla",
