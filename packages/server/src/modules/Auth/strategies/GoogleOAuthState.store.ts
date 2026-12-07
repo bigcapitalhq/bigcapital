@@ -8,6 +8,31 @@ import { ConfigService } from '@nestjs/config';
 export const GOOGLE_OAUTH_STATE_COOKIE = 'bc_google_oauth_state';
 
 /**
+ * Cookie that binds an in-flight Google reauthentication flow (for WebAuthn
+ * step-up on Google-only accounts) to the browser.
+ */
+export const GOOGLE_OAUTH_REAUTH_COOKIE = 'bc_google_reauth';
+
+/**
+ * Reads a named cookie from raw request headers (cookie-parser is not used).
+ */
+export function readRawCookie(req: any, name: string): string | undefined {
+  const header: string | undefined = req?.headers?.cookie;
+  if (!header) return undefined;
+
+  for (const part of header.split(';')) {
+    const separatorIndex = part.indexOf('=');
+    if (separatorIndex === -1) continue;
+
+    const key = part.slice(0, separatorIndex).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(separatorIndex + 1).trim());
+    }
+  }
+  return undefined;
+}
+
+/**
  * How long an OAuth flow may take before the state is rejected.
  */
 export const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -44,6 +69,23 @@ export class GoogleOAuthStateStore {
       maxAge: GOOGLE_OAUTH_STATE_TTL_MS,
       path: '/api/auth/google',
     });
+    const reauthToken =
+      typeof req?.query?.reauth === 'string' && req.query.reauth.trim()
+        ? req.query.reauth.trim()
+        : null;
+    if (reauthToken) {
+      req.res?.cookie?.(GOOGLE_OAUTH_REAUTH_COOKIE, reauthToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: this.isSecureRequest(req),
+        maxAge: GOOGLE_OAUTH_STATE_TTL_MS,
+        path: '/api/auth/google',
+      });
+    } else {
+      req.res?.clearCookie?.(GOOGLE_OAUTH_REAUTH_COOKIE, {
+        path: '/api/auth/google',
+      });
+    }
     callback(null, state);
   }
 
@@ -104,19 +146,7 @@ export class GoogleOAuthStateStore {
    * Reads a cookie from the raw request headers (cookie-parser is not used).
    */
   private readCookie(req: any, name: string): string | undefined {
-    const header: string | undefined = req?.headers?.cookie;
-    if (!header) return undefined;
-
-    for (const part of header.split(';')) {
-      const separatorIndex = part.indexOf('=');
-      if (separatorIndex === -1) continue;
-
-      const key = part.slice(0, separatorIndex).trim();
-      if (key === name) {
-        return decodeURIComponent(part.slice(separatorIndex + 1).trim());
-      }
-    }
-    return undefined;
+    return readRawCookie(req, name);
   }
 
   /**

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TwoFactorMethodUnavailableException } from '../TwoFactor.exceptions';
 import { RecoveryCodeMfaMethod } from './RecoveryCodeMfaMethod';
 import { TotpMfaMethod } from './TotpMfaMethod';
+import { WebAuthnMfaMethod } from './WebAuthnMfaMethod';
 import type {
   MfaMethodDescriptor,
   MfaMethodId,
@@ -17,8 +18,12 @@ import type {
 export class MfaMethodRegistry {
   private readonly providers = new Map<MfaMethodId, MfaMethodProvider>();
 
-  constructor(totp: TotpMfaMethod, recoveryCode: RecoveryCodeMfaMethod) {
-    for (const provider of [totp, recoveryCode]) {
+  constructor(
+    totp: TotpMfaMethod,
+    webauthn: WebAuthnMfaMethod,
+    recoveryCode: RecoveryCodeMfaMethod,
+  ) {
+    for (const provider of [webauthn, totp, recoveryCode]) {
       this.providers.set(provider.id, provider);
     }
   }

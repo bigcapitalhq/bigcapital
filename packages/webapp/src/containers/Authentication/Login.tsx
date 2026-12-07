@@ -84,13 +84,21 @@ export function Login() {
     dispatch({ type: 'signin-complete' });
   };
 
+  const handlePasskeySuccess = (data: AuthSigninResponse) => {
+    applyAuthLogin(data, false);
+    dispatch({ type: 'signin-complete' });
+  };
+
   const handleRestart = () => dispatch({ type: 'restart' });
 
   return (
     <AuthInsider>
       <AuthInsiderCard>
         {state.status === 'credentials' && (
-          <LoginCredentialsStep onSubmit={handleSubmit} />
+          <LoginCredentialsStep
+            onSubmit={handleSubmit}
+            onPasskeySuccess={handlePasskeySuccess}
+          />
         )}
         {state.status === 'mfa' && (
           <MfaFlow
