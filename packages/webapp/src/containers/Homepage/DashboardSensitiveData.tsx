@@ -1,6 +1,7 @@
 import intl from 'react-intl-universal';
 import { formatDashboardAmount } from './dashboardFormat';
 import styles from './DashboardSensitiveData.module.css';
+import type { DashboardChartSizeProps } from './dashboardTypes';
 
 export function HiddenDashboardValue() {
   return (
@@ -24,9 +25,15 @@ export function DashboardMoney<TAmount extends number | null | undefined>({
   return visible ? format(amount) : <HiddenDashboardValue />;
 }
 
-export function HiddenDashboardChart({ height }: { height: number }) {
+export function HiddenDashboardChart({
+  width = '100%',
+  height = 125,
+}: DashboardChartSizeProps) {
   return (
-    <div className={styles.hiddenChart} style={{ blockSize: height }}>
+    <div
+      className={styles.hiddenChart}
+      style={{ inlineSize: width, blockSize: height }}
+    >
       {intl.get('homepage.chart_hidden')}
     </div>
   );

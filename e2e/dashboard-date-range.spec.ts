@@ -18,6 +18,18 @@ test("selects fiscal year ranges from the dashboard date presets", async ({
     });
   });
 
+  await page.route("**/api/organization/current", async (route) => {
+    const response = await route.fetch();
+    const organization = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...organization,
+        metadata: { ...organization.metadata, date_format: "MM/DD/YYYY" },
+      },
+    });
+  });
+
   await page.goto("/");
   const dashboard = page.getByRole("main", { name: "Accounting dashboard" });
   const dateRangeButton = dashboard.getByRole("button", {
@@ -45,6 +57,7 @@ test("selects fiscal year ranges from the dashboard date presets", async ({
     .getByRole("menuitem", { name: "Fiscal year", exact: true })
     .click();
   await expect(picker).toBeHidden();
+  await expect(dates).toHaveText(["06/01/2026", "05/31/2027"]);
   await expect(dates.nth(0)).toHaveAttribute("datetime", "2026-06-01");
   await expect(dates.nth(1)).toHaveAttribute("datetime", "2027-05-31");
 
@@ -53,6 +66,7 @@ test("selects fiscal year ranges from the dashboard date presets", async ({
     .getByRole("menuitem", { name: "Previous Fiscal year" })
     .click();
   await expect(picker).toBeHidden();
+  await expect(dates).toHaveText(["06/01/2025", "05/31/2026"]);
   await expect(dates.nth(0)).toHaveAttribute("datetime", "2025-06-01");
   await expect(dates.nth(1)).toHaveAttribute("datetime", "2026-05-31");
 });

@@ -1,4 +1,5 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import type { DashboardChartSizeProps } from '../dashboardTypes';
 import styles from './AgingWidgetCard.module.css';
 
 export interface AgingBucket {
@@ -9,7 +10,15 @@ export interface AgingBucket {
 
 const chartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 
-export function AgingChart({ buckets }: { buckets: readonly AgingBucket[] }) {
+interface AgingChartProps extends DashboardChartSizeProps {
+  buckets: readonly AgingBucket[];
+}
+
+export function AgingChart({
+  buckets,
+  width = '100%',
+  height = '100%',
+}: AgingChartProps) {
   const chartData = buckets.map((bucket) => ({
     ...bucket,
     fill: bucket.isOverdue
@@ -19,7 +28,7 @@ export function AgingChart({ buckets }: { buckets: readonly AgingBucket[] }) {
 
   return (
     <div className={styles.chart} aria-hidden="true">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width={width} height={height}>
         <BarChart
           data={chartData}
           layout="vertical"

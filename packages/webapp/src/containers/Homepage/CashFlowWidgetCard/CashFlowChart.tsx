@@ -15,22 +15,25 @@ import {
   chartTick,
   type DashboardAmountFormatter,
 } from '../dashboardFormat';
+import type { DashboardChartSizeProps } from '../dashboardTypes';
 import type { DashboardCashFlowResponse } from '@bigcapital/sdk-ts';
 
-interface CashFlowChartProps {
+interface CashFlowChartProps extends DashboardChartSizeProps {
   cashFlow: DashboardCashFlowResponse;
   label: string;
   seriesLabel: string;
   formatCompactAmount: DashboardAmountFormatter;
-  height: number;
 }
+
+export const cashFlowChartHeight = 158;
 
 export function CashFlowChart({
   cashFlow,
   label,
   seriesLabel,
   formatCompactAmount,
-  height,
+  width = '100%',
+  height = cashFlowChartHeight,
 }: CashFlowChartProps) {
   const { openingBalancePoint, history: cashBalanceHistory } = cashFlow;
   const { history, ticks, pointsByTimestamp } = useMemo(() => {
@@ -55,7 +58,7 @@ export function CashFlowChart({
   }, [cashBalanceHistory, openingBalancePoint]);
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width={width} height={height}>
       <AreaChart data={history} margin={chartMargin} aria-label={label}>
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis

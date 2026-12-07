@@ -16,10 +16,13 @@ import {
   chartTick,
   type DashboardAmountFormatter,
 } from '../dashboardFormat';
-import type { DashboardDateRange } from '../dashboardTypes';
+import type {
+  DashboardChartSizeProps,
+  DashboardDateRange,
+} from '../dashboardTypes';
 import type { DashboardNetProfitResponse } from '@bigcapital/sdk-ts';
 
-interface NetProfitChartProps {
+interface NetProfitChartProps extends DashboardChartSizeProps {
   ariaLabel: string;
   seriesLabel: string;
   profit: DashboardNetProfitResponse;
@@ -41,6 +44,8 @@ export function NetProfitChart({
   formatTooltipMonth,
   formatAmount,
   formatCompactAmount,
+  width = '100%',
+  height = netProfitChartHeight,
 }: NetProfitChartProps) {
   const [start, end] = dateRange;
   const { history: profitHistory } = profit;
@@ -56,7 +61,7 @@ export function NetProfitChart({
   }, [end, profitHistory, start]);
 
   return (
-    <ResponsiveContainer width="100%" height={netProfitChartHeight}>
+    <ResponsiveContainer width={width} height={height}>
       <LineChart data={history} margin={chartMargin} aria-label={ariaLabel}>
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis

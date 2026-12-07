@@ -5,12 +5,13 @@ import {
 } from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
 import { ar, enUS, es, sv } from 'date-fns/locale';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
 import { getDateRangePickerOptions } from './getDateRangePickerOptions';
 import type { DashboardDateRange } from './dashboardTypes';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 import { useCurrentOrganizationMetadata } from '@/hooks/query/organization/queries';
+import { useDateInputFormatter } from '@/hooks/useDateInputFormatter';
 
 const calendarLocales = { ar, en: enUS, es, sv };
 
@@ -25,15 +26,7 @@ export function DashboardDateRangeButton({
 }: DashboardDateRangeButtonProps) {
   const fiscalYear = useCurrentOrganizationMetadata()?.fiscalYear;
   const { currentLocale, direction } = useAppIntlContext();
-  const periodDate = useMemo(
-    () =>
-      new Intl.DateTimeFormat(currentLocale, {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-    [currentLocale],
-  );
+  const { formatDate } = useDateInputFormatter();
   const calendarLocale =
     calendarLocales[currentLocale as keyof typeof calendarLocales] ?? enUS;
   const { maxDate, shortcuts } = getDateRangePickerOptions(fiscalYear);
@@ -85,11 +78,11 @@ export function DashboardDateRangeButton({
           {intl.get('homepage.date_range.prefix')}{' '}
         </span>
         <time dateTime={formatISO(start, { representation: 'date' })}>
-          {periodDate.format(start)}
+          {formatDate(start)}
         </time>
         {' – '}
         <time dateTime={formatISO(end, { representation: 'date' })}>
-          {periodDate.format(end)}
+          {formatDate(end)}
         </time>
       </Button>
     </Popover>

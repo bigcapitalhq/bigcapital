@@ -15,9 +15,10 @@ import {
   chartTick,
   type DashboardAmountFormatter,
 } from '../dashboardFormat';
+import type { DashboardChartSizeProps } from '../dashboardTypes';
 import type { DashboardIncomeAndExpensesResponse } from '@bigcapital/sdk-ts';
 
-interface IncomeExpensesChartProps {
+interface IncomeExpensesChartProps extends DashboardChartSizeProps {
   ariaLabel: string;
   history: DashboardIncomeAndExpensesResponse['history'];
   series: readonly {
@@ -46,9 +47,11 @@ export function IncomeExpensesChart({
   formatTooltipMonth,
   formatAmount,
   formatCompactAmount,
+  width = '100%',
+  height = incomeExpensesChartHeight,
 }: IncomeExpensesChartProps) {
   return (
-    <ResponsiveContainer width="100%" height={incomeExpensesChartHeight}>
+    <ResponsiveContainer width={width} height={height}>
       <LineChart aria-label={ariaLabel} data={history} margin={chartMargin}>
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis

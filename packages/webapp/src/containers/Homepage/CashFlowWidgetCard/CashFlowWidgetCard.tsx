@@ -11,13 +11,12 @@ import {
 } from '../HomepageProvider';
 import { useDashboardCashFlow } from '../queries/useDashboardCashFlow';
 import { useDashboardChartCurrencyFormatters } from '../useDashboardChartCurrencyFormatters';
-import { CashFlowChart } from './CashFlowChart';
+import { CashFlowChart, cashFlowChartHeight } from './CashFlowChart';
 import { CashFlowMetrics } from './CashFlowMetrics';
 import styles from './CashFlowWidgetCard.module.css';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 const reportRoute = '/financial-reports/cash-flow';
-const chartHeight = 158;
 
 export function CashFlowWidgetCard() {
   const { dateRange } = useHomepageDateRange();
@@ -59,10 +58,9 @@ export function CashFlowWidgetCard() {
               label={intl.get('homepage.cash_flow.chart_label')}
               seriesLabel={intl.get('homepage.cash_flow.cash_balance')}
               formatCompactAmount={formatCompactAmount}
-              height={chartHeight}
             />
           ) : (
-            <HiddenDashboardChart height={chartHeight} />
+            <HiddenDashboardChart height={cashFlowChartHeight} />
           )
         ) : (
           <p className={styles.status} role="status">
