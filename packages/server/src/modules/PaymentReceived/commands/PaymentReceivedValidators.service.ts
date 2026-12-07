@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { difference, sumBy } from 'lodash';
+import { difference, round, sumBy } from 'lodash';
 import { Knex } from 'knex';
 import { IPaymentReceivedEntryDTO } from '../types/PaymentReceived.types';
 import { ERRORS } from '../constants';
@@ -147,13 +147,20 @@ export class PaymentReceivedValidators {
       }),
     );
     const hasWrongPaymentAmount: any[] = [];
+    // Entries of the same invoice are added together before comparing.
+    const invoicesPaidAmounts = new Map<number, number>();
 
     paymentReceiveEntries.forEach(
       (entry: IPaymentReceivedEntryDTO, index: number) => {
         const entryInvoice = storedInvoicesMap.get(entry.invoiceId);
         const { dueAmount } = entryInvoice;
+        const paidAmount =
+          (invoicesPaidAmounts.get(entry.invoiceId) || 0) +
+          entry.paymentAmount;
+        invoicesPaidAmounts.set(entry.invoiceId, paidAmount);
 
-        if (dueAmount < entry.paymentAmount) {
+        // Payment amounts are stored with three decimal places.
+        if (round(dueAmount, 3) < round(paidAmount, 3)) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }
       },
