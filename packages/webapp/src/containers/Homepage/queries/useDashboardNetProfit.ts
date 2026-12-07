@@ -1,9 +1,7 @@
-import { DASHBOARD_ROUTES, fetchDashboardNetProfit } from '@bigcapital/sdk-ts';
-import { useQuery } from '@tanstack/react-query';
 import { formatISO } from 'date-fns';
 import type { DashboardNetProfitQuery } from '@bigcapital/sdk-ts';
 import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
-import { useApiFetcher } from '@/hooks/useRequest';
+import { useDashboardNetProfitQuery } from '@/hooks/query/dashboard/queries';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 export function useDashboardNetProfit(
@@ -11,7 +9,6 @@ export function useDashboardNetProfit(
   end: Date,
   comparison: NonNullable<DashboardNetProfitQuery['comparison']>,
 ) {
-  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   const ability = useAbilityContext();
   const canRead = ability.can(
     ReportsAction.READ_PROFIT_LOSS,
@@ -22,12 +19,7 @@ export function useDashboardNetProfit(
     toDate: formatISO(end, { representation: 'date' }),
     comparison,
   };
-
-  const profit = useQuery({
-    queryKey: [DASHBOARD_ROUTES.NET_PROFIT, query],
-    queryFn: () => fetchDashboardNetProfit(fetcher, query),
-    enabled: canRead,
-  });
+  const profit = useDashboardNetProfitQuery(query, { enabled: canRead });
 
   return canRead ? profit : undefined;
 }

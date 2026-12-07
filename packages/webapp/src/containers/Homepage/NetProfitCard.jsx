@@ -21,7 +21,7 @@ import {
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
 import styles from './NetProfitCard.module.css';
-import { useDashboardNetProfit } from './useDashboardNetProfit';
+import { useDashboardNetProfit } from './queries/useDashboardNetProfit';
 
 const profitActions = [
   {

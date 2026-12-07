@@ -1,13 +1,42 @@
 import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useHistory } from 'react-router-dom';
 import styles from './DashboardCard.module.css';
 import { Icon } from '@/components/Icon';
 
-function DashboardCardActions({ title, actions, actionPopover }) {
+interface DashboardCardAction {
+  label: string;
+  to: string;
+}
+
+interface DashboardCardProps {
+  title: string;
+  titleAccessory?: ReactNode;
+  subtitle?: ReactNode;
+  actions?: readonly DashboardCardAction[];
+  actionPopover?: {
+    label: string;
+    renderContent: (close: () => void) => ReactNode;
+  };
+  className?: string;
+  children?: ReactNode;
+}
+
+interface DashboardCardActionsProps
+  extends Pick<DashboardCardProps, 'title' | 'actionPopover'> {
+  actions: readonly DashboardCardAction[];
+}
+
+function DashboardCardActions({
+  title,
+  actions,
+  actionPopover,
+}: DashboardCardActionsProps) {
   const history = useHistory();
-  const [openContent, setOpenContent] = useState(null);
+  const [openContent, setOpenContent] = useState<'menu' | 'action' | null>(
+    null,
+  );
   const isActionOpen = openContent === 'action' && actionPopover != null;
 
   return (
@@ -66,7 +95,7 @@ export function DashboardCard({
   actionPopover,
   className,
   children,
-}) {
+}: DashboardCardProps) {
   const titleId = useId();
 
   return (

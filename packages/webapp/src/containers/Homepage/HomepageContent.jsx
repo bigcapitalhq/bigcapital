@@ -17,8 +17,8 @@ import { DashboardDateRangeButton } from './DashboardDateRangeButton';
 import styles from './HomepageContent.module.css';
 import { IncomeExpensesCard } from './IncomeExpensesCard';
 import { NetProfitCard } from './NetProfitCard';
+import { useDashboardBalanceSummaries } from './queries/useDashboardBalanceSummaries';
 import { TasksCard } from './TasksCard';
-import { useDashboardBalanceSummaries } from './useDashboardBalanceSummaries';
 import { AppToaster } from '@/components/AppToaster';
 import {
   AbilitySubject,

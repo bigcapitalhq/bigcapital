@@ -22,7 +22,7 @@ import {
   formatDashboardAmount,
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
-import { useDashboardCashFlow } from './useDashboardCashFlow';
+import { useDashboardCashFlow } from './queries/useDashboardCashFlow';
 
 const reportRoute = '/financial-reports/cash-flow';
 const cashFlowActions = [

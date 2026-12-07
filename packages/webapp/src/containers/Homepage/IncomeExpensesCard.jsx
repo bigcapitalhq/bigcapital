@@ -19,7 +19,7 @@ import {
 } from './dashboardFormat';
 import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
 import styles from './IncomeExpensesCard.module.css';
-import { useDashboardIncomeAndExpenses } from './useDashboardIncomeAndExpenses';
+import { useDashboardIncomeAndExpenses } from './queries/useDashboardIncomeAndExpenses';
 
 const chartHeight = 125;
 const periodDate = new Intl.DateTimeFormat('en-US', {
