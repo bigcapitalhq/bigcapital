@@ -92,6 +92,7 @@ describe('LedgerStorageService', () => {
       accountTransactionModel as any,
       reconciliationTransactionModel as any,
       ledgerClickHouseSink as any,
+      new EventEmitter2(),
     );
 
     await service.deleteByReference(1, 'Journal');
