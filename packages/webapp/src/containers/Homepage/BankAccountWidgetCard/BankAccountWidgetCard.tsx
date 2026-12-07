@@ -1,6 +1,5 @@
-import { Button, Label, MenuItem, Tooltip } from '@blueprintjs/core';
-import { Select } from '@blueprintjs/select';
-import { useId } from 'react';
+import { Button, Tooltip } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { formatDashboardAmount } from '../dashboardFormat';
 import {
@@ -10,120 +9,44 @@ import {
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import { useHomepageContext } from '../HomepageProvider';
+import { BankAccountPicker, type BankAccount } from './BankAccountPicker';
 import styles from './BankAccountWidgetCard.module.css';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
 import { AbilitySubject, CashflowAction } from '@/constants/abilityOption';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-type BankAccount = BankingAccountsListResponse[number];
-
 export interface BankAccountWidgetCardProps {
   account: BankAccount;
   bankAccounts: BankingAccountsListResponse;
   onAccountChange?: (accountId: number) => void;
-  showSensitiveData: boolean;
-}
-
-interface BankAccountPickerProps
-  extends Pick<
-    BankAccountWidgetCardProps,
-    'account' | 'bankAccounts' | 'showSensitiveData'
-  > {
-  onSelect: (account: BankAccount) => void;
-}
-
-function BankAccountPicker({
-  account,
-  bankAccounts,
-  onSelect,
-  showSensitiveData,
-}: BankAccountPickerProps) {
-  const selectId = useId();
-  // Select forwards this option to QueryList, which declares and consumes it.
-  const initialSelection = { initialActiveItem: account };
-
-  return (
-    <div className={styles.accountPicker}>
-      <Label htmlFor={selectId}>Bank account</Label>
-      <Select
-        {...initialSelection}
-        fill
-        items={bankAccounts}
-        itemPredicate={(query, option) => {
-          const search = query.trim().toLowerCase();
-          return (
-            option.name.toLowerCase().includes(search) ||
-            (showSensitiveData &&
-              (option.code?.toLowerCase().includes(search) ?? false))
-          );
-        }}
-        itemRenderer={(
-          option,
-          { handleClick, handleFocus, id, modifiers, ref },
-        ) => (
-          <MenuItem
-            key={option.id}
-            id={id}
-            ref={ref}
-            roleStructure="listoption"
-            active={modifiers.active}
-            selected={option.id === account.id}
-            text={option.name}
-            label={showSensitiveData ? option.code : undefined}
-            onClick={handleClick}
-            onFocus={handleFocus}
-          />
-        )}
-        noResults={<MenuItem disabled text="No matching bank accounts" />}
-        menuProps={{
-          'aria-label': 'Bank accounts',
-          className: styles.accountMenu,
-        }}
-        inputProps={{ 'aria-label': 'Search bank accounts' }}
-        placeholder="Search bank accounts"
-        popoverProps={{
-          minimal: true,
-          matchTargetWidth: true,
-          captureDismiss: true,
-        }}
-        onItemSelect={onSelect}
-      >
-        <Button
-          id={selectId}
-          type="button"
-          autoFocus
-          fill
-          alignText="start"
-          endIcon="caret-down"
-          text={account.name}
-        />
-      </Select>
-    </div>
-  );
 }
 
 export function BankAccountWidgetCard({
   account,
   bankAccounts,
   onAccountChange,
-  showSensitiveData,
 }: BankAccountWidgetCardProps) {
+  const { showSensitiveData } = useHomepageContext();
   const history = useHistory();
   const ability = useAbilityContext();
   const reconciliationRoute = `/reconcile?accountId=${account.id}`;
   const canReconcile =
     account.isReconciliationSupported &&
     ability.can(CashflowAction.Reconcile, AbilitySubject.Cashflow);
+  const reconcileLabel = intl.get(
+    'homepage.bank_account.reconcile_transactions',
+  );
   const accountActions = [
     {
-      label: 'View account transactions',
+      label: intl.get('homepage.bank_account.view_transactions'),
       to: `/cashflow-accounts/${account.id}/transactions`,
     },
   ];
 
   if (canReconcile) {
     accountActions.push({
-      label: 'Reconcile transactions',
+      label: reconcileLabel,
       to: reconciliationRoute,
     });
   }
@@ -143,30 +66,40 @@ export function BankAccountWidgetCard({
         account.isFeedsActive ? (
           <Tooltip
             className={styles.connectionTooltip}
-            content="Bank Account Connected"
+            content={intl.get('homepage.bank_account.connected_tooltip')}
             placement="top"
           >
             <span
               className={styles.connected}
               role="img"
-              aria-label="Connected"
+              aria-label={intl.get('homepage.bank_account.connected')}
             />
           </Tooltip>
         ) : null
       }
       actions={
         <DashboardWidgetCardActionsPopover
-          label={`${account.name} actions`}
+          label={intl.get('homepage.widget_actions', { title: account.name })}
           actions={accountActions}
           actionPopover={
             onAccountChange && bankAccounts.length > 1
               ? {
-                  label: 'Change bank account',
+                  label: intl.get('homepage.bank_account.change_account'),
                   renderContent: (close) => (
                     <BankAccountPicker
                       account={account}
                       bankAccounts={bankAccounts}
                       showSensitiveData={showSensitiveData}
+                      accountLabel={intl.get(
+                        'banking.reconciliation.bank_account',
+                      )}
+                      accountsLabel={intl.get('sidebar.bank_accounts')}
+                      searchLabel={intl.get(
+                        'homepage.bank_account.search_accounts',
+                      )}
+                      noResultsLabel={intl.get(
+                        'homepage.bank_account.no_matching_accounts',
+                      )}
                       onSelect={(option) => {
                         if (option.id !== account.id)
                           onAccountChange(option.id);
@@ -182,7 +115,7 @@ export function BankAccountWidgetCard({
     >
       <dl className={styles.balances}>
         <div className={cardStyles.metric}>
-          <dt>Bank balance</dt>
+          <dt>{intl.get('homepage.bank_account.bank_balance')}</dt>
           <dd className={cardStyles.amount}>
             <DashboardMoney
               amount={account.bankBalance}
@@ -192,7 +125,7 @@ export function BankAccountWidgetCard({
           </dd>
         </div>
         <div className={cardStyles.metric}>
-          <dt>Book balance</dt>
+          <dt>{intl.get('homepage.bank_account.book_balance')}</dt>
           <dd className={cardStyles.amount}>
             <DashboardMoney
               amount={account.amount}
@@ -203,7 +136,7 @@ export function BankAccountWidgetCard({
         </div>
       </dl>
       <dl className={styles.difference}>
-        <dt>Balance difference</dt>
+        <dt>{intl.get('homepage.bank_account.balance_difference')}</dt>
         <dd>
           <DashboardMoney
             amount={difference}
@@ -217,7 +150,7 @@ export function BankAccountWidgetCard({
           className={styles.reconcileButton}
           variant="minimal"
           size="small"
-          text="Reconcile transactions"
+          text={reconcileLabel}
           onClick={() => history.push(reconciliationRoute)}
         />
       )}

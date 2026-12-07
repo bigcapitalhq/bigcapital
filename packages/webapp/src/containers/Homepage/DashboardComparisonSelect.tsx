@@ -1,5 +1,6 @@
 import { Button, Classes, MenuItem } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
+import intl from 'react-intl-universal';
 import {
   dashboardComparisonLabels,
   type DashboardComparison,
@@ -47,16 +48,16 @@ export function DashboardComparisonSelect({
           roleStructure="listoption"
           active={modifiers.active}
           selected={option === comparison}
-          text={dashboardComparisonLabels[option]}
+          text={intl.get(dashboardComparisonLabels[option])}
           onClick={handleClick}
           onFocus={handleFocus}
         />
       )}
-      menuProps={{ 'aria-label': 'Comparison period' }}
+      menuProps={{ 'aria-label': intl.get('homepage.comparison.period') }}
       onItemSelect={onComparisonChange}
       popoverProps={{ minimal: true, matchTargetWidth: true }}
       popoverTargetProps={{
-        'aria-label': 'Compare',
+        'aria-label': intl.get('homepage.comparison.label'),
         onKeyDown: handleComparisonKeyDown,
       }}
     >
@@ -66,8 +67,10 @@ export function DashboardComparisonSelect({
         icon="greater-than"
         endIcon="caret-down"
       >
-        <span className={Classes.TEXT_MUTED}>{'Compare: '}</span>
-        {dashboardComparisonLabels[comparison]}
+        <span className={Classes.TEXT_MUTED}>
+          {intl.get('homepage.comparison.prefix')}{' '}
+        </span>
+        {intl.get(dashboardComparisonLabels[comparison])}
       </Button>
     </Select>
   );

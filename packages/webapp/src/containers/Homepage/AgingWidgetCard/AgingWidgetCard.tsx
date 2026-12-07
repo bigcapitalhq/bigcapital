@@ -1,73 +1,43 @@
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import { formatWholeDollars } from '../dashboardFormat';
+import intl from 'react-intl-universal';
+import { createWholeDollarFormatter } from '../dashboardFormat';
 import { DashboardMoney } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import { useHomepageContext } from '../HomepageProvider';
+import { AgingChart, type AgingBucket } from './AgingChart';
 import styles from './AgingWidgetCard.module.css';
-
-interface AgingBucket {
-  label: string;
-  amount: number;
-  isOverdue: boolean;
-}
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 interface AgingWidgetCardProps {
   balance: {
-    agingTitle: string;
+    agingTitleKey: string;
     agingReport: string;
     total: number;
     overdue: number;
-    buckets: readonly AgingBucket[];
+    buckets: readonly (Omit<AgingBucket, 'label'> & { labelKey: string })[];
   };
-  showSensitiveData: boolean;
 }
 
-const chartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
-
-function AgingChart({ buckets }: { buckets: readonly AgingBucket[] }) {
-  const chartData = buckets.map((bucket) => ({
+export function AgingWidgetCard({ balance }: AgingWidgetCardProps) {
+  const { showSensitiveData } = useHomepageContext();
+  const { currentLocale } = useAppIntlContext();
+  const formatWholeDollars = createWholeDollarFormatter(currentLocale);
+  const title = intl.get(balance.agingTitleKey);
+  const actions = [
+    { label: intl.get('homepage.aging.view_summary'), to: balance.agingReport },
+  ];
+  const buckets = balance.buckets.map((bucket) => ({
     ...bucket,
-    fill: bucket.isOverdue
-      ? 'var(--homepage-overdue-bar)'
-      : 'var(--homepage-current-bar)',
+    label: intl.get(bucket.labelKey),
   }));
-
-  return (
-    <div className={styles.chart} aria-hidden="true">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={chartData}
-          layout="vertical"
-          margin={chartMargin}
-          accessibilityLayer={false}
-        >
-          <XAxis type="number" domain={[0, 'dataMax']} hide />
-          <YAxis type="category" dataKey="label" hide />
-          <Bar
-            dataKey="amount"
-            barSize={10}
-            radius={1.5}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-export function AgingWidgetCard({
-  balance,
-  showSensitiveData,
-}: AgingWidgetCardProps) {
-  const actions = [{ label: 'View aging summary', to: balance.agingReport }];
 
   return (
     <DashboardWidgetCard
       className={styles.card}
-      title={balance.agingTitle}
+      title={title}
       actions={
         <DashboardWidgetCardActionsPopover
-          label={`${balance.agingTitle} actions`}
+          label={intl.get('homepage.widget_actions', { title })}
           actions={actions}
         />
       }
@@ -81,18 +51,18 @@ export function AgingWidgetCard({
             amount={balance.overdue}
             visible={showSensitiveData}
             format={formatWholeDollars}
-          />
-          {' overdue'}
+          />{' '}
+          {intl.get('homepage.balance.overdue_status')}
         </span>
       </div>
       <div className={styles.columnLabels}>
-        <span>Days overdue</span>
-        <span>Balance</span>
+        <span>{intl.get('homepage.aging.days_overdue')}</span>
+        <span>{intl.get('balance')}</span>
       </div>
       <div className={styles.breakdown}>
         <ul className={styles.rows}>
-          {balance.buckets.map(({ label, amount }) => (
-            <li className={styles.row} key={label}>
+          {buckets.map(({ label, labelKey, amount }) => (
+            <li className={styles.row} key={labelKey}>
               <span>{label}</span>
               <span className={styles.rowAmount}>
                 <DashboardMoney
@@ -104,7 +74,7 @@ export function AgingWidgetCard({
             </li>
           ))}
         </ul>
-        {showSensitiveData ? <AgingChart buckets={balance.buckets} /> : null}
+        {showSensitiveData ? <AgingChart buckets={buckets} /> : null}
       </div>
     </DashboardWidgetCard>
   );

@@ -24,22 +24,37 @@ export function getDateRangePickerOptions(fiscalYear?: string): {
   return {
     maxDate: max([DatePickerUtils.getDefaultMaxDate(), currentYear.toDate]),
     shortcuts: [
-      { label: 'Today', dateRange: [today, today] },
-      { label: 'Yesterday', dateRange: [yesterday, yesterday] },
+      { label: 'today', dateRange: [today, today] },
       {
-        label: 'Fiscal year',
+        label: 'homepage.date_range.yesterday',
+        dateRange: [yesterday, yesterday],
+      },
+      {
+        label: 'homepage.date_range.fiscal_year',
         dateRange: [currentYear.fromDate, currentYear.toDate],
       },
       {
-        label: 'Previous Fiscal year',
+        label: 'homepage.date_range.previous_fiscal_year',
         dateRange: [previousYear.fromDate, previousYear.toDate],
       },
-      { label: 'Past week', dateRange: [subDays(today, 6), today] },
-      { label: 'Past month', dateRange: pastMonths(1) },
-      { label: 'Past 3 months', dateRange: pastMonths(3) },
-      { label: 'Past 6 months', dateRange: pastMonths(6) },
-      { label: 'Past year', dateRange: pastMonths(12) },
-      { label: 'Past 2 years', dateRange: pastMonths(24) },
+      {
+        label: 'homepage.date_range.past_week',
+        dateRange: [subDays(today, 6), today],
+      },
+      { label: 'homepage.date_range.past_month', dateRange: pastMonths(1) },
+      {
+        label: 'homepage.date_range.past_three_months',
+        dateRange: pastMonths(3),
+      },
+      {
+        label: 'homepage.date_range.past_six_months',
+        dateRange: pastMonths(6),
+      },
+      { label: 'homepage.date_range.past_year', dateRange: pastMonths(12) },
+      {
+        label: 'homepage.date_range.past_two_years',
+        dateRange: pastMonths(24),
+      },
     ],
   };
 }

@@ -9,8 +9,11 @@ export function formatDashboardAmount(
   return formattedAmount(amount, currencyCode);
 }
 
-export function createCompactCurrencyFormatter(currencyCode: string) {
-  return new Intl.NumberFormat('en-US', {
+export function createCompactCurrencyFormatter(
+  currencyCode: string,
+  locale = 'en-US',
+) {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: currencyCode,
     notation: 'compact',
@@ -18,16 +21,13 @@ export function createCompactCurrencyFormatter(currencyCode: string) {
   }).format;
 }
 
-export const formatWholeDollars = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-}).format;
-
-export const formatChartMonth = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC',
-}).format;
+export function createWholeDollarFormatter(locale: string) {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format;
+}
 
 export const chartTick = {
   fill: 'var(--homepage-muted)',

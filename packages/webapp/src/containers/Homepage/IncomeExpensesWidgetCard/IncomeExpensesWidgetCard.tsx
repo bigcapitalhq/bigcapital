@@ -1,20 +1,7 @@
+import { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  type AxisDomain,
-} from 'recharts';
-import { DashboardChartTooltip } from '../DashboardChartTooltip';
-import {
-  chartAxis,
-  chartMargin,
-  chartTick,
   createCompactCurrencyFormatter,
-  formatChartMonth,
   formatDashboardAmount,
   type DashboardAmountFormatter,
 } from '../dashboardFormat';
@@ -23,121 +10,59 @@ import {
   HiddenDashboardChart,
 } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import { useHomepageContext } from '../HomepageProvider';
 import { useDashboardIncomeAndExpenses } from '../queries/useDashboardIncomeAndExpenses';
+import {
+  IncomeExpensesChart,
+  incomeExpensesChartHeight,
+} from './IncomeExpensesChart';
 import styles from './IncomeExpensesWidgetCard.module.css';
-import type { DashboardDateRange } from '../dashboardTypes';
-import type { DashboardIncomeAndExpensesResponse } from '@bigcapital/sdk-ts';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
-interface IncomeExpensesWidgetCardProps {
-  dateRange: DashboardDateRange;
-  showSensitiveData: boolean;
-}
-
-interface IncomeExpensesChartProps
-  extends Pick<DashboardIncomeAndExpensesResponse, 'history' | 'currencyCode'> {
-  formatAmount: DashboardAmountFormatter;
-}
-
-const chartHeight = 125;
-const periodDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-const tooltipMonth = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const axisDomain: AxisDomain = [
-  (minimum) => Math.min(0, minimum),
-  (maximum) => Math.max(1, maximum),
-];
-const series = [
-  { key: 'income', label: 'Income', color: 'var(--homepage-chart-line)' },
-  {
-    key: 'expenses',
-    label: 'Expenses',
-    color: 'var(--expenses-line)',
-  },
-] as const;
-
-function IncomeExpensesChart({
-  history,
-  currencyCode,
-  formatAmount,
-}: IncomeExpensesChartProps) {
-  return (
-    <ResponsiveContainer width="100%" height={chartHeight}>
-      <LineChart
-        aria-label="Monthly income and expenses"
-        data={history}
-        margin={chartMargin}
-      >
-        <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
-        <XAxis
-          dataKey="date"
-          tickFormatter={(date: string) => formatChartMonth(Date.parse(date))}
-          tick={chartTick}
-          tickMargin={10}
-          tickLine={false}
-          axisLine={chartAxis}
-          interval="preserveStartEnd"
-          padding={{ left: 8, right: 8 }}
-        />
-        <YAxis
-          domain={axisDomain}
-          tickCount={5}
-          tickFormatter={createCompactCurrencyFormatter(currencyCode)}
-          tick={chartTick}
-          tickMargin={8}
-          tickLine={false}
-          axisLine={false}
-          width={58}
-        />
-        <Tooltip
-          content={
-            <DashboardChartTooltip
-              formatLabel={(date) =>
-                tooltipMonth.format(Date.parse(String(date)))
-              }
-              formatValue={formatAmount}
-            />
-          }
-          isAnimationActive={false}
-        />
-        {series.map(({ key, label, color }) => (
-          <Line
-            key={key}
-            name={label}
-            dataKey={key}
-            type="linear"
-            stroke={color}
-            strokeWidth={1.5}
-            dot={history.length === 1}
-            activeDot={{ r: 4 }}
-            isAnimationActive={false}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
-  );
-}
-
-export function IncomeExpensesWidgetCard({
-  dateRange,
-  showSensitiveData,
-}: IncomeExpensesWidgetCardProps) {
+export function IncomeExpensesWidgetCard() {
+  const { dateRange, showSensitiveData } = useHomepageContext();
   const [start, end] = dateRange;
   const result = useDashboardIncomeAndExpenses(start, end);
   const activity = result?.data;
+  const { currentLocale } = useAppIntlContext();
+  const { periodDate, formatMonth, formatTooltipMonth } = useMemo(
+    () => ({
+      periodDate: new Intl.DateTimeFormat(currentLocale, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+      formatMonth: new Intl.DateTimeFormat(currentLocale, {
+        month: 'short',
+        timeZone: 'UTC',
+      }).format,
+      formatTooltipMonth: new Intl.DateTimeFormat(currentLocale, {
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format,
+    }),
+    [currentLocale],
+  );
   const formatAmount: DashboardAmountFormatter = (amount) =>
     formatDashboardAmount(amount, activity?.currencyCode);
+  const series = [
+    {
+      key: 'income',
+      label: intl.get('income'),
+      color: 'var(--homepage-chart-line)',
+    },
+    {
+      key: 'expenses',
+      label: intl.get('expenses'),
+      color: 'var(--expenses-line)',
+    },
+  ] as const;
 
   return (
     <DashboardWidgetCard
       className={styles.card}
-      title="Income and Expenses"
+      title={intl.get('homepage.income_expenses.title')}
       subtitle={activity ? periodDate.formatRange(start, end) : undefined}
     >
       {activity ? (
@@ -165,19 +90,26 @@ export function IncomeExpensesWidgetCard({
           </dl>
           {showSensitiveData ? (
             <IncomeExpensesChart
+              ariaLabel={intl.get('homepage.income_expenses.chart_label')}
               history={activity.history}
-              currencyCode={activity.currencyCode}
+              series={series}
+              formatMonth={formatMonth}
+              formatTooltipMonth={formatTooltipMonth}
               formatAmount={formatAmount}
+              formatCompactAmount={createCompactCurrencyFormatter(
+                activity.currencyCode,
+                currentLocale,
+              )}
             />
           ) : (
-            <HiddenDashboardChart height={chartHeight} />
+            <HiddenDashboardChart height={incomeExpensesChartHeight} />
           )}
         </>
       ) : (
         <p className={styles.status} role="status">
           {result?.isPending
-            ? 'Loading income and expenses…'
-            : 'Income and expenses unavailable'}
+            ? intl.get('homepage.income_expenses.loading')
+            : intl.get('homepage.income_expenses.unavailable')}
         </p>
       )}
     </DashboardWidgetCard>

@@ -4,17 +4,15 @@ import {
   type DateRangePickerProps,
 } from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
-import { enUS } from 'date-fns/locale';
+import { ar, enUS, es, sv } from 'date-fns/locale';
 import { useState } from 'react';
+import intl from 'react-intl-universal';
 import { getDateRangePickerOptions } from './getDateRangePickerOptions';
 import type { DashboardDateRange } from './dashboardTypes';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 import { useCurrentOrganizationMetadata } from '@/hooks/query/organization/queries';
 
-const periodDate = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-});
+const calendarLocales = { ar, en: enUS, es, sv };
 
 interface DashboardDateRangeButtonProps {
   range: DashboardDateRange;
@@ -26,6 +24,14 @@ export function DashboardDateRangeButton({
   onRangeChange,
 }: DashboardDateRangeButtonProps) {
   const fiscalYear = useCurrentOrganizationMetadata()?.fiscalYear;
+  const { currentLocale, direction } = useAppIntlContext();
+  const periodDate = new Intl.DateTimeFormat(currentLocale, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const calendarLocale =
+    calendarLocales[currentLocale as keyof typeof calendarLocales] ?? enUS;
   const { maxDate, shortcuts } = getDateRangePickerOptions(fiscalYear);
   const [isOpen, setIsOpen] = useState(false);
   const [start, end] = range;
@@ -48,14 +54,18 @@ export function DashboardDateRangeButton({
       popupKind={PopupKind.DIALOG}
       shouldReturnFocusOnClose
       content={
-        <div role="dialog" aria-label="Date range picker">
+        <div role="dialog" aria-label={intl.get('homepage.date_range.picker')}>
           <DateRangePicker
             allowSingleDayRange
             defaultValue={range}
-            locale={enUS}
+            locale={calendarLocale}
+            dayPickerProps={{ dir: direction }}
             maxDate={maxDate}
             onChange={handleRangeChange}
-            shortcuts={shortcuts}
+            shortcuts={shortcuts.map(({ dateRange, label }) => ({
+              dateRange,
+              label: intl.get(label),
+            }))}
           />
         </div>
       }
@@ -67,7 +77,9 @@ export function DashboardDateRangeButton({
         icon="calendar"
         endIcon="caret-down"
       >
-        <span className={Classes.TEXT_MUTED}>{'Date Range: '}</span>
+        <span className={Classes.TEXT_MUTED}>
+          {intl.get('homepage.date_range.prefix')}{' '}
+        </span>
         <time dateTime={formatISO(start, { representation: 'date' })}>
           {periodDate.format(start)}
         </time>

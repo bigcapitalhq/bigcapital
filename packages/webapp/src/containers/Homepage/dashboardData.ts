@@ -6,21 +6,21 @@ export type DashboardComparison = NonNullable<
 
 export const dashboardPeriod = {
   comparison: 'previous_period',
-  lastUpdated: 'Updated 5 minutes ago',
-} satisfies { comparison: DashboardComparison; lastUpdated: string };
+  lastUpdatedMinutes: 5,
+} satisfies { comparison: DashboardComparison; lastUpdatedMinutes: number };
 
 export const dashboardComparisonLabels = {
-  previous_period: 'Previous period',
-  previous_week: 'Previous week',
-  previous_month: 'Previous month',
-  previous_year: 'Previous year',
+  previous_period: 'homepage.comparison.previous_period',
+  previous_week: 'homepage.comparison.previous_week',
+  previous_month: 'homepage.comparison.previous_month',
+  previous_year: 'homepage.comparison.previous_year',
 } satisfies Record<DashboardComparison, string>;
 
 const agingBuckets = [
-  { label: 'Not yet due', amount: 16400, isOverdue: false },
-  { label: '1–30 days', amount: 4800, isOverdue: true },
-  { label: '31–60 days', amount: 2400, isOverdue: true },
-  { label: '61+ days', amount: 1200, isOverdue: true },
+  { labelKey: 'homepage.balance.not_yet_due', amount: 16400, isOverdue: false },
+  { labelKey: 'homepage.aging.days_1_to_30', amount: 4800, isOverdue: true },
+  { labelKey: 'homepage.aging.days_31_to_60', amount: 2400, isOverdue: true },
+  { labelKey: 'homepage.aging.days_61_plus', amount: 1200, isOverdue: true },
 ];
 
 const [notYetDueBucket, ...overdueBuckets] = agingBuckets;
@@ -36,32 +36,31 @@ const outstandingBalance = {
 
 export const receivables = {
   ...outstandingBalance,
-  agingTitle: 'Invoices owed to you',
+  agingTitleKey: 'homepage.aging.invoices_owed',
   agingReport: '/financial-reports/receivable-aging-summary',
-  summaryTitle: 'Total Receivables',
-  summaryDescription: 'Total unpaid invoices',
-  transactions: { label: 'View invoices', to: '/invoices' },
+  summaryTitleKey: 'homepage.balance.total_receivables',
+  summaryDescriptionKey: 'homepage.balance.unpaid_invoices',
+  transactions: { labelKey: 'homepage.tasks.view_invoices', to: '/invoices' },
 };
 
 export const payables = {
   ...outstandingBalance,
-  agingTitle: 'Bills you owe',
+  agingTitleKey: 'homepage.aging.bills_owed',
   agingReport: '/financial-reports/payable-aging-summary',
-  summaryTitle: 'Total Payable',
-  summaryDescription: 'Total unpaid bills',
-  transactions: { label: 'View bills', to: '/bills' },
+  summaryTitleKey: 'homepage.balance.total_payable',
+  summaryDescriptionKey: 'homepage.balance.unpaid_bills',
+  transactions: { labelKey: 'homepage.tasks.view_bills', to: '/bills' },
 };
 
 export const taskGroups = [
   {
-    title: 'Banking',
+    titleKey: 'banking',
     tasks: [
       {
-        action: 'Reconcile',
+        labelKey: 'homepage.tasks.reconcile_items',
         count: 27,
-        subject: 'items',
         account: {
-          name: 'Business Bank Account',
+          nameKey: 'homepage.tasks.business_bank_account',
           number: '090-8007-006543',
         },
         to: '/reconcile',
@@ -69,29 +68,28 @@ export const taskGroups = [
     ],
   },
   {
-    title: 'Sales',
+    titleKey: 'sales',
     tasks: [
       {
-        action: 'Chase',
+        labelKey: 'homepage.tasks.chase_overdue_invoices',
         count: 5,
-        subject: 'overdue invoices',
         to: '/invoices',
         isOverdue: true,
-        actionLabel: 'Review',
+        actionLabelKey: 'homepage.tasks.review',
+        reviewLabelKey: 'homepage.tasks.review_overdue_invoices',
       },
     ],
   },
   {
-    title: 'Purchases',
+    titleKey: 'purchases',
     tasks: [
       {
-        action: 'Pay',
+        labelKey: 'homepage.tasks.pay_overdue_bills',
         count: 5,
-        subject: 'overdue bills',
         to: '/bills',
         isOverdue: true,
       },
-      { action: 'Pay', count: 2, subject: 'expenses', to: '/expenses' },
+      { labelKey: 'homepage.tasks.pay_expenses', count: 2, to: '/expenses' },
     ],
   },
 ];

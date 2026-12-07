@@ -1,9 +1,10 @@
+import intl from 'react-intl-universal';
 import { formatDashboardAmount } from './dashboardFormat';
 import styles from './DashboardSensitiveData.module.css';
 
 export function HiddenDashboardValue() {
   return (
-    <span role="img" aria-label="Hidden value">
+    <span role="img" aria-label={intl.get('homepage.hidden_value')}>
       ••••••
     </span>
   );
@@ -26,7 +27,7 @@ export function DashboardMoney<TAmount extends number | null | undefined>({
 export function HiddenDashboardChart({ height }: { height: number }) {
   return (
     <div className={styles.hiddenChart} style={{ blockSize: height }}>
-      Chart hidden
+      {intl.get('homepage.chart_hidden')}
     </div>
   );
 }

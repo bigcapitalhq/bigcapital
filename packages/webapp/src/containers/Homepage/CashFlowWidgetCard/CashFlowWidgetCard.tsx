@@ -1,197 +1,90 @@
 import { Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
+import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip as ChartTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { DashboardChartTooltip } from '../DashboardChartTooltip';
-import {
-  chartAxis,
-  chartMargin,
-  chartTick,
   createCompactCurrencyFormatter,
   formatDashboardAmount,
   type DashboardAmountFormatter,
 } from '../dashboardFormat';
-import {
-  DashboardMoney,
-  HiddenDashboardChart,
-} from '../DashboardSensitiveData';
+import { HiddenDashboardChart } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import { useHomepageContext } from '../HomepageProvider';
 import { useDashboardCashFlow } from '../queries/useDashboardCashFlow';
+import { CashFlowChart } from './CashFlowChart';
+import { CashFlowMetrics } from './CashFlowMetrics';
 import styles from './CashFlowWidgetCard.module.css';
-import type { DashboardDateRange } from '../dashboardTypes';
-import type { DashboardCashFlowResponse } from '@bigcapital/sdk-ts';
-
-interface CashFlowWidgetCardProps {
-  dateRange: DashboardDateRange;
-  showSensitiveData: boolean;
-}
-
-interface CashFlowChartProps {
-  cashFlow: DashboardCashFlowResponse;
-  formatAmount: DashboardAmountFormatter;
-}
-
-interface CashFlowMetricsProps extends CashFlowChartProps {
-  showSensitiveData: boolean;
-}
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 const reportRoute = '/financial-reports/cash-flow';
-const cardTitle = 'Cash In and Cash Out';
-const cashFlowActions = [
-  { label: 'View cash flow statement', to: reportRoute },
-];
-
 const chartHeight = 158;
 
-const formatChartDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-}).format;
-
-const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-}).format;
-
-function CashFlowChart({ cashFlow, formatAmount }: CashFlowChartProps) {
-  const history = [
-    { date: Date.parse(cashFlow.fromDate), balance: cashFlow.openingBalance },
-    ...cashFlow.history.map(({ date, balance }) => ({
-      date: Date.parse(`${date}T23:59:59.999Z`),
-      balance,
-    })),
-  ];
-
-  return (
-    <ResponsiveContainer width="100%" height={chartHeight}>
-      <AreaChart
-        data={history}
-        margin={chartMargin}
-        aria-label="Cash balance over the selected period"
-      >
-        <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
-        <XAxis
-          dataKey="date"
-          type="number"
-          domain={['dataMin', 'dataMax']}
-          ticks={history.slice(1).map(({ date }) => date)}
-          tickFormatter={formatChartDate}
-          tick={chartTick}
-          tickMargin={11}
-          tickSize={4}
-          axisLine={chartAxis}
-          tickLine={chartAxis}
-          height={29}
-          interval="preserveStartEnd"
-        />
-        <YAxis
-          domain={['auto', 'auto']}
-          tickFormatter={createCompactCurrencyFormatter(cashFlow.currencyCode)}
-          tick={chartTick}
-          tickMargin={8}
-          tickLine={false}
-          axisLine={chartAxis}
-          width={68}
-        />
-        <ChartTooltip
-          content={
-            <DashboardChartTooltip
-              formatLabel={(date) => formatTooltipDate(Number(date))}
-              formatValue={formatAmount}
-            />
-          }
-          offset={0}
-          isAnimationActive={false}
-        />
-        <Area
-          name="Cash balance"
-          dataKey="balance"
-          type="stepAfter"
-          stroke="var(--homepage-chart-line)"
-          fill="var(--homepage-cash-fill)"
-          fillOpacity={1}
-          strokeWidth={1.5}
-          isAnimationActive={false}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
-  );
-}
-
-function CashFlowMetrics({
-  cashFlow,
-  showSensitiveData,
-  formatAmount,
-}: CashFlowMetricsProps) {
-  const balances: [label: string, amount: number][] = [
-    [`Cash as on ${cashFlow.formattedFromDate}`, cashFlow.openingBalance],
-    ['Cash In', cashFlow.cashIn],
-    ['Cash Out', cashFlow.cashOut],
-    ['Difference', cashFlow.netChange],
-  ];
-
-  return (
-    <dl className={styles.metrics}>
-      {balances.map(([label, amount]) => (
-        <div className={cardStyles.metric} key={label}>
-          <dt>{label}</dt>
-          <dd className={cardStyles.amount}>
-            <DashboardMoney
-              amount={amount}
-              visible={showSensitiveData}
-              format={formatAmount}
-            />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-export function CashFlowWidgetCard({
-  dateRange,
-  showSensitiveData,
-}: CashFlowWidgetCardProps) {
+export function CashFlowWidgetCard() {
+  const { dateRange, showSensitiveData } = useHomepageContext();
+  const { currentLocale } = useAppIntlContext();
   const result = useDashboardCashFlow(...dateRange);
   const cashFlow = result?.isSuccess ? result.data : undefined;
+  const cardTitle = intl.get('homepage.cash_flow.title');
   const formatAmount: DashboardAmountFormatter = (amount) =>
     formatDashboardAmount(amount, cashFlow?.currencyCode);
+  const formatChartDate = new Intl.DateTimeFormat(currentLocale, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format;
+  const formatTooltipDate = new Intl.DateTimeFormat(currentLocale, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format;
 
   return (
     <DashboardWidgetCard
       className={styles.card}
       title={cardTitle}
-      subtitle={cashFlow ? `As of ${cashFlow.formattedToDate}` : undefined}
+      subtitle={
+        cashFlow
+          ? intl.get('homepage.as_of', { date: cashFlow.formattedToDate })
+          : undefined
+      }
       actions={
         <DashboardWidgetCardActionsPopover
-          label={`${cardTitle} actions`}
-          actions={cashFlowActions}
+          label={intl.get('homepage.widget_actions', { title: cardTitle })}
+          actions={[
+            {
+              label: intl.get('homepage.cash_flow.view_statement'),
+              to: reportRoute,
+            },
+          ]}
         />
       }
     >
       <div className={styles.chartColumn}>
         {cashFlow ? (
           showSensitiveData ? (
-            <CashFlowChart cashFlow={cashFlow} formatAmount={formatAmount} />
+            <CashFlowChart
+              cashFlow={cashFlow}
+              label={intl.get('homepage.cash_flow.chart_label')}
+              seriesLabel={intl.get('homepage.cash_flow.cash_balance')}
+              formatAmount={formatAmount}
+              formatCompactAmount={createCompactCurrencyFormatter(
+                cashFlow.currencyCode,
+                currentLocale,
+              )}
+              formatChartDate={formatChartDate}
+              formatTooltipDate={(date) => formatTooltipDate(Number(date))}
+              height={chartHeight}
+            />
           ) : (
             <HiddenDashboardChart height={chartHeight} />
           )
         ) : (
           <p className={styles.status} role="status">
-            {result?.isPending ? 'Loading cash flow…' : 'Cash flow unavailable'}
+            {result?.isPending
+              ? intl.get('homepage.cash_flow.loading')
+              : intl.get('homepage.cash_flow.unavailable')}
           </p>
         )}
         <Link
@@ -203,12 +96,18 @@ export function CashFlowWidgetCard({
           )}
           to={reportRoute}
         >
-          Go to cash flow summary statement
+          {intl.get('homepage.cash_flow.go_to_statement')}
         </Link>
       </div>
       {cashFlow ? (
         <CashFlowMetrics
           cashFlow={cashFlow}
+          openingBalanceLabel={intl.get('homepage.cash_flow.opening_balance', {
+            date: cashFlow.formattedFromDate,
+          })}
+          cashInLabel={intl.get('homepage.cash_flow.cash_in')}
+          cashOutLabel={intl.get('homepage.cash_flow.cash_out')}
+          netChangeLabel={intl.get('banking.reconciliation.difference')}
           showSensitiveData={showSensitiveData}
           formatAmount={formatAmount}
         />
