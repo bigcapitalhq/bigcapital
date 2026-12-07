@@ -154,12 +154,12 @@ export class PaymentReceivedValidators {
       (entry: IPaymentReceivedEntryDTO, index: number) => {
         const entryInvoice = storedInvoicesMap.get(entry.invoiceId);
         const { dueAmount } = entryInvoice;
+        // Each payment amount is stored with three decimal places.
         const paidAmount =
           (invoicesPaidAmounts.get(entry.invoiceId) || 0) +
-          entry.paymentAmount;
+          round(entry.paymentAmount, 3);
         invoicesPaidAmounts.set(entry.invoiceId, paidAmount);
 
-        // Payment amounts are stored with three decimal places.
         if (round(dueAmount, 3) < round(paidAmount, 3)) {
           hasWrongPaymentAmount.push({ index, due_amount: dueAmount });
         }

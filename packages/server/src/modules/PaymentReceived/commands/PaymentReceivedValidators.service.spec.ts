@@ -41,4 +41,15 @@ describe('PaymentReceivedValidators', () => {
       ] as any),
     ).resolves.toBeUndefined();
   });
+
+  it('rejects entries of the same invoice that exceed its due amount once stored', async () => {
+    const validators = buildValidators(1.001);
+
+    await expect(
+      validators.validateInvoicesPaymentsAmount([
+        { invoiceId: 10, paymentAmount: 0.5006 },
+        { invoiceId: 10, paymentAmount: 0.5006 },
+      ] as any),
+    ).rejects.toMatchObject({ errorType: ERRORS.INVALID_PAYMENT_AMOUNT });
+  });
 });
