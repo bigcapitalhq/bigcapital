@@ -1,4 +1,5 @@
 import {
+  fetchBankingAccount,
   fetchCashflowAccounts,
   createCashflowTransaction,
   fetchCashflowTransaction,
@@ -10,6 +11,7 @@ import {
   uncategorizeTransaction,
 } from '@bigcapital/sdk-ts';
 import {
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -78,6 +80,16 @@ export function useCashflowAccounts(
     queryKey: cashflowAccountsKeys.list(query),
     queryFn: () =>
       fetchCashflowAccounts(fetcher, query as GetBankingAccountsQuery),
+  });
+}
+
+export function useCashflowAccount(id: number | undefined) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useQuery({
+    queryKey: cashflowAccountsKeys.detail(id),
+    queryFn:
+      id === undefined ? skipToken : () => fetchBankingAccount(fetcher, id),
   });
 }
 

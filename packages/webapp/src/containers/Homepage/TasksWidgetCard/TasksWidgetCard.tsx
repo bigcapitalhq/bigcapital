@@ -1,7 +1,7 @@
 import intl from 'react-intl-universal';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
+import { useHomepageVisibility } from '../HomepageProvider';
 import { DashboardTask, type Task } from './DashboardTask';
 import styles from './TasksWidgetCard.module.css';
 
@@ -25,7 +25,7 @@ const taskActions = [
 ];
 
 export function TasksWidgetCard({ groups }: TasksWidgetCardProps) {
-  const { showSensitiveData } = useHomepageContext();
+  const { showSensitiveData } = useHomepageVisibility();
   const title = intl.get('homepage.tasks.title');
 
   return (

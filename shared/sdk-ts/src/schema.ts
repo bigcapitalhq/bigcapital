@@ -4015,6 +4015,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the bank account details. */
+        get: operations["BankAccountsController_getBankAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/accounts/{bankAccountId}/summary": {
         parameters: {
             query?: never;
@@ -19652,11 +19669,17 @@ export interface components {
         DashboardCashBalancePointDto: {
             /**
              * Format: date
-             * @description Closing balance date
+             * @description Cash balance date
              */
             date: string;
-            /** @description Closing cash balance in base currency */
+            /** @description Cash balance in base currency */
             balance: number;
+            /** @description Localized date label for the chart axis */
+            formattedAxisDate: string;
+            /** @description Localized date label including the year */
+            formattedDate: string;
+            /** @description Formatted cash balance in base currency */
+            formattedBalance: string;
         };
         DashboardCashFlowResponseDto: {
             /** Format: date */
@@ -19671,6 +19694,8 @@ export interface components {
             currencyCode: string;
             /** @description Cash balance before the first day */
             openingBalance: number;
+            /** @description Opening cash balance and chart labels */
+            openingBalancePoint: components["schemas"]["DashboardCashBalancePointDto"];
             /** @description Total cash received during the date range */
             cashIn: number;
             /** @description Total cash paid during the date range */
@@ -30710,6 +30735,34 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BankAccountResponseDto"][];
                 };
+            };
+        };
+    };
+    BankAccountsController_getBankAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description Bank account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

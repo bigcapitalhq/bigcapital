@@ -1,4 +1,5 @@
-import { Button, Tooltip } from '@blueprintjs/core';
+import { Button, Intent, Tooltip } from '@blueprintjs/core';
+import { useIsMutating } from '@tanstack/react-query';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { formatDashboardAmount } from '../dashboardFormat';
@@ -9,28 +10,76 @@ import {
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
-import { BankAccountPicker, type BankAccount } from './BankAccountPicker';
+import { useHomepageVisibility } from '../HomepageProvider';
+import { BankAccountPicker } from './BankAccountPicker';
 import styles from './BankAccountWidgetCard.module.css';
+import {
+  bankAccountSettings,
+  useBankAccountWidgetSlot,
+} from './BankAccountWidgetSlotContext';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
-import { AbilitySubject, CashflowAction } from '@/constants/abilityOption';
+import { AppToaster } from '@/components/AppToaster';
+import {
+  AbilitySubject,
+  CashflowAction,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
+import {
+  useCashflowAccount,
+  useCashflowAccounts,
+} from '@/hooks/query/cashflow-accounts';
+import { useSaveSettings, useSettings } from '@/hooks/query/settings';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-export interface BankAccountWidgetCardProps {
-  account: BankAccount;
-  bankAccounts: BankingAccountsListResponse;
-  onAccountChange?: (accountId: number) => void;
+const bankAccountSaveKey = ['homepage', 'bankAccountSelection'] as const;
+
+const selectBankAccounts = (accounts: BankingAccountsListResponse) =>
+  accounts.filter(({ accountType }) => accountType === 'bank');
+
+interface BankAccountWidgetCardProps {
+  accountId?: number;
 }
 
 export function BankAccountWidgetCard({
-  account,
-  bankAccounts,
-  onAccountChange,
+  accountId,
 }: BankAccountWidgetCardProps) {
-  const { showSensitiveData } = useHomepageContext();
+  const key = useBankAccountWidgetSlot();
+  const { showSensitiveData } = useHomepageVisibility();
   const history = useHistory();
   const ability = useAbilityContext();
-  const reconciliationRoute = `/reconcile?accountId=${account.id}`;
+  const { data: bankAccounts } = useCashflowAccounts(undefined, {
+    select: selectBankAccounts,
+  });
+  const defaultAccount = bankAccounts?.[bankAccountSettings.indexOf(key)];
+  const selectedAccount =
+    defaultAccount &&
+    (bankAccounts?.find(({ id }) => id === accountId) ?? defaultAccount);
+  const { data: settings, isPending: isSettingsPending } = useSettings({
+    enabled: false,
+  });
+  const { data: details, isPending } = useCashflowAccount(
+    isSettingsPending ? undefined : selectedAccount?.id,
+  );
+  const { mutate: saveSettings } = useSaveSettings({
+    mutationKey: bankAccountSaveKey,
+    onError: () =>
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: intl.get('homepage.bank_account.save_error'),
+      }),
+  });
+  const isSaving = useIsMutating({ mutationKey: bankAccountSaveKey }) > 0;
+
+  if (isSettingsPending || !bankAccounts || !selectedAccount) {
+    return null;
+  }
+
+  const canChangeBankAccount =
+    Boolean(settings) &&
+    !isSaving &&
+    ability.can(PreferencesAbility.Mutate, AbilitySubject.Preferences);
+  const account = details ?? selectedAccount;
+  const reconciliationRoute = `/reconcile?accountId=${selectedAccount.id}`;
   const canReconcile =
     account.isReconciliationSupported &&
     ability.can(CashflowAction.Reconcile, AbilitySubject.Cashflow);
@@ -40,7 +89,7 @@ export function BankAccountWidgetCard({
   const accountActions = [
     {
       label: intl.get('homepage.bank_account.view_transactions'),
-      to: `/cashflow-accounts/${account.id}/transactions`,
+      to: `/cashflow-accounts/${selectedAccount.id}/transactions`,
     },
   ];
 
@@ -51,10 +100,12 @@ export function BankAccountWidgetCard({
     });
   }
 
+  const bankBalance = details?.bankBalance;
+  const bookBalance = details?.amount;
   const difference =
-    account.bankBalance == null || account.amount == null
+    bankBalance == null || bookBalance == null
       ? null
-      : account.bankBalance - account.amount;
+      : bankBalance - bookBalance;
   const formatBalance = (amount: number | null | undefined) =>
     amount == null ? '—' : formatDashboardAmount(amount, account.currencyCode);
 
@@ -82,12 +133,12 @@ export function BankAccountWidgetCard({
           label={intl.get('homepage.widget_actions', { title: account.name })}
           actions={accountActions}
           actionPopover={
-            onAccountChange && bankAccounts.length > 1
+            canChangeBankAccount && bankAccounts.length > 1
               ? {
                   label: intl.get('homepage.bank_account.change_account'),
                   renderContent: (close) => (
                     <BankAccountPicker
-                      account={account}
+                      account={selectedAccount}
                       bankAccounts={bankAccounts}
                       showSensitiveData={showSensitiveData}
                       accountLabel={intl.get(
@@ -101,8 +152,13 @@ export function BankAccountWidgetCard({
                         'homepage.bank_account.no_matching_accounts',
                       )}
                       onSelect={(option) => {
-                        if (option.id !== account.id)
-                          onAccountChange(option.id);
+                        if (option.id !== selectedAccount.id) {
+                          saveSettings({
+                            options: [
+                              { group: 'homepage', key, value: option.id },
+                            ],
+                          });
+                        }
                         close();
                       }}
                     />
@@ -113,12 +169,21 @@ export function BankAccountWidgetCard({
         />
       }
     >
+      {details ? null : (
+        <p className={styles.status} role="status">
+          {intl.get(
+            isPending
+              ? 'homepage.balance.loading'
+              : 'homepage.balance.unavailable',
+          )}
+        </p>
+      )}
       <dl className={styles.balances}>
         <div className={cardStyles.metric}>
           <dt>{intl.get('homepage.bank_account.bank_balance')}</dt>
           <dd className={cardStyles.amount}>
             <DashboardMoney
-              amount={account.bankBalance}
+              amount={bankBalance}
               format={formatBalance}
               visible={showSensitiveData}
             />
@@ -128,7 +193,7 @@ export function BankAccountWidgetCard({
           <dt>{intl.get('homepage.bank_account.book_balance')}</dt>
           <dd className={cardStyles.amount}>
             <DashboardMoney
-              amount={account.amount}
+              amount={bookBalance}
               format={formatBalance}
               visible={showSensitiveData}
             />

@@ -1,11 +1,20 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class DashboardCashBalancePointDto {
-  @ApiProperty({ format: 'date', description: 'Closing balance date' })
+  @ApiProperty({ format: 'date', description: 'Cash balance date' })
   date: string;
 
-  @ApiProperty({ description: 'Closing cash balance in base currency' })
+  @ApiProperty({ description: 'Cash balance in base currency' })
   balance: number;
+
+  @ApiProperty({ description: 'Localized date label for the chart axis' })
+  formattedAxisDate: string;
+
+  @ApiProperty({ description: 'Localized date label including the year' })
+  formattedDate: string;
+
+  @ApiProperty({ description: 'Formatted cash balance in base currency' })
+  formattedBalance: string;
 }
 
 export class DashboardCashFlowResponseDto {
@@ -26,6 +35,12 @@ export class DashboardCashFlowResponseDto {
 
   @ApiProperty({ description: 'Cash balance before the first day' })
   openingBalance: number;
+
+  @ApiProperty({
+    type: DashboardCashBalancePointDto,
+    description: 'Opening cash balance and chart labels',
+  })
+  openingBalancePoint: DashboardCashBalancePointDto;
 
   @ApiProperty({ description: 'Total cash received during the date range' })
   cashIn: number;

@@ -2,7 +2,7 @@ import intl from 'react-intl-universal';
 import { HiddenDashboardValue } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
+import { useHomepageVisibility } from '../HomepageProvider';
 import { BalanceSummary } from './BalanceSummary';
 import styles from './BalanceSummaryWidgetCard.module.css';
 import type { DashboardBalanceSummaryResponse } from '@bigcapital/sdk-ts';
@@ -21,7 +21,7 @@ export function BalanceSummaryWidgetCard({
   config,
   summary,
 }: BalanceSummaryWidgetCardProps) {
-  const { showSensitiveData } = useHomepageContext();
+  const { showSensitiveData } = useHomepageVisibility();
   const balance = summary?.isSuccess ? summary.data : undefined;
   const title = intl.get(config.summaryTitleKey);
   const overduePercentage =

@@ -11,6 +11,11 @@
   background-color: var(--homepage-connected);
 }
 
+.status {
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
 .balances {
   display: grid;
   grid-template-columns: minmax(0, 47%) minmax(0, 1fr);

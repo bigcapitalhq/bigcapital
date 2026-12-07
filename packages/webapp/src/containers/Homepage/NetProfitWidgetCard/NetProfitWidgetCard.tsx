@@ -2,24 +2,26 @@ import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { dashboardComparisonLabels } from '../dashboardData';
 import {
-  createCompactCurrencyFormatter,
-  formatDashboardAmount,
-  type DashboardAmountFormatter,
-} from '../dashboardFormat';
-import {
   DashboardMoney,
   HiddenDashboardChart,
 } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
+import {
+  useHomepageComparison,
+  useHomepageDateRange,
+  useHomepageVisibility,
+} from '../HomepageProvider';
 import { useDashboardNetProfit } from '../queries/useDashboardNetProfit';
+import { useDashboardChartCurrencyFormatters } from '../useDashboardChartCurrencyFormatters';
 import { NetProfitChart, netProfitChartHeight } from './NetProfitChart';
 import styles from './NetProfitWidgetCard.module.css';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 export function NetProfitWidgetCard() {
-  const { dateRange, comparison, showSensitiveData } = useHomepageContext();
+  const { dateRange } = useHomepageDateRange();
+  const { comparison } = useHomepageComparison();
+  const { showSensitiveData } = useHomepageVisibility();
   const [start, end] = dateRange;
   const result = useDashboardNetProfit(start, end, comparison);
   const profit = result?.isSuccess ? result.data : undefined;
@@ -38,16 +40,17 @@ export function NetProfitWidgetCard() {
     }),
     [currentLocale],
   );
-  const formatAmount: DashboardAmountFormatter = (amount) =>
-    formatDashboardAmount(amount, profit?.currencyCode);
-  const cardTitle = intl.get('homepage.net_profit.title');
+  const { formatAmount, formatCompactAmount } =
+    useDashboardChartCurrencyFormatters(profit?.currencyCode, currentLocale);
 
   return (
     <DashboardWidgetCard
-      title={cardTitle}
+      title={intl.get('homepage.net_profit.title')}
       actions={
         <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', { title: cardTitle })}
+          label={intl.get('homepage.widget_actions', {
+            title: intl.get('homepage.net_profit.title'),
+          })}
           actions={[
             {
               label: intl.get('homepage.net_profit.report_action'),
@@ -89,10 +92,7 @@ export function NetProfitWidgetCard() {
                 formatMonth={formatMonth}
                 formatTooltipMonth={formatTooltipMonth}
                 formatAmount={formatAmount}
-                formatCompactAmount={createCompactCurrencyFormatter(
-                  profit.currencyCode,
-                  currentLocale,
-                )}
+                formatCompactAmount={formatCompactAmount}
               />
             ) : (
               <HiddenDashboardChart height={netProfitChartHeight} />

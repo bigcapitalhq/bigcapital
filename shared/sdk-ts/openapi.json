@@ -16119,6 +16119,40 @@
         ]
       }
     },
+    "/api/banking/accounts/{id}": {
+      "get": {
+        "operationId": "BankAccountsController_getBankAccount",
+        "summary": "Retrieve the bank account details.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bank account not found."
+          }
+        },
+        "tags": [
+          "Bank Accounts"
+        ]
+      }
+    },
     "/api/banking/accounts/{bankAccountId}/summary": {
       "get": {
         "operationId": "BankAccountsController_getBankAccountSummary",
@@ -54469,16 +54503,31 @@
           "date": {
             "type": "string",
             "format": "date",
-            "description": "Closing balance date"
+            "description": "Cash balance date"
           },
           "balance": {
             "type": "number",
-            "description": "Closing cash balance in base currency"
+            "description": "Cash balance in base currency"
+          },
+          "formattedAxisDate": {
+            "type": "string",
+            "description": "Localized date label for the chart axis"
+          },
+          "formattedDate": {
+            "type": "string",
+            "description": "Localized date label including the year"
+          },
+          "formattedBalance": {
+            "type": "string",
+            "description": "Formatted cash balance in base currency"
           }
         },
         "required": [
           "date",
-          "balance"
+          "balance",
+          "formattedAxisDate",
+          "formattedDate",
+          "formattedBalance"
         ]
       },
       "DashboardCashFlowResponseDto": {
@@ -54508,6 +54557,14 @@
             "type": "number",
             "description": "Cash balance before the first day"
           },
+          "openingBalancePoint": {
+            "description": "Opening cash balance and chart labels",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardCashBalancePointDto"
+              }
+            ]
+          },
           "cashIn": {
             "type": "number",
             "description": "Total cash received during the date range"
@@ -54534,6 +54591,7 @@
           "formattedToDate",
           "currencyCode",
           "openingBalance",
+          "openingBalancePoint",
           "cashIn",
           "cashOut",
           "netChange",

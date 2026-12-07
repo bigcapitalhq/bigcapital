@@ -1,6 +1,6 @@
 import { Button, Label, MenuItem } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import styles from './BankAccountWidgetCard.module.css';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
 
@@ -28,6 +28,17 @@ export function BankAccountPicker({
   noResultsLabel,
 }: BankAccountPickerProps) {
   const selectId = useId();
+  const matchesAccount = useCallback(
+    (query: string, option: BankAccount) => {
+      const search = query.trim().toLowerCase();
+      return (
+        option.name.toLowerCase().includes(search) ||
+        (showSensitiveData &&
+          (option.code?.toLowerCase().includes(search) ?? false))
+      );
+    },
+    [showSensitiveData],
+  );
   // Select forwards this option to QueryList, which declares and consumes it.
   const initialSelection = { initialActiveItem: account };
 
@@ -38,14 +49,7 @@ export function BankAccountPicker({
         {...initialSelection}
         fill
         items={bankAccounts}
-        itemPredicate={(query, option) => {
-          const search = query.trim().toLowerCase();
-          return (
-            option.name.toLowerCase().includes(search) ||
-            (showSensitiveData &&
-              (option.code?.toLowerCase().includes(search) ?? false))
-          );
-        }}
+        itemPredicate={matchesAccount}
         itemRenderer={(
           option,
           { handleClick, handleFocus, id, modifiers, ref },

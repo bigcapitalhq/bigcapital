@@ -1,17 +1,16 @@
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import {
-  createCompactCurrencyFormatter,
-  formatDashboardAmount,
-  type DashboardAmountFormatter,
-} from '../dashboardFormat';
-import {
   DashboardMoney,
   HiddenDashboardChart,
 } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { useHomepageContext } from '../HomepageProvider';
+import {
+  useHomepageDateRange,
+  useHomepageVisibility,
+} from '../HomepageProvider';
 import { useDashboardIncomeAndExpenses } from '../queries/useDashboardIncomeAndExpenses';
+import { useDashboardChartCurrencyFormatters } from '../useDashboardChartCurrencyFormatters';
 import {
   IncomeExpensesChart,
   incomeExpensesChartHeight,
@@ -20,7 +19,8 @@ import styles from './IncomeExpensesWidgetCard.module.css';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 export function IncomeExpensesWidgetCard() {
-  const { dateRange, showSensitiveData } = useHomepageContext();
+  const { dateRange } = useHomepageDateRange();
+  const { showSensitiveData } = useHomepageVisibility();
   const [start, end] = dateRange;
   const result = useDashboardIncomeAndExpenses(start, end);
   const activity = result?.data;
@@ -44,20 +44,26 @@ export function IncomeExpensesWidgetCard() {
     }),
     [currentLocale],
   );
-  const formatAmount: DashboardAmountFormatter = (amount) =>
-    formatDashboardAmount(amount, activity?.currencyCode);
-  const series = [
-    {
-      key: 'income',
-      label: intl.get('income'),
-      color: 'var(--homepage-chart-line)',
-    },
-    {
-      key: 'expenses',
-      label: intl.get('expenses'),
-      color: 'var(--expenses-line)',
-    },
-  ] as const;
+  const { formatAmount, formatCompactAmount } =
+    useDashboardChartCurrencyFormatters(activity?.currencyCode, currentLocale);
+  const incomeLabel = intl.get('income');
+  const expensesLabel = intl.get('expenses');
+  const series = useMemo(
+    () =>
+      [
+        {
+          key: 'income',
+          label: incomeLabel,
+          color: 'var(--homepage-chart-line)',
+        },
+        {
+          key: 'expenses',
+          label: expensesLabel,
+          color: 'var(--expenses-line)',
+        },
+      ] as const,
+    [incomeLabel, expensesLabel],
+  );
 
   return (
     <DashboardWidgetCard
@@ -96,10 +102,7 @@ export function IncomeExpensesWidgetCard() {
               formatMonth={formatMonth}
               formatTooltipMonth={formatTooltipMonth}
               formatAmount={formatAmount}
-              formatCompactAmount={createCompactCurrencyFormatter(
-                activity.currencyCode,
-                currentLocale,
-              )}
+              formatCompactAmount={formatCompactAmount}
             />
           ) : (
             <HiddenDashboardChart height={incomeExpensesChartHeight} />

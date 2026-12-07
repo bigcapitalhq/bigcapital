@@ -4,7 +4,11 @@ import intl from 'react-intl-universal';
 import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import { DashboardDateRangeButton } from './DashboardDateRangeButton';
 import styles from './HomepageContent.module.css';
-import { useHomepageContext } from './HomepageProvider';
+import {
+  useHomepageComparison,
+  useHomepageDateRange,
+  useHomepageVisibility,
+} from './HomepageProvider';
 
 interface DashboardToolbarProps {
   lastUpdatedMinutes: number;
@@ -13,14 +17,9 @@ interface DashboardToolbarProps {
 export function DashboardToolbar({
   lastUpdatedMinutes,
 }: DashboardToolbarProps) {
-  const {
-    dateRange,
-    setDateRange,
-    comparison,
-    setComparison,
-    showSensitiveData,
-    setShowSensitiveData,
-  } = useHomepageContext();
+  const { dateRange, setDateRange } = useHomepageDateRange();
+  const { comparison, setComparison } = useHomepageComparison();
+  const { showSensitiveData, setShowSensitiveData } = useHomepageVisibility();
 
   return (
     <header className={styles.toolbar}>

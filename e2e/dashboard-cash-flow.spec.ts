@@ -7,11 +7,12 @@ test('summarizes cash movements for the selected dates without counting internal
   request,
 }) => {
   const auth = readApiAuth();
-  const getCashFlow = async () => {
+  const getCashFlow = async (locale = 'en') => {
     const response = await request.get(`${API_BASE}/api/dashboard/cash-flow`, {
       headers: {
         Authorization: `Bearer ${auth.accessToken}`,
         'organization-id': auth.organizationId,
+        'Accept-Language': locale,
       },
       params: { from_date: '2026-04-01', to_date: '2026-04-04' },
     });
@@ -57,8 +58,35 @@ test('summarizes cash movements for the selected dates without counting internal
   expect(cashFlow.cash_out - baseline.cash_out).toBeCloseTo(40);
   expect(cashFlow.net_change - baseline.net_change).toBeCloseTo(60);
   expect(cashFlow.currency_code).toBe('AED');
-  expect(cashFlow.history.at(-1).date).toBe('2026-04-04');
-  expect(
-    cashFlow.history.at(-1).balance - baseline.history.at(-1).balance,
-  ).toBeCloseTo(260);
+  expect(cashFlow.formatted_from_date).toBe('01 Apr 2026');
+  expect(cashFlow.formatted_to_date).toBe('04 Apr 2026');
+
+  const formatAmount = new Intl.NumberFormat('en', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format;
+  expect(cashFlow.opening_balance_point).toMatchObject({
+    date: '2026-04-01',
+    balance: cashFlow.opening_balance,
+    formatted_axis_date: 'Apr 1',
+    formatted_date: 'Apr 1, 2026',
+    formatted_balance: `AED${formatAmount(cashFlow.opening_balance)}`,
+  });
+  const closing = cashFlow.history.at(-1);
+  expect(closing.balance - baseline.history.at(-1).balance).toBeCloseTo(260);
+  expect(closing).toMatchObject({
+    date: '2026-04-04',
+    formatted_axis_date: 'Apr 4',
+    formatted_date: 'Apr 4, 2026',
+    formatted_balance: `AED${formatAmount(closing.balance)}`,
+  });
+
+  const arabic = await getCashFlow('ar');
+  expect(arabic.history.at(-1)).toMatchObject({
+    date: closing.date,
+    balance: closing.balance,
+    formatted_axis_date: '4 أبريل',
+    formatted_date: '4 أبريل 2026',
+    formatted_balance: closing.formatted_balance,
+  });
 });

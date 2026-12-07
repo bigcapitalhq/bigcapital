@@ -1,22 +1,34 @@
 import { startOfMonth, startOfToday, subMonths } from 'date-fns';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { dashboardPeriod } from './dashboardData';
 import type { DashboardComparison } from './dashboardData';
 import type { DashboardDateRange } from './dashboardTypes';
 import type { ReactNode } from 'react';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
 
-interface HomepageContextValue {
+interface HomepageDateRangeValue {
   dateRange: DashboardDateRange;
   setDateRange: (dateRange: DashboardDateRange) => void;
+}
+
+interface HomepageComparisonValue {
   comparison: DashboardComparison;
   setComparison: (comparison: DashboardComparison) => void;
+}
+
+interface HomepageVisibilityValue {
   showSensitiveData: boolean;
   setShowSensitiveData: (show: boolean) => void;
 }
 
-const HomepageContext = createContext<HomepageContextValue | undefined>(
-  undefined,
+const HomepageDateRangeContext = createContext<HomepageDateRangeValue | null>(
+  null,
+);
+const HomepageComparisonContext = createContext<HomepageComparisonValue | null>(
+  null,
+);
+const HomepageVisibilityContext = createContext<HomepageVisibilityValue | null>(
+  null,
 );
 
 export function HomepageProvider({ children }: { children: ReactNode }) {
@@ -32,26 +44,56 @@ export function HomepageProvider({ children }: { children: ReactNode }) {
     true,
   );
 
-  const value = {
-    dateRange,
-    setDateRange,
-    comparison,
-    setComparison,
-    showSensitiveData,
-    setShowSensitiveData,
-  };
+  const dateRangeValue = useMemo(
+    () => ({ dateRange, setDateRange }),
+    [dateRange],
+  );
+  const comparisonValue = useMemo(
+    () => ({ comparison, setComparison }),
+    [comparison],
+  );
+  const visibilityValue = useMemo(
+    () => ({ showSensitiveData, setShowSensitiveData }),
+    [showSensitiveData, setShowSensitiveData],
+  );
 
   return (
-    <HomepageContext.Provider value={value}>
-      {children}
-    </HomepageContext.Provider>
+    <HomepageDateRangeContext.Provider value={dateRangeValue}>
+      <HomepageComparisonContext.Provider value={comparisonValue}>
+        <HomepageVisibilityContext.Provider value={visibilityValue}>
+          {children}
+        </HomepageVisibilityContext.Provider>
+      </HomepageComparisonContext.Provider>
+    </HomepageDateRangeContext.Provider>
   );
 }
 
-export function useHomepageContext() {
-  const context = useContext(HomepageContext);
+export function useHomepageDateRange() {
+  const context = useContext(HomepageDateRangeContext);
   if (!context) {
-    throw new Error('useHomepageContext must be used within HomepageProvider.');
+    throw new Error(
+      'useHomepageDateRange must be used within HomepageProvider.',
+    );
+  }
+  return context;
+}
+
+export function useHomepageComparison() {
+  const context = useContext(HomepageComparisonContext);
+  if (!context) {
+    throw new Error(
+      'useHomepageComparison must be used within HomepageProvider.',
+    );
+  }
+  return context;
+}
+
+export function useHomepageVisibility() {
+  const context = useContext(HomepageVisibilityContext);
+  if (!context) {
+    throw new Error(
+      'useHomepageVisibility must be used within HomepageProvider.',
+    );
   }
   return context;
 }

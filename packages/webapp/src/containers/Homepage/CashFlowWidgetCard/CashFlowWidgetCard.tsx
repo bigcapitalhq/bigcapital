@@ -2,16 +2,15 @@ import { Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
-import {
-  createCompactCurrencyFormatter,
-  formatDashboardAmount,
-  type DashboardAmountFormatter,
-} from '../dashboardFormat';
 import { HiddenDashboardChart } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
+import {
+  useHomepageDateRange,
+  useHomepageVisibility,
+} from '../HomepageProvider';
 import { useDashboardCashFlow } from '../queries/useDashboardCashFlow';
+import { useDashboardChartCurrencyFormatters } from '../useDashboardChartCurrencyFormatters';
 import { CashFlowChart } from './CashFlowChart';
 import { CashFlowMetrics } from './CashFlowMetrics';
 import styles from './CashFlowWidgetCard.module.css';
@@ -21,29 +20,18 @@ const reportRoute = '/financial-reports/cash-flow';
 const chartHeight = 158;
 
 export function CashFlowWidgetCard() {
-  const { dateRange, showSensitiveData } = useHomepageContext();
+  const { dateRange } = useHomepageDateRange();
+  const { showSensitiveData } = useHomepageVisibility();
   const { currentLocale } = useAppIntlContext();
   const result = useDashboardCashFlow(...dateRange);
   const cashFlow = result?.isSuccess ? result.data : undefined;
-  const cardTitle = intl.get('homepage.cash_flow.title');
-  const formatAmount: DashboardAmountFormatter = (amount) =>
-    formatDashboardAmount(amount, cashFlow?.currencyCode);
-  const formatChartDate = new Intl.DateTimeFormat(currentLocale, {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format;
-  const formatTooltipDate = new Intl.DateTimeFormat(currentLocale, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format;
+  const { formatAmount, formatCompactAmount } =
+    useDashboardChartCurrencyFormatters(cashFlow?.currencyCode, currentLocale);
 
   return (
     <DashboardWidgetCard
       className={styles.card}
-      title={cardTitle}
+      title={intl.get('homepage.cash_flow.title')}
       subtitle={
         cashFlow
           ? intl.get('homepage.as_of', { date: cashFlow.formattedToDate })
@@ -51,7 +39,9 @@ export function CashFlowWidgetCard() {
       }
       actions={
         <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', { title: cardTitle })}
+          label={intl.get('homepage.widget_actions', {
+            title: intl.get('homepage.cash_flow.title'),
+          })}
           actions={[
             {
               label: intl.get('homepage.cash_flow.view_statement'),
@@ -68,13 +58,7 @@ export function CashFlowWidgetCard() {
               cashFlow={cashFlow}
               label={intl.get('homepage.cash_flow.chart_label')}
               seriesLabel={intl.get('homepage.cash_flow.cash_balance')}
-              formatAmount={formatAmount}
-              formatCompactAmount={createCompactCurrencyFormatter(
-                cashFlow.currencyCode,
-                currentLocale,
-              )}
-              formatChartDate={formatChartDate}
-              formatTooltipDate={(date) => formatTooltipDate(Number(date))}
+              formatCompactAmount={formatCompactAmount}
               height={chartHeight}
             />
           ) : (
@@ -99,6 +83,7 @@ export function CashFlowWidgetCard() {
           {intl.get('homepage.cash_flow.go_to_statement')}
         </Link>
       </div>
+
       {cashFlow ? (
         <CashFlowMetrics
           cashFlow={cashFlow}

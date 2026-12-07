@@ -3,7 +3,7 @@ import { createWholeDollarFormatter } from '../dashboardFormat';
 import { DashboardMoney } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
-import { useHomepageContext } from '../HomepageProvider';
+import { useHomepageVisibility } from '../HomepageProvider';
 import { AgingChart, type AgingBucket } from './AgingChart';
 import styles from './AgingWidgetCard.module.css';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
@@ -19,7 +19,7 @@ interface AgingWidgetCardProps {
 }
 
 export function AgingWidgetCard({ balance }: AgingWidgetCardProps) {
-  const { showSensitiveData } = useHomepageContext();
+  const { showSensitiveData } = useHomepageVisibility();
   const { currentLocale } = useAppIntlContext();
   const formatWholeDollars = createWholeDollarFormatter(currentLocale);
   const title = intl.get(balance.agingTitleKey);

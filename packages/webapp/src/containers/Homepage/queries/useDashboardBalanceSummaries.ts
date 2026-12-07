@@ -1,3 +1,4 @@
+import { SHOW_PAYABLES_SUMMARY, SHOW_RECEIVABLES_SUMMARY } from '../_constants';
 import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
 import {
   useDashboardPayablesQuery,
@@ -7,24 +8,22 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 export function useDashboardBalanceSummaries() {
   const ability = useAbilityContext();
-  const canReadReceivables = ability.can(
-    ReportsAction.READ_AR_AGING_SUMMARY,
-    AbilitySubject.Report,
-  );
-  const canReadPayables = ability.can(
-    ReportsAction.READ_AP_AGING_SUMMARY,
-    AbilitySubject.Report,
-  );
+  const receivablesEnabled =
+    SHOW_RECEIVABLES_SUMMARY &&
+    ability.can(ReportsAction.READ_AR_AGING_SUMMARY, AbilitySubject.Report);
+  const payablesEnabled =
+    SHOW_PAYABLES_SUMMARY &&
+    ability.can(ReportsAction.READ_AP_AGING_SUMMARY, AbilitySubject.Report);
 
   const receivables = useDashboardReceivablesQuery({
-    enabled: canReadReceivables,
+    enabled: receivablesEnabled,
   });
   const payables = useDashboardPayablesQuery({
-    enabled: canReadPayables,
+    enabled: payablesEnabled,
   });
 
   return {
-    receivables: canReadReceivables ? receivables : undefined,
-    payables: canReadPayables ? payables : undefined,
+    receivables: receivablesEnabled ? receivables : undefined,
+    payables: payablesEnabled ? payables : undefined,
   };
 }

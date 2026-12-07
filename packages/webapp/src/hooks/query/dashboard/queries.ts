@@ -16,6 +16,7 @@ import type {
   DashboardNetProfitQuery,
   DashboardNetProfitResponse,
 } from '@bigcapital/sdk-ts';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 import { useApiFetcher } from '@/hooks/useRequest';
 
 type DashboardQueryOptions<TData> = Omit<
@@ -51,11 +52,12 @@ export function useDashboardCashFlowQuery(
   query: DashboardCashFlowQuery,
   options?: DashboardQueryOptions<DashboardCashFlowResponse>,
 ) {
-  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const { currentLocale: locale } = useAppIntlContext();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true, locale });
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.CASH_FLOW, query],
+    queryKey: [DASHBOARD_ROUTES.CASH_FLOW, query, locale],
     queryFn: () => fetchDashboardCashFlow(fetcher, query),
   });
 }

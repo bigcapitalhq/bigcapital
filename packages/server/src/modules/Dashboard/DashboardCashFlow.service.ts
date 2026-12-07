@@ -7,12 +7,16 @@ import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { Account } from '../Accounts/models/Account.model';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import type { TenantModelProxy } from '../System/models/TenantBaseModel';
-import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { IsolationLevel } from '../Tenancy/TenancyDB/TransactionsHooks';
 import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
+import { TransformerInjectable } from '../Transformer/TransformerInjectable.service';
 import { DashboardCacheService } from './DashboardCache.service';
-import type { DashboardDateRangeQueryDto } from './dtos/DashboardDateRangeQuery.dto';
+import {
+  DashboardCashFlowTransformer,
+  type CashFlowTotals,
+} from './DashboardCashFlow.transformer';
 import type { DashboardCashFlowResponseDto } from './dtos/DashboardCashFlowResponse.dto';
+import type { DashboardDateRangeQueryDto } from './dtos/DashboardDateRangeQuery.dto';
 
 interface CashMovementTotalsRow {
   date: string;
@@ -29,7 +33,7 @@ export class DashboardCashFlowService {
     private readonly transactionModel: TenantModelProxy<
       typeof AccountTransaction
     >,
-    private readonly tenancyContext: TenancyContext,
+    private readonly transformer: TransformerInjectable,
     private readonly unitOfWork: UnitOfWork,
     private readonly cache: DashboardCacheService,
   ) {}
@@ -44,22 +48,28 @@ export class DashboardCashFlowService {
       );
     }
 
-    return this.cache.remember(`cash-flow:${fromDate}:${toDate}`, () =>
-      this.calculateCashFlow(query),
+    const totals = await this.cache.remember(
+      `cash-flow:${fromDate}:${toDate}`,
+      () => this.calculateCashFlow(query),
+    );
+
+    return this.transformer.transform(
+      totals,
+      new DashboardCashFlowTransformer(),
     );
   }
 
   private async calculateCashFlow(
     query: DashboardDateRangeQueryDto,
-  ): Promise<DashboardCashFlowResponseDto> {
+  ): Promise<CashFlowTotals> {
     const { fromDate, toDate } = query;
     const start = moment.utc(fromDate);
     const end = moment.utc(toDate);
     const periodFormat = end.diff(start, 'days') < 31 ? '%Y-%m-%d' : '%Y-%m';
-    const [{ openingBalance, movements }, metadata] = await Promise.all([
-      this.getLedgerTotals(query, periodFormat),
-      this.tenancyContext.getTenantMetadata(),
-    ]);
+    const { openingBalance, movements } = await this.getLedgerTotals(
+      query,
+      periodFormat,
+    );
 
     const opening = bignumber(openingBalance);
     let cashIn = bignumber(0);
@@ -83,9 +93,6 @@ export class DashboardCashFlowService {
     return {
       fromDate,
       toDate,
-      formattedFromDate: start.format(metadata.dateFormat),
-      formattedToDate: end.format(metadata.dateFormat),
-      currencyCode: metadata.baseCurrency,
       openingBalance: opening.toNumber(),
       cashIn: cashIn.toNumber(),
       cashOut: cashOut.toNumber(),

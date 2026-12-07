@@ -5,7 +5,7 @@ import {
 } from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
 import { ar, enUS, es, sv } from 'date-fns/locale';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { getDateRangePickerOptions } from './getDateRangePickerOptions';
 import type { DashboardDateRange } from './dashboardTypes';
@@ -25,11 +25,15 @@ export function DashboardDateRangeButton({
 }: DashboardDateRangeButtonProps) {
   const fiscalYear = useCurrentOrganizationMetadata()?.fiscalYear;
   const { currentLocale, direction } = useAppIntlContext();
-  const periodDate = new Intl.DateTimeFormat(currentLocale, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const periodDate = useMemo(
+    () =>
+      new Intl.DateTimeFormat(currentLocale, {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    [currentLocale],
+  );
   const calendarLocale =
     calendarLocales[currentLocale as keyof typeof calendarLocales] ?? enUS;
   const { maxDate, shortcuts } = getDateRangePickerOptions(fiscalYear);

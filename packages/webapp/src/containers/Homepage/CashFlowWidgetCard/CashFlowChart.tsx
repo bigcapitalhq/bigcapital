@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   Area,
   AreaChart,
@@ -20,10 +21,7 @@ interface CashFlowChartProps {
   cashFlow: DashboardCashFlowResponse;
   label: string;
   seriesLabel: string;
-  formatAmount: DashboardAmountFormatter;
   formatCompactAmount: DashboardAmountFormatter;
-  formatChartDate: (date: number) => string;
-  formatTooltipDate: (date: string | number) => string;
   height: number;
 }
 
@@ -31,30 +29,43 @@ export function CashFlowChart({
   cashFlow,
   label,
   seriesLabel,
-  formatAmount,
   formatCompactAmount,
-  formatChartDate,
-  formatTooltipDate,
   height,
 }: CashFlowChartProps) {
-  const history = [
-    { date: Date.parse(cashFlow.fromDate), balance: cashFlow.openingBalance },
-    ...cashFlow.history.map(({ date, balance }) => ({
-      date: Date.parse(`${date}T23:59:59.999Z`),
-      balance,
-    })),
-  ];
+  const { openingBalancePoint, history: cashBalanceHistory } = cashFlow;
+  const { history, ticks, pointsByTimestamp } = useMemo(() => {
+    const closingPoints = cashBalanceHistory.map((point) => ({
+      ...point,
+      timestamp: Date.parse(`${point.date}T23:59:59.999Z`),
+    }));
+    const history = [
+      {
+        ...openingBalancePoint,
+        timestamp: Date.parse(openingBalancePoint.date),
+      },
+      ...closingPoints,
+    ];
+    return {
+      history,
+      ticks: closingPoints.map(({ timestamp }) => timestamp),
+      pointsByTimestamp: new Map(
+        history.map((point) => [point.timestamp, point]),
+      ),
+    };
+  }, [cashBalanceHistory, openingBalancePoint]);
 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={history} margin={chartMargin} aria-label={label}>
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis
-          dataKey="date"
+          dataKey="timestamp"
           type="number"
           domain={['dataMin', 'dataMax']}
-          ticks={history.slice(1).map(({ date }) => date)}
-          tickFormatter={formatChartDate}
+          ticks={ticks}
+          tickFormatter={(timestamp: number) =>
+            pointsByTimestamp.get(timestamp)?.formattedAxisDate ?? ''
+          }
           tick={chartTick}
           tickMargin={11}
           tickSize={4}
@@ -73,12 +84,16 @@ export function CashFlowChart({
           width={68}
         />
         <ChartTooltip
-          content={
-            <DashboardChartTooltip
-              formatLabel={formatTooltipDate}
-              formatValue={formatAmount}
-            />
-          }
+          content={(props) => {
+            const point = pointsByTimestamp.get(Number(props.label));
+            return point ? (
+              <DashboardChartTooltip
+                {...props}
+                formatLabel={() => point.formattedDate}
+                formatValue={() => point.formattedBalance}
+              />
+            ) : null;
+          }}
           offset={0}
           isAnimationActive={false}
         />

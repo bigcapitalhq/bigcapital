@@ -1,4 +1,5 @@
 import { eachMonthOfInterval, formatISO } from 'date-fns';
+import { useMemo } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -42,13 +43,17 @@ export function NetProfitChart({
   formatCompactAmount,
 }: NetProfitChartProps) {
   const [start, end] = dateRange;
-  const amounts = new Map(
-    profit.history.map(({ date, amount }) => [date, amount]),
-  );
-  const history = eachMonthOfInterval({ start, end }).map((month) => {
-    const date = formatISO(month, { representation: 'date' });
-    return { date: Date.parse(date), amount: amounts.get(date) ?? 0 };
-  });
+  const { history: profitHistory } = profit;
+  const { history, ticks } = useMemo(() => {
+    const amounts = new Map(
+      profitHistory.map(({ date, amount }) => [date, amount]),
+    );
+    const history = eachMonthOfInterval({ start, end }).map((month) => {
+      const date = formatISO(month, { representation: 'date' });
+      return { date: Date.parse(date), amount: amounts.get(date) ?? 0 };
+    });
+    return { history, ticks: history.map(({ date }) => date) };
+  }, [end, profitHistory, start]);
 
   return (
     <ResponsiveContainer width="100%" height={netProfitChartHeight}>
@@ -58,7 +63,7 @@ export function NetProfitChart({
           dataKey="date"
           type="number"
           domain={['dataMin', 'dataMax']}
-          ticks={history.map(({ date }) => date)}
+          ticks={ticks}
           tickFormatter={formatMonth}
           tick={chartTick}
           tickMargin={11}

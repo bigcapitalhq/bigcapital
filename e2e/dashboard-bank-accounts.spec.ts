@@ -3,7 +3,7 @@ import { fetchAccounts, readApiAuth } from './_api';
 
 const apiBase = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
 
-test('uses the seeded bank accounts and saves widget changes to organization settings', async ({
+test('loads the selected bank account details and saves widget changes to organization settings', async ({
   page,
   request,
 }) => {
@@ -46,13 +46,52 @@ test('uses the seeded bank accounts and saves widget changes to organization set
   const { id: payrollId } = await created.json();
 
   try {
+    const bankBalances = new Map([
+      [primary.id, 125.5],
+      [secondary.id, 250.75],
+      [payrollId, 625.25],
+    ]);
+    const requestedAccountIds = new Set<number>();
+
+    await page.route(/\/api\/banking\/accounts\/\d+$/, async (route) => {
+      const request = route.request();
+      expect(request.method()).toBe('GET');
+      const accountId = Number(
+        new URL(request.url()).pathname.split('/').pop(),
+      );
+      requestedAccountIds.add(accountId);
+
+      const bankBalance = bankBalances.get(accountId);
+      if (bankBalance === undefined) {
+        await route.fallback();
+        return;
+      }
+
+      const response = await route.fetch();
+      await expect(response).toBeOK();
+      await route.fulfill({
+        response,
+        json: {
+          ...(await response.json()),
+          bank_balance: bankBalance,
+          amount: 100,
+          currency_code: 'USD',
+        },
+      });
+    });
+
     await page.route('**/api/banking/accounts', async (route) => {
       const response = await route.fetch();
-      const bankAccounts = await response.json();
+      const bankAccounts: Array<Record<string, unknown>> =
+        await response.json();
       await route.fulfill({
         response,
         json: [
-          ...bankAccounts,
+          ...bankAccounts.map((account) => ({
+            ...account,
+            bank_balance: 0,
+            amount: 0,
+          })),
           ...Array.from({ length: 75 }, (_, index) => ({
             id: 10_000 + index,
             name: `Operating account ${index + 1}`,
@@ -77,8 +116,20 @@ test('uses the seeded bank accounts and saves widget changes to organization set
     await expect(
       dashboard.getByRole('heading', { level: 2 }).first(),
     ).toHaveText(primary.name);
-    await expect(secondaryCard).toBeVisible();
+    await expect(
+      primaryCard.getByText('$125.50', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      primaryCard.getByText('$100.00', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      primaryCard.getByText('$25.50', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      secondaryCard.getByText('$250.75', { exact: true }),
+    ).toBeVisible();
     await expect(payroll).toBeHidden();
+    expect(requestedAccountIds).toEqual(new Set([primary.id, secondary.id]));
 
     await primaryCard
       .getByRole('button', { name: `${primary.name} actions` })
@@ -110,7 +161,13 @@ test('uses the seeded bank accounts and saves widget changes to organization set
       payroll.getByRole('button', { name: `${payrollName} actions` }),
     ).toBeFocused();
     await expect(primaryCard).toBeHidden();
-    await expect(secondaryCard).toBeVisible();
+    await expect(payroll.getByText('$625.25', { exact: true })).toBeVisible();
+    await expect(
+      secondaryCard.getByText('$250.75', { exact: true }),
+    ).toBeVisible();
+    expect(requestedAccountIds).toEqual(
+      new Set([primary.id, secondary.id, payrollId]),
+    );
     expect(await readSettings()).toEqual(
       expect.arrayContaining([
         { ...primarySetting, value: payrollId },
