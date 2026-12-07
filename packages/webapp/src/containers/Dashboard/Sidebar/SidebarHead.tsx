@@ -21,10 +21,7 @@ import {
 } from '@/containers/Drawer/withDrawerActions';
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
-import {
-  useAuthenticatedAccount,
-  useCurrentOrganizationMetadata,
-} from '@/hooks/query';
+import { useCurrentOrganizationMetadata } from '@/hooks/query';
 import { useAuthOrganizationId, useAuthActions } from '@/hooks/state';
 import { firstLettersArgs } from '@/utils';
 
@@ -125,7 +122,6 @@ function SidebarHeadJSX({
   openDrawer,
 }: SidebarHeadProps) {
   const metadata = useCurrentOrganizationMetadata();
-  const { data: user } = useAuthenticatedAccount();
   const { data: workspaces } = useWorkspaces();
   const currentOrganizationId = useAuthOrganizationId();
   const switchOrganization = useSwitchOrganization();
@@ -334,9 +330,6 @@ function SidebarHeadJSX({
             {metadata?.name}
           </Button>
         </Popover>
-        <span className="subtitle">
-          {user.firstName} {user.lastName}
-        </span>
       </div>
 
       <div className="sidebar__head-logo">

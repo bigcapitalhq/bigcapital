@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { CreateBankRuleService } from './commands/CreateBankRule.service';
 import { EditBankRuleService } from './commands/EditBankRule.service';
+import { ReorderBankRulesService } from './commands/ReorderBankRules.service';
 import { DeleteBankRuleService } from './commands/DeleteBankRule.service';
 import { GetBankRulesService } from './queries/GetBankRules.service';
 import { GetBankRuleService } from './queries/GetBankRule.service';
@@ -24,6 +25,7 @@ const models = [
   providers: [
     CreateBankRuleService,
     EditBankRuleService,
+    ReorderBankRulesService,
     DeleteBankRuleService,
     DeleteBankRulesService,
     GetBankRuleService,

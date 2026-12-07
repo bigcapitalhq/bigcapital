@@ -32,6 +32,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -47,10 +48,12 @@ interface InvoiceActionsBarProps
     WithInvoiceActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   invoicesFilterRoles: any[];
 }
 
 function InvoiceActionsBar({
+  searchKeyword = '',
   setInvoicesTableState,
   invoicesFilterRoles,
   invoicesSelectedRows = [],
@@ -63,7 +66,7 @@ function InvoiceActionsBar({
   const { openBulkDeleteDialog, isValidatingBulkDeleteInvoices } =
     useBulkDeleteInvoicesDialog();
 
-  const { invoicesViews, invoicesFields, invoiceSettings } =
+  const { invoicesViews, invoicesFields, invoiceSettings, isInvoicesFetching } =
     useInvoicesListContext();
   const invoicesTableSize = invoiceSettings?.tableSize as string | undefined;
 
@@ -183,6 +186,11 @@ function InvoiceActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setInvoicesTableState({ searchKeyword })}
+          isLoading={isInvoicesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -217,6 +225,7 @@ export const InvoicesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withInvoices(({ invoicesTableState, invoicesSelectedRows }) => ({
+    searchKeyword: invoicesTableState.searchKeyword,
     invoicesFilterRoles: invoicesTableState.filterRoles,
     invoicesSelectedRows,
   })),

@@ -1,30 +1,29 @@
+import { round } from 'lodash';
 import moment from 'moment';
-import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetFormValues, BudgetPeriod } from './types';
 import type {
-  Account,
   Budget,
+  BudgetAccount,
+  BudgetAccountsResponse,
+  BudgetAccountTreeRow,
   BudgetPrefillEntry,
   BudgetType,
   EditBudgetBody,
 } from '@bigcapital/sdk-ts';
-import { ACCOUNT_TYPES, ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
-
-const FISCAL_YEAR_MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-];
+import { ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
+import { getFiscalYearPeriod } from '@/utils/fiscal-year';
 
 const ENTRY_FIELD_SEPARATOR = '_';
+
+export const MAX_BUDGET_ENTRY_AMOUNT = 9_999_999_999.999;
+
+export type BudgetRowIncrementMethod = 'percentage' | 'fixed';
+
+interface BudgetRowAutoFillOptions {
+  startingAmount: number;
+  method: BudgetRowIncrementMethod;
+  increment: number;
+}
 
 /**
  * Builds the flat Formik field key of the given account and period.
@@ -52,102 +51,33 @@ export function parseEntryFieldKey(
   return [accountId, periodKey];
 }
 
-/**
- * Retrieves the account root type from the account type key.
- */
-export function getAccountRootType(accountType: string): string {
-  return ACCOUNT_TYPES.find((type) => type.key === accountType)?.rootType ?? '';
-}
-
-/**
- * Retrieves the budget account rows sorted by account code.
- */
-export function getBudgetAccountRows(
-  accounts: Account[],
-  budget?: Budget,
-): BudgetAccountRow[] {
-  const budgetedAccountIds = new Set(
-    budget?.entries.map((entry) => entry.accountId),
-  );
-
-  return accounts
-    .filter(
-      (account) =>
-        account.active !== false || budgetedAccountIds.has(account.id),
-    )
-    .map((account) => ({
-      id: account.id,
-      code: account.code ?? '',
-      name: account.name,
-      accountType: account.accountType,
-      accountTypeLabel: account.accountTypeLabel ?? account.accountType,
-      rootType: getAccountRootType(account.accountType),
-    }))
-    .sort((a, b) => {
-      return a.code.localeCompare(b.code, undefined, { numeric: true });
-    });
-}
-
-/**
- * Retrieves the account rows visible in the budget form.
- */
-export function getVisibleBudgetAccounts(
-  accountRows: BudgetAccountRow[],
+export function getBudgetAccountTree(
+  trees: BudgetAccountsResponse | undefined,
   budgetType: BudgetType | null,
-): BudgetAccountRow[] {
-  if (budgetType === null) {
-    return accountRows;
+): BudgetAccountTreeRow[] {
+  if (!trees) {
+    return [];
   }
-  const rootTypes =
-    budgetType === 'balance_sheet'
-      ? [
-          ACCOUNT_ROOT_TYPE.ASSET,
-          ACCOUNT_ROOT_TYPE.LIABILITY,
-          ACCOUNT_ROOT_TYPE.EQUITY,
-        ]
-      : [ACCOUNT_ROOT_TYPE.INCOME, ACCOUNT_ROOT_TYPE.EXPENSE];
-
-  return accountRows.filter((account) =>
-    rootTypes.some((rootType) => rootType === account.rootType),
-  );
+  if (budgetType === 'balance_sheet') {
+    return trees.balanceSheet;
+  }
+  if (budgetType === 'profit_and_loss') {
+    return trees.profitAndLoss;
+  }
+  return [
+    ...trees.balanceSheet,
+    ...trees.profitAndLoss,
+    ...trees.unclassifiedAccounts,
+  ];
 }
 
-/**
- * Retrieves the fiscal year start month index from the organization setting.
- */
-export function getFiscalYearStartMonth(fiscalYear?: string): number {
-  const index = FISCAL_YEAR_MONTHS.indexOf(
-    String(fiscalYear ?? 'january').toLowerCase(),
-  );
-  return index === -1 ? 0 : index;
-}
-
-/**
- * Retrieves the default budget period based on the organization fiscal year.
- */
-export function getDefaultBudgetPeriod(fiscalYear?: string): {
-  fromDate: Date;
-  toDate: Date;
-} {
-  const startMonth = getFiscalYearStartMonth(fiscalYear);
-  const now = moment();
-  const startYear = now.month() < startMonth ? now.year() - 1 : now.year();
-
-  const fromDate = moment({
-    year: startYear,
-    month: startMonth,
-    day: 1,
-  }).startOf('month');
-  const toDate = fromDate
-    .clone()
-    .add(1, 'year')
-    .subtract(1, 'month')
-    .endOf('month');
-
-  return {
-    fromDate: fromDate.toDate(),
-    toDate: toDate.toDate(),
-  };
+export function getBudgetAccounts(
+  rows: BudgetAccountTreeRow[],
+): BudgetAccount[] {
+  return rows.flatMap(({ account, children }) => {
+    const descendants = getBudgetAccounts(children);
+    return account ? [account, ...descendants] : descendants;
+  });
 }
 
 /**
@@ -206,7 +136,7 @@ export function getBudgetFormInitialValues(
       entries,
     };
   }
-  const { fromDate, toDate } = getDefaultBudgetPeriod(fiscalYear);
+  const { fromDate, toDate } = getFiscalYearPeriod(fiscalYear);
 
   return {
     name: '',
@@ -230,19 +160,6 @@ export function parseAmount(value: string | number | null | undefined): number {
 }
 
 /**
- * Sanitizes the amount input while the user is typing.
- */
-export function sanitizeAmountInput(value: string): string {
-  const cleaned = value.replace(/[^\d.]/g, '');
-  const [integer, ...fraction] = cleaned.split('.');
-
-  if (fraction.length === 0) {
-    return integer;
-  }
-  return `${integer}.${fraction.join('').slice(0, 3)}`;
-}
-
-/**
  * Formats the amount input on blur.
  */
 export function formatAmountInput(value: string | number | null | undefined) {
@@ -251,6 +168,44 @@ export function formatAmountInput(value: string | number | null | undefined) {
     return '';
   }
   return String(Number(amount.toFixed(3)));
+}
+
+export function getBudgetRowAutoFillEntries(
+  accountId: number,
+  periods: readonly BudgetPeriod[],
+  { startingAmount, method, increment }: BudgetRowAutoFillOptions,
+): Record<string, string> | undefined {
+  if (
+    !Number.isFinite(startingAmount) ||
+    startingAmount < 0 ||
+    !Number.isFinite(increment)
+  ) {
+    return;
+  }
+
+  const entries: Record<string, string> = {};
+  const growthFactor = 1 + increment / 100;
+  let amount = startingAmount;
+
+  for (const [index, period] of periods.entries()) {
+    // Prevent floating-point noise from rounding a midpoint down.
+    const roundedAmount = round(amount + Math.abs(amount) * Number.EPSILON, 3);
+    if (
+      roundedAmount < 0 ||
+      !Number.isFinite(roundedAmount) ||
+      roundedAmount > MAX_BUDGET_ENTRY_AMOUNT
+    ) {
+      return;
+    }
+
+    entries[getEntryFieldKey(accountId, period.key)] = String(roundedAmount);
+    amount =
+      method === 'percentage'
+        ? amount * growthFactor
+        : startingAmount + increment * (index + 1);
+  }
+
+  return entries;
 }
 
 /**
@@ -274,7 +229,7 @@ export function getAccountEntriesTotal(
  */
 export function getBudgetTotals(
   values: BudgetFormValues,
-  accountRows: BudgetAccountRow[],
+  accountRows: BudgetAccount[],
   periods: BudgetPeriod[],
 ): {
   total: number;
@@ -300,7 +255,7 @@ export function getBudgetTotals(
     const account = accountsMap.get(accountId);
     const amount = parseAmount(value);
 
-    if (!account || amount <= 0) {
+    if (!account) {
       return;
     }
     total += amount;
@@ -326,9 +281,8 @@ export function getBudgetTotals(
 export function applyPrefillEntries(
   values: BudgetFormValues,
   prefillEntries: BudgetPrefillEntry[],
-  visibleAccounts: BudgetAccountRow[],
+  visibleAccounts: BudgetAccount[],
   periods: BudgetPeriod[],
-  adjustmentPercentage: number,
 ): Record<string, string> {
   const nextEntries = { ...values.entries };
   const accountsIds = new Set(visibleAccounts.map((account) => account.id));
@@ -342,21 +296,17 @@ export function applyPrefillEntries(
     });
   });
 
-  const factor = 1 + adjustmentPercentage / 100;
-
   prefillEntries.forEach((entry) => {
     const periodKey = moment(entry.date).format('YYYY-MM');
 
     if (!accountsIds.has(entry.accountId) || !periodsKeys.has(periodKey)) {
       return;
     }
-    const amount = entry.amount * factor;
-    if (amount <= 0) {
+    const amount = Number(entry.amount.toFixed(3));
+    if (amount === 0) {
       return;
     }
-    nextEntries[getEntryFieldKey(entry.accountId, periodKey)] = String(
-      Number(amount.toFixed(3)),
-    );
+    nextEntries[getEntryFieldKey(entry.accountId, periodKey)] = String(amount);
   });
 
   return nextEntries;
@@ -367,7 +317,7 @@ export function applyPrefillEntries(
  */
 export function transformBudgetFormToRequest(
   values: BudgetFormValues,
-  visibleAccounts: BudgetAccountRow[],
+  visibleAccounts: BudgetAccount[],
   periods: BudgetPeriod[],
 ): EditBudgetBody {
   const accountsIds = new Set(visibleAccounts.map((account) => account.id));
@@ -383,7 +333,7 @@ export function transformBudgetFormToRequest(
       const period = periodsMap.get(periodKey);
       const amount = Number(parseAmount(value).toFixed(3));
 
-      if (!period || !accountsIds.has(accountId) || amount <= 0) {
+      if (!period || !accountsIds.has(accountId) || amount === 0) {
         return [];
       }
       return [

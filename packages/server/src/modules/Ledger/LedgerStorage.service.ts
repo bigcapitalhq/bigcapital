@@ -1,5 +1,7 @@
 import { Knex } from 'knex';
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { ILedger } from './types/Ledger.types';
 import { LedgerContactsBalanceStorage } from './LedgerContactStorage.service';
 import { LedegrAccountsStorage } from './LedgetAccountStorage.service';
@@ -7,6 +9,7 @@ import { LedgerEntriesStorageService } from './LedgerEntriesStorage.service';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { Ledger } from './Ledger';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
+import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
 import { LedgerClickHouseSink } from '../Analytics/services/LedgerClickHouseSink.service';
 import { BankReconciliationTransaction } from '../BankingReconciliation/models/BankReconciliationTransaction';
 import { ERRORS as BANK_RECONCILIATION_ERRORS } from '../BankingReconciliation/constants';
@@ -35,6 +38,7 @@ export class LedgerStorageService {
     >,
 
     private ledgerClickHouseSink: LedgerClickHouseSink,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -60,6 +64,7 @@ export class LedgerStorageService {
 
     // Queues the ledger deltas to the ClickHouse analytics store.
     this.ledgerClickHouseSink.onLedgerCommitted(ledger);
+    this.notifyLedgerChanged(trx);
   };
 
   /**
@@ -117,7 +122,14 @@ export class LedgerStorageService {
 
     // Queues the negated ledger deltas to the ClickHouse analytics store.
     this.ledgerClickHouseSink.onLedgerDeleted(deletedRows);
+    this.notifyLedgerChanged(trx);
   };
+
+  private notifyLedgerChanged(trx?: Knex.Transaction): void {
+    runAfterTransaction(trx, () =>
+      this.eventEmitter.emit(events.ledger.onChanged),
+    );
+  }
 
   /**
    * Deletes the ledger entries by the given reference.

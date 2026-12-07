@@ -1,38 +1,44 @@
 import {
   Button,
-  Classes,
   FormGroup,
   HTMLSelect,
   Intent,
-  NumericInput,
   Popover,
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { GenerateIcon } from '@blueprintjs/icons';
 import { useFormikContext } from 'formik';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { applyPrefillEntries, parseAmount } from './utils';
-import type { BudgetAccountRow, BudgetFormValues, BudgetPeriod } from './types';
-import { AppToaster, Icon, FormattedMessage as T } from '@/components';
+import styles from './BudgetForm.module.scss';
+import { applyPrefillEntries } from './utils';
+import type { BudgetFormValues, BudgetPeriod } from './types';
+import type { BudgetAccount } from '@bigcapital/sdk-ts';
+import { AppToaster, Group } from '@/components';
 import { useBudgetPrefill } from '@/hooks/query';
+import {
+  useCurrentOrganizationAccountingBasis,
+  type AccountingBasis,
+} from '@/hooks/query/settings';
 
 interface BudgetPrefillPopoverProps {
   periods: BudgetPeriod[];
-  visibleAccounts: BudgetAccountRow[];
+  visibleAccounts: BudgetAccount[];
 }
 
 /**
- * Budget prefill popover, prefills the budget entries from a previous year's
- * actual amounts.
+ * Prefills budget entries with actual amounts from the selected source year.
  */
 export function BudgetPrefillPopover({
   periods,
   visibleAccounts,
 }: BudgetPrefillPopoverProps) {
-  const { values, setValues } = useFormikContext<BudgetFormValues>();
+  const { values, setValues, isSubmitting } =
+    useFormikContext<BudgetFormValues>();
   const { budgetType, fromDate, toDate } = values;
+  const organizationBasis = useCurrentOrganizationAccountingBasis();
   const { mutateAsync: prefillBudget, isPending } = useBudgetPrefill();
   const pendingRequest = React.useRef<symbol>();
 
@@ -40,31 +46,45 @@ export function BudgetPrefillPopover({
     () => () => {
       pendingRequest.current = undefined;
     },
-    [budgetType, fromDate, toDate, visibleAccounts],
+    [budgetType, fromDate, toDate, visibleAccounts, isSubmitting],
   );
 
   const [isOpen, setIsOpen] = React.useState(false);
-  const targetYear = values.fromDate
-    ? moment(values.fromDate).year()
-    : moment().year();
-  const sourceYears = React.useMemo(
-    () => Array.from({ length: 6 }, (_, index) => targetYear - 1 - index),
-    [targetYear],
+  const [selectedYear, setSelectedYear] = React.useState<number>();
+  const [selectedBasis, setSelectedBasis] = React.useState<AccountingBasis>();
+  const targetYear = moment(fromDate).year();
+  const sourceYears = Array.from(
+    { length: Math.min(7, Math.max(0, targetYear - 1900 + 1)) },
+    (_, index) => targetYear - index,
   );
-  const [sourceYear, setSourceYear] = React.useState<number>(sourceYears[0]);
-  const [adjustmentPercentage, setAdjustmentPercentage] =
-    React.useState<number>(0);
+  const [budgetYear, previousYear] = sourceYears;
+  const sourceYear =
+    sourceYears.find((year) => year === selectedYear) ??
+    previousYear ??
+    budgetYear;
+  const basis = selectedBasis ?? organizationBasis;
+  const disabled =
+    isSubmitting ||
+    periods.length === 0 ||
+    visibleAccounts.length === 0 ||
+    sourceYear === undefined;
 
-  // Keep the source year selection valid when the budget period changes.
-  React.useEffect(() => {
-    if (!sourceYears.includes(sourceYear)) {
-      setSourceYear(sourceYears[0]);
+  const handleInteraction = (open: boolean) => {
+    if (!open) {
+      pendingRequest.current = undefined;
     }
-  }, [sourceYear, sourceYears]);
+    setIsOpen(open);
+  };
 
   // Handles the prefill button click.
   const handlePrefill = async () => {
-    if (!fromDate || !toDate) {
+    if (
+      disabled ||
+      isPending ||
+      pendingRequest.current ||
+      !fromDate ||
+      !toDate
+    ) {
       return;
     }
     const request = Symbol();
@@ -75,6 +95,7 @@ export function BudgetPrefillPopover({
         toDate: moment(toDate).format('YYYY-MM-DD'),
         budgetType: budgetType ?? undefined,
         sourceYear,
+        basis,
       });
 
       if (pendingRequest.current !== request) {
@@ -92,16 +113,18 @@ export function BudgetPrefillPopover({
         });
         return;
       }
-      setValues((currentValues) => ({
+      await setValues((currentValues) => ({
         ...currentValues,
         entries: applyPrefillEntries(
           currentValues,
           response.entries,
           visibleAccounts,
           periods,
-          parseAmount(adjustmentPercentage),
         ),
       }));
+      if (pendingRequest.current !== request) {
+        return;
+      }
       setIsOpen(false);
 
       AppToaster.show({
@@ -118,22 +141,23 @@ export function BudgetPrefillPopover({
         message: intl.get('budget.form.prefill.error'),
         intent: Intent.DANGER,
       });
+    } finally {
+      if (pendingRequest.current === request) {
+        pendingRequest.current = undefined;
+      }
     }
   };
 
   return (
     <Popover
-      isOpen={isOpen}
-      onInteraction={(nextOpenState) => setIsOpen(nextOpenState)}
+      isOpen={isOpen && !disabled}
+      onInteraction={handleInteraction}
       interactionKind={PopoverInteractionKind.CLICK}
-      position={Position.BOTTOM_LEFT}
+      position={Position.TOP_RIGHT}
       content={
-        <div className={'budget-prefill-popover'}>
-          <h5 className={Classes.HEADING}>
-            <T id={'budget.form.prefill.title'} />
-          </h5>
-
+        <div className={styles.prefillPopover}>
           <FormGroup
+            className={styles.prefillField}
             label={intl.get('budget.form.prefill.source_year')}
             labelFor={'budget-prefill-source-year'}
           >
@@ -141,8 +165,9 @@ export function BudgetPrefillPopover({
               id={'budget-prefill-source-year'}
               value={sourceYear}
               onChange={(event) =>
-                setSourceYear(Number(event.currentTarget.value))
+                setSelectedYear(Number(event.currentTarget.value))
               }
+              disabled={isPending}
               fill={true}
             >
               {sourceYears.map((year) => (
@@ -154,37 +179,45 @@ export function BudgetPrefillPopover({
           </FormGroup>
 
           <FormGroup
-            label={intl.get('budget.form.prefill.adjustment')}
-            helperText={intl.get('budget.form.prefill.adjustment_helper_text')}
+            className={styles.prefillField}
+            label={intl.get('budget.form.prefill.report_basis')}
+            labelFor={'budget-prefill-report-basis'}
           >
-            <NumericInput
-              value={adjustmentPercentage}
-              onValueChange={(value) =>
-                setAdjustmentPercentage(Number.isFinite(value) ? value : 0)
-              }
+            <HTMLSelect
+              id={'budget-prefill-report-basis'}
+              value={basis}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (value === 'cash' || value === 'accrual') {
+                  setSelectedBasis(value);
+                }
+              }}
+              disabled={isPending}
               fill={true}
-              stepSize={1}
-              minorStepSize={0.5}
-              clampValueOnBlur={false}
-              rightElement={<span>%</span>}
+              options={[
+                { value: 'accrual', label: intl.get('accrual') },
+                { value: 'cash', label: intl.get('cash') },
+              ]}
             />
           </FormGroup>
 
-          <div className={'budget-prefill-popover__actions'}>
+          <Group position={'right'}>
             <Button
               text={intl.get('budget.form.prefill.action')}
               intent={Intent.PRIMARY}
-              icon={<Icon icon={'chart'} />}
               loading={isPending}
               onClick={handlePrefill}
+              small
             />
-          </div>
+          </Group>
         </div>
       }
     >
       <Button
-        icon={<Icon icon={'history'} />}
+        icon={<GenerateIcon size={12} />}
         text={intl.get('budget.form.prefill.button')}
+        disabled={disabled}
+        variant={'minimal'}
       />
     </Popover>
   );

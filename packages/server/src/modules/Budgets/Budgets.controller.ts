@@ -2,14 +2,17 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Ability } from '@casl/ability';
 import {
   ApiExtraModels,
   ApiOperation,
@@ -20,13 +23,20 @@ import {
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
-import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { AccountAction } from '@/modules/Accounts/Accounts.types';
+import {
+  RequirePermission,
+  RequirePermissions,
+} from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
+import { ReportsAction } from '@/modules/FinancialStatements/types/Report.types';
 import { BudgetsApplication } from './BudgetsApplication.service';
 import { BulkDeleteBudgetsDto } from './dtos/BulkDeleteBudgets.dto';
 import { CreateBudgetDto, EditBudgetDto } from './dtos/Budget.dto';
+import { BudgetAccountsResponseDto } from './dtos/BudgetAccountsResponse.dto';
+import { GetBudgetAccountsQueryDto } from './dtos/GetBudgetAccountsQuery.dto';
 import { GetBudgetPrefillQueryDto } from './dtos/GetBudgetPrefillQuery.dto';
 import { GetBudgetsQueryDto } from './dtos/GetBudgetsQuery.dto';
 import {
@@ -118,7 +128,13 @@ export class BudgetsController {
   }
 
   @Get('prefill')
-  @RequirePermission(BudgetAction.View, AbilitySubject.Budget)
+  @RequirePermissions(
+    { ability: BudgetAction.View, subject: AbilitySubject.Budget },
+    {
+      ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+      subject: AbilitySubject.Report,
+    },
+  )
   @ApiOperation({
     summary: 'Retrieves the budget entries prefilled from previous actuals.',
   })
@@ -130,6 +146,30 @@ export class BudgetsController {
   })
   public getBudgetPrefill(@Query() filterDTO: GetBudgetPrefillQueryDto) {
     return this.budgetsApplication.getBudgetPrefill(filterDTO);
+  }
+
+  @Get('accounts')
+  @ApiOperation({ summary: 'Retrieves accounts grouped for the budget form.' })
+  @ApiResponse({ status: 200, type: BudgetAccountsResponseDto })
+  @ApiResponse({ status: 404, description: 'The budget was not found.' })
+  public getBudgetAccounts(
+    @Query() { budgetId }: GetBudgetAccountsQueryDto,
+    @Req() { ability }: { ability: Ability },
+  ) {
+    const action = budgetId == null ? BudgetAction.Create : BudgetAction.View;
+    if (!ability.can(action, AbilitySubject.Budget)) {
+      throw new ForbiddenException(
+        `You do not have permission to ${action} Budget`,
+      );
+    }
+    const includeActiveAccounts =
+      budgetId == null ||
+      ability.can(BudgetAction.Edit, AbilitySubject.Budget) ||
+      ability.can(AccountAction.VIEW, AbilitySubject.Account);
+
+    return this.budgetsApplication.getBudgetAccounts(budgetId ?? undefined, {
+      includeActiveAccounts,
+    });
   }
 
   @Get(':id')

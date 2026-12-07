@@ -87,6 +87,7 @@ export function usePaymentReceives(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: paymentReceivesKeys.list(query),
     queryFn: () => fetchPaymentsReceived(fetcher, query),

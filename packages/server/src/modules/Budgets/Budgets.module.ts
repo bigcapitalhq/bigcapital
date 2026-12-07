@@ -8,8 +8,10 @@ import { CreateBudgetService } from './commands/CreateBudget.service';
 import { EditBudgetService } from './commands/EditBudget.service';
 import { DeleteBudgetService } from './commands/DeleteBudget.service';
 import { GetBudget } from './queries/GetBudget.service';
+import { GetBudgetAccounts } from './queries/GetBudgetAccounts.service';
 import { GetBudgets } from './queries/GetBudgets.service';
 import { GetBudgetPrefill } from './queries/GetBudgetPrefill.service';
+import { BudgetPrefillRepository } from './repositories/BudgetPrefill.repository';
 import { BudgetsApplication } from './BudgetsApplication.service';
 import { BudgetsController } from './Budgets.controller';
 import { BudgetsFeatureGuard } from './BudgetsFeatureGuard';
@@ -29,8 +31,10 @@ const models = [
     EditBudgetService,
     DeleteBudgetService,
     GetBudget,
+    GetBudgetAccounts,
     GetBudgets,
     GetBudgetPrefill,
+    BudgetPrefillRepository,
     BudgetsApplication,
     BudgetsFeatureGuard,
   ],

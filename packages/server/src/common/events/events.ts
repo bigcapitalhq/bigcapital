@@ -43,6 +43,11 @@ export const events = {
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',
+    metadataUpdated: 'onOrganizationMetadataUpdated',
+  },
+
+  settings: {
+    accountingBasisUpdated: 'onAccountingBasisUpdated',
   },
 
   /**
@@ -103,6 +108,10 @@ export const events = {
     onBulkActivated: 'onAccountBulkActivated',
 
     onActivated: 'onAccountActivated',
+  },
+
+  ledger: {
+    onChanged: 'onLedgerChanged',
   },
 
   /**
@@ -717,6 +726,7 @@ export const events = {
 
     onEditing: 'onBankRuleEditing',
     onEdited: 'onBankRuleEdited',
+    onReordered: 'onBankRulesReordered',
 
     onDeleting: 'onBankRuleDeleting',
     onDeleted: 'onBankRuleDeleted',

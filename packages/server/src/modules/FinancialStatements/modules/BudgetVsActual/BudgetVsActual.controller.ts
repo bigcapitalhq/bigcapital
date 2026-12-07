@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { AcceptType } from '@/constants/accept-type';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
-import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { RequirePermissions } from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
@@ -28,6 +28,7 @@ import { BudgetVsActualApplication } from './BudgetVsActualApplication';
 import { BudgetVsActualQueryDto } from './BudgetVsActualQuery.dto';
 import { BudgetVsActualResponseExample } from './BudgetVsActual.swagger';
 import { BudgetsFeatureGuard } from '@/modules/Budgets/BudgetsFeatureGuard';
+import { BudgetAction } from '@/modules/Budgets/types/Budgets.types';
 import {
   BudgetVsActualResponseDto,
   BudgetVsActualTableResponseDto,
@@ -52,7 +53,13 @@ export class BudgetVsActualController {
    * @param {string} acceptHeader
    */
   @Get('/')
-  @RequirePermission(ReportsAction.READ_BUDGET_VS_ACTUAL, AbilitySubject.Report)
+  @RequirePermissions(
+    { ability: BudgetAction.View, subject: AbilitySubject.Budget },
+    {
+      ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+      subject: AbilitySubject.Report,
+    },
+  )
   @ApiResponse({
     status: 200,
     description: 'Budget vs actual report',

@@ -3,7 +3,7 @@
   "account_name": "Account name",
   "budget": "Budget",
   "actual": "Actual",
-  "variance": "Variance",
-  "variance_percentage": "Variance %",
+  "difference": "Difference",
+  "difference_percentage": "Diff. %",
   "total": "Total"
 }

@@ -4,6 +4,8 @@ import {
   AbilitySubject,
   AccountAction,
   BillAction,
+  BudgetAction,
+  BUDGET_VIEW_PERMISSION,
   CreditNoteAction,
   CustomerAction,
   ExpenseAction,
@@ -20,6 +22,7 @@ import {
   VendorAction,
   VendorCreditAction,
 } from './abilityOption';
+import { Features } from './features';
 
 export const ModulePermissionsStyle = {
   Columns: 'columns',
@@ -37,13 +40,15 @@ export interface PermissionItem {
   label: string;
   key: string;
   relatedColumn?: string;
-  depend?: Array<{ key: string }>;
+  depend?: Array<{ key: string; subject?: string }>;
+  feature?: string;
 }
 
 export interface PermissionService {
   label: string;
   subject: string;
   permissions: PermissionItem[];
+  feature?: string;
 }
 
 export interface PermissionColumnOption {
@@ -612,6 +617,36 @@ export const getPermissionsSchema = (): PermissionModule[] => [
         ],
       },
       {
+        label: intl.get('budgets'),
+        subject: AbilitySubject.Budget,
+        feature: Features.Budgeting,
+        permissions: [
+          {
+            label: intl.get('permissions.column.view'),
+            key: BudgetAction.View,
+            relatedColumn: PermissionColumn.View,
+          },
+          {
+            label: intl.get('permissions.column.create'),
+            key: BudgetAction.Create,
+            relatedColumn: PermissionColumn.Create,
+            depend: [{ key: BudgetAction.View }],
+          },
+          {
+            label: intl.get('permissions.column.edit'),
+            key: BudgetAction.Edit,
+            relatedColumn: PermissionColumn.Edit,
+            depend: [{ key: BudgetAction.View }],
+          },
+          {
+            label: intl.get('permissions.column.delete'),
+            key: BudgetAction.Delete,
+            relatedColumn: PermissionColumn.Delete,
+            depend: [{ key: BudgetAction.View }],
+          },
+        ],
+      },
+      {
         label: intl.get('permissions.expenses'),
         subject: AbilitySubject.Expense,
         permissions: [
@@ -735,6 +770,17 @@ export const getPermissionsSchema = (): PermissionModule[] => [
           {
             label: intl.get('permissions.sales_tax_liability_summary'),
             key: ReportsAction.READ_SALES_TAX_LIABILITY_SUMMARY,
+          },
+          {
+            label: intl.get('budget_vs_actual_report'),
+            key: ReportsAction.READ_BUDGET_VS_ACTUAL,
+            feature: Features.Budgeting,
+            depend: [
+              {
+                key: BUDGET_VIEW_PERMISSION.ability,
+                subject: BUDGET_VIEW_PERMISSION.subject,
+              },
+            ],
           },
         ],
       },

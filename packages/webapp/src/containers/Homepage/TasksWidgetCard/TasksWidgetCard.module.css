@@ -1,0 +1,77 @@
+.card {
+  --homepage-card-top-padding: 14px;
+}
+
+.groups {
+  margin-block: 50px calc(-1 * var(--homepage-card-padding));
+  margin-inline: calc(-1 * var(--homepage-card-padding));
+}
+
+.group {
+  padding-block: 12px 8px;
+}
+
+.group:first-child {
+  padding-block-start: 2px;
+}
+
+.group + .group {
+  border-block-start: 1px solid var(--homepage-divider);
+}
+
+.groupTitle {
+  margin: 0 var(--homepage-card-padding) 4px;
+  color: var(--homepage-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--homepage-card-padding);
+  color: var(--homepage-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.overdue::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -1px;
+  inline-size: 3px;
+  background-color: var(--homepage-warning-marker);
+  content: '';
+}
+
+.task a {
+  color: inherit;
+}
+
+.task a:hover {
+  color: var(--homepage-accent);
+}
+
+.description {
+  margin: 0;
+  color: var(--homepage-muted);
+  font-size: 12px;
+}
+
+.task .review {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-end: 8px;
+  color: var(--homepage-accent);
+}

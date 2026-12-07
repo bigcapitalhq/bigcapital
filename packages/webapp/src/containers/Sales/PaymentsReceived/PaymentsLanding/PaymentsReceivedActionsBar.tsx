@@ -32,6 +32,7 @@ import {
   DashboardRowsHeightButton,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import {
   PaymentReceiveAction,
@@ -50,10 +51,12 @@ interface PaymentsReceivedActionsBarProps
     WithPaymentsReceivedActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   paymentFilterConditions: any[];
 }
 
 function PaymentsReceivedActionsBarInner({
+  searchKeyword = '',
   setPaymentReceivesTableState,
   paymentFilterConditions,
   paymentReceivesSelectedRows,
@@ -64,8 +67,12 @@ function PaymentsReceivedActionsBarInner({
 
   const history = useHistory();
 
-  const { paymentReceivesViews, fields, paymentReceiveSettings } =
-    usePaymentsReceivedListContext();
+  const {
+    paymentReceivesViews,
+    fields,
+    paymentReceiveSettings,
+    isPaymentReceivesFetching,
+  } = usePaymentsReceivedListContext();
   const paymentReceivesTableSize = paymentReceiveSettings?.tableSize as
     | string
     | undefined;
@@ -181,6 +188,13 @@ function PaymentsReceivedActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentReceivesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentReceivesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
@@ -217,6 +231,7 @@ export const PaymentsReceivedActionsBar = FF.pipe(
   withPaymentsReceived(
     ({ paymentReceivesTableState, paymentReceivesSelectedRows }) => ({
       paymentReceivesTableState,
+      searchKeyword: paymentReceivesTableState.searchKeyword,
       paymentFilterConditions: paymentReceivesTableState.filterRoles,
       paymentReceivesSelectedRows,
     }),

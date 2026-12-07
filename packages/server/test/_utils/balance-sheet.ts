@@ -101,13 +101,18 @@ export const fetchAccountsByCode = async (): Promise<AccountsByCode> => {
  */
 export const createManualJournal = async (
   accountsByCode: AccountsByCode,
-  journal: { date: string; entries: BSJournalEntryInput[] },
+  journal: {
+    date: string;
+    entries: BSJournalEntryInput[];
+    basis?: 'cash' | 'accrual';
+  },
 ) => {
   const res = await request(app.getHttpServer())
     .post('/manual-journals')
     .set(authHeaders())
     .send({
       date: journal.date,
+      basis: journal.basis,
       journalNumber: `BS-${Date.now()}-${faker.string.alphanumeric({ length: 4 })}`,
       reference: faker.string.uuid(),
       publish: true,

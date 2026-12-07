@@ -49,11 +49,20 @@ export class CreateBankRuleService {
         trx,
       } as IBankRuleEventCreatingPayload);
 
-      const bankRule = await this.bankRuleModel()
-        .query(trx)
-        .upsertGraphAndFetch({
-          ...transformDTO,
-        });
+      const bankRules = this.bankRuleModel();
+      const lastRule =
+        transformDTO.order == null
+          ? await bankRules
+              .query(trx)
+              .select('order')
+              .orderBy('order', 'desc')
+              .first()
+              .forUpdate()
+          : undefined;
+      const bankRule = await bankRules.query(trx).upsertGraphAndFetch({
+        ...transformDTO,
+        order: transformDTO.order ?? (lastRule?.order ?? -1) + 1,
+      });
       // Triggers `onBankRuleCreated` event.
       await this.eventPublisher.emitAsync(events.bankRules.onCreated, {
         createRuleDTO,

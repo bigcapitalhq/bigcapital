@@ -171,6 +171,7 @@ export function useItems(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: itemsKeys.list(query),
     queryFn: () =>

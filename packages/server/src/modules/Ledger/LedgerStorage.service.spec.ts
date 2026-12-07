@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Ledger } from './Ledger';
 import { LedgerStorageService } from './LedgerStorage.service';
 
@@ -28,6 +29,7 @@ describe('LedgerStorageService', () => {
       accountTransactionModel as any,
       reconciliationTransactionModel as any,
       {} as any,
+      new EventEmitter2(),
     );
 
     const ledger = new Ledger([{ entryId: 1001 } as any]);

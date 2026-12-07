@@ -90,6 +90,7 @@ export function useInventoryAdjustments(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: inventoryAdjustmentsKeys.list(query ?? undefined),
     queryFn: () => fetchInventoryAdjustments(fetcher, query ?? {}),

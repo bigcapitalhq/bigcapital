@@ -1,0 +1,68 @@
+.connectionTooltip {
+  margin-inline: -4px;
+  padding: 4px;
+}
+
+.connected {
+  display: block;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background-color: var(--homepage-connected);
+}
+
+.status {
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
+.balances {
+  display: grid;
+  grid-template-columns: minmax(0, 47%) minmax(0, 1fr);
+  margin: 22px 0 0;
+}
+
+.balances > div {
+  padding-inline-end: 8px;
+}
+
+.balances > div + div {
+  padding-inline-start: clamp(12px, 3cqi, 32px);
+  padding-inline-end: 0;
+  border-inline-start: 1px solid var(--homepage-divider);
+}
+
+.difference {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding-block-start: 13px;
+  border-block-start: 1px solid var(--homepage-divider);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.difference dt {
+  color: var(--homepage-caption);
+}
+
+.difference dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.reconcileButton {
+  margin-block-start: 12px;
+}
+
+.accountPicker {
+  box-sizing: border-box;
+  inline-size: min(280px, calc(100vw - 32px));
+  padding: 12px;
+}
+
+.accountMenu {
+  max-block-size: min(45vh, 320px);
+  overflow-y: auto;
+}

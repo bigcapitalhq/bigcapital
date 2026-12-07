@@ -2248,6 +2248,15 @@
               "example": 12,
               "type": "number"
             }
+          },
+          {
+            "name": "searchKeyword",
+            "required": false,
+            "in": "query",
+            "description": "Search keyword",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13076,6 +13085,326 @@
         ]
       }
     },
+    "/api/manual-journals/projects": {
+      "get": {
+        "operationId": "ManualJournalsController_getProjects",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualJournalProjectDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journals"
+        ]
+      }
+    },
+    "/api/manual-journal-templates": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_list",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualJournalTemplateSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "post": {
+        "operationId": "ManualJournalTemplatesController_create",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/{id}": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_get",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "put": {
+        "operationId": "ManualJournalTemplatesController_update",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "delete": {
+        "operationId": "ManualJournalTemplatesController_delete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/bulk-delete": {
+      "post": {
+        "operationId": "ManualJournalTemplatesController_bulkDelete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteManualJournalTemplatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The matching templates were deleted."
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
     "/api/budgets": {
       "post": {
         "operationId": "BudgetsController_createBudget",
@@ -13524,7 +13853,7 @@
             "name": "sourceYear",
             "required": false,
             "in": "query",
-            "description": "The year to source the actual amounts from. Defaults to the year before the budget start date.",
+            "description": "The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date.",
             "schema": {
               "example": 2023,
               "type": "number"
@@ -13541,6 +13870,19 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for the actuals.",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13553,6 +13895,60 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/accounts": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetAccounts",
+        "summary": "Retrieves accounts grouped for the budget form.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "budgetId",
+            "required": false,
+            "in": "query",
+            "description": "Budget ID used to retain inactive accounts with saved entries.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetAccountsResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The budget was not found."
           }
         },
         "tags": [
@@ -16077,6 +16473,40 @@
         ]
       }
     },
+    "/api/banking/accounts/{id}": {
+      "get": {
+        "operationId": "BankAccountsController_getBankAccount",
+        "summary": "Retrieve the bank account details.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bank account not found."
+          }
+        },
+        "tags": [
+          "Bank Accounts"
+        ]
+      }
+    },
     "/api/banking/accounts/{bankAccountId}/summary": {
       "get": {
         "operationId": "BankAccountsController_getBankAccountSummary",
@@ -17160,6 +17590,54 @@
         ]
       }
     },
+    "/api/banking/rules/order": {
+      "put": {
+        "operationId": "BankRulesController_reorderBankRules",
+        "summary": "Updates the matching priority of bank rules.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderBankRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The bank rule order was saved."
+          },
+          "409": {
+            "description": "The list of bank rules changed."
+          }
+        },
+        "tags": [
+          "Bank Rules"
+        ]
+      }
+    },
     "/api/banking/rules/{id}": {
       "put": {
         "operationId": "BankRulesController_editBankRule",
@@ -17822,6 +18300,56 @@
             "schema": {
               "example": 1000,
               "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based), enables pagination",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page, enables pagination",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "columnSortBy",
+            "required": false,
+            "in": "query",
+            "description": "Column to sort by",
+            "schema": {
+              "example": "period",
+              "enum": [
+                "reconciled_at",
+                "period",
+                "ending_balance",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Sort order (asc/desc)",
+            "schema": {
+              "example": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
             }
           }
         ],
@@ -25746,6 +26274,19 @@
             }
           },
           {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for actuals (defaults to the organization setting)",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "fromDate",
             "required": false,
             "in": "query",
@@ -25778,15 +26319,43 @@
             }
           },
           {
-            "name": "accountsIds",
+            "name": "showDifference",
             "required": false,
             "in": "query",
-            "description": "Array of account IDs to include",
+            "description": "Whether to display the difference amount column",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "showDifferencePercentage",
+            "required": false,
+            "in": "query",
+            "description": "Whether to display the difference percentage column",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "budgetAccounts",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts in the selected budget",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "noneTransactions",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts with actual transactions. When both account filters are true, include accounts that match either filter.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -25843,10 +26412,10 @@
                             "formattedBudget": "$150,000.00",
                             "actual": 159000,
                             "formattedActual": "$159,000.00",
-                            "variance": 9000,
-                            "formattedVariance": "$9,000.00",
-                            "percentage": 0.06,
-                            "formattedPercentage": "%6.00"
+                            "difference": 9000,
+                            "formattedDifference": "$9,000.00",
+                            "differencePercentage": 0.06,
+                            "formattedDifferencePercentage": "%6.00"
                           }
                         ],
                         "total": {
@@ -25854,10 +26423,10 @@
                           "formattedBudget": "$150,000.00",
                           "actual": 159000,
                           "formattedActual": "$159,000.00",
-                          "variance": 9000,
-                          "formattedVariance": "$9,000.00",
-                          "percentage": 0.06,
-                          "formattedPercentage": "%6.00"
+                          "difference": 9000,
+                          "formattedDifference": "$9,000.00",
+                          "differencePercentage": 0.06,
+                          "formattedDifferencePercentage": "%6.00"
                         }
                       }
                     ],
@@ -25868,18 +26437,21 @@
                         "formattedBudget": "$150,000.00",
                         "actual": 159000,
                         "formattedActual": "$159,000.00",
-                        "variance": 9000,
-                        "formattedVariance": "$9,000.00",
-                        "percentage": 0.06,
-                        "formattedPercentage": "%6.00"
+                        "difference": 9000,
+                        "formattedDifference": "$9,000.00",
+                        "differencePercentage": 0.06,
+                        "formattedDifferencePercentage": "%6.00"
                       }
                     }
                   },
                   "query": {
                     "budgetId": 1,
+                    "basis": "accrual",
                     "fromDate": "2024-01-01",
                     "toDate": "2024-12-31",
-                    "displayColumnsBy": "month"
+                    "displayColumnsBy": "month",
+                    "showDifference": true,
+                    "showDifferencePercentage": true
                   },
                   "meta": {
                     "organizationName": "Bigcapital, Inc.",
@@ -25919,6 +26491,292 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetDashboardBootMetaResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/receivables": {
+      "get": {
+        "operationId": "DashboardController_getReceivables",
+        "summary": "Get outstanding receivables for the dashboard",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBalanceSummaryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/payables": {
+      "get": {
+        "operationId": "DashboardController_getPayables",
+        "summary": "Get outstanding payables for the dashboard",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBalanceSummaryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/cash-flow": {
+      "get": {
+        "operationId": "DashboardController_getCashFlow",
+        "summary": "Get cash balances and movements for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardCashFlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/net-profit": {
+      "get": {
+        "operationId": "DashboardController_getNetProfit",
+        "summary": "Get net profit and monthly totals for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "comparison",
+            "required": false,
+            "in": "query",
+            "description": "Shift the selected dates back by their duration, one week, one month, or one year",
+            "schema": {
+              "default": "previous_period",
+              "enum": [
+                "previous_period",
+                "previous_week",
+                "previous_month",
+                "previous_year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardNetProfitResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/dashboard/income-and-expenses": {
+      "get": {
+        "operationId": "DashboardController_getIncomeAndExpenses",
+        "summary": "Get income and expenses for the dashboard",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardIncomeAndExpensesResponseDto"
                 }
               }
             }
@@ -42291,6 +43149,206 @@
           "entries"
         ]
       },
+      "ManualJournalProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ManualJournalTemplateSummaryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "currencyCode",
+          "enterAmount",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateEntryDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount for the selected debit or credit side."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "accountId",
+          "side"
+        ]
+      },
+      "ManualJournalTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "currencyCode",
+          "enterAmount",
+          "entries",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "enterAmount",
+          "entries"
+        ]
+      },
+      "BulkDeleteManualJournalTemplatesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "IDs of the journal templates to delete",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "example": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
       "BudgetEntryResponseDto": {
         "type": "object",
         "properties": {
@@ -42603,6 +43661,84 @@
         },
         "required": [
           "ids"
+        ]
+      },
+      "BudgetAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "accountTypeLabel": {
+            "type": "string"
+          },
+          "rootType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "accountTypeLabel",
+          "rootType"
+        ]
+      },
+      "BudgetAccountTreeRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "account:12"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/BudgetAccountDto"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "children"
+        ]
+      },
+      "BudgetAccountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "balanceSheet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "profitAndLoss": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "unclassifiedAccounts": {
+            "description": "Accounts available only to legacy mixed budgets.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "balanceSheet",
+          "profitAndLoss",
+          "unclassifiedAccounts"
         ]
       },
       "CreditNoteHtmlContentResponseDto": {
@@ -46173,7 +47309,6 @@
         },
         "required": [
           "name",
-          "order",
           "applyIfAccountId",
           "applyIfTransactionType",
           "conditionsType",
@@ -46182,6 +47317,26 @@
           "assignAccountId",
           "assignPayee",
           "assignMemo"
+        ]
+      },
+      "ReorderBankRulesDto": {
+        "type": "object",
+        "properties": {
+          "ruleIds": {
+            "description": "All bank rule IDs in descending priority.",
+            "example": [
+              3,
+              1,
+              2
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "ruleIds"
         ]
       },
       "EditBankRuleDto": {
@@ -46249,7 +47404,6 @@
         },
         "required": [
           "name",
-          "order",
           "applyIfAccountId",
           "applyIfTransactionType",
           "conditionsType",
@@ -46679,6 +47833,28 @@
           "updatedAt"
         ]
       },
+      "BankReconciliationsPaginationDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
       "BankReconciliationListMetaDto": {
         "type": "object",
         "properties": {
@@ -46772,12 +47948,16 @@
               "$ref": "#/components/schemas/BankReconciliationResponseDto"
             }
           },
+          "pagination": {
+            "$ref": "#/components/schemas/BankReconciliationsPaginationDto"
+          },
           "meta": {
             "$ref": "#/components/schemas/BankReconciliationListMetaDto"
           }
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },
@@ -53651,24 +54831,25 @@
             "description": "Formatted actual amount",
             "example": "$800.00"
           },
-          "variance": {
+          "difference": {
             "type": "number",
-            "description": "Variance amount (actual - budget)",
+            "description": "Difference amount (actual - budget)",
             "example": 9000
           },
-          "formattedVariance": {
+          "formattedDifference": {
             "type": "string",
-            "description": "Formatted variance amount",
+            "description": "Formatted difference amount",
             "example": "$9,000.00"
           },
-          "percentage": {
+          "differencePercentage": {
             "type": "number",
-            "description": "Variance percentage of the budget",
+            "description": "Difference divided by the budget, or null when the budget is zero",
+            "nullable": true,
             "example": 0.06
           },
-          "formattedPercentage": {
+          "formattedDifferencePercentage": {
             "type": "string",
-            "description": "Formatted variance percentage",
+            "description": "Formatted difference percentage, empty when the budget is zero",
             "example": "%6.00"
           }
         },
@@ -53677,10 +54858,10 @@
           "formattedBudget",
           "actual",
           "formattedActual",
-          "variance",
-          "formattedVariance",
-          "percentage",
-          "formattedPercentage"
+          "difference",
+          "formattedDifference",
+          "differencePercentage",
+          "formattedDifferencePercentage"
         ]
       },
       "BudgetVsActualAccountRowDto": {
@@ -53731,6 +54912,60 @@
           "total"
         ]
       },
+      "BudgetVsActualStatementRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Statement row identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Statement row label"
+          },
+          "nodeType": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "SECTION",
+              "TOTAL"
+            ]
+          },
+          "accountId": {
+            "type": "number",
+            "description": "Account ID for account rows"
+          },
+          "cells": {
+            "description": "Period cells",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualCellDto"
+            }
+          },
+          "total": {
+            "description": "Total cell",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BudgetVsActualCellDto"
+              }
+            ]
+          },
+          "children": {
+            "description": "Child statement rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nodeType",
+          "cells",
+          "total"
+        ]
+      },
       "BudgetVsActualReportDataDto": {
         "type": "object",
         "properties": {
@@ -53751,6 +54986,13 @@
           "totals": {
             "type": "object",
             "description": "The report totals"
+          },
+          "rows": {
+            "description": "Statement hierarchy for Profit & Loss and Balance Sheet budgets",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
           }
         },
         "required": [
@@ -53786,8 +55028,12 @@
         "type": "object",
         "properties": {
           "table": {
-            "type": "object",
-            "description": "The report table columns and rows"
+            "description": "The report table columns and rows",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinancialTableDataDto"
+              }
+            ]
           },
           "query": {
             "type": "object",
@@ -53895,6 +55141,249 @@
           "abilities",
           "features",
           "isBigcapitalCloud"
+        ]
+      },
+      "DashboardBalanceSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Total outstanding balance in base currency"
+          },
+          "notYetDue": {
+            "type": "number",
+            "description": "Outstanding balance due today or later"
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Outstanding balance due before today"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code",
+            "example": "USD"
+          },
+          "formattedAsDate": {
+            "type": "string",
+            "description": "Balance date in the organization date format"
+          }
+        },
+        "required": [
+          "total",
+          "notYetDue",
+          "overdue",
+          "currencyCode",
+          "formattedAsDate"
+        ]
+      },
+      "DashboardCashBalancePointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Cash balance date"
+          },
+          "balance": {
+            "type": "number",
+            "description": "Cash balance in base currency"
+          },
+          "formattedAxisDate": {
+            "type": "string",
+            "description": "Localized date label for the chart axis"
+          },
+          "formattedDate": {
+            "type": "string",
+            "description": "Localized date label including the year"
+          },
+          "formattedBalance": {
+            "type": "string",
+            "description": "Formatted cash balance in base currency"
+          }
+        },
+        "required": [
+          "date",
+          "balance",
+          "formattedAxisDate",
+          "formattedDate",
+          "formattedBalance"
+        ]
+      },
+      "DashboardCashFlowResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "formattedFromDate": {
+            "type": "string",
+            "description": "Start date in the organization date format"
+          },
+          "formattedToDate": {
+            "type": "string",
+            "description": "End date in the organization date format"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "openingBalance": {
+            "type": "number",
+            "description": "Cash balance before the first day"
+          },
+          "openingBalancePoint": {
+            "description": "Opening cash balance and chart labels",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardCashBalancePointDto"
+              }
+            ]
+          },
+          "cashIn": {
+            "type": "number",
+            "description": "Total cash received during the date range"
+          },
+          "cashOut": {
+            "type": "number",
+            "description": "Total cash paid during the date range"
+          },
+          "netChange": {
+            "type": "number",
+            "description": "Cash received minus cash paid"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCashBalancePointDto"
+            }
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "formattedFromDate",
+          "formattedToDate",
+          "currencyCode",
+          "openingBalance",
+          "openingBalancePoint",
+          "cashIn",
+          "cashOut",
+          "netChange",
+          "history"
+        ]
+      },
+      "DashboardNetProfitPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the month"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Net profit for the month within the selected dates"
+          }
+        },
+        "required": [
+          "date",
+          "amount"
+        ]
+      },
+      "DashboardNetProfitResponseDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "number",
+            "description": "Net profit or loss for the selected dates"
+          },
+          "previous": {
+            "type": "number",
+            "description": "Net profit or loss for the comparison dates"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "comparisonFromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "comparisonToDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardNetProfitPointDto"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "currencyCode",
+          "comparisonFromDate",
+          "comparisonToDate",
+          "history"
+        ]
+      },
+      "DashboardIncomeAndExpensesPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the month"
+          },
+          "income": {
+            "type": "number",
+            "description": "Income for the month within the selected dates"
+          },
+          "expenses": {
+            "type": "number",
+            "description": "Expenses for the month within the selected dates"
+          }
+        },
+        "required": [
+          "date",
+          "income",
+          "expenses"
+        ]
+      },
+      "DashboardIncomeAndExpensesResponseDto": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "Organization base currency code"
+          },
+          "income": {
+            "type": "number",
+            "description": "Total income for the selected dates"
+          },
+          "expenses": {
+            "type": "number",
+            "description": "Total expenses for the selected dates"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardIncomeAndExpensesPointDto"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "income",
+          "expenses",
+          "history"
         ]
       },
       "RolePermissionResponseDto": {

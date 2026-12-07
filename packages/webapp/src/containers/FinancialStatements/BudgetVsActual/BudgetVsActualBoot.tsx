@@ -2,6 +2,10 @@ import { BudgetVsActualTableQuery } from '@bigcapital/sdk-ts';
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { transformDisplayColumnsType } from '../common';
 import { FinancialReportPage } from '../FinancialReportPage';
+import {
+  type BudgetVsActualFormValues,
+  getBudgetVsActualAccountFilter,
+} from './utils';
 import { useBudgetVsActualSummary } from '@/hooks/query';
 
 type UseBudgetVsActualSummaryResult = ReturnType<
@@ -19,7 +23,7 @@ interface BudgetVsActualContextValue {
 }
 
 interface BudgetVsActualBootProps {
-  filter: Record<string, unknown>;
+  filter: BudgetVsActualFormValues;
   children?: ReactNode;
 }
 
@@ -34,20 +38,20 @@ function BudgetVsActualBoot({ filter, ...props }: BudgetVsActualBootProps) {
   // Transforms the given filter to query.
   const query = useMemo(() => {
     // Resolves the display columns type (month/quarter/year).
-    const parsed = transformDisplayColumnsType(filter) as Record<string, any>;
-    const accountsIds = Array.isArray(parsed.accountsIds)
-      ? parsed.accountsIds.map(Number)
-      : undefined;
+    const parsed: Record<string, unknown> = transformDisplayColumnsType(filter);
 
     // Avoids sending blank date filters; the API defaults them to the budget
     // date range when omitted.
     return {
       budgetId: parsed.budgetId ? Number(parsed.budgetId) : undefined,
+      basis: filter.basis,
       fromDate: parsed.fromDate || undefined,
       toDate: parsed.toDate || undefined,
       displayColumnsBy: parsed.displayColumnsBy || 'month',
-      accountsIds: accountsIds?.length ? accountsIds : undefined,
+      ...getBudgetVsActualAccountFilter(parsed.filterByOption),
       numberFormat: parsed.numberFormat,
+      showDifference: Boolean(parsed.showDifference),
+      showDifferencePercentage: Boolean(parsed.showDifferencePercentage),
     } as BudgetVsActualTableQuery;
   }, [filter]);
 

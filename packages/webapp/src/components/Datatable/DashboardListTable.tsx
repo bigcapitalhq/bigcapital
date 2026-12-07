@@ -34,7 +34,8 @@ interface DashboardListTableConfig<TRecord, TActions> {
   tableName: string;
   rowName: string;
   identifierColumn: string;
-  ActionsMenu: React.ComponentType<{
+  /** Optional row context menu; the list stays click-through without it. */
+  ActionsMenu?: React.ComponentType<{
     row: { original: TRecord };
     payload: TActions;
   }>;
@@ -116,12 +117,13 @@ export function createDashboardListTable<
       props[rowIdAttribute] = row.original.id;
       return props;
     };
-    const bodyContextMenuRenderer: TableProps['bodyContextMenuRenderer'] = (
-      context,
-    ) => {
-      const row = context.getTargetRow();
-      return row && <ActionsMenu row={row} payload={actions} />;
-    };
+    const bodyContextMenuRenderer: TableProps['bodyContextMenuRenderer'] =
+      ActionsMenu
+        ? (context) => {
+            const row = context.getTargetRow();
+            return row && <ActionsMenu row={row} payload={actions} />;
+          }
+        : undefined;
 
     return (
       <DashboardContentTable>
@@ -151,7 +153,7 @@ export function createDashboardListTable<
           onRowSelectionChange={onRowSelectionChange}
           getCellProps={getCellProps}
           bodyContextMenuRenderer={bodyContextMenuRenderer}
-          enableBodyContextMenu={!fetching}
+          enableBodyContextMenu={Boolean(ActionsMenu) && !fetching}
           enableGhostCells
           loadingOptions={loadingOptions}
         />

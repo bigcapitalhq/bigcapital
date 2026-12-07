@@ -2,6 +2,7 @@ import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-tabl
 import { Intent } from '@blueprintjs/core';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
 import { TaxRatesTableActionsMenu } from './_components';
 import { useTaxRatesTableColumns } from './_utils';
 import { TaxRatesLandingEmptyState } from './TaxRatesLandingEmptyState';
@@ -10,6 +11,7 @@ import type { TaxRate } from '@bigcapital/sdk-ts';
 import {
   AppToaster,
   DashboardContentTable,
+  EmptyStatus,
   MaterialProgressBar,
 } from '@/components';
 import {
@@ -142,6 +144,9 @@ function TaxRatesDataTable({
           );
         }}
       />
+      {!isTaxRatesLoading && taxRates?.length === 0 && (
+        <EmptyStatus title={intl.get('there_is_no_results_in_the_table')} />
+      )}
     </DashboardContentTable>
   );
 }

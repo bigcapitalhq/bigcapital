@@ -232,10 +232,13 @@ export const BUDGET_VS_ACTUAL_COLUMN_KEYS = {
   ACCOUNT: 'account',
   BUDGET: 'budget',
   ACTUAL: 'actual',
+  DIFFERENCE: 'difference',
+  DIFFERENCE_PERCENTAGE: 'difference_percentage',
+  TOTAL: 'total',
   TOTAL_BUDGET: 'total_budget',
   TOTAL_ACTUAL: 'total_actual',
-  VARIANCE: 'variance',
-  VARIANCE_PERCENTAGE: 'variance_percentage',
+  TOTAL_DIFFERENCE: 'total_difference',
+  TOTAL_DIFFERENCE_PERCENTAGE: 'total_difference_percentage',
 } as const;
 
 export type BudgetVsActualColumnKey =

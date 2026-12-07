@@ -20,6 +20,7 @@ export class GetBankRulesService {
   public async getBankRules(): Promise<any> {
     const bankRule = await this.bankRuleModel()
       .query()
+      .modify('inPriorityOrder')
       .withGraphFetched('conditions')
       .withGraphFetched('assignAccount');
 

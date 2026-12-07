@@ -7,6 +7,7 @@ export const BUDGETS_ROUTES = {
   BY_ID: "/api/budgets/{id}",
   BULK_DELETE: "/api/budgets/bulk-delete",
   PREFILL: "/api/budgets/prefill",
+  ACCOUNTS: "/api/budgets/accounts",
 } as const satisfies Record<string, keyof paths>;
 
 export type BudgetsListResponse = OpResponseBody<
@@ -53,6 +54,21 @@ type BudgetPrefillOperation = OpForPath<typeof BUDGETS_ROUTES.PREFILL, "get">;
 export type GetBudgetPrefillQuery = OpQueryParams<BudgetPrefillOperation>;
 export type BudgetPrefillResponse = OpResponseBody<BudgetPrefillOperation>;
 export type BudgetPrefillEntry = BudgetPrefillResponse["entries"][number];
+
+type BudgetAccountsOperation = OpForPath<typeof BUDGETS_ROUTES.ACCOUNTS, "get">;
+export type GetBudgetAccountsQuery = OpQueryParams<BudgetAccountsOperation>;
+export type BudgetAccountsResponse = OpResponseBody<BudgetAccountsOperation>;
+export type BudgetAccountTreeRow = BudgetAccountsResponse["balanceSheet"][number];
+export type BudgetAccount = NonNullable<BudgetAccountTreeRow["account"]>;
+
+export async function fetchBudgetAccounts(
+  fetcher: ApiFetcher,
+  query: GetBudgetAccountsQuery = {},
+): Promise<BudgetAccountsResponse> {
+  const get = fetcher.path(BUDGETS_ROUTES.ACCOUNTS).method("get").create();
+  const { data } = await get(query);
+  return data;
+}
 
 export async function fetchBudgets(
   fetcher: ApiFetcher,

@@ -15,6 +15,7 @@ import {
   getPermissionsSchema,
   ModulePermissionsStyle,
 } from '@/constants/permissionsSchema';
+import { useFeatureCan } from '@/hooks/state';
 
 interface PermissionItem {
   subject: string;
@@ -445,7 +446,18 @@ function ModulePermissions({ module }: ModulePermissionsProps) {
  * Permissions modules list.
  */
 export const RolesPermissionList = () => {
-  const permissions = getPermissionsSchema() as PermissionModule[];
+  const { featureCan } = useFeatureCan();
+  const permissions = getPermissionsSchema().map((module) => ({
+    ...module,
+    services: module.services
+      .filter(({ feature }) => !feature || featureCan(feature))
+      .map((service) => ({
+        ...service,
+        permissions: service.permissions.filter(
+          ({ feature }) => !feature || featureCan(feature),
+        ),
+      })),
+  })) as PermissionModule[];
 
   return (
     <ModulesPermission>

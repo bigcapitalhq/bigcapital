@@ -12,7 +12,7 @@ import type { WithBudgetsActionsProps } from './withBudgetsActions';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
-import { TABLES } from '@/constants/tables';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { useAbilityContext } from '@/hooks';
 
@@ -60,6 +60,7 @@ function BudgetsDataTableInner({
     isBudgetsLoading,
     isBudgetsFetching,
     isEmptyStatus,
+    budgetsTableSize,
   } = useBudgetsListContext();
 
   // Budgets table columns.
@@ -70,10 +71,20 @@ function BudgetsDataTableInner({
     openAlert('budget-delete', { budgetId: budget.id });
   };
 
+  const handleViewDetails = (budget: BudgetTableRow) => {
+    if (ability.can(BudgetAction.View, AbilitySubject.Budget)) {
+      history.push(`/budgets/${budget.id}`);
+    }
+  };
+
   const handleEditBudget = (budget: BudgetTableRow) => {
     if (ability.can(BudgetAction.Edit, AbilitySubject.Budget)) {
       history.push(`/budgets/${budget.id}/edit`);
     }
+  };
+
+  const handleRunBudgetReport = (budget: BudgetTableRow) => {
+    history.push(`/financial-reports/budget-vs-actual?budgetId=${budget.id}`);
   };
 
   // Display empty status instead of the table.
@@ -88,13 +99,15 @@ function BudgetsDataTableInner({
       total={pagination?.total}
       loading={isBudgetsLoading}
       fetching={isBudgetsFetching}
-      compact={false}
+      compact={isSmallTableSize(budgetsTableSize)}
       query={budgetsTableState}
       setQuery={setBudgetsTableState}
       {...selection}
       actions={{
         onDelete: handleDeleteBudget,
-        onViewDetails: handleEditBudget,
+        onViewDetails: handleViewDetails,
+        onEdit: handleEditBudget,
+        onRunBudgetReport: handleRunBudgetReport,
       }}
     />
   );
