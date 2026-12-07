@@ -25,6 +25,7 @@ import {
   DashboardRowsHeightButton,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardFilterButton,
   AdvancedFilterPopover,
   FormattedMessage as T,
@@ -40,6 +41,7 @@ interface ExpensesActionsBarInnerProps
   extends Pick<WithExpensesActionsProps, 'setExpensesTableState'>,
     Pick<WithDialogActionsProps, 'openDialog'>,
     Pick<WithExpensesProps, 'expensesSelectedRows'> {
+  searchKeyword?: string;
   expensesFilterConditions: IFilterRole[];
 }
 
@@ -47,6 +49,7 @@ interface ExpensesActionsBarInnerProps
  * Expenses actions bar.
  */
 function ExpensesActionsBar({
+  searchKeyword = '',
   //#withExpensesActions
   setExpensesTableState,
 
@@ -63,7 +66,8 @@ function ExpensesActionsBar({
   const history = useHistory();
 
   // Expenses list context.
-  const { expensesViews, fields, expenseSettings } = useExpensesListContext();
+  const { expensesViews, fields, expenseSettings, isExpensesFetching } =
+    useExpensesListContext();
   const expensesTableSize = expenseSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -202,6 +206,12 @@ function ExpensesActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setExpensesTableState({ searchKeyword })}
+          isLoading={isExpensesFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -215,6 +225,7 @@ function ExpensesActionsBar({
 export const ExpenseActionsBar = FF.pipe(
   ExpensesActionsBar,
   withExpenses(({ expensesTableState, expensesSelectedRows }) => ({
+    searchKeyword: expensesTableState.searchKeyword,
     expensesFilterConditions: expensesTableState.filterRoles,
     expensesSelectedRows,
   })),

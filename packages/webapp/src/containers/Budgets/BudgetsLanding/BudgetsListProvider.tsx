@@ -3,7 +3,8 @@ import { isEmpty } from 'lodash';
 import React, { createContext } from 'react';
 import type { BudgetsListResponse, GetBudgetsQuery } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components/Dashboard';
-import { useBudgets } from '@/hooks/query';
+import { getTableSize, TABLES } from '@/constants/tables';
+import { useBudgets, useSettings } from '@/hooks/query';
 
 interface BudgetsListContextValue {
   budgets: BudgetsListResponse['data'] | undefined;
@@ -11,6 +12,7 @@ interface BudgetsListContextValue {
   isBudgetsLoading: boolean;
   isBudgetsFetching: boolean;
   isEmptyStatus: boolean;
+  budgetsTableSize: string;
 }
 
 interface BudgetsListProviderProps {
@@ -37,6 +39,7 @@ function BudgetsListProvider({
     isLoading: isBudgetsLoading,
     isFetching: isBudgetsFetching,
   } = useBudgets(query, { placeholderData: keepPreviousData });
+  const { data: settings } = useSettings();
 
   // Determines the datatable empty status.
   const isEmptyStatus =
@@ -49,6 +52,7 @@ function BudgetsListProvider({
     isBudgetsLoading,
     isBudgetsFetching,
     isEmptyStatus,
+    budgetsTableSize: getTableSize(settings?.[TABLES.BUDGETS]?.tableSize),
   };
 
   return (

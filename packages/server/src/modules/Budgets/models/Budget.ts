@@ -3,11 +3,13 @@ import { BudgetEntry } from './BudgetEntry';
 import { TenantBaseModel } from '@/modules/System/models/TenantBaseModel';
 import { InjectModelMeta } from '@/modules/Tenancy/TenancyModels/decorators/InjectModelMeta.decorator';
 import { BudgetMeta } from './Budget.meta';
+import type { BudgetType } from '../types/Budgets.types';
 
 @InjectModelMeta(BudgetMeta)
 export class Budget extends TenantBaseModel {
   id!: number;
   name!: string;
+  budgetType!: BudgetType | null;
   description?: string;
   fromDate: Date | string;
   toDate: Date | string;
@@ -27,7 +29,7 @@ export class Budget extends TenantBaseModel {
   /**
    * Model timestamps.
    */
-  static get timestamps() {
+  get timestamps() {
     return ['createdAt', 'updatedAt'];
   }
 

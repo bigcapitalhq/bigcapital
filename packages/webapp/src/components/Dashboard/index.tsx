@@ -5,6 +5,7 @@ export * from './DashboardAbilityProvider';
 export * from './DashboardCard';
 export * from './DashboardActionsBar';
 export * from './DashboardFilterButton';
+export * from './DashboardSearchButton';
 export * from './DashboardRowsHeightButton';
 export * from './DashboardViewsTabs';
 export * from './DashboardActionViewsList';

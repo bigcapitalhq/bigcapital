@@ -1,4 +1,13 @@
-import { fetchBudgets, fetchBudget, deleteBudget } from '@bigcapital/sdk-ts';
+import {
+  fetchBudgets,
+  fetchBudget,
+  fetchBudgetAccounts,
+  deleteBudget,
+  bulkDeleteBudgets,
+  createBudget,
+  editBudget,
+  fetchBudgetPrefill,
+} from '@bigcapital/sdk-ts';
 import {
   useMutation,
   useQuery,
@@ -11,8 +20,14 @@ import { budgetsKeys } from './query-keys';
 import type {
   BudgetsListResponse,
   Budget,
+  BulkDeleteBudgetsBody,
   GetBudgetsQuery,
+  CreateBudgetBody,
+  EditBudgetBody,
+  GetBudgetPrefillQuery,
+  BudgetPrefillResponse,
 } from '@bigcapital/sdk-ts';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -45,6 +60,16 @@ export function useBudget(
   });
 }
 
+export function useBudgetAccounts(budgetId?: number) {
+  const { currentLocale: locale } = useAppIntlContext();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true, locale });
+
+  return useQuery({
+    queryKey: [...budgetsKeys.accounts(), budgetId, locale],
+    queryFn: () => fetchBudgetAccounts(fetcher, { budgetId }),
+  });
+}
+
 export function useDeleteBudget(
   props?: UseMutationOptions<void, Error, number>,
 ) {
@@ -57,5 +82,61 @@ export function useDeleteBudget(
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: budgetsKeys.detail(id) });
     },
+  });
+}
+
+export function useBulkDeleteBudgets() {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher();
+  return useMutation({
+    mutationFn: (body: BulkDeleteBudgetsBody) =>
+      bulkDeleteBudgets(fetcher, body),
+    onSuccess: () => commonInvalidateQueries(queryClient),
+  });
+}
+
+export function useCreateBudget(
+  props?: UseMutationOptions<void, Error, CreateBudgetBody>,
+) {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher();
+  return useMutation({
+    ...props,
+    mutationFn: (values: CreateBudgetBody) => createBudget(fetcher, values),
+    onSuccess: () => commonInvalidateQueries(queryClient),
+  });
+}
+
+export function useEditBudget(
+  props?: UseMutationOptions<void, Error, [number, EditBudgetBody]>,
+) {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher();
+  return useMutation({
+    ...props,
+    mutationFn: ([id, values]: [number, EditBudgetBody]) =>
+      editBudget(fetcher, id, values),
+    onSuccess: (_data, [id]) => {
+      commonInvalidateQueries(queryClient);
+      queryClient.invalidateQueries({ queryKey: budgetsKeys.detail(id) });
+    },
+  });
+}
+
+/**
+ * Fetches budget entries prefilled from the selected year's actuals.
+ */
+export function useBudgetPrefill(
+  props?: UseMutationOptions<
+    BudgetPrefillResponse,
+    Error,
+    GetBudgetPrefillQuery
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  return useMutation({
+    ...props,
+    mutationFn: (query: GetBudgetPrefillQuery) =>
+      fetchBudgetPrefill(fetcher, query),
   });
 }

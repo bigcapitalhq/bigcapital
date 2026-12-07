@@ -9,8 +9,11 @@ import {
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
+import { ItemStockTooltip } from './ItemStockTooltip';
+import styles from './QuantityCell.module.scss';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
+import type { Item } from '@bigcapital/sdk-ts';
 import { Hint, Icon, FormattedMessage as T } from '@/components';
 import {
   InputGroupCell,
@@ -211,13 +214,12 @@ export function BatchEntryCell({ row, payload }: BatchEntryCellProps) {
 }
 
 /**
- * Quantity cell with the batch allocation trigger inside the input's left
- * element.
+ * Quantity cell with stock and batch controls for inventory items.
  */
-function BatchQuantityCell(props: any) {
+function QuantityCell(props: any) {
   const { row, payload } = props;
   const item = payload.items?.find(
-    (item: { id: number }) => Number(item.id) === Number(row.original.itemId),
+    (item: Item) => Number(item.id) === Number(row.original.itemId),
   );
 
   return (
@@ -225,13 +227,18 @@ function BatchQuantityCell(props: any) {
       {...props}
       leftElement={
         item?.type === 'inventory' ? (
-          <BatchEntryCell row={row} payload={payload} />
+          <span className={styles.quantityActions}>
+            {payload.batchMode && (
+              <BatchEntryCell row={row} payload={payload} />
+            )}
+            <ItemStockTooltip item={item} />
+          </span>
         ) : undefined
       }
     />
   );
 }
-BatchQuantityCell.cellType = NumericInputCell.cellType;
+QuantityCell.cellType = NumericInputCell.cellType;
 
 /**
  * Retrieve editable items entries columns.
@@ -276,9 +283,9 @@ export function useEditableItemsEntriesColumns() {
       {
         Header: intl.get('quantity'),
         accessor: 'quantity',
-        Cell: batchMode ? BatchQuantityCell : NumericInputCell,
+        Cell: QuantityCell,
         disableSortBy: true,
-        width: batchMode ? 120 : 70,
+        width: batchMode ? 150 : 100,
         align: Align.Right,
       },
       {

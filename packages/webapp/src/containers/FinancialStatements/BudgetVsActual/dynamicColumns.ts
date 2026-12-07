@@ -1,99 +1,81 @@
-import * as FA from 'fp-ts/Array';
-import * as FF from 'fp-ts/function';
-import * as FO from 'fp-ts/Option';
+import * as A from 'fp-ts/Array';
+import { pipe } from 'fp-ts/function';
+import * as O from 'fp-ts/Option';
+import {
+  statementAccountColumn,
+  statementCellColumn,
+  statementColumnGroup,
+} from '../statementColumns';
+import type { ReportColumn, StatementColumn } from '../statementColumns';
+import type { BudgetVsActualTableResponse } from '@bigcapital/sdk-ts';
 import { Align } from '@/constants';
 import { getColumnWidth } from '@/utils';
 import { firstMatch, when } from '@/utils/fp';
 
-type AlignValue = (typeof Align)[keyof typeof Align];
+type BudgetRow = BudgetVsActualTableResponse['table']['rows'][number];
 
-interface BudgetVsActualTableColumn {
-  key?: string;
-  Header?: string;
-  id?: string;
-  accessor?: string;
-  className?: string;
-  width?: number;
-  sticky?: AlignValue;
-  textOverview?: boolean;
-  align?: AlignValue;
-  disableSortBy?: boolean;
-}
+/** Matches budget, actual and difference values in period and total groups. */
+const isMoneyColumn = ({ key }: ReportColumn) =>
+  /^(total_)?(budget|actual|difference|difference_percentage)(_|$)/.test(key);
 
-type ColumnMapper = (
-  data: any[],
-) => (column: Record<string, any>) => BudgetVsActualTableColumn;
+/** Includes child rows when measuring column widths. */
+const flattenRows = (rows: BudgetRow[]): BudgetRow[] =>
+  rows.flatMap((row) => [row, ...flattenRows(row.children ?? [])]);
 
-type ColumnMatcher = (
-  column: Record<string, any>,
-) => FO.Option<BudgetVsActualTableColumn>;
+/** Builds Budget vs Actual columns from the shared header and cell mappers. */
+export const budgetVsActualDynamicColumns = (
+  columns: ReportColumn[],
+  rows: BudgetRow[],
+): StatementColumn[] => {
+  const allRows = flattenRows(rows);
+  const magicSpacing = 10;
 
-const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
-
-const isAccountColumn = (column: Record<string, any>) =>
-  column.key === 'account';
-
-/**
- * The period columns carry a dynamic suffix (e.g. `budget_2025-01`), so the
- * money columns are matched by prefix/known total keys instead of exact keys.
- */
-const isMoneyColumn = (column: Record<string, any>) => {
-  const key = column.key as string | undefined;
-  return (
-    !!key &&
-    (key.startsWith('budget_') ||
-      key.startsWith('actual_') ||
-      [
-        'total_budget',
-        'total_actual',
-        'variance',
-        'variance_percentage',
-      ].includes(key))
-  );
-};
-
-const accountAccessor: ColumnMapper = (_data) => (column) => ({
-  key: column.key,
-  Header: column.label,
-  accessor: getTableCellValueAccessor(column.cellIndex),
-  sticky: 'left',
-  width: 300,
-  textOverview: true,
-  disableSortBy: true,
-});
-
-const moneyAccessor: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex);
-
-  return {
-    key: column.key,
-    id: column.key,
-    Header: column.label,
-    accessor,
-    className: column.key,
-    width: getColumnWidth(data, accessor, { minWidth: 120 }),
-    align: Align.Right,
-    disableSortBy: true,
-  };
-};
-
-const dynamicColumnMatchers = (data: any[]): ColumnMatcher[] => [
-  when(isAccountColumn, accountAccessor(data)),
-  when(isMoneyColumn, moneyAccessor(data)),
-];
-
-const dynamicColumnMapper =
-  (data: any[]) =>
-  (column: Record<string, any>): BudgetVsActualTableColumn =>
-    FF.pipe(
+  /** Matches period headers, the sticky account label and comparison values. */
+  const mapColumn = (column: ReportColumn): StatementColumn =>
+    pipe(
       column,
-      firstMatch(dynamicColumnMatchers(data)),
-      FO.match(() => column, FF.identity),
+      firstMatch<ReportColumn, StatementColumn>([
+        when(
+          (column) => Boolean(column.children?.length),
+          (column) => statementColumnGroup(column, mapColumn),
+        ),
+        when(
+          (column) => column.key === 'account',
+          (column) => {
+            const cell = statementAccountColumn(column);
+
+            return {
+              ...cell,
+              width: getColumnWidth(
+                allRows,
+                cell.accessor,
+                { magicSpacing, minWidth: 300 },
+                cell.Header,
+              ),
+              disableSortBy: true,
+            };
+          },
+        ),
+        when(isMoneyColumn, (column) => {
+          const cell = statementCellColumn(column);
+
+          return {
+            ...cell,
+            id: column.key,
+            className: column.key,
+            width: getColumnWidth(
+              allRows,
+              cell.accessor,
+              { magicSpacing, minWidth: 100 },
+              cell.Header,
+            ),
+            align: Align.Right,
+            disableSortBy: true,
+          };
+        }),
+      ]),
+      O.getOrElseW(() => column),
     );
 
-export const budgetVsActualDynamicColumns = (
-  columns: Record<string, any>[] = [],
-  data: any[] = [],
-) => {
-  return FF.pipe(columns, FA.map(dynamicColumnMapper(data)));
+  return pipe(columns, A.map(mapColumn));
 };

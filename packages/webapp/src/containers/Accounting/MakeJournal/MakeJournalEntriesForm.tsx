@@ -21,6 +21,7 @@ import { useMakeJournalFormContext } from './MakeJournalProvider';
 import {
   transformErrors,
   transformToEditForm,
+  transformTemplateToForm,
   transformFormValuesToRequest,
   defaultManualJournal,
   type MakeJournalEntry,
@@ -45,6 +46,7 @@ function MakeJournalEntriesFormInner() {
     editJournalMutate,
     isNewMode,
     manualJournal,
+    template,
     submitPayload,
     manualJournalsSettings,
   } = useMakeJournalFormContext();
@@ -68,24 +70,29 @@ function MakeJournalEntriesFormInner() {
     journalNextNumber,
   );
   // Form initial values.
-  const initialValues = useMemo<MakeJournalFormValues>(
-    () => ({
-      ...(!isEmpty(manualJournal)
-        ? {
-            ...transformToEditForm(manualJournal),
-          }
-        : {
-            ...defaultManualJournal,
-            // If the auto-increment mode is enabled, take the next journal
-            // number from the settings.
-            ...(journalAutoIncrement && {
-              journalNumber,
-            }),
-            currencyCode: baseCurrency ?? '',
-          }),
-    }),
-    [manualJournal, baseCurrency, journalNumber, journalAutoIncrement],
-  );
+  const initialValues = useMemo<MakeJournalFormValues>(() => {
+    if (!isEmpty(manualJournal)) {
+      return transformToEditForm(manualJournal);
+    }
+    const defaultValues: MakeJournalFormValues = {
+      ...defaultManualJournal,
+      // If the auto-increment mode is enabled, take the next journal
+      // number from the settings.
+      ...(journalAutoIncrement && {
+        journalNumber,
+      }),
+      currencyCode: baseCurrency ?? '',
+    };
+    return template
+      ? { ...defaultValues, ...transformTemplateToForm(template) }
+      : defaultValues;
+  }, [
+    manualJournal,
+    baseCurrency,
+    journalNumber,
+    journalAutoIncrement,
+    template,
+  ]);
 
   // Handle the form submiting.
   const handleSubmit = (

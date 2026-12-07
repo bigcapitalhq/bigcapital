@@ -24,6 +24,7 @@ const defaultFormValues = flatten({
     smsNotifications: false,
     salesTax: true,
     recurringJournals: false,
+    budgeting: true,
     batchTracking: false,
   },
 }) as FeaturesFormValues;

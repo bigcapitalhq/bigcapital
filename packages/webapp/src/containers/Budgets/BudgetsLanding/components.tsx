@@ -1,23 +1,31 @@
-import { Intent, Menu, MenuItem } from '@blueprintjs/core';
-import React, { ReactNode } from 'react';
+import { Classes, Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import React from 'react';
 import intl from 'react-intl-universal';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { BUDGET_TYPES } from '../constants';
 import type { Budget } from '@bigcapital/sdk-ts';
-import { Can, Icon } from '@/components';
-import { AbilitySubject, BudgetAction } from '@/constants/abilityOption';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { Can, Group, Icon } from '@/components';
+import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
+import {
+  AbilitySubject,
+  BudgetAction,
+  ReportsAction,
+} from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
 
 /**
- * Runtime-only fields injected by the server-side budget transformer
- * (not part of the generated SDK schema).
+ * The budget transformer supplies the formatted total outside the SDK schema.
  */
 export type BudgetTableRow = Budget & {
-  totalBudgetAmount: number;
-  formattedTotalBudgetAmount: string;
+  formattedTotalBudgetAmount?: string;
 };
 
 interface BudgetActionsMenuPayload {
   onDelete: (budget: BudgetTableRow) => void;
+  onViewDetails: (budget: BudgetTableRow) => void;
+  onEdit: (budget: BudgetTableRow) => void;
+  onRunBudgetReport: (budget: BudgetTableRow) => void;
 }
 
 interface BudgetActionsMenuProps {
@@ -30,10 +38,31 @@ interface BudgetActionsMenuProps {
  */
 export function BudgetActionsMenu({
   row: { original },
-  payload: { onDelete },
+  payload: { onDelete, onViewDetails, onEdit, onRunBudgetReport },
 }: BudgetActionsMenuProps) {
   return (
     <Menu>
+      <Can I={BudgetAction.View} a={AbilitySubject.Budget}>
+        <MenuItem
+          icon={<Icon icon="eye" iconSize={16} />}
+          text={intl.get('budget.view')}
+          onClick={safeCallback(onViewDetails, original)}
+        />
+      </Can>
+      <Can I={BudgetAction.Edit} a={AbilitySubject.Budget}>
+        <MenuItem
+          icon={<Icon icon="pen" iconSize={16} />}
+          text={intl.get('budget.edit')}
+          onClick={safeCallback(onEdit, original)}
+        />
+      </Can>
+      <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
+        <MenuItem
+          icon={<Icon icon="analytics" iconSize={16} />}
+          text={intl.get('budget_vs_actual_report')}
+          onClick={safeCallback(onRunBudgetReport, original)}
+        />
+      </Can>
       <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
         <MenuItem
           icon={<Icon icon="trash-16" iconSize={16} />}
@@ -46,78 +75,73 @@ export function BudgetActionsMenu({
   );
 }
 
-/**
- * Budget period accessor.
- */
-function PeriodAccessor(budget: BudgetTableRow): ReactNode {
-  return `${budget.formattedFromDate} – ${budget.formattedToDate}`;
-}
-
-/**
- * Budget entries count accessor.
- */
-function EntriesAccessor(budget: BudgetTableRow): ReactNode {
-  return budget.entries?.length ?? 0;
-}
+const column = createColumnHelper<BP_TableFeatures, BudgetTableRow>();
 
 /**
  * Retrieves the budgets table columns.
  */
-export function useBudgetsTableColumns(): DataTableColumn<BudgetTableRow>[] {
+export function useBudgetsTableColumns() {
   return React.useMemo(
     () =>
-      [
-        {
+      column.columns([
+        column.accessor('name', {
           id: 'name',
-          Header: intl.get('budget.col_name'),
-          accessor: 'name',
-          width: 220,
-          clickable: true,
-        },
-        {
-          id: 'from_date',
-          Header: intl.get('budget.col_period'),
-          accessor: (row: BudgetTableRow) => PeriodAccessor(row),
-          width: 200,
-          disableSortBy: true,
-          clickable: true,
-        },
-        {
+          header: intl.get('budget.col_name'),
+          size: 220,
+        }),
+        column.accessor('budgetType', {
+          header: intl.get('budget.col_type'),
+          size: 100,
+          enableSorting: false,
+          cell: ({ getValue }) => {
+            const budgetType = getValue();
+            const types = budgetType
+              ? [BUDGET_TYPES[budgetType]]
+              : Object.values(BUDGET_TYPES);
+
+            return (
+              <Group spacing={4}>
+                {types.map(({ label, tag }) => (
+                  <Tag key={tag} minimal title={intl.get(label)}>
+                    {tag}
+                  </Tag>
+                ))}
+              </Group>
+            );
+          },
+        }),
+        column.accessor(
+          (budget) => `${budget.formattedFromDate} – ${budget.formattedToDate}`,
+          {
+            id: 'from_date',
+            header: intl.get('budget.col_period'),
+            size: 200,
+            meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+            enableSorting: false,
+          },
+        ),
+        column.accessor('description', {
           id: 'description',
-          Header: intl.get('budget.col_description'),
-          accessor: 'description',
-          width: 240,
-          disableSortBy: true,
-          clickable: true,
-          textOverview: true,
-        },
-        {
-          id: 'entries',
-          Header: intl.get('budget.col_entries'),
-          accessor: (row: BudgetTableRow) => EntriesAccessor(row),
-          width: 90,
-          align: 'right',
-          disableSortBy: true,
-          clickable: true,
-        },
-        {
+          header: intl.get('budget.col_description'),
+          size: 240,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+          enableSorting: false,
+        }),
+        column.accessor('formattedTotalBudgetAmount', {
           id: 'total_budget',
-          Header: intl.get('budget.col_total'),
-          accessor: 'formattedTotalBudgetAmount',
-          width: 150,
-          align: 'right',
-          money: true,
-          disableSortBy: true,
-          clickable: true,
-        },
-        {
+          header: intl.get('budget.col_total'),
+          size: 150,
+          meta: { textAlign: 'right' },
+          cell: ({ getValue }) => <MoneyDisplay>{getValue()}</MoneyDisplay>,
+          enableSorting: false,
+        }),
+        column.accessor('formattedCreatedAt', {
           id: 'created_at',
-          Header: intl.get('budget.col_created_at'),
-          accessor: 'formattedCreatedAt',
-          width: 150,
-          clickable: true,
-        },
-      ] as DataTableColumn<BudgetTableRow>[],
+          header: intl.get('budget.col_created_at'),
+          size: 150,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

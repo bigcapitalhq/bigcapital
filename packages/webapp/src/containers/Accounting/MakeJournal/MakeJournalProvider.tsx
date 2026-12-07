@@ -1,6 +1,7 @@
 import React, { createContext, useState } from 'react';
 import type {
   ManualJournal,
+  ManualJournalTemplate,
   CreateManualJournalBody,
   EditManualJournalBody,
   AccountsList,
@@ -22,6 +23,7 @@ import {
   useBranches,
   useSettingsManualJournals,
   useTrackingCategories,
+  useManualJournalTemplate,
 } from '@/hooks/query';
 import { useFeatureCan } from '@/hooks/state';
 
@@ -38,6 +40,7 @@ type MakeJournalFormContextValue = {
   branches: BranchesListResponse;
   trackingCategories: TrackingCategoriesList;
   manualJournal: ManualJournal | undefined;
+  template: ManualJournalTemplate | undefined;
   submitPayload: MakeJournalFormSubmitPayload;
   isNewMode: boolean;
   manualJournalsSettings: SettingsGroup | undefined;
@@ -61,6 +64,7 @@ type MakeJournalFormContextValue = {
 
 type MakeJournalProviderProps = {
   journalId?: number | string;
+  templateId?: number;
   query?: Record<string, unknown>;
   children?: React.ReactNode;
 };
@@ -74,6 +78,7 @@ const MakeJournalFormContext = createContext<
  */
 function MakeJournalProvider({
   journalId,
+  templateId,
   query,
   ...props
 }: MakeJournalProviderProps) {
@@ -83,6 +88,7 @@ function MakeJournalProvider({
   const isTrackingCategoriesFeatureCan = featureCan(
     Features.TrackingCategories,
   );
+  const isNewMode = !journalId;
 
   // Load the accounts list.
   const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
@@ -101,6 +107,9 @@ function MakeJournalProvider({
       enabled: !!journalId,
     },
   );
+  // Load the template that prefills the new journal, when one is selected.
+  const { data: template, isLoading: isTemplateLoading } =
+    useManualJournalTemplate(isNewMode ? templateId : undefined);
   // Create and edit journal mutations.
   const { mutateAsync: createJournalMutate } = useCreateJournal();
   const { mutateAsync: editJournalMutate } = useEditJournal();
@@ -132,6 +141,7 @@ function MakeJournalProvider({
     contacts: contacts ?? [],
     currencies: currencies ?? [],
     manualJournal,
+    template,
     branches: branches ?? [],
     trackingCategories: trackingCategories ?? [],
 
@@ -147,7 +157,7 @@ function MakeJournalProvider({
     isBranchesLoading,
     isBranchesSuccess,
     isTrackingCategoriesLoading,
-    isNewMode: !journalId,
+    isNewMode,
     manualJournalsSettings,
 
     submitPayload,
@@ -158,6 +168,7 @@ function MakeJournalProvider({
     <DashboardInsider
       loading={
         isJournalLoading ||
+        isTemplateLoading ||
         isAccountsLoading ||
         isCurrenciesLoading ||
         isContactsLoading ||

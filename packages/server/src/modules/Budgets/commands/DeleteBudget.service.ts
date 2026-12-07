@@ -32,36 +32,53 @@ export class DeleteBudgetService {
   public deleteBudget = async (
     budgetId: number,
   ): Promise<{ oldBudget: Budget }> => {
-    // Retrieves the old budget or throws not found error.
-    const oldBudget = await this.budgetModel()
-      .query()
-      .findById(budgetId)
-      .throwIfNotFound();
-
-    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      // Triggers `onBudgetDeleting` event.
-      await this.eventPublisher.emitAsync(events.budgets.onDeleting, {
-        oldBudget,
-        trx,
-      } as IBudgetDeletingPayload);
-
-      // Deletes the budget entries.
-      await this.budgetEntryModel()
+    return this.uow.withTransaction(async (trx) => {
+      const oldBudget = await this.budgetModel()
         .query(trx)
-        .where('budgetId', budgetId)
-        .delete();
+        .findById(budgetId)
+        .forUpdate()
+        .throwIfNotFound();
 
-      // Deletes the budget.
-      await this.budgetModel().query(trx).findById(budgetId).delete();
-
-      // Triggers `onBudgetDeleted` event.
-      await this.eventPublisher.emitAsync(events.budgets.onDeleted, {
-        budgetId,
-        oldBudget,
-        trx,
-      } as IBudgetDeletedPayload);
-
+      await this.deleteBudgetWithEntries(oldBudget, trx);
       return { oldBudget };
     });
   };
+
+  public bulkDeleteBudgets = async (budgetIds: number[]): Promise<void> => {
+    await this.uow.withTransaction(async (trx) => {
+      const budgets = await this.budgetModel()
+        .query(trx)
+        .findByIds(budgetIds)
+        .orderBy('id')
+        .forUpdate();
+
+      for (const budget of budgets) {
+        await this.deleteBudgetWithEntries(budget, trx);
+      }
+    });
+  };
+
+  private async deleteBudgetWithEntries(
+    oldBudget: Budget,
+    trx: Knex.Transaction,
+  ) {
+    const budgetId = oldBudget.id;
+
+    await this.eventPublisher.emitAsync(events.budgets.onDeleting, {
+      oldBudget,
+      trx,
+    } satisfies IBudgetDeletingPayload);
+
+    await this.budgetEntryModel()
+      .query(trx)
+      .where('budgetId', budgetId)
+      .delete();
+    await this.budgetModel().query(trx).findById(budgetId).delete();
+
+    await this.eventPublisher.emitAsync(events.budgets.onDeleted, {
+      budgetId,
+      oldBudget,
+      trx,
+    } satisfies IBudgetDeletedPayload);
+  }
 }

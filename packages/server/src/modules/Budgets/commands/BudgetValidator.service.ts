@@ -5,7 +5,11 @@ import { Account } from '@/modules/Accounts/models/Account.model';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { CreateBudgetDto, EditBudgetDto } from '../dtos/Budget.dto';
-import { ERRORS } from '../types/Budgets.types';
+import {
+  BUDGET_ACCOUNT_ROOT_TYPES,
+  BudgetType,
+  ERRORS,
+} from '../types/Budgets.types';
 
 @Injectable()
 export class BudgetValidator {
@@ -60,12 +64,11 @@ export class BudgetValidator {
   };
 
   /**
-   * Validates the budget entries accounts existence.
-   * @param {CreateBudgetDto | EditBudgetDto} budgetDTO
-   * @throws {ServiceError}
+   * Validates that entry accounts exist and belong to the budget type.
    */
-  public validateAccountsExistance = async (
+  public validateAccounts = async (
     budgetDTO: CreateBudgetDto | EditBudgetDto,
+    budgetType: BudgetType | null,
   ) => {
     const accountsIds = uniq(budgetDTO.entries.map((entry) => entry.accountId));
     if (accountsIds.length === 0) {
@@ -82,6 +85,22 @@ export class BudgetValidator {
       throw new ServiceError(ERRORS.BUDGET_ENTRIES_ACCOUNT_NOT_FOUND, null, {
         accountsIds: missedAccountsIds,
       });
+    }
+    if (budgetType == null) {
+      return;
+    }
+    const allowedRootTypes = BUDGET_ACCOUNT_ROOT_TYPES[budgetType];
+    const mismatchedAccounts = accounts.filter(
+      (account) => !allowedRootTypes.includes(account.accountRootType),
+    );
+    if (mismatchedAccounts.length > 0) {
+      throw new ServiceError(
+        ERRORS.BUDGET_ENTRIES_ACCOUNT_TYPE_MISMATCH,
+        null,
+        {
+          accountsIds: mismatchedAccounts.map((account) => account.id),
+        },
+      );
     }
   };
 }

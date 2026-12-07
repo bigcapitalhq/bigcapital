@@ -23,8 +23,11 @@ export class BudgetVsActualApplication {
    * @param {IBudgetVsActualQuery} query - The report query.
    * @returns {Promise<IBudgetVsActualResponse>}
    */
-  public sheet(query: IBudgetVsActualQuery): Promise<IBudgetVsActualResponse> {
-    return this.budgetVsActualService.budgetVsActual(query);
+  public async sheet(
+    query: IBudgetVsActualQuery,
+  ): Promise<IBudgetVsActualResponse> {
+    const report = await this.budgetVsActualService.budgetVsActual(query);
+    return { data: report.data, query: report.query, meta: report.meta };
   }
 
   /**

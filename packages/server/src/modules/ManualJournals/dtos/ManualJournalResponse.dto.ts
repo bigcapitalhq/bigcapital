@@ -4,6 +4,14 @@ import { IsArray, ValidateNested } from 'class-validator';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { ManualJournalEntryTrackingCategoryResponseDto } from '@/modules/TrackingCategories/dtos/TrackingCategoryResponse.dto';
 
+export class ManualJournalProjectDto {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty()
+  name: string;
+}
+
 export class ManualJournalEntryResponseDto {
   @ApiProperty({ description: 'Entry index', example: 1 })
   index: number;

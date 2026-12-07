@@ -3318,6 +3318,70 @@ export interface paths {
         patch: operations["ManualJournalsController_publishManualJournal"];
         trace?: never;
     };
+    "/api/manual-journals/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalsController_getProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_list"];
+        put?: never;
+        post: operations["ManualJournalTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_get"];
+        put: operations["ManualJournalTemplatesController_update"];
+        post?: never;
+        delete: operations["ManualJournalTemplatesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ManualJournalTemplatesController_bulkDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/budgets": {
         parameters: {
             query?: never;
@@ -3350,6 +3414,60 @@ export interface paths {
         post?: never;
         /** Delete the given budget. */
         delete: operations["BudgetsController_deleteBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deletes multiple budgets in bulk.
+         * @description Deletes matching budgets in the current organization in one transaction.
+         */
+        post: operations["BudgetsController_bulkDeleteBudgets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the budget entries prefilled from previous actuals. */
+        get: operations["BudgetsController_getBudgetPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves accounts grouped for the budget form. */
+        get: operations["BudgetsController_getBudgetAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3897,6 +4015,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the bank account details. */
+        get: operations["BankAccountsController_getBankAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/accounts/{bankAccountId}/summary": {
         parameters: {
             query?: never;
@@ -4234,6 +4369,23 @@ export interface paths {
         put?: never;
         /** Create a new bank rule. */
         post: operations["BankRulesController_createBankRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Updates the matching priority of bank rules. */
+        put: operations["BankRulesController_reorderBankRules"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4974,6 +5126,91 @@ export interface paths {
         };
         /** Get dashboard boot metadata */
         get: operations["DashboardController_getBootMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get outstanding receivables for the dashboard */
+        get: operations["DashboardController_getReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get outstanding payables for the dashboard */
+        get: operations["DashboardController_getPayables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get cash balances and movements for the dashboard */
+        get: operations["DashboardController_getCashFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/net-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get net profit and monthly totals for the dashboard */
+        get: operations["DashboardController_getNetProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard/income-and-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get income and expenses for the dashboard */
+        get: operations["DashboardController_getIncomeAndExpenses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13926,6 +14163,73 @@ export interface components {
             /** @description Attachments */
             attachments?: components["schemas"]["AttachmentDto"][];
         };
+        ManualJournalProjectDto: {
+            id: number;
+            name: string;
+        };
+        ManualJournalTemplateSummaryDto: {
+            name: string;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            id: number;
+        };
+        ManualJournalTemplateEntryDto: {
+            accountId: number;
+            /** @enum {string} */
+            side: "debit" | "credit";
+            /** @description Amount for the selected debit or credit side. */
+            amount?: number;
+            note?: string;
+        };
+        ManualJournalTemplateResponseDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+            id: number;
+        };
+        ManualJournalTemplateDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode?: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+        };
+        BulkDeleteManualJournalTemplatesDto: {
+            /**
+             * @description IDs of the journal templates to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
+        };
         BudgetEntryResponseDto: {
             /**
              * @description Budget entry ID
@@ -13986,6 +14290,11 @@ export interface components {
              */
             name: string;
             /**
+             * @description Budget type. Null for legacy budgets with both account groups.
+             * @enum {string|null}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss" | null;
+            /**
              * @description Budget description
              * @example The annual budget of the organization
              */
@@ -14020,6 +14329,42 @@ export interface components {
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryResponseDto"][];
         };
+        BudgetPrefillEntryResponseDto: {
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Target budget month date (the first day of the month)
+             * @example 2024-01-01
+             */
+            date: string;
+            /**
+             * @description Actual amount
+             * @example 1000
+             */
+            amount: number;
+        };
+        BudgetPrefillResponseDto: {
+            /**
+             * @description The year the actual amounts were sourced from
+             * @example 2023
+             */
+            sourceYear: number;
+            /**
+             * @description Budget start date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * @description Budget end date
+             * @example 2024-12-31
+             */
+            toDate: string;
+            /** @description The budget entries prefilled from the actual amounts */
+            entries: components["schemas"]["BudgetPrefillEntryResponseDto"][];
+        };
         BudgetEntryDto: {
             /** @description Account ID */
             accountId: number;
@@ -14039,6 +14384,11 @@ export interface components {
             toDate: Record<string, never>;
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryDto"][];
+            /**
+             * @default profit_and_loss
+             * @enum {string}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss";
         };
         EditBudgetDto: {
             /** @description Budget name */
@@ -14051,6 +14401,36 @@ export interface components {
             toDate: Record<string, never>;
             /** @description Budget entries */
             entries: components["schemas"]["BudgetEntryDto"][];
+        };
+        BulkDeleteBudgetsDto: {
+            /**
+             * @description IDs of the budgets to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
+        };
+        BudgetAccountDto: {
+            id: number;
+            code: string;
+            accountTypeLabel: string;
+            rootType: string;
+        };
+        BudgetAccountTreeRowDto: {
+            /** @example account:12 */
+            id: string;
+            name: string;
+            account?: components["schemas"]["BudgetAccountDto"];
+            children: components["schemas"]["BudgetAccountTreeRowDto"][];
+        };
+        BudgetAccountsResponseDto: {
+            balanceSheet: components["schemas"]["BudgetAccountTreeRowDto"][];
+            profitAndLoss: components["schemas"]["BudgetAccountTreeRowDto"][];
+            /** @description Accounts available only to legacy mixed budgets. */
+            unclassifiedAccounts: components["schemas"]["BudgetAccountTreeRowDto"][];
         };
         CreditNoteHtmlContentResponseDto: {
             /**
@@ -16457,7 +16837,7 @@ export interface components {
              * @description The order of the bank rule
              * @example 1
              */
-            order: number;
+            order?: number;
             /**
              * @description The account ID to apply the rule if
              * @example 1
@@ -16505,6 +16885,17 @@ export interface components {
              */
             assignMemo: string;
         };
+        ReorderBankRulesDto: {
+            /**
+             * @description All bank rule IDs in descending priority.
+             * @example [
+             *       3,
+             *       1,
+             *       2
+             *     ]
+             */
+            ruleIds: number[];
+        };
         EditBankRuleDto: {
             /**
              * @description The name of the bank rule
@@ -16515,7 +16906,7 @@ export interface components {
              * @description The order of the bank rule
              * @example 1
              */
-            order: number;
+            order?: number;
             /**
              * @description The account ID to apply the rule if
              * @example 1
@@ -16797,6 +17188,14 @@ export interface components {
             /** @description Last update date */
             updatedAt: string;
         };
+        BankReconciliationsPaginationDto: {
+            /** @example 42 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            pageSize: number;
+        };
         BankReconciliationListMetaDto: {
             accountId: number;
             accountName: string;
@@ -16819,6 +17218,7 @@ export interface components {
         };
         BankReconciliationsListResponseDto: {
             data: components["schemas"]["BankReconciliationResponseDto"][];
+            pagination: components["schemas"]["BankReconciliationsPaginationDto"];
             meta: components["schemas"]["BankReconciliationListMetaDto"];
         };
         CreateBankReconciliationDto: {
@@ -19183,25 +19583,25 @@ export interface components {
              */
             formattedActual: string;
             /**
-             * @description Variance amount (actual - budget)
+             * @description Difference amount (actual - budget)
              * @example 9000
              */
-            variance: number;
+            difference: number;
             /**
-             * @description Formatted variance amount
+             * @description Formatted difference amount
              * @example $9,000.00
              */
-            formattedVariance: string;
+            formattedDifference: string;
             /**
-             * @description Variance percentage of the budget
+             * @description Difference divided by the budget, or null when the budget is zero
              * @example 0.06
              */
-            percentage: number;
+            differencePercentage: number | null;
             /**
-             * @description Formatted variance percentage
+             * @description Formatted difference percentage, empty when the budget is zero
              * @example %6.00
              */
-            formattedPercentage: string;
+            formattedDifferencePercentage: string;
         };
         BudgetVsActualAccountRowDto: {
             /**
@@ -19229,6 +19629,22 @@ export interface components {
             /** @description Total cell */
             total: components["schemas"]["BudgetVsActualCellDto"];
         };
+        BudgetVsActualStatementRowDto: {
+            /** @description Statement row identifier */
+            id: string;
+            /** @description Statement row label */
+            name: string;
+            /** @enum {string} */
+            nodeType: "ACCOUNT" | "SECTION" | "TOTAL";
+            /** @description Account ID for account rows */
+            accountId?: number;
+            /** @description Period cells */
+            cells: components["schemas"]["BudgetVsActualCellDto"][];
+            /** @description Total cell */
+            total: components["schemas"]["BudgetVsActualCellDto"];
+            /** @description Child statement rows */
+            children?: components["schemas"]["BudgetVsActualStatementRowDto"][];
+        };
         BudgetVsActualReportDataDto: {
             /** @description The report date periods */
             periods: components["schemas"]["BudgetVsActualPeriodDto"][];
@@ -19236,6 +19652,8 @@ export interface components {
             accounts: components["schemas"]["BudgetVsActualAccountRowDto"][];
             /** @description The report totals */
             totals?: Record<string, never>;
+            /** @description Statement hierarchy for Profit & Loss and Balance Sheet budgets */
+            rows?: components["schemas"]["BudgetVsActualStatementRowDto"][];
         };
         BudgetVsActualResponseDto: {
             /** @description The report data */
@@ -19247,7 +19665,7 @@ export interface components {
         };
         BudgetVsActualTableResponseDto: {
             /** @description The report table columns and rows */
-            table: Record<string, never>;
+            table: components["schemas"]["FinancialTableDataDto"];
             /** @description The report query */
             query?: Record<string, never>;
             /** @description The report meta */
@@ -19318,6 +19736,101 @@ export interface components {
              * @example true
              */
             isBigcapitalCloud: boolean;
+        };
+        DashboardBalanceSummaryResponseDto: {
+            /** @description Total outstanding balance in base currency */
+            total: number;
+            /** @description Outstanding balance due today or later */
+            notYetDue: number;
+            /** @description Outstanding balance due before today */
+            overdue: number;
+            /**
+             * @description Organization base currency code
+             * @example USD
+             */
+            currencyCode: string;
+            /** @description Balance date in the organization date format */
+            formattedAsDate: string;
+        };
+        DashboardCashBalancePointDto: {
+            /**
+             * Format: date
+             * @description Cash balance date
+             */
+            date: string;
+            /** @description Cash balance in base currency */
+            balance: number;
+            /** @description Localized date label for the chart axis */
+            formattedAxisDate: string;
+            /** @description Localized date label including the year */
+            formattedDate: string;
+            /** @description Formatted cash balance in base currency */
+            formattedBalance: string;
+        };
+        DashboardCashFlowResponseDto: {
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            /** @description Start date in the organization date format */
+            formattedFromDate: string;
+            /** @description End date in the organization date format */
+            formattedToDate: string;
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** @description Cash balance before the first day */
+            openingBalance: number;
+            /** @description Opening cash balance and chart labels */
+            openingBalancePoint: components["schemas"]["DashboardCashBalancePointDto"];
+            /** @description Total cash received during the date range */
+            cashIn: number;
+            /** @description Total cash paid during the date range */
+            cashOut: number;
+            /** @description Cash received minus cash paid */
+            netChange: number;
+            history: components["schemas"]["DashboardCashBalancePointDto"][];
+        };
+        DashboardNetProfitPointDto: {
+            /**
+             * Format: date
+             * @description First day of the month
+             */
+            date: string;
+            /** @description Net profit for the month within the selected dates */
+            amount: number;
+        };
+        DashboardNetProfitResponseDto: {
+            /** @description Net profit or loss for the selected dates */
+            current: number;
+            /** @description Net profit or loss for the comparison dates */
+            previous: number;
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** Format: date */
+            comparisonFromDate: string;
+            /** Format: date */
+            comparisonToDate: string;
+            history: components["schemas"]["DashboardNetProfitPointDto"][];
+        };
+        DashboardIncomeAndExpensesPointDto: {
+            /**
+             * Format: date
+             * @description First day of the month
+             */
+            date: string;
+            /** @description Income for the month within the selected dates */
+            income: number;
+            /** @description Expenses for the month within the selected dates */
+            expenses: number;
+        };
+        DashboardIncomeAndExpensesResponseDto: {
+            /** @description Organization base currency code */
+            currencyCode: string;
+            /** @description Total income for the selected dates */
+            income: number;
+            /** @description Total expenses for the selected dates */
+            expenses: number;
+            history: components["schemas"]["DashboardIncomeAndExpensesPointDto"][];
         };
         RolePermissionResponseDto: {
             /**
@@ -22397,6 +22910,8 @@ export interface operations {
             query?: {
                 page?: number;
                 pageSize?: number;
+                /** @description Search keyword */
+                searchKeyword?: string;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -28492,6 +29007,187 @@ export interface operations {
             };
         };
     };
+    ManualJournalsController_getProjects: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalProjectDto"][];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateSummaryDto"][];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_bulkDelete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteManualJournalTemplatesDto"];
+            };
+        };
+        responses: {
+            /** @description The matching templates were deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BudgetsController_getBudgets: {
         parameters: {
             query?: {
@@ -28666,6 +29362,109 @@ export interface operations {
                 content?: never;
             };
             /** @description The budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_bulkDeleteBudgets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteBudgetsDto"];
+            };
+        };
+        responses: {
+            /** @description The matching budgets have been successfully deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The budget IDs are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_getBudgetPrefill: {
+        parameters: {
+            query: {
+                /** @description Budget start date */
+                fromDate: string;
+                /** @description Budget end date */
+                toDate: string;
+                /** @description The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date. */
+                sourceYear?: number;
+                budgetType?: "balance_sheet" | "profit_and_loss";
+                /** @description Accounting basis for the actuals. */
+                basis?: "cash" | "accrual";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prefilled budget entries have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPrefillResponseDto"];
+                };
+            };
+        };
+    };
+    BudgetsController_getBudgetAccounts: {
+        parameters: {
+            query?: {
+                /** @description Budget ID used to retain inactive accounts with saved entries. */
+                budgetId?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetAccountsResponseDto"];
+                };
+            };
+            /** @description The budget was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -30050,6 +30849,34 @@ export interface operations {
             };
         };
     };
+    BankAccountsController_getBankAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountResponseDto"];
+                };
+            };
+            /** @description Bank account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BankAccountsController_getBankAccountSummary: {
         parameters: {
             query?: never;
@@ -30708,6 +31535,40 @@ export interface operations {
             };
         };
     };
+    BankRulesController_reorderBankRules: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderBankRulesDto"];
+            };
+        };
+        responses: {
+            /** @description The bank rule order was saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list of bank rules changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BankRulesController_getBankRule: {
         parameters: {
             query?: never;
@@ -31025,6 +31886,14 @@ export interface operations {
             query: {
                 /** @description Bank account ID */
                 accountId: number;
+                /** @description Page number (1-based), enables pagination */
+                page?: number;
+                /** @description Number of items per page, enables pagination */
+                pageSize?: number;
+                /** @description Column to sort by */
+                columnSortBy?: "reconciled_at" | "period" | "ending_balance" | "status";
+                /** @description Sort order (asc/desc) */
+                sortOrder?: "asc" | "desc";
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -35681,7 +36550,7 @@ export interface operations {
                 /** @description End date for the sales tax liability summary */
                 toDate: string;
                 /** @description Accounting basis for the summary */
-                basis: "cash" | "accrual";
+                basis?: "cash" | "accrual";
                 /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
                 numberFormat?: components["schemas"]["NumberFormatQueryDto"];
             };
@@ -36040,7 +36909,7 @@ export interface operations {
                 /** @description Filter out branches (if multiple branches feature is enabled) */
                 branchesIds?: number[];
                 /** @description The basis for the profit and loss sheet */
-                basis: string;
+                basis?: string;
                 /** @description Whether to exclude zero values */
                 noneZero?: boolean;
                 /** @description Whether to exclude transactions */
@@ -36796,14 +37665,22 @@ export interface operations {
                 branchesIds?: number[];
                 /** @description The budget id */
                 budgetId: number;
+                /** @description Accounting basis for actuals (defaults to the organization setting) */
+                basis?: "cash" | "accrual";
                 /** @description Start date of the report (defaults to the budget start date) */
                 fromDate?: string;
                 /** @description End date of the report (defaults to the budget end date) */
                 toDate?: string;
                 /** @description How to display the report columns */
                 displayColumnsBy?: "month" | "quarter" | "year";
-                /** @description Array of account IDs to include */
-                accountsIds?: string[];
+                /** @description Whether to display the difference amount column */
+                showDifference?: boolean;
+                /** @description Whether to display the difference percentage column */
+                showDifferencePercentage?: boolean;
+                /** @description Include accounts in the selected budget */
+                budgetAccounts?: boolean;
+                /** @description Include accounts with actual transactions. When both account filters are true, include accounts that match either filter. */
+                noneTransactions?: boolean;
                 /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
                 numberFormat?: components["schemas"]["NumberFormatQueryDto"];
             };
@@ -36854,10 +37731,10 @@ export interface operations {
                      *                 "formattedBudget": "$150,000.00",
                      *                 "actual": 159000,
                      *                 "formattedActual": "$159,000.00",
-                     *                 "variance": 9000,
-                     *                 "formattedVariance": "$9,000.00",
-                     *                 "percentage": 0.06,
-                     *                 "formattedPercentage": "%6.00"
+                     *                 "difference": 9000,
+                     *                 "formattedDifference": "$9,000.00",
+                     *                 "differencePercentage": 0.06,
+                     *                 "formattedDifferencePercentage": "%6.00"
                      *               }
                      *             ],
                      *             "total": {
@@ -36865,10 +37742,10 @@ export interface operations {
                      *               "formattedBudget": "$150,000.00",
                      *               "actual": 159000,
                      *               "formattedActual": "$159,000.00",
-                     *               "variance": 9000,
-                     *               "formattedVariance": "$9,000.00",
-                     *               "percentage": 0.06,
-                     *               "formattedPercentage": "%6.00"
+                     *               "difference": 9000,
+                     *               "formattedDifference": "$9,000.00",
+                     *               "differencePercentage": 0.06,
+                     *               "formattedDifferencePercentage": "%6.00"
                      *             }
                      *           }
                      *         ],
@@ -36879,18 +37756,21 @@ export interface operations {
                      *             "formattedBudget": "$150,000.00",
                      *             "actual": 159000,
                      *             "formattedActual": "$159,000.00",
-                     *             "variance": 9000,
-                     *             "formattedVariance": "$9,000.00",
-                     *             "percentage": 0.06,
-                     *             "formattedPercentage": "%6.00"
+                     *             "difference": 9000,
+                     *             "formattedDifference": "$9,000.00",
+                     *             "differencePercentage": 0.06,
+                     *             "formattedDifferencePercentage": "%6.00"
                      *           }
                      *         }
                      *       },
                      *       "query": {
                      *         "budgetId": 1,
+                     *         "basis": "accrual",
                      *         "fromDate": "2024-01-01",
                      *         "toDate": "2024-12-31",
-                     *         "displayColumnsBy": "month"
+                     *         "displayColumnsBy": "month",
+                     *         "showDifference": true,
+                     *         "showDifferencePercentage": true
                      *       },
                      *       "meta": {
                      *         "organizationName": "Bigcapital, Inc.",
@@ -36927,6 +37807,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetDashboardBootMetaResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getReceivables: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardBalanceSummaryResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getPayables: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardBalanceSummaryResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getCashFlow: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardCashFlowResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getNetProfit: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+                /** @description Shift the selected dates back by their duration, one week, one month, or one year */
+                comparison?: "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardNetProfitResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_getIncomeAndExpenses: {
+        parameters: {
+            query: {
+                /** @description First ledger date, inclusive */
+                fromDate: string;
+                /** @description Last ledger date, inclusive */
+                toDate: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardIncomeAndExpensesResponseDto"];
                 };
             };
         };

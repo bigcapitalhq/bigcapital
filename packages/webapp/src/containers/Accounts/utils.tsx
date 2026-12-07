@@ -93,7 +93,7 @@ export function useAccountsTableColumns() {
         }),
         column.accessor('accountNormal', {
           id: 'normal',
-          header: intl.get('account_normal'),
+          header: intl.get('normal'),
           size: 80,
           cell: ({ getValue }) => <NormalCell value={getValue()} />,
         }),

@@ -1,10 +1,25 @@
 // @ts-nocheck
 import { lazy } from 'react';
 import intl from 'react-intl-universal';
+import {
+  AbilitySubject,
+  BudgetAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
+  ManualJournalAction,
+} from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
-export const getDashboardRoutes = () => [
+// The dashboard routes are built once and cached so the `React.lazy`
+// component references stay stable across renders. Building them on every
+// call (plain factory) recreates each lazy component type, which makes React
+// unmount and remount the matched page on any re-render — e.g. query-string
+// only navigations such as bank transactions tab switches.
+let cachedDashboardRoutes: ReturnType<typeof buildDashboardRoutes> | null =
+  null;
+
+const buildDashboardRoutes = () => [
   // Accounts.
   {
     path: '/accounts/import',
@@ -42,6 +57,73 @@ export const getDashboardRoutes = () => [
     sidebarExpand: false,
     backLink: true,
     defaultSearchResource: RESOURCES_TYPES.MANUAL_JOURNAL,
+  },
+  {
+    path: '/manual-journals/templates/new',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.new'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Create,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates/:id/edit',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.edit'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Edit,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates',
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
+        (m) => ({
+          default: m.JournalTemplatesPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.title'),
+    backLink: '/manual-journals',
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
   },
   {
     path: `/manual-journals/:id/edit`,
@@ -82,6 +164,59 @@ export const getDashboardRoutes = () => [
   },
   // Budgets.
   {
+    path: `/budgets/:id/edit`,
+    component: lazy(() =>
+      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+        default: m.BudgetFormPage,
+      })),
+    ),
+    breadcrumb: intl.get('budget.form.edit_title'),
+    pageTitle: intl.get('budget.form.edit_title'),
+    backLink: true,
+    exact: true,
+    sidebarExpand: false,
+    feature: Features.Budgeting,
+    permissions: [
+      BUDGET_VIEW_PERMISSION,
+      { ability: BudgetAction.Edit, subject: AbilitySubject.Budget },
+    ],
+  },
+  {
+    path: `/budgets/new`,
+    component: lazy(() =>
+      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+        default: m.BudgetFormPage,
+      })),
+    ),
+    breadcrumb: intl.get('budget.form.new_title'),
+    pageTitle: intl.get('budget.form.new_title'),
+    backLink: true,
+    exact: true,
+    sidebarExpand: false,
+    feature: Features.Budgeting,
+    permissions: [
+      BUDGET_VIEW_PERMISSION,
+      { ability: BudgetAction.Create, subject: AbilitySubject.Budget },
+    ],
+  },
+  {
+    path: `/budgets/:id`,
+    component: lazy(() =>
+      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+        (m) => ({
+          default: m.BudgetDetailsPage,
+        }),
+      ),
+    ),
+    breadcrumb: intl.get('budget.form.details'),
+    pageTitle: intl.get('budget.form.details'),
+    backLink: true,
+    exact: true,
+    sidebarExpand: false,
+    feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION],
+  },
+  {
     path: `/budgets`,
     component: lazy(() =>
       import('@/containers/Budgets/BudgetsLanding/BudgetsList').then((m) => ({
@@ -89,8 +224,9 @@ export const getDashboardRoutes = () => [
       })),
     ),
     breadcrumb: intl.get('budgets'),
-    pageTitle: intl.get('budgets_list'),
+    pageTitle: intl.get('budgets'),
     feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION],
   },
   {
     path: `/item/categories/import`,
@@ -544,6 +680,7 @@ export const getDashboardRoutes = () => [
     backLink: true,
     sidebarExpand: false,
     feature: Features.Budgeting,
+    permissions: [BUDGET_VIEW_PERMISSION, BUDGET_VS_ACTUAL_PERMISSION],
   },
   {
     path: '/financial-reports',
@@ -1435,3 +1572,10 @@ export const getDashboardRoutes = () => [
     breadcrumb: intl.get('homepage'),
   },
 ];
+
+export const getDashboardRoutes = () => {
+  if (!cachedDashboardRoutes) {
+    cachedDashboardRoutes = buildDashboardRoutes();
+  }
+  return cachedDashboardRoutes;
+};

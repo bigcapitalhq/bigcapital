@@ -1,5 +1,14 @@
+import { statementSubtotalPdfCss } from '../../common/statementPdfStyles';
+
+export enum BUDGET_VS_ACTUAL_ROW_TYPE {
+  ACCOUNT = 'ACCOUNT',
+  SECTION = 'SECTION',
+  TOTAL = 'TOTAL',
+}
+
 export const HtmlTableCustomCss = `
-table tr.row-type--total td{
+${statementSubtotalPdfCss}
+table tr.row-type--section td {
   font-weight: 600;
 }
 table tr td:not(:first-child) {

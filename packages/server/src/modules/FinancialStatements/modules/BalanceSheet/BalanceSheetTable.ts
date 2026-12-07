@@ -7,17 +7,13 @@ import {
   IBalanceSheetQuery,
   BALANCE_SHEET_SCHEMA_NODE_TYPE,
   IBalanceSheetDataNode,
-  IBalanceSheetNetIncomeNode,
-  IBalanceSheetAccountNode,
-  IBalanceSheetAccountsNode,
-  IBalanceSheetAggregateNode,
 } from './BalanceSheet.types';
 import {
   ITableColumnAccessor,
   ITableColumn,
   ITableRow,
 } from '../../types/Table.types';
-import { tableRowMapper } from '../../utils/Table.utils';
+import { statementNodeRowMapper } from '../../utils/Table.utils';
 import { FinancialSheet } from '../../common/FinancialSheet';
 import { BalanceSheetComparsionPreviousYear } from './BalanceSheetComparsionPreviousYear';
 import { IROW_TYPE, DISPLAY_COLUMNS_BY } from './constants';
@@ -32,6 +28,13 @@ import { FinancialTable } from '../../common/FinancialTable';
 import { BalanceSheetQuery } from './BalanceSheetQuery';
 import { BalanceSheetTableDatePeriods } from './BalanceSheetTableDatePeriods';
 import { BALANCE_SHEET_COLUMN_KEYS } from '../../common/constants/tableColumnKeys';
+
+const rowTypes: Record<BALANCE_SHEET_SCHEMA_NODE_TYPE, IROW_TYPE> = {
+  [BALANCE_SHEET_SCHEMA_NODE_TYPE.AGGREGATE]: IROW_TYPE.AGGREGATE,
+  [BALANCE_SHEET_SCHEMA_NODE_TYPE.ACCOUNTS]: IROW_TYPE.ACCOUNTS,
+  [BALANCE_SHEET_SCHEMA_NODE_TYPE.ACCOUNT]: IROW_TYPE.ACCOUNT,
+  [BALANCE_SHEET_SCHEMA_NODE_TYPE.NET_INCOME]: IROW_TYPE.NET_INCOME,
+};
 
 export class BalanceSheetTable extends BalanceSheetTablePreviousPeriod(
   flow(
@@ -144,108 +147,13 @@ export class BalanceSheetTable extends BalanceSheetTablePreviousPeriod(
     )([]);
   };
 
-  /**
-   * Retrieves the table row from the given report aggregate node.
-   * @param {IBalanceSheetAggregateNode} node
-   * @returns {ITableRow}
-   */
-  public aggregateNodeTableRowsMapper = (
-    node: IBalanceSheetAggregateNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-    const meta = {
-      rowTypes: [IROW_TYPE.AGGREGATE],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   * Retrieves the table row from the given report accounts node.
-   * @param {IBalanceSheetAccountsNode} node
-   * @returns {ITableRow}
-   */
-  public accountsNodeTableRowsMapper = (
-    node: IBalanceSheetAccountsNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-    const meta = {
-      rowTypes: [IROW_TYPE.ACCOUNTS],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   * Retrieves the table row from the given report account node.
-   * @param {IBalanceSheetAccountNode} node
-   * @returns {ITableRow}
-   */
-  public accountNodeTableRowsMapper = (
-    node: IBalanceSheetAccountNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-
-    const meta = {
-      rowTypes: [IROW_TYPE.ACCOUNT],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   * Retrieves the table row from the given report net income node.
-   * @param {IBalanceSheetNetIncomeNode} node
-   * @returns {ITableRow}
-   */
-  public netIncomeNodeTableRowsMapper = (
-    node: IBalanceSheetNetIncomeNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-    const meta = {
-      rowTypes: [IROW_TYPE.NET_INCOME],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   * Mappes the given report node to table rows.
-   * @param   {IBalanceSheetDataNode} node -
-   * @returns {ITableRow}
-   */
-  public nodeToTableRowsMapper = (node: IBalanceSheetDataNode): ITableRow => {
-    if (this.isNodeType(BALANCE_SHEET_SCHEMA_NODE_TYPE.AGGREGATE)(node)) {
-      return this.aggregateNodeTableRowsMapper(
-        node as IBalanceSheetAggregateNode,
-      );
-    }
-    if (this.isNodeType(BALANCE_SHEET_SCHEMA_NODE_TYPE.ACCOUNTS)(node)) {
-      return this.accountsNodeTableRowsMapper(
-        node as IBalanceSheetAccountsNode,
-      );
-    }
-    if (this.isNodeType(BALANCE_SHEET_SCHEMA_NODE_TYPE.ACCOUNT)(node)) {
-      return this.accountNodeTableRowsMapper(node as IBalanceSheetAccountNode);
-    }
-    if (this.isNodeType(BALANCE_SHEET_SCHEMA_NODE_TYPE.NET_INCOME)(node)) {
-      return this.netIncomeNodeTableRowsMapper(
-        node as IBalanceSheetNetIncomeNode,
-      );
-    }
-    return undefined;
-  };
-
-  /**
-   * Mappes the given report sections to table rows.
-   * @param  {IBalanceSheetDataNode[]} nodes -
-   * @return {ITableRow}
-   */
-  public nodesToTableRowsMapper = (
-    nodes: IBalanceSheetDataNode[],
-  ): ITableRow[] => {
-    return this.mapNodesDeep(nodes, this.nodeToTableRowsMapper);
-  };
+  /** Maps the account, section or net income node to its table row. */
+  public nodeToTableRowsMapper = (node: IBalanceSheetDataNode): ITableRow =>
+    statementNodeRowMapper(
+      node,
+      this.commonColumnsAccessors(),
+      rowTypes[node.nodeType],
+    );
 
   /**
    * Retrieves the total children columns.
@@ -290,12 +198,8 @@ export class BalanceSheetTable extends BalanceSheetTablePreviousPeriod(
    * Retrieve the report table rows.
    * @returns {ITableRow[]}
    */
-  public tableRows = (): ITableRow[] => {
-    return flow(
-      this.nodesToTableRowsMapper,
-      this.addTotalRows,
-    )(this.reportData);
-  };
+  public tableRows = (): ITableRow[] =>
+    this.mapStatementRows(this.reportData, this.nodeToTableRowsMapper);
 
   // -------------------------
   // # Columns.

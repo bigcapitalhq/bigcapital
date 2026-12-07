@@ -26,6 +26,8 @@ type AccountsChartContextValue = {
   isResourceMetaLoading: boolean;
   isViewsLoading: boolean;
   accountsSettings: SettingsGroup | undefined;
+  searchKeyword: string;
+  setSearchKeyword: (keyword: string) => void;
 };
 
 const AccountsChartContext = createContext<
@@ -46,6 +48,8 @@ function AccountsChartProvider({
   tableStateChanged,
   ...props
 }: AccountsChartProviderProps) {
+  const [searchKeyword, setSearchKeyword] = React.useState('');
+
   // Fetch accounts resource views and fields.
   const { data: resourceViews, isLoading: isViewsLoading } =
     useResourceViews('accounts');
@@ -65,7 +69,10 @@ function AccountsChartProvider({
     data: accounts,
     isFetching: isAccountsFetching,
     isLoading: isAccountsLoading,
-  } = useAccounts(query);
+  } = useAccounts(
+    { ...query, searchKeyword: searchKeyword || undefined },
+    { placeholderData: (previousData) => previousData },
+  );
 
   // Provider payload.
   const provider: AccountsChartContextValue = {
@@ -83,6 +90,8 @@ function AccountsChartProvider({
     isViewsLoading,
 
     accountsSettings,
+    searchKeyword,
+    setSearchKeyword,
   };
 
   return (

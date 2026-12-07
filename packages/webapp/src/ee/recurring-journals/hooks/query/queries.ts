@@ -57,6 +57,7 @@ export function useRecurringJournals(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: recurringJournalsKeys.list(query),
     queryFn: () => fetchRecurringJournals(fetcher, query),

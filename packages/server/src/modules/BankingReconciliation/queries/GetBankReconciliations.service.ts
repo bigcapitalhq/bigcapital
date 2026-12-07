@@ -10,8 +10,13 @@ import { GetBankReconciliationsQueryDto } from '../dtos/GetBankReconciliationsQu
 import { BankReconciliationBeginningBalanceService } from '../commands/BankReconciliationBeginningBalance.service';
 import { BankingReconciliationRepository } from './BankingReconciliationRepository';
 import { BankReconciliationTransformer } from './BankReconciliation.transformer';
+import {
+  BANK_RECONCILIATION_SORT_COLUMNS,
+  BankReconciliationSortColumn,
+} from '../types/BankingReconciliation.types';
 
 const DATE_FORMAT = 'YYYY-MM-DD';
+const DEFAULT_PAGE_SIZE = 20;
 
 @Injectable()
 export class GetBankReconciliationsService {
@@ -33,24 +38,72 @@ export class GetBankReconciliationsService {
   ) {}
 
   /**
+   * Resolves the requested sort column to a whitelisted database column.
+   */
+  private resolveSortColumn(columnSortBy?: string): string {
+    if (!columnSortBy) {
+      return 'endDate';
+    }
+    const column =
+      BANK_RECONCILIATION_SORT_COLUMNS[
+        columnSortBy as BankReconciliationSortColumn
+      ];
+
+    return column ?? 'endDate';
+  }
+
+  /**
    * Retrieves the reconciliations of the given bank account.
    */
   public async getBankReconciliations(query: GetBankReconciliationsQueryDto) {
     const account = await this.repository.getAccount(query.accountId);
 
-    const reconciliations = await this.reconciliationModel()
+    // Pagination is opt-in: without page/pageSize the full list is returned.
+    const isPaginated = query.page != null || query.pageSize != null;
+    const page = Math.max(1, Math.floor(Number(query.page) || 1));
+    const pageSize = Math.max(
+      1,
+      Math.floor(Number(query.pageSize) || DEFAULT_PAGE_SIZE),
+    );
+    const sortColumn = this.resolveSortColumn(query.columnSortBy);
+    const sortOrder =
+      String(query.sortOrder).toLowerCase() === 'asc' ? 'asc' : 'desc';
+
+    const reconciliationsQuery = this.reconciliationModel()
       .query()
       .where('accountId', account.id)
       .withGraphFetched('account')
-      .orderBy('endDate', 'desc')
+      .orderBy(sortColumn, sortOrder)
       .orderBy('id', 'desc');
 
-    const counts = await this.reconciliationTransactionModel()
-      .query()
-      .where('accountId', account.id)
-      .select('reconciliationId')
-      .count('id as total')
-      .groupBy('reconciliationId');
+    const paginatedResult = isPaginated
+      ? await reconciliationsQuery.pagination(page - 1, pageSize)
+      : null;
+
+    const reconciliations = paginatedResult
+      ? paginatedResult.results
+      : await reconciliationsQuery;
+
+    const pagination = paginatedResult
+      ? paginatedResult.pagination
+      : {
+          total: reconciliations.length,
+          page: 1,
+          pageSize: reconciliations.length || pageSize,
+        };
+
+    const reconciliationIds = reconciliations.map(
+      (reconciliation) => reconciliation.id,
+    );
+    const counts = reconciliationIds.length
+      ? await this.reconciliationTransactionModel()
+          .query()
+          .where('accountId', account.id)
+          .whereIn('reconciliationId', reconciliationIds)
+          .select('reconciliationId')
+          .count('id as total')
+          .groupBy('reconciliationId')
+      : [];
 
     const countsMap = new Map(
       counts.map((row: any) => [
@@ -71,15 +124,12 @@ export class GetBankReconciliationsService {
       new BankReconciliationTransformer(),
     );
 
-    const inProgress = reconciliations.find(
-      (reconciliation) => reconciliation.isInProgress,
-    );
-    const latestReconciled = reconciliations.find(
-      (reconciliation) => reconciliation.isReconciled,
-    );
-    const firstTransactionDate = await this.repository.getFirstTransactionDate(
-      account.id,
-    );
+    const [inProgress, latestReconciled, firstTransactionDate] =
+      await Promise.all([
+        this.repository.getInProgressReconciliation(account.id),
+        this.repository.getLatestReconciled(account.id),
+        this.repository.getFirstTransactionDate(account.id),
+      ]);
 
     const support = await this.repository.getAccountSupport(account);
 
@@ -134,6 +184,6 @@ export class GetBankReconciliationsService {
         await this.repository.getUncategorizedTransactionsCount(account.id),
     };
 
-    return { data, meta };
+    return { data, pagination, meta };
   }
 }

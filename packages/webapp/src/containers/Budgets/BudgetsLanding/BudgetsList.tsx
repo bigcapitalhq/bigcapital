@@ -1,5 +1,6 @@
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { BudgetsActionsBar } from './BudgetsActionsBar';
 import { BudgetsDataTable } from './BudgetsDataTable';
 import { BudgetsListProvider } from './BudgetsListProvider';
 import { withBudgets } from './withBudgets';
@@ -14,7 +15,10 @@ interface BudgetsListInnerProps
       WithBudgetsProps,
       'budgetsTableState' | 'budgetsTableStateChanged'
     >,
-    Pick<WithBudgetsActionsProps, 'resetBudgetsTableState'> {}
+    Pick<
+      WithBudgetsActionsProps,
+      'resetBudgetsTableState' | 'setBudgetsTableState'
+    > {}
 
 /**
  * Budgets list page.
@@ -26,7 +30,10 @@ function BudgetsListInner({
 
   // #withBudgetsActions
   resetBudgetsTableState,
+  setBudgetsTableState,
 }: BudgetsListInnerProps) {
+  const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
+
   // Resets the budgets table state once the page unmount.
   React.useEffect(
     () => () => {
@@ -40,8 +47,19 @@ function BudgetsListInner({
       query={transformTableStateToQuery(budgetsTableState)}
       tableStateChanged={!!budgetsTableStateChanged}
     >
+      <BudgetsActionsBar
+        searchKeyword={budgetsTableState.searchKeyword ?? ''}
+        onSearchChange={(searchKeyword) =>
+          setBudgetsTableState({ searchKeyword })
+        }
+        selectedIds={selectedIds}
+        onClearSelection={() => setSelectedIds([])}
+      />
       <DashboardPageContent>
-        <BudgetsDataTable />
+        <BudgetsDataTable
+          selectedIds={selectedIds}
+          setSelectedIds={setSelectedIds}
+        />
       </DashboardPageContent>
     </BudgetsListProvider>
   );

@@ -25,11 +25,17 @@ import type {
   CreateBankReconciliationBody,
   CreateBankReconciliationResponse,
   FinishBankReconciliationBody,
+  GetBankReconciliationsQuery,
   UndoBankReconciliationBody,
   UpdateBankReconciliationBody,
 } from '@bigcapital/sdk-ts';
 import type { QueryClient } from '@tanstack/react-query';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
+
+export type BankReconciliationsListQuery = Omit<
+  GetBankReconciliationsQuery,
+  'accountId'
+>;
 
 function useBankReconciliationFetcher() {
   const { currentLocale: locale } = useAppIntlContext();
@@ -57,14 +63,15 @@ const invalidateReconciliation = (
 
 export function useBankReconciliations(
   accountId: number,
+  query?: BankReconciliationsListQuery,
   options?: UseQueryOptions<BankReconciliationsListResponse, Error>,
 ): UseQueryResult<BankReconciliationsListResponse, Error> {
   const { fetcher, locale } = useBankReconciliationFetcher();
 
   return useQuery({
     ...options,
-    queryKey: [...bankingKeys.reconciliations(accountId), locale],
-    queryFn: () => fetchBankReconciliations(fetcher, { accountId }),
+    queryKey: [...bankingKeys.reconciliations(accountId), query, locale],
+    queryFn: () => fetchBankReconciliations(fetcher, { accountId, ...query }),
     enabled: Boolean(accountId),
   });
 }

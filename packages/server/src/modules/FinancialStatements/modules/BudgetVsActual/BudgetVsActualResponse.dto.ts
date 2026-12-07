@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, ValidateNested } from 'class-validator';
+import { FinancialTableDataDto } from '../../dtos/FinancialReportResponse.dto';
+import { BUDGET_VS_ACTUAL_ROW_TYPE } from './constants';
 
 export class BudgetVsActualCellDto {
   @ApiProperty({ description: 'Budgeted amount', example: 1000 })
@@ -19,28 +21,32 @@ export class BudgetVsActualCellDto {
   formattedActual: string;
 
   @ApiProperty({
-    description: 'Variance amount (actual - budget)',
+    description: 'Difference amount (actual - budget)',
     example: 9000,
   })
-  variance: number;
+  difference: number;
 
   @ApiProperty({
-    description: 'Formatted variance amount',
+    description: 'Formatted difference amount',
     example: '$9,000.00',
   })
-  formattedVariance: string;
+  formattedDifference: string;
 
   @ApiProperty({
-    description: 'Variance percentage of the budget',
+    description:
+      'Difference divided by the budget, or null when the budget is zero',
+    type: Number,
+    nullable: true,
     example: 0.06,
   })
-  percentage: number;
+  differencePercentage: number | null;
 
   @ApiProperty({
-    description: 'Formatted variance percentage',
+    description:
+      'Formatted difference percentage, empty when the budget is zero',
     example: '%6.00',
   })
-  formattedPercentage: string;
+  formattedDifferencePercentage: string;
 }
 
 export class BudgetVsActualPeriodDto {
@@ -83,6 +89,32 @@ export class BudgetVsActualAccountRowDto {
   total: BudgetVsActualCellDto;
 }
 
+export class BudgetVsActualStatementRowDto {
+  @ApiProperty({ description: 'Statement row identifier' })
+  id: string;
+
+  @ApiProperty({ description: 'Statement row label' })
+  name: string;
+
+  @ApiProperty({ enum: BUDGET_VS_ACTUAL_ROW_TYPE })
+  nodeType: BUDGET_VS_ACTUAL_ROW_TYPE;
+
+  @ApiPropertyOptional({ description: 'Account ID for account rows' })
+  accountId?: number;
+
+  @ApiProperty({ description: 'Period cells', type: [BudgetVsActualCellDto] })
+  cells: BudgetVsActualCellDto[];
+
+  @ApiProperty({ description: 'Total cell', type: BudgetVsActualCellDto })
+  total: BudgetVsActualCellDto;
+
+  @ApiPropertyOptional({
+    description: 'Child statement rows',
+    type: () => [BudgetVsActualStatementRowDto],
+  })
+  children?: BudgetVsActualStatementRowDto[];
+}
+
 export class BudgetVsActualReportDataDto {
   @ApiProperty({
     description: 'The report date periods',
@@ -104,6 +136,13 @@ export class BudgetVsActualReportDataDto {
 
   @ApiPropertyOptional({ description: 'The report totals' })
   totals: any;
+
+  @ApiPropertyOptional({
+    description:
+      'Statement hierarchy for Profit & Loss and Balance Sheet budgets',
+    type: [BudgetVsActualStatementRowDto],
+  })
+  rows?: BudgetVsActualStatementRowDto[];
 }
 
 export class BudgetVsActualResponseDto {
@@ -119,7 +158,7 @@ export class BudgetVsActualResponseDto {
 
 export class BudgetVsActualTableResponseDto {
   @ApiProperty({ description: 'The report table columns and rows' })
-  table: any;
+  table: FinancialTableDataDto;
 
   @ApiPropertyOptional({ description: 'The report query' })
   query: any;

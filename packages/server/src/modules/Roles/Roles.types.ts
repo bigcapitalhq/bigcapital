@@ -78,6 +78,7 @@ export enum AbilitySubject {
   Customer = 'Customer',
   Vendor = 'Vendor',
   Cashflow = 'Cashflow',
+  BankRule = 'BankRule',
   ManualJournal = 'ManualJournal',
   Preferences = 'Preferences',
   CreditNote = 'CreditNote',
