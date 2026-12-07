@@ -38,16 +38,10 @@ export class DeleteManualJournalService {
   ): Promise<{
     oldManualJournal: ManualJournal;
   }> => {
-    // Validate the manual journal exists on the storage.
-    const oldManualJournal = await this.manualJournalModel()
-      .query()
-      .findById(manualJournalId)
-      .throwIfNotFound();
-
     // Deletes the manual journal with associated transactions under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      // Lock the manual journal row to serialize concurrent deletes.
-      await this.manualJournalModel()
+      // Validate the manual journal exists and lock it to serialize concurrent deletes.
+      const oldManualJournal = await this.manualJournalModel()
         .query(trx)
         .findById(manualJournalId)
         .forUpdate()
