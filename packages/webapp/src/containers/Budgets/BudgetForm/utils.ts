@@ -11,21 +11,7 @@ import type {
   EditBudgetBody,
 } from '@bigcapital/sdk-ts';
 import { ACCOUNT_ROOT_TYPE } from '@/constants/accountTypes';
-
-const FISCAL_YEAR_MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-];
+import { getFiscalYearPeriod } from '@/utils/fiscal-year';
 
 const ENTRY_FIELD_SEPARATOR = '_';
 
@@ -95,44 +81,6 @@ export function getBudgetAccounts(
 }
 
 /**
- * Retrieves the fiscal year start month index from the organization setting.
- */
-export function getFiscalYearStartMonth(fiscalYear?: string): number {
-  const index = FISCAL_YEAR_MONTHS.indexOf(
-    String(fiscalYear ?? 'january').toLowerCase(),
-  );
-  return index === -1 ? 0 : index;
-}
-
-/**
- * Retrieves the default budget period based on the organization fiscal year.
- */
-export function getDefaultBudgetPeriod(fiscalYear?: string): {
-  fromDate: Date;
-  toDate: Date;
-} {
-  const startMonth = getFiscalYearStartMonth(fiscalYear);
-  const now = moment();
-  const startYear = now.month() < startMonth ? now.year() - 1 : now.year();
-
-  const fromDate = moment({
-    year: startYear,
-    month: startMonth,
-    day: 1,
-  }).startOf('month');
-  const toDate = fromDate
-    .clone()
-    .add(1, 'year')
-    .subtract(1, 'month')
-    .endOf('month');
-
-  return {
-    fromDate: fromDate.toDate(),
-    toDate: toDate.toDate(),
-  };
-}
-
-/**
  * Generates the monthly periods of the given budget date range.
  */
 export function getBudgetPeriods(
@@ -188,7 +136,7 @@ export function getBudgetFormInitialValues(
       entries,
     };
   }
-  const { fromDate, toDate } = getDefaultBudgetPeriod(fiscalYear);
+  const { fromDate, toDate } = getFiscalYearPeriod(fiscalYear);
 
   return {
     name: '',
