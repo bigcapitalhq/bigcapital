@@ -172,6 +172,7 @@
   "manual_journals.project": "المشروع",
   "manual_journals.project_unavailable": "أحد المشاريع المحددة غير متاح. اختر مشروعًا آخر أو أزل الاختيار.",
   "journal_template.title": "قوالب القيود اليومية",
+  "journal_template.action_label": "القوالب",
   "journal_template.new": "قالب قيد يومية جديد",
   "journal_template.edit": "تعديل قالب القيد",
   "journal_template.use_template": "استخدام القالب",

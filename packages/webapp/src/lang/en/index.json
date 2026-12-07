@@ -224,6 +224,7 @@
   "manual_journals.project": "Project",
   "manual_journals.project_unavailable": "One of the selected projects is unavailable. Choose another project or clear it.",
   "journal_template.title": "Journal Templates",
+  "journal_template.action_label": "Templates",
   "journal_template.new": "New Journal Template",
   "journal_template.edit": "Edit Journal Template",
   "journal_template.use_template": "Use Template",

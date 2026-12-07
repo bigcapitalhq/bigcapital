@@ -165,6 +165,7 @@
   "manual_journals.project": "Projekt",
   "manual_journals.project_unavailable": "Ett av de valda projekten är inte tillgängligt. Välj ett annat eller rensa valet.",
   "journal_template.title": "Verifikationsmallar",
+  "journal_template.action_label": "Mallar",
   "journal_template.new": "Ny verifikationsmall",
   "journal_template.edit": "Redigera verifikationsmall",
   "journal_template.use_template": "Använd mall",
