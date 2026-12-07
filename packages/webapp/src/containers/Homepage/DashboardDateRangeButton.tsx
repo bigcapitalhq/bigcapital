@@ -1,9 +1,13 @@
 import { Button, Classes, Popover, PopupKind } from '@blueprintjs/core';
-import { DateRangePicker } from '@blueprintjs/datetime';
+import {
+  DateRangePicker,
+  type DateRangePickerProps,
+} from '@blueprintjs/datetime';
 import { formatISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import { useState } from 'react';
 import { getDateRangePickerOptions } from './getDateRangePickerOptions';
+import type { DashboardDateRange } from './dashboardTypes';
 import { useCurrentOrganizationMetadata } from '@/hooks/query/organization/queries';
 
 const periodDate = new Intl.DateTimeFormat('en-US', {
@@ -12,19 +16,29 @@ const periodDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-export function DashboardDateRangeButton({ range, onRangeChange }) {
+interface DashboardDateRangeButtonProps {
+  range: DashboardDateRange;
+  onRangeChange: (range: DashboardDateRange) => void;
+}
+
+export function DashboardDateRangeButton({
+  range,
+  onRangeChange,
+}: DashboardDateRangeButtonProps) {
   const fiscalYear = useCurrentOrganizationMetadata()?.fiscalYear;
   const { maxDate, shortcuts } = getDateRangePickerOptions(fiscalYear);
   const [isOpen, setIsOpen] = useState(false);
   const [start, end] = range;
 
-  function handleRangeChange(nextRange) {
-    const [nextStart, nextEnd] = nextRange;
+  const handleRangeChange: NonNullable<DateRangePickerProps['onChange']> = ([
+    nextStart,
+    nextEnd,
+  ]) => {
     if (nextStart && nextEnd) {
-      onRangeChange(nextRange);
+      onRangeChange([nextStart, nextEnd]);
       setIsOpen(false);
     }
-  }
+  };
 
   return (
     <Popover

@@ -6,9 +6,9 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  type AxisDomain,
 } from 'recharts';
-import { DashboardCard } from './DashboardCard';
-import { DashboardChartTooltip } from './DashboardChartTooltip';
+import { DashboardChartTooltip } from '../DashboardChartTooltip';
 import {
   chartAxis,
   chartMargin,
@@ -16,10 +16,27 @@ import {
   createCompactCurrencyFormatter,
   formatChartMonth,
   formatDashboardAmount,
-} from './dashboardFormat';
-import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
-import styles from './IncomeExpensesCard.module.css';
-import { useDashboardIncomeAndExpenses } from './queries/useDashboardIncomeAndExpenses';
+  type DashboardAmountFormatter,
+} from '../dashboardFormat';
+import {
+  DashboardMoney,
+  HiddenDashboardChart,
+} from '../DashboardSensitiveData';
+import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import { useDashboardIncomeAndExpenses } from '../queries/useDashboardIncomeAndExpenses';
+import styles from './IncomeExpensesWidgetCard.module.css';
+import type { DashboardDateRange } from '../dashboardTypes';
+import type { DashboardIncomeAndExpensesResponse } from '@bigcapital/sdk-ts';
+
+interface IncomeExpensesWidgetCardProps {
+  dateRange: DashboardDateRange;
+  showSensitiveData: boolean;
+}
+
+interface IncomeExpensesChartProps
+  extends Pick<DashboardIncomeAndExpensesResponse, 'history' | 'currencyCode'> {
+  formatAmount: DashboardAmountFormatter;
+}
 
 const chartHeight = 125;
 const periodDate = new Intl.DateTimeFormat('en-US', {
@@ -32,7 +49,7 @@ const tooltipMonth = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 });
-const axisDomain = [
+const axisDomain: AxisDomain = [
   (minimum) => Math.min(0, minimum),
   (maximum) => Math.max(1, maximum),
 ];
@@ -43,9 +60,13 @@ const series = [
     label: 'Expenses',
     color: 'var(--expenses-line)',
   },
-];
+] as const;
 
-function IncomeExpensesChart({ history, currencyCode, formatAmount }) {
+function IncomeExpensesChart({
+  history,
+  currencyCode,
+  formatAmount,
+}: IncomeExpensesChartProps) {
   return (
     <ResponsiveContainer width="100%" height={chartHeight}>
       <LineChart
@@ -56,7 +77,7 @@ function IncomeExpensesChart({ history, currencyCode, formatAmount }) {
         <CartesianGrid vertical={false} stroke="var(--homepage-chart-grid)" />
         <XAxis
           dataKey="date"
-          tickFormatter={(date) => formatChartMonth(Date.parse(date))}
+          tickFormatter={(date: string) => formatChartMonth(Date.parse(date))}
           tick={chartTick}
           tickMargin={10}
           tickLine={false}
@@ -77,7 +98,9 @@ function IncomeExpensesChart({ history, currencyCode, formatAmount }) {
         <Tooltip
           content={
             <DashboardChartTooltip
-              formatLabel={(date) => tooltipMonth.format(Date.parse(date))}
+              formatLabel={(date) =>
+                tooltipMonth.format(Date.parse(String(date)))
+              }
               formatValue={formatAmount}
             />
           }
@@ -101,15 +124,18 @@ function IncomeExpensesChart({ history, currencyCode, formatAmount }) {
   );
 }
 
-export function IncomeExpensesCard({ dateRange, showSensitiveData }) {
+export function IncomeExpensesWidgetCard({
+  dateRange,
+  showSensitiveData,
+}: IncomeExpensesWidgetCardProps) {
   const [start, end] = dateRange;
   const result = useDashboardIncomeAndExpenses(start, end);
   const activity = result?.data;
-  const formatAmount = (amount) =>
-    formatDashboardAmount(amount, activity.currencyCode);
+  const formatAmount: DashboardAmountFormatter = (amount) =>
+    formatDashboardAmount(amount, activity?.currencyCode);
 
   return (
-    <DashboardCard
+    <DashboardWidgetCard
       className={styles.card}
       title="Income and Expenses"
       subtitle={activity ? periodDate.formatRange(start, end) : undefined}
@@ -154,6 +180,6 @@ export function IncomeExpensesCard({ dateRange, showSensitiveData }) {
             : 'Income and expenses unavailable'}
         </p>
       )}
-    </DashboardCard>
+    </DashboardWidgetCard>
   );
 }

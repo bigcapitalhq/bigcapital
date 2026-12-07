@@ -2,23 +2,25 @@ import { Button, Intent, Tooltip } from '@blueprintjs/core';
 import { EyeOffIcon, EyeOpenIcon } from '@blueprintjs/icons';
 import { startOfMonth, startOfToday, subMonths } from 'date-fns';
 import { useState } from 'react';
-import { AgingCard } from './AgingCard';
-import { BalanceSummaryCard } from './BalanceSummaryCard';
-import { BankAccountCard } from './BankAccountCard';
-import { CashFlowCard } from './CashFlowCard';
+import { AgingWidgetCard } from './AgingWidgetCard/AgingWidgetCard';
+import { BalanceSummaryWidgetCard } from './BalanceSummaryWidgetCard/BalanceSummaryWidgetCard';
+import { BankAccountWidgetCard } from './BankAccountWidgetCard/BankAccountWidgetCard';
+import { CashFlowWidgetCard } from './CashFlowWidgetCard/CashFlowWidgetCard';
 import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import {
   dashboardPeriod,
   payables,
   receivables,
   taskGroups,
+  type DashboardComparison,
 } from './dashboardData';
 import { DashboardDateRangeButton } from './DashboardDateRangeButton';
 import styles from './HomepageContent.module.css';
-import { IncomeExpensesCard } from './IncomeExpensesCard';
-import { NetProfitCard } from './NetProfitCard';
+import { IncomeExpensesWidgetCard } from './IncomeExpensesWidgetCard/IncomeExpensesWidgetCard';
+import { NetProfitWidgetCard } from './NetProfitWidgetCard/NetProfitWidgetCard';
 import { useDashboardBalanceSummaries } from './queries/useDashboardBalanceSummaries';
-import { TasksCard } from './TasksCard';
+import { TasksWidgetCard } from './TasksWidgetCard/TasksWidgetCard';
+import type { DashboardDateRange } from './dashboardTypes';
 import { AppToaster } from '@/components/AppToaster';
 import {
   AbilitySubject,
@@ -34,7 +36,20 @@ const SHOW_INVOICES_OWED_TO_YOU = false;
 const SHOW_BILLS_YOU_OWE = false;
 const SHOW_TASKS = false;
 
-const bankAccountSettings = ['primaryBankAccountId', 'secondaryBankAccountId'];
+const bankAccountSettings = [
+  'primaryBankAccountId',
+  'secondaryBankAccountId',
+] as const;
+
+interface DashboardToolbarProps {
+  period: typeof dashboardPeriod;
+  dateRange: DashboardDateRange;
+  onDateRangeChange: (range: DashboardDateRange) => void;
+  comparison: DashboardComparison;
+  onComparisonChange: (comparison: DashboardComparison) => void;
+  showSensitiveData: boolean;
+  onShowSensitiveDataChange: (show: boolean) => void;
+}
 
 function DashboardToolbar({
   period,
@@ -44,7 +59,7 @@ function DashboardToolbar({
   onComparisonChange,
   showSensitiveData,
   onShowSensitiveDataChange,
-}) {
+}: DashboardToolbarProps) {
   return (
     <header className={styles.toolbar}>
       <div className={styles.period}>
@@ -80,7 +95,11 @@ function DashboardToolbar({
   );
 }
 
-function DashboardBankAccountCards({ showSensitiveData }) {
+function DashboardBankAccountWidgetCards({
+  showSensitiveData,
+}: {
+  showSensitiveData: boolean;
+}) {
   const ability = useAbilityContext();
   const canViewBankAccounts = ability.can(
     CashflowAction.View,
@@ -118,7 +137,7 @@ function DashboardBankAccountCards({ showSensitiveData }) {
       bankAccounts[slot];
 
     return (
-      <BankAccountCard
+      <BankAccountWidgetCard
         key={key}
         account={account}
         bankAccounts={bankAccounts}
@@ -137,11 +156,13 @@ function DashboardBankAccountCards({ showSensitiveData }) {
 }
 
 export function HomepageContent() {
-  const [dateRange, setDateRange] = useState(() => {
+  const [dateRange, setDateRange] = useState<DashboardDateRange>(() => {
     const today = startOfToday();
     return [startOfMonth(subMonths(today, 5)), today];
   });
-  const [comparison, setComparison] = useState(dashboardPeriod.comparison);
+  const [comparison, setComparison] = useState<DashboardComparison>(
+    dashboardPeriod.comparison,
+  );
   const [showSensitiveData, setShowSensitiveData] = useLocalStorage(
     'homepage.show_sensitive_data',
     true,
@@ -160,44 +181,49 @@ export function HomepageContent() {
         onShowSensitiveDataChange={setShowSensitiveData}
       />
       <div className={styles.cards}>
-        <DashboardBankAccountCards showSensitiveData={showSensitiveData} />
-        <CashFlowCard
+        <DashboardBankAccountWidgetCards
+          showSensitiveData={showSensitiveData}
+        />
+        <CashFlowWidgetCard
           dateRange={dateRange}
           showSensitiveData={showSensitiveData}
         />
-        <NetProfitCard
+        <NetProfitWidgetCard
           dateRange={dateRange}
           comparison={comparison}
           showSensitiveData={showSensitiveData}
         />
-        <IncomeExpensesCard
+        <IncomeExpensesWidgetCard
           dateRange={dateRange}
           showSensitiveData={showSensitiveData}
         />
         {SHOW_INVOICES_OWED_TO_YOU && (
-          <AgingCard
+          <AgingWidgetCard
             balance={receivables}
             showSensitiveData={showSensitiveData}
           />
         )}
-        <BalanceSummaryCard
+        <BalanceSummaryWidgetCard
           config={receivables}
           summary={balanceSummaries.receivables}
           showSensitiveData={showSensitiveData}
         />
-        <BalanceSummaryCard
+        <BalanceSummaryWidgetCard
           config={payables}
           summary={balanceSummaries.payables}
           showSensitiveData={showSensitiveData}
         />
         {SHOW_TASKS && (
-          <TasksCard
+          <TasksWidgetCard
             groups={taskGroups}
             showSensitiveData={showSensitiveData}
           />
         )}
         {SHOW_BILLS_YOU_OWE && (
-          <AgingCard balance={payables} showSensitiveData={showSensitiveData} />
+          <AgingWidgetCard
+            balance={payables}
+            showSensitiveData={showSensitiveData}
+          />
         )}
       </div>
     </main>

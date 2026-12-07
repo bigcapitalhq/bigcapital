@@ -1,10 +1,15 @@
 import { formattedAmount } from '@/utils';
 
-export function formatDashboardAmount(amount, currencyCode = 'USD') {
+export type DashboardAmountFormatter = (amount: number) => string;
+
+export function formatDashboardAmount(
+  amount: number | null | undefined,
+  currencyCode = 'USD',
+): string {
   return formattedAmount(amount, currencyCode);
 }
 
-export function createCompactCurrencyFormatter(currencyCode) {
+export function createCompactCurrencyFormatter(currencyCode: string) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currencyCode,

@@ -1,6 +1,16 @@
 import { Tooltip } from '@blueprintjs/core';
 import styles from './DashboardChartTooltip.module.css';
-import { formatDashboardAmount } from './dashboardFormat';
+import {
+  formatDashboardAmount,
+  type DashboardAmountFormatter,
+} from './dashboardFormat';
+import type { TooltipContentProps } from 'recharts';
+
+interface DashboardChartTooltipProps
+  extends Partial<Pick<TooltipContentProps, 'active' | 'label' | 'payload'>> {
+  formatLabel?: (label: string | number) => string;
+  formatValue?: DashboardAmountFormatter;
+}
 
 export function DashboardChartTooltip({
   active,
@@ -8,8 +18,11 @@ export function DashboardChartTooltip({
   payload,
   formatLabel,
   formatValue = formatDashboardAmount,
-}) {
-  const points = payload?.filter(({ value }) => value != null);
+}: DashboardChartTooltipProps) {
+  const points = payload?.filter(
+    (point): point is typeof point & { value: number } =>
+      typeof point.value === 'number',
+  );
 
   if (!active || label == null || !points?.length) {
     return null;
@@ -26,7 +39,13 @@ export function DashboardChartTooltip({
         <div role="status" aria-live="polite">
           <div>{formatLabel ? formatLabel(label) : label}</div>
           {points.map((point) => (
-            <div key={point.dataKey}>
+            <div
+              key={
+                typeof point.dataKey === 'function'
+                  ? point.graphicalItemId
+                  : point.dataKey
+              }
+            >
               <span>{point.name}</span>
               {': '}
               {formatValue(point.value)}

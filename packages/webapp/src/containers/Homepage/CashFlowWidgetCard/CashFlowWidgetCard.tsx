@@ -10,21 +10,43 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import styles from './CashFlowCard.module.css';
-import { DashboardCard } from './DashboardCard';
-import cardStyles from './DashboardCard.module.css';
-import { DashboardChartTooltip } from './DashboardChartTooltip';
+import { DashboardChartTooltip } from '../DashboardChartTooltip';
 import {
   chartAxis,
   chartMargin,
   chartTick,
   createCompactCurrencyFormatter,
   formatDashboardAmount,
-} from './dashboardFormat';
-import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
-import { useDashboardCashFlow } from './queries/useDashboardCashFlow';
+  type DashboardAmountFormatter,
+} from '../dashboardFormat';
+import {
+  DashboardMoney,
+  HiddenDashboardChart,
+} from '../DashboardSensitiveData';
+import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
+import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import { useDashboardCashFlow } from '../queries/useDashboardCashFlow';
+import styles from './CashFlowWidgetCard.module.css';
+import type { DashboardDateRange } from '../dashboardTypes';
+import type { DashboardCashFlowResponse } from '@bigcapital/sdk-ts';
+
+interface CashFlowWidgetCardProps {
+  dateRange: DashboardDateRange;
+  showSensitiveData: boolean;
+}
+
+interface CashFlowChartProps {
+  cashFlow: DashboardCashFlowResponse;
+  formatAmount: DashboardAmountFormatter;
+}
+
+interface CashFlowMetricsProps extends CashFlowChartProps {
+  showSensitiveData: boolean;
+}
 
 const reportRoute = '/financial-reports/cash-flow';
+const cardTitle = 'Cash In and Cash Out';
 const cashFlowActions = [
   { label: 'View cash flow statement', to: reportRoute },
 ];
@@ -43,7 +65,8 @@ const formatTooltipDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 }).format;
-function CashFlowChart({ cashFlow, formatAmount }) {
+
+function CashFlowChart({ cashFlow, formatAmount }: CashFlowChartProps) {
   const history = [
     { date: Date.parse(cashFlow.fromDate), balance: cashFlow.openingBalance },
     ...cashFlow.history.map(({ date, balance }) => ({
@@ -86,7 +109,7 @@ function CashFlowChart({ cashFlow, formatAmount }) {
         <ChartTooltip
           content={
             <DashboardChartTooltip
-              formatLabel={formatTooltipDate}
+              formatLabel={(date) => formatTooltipDate(Number(date))}
               formatValue={formatAmount}
             />
           }
@@ -108,8 +131,12 @@ function CashFlowChart({ cashFlow, formatAmount }) {
   );
 }
 
-function CashFlowMetrics({ cashFlow, showSensitiveData, formatAmount }) {
-  const balances = [
+function CashFlowMetrics({
+  cashFlow,
+  showSensitiveData,
+  formatAmount,
+}: CashFlowMetricsProps) {
+  const balances: [label: string, amount: number][] = [
     [`Cash as on ${cashFlow.formattedFromDate}`, cashFlow.openingBalance],
     ['Cash In', cashFlow.cashIn],
     ['Cash Out', cashFlow.cashOut],
@@ -134,18 +161,26 @@ function CashFlowMetrics({ cashFlow, showSensitiveData, formatAmount }) {
   );
 }
 
-export function CashFlowCard({ dateRange, showSensitiveData }) {
+export function CashFlowWidgetCard({
+  dateRange,
+  showSensitiveData,
+}: CashFlowWidgetCardProps) {
   const result = useDashboardCashFlow(...dateRange);
   const cashFlow = result?.isSuccess ? result.data : undefined;
-  const formatAmount = (amount) =>
-    formatDashboardAmount(amount, cashFlow.currencyCode);
+  const formatAmount: DashboardAmountFormatter = (amount) =>
+    formatDashboardAmount(amount, cashFlow?.currencyCode);
 
   return (
-    <DashboardCard
+    <DashboardWidgetCard
       className={styles.card}
-      title="Cash In and Cash Out"
+      title={cardTitle}
       subtitle={cashFlow ? `As of ${cashFlow.formattedToDate}` : undefined}
-      actions={cashFlowActions}
+      actions={
+        <DashboardWidgetCardActionsPopover
+          label={`${cardTitle} actions`}
+          actions={cashFlowActions}
+        />
+      }
     >
       <div className={styles.chartColumn}>
         {cashFlow ? (
@@ -178,6 +213,6 @@ export function CashFlowCard({ dateRange, showSensitiveData }) {
           formatAmount={formatAmount}
         />
       ) : null}
-    </DashboardCard>
+    </DashboardWidgetCard>
   );
 }

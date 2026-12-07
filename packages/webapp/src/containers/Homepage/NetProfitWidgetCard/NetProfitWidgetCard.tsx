@@ -8,9 +8,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { DashboardCard } from './DashboardCard';
-import { DashboardChartTooltip } from './DashboardChartTooltip';
-import { dashboardComparisonLabels } from './dashboardData';
+import { DashboardChartTooltip } from '../DashboardChartTooltip';
+import {
+  dashboardComparisonLabels,
+  type DashboardComparison,
+} from '../dashboardData';
 import {
   chartAxis,
   chartMargin,
@@ -18,11 +20,32 @@ import {
   createCompactCurrencyFormatter,
   formatChartMonth,
   formatDashboardAmount,
-} from './dashboardFormat';
-import { DashboardMoney, HiddenDashboardChart } from './DashboardSensitiveData';
-import styles from './NetProfitCard.module.css';
-import { useDashboardNetProfit } from './queries/useDashboardNetProfit';
+  type DashboardAmountFormatter,
+} from '../dashboardFormat';
+import {
+  DashboardMoney,
+  HiddenDashboardChart,
+} from '../DashboardSensitiveData';
+import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import { useDashboardNetProfit } from '../queries/useDashboardNetProfit';
+import styles from './NetProfitWidgetCard.module.css';
+import type { DashboardDateRange } from '../dashboardTypes';
+import type { DashboardNetProfitResponse } from '@bigcapital/sdk-ts';
 
+interface NetProfitWidgetCardProps {
+  dateRange: DashboardDateRange;
+  comparison: DashboardComparison;
+  showSensitiveData: boolean;
+}
+
+interface NetProfitChartProps {
+  profit: DashboardNetProfitResponse;
+  dateRange: DashboardDateRange;
+  formatAmount: DashboardAmountFormatter;
+}
+
+const cardTitle = 'Net Profit or Loss';
 const profitActions = [
   {
     label: 'View profit and loss report',
@@ -37,7 +60,11 @@ const formatTooltipMonth = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 }).format;
 
-function NetProfitChart({ profit, dateRange, formatAmount }) {
+function NetProfitChart({
+  profit,
+  dateRange,
+  formatAmount,
+}: NetProfitChartProps) {
   const [start, end] = dateRange;
   const amounts = new Map(
     profit.history.map(({ date, amount }) => [date, amount]),
@@ -83,7 +110,7 @@ function NetProfitChart({ profit, dateRange, formatAmount }) {
         <ChartTooltip
           content={
             <DashboardChartTooltip
-              formatLabel={formatTooltipMonth}
+              formatLabel={(date) => formatTooltipMonth(Number(date))}
               formatValue={formatAmount}
             />
           }
@@ -104,15 +131,27 @@ function NetProfitChart({ profit, dateRange, formatAmount }) {
   );
 }
 
-export function NetProfitCard({ dateRange, comparison, showSensitiveData }) {
+export function NetProfitWidgetCard({
+  dateRange,
+  comparison,
+  showSensitiveData,
+}: NetProfitWidgetCardProps) {
   const [start, end] = dateRange;
   const result = useDashboardNetProfit(start, end, comparison);
   const profit = result?.isSuccess ? result.data : undefined;
-  const formatAmount = (amount) =>
-    formatDashboardAmount(amount, profit.currencyCode);
+  const formatAmount: DashboardAmountFormatter = (amount) =>
+    formatDashboardAmount(amount, profit?.currencyCode);
 
   return (
-    <DashboardCard title="Net Profit or Loss" actions={profitActions}>
+    <DashboardWidgetCard
+      title={cardTitle}
+      actions={
+        <DashboardWidgetCardActionsPopover
+          label={`${cardTitle} actions`}
+          actions={profitActions}
+        />
+      }
+    >
       {profit ? (
         <>
           <div className={styles.comparison}>
@@ -152,6 +191,6 @@ export function NetProfitCard({ dateRange, comparison, showSensitiveData }) {
           {result?.isPending ? 'Loading net profit…' : 'Net profit unavailable'}
         </p>
       )}
-    </DashboardCard>
+    </DashboardWidgetCard>
   );
 }

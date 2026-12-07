@@ -1,13 +1,44 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import styles from './BalanceSummaryCard.module.css';
-import { DashboardCard } from './DashboardCard';
-import cardStyles from './DashboardCard.module.css';
-import { DashboardMoney, HiddenDashboardValue } from './DashboardSensitiveData';
+import {
+  DashboardMoney,
+  HiddenDashboardValue,
+} from '../DashboardSensitiveData';
+import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
+import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import styles from './BalanceSummaryWidgetCard.module.css';
+import type { DashboardBalanceSummaryResponse } from '@bigcapital/sdk-ts';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { formattedAmount } from '@/utils';
 
 const chartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 
-function BalanceDistribution({ notYetDue, overdue, total }) {
+type BalanceDistributionProps = Pick<
+  DashboardBalanceSummaryResponse,
+  'notYetDue' | 'overdue' | 'total'
+>;
+
+interface BalanceSummaryProps {
+  balance: DashboardBalanceSummaryResponse;
+  description: string;
+  showSensitiveData: boolean;
+}
+
+interface BalanceSummaryWidgetCardProps {
+  config: {
+    summaryTitle: string;
+    summaryDescription: string;
+    transactions: { label: string; to: string };
+  };
+  summary?: UseQueryResult<DashboardBalanceSummaryResponse>;
+  showSensitiveData: boolean;
+}
+
+function BalanceDistribution({
+  notYetDue,
+  overdue,
+  total,
+}: BalanceDistributionProps) {
   return (
     <ResponsiveContainer width="100%" height={6}>
       <BarChart
@@ -37,10 +68,14 @@ function BalanceDistribution({ notYetDue, overdue, total }) {
   );
 }
 
-function BalanceSummary({ balance, description, showSensitiveData }) {
+function BalanceSummary({
+  balance,
+  description,
+  showSensitiveData,
+}: BalanceSummaryProps) {
   const { total, notYetDue, overdue, currencyCode } = balance;
   const overduePercentage = total > 0 ? Math.round((overdue / total) * 100) : 0;
-  const format = (amount) => formattedAmount(amount, currencyCode);
+  const format = (amount: number) => formattedAmount(amount, currencyCode);
 
   return (
     <>
@@ -99,15 +134,24 @@ function BalanceSummary({ balance, description, showSensitiveData }) {
   );
 }
 
-export function BalanceSummaryCard({ config, summary, showSensitiveData }) {
+export function BalanceSummaryWidgetCard({
+  config,
+  summary,
+  showSensitiveData,
+}: BalanceSummaryWidgetCardProps) {
   const balance = summary?.isSuccess ? summary.data : undefined;
 
   return (
-    <DashboardCard
+    <DashboardWidgetCard
       className={styles.card}
       title={config.summaryTitle}
       subtitle={balance ? `As of ${balance.formattedAsDate}` : undefined}
-      actions={[config.transactions]}
+      actions={
+        <DashboardWidgetCardActionsPopover
+          label={`${config.summaryTitle} actions`}
+          actions={[config.transactions]}
+        />
+      }
     >
       {balance ? (
         <BalanceSummary
@@ -120,6 +164,6 @@ export function BalanceSummaryCard({ config, summary, showSensitiveData }) {
           {summary?.isPending ? 'Loading balance…' : 'Balance unavailable'}
         </p>
       )}
-    </DashboardCard>
+    </DashboardWidgetCard>
   );
 }

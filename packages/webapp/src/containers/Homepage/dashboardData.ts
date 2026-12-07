@@ -1,14 +1,20 @@
+import type { DashboardNetProfitQuery } from '@bigcapital/sdk-ts';
+
+export type DashboardComparison = NonNullable<
+  DashboardNetProfitQuery['comparison']
+>;
+
 export const dashboardPeriod = {
   comparison: 'previous_period',
   lastUpdated: 'Updated 5 minutes ago',
-};
+} satisfies { comparison: DashboardComparison; lastUpdated: string };
 
 export const dashboardComparisonLabels = {
   previous_period: 'Previous period',
   previous_week: 'Previous week',
   previous_month: 'Previous month',
   previous_year: 'Previous year',
-};
+} satisfies Record<DashboardComparison, string>;
 
 const agingBuckets = [
   { label: 'Not yet due', amount: 16400, isOverdue: false },

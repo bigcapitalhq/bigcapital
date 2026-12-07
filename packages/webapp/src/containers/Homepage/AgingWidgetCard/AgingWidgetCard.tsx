@@ -1,12 +1,30 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import styles from './AgingCard.module.css';
-import { DashboardCard } from './DashboardCard';
-import { formatWholeDollars } from './dashboardFormat';
-import { DashboardMoney } from './DashboardSensitiveData';
+import { formatWholeDollars } from '../dashboardFormat';
+import { DashboardMoney } from '../DashboardSensitiveData';
+import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
+import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import styles from './AgingWidgetCard.module.css';
+
+interface AgingBucket {
+  label: string;
+  amount: number;
+  isOverdue: boolean;
+}
+
+interface AgingWidgetCardProps {
+  balance: {
+    agingTitle: string;
+    agingReport: string;
+    total: number;
+    overdue: number;
+    buckets: readonly AgingBucket[];
+  };
+  showSensitiveData: boolean;
+}
 
 const chartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 
-function AgingChart({ buckets }) {
+function AgingChart({ buckets }: { buckets: readonly AgingBucket[] }) {
   const chartData = buckets.map((bucket) => ({
     ...bucket,
     fill: bucket.isOverdue
@@ -37,14 +55,22 @@ function AgingChart({ buckets }) {
   );
 }
 
-export function AgingCard({ balance, showSensitiveData }) {
+export function AgingWidgetCard({
+  balance,
+  showSensitiveData,
+}: AgingWidgetCardProps) {
   const actions = [{ label: 'View aging summary', to: balance.agingReport }];
 
   return (
-    <DashboardCard
+    <DashboardWidgetCard
       className={styles.card}
       title={balance.agingTitle}
-      actions={actions}
+      actions={
+        <DashboardWidgetCardActionsPopover
+          label={`${balance.agingTitle} actions`}
+          actions={actions}
+        />
+      }
     >
       <div className={styles.totals}>
         <span className={styles.total}>
@@ -80,6 +106,6 @@ export function AgingCard({ balance, showSensitiveData }) {
         </ul>
         {showSensitiveData ? <AgingChart buckets={balance.buckets} /> : null}
       </div>
-    </DashboardCard>
+    </DashboardWidgetCard>
   );
 }

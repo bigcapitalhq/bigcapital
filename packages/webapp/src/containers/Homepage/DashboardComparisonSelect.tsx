@@ -1,10 +1,16 @@
 import { Button, Classes, MenuItem } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
-import { dashboardComparisonLabels } from './dashboardData';
+import {
+  dashboardComparisonLabels,
+  type DashboardComparison,
+} from './dashboardData';
+import type { KeyboardEvent } from 'react';
 
-const comparisonOptions = Object.keys(dashboardComparisonLabels);
+const comparisonOptions = Object.keys(
+  dashboardComparisonLabels,
+) as DashboardComparison[];
 
-function handleComparisonKeyDown(event) {
+function handleComparisonKeyDown(event: KeyboardEvent<HTMLElement>) {
   const { currentTarget, key } = event;
   if (
     key === 'Escape' &&
@@ -17,7 +23,15 @@ function handleComparisonKeyDown(event) {
   }
 }
 
-export function DashboardComparisonSelect({ comparison, onComparisonChange }) {
+interface DashboardComparisonSelectProps {
+  comparison: DashboardComparison;
+  onComparisonChange: (comparison: DashboardComparison) => void;
+}
+
+export function DashboardComparisonSelect({
+  comparison,
+  onComparisonChange,
+}: DashboardComparisonSelectProps) {
   return (
     <Select
       items={comparisonOptions}
