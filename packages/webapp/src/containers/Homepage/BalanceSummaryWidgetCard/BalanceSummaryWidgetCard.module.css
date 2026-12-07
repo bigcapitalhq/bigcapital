@@ -1,0 +1,79 @@
+.card {
+  --homepage-card-top-padding: 14px;
+}
+
+.total {
+  margin: 9px 0 2px;
+}
+
+.status {
+  margin: 9px 0 2px;
+  color: var(--homepage-muted);
+  font-size: 13px;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  color: var(--homepage-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.percentage {
+  color: var(--homepage-accent);
+  font-size: 12px;
+}
+
+.distribution {
+  overflow: hidden;
+  min-block-size: 6px;
+  margin-block-start: 7px;
+  border-radius: 2px;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 17px 0 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--homepage-divider);
+}
+
+.balance + .balance {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--homepage-divider);
+}
+
+.balance dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--homepage-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.balance dt::before {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  content: '';
+}
+
+.notDue::before {
+  background-color: var(--homepage-previous-period);
+}
+
+.overdue::before {
+  background-color: var(--homepage-balance-overdue);
+}
+
+.balance dd {
+  margin: 1px 0 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}

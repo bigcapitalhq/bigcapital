@@ -1,8 +1,21 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { BankAccountsApplication } from './BankAccountsApplication.service';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BankAccountsQueryDto } from './dtos/BankAccountsQuery.dto';
 import { BankAccountResponseDto } from './dtos/BankAccountResponse.dto';
+import { CashflowAction } from '@/modules/BankingTransactions/types/BankingTransactions.types';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 
 @Controller('banking/accounts')
 @ApiTags('Bank Accounts')
@@ -18,6 +31,16 @@ export class BankAccountsController {
   })
   getBankAccounts(@Query() filterDto: BankAccountsQueryDto) {
     return this.bankAccountsApplication.getBankAccounts(filterDto);
+  }
+
+  @Get(':id')
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission(CashflowAction.View, AbilitySubject.Cashflow)
+  @ApiOperation({ summary: 'Retrieve the bank account details.' })
+  @ApiResponse({ status: 200, type: BankAccountResponseDto })
+  @ApiResponse({ status: 404, description: 'Bank account not found.' })
+  getBankAccount(@Param('id', ParseIntPipe) bankAccountId: number) {
+    return this.bankAccountsApplication.getBankAccount(bankAccountId);
   }
 
   @Get(':bankAccountId/summary')

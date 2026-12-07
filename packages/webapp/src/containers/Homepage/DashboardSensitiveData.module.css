@@ -1,0 +1,8 @@
+.hiddenChart {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--homepage-divider);
+  border-radius: 4px;
+  color: var(--homepage-muted);
+  font-size: 12px;
+}

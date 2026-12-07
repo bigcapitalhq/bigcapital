@@ -4,6 +4,7 @@ import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils
 
 export const BANKING_ACCOUNTS_ROUTES = {
   LIST: '/api/banking/accounts',
+  DETAIL: '/api/banking/accounts/{id}',
   SUMMARY: '/api/banking/accounts/{bankAccountId}/summary',
   TRANSACTIONS: '/api/banking/transactions',
   TRANSACTION_BY_ID: '/api/banking/transactions/{id}',
@@ -14,6 +15,10 @@ export const BANKING_ACCOUNTS_ROUTES = {
 } as const satisfies Record<string, keyof paths>;
 
 export type BankingAccountsListResponse = OpResponseBody<OpForPath<typeof BANKING_ACCOUNTS_ROUTES.LIST, 'get'>>;
+
+export type BankingAccountDetailResponse = OpResponseBody<
+  OpForPath<typeof BANKING_ACCOUNTS_ROUTES.DETAIL, 'get'>
+>;
 
 /** Query params for GET /api/banking/accounts. */
 export type GetBankingAccountsQuery = OpQueryParams<
@@ -48,6 +53,15 @@ export async function fetchBankingAccounts(
 ): Promise<BankingAccountsListResponse> {
   const get = fetcher.path(BANKING_ACCOUNTS_ROUTES.LIST).method('get').create();
   const { data } = await get(query ?? {});
+  return data;
+}
+
+export async function fetchBankingAccount(
+  fetcher: ApiFetcher,
+  id: number,
+): Promise<BankingAccountDetailResponse> {
+  const get = fetcher.path(BANKING_ACCOUNTS_ROUTES.DETAIL).method('get').create();
+  const { data } = await get({ id });
   return data;
 }
 
