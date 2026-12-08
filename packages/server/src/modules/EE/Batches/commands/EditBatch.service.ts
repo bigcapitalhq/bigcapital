@@ -70,40 +70,41 @@ export class EditBatchService {
       } as IBatchEditingPayload);
 
       const quantity =
-        dto.quantity !== undefined ? toBatchQuantity(dto.quantity) : undefined;
+        dto.quantity == null || oldBatch.quantity == null
+          ? undefined
+          : toBatchQuantity(dto.quantity);
 
-      // Only manually created batches use the entered quantity as opening
-      // stock. Transaction-backed batches are driven by their inventory
-      // transactions, so editing the quantity does not alter the balance.
+      const delta =
+        quantity === undefined
+          ? undefined
+          : toBatchQuantity(quantity - toBatchQuantity(oldBatch.quantity));
       const quantityOnHand =
-        quantity !== undefined && oldBatch.sourceTransactionType == null
-          ? toBatchQuantity(
-              toBatchQuantity(oldBatch.quantityOnHand) +
-                toBatchQuantity(quantity - toBatchQuantity(oldBatch.quantity)),
-            )
-          : undefined;
+        delta === undefined
+          ? undefined
+          : toBatchQuantity(toBatchQuantity(oldBatch.quantityOnHand) + delta);
 
-      const batch = await this.batchModel()
-        .query(transaction)
-        .patchAndFetchById(id, {
-          ...(dto.batchNumber !== undefined
-            ? { batchNumber: batchNumber }
-            : {}),
-          ...(dto.batchRef !== undefined
-            ? { batchRef: dto.batchRef?.trim() || null }
-            : {}),
-          ...(dto.manufacturedDate !== undefined
-            ? { manufacturedDate: formatBatchDate(dto.manufacturedDate) }
-            : {}),
-          ...(dto.expiryDate !== undefined
-            ? { expiryDate: formatBatchDate(dto.expiryDate) }
-            : {}),
-          ...(quantity !== undefined ? { quantity } : {}),
-          ...(quantityOnHand !== undefined ? { quantityOnHand } : {}),
-        });
+      const patch = {
+        ...(dto.batchNumber !== undefined ? { batchNumber } : {}),
+        ...(dto.batchRef !== undefined
+          ? { batchRef: dto.batchRef?.trim() || null }
+          : {}),
+        ...(dto.manufacturedDate !== undefined
+          ? { manufacturedDate: formatBatchDate(dto.manufacturedDate) }
+          : {}),
+        ...(dto.expiryDate !== undefined
+          ? { expiryDate: formatBatchDate(dto.expiryDate) }
+          : {}),
+        ...(quantity !== undefined ? { quantity } : {}),
+        ...(quantityOnHand !== undefined ? { quantityOnHand } : {}),
+      };
+      const batch =
+        Object.keys(patch).length > 0
+          ? await this.batchModel()
+              .query(transaction)
+              .patchAndFetchById(id, patch)
+          : oldBatch;
 
-      if (quantityOnHand !== undefined) {
-        const delta = toBatchQuantity(quantity - oldBatch.quantity);
+      if (delta !== undefined) {
         await this.quantitySync.changeWarehouseBalance(
           id,
           delta,

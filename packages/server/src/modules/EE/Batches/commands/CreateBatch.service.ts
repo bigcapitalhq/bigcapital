@@ -55,12 +55,17 @@ export class CreateBatchService {
         trx: transaction,
       } as IBatchCreatingPayload);
 
-      const quantity = toBatchQuantity(dto.quantity);
+      const quantity =
+        dto.quantity == null ? null : toBatchQuantity(dto.quantity);
 
-      const openingWarehouseId = dto.sourceTransactionType
-        ? null
-        : (dto.openingWarehouseId ??
-          (await this.quantitySync.getPrimaryWarehouseId(transaction)));
+      // A null quantity means the batch is backed by a receipt and its stock
+      // is driven by the transaction's inventory movements. A quantity is
+      // manual opening stock and is added to the warehouse balance below.
+      const openingWarehouseId =
+        quantity === null
+          ? null
+          : (dto.openingWarehouseId ??
+            (await this.quantitySync.getPrimaryWarehouseId(transaction)));
       const batch = await this.batchModel()
         .query(transaction)
         .insertAndFetch({
@@ -71,15 +76,10 @@ export class CreateBatchService {
           expiryDate: formatBatchDate(dto.expiryDate),
           quantity,
           openingWarehouseId,
-          // A batch created for a transaction (e.g. a bill) starts empty; its
-          // quantity is driven by the linked inventory transactions. A batch
-          // created manually stores the entered quantity as opening stock.
-          quantityOnHand: dto.sourceTransactionType ? 0 : quantity,
-          sourceTransactionType: dto.sourceTransactionType || null,
-          sourceTransactionId: dto.sourceTransactionId || null,
+          quantityOnHand: quantity ?? 0,
         });
 
-      if (!dto.sourceTransactionType) {
+      if (quantity !== null) {
         await this.quantitySync.changeWarehouseBalance(
           batch.id,
           quantity,

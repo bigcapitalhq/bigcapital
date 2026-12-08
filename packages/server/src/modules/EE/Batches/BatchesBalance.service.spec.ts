@@ -59,35 +59,40 @@ describe('BatchesBalanceService', () => {
   });
 
   describe('attachTransactionTotals', () => {
-    it('includes the opening quantity and keeps the stored on hand', async () => {
-      jest.spyOn(service, 'getTransactionsTotals').mockResolvedValue(
-        new Map([
-          [
-            1,
-            {
-              quantityIn: 5,
-              quantityOut: 2,
-            },
-          ],
-        ]),
-      );
+    it.each([
+      { openingQuantity: 10, quantityIn: 15, quantityOnHand: 13 },
+      { openingQuantity: null, quantityIn: 5, quantityOnHand: 3 },
+    ])(
+      'uses opening stock $openingQuantity and keeps the stored on hand',
+      async ({ openingQuantity, quantityIn, quantityOnHand }) => {
+        jest.spyOn(service, 'getTransactionsTotals').mockResolvedValue(
+          new Map([
+            [
+              1,
+              {
+                quantityIn: 5,
+                quantityOut: 2,
+              },
+            ],
+          ]),
+        );
 
-      const [batch] = await service.attachTransactionTotals([
-        {
-          id: 1,
-          itemId: 1,
-          batchNumber: 'B-001',
-          quantity: 10,
-          quantityOnHand: 13,
-          sourceTransactionType: null,
-          status: BatchStatus.Active,
-        },
-      ]);
+        const [batch] = await service.attachTransactionTotals([
+          {
+            id: 1,
+            itemId: 1,
+            batchNumber: 'B-001',
+            quantity: openingQuantity,
+            quantityOnHand,
+            status: BatchStatus.Active,
+          },
+        ]);
 
-      expect(batch.quantityIn).toBe(15);
-      expect(batch.quantityOut).toBe(2);
-      expect(batch.quantityOnHand).toBe(13);
-    });
+        expect(batch.quantityIn).toBe(quantityIn);
+        expect(batch.quantityOut).toBe(2);
+        expect(batch.quantityOnHand).toBe(quantityOnHand);
+      },
+    );
   });
 
   describe('getAvailableQuantities', () => {

@@ -52,9 +52,8 @@ export interface IBatchWithBalance {
   batchRef?: string | null;
   manufacturedDate?: string | Date | null;
   expiryDate?: string | Date | null;
-  quantity: number;
+  quantity: number | null;
   quantityOnHand: number;
-  sourceTransactionType?: string | null;
   status: BatchStatus;
   createdAt?: Date;
   updatedAt?: Date;

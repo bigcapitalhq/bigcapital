@@ -21,7 +21,7 @@ export class BatchesQuantitySyncSubscriber {
   }: IWarehousesActivatedPayload) {
     await trx('batches')
       .whereNull('openingWarehouseId')
-      .whereNull('sourceTransactionType')
+      .whereNotNull('quantity')
       .update({ openingWarehouseId: primaryWarehouse.id });
     await trx.raw(
       `

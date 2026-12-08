@@ -53921,24 +53921,14 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         },
         "required": [
           "itemId",
-          "batchNumber",
-          "quantity"
+          "batchNumber"
         ]
       },
       "BulkSaveBatchItemDto": {
@@ -53976,18 +53966,9 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         },
         "required": [
@@ -54062,7 +54043,9 @@
             "nullable": true
           },
           "quantity": {
-            "type": "number"
+            "type": "number",
+            "description": "Manual opening stock, or null if no opening stock was entered.",
+            "nullable": true
           },
           "quantityOnHand": {
             "type": "number"
@@ -54075,14 +54058,6 @@
               "expired",
               "depleted"
             ]
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "nullable": true
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "nullable": true
           },
           "createdAt": {
             "type": "string"
@@ -54138,18 +54113,9 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         }
       },

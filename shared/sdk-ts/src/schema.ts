@@ -20039,20 +20039,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchItemDto: {
             /**
@@ -20083,20 +20073,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchesDto: {
             /**
@@ -20120,12 +20100,11 @@ export interface components {
             batchRef?: string | null;
             manufacturedDate?: string | null;
             expiryDate?: string | null;
-            quantity: number;
+            /** @description Manual opening stock, or null if no opening stock was entered. */
+            quantity: number | null;
             quantityOnHand: number;
             /** @enum {string} */
             status: "active" | "expiring_soon" | "expired" | "depleted";
-            sourceTransactionType?: string | null;
-            sourceTransactionId?: number | null;
             createdAt?: string;
             updatedAt?: string;
             item?: components["schemas"]["BatchItemResponseDto"];
@@ -20159,20 +20138,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BillLandedCostTransactionDto: {
             /**

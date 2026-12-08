@@ -10,8 +10,4 @@ export class BatchWarehouseBalance extends TenantBaseModel {
   static get tableName() {
     return 'batch_warehouse_balances';
   }
-
-  static get timestamps() {
-    return ['createdAt', 'updatedAt'];
-  }
 }

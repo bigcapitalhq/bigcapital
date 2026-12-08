@@ -25,7 +25,7 @@ export interface Batch {
   batchRef?: string | null;
   manufacturedDate?: string | null;
   expiryDate?: string | null;
-  quantity: number;
+  quantity: number | null;
   quantityOnHand: number;
   status: BatchStatus;
   createdAt?: string;
@@ -67,8 +67,6 @@ export interface CreateBatchBody {
   manufacturedDate?: string;
   expiryDate?: string;
   quantity: number;
-  sourceTransactionType?: string;
-  sourceTransactionId?: number;
 }
 
 export type EditBatchBody = Omit<

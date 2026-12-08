@@ -159,12 +159,8 @@ export class BatchesBalanceService {
 
     return batches.map((batch) => {
       const batchTotals = totals.get(batch.id);
-      const openingQuantity =
-        batch.sourceTransactionType == null
-          ? toBatchQuantity(batch.quantity)
-          : 0;
       const balance = calcBatchBalance(
-        openingQuantity,
+        toBatchQuantity(batch.quantity),
         batchTotals?.quantityIn ?? 0,
         batchTotals?.quantityOut ?? 0,
       );
