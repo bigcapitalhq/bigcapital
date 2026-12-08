@@ -94,7 +94,7 @@ export function useBudgetEntriesTableColumns(
         column.accessor('name', {
           id: 'name',
           header: intl.get('budget.form.account'),
-          size: 270,
+          size: 250,
           cell: ({ row, getValue }) =>
             row.original.account ? (
               <span className={styles.accountNameCell}>
@@ -117,18 +117,11 @@ export function useBudgetEntriesTableColumns(
               getValue()
             ),
         }),
-        column.display({
-          id: 'code',
-          header: intl.get('budget.form.code'),
-          size: 90,
-          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
-          cell: ({ row }) => row.original.account?.code,
-        }),
         ...periods.map((period) =>
           column.display({
             id: period.key,
             header: period.label,
-            size: 130,
+            size: 120,
             meta: {
               textAlign: 'right',
               tabularNums: true,
@@ -147,7 +140,7 @@ export function useBudgetEntriesTableColumns(
         column.display({
           id: 'total',
           header: intl.get('budget.form.total'),
-          size: 140,
+          size: 120,
           meta: {
             textAlign: 'right',
             tabularNums: true,

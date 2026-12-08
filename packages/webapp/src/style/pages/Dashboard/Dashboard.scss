@@ -581,10 +581,6 @@ $dashboard-views-bar-height: 44px;
         }
       }
 
-      .#{$ns}-table-row-expander {
-        color: var(--color-gray3);
-      }
-
       .#{$ns}-table-row-selection-checkbox input:not(:checked):not(:indeterminate) ~ .#{$ns}-control-indicator {
         box-shadow: inset 0 0 0 1px var(--color-datatable-checkbox-border);
       }

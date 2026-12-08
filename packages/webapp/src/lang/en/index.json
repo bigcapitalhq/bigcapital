@@ -2556,7 +2556,6 @@
   "budget.form.end_date": "End Date",
   "budget.form.period_hint": "Budget amounts are tracked monthly for the selected period.",
   "budget.form.budget_type": "Budget Type",
-  "budget.form.code": "Code",
   "budget.form.account": "Account",
   "budget.form.total": "Total",
   "budget.form.entries_count": "{count} accounts",

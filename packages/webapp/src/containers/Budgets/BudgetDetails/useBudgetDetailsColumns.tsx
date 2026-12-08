@@ -1,4 +1,3 @@
-import { Classes } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -81,7 +80,6 @@ export function useBudgetDetailsColumns(
     const rows: BudgetAccountTreeRow[] = treeToList(accountTree, {});
     const formattedRows = rows.map(({ name, account }) => ({
       name,
-      code: account?.code ?? '',
       amounts: Object.fromEntries(
         periods.map((period) => [
           period.key,
@@ -117,13 +115,6 @@ export function useBudgetDetailsColumns(
         id: 'name',
         header: intl.get('budget.form.account'),
         size: getColumnSize('name', intl.get('budget.form.account'), 300),
-      }),
-      column.display({
-        id: 'code',
-        header: intl.get('budget.form.code'),
-        size: getColumnSize('code', intl.get('budget.form.code'), 90),
-        meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
-        cell: ({ row }) => row.original.account?.code,
       }),
       ...periods.map((period) =>
         column.display({
