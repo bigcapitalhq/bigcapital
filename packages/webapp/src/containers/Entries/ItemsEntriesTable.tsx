@@ -2,6 +2,7 @@ import classNames from 'classnames';
 import React, { useCallback } from 'react';
 import { useEditableItemsEntriesColumns } from './components';
 import {
+  type BatchAvailabilityAdjustment,
   ItemEntriesTableProvider,
   useItemEntriesTableContext,
 } from './ItemEntriesTableProvider';
@@ -38,6 +39,8 @@ interface ItemsEntriesTableProps {
   defaultEntry?: ItemEntry;
   accountField?: 'sellAccountId' | 'costAccountId';
   batchMode?: 'purchase' | 'sale' | 'return';
+  warehouseId?: number | string;
+  batchAvailabilityAdjustment?: BatchAvailabilityAdjustment;
 }
 
 /**
@@ -89,6 +92,8 @@ function ItemEntriesTableRoot() {
     itemType,
     batchMode,
     accountField = 'sellAccountId',
+    warehouseId,
+    batchAvailabilityAdjustment,
   } = useItemEntriesTableContext();
 
   // Fetches the accounts list.
@@ -175,6 +180,8 @@ function ItemEntriesTableRoot() {
         autoFocus: ['itemId', 0],
         currencyCode,
         batchMode,
+        warehouseId,
+        batchAvailabilityAdjustment,
       }}
     />
   );

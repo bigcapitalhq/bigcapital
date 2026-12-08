@@ -3538,54 +3538,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/manual-journal-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ManualJournalTemplatesController_list"];
-        put?: never;
-        post: operations["ManualJournalTemplatesController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/manual-journal-templates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ManualJournalTemplatesController_get"];
-        put: operations["ManualJournalTemplatesController_update"];
-        post?: never;
-        delete: operations["ManualJournalTemplatesController_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/manual-journal-templates/bulk-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ManualJournalTemplatesController_bulkDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/budgets": {
         parameters: {
             query?: never;
@@ -6345,6 +6297,54 @@ export interface paths {
         get: operations["BillAllocateLandedCostController_getBillLandedCostTransactions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_list"];
+        put?: never;
+        post: operations["ManualJournalTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_get"];
+        put: operations["ManualJournalTemplatesController_update"];
+        post?: never;
+        delete: operations["ManualJournalTemplatesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ManualJournalTemplatesController_bulkDelete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14424,69 +14424,6 @@ export interface components {
             id: number;
             name: string;
         };
-        ManualJournalTemplateSummaryDto: {
-            name: string;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            id: number;
-        };
-        ManualJournalTemplateEntryDto: {
-            accountId: number;
-            /** @enum {string} */
-            side: "debit" | "credit";
-            /** @description Amount for the selected debit or credit side. */
-            amount?: number;
-            note?: string;
-        };
-        ManualJournalTemplateResponseDto: {
-            name: string;
-            description: string;
-            reference?: string | null;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
-            id: number;
-        };
-        ManualJournalTemplateDto: {
-            name: string;
-            description: string;
-            reference?: string | null;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode?: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
-        };
-        BulkDeleteManualJournalTemplatesDto: {
-            /**
-             * @description IDs of the journal templates to delete
-             * @example [
-             *       1,
-             *       2,
-             *       3
-             *     ]
-             */
-            ids: number[];
-        };
         BudgetEntryResponseDto: {
             /**
              * @description Budget entry ID
@@ -21218,6 +21155,8 @@ export interface components {
              * @example 1
              */
             itemId: number;
+            /** @description Warehouse for manual opening stock (defaults to the primary warehouse) */
+            openingWarehouseId?: number;
             /**
              * @description The batch number
              * @example BATCH-001
@@ -21241,20 +21180,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchItemDto: {
             /**
@@ -21285,20 +21214,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchesDto: {
             /**
@@ -21322,12 +21241,11 @@ export interface components {
             batchRef?: string | null;
             manufacturedDate?: string | null;
             expiryDate?: string | null;
-            quantity: number;
+            /** @description Manual opening stock, or null if no opening stock was entered. */
+            quantity: number | null;
             quantityOnHand: number;
             /** @enum {string} */
             status: "active" | "expiring_soon" | "expired" | "depleted";
-            sourceTransactionType?: string | null;
-            sourceTransactionId?: number | null;
             createdAt?: string;
             updatedAt?: string;
             item?: components["schemas"]["BatchItemResponseDto"];
@@ -21361,20 +21279,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BillLandedCostTransactionDto: {
             /**
@@ -21459,6 +21367,69 @@ export interface components {
             formattedLocalAmount?: string;
         };
         AllocateBillLandedCostDto: Record<string, never>;
+        ManualJournalTemplateSummaryDto: {
+            name: string;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            id: number;
+        };
+        ManualJournalTemplateEntryDto: {
+            accountId: number;
+            /** @enum {string} */
+            side: "debit" | "credit";
+            /** @description Amount for the selected debit or credit side. */
+            amount?: number;
+            note?: string;
+        };
+        ManualJournalTemplateResponseDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+            id: number;
+        };
+        ManualJournalTemplateDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode?: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+        };
+        BulkDeleteManualJournalTemplatesDto: {
+            /**
+             * @description IDs of the journal templates to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
+        };
         RecurringJournalResponseDto: {
             /**
              * @description Recurring journal ID
@@ -29522,163 +29493,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ManualJournalProjectDto"][];
                 };
-            };
-        };
-    };
-    ManualJournalTemplatesController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateSummaryDto"][];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ManualJournalTemplateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ManualJournalTemplateDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ManualJournalTemplatesController_delete: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ManualJournalTemplatesController_bulkDelete: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkDeleteManualJournalTemplatesDto"];
-            };
-        };
-        responses: {
-            /** @description The matching templates were deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -39891,6 +39705,8 @@ export interface operations {
                 page?: number;
                 /** @description The page size */
                 pageSize?: number;
+                /** @description Filter by warehouse stock */
+                warehouseId?: number;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -39942,6 +39758,8 @@ export interface operations {
             query: {
                 /** @description The item id */
                 itemId: number;
+                /** @description The warehouse id */
+                warehouseId?: number;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -40204,6 +40022,163 @@ export interface operations {
                         data?: components["schemas"]["BillLandedCostTransactionDto"][];
                     };
                 };
+            };
+        };
+    };
+    ManualJournalTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateSummaryDto"][];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_bulkDelete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteManualJournalTemplatesDto"];
+            };
+        };
+        responses: {
+            /** @description The matching templates were deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

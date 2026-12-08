@@ -70,34 +70,22 @@ export class BulkSaveBatchItemDto {
   expiryDate?: Date | string | null;
 
   @ApiPropertyOptional({
-    description: 'The quantity received in this batch',
+    description:
+      'Manual opening stock. Omit when a receipt supplies the stock.',
     example: 100,
+    type: Number,
+    nullable: true,
   })
   @ToNumber()
   @IsNumber()
   @Min(0)
   @IsOptional()
-  quantity?: number;
-
-  @ApiPropertyOptional({
-    description: 'The transaction type that created the batch',
-    example: 'Bill',
-  })
-  @IsString()
-  @IsOptional()
-  sourceTransactionType?: string;
-
-  @ApiPropertyOptional({
-    description: 'The transaction id that created the batch',
-    example: 10,
-  })
-  @ToNumber()
-  @IsInt()
-  @IsOptional()
-  sourceTransactionId?: number;
+  quantity?: number | null;
 }
 
 export class BulkSaveBatchesDto {
+  static readonly forbidNonWhitelisted = true;
+
   @ApiProperty({
     description: 'The id of the inventory item',
     example: 1,
