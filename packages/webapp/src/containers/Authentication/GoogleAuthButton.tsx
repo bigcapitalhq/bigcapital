@@ -1,6 +1,7 @@
 import { Button, ButtonProps, Intent } from '@blueprintjs/core';
 import styled from 'styled-components';
 import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 
 /**
  * Official Google "G" mark.
@@ -37,7 +38,7 @@ function GoogleIcon() {
 /**
  * "Continue with Google" button. Kicks off the server-side OAuth redirect.
  */
-export function GoogleAuthButton(props: ButtonProps) {
+export function GoogleAuthButton(props: Omit<ButtonProps, 'ref'>) {
   const handleClick = () => {
     window.location.assign('/api/auth/google');
   };
@@ -108,7 +109,7 @@ const Divider = styled.div`
     background: rgba(0, 0, 0, 0.12);
   }
 
-  .bp4-dark & {
+  .${NS}-dark & {
     color: rgba(255, 255, 255, 0.55);
 
     &::before,

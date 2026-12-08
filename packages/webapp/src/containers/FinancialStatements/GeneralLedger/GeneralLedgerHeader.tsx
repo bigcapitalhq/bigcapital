@@ -18,8 +18,8 @@ import type { WithGeneralLedgerActionsProps } from './withGeneralLedgerActions';
 import type { FormikHelpers } from 'formik';
 import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
+import { NS } from '@/constants/classes';
 import { useFeatureCan } from '@/hooks/state';
-import { transformToForm } from '@/utils';
 
 type GeneralLedgerFormValues = Omit<
   ReturnType<typeof getDefaultGeneralLedgerQuery>,
@@ -52,19 +52,12 @@ function GeneralLedgerHeaderInner({
   // #withGeneralLedger
   generalLedgerFilterDrawer,
 }: GeneralLedgerHeaderProps) {
-  // Default values.
-  const defaultValues = getDefaultGeneralLedgerQuery();
-
   // Initial values.
-  const initialValues = transformToForm(
-    {
-      ...defaultValues,
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  ) as GeneralLedgerFormValues;
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
   // Validation schema.
   const validationSchema = getGeneralLedgerQuerySchema();
 
@@ -141,7 +134,7 @@ export const GeneralLedgerHeader = FF.pipe(
 );
 
 const GeneralLedgerDrawerHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 520px;
   }
 `;

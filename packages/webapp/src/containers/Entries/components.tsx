@@ -1,12 +1,20 @@
-import type { BatchAvailabilityAdjustment } from './ItemEntriesTableProvider';
-import { MenuItem, Menu, Button, Position, Intent } from '@blueprintjs/core';
-import { Popover2 } from '@blueprintjs/popover2';
+import {
+  MenuItem,
+  Menu,
+  Button,
+  Position,
+  Intent,
+  Popover,
+} from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
+import { ItemStockTooltip } from './ItemStockTooltip';
+import styles from './QuantityCell.module.scss';
+import type { BatchAvailabilityAdjustment } from './ItemEntriesTableProvider';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
-import type { Tooltip2Props } from '@blueprintjs/popover2';
+import type { Item } from '@bigcapital/sdk-ts';
 import { Hint, Icon, FormattedMessage as T } from '@/components';
 import {
   InputGroupCell,
@@ -15,9 +23,10 @@ import {
   PercentFieldCell,
   NumericInputCell,
   CheckBoxFieldCell,
+  AccountsListFieldCell,
 } from '@/components/DataTableCells';
 import { TaxRatesSuggestInputCell } from '@/components/TaxRates/TaxRatesSuggestInputCell';
-import { Align, CellType } from '@/constants';
+import { Align, CellType, ACCOUNT_ROOT_TYPE } from '@/constants';
 import {
   PurchaseBatchAllocationsPopover,
   SaleBatchAllocationsPopover,
@@ -34,9 +43,25 @@ export function ItemHeaderCell() {
       <Hint
         content={<T id={'item_entries.products_services.hint'} />}
         tooltipProps={{
-          // The `boundary: 'window'` value predates the popper v2 boundary
-          // renames; the cast keeps the same runtime value.
-          boundary: 'window' as unknown as Tooltip2Props['boundary'],
+          rootBoundary: 'viewport',
+          position: Position.RIGHT,
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * Account header cell.
+ */
+export function AccountHeaderCell() {
+  return (
+    <>
+      <T id={'account'} />
+      <Hint
+        content={<T id={'item_entries.account.hint'} />}
+        tooltipProps={{
+          rootBoundary: 'viewport',
           position: Position.RIGHT,
         }}
       />
@@ -79,9 +104,9 @@ export function ActionsCellRenderer({
   } as React.ComponentProps<typeof Button>;
 
   return (
-    <Popover2 content={exampleMenu} placement="left-start">
+    <Popover content={exampleMenu} placement="left-start">
       <Button {...buttonProps} />
-    </Popover2>
+    </Popover>
   );
 }
 ActionsCellRenderer.cellType = CellType.Button;
@@ -127,7 +152,7 @@ interface BatchEntryCellProps {
   };
   payload: {
     items?: Array<{ id: number; type?: string; name?: string }>;
-    batchMode?: 'purchase' | 'sale';
+    batchMode?: 'purchase' | 'sale' | 'return';
     batchAvailabilityAdjustment?: BatchAvailabilityAdjustment;
     warehouseId?: number | string;
     updateRow: (rowIndex: number, patch: Record<string, unknown>) => void;
@@ -159,9 +184,10 @@ export function BatchEntryCell({ row, payload }: BatchEntryCellProps) {
           ]
         : [];
 
-  if (payload.batchMode === 'sale') {
+  if (payload.batchMode === 'sale' || payload.batchMode === 'return') {
     return (
       <SaleBatchAllocationsPopover
+        isReturn={payload.batchMode === 'return'}
         itemId={Number(original.itemId)}
         rowIndex={index}
         batchAvailabilityAdjustment={payload.batchAvailabilityAdjustment}
@@ -170,7 +196,11 @@ export function BatchEntryCell({ row, payload }: BatchEntryCellProps) {
         entryQuantity={original.quantity ?? 0}
         allocations={allocations}
         onApply={(nextAllocations) => {
-          payload.updateRow(index, { batches: nextAllocations });
+          payload.updateRow(index, {
+            batches: nextAllocations,
+            batchId: null,
+            batch: null,
+          });
         }}
       />
     );
@@ -181,20 +211,23 @@ export function BatchEntryCell({ row, payload }: BatchEntryCellProps) {
       entryQuantity={original.quantity ?? 0}
       allocations={allocations}
       onApply={(nextAllocations) => {
-        payload.updateRow(index, { batches: nextAllocations });
+        payload.updateRow(index, {
+          batches: nextAllocations,
+          batchId: null,
+          batch: null,
+        });
       }}
     />
   );
 }
 
 /**
- * Quantity cell with the batch allocation trigger inside the input's left
- * element.
+ * Quantity cell with stock and batch controls for inventory items.
  */
-function BatchQuantityCell(props: any) {
+function QuantityCell(props: any) {
   const { row, payload } = props;
   const item = payload.items?.find(
-    (item: { id: number }) => Number(item.id) === Number(row.original.itemId),
+    (item: Item) => Number(item.id) === Number(row.original.itemId),
   );
 
   return (
@@ -202,19 +235,24 @@ function BatchQuantityCell(props: any) {
       {...props}
       leftElement={
         item?.type === 'inventory' ? (
-          <BatchEntryCell row={row} payload={payload} />
+          <span className={styles.quantityActions}>
+            {payload.batchMode && (
+              <BatchEntryCell row={row} payload={payload} />
+            )}
+            <ItemStockTooltip item={item} />
+          </span>
         ) : undefined
       }
     />
   );
 }
-BatchQuantityCell.cellType = NumericInputCell.cellType;
+QuantityCell.cellType = NumericInputCell.cellType;
 
 /**
  * Retrieve editable items entries columns.
  */
 export function useEditableItemsEntriesColumns() {
-  const { landedCost, enableTaxRates, batchMode } =
+  const { landedCost, enableTaxRates, batchMode, accountField } =
     useItemEntriesTableContext();
 
   return React.useMemo(
@@ -238,11 +276,24 @@ export function useEditableItemsEntriesColumns() {
         width: 120,
       },
       {
+        Header: AccountHeaderCell,
+        accessor: accountField || 'sellAccountId',
+        Cell: AccountsListFieldCell,
+        disableSortBy: true,
+        className: 'account',
+        width: 140,
+        filterAccountsByRootTypes: [
+          accountField === 'costAccountId'
+            ? ACCOUNT_ROOT_TYPE.EXPENSE
+            : ACCOUNT_ROOT_TYPE.INCOME,
+        ],
+      },
+      {
         Header: intl.get('quantity'),
         accessor: 'quantity',
-        Cell: batchMode ? BatchQuantityCell : NumericInputCell,
+        Cell: QuantityCell,
         disableSortBy: true,
-        width: batchMode ? 120 : 70,
+        width: batchMode ? 150 : 100,
         align: Align.Right,
       },
       {
@@ -304,6 +355,6 @@ export function useEditableItemsEntriesColumns() {
         align: Align.Center,
       },
     ],
-    [batchMode, enableTaxRates, landedCost],
+    [accountField, batchMode, enableTaxRates, landedCost],
   );
 }

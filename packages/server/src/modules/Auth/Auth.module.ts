@@ -52,16 +52,21 @@ import { GetApiKeysService } from './queries/GetApiKeys.service';
 import { UserTwoFactor } from './two-factor/models/UserTwoFactor.model';
 import { UserTwoFactorRecoveryCode } from './two-factor/models/UserTwoFactorRecoveryCode.model';
 import { TwoFactorChallenge } from './two-factor/models/TwoFactorChallenge.model';
+import { UserWebAuthnCredential } from './two-factor/models/UserWebAuthnCredential.model';
+import { WebAuthnChallenge } from './two-factor/models/WebAuthnChallenge.model';
 import { TwoFactorCryptoService } from './two-factor/TwoFactorCrypto.service';
 import { TwoFactorService } from './two-factor/TwoFactor.service';
 import { TwoFactorChallengeService } from './two-factor/TwoFactorChallenge.service';
 import { TwoFactorPolicyService } from './two-factor/TwoFactorPolicy.service';
 import { TwoFactorSigninService } from './two-factor/TwoFactorSignin.service';
+import { WebAuthnService } from './two-factor/WebAuthn.service';
 import { MfaMethodRegistry } from './two-factor/methods/MfaMethodRegistry.service';
 import { TotpMfaMethod } from './two-factor/methods/TotpMfaMethod';
+import { WebAuthnMfaMethod } from './two-factor/methods/WebAuthnMfaMethod';
 import { RecoveryCodeMfaMethod } from './two-factor/methods/RecoveryCodeMfaMethod';
 import { TwoFactorEnforcementGuard } from './two-factor/TwoFactorEnforcement.guard';
 import { TwoFactorController } from './two-factor/TwoFactor.controller';
+import { WebAuthnController } from './two-factor/WebAuthn.controller';
 import { OrganizationTwoFactorController } from './two-factor/OrganizationTwoFactor.controller';
 
 const models = [
@@ -71,6 +76,8 @@ const models = [
   InjectSystemModel(UserTwoFactor),
   InjectSystemModel(UserTwoFactorRecoveryCode),
   InjectSystemModel(TwoFactorChallenge),
+  InjectSystemModel(UserWebAuthnCredential),
+  InjectSystemModel(WebAuthnChallenge),
 ];
 
 @Module({
@@ -79,6 +86,7 @@ const models = [
     AuthedController,
     AuthApiKeysController,
     TwoFactorController,
+    WebAuthnController,
     OrganizationTwoFactorController,
   ],
   imports: [
@@ -153,7 +161,9 @@ const models = [
     TwoFactorService,
     TwoFactorChallengeService,
     TwoFactorPolicyService,
+    WebAuthnService,
     TotpMfaMethod,
+    WebAuthnMfaMethod,
     RecoveryCodeMfaMethod,
     MfaMethodRegistry,
     TwoFactorSigninService,

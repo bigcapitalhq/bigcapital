@@ -24,7 +24,6 @@ interface ReportDateRangeValues {
 export function FinancialStatementDateRange({
   allDatesLabel,
 }: FinancialStatementDateRangeProps) {
-  const dateInputFormatter = useDateInputFormatter();
   const { values, setValues } = useFormikContext<ReportDateRangeValues>();
 
   const selectedDateRange = useMemo(() => {
@@ -84,43 +83,77 @@ export function FinancialStatementDateRange({
         </Col>
       </Row>
 
-      <Row>
-        <Col xs={4}>
-          <FFormGroup
-            name={'fromDate'}
-            label={intl.get('from_date')}
-            labelInfo={<Hint />}
-            fastField
-          >
-            <FDateInput
-              name={'fromDate'}
-              {...dateInputFormatter}
-              popoverProps={{ minimal: true, position: Position.BOTTOM_LEFT }}
-              maxDate={FINANCIAL_REPORT_MAX_DATE}
-              canClearSelection={Boolean(allDatesLabel)}
-              fill
-            />
-          </FFormGroup>
-        </Col>
-
-        <Col xs={4}>
-          <FFormGroup
-            name={'toDate'}
-            label={intl.get('to_date')}
-            labelInfo={<Hint />}
-            fastField
-          >
-            <FDateInput
-              name={'toDate'}
-              {...dateInputFormatter}
-              popoverProps={{ minimal: true, position: Position.BOTTOM }}
-              canClearSelection={Boolean(allDatesLabel)}
-              fill
-              maxDate={FINANCIAL_REPORT_MAX_DATE}
-            />
-          </FFormGroup>
-        </Col>
-      </Row>
+      <FinancialStatementDateFields
+        canClearSelection={Boolean(allDatesLabel)}
+      />
     </>
+  );
+}
+
+interface FinancialStatementDateFieldsProps {
+  canClearSelection?: boolean;
+  dateBounds?: { minDate: Date; maxDate: Date };
+  disabled?: boolean;
+}
+
+export function FinancialStatementDateFields({
+  canClearSelection = false,
+  dateBounds,
+  disabled,
+}: FinancialStatementDateFieldsProps) {
+  const formatter = useDateInputFormatter();
+  const parseDate = (value: string): Date => {
+    const date = formatter.parseDate(value);
+    // Blueprint's Enter handler uses the parser before applying the date.
+    if (
+      dateBounds &&
+      (date < dateBounds.minDate || date > dateBounds.maxDate)
+    ) {
+      return new Date(NaN);
+    }
+    return date;
+  };
+  const dateInputProps = {
+    ...formatter,
+    parseDate,
+    canClearSelection,
+    disabled,
+    minDate: dateBounds?.minDate,
+    maxDate: dateBounds?.maxDate ?? FINANCIAL_REPORT_MAX_DATE,
+    fill: true,
+  };
+
+  return (
+    <Row>
+      <Col xs={4}>
+        <FFormGroup
+          name={'fromDate'}
+          label={intl.get('from_date')}
+          labelInfo={<Hint />}
+          fastField={!dateBounds && !disabled}
+        >
+          <FDateInput
+            name={'fromDate'}
+            {...dateInputProps}
+            popoverProps={{ minimal: true, position: Position.BOTTOM_LEFT }}
+          />
+        </FFormGroup>
+      </Col>
+
+      <Col xs={4}>
+        <FFormGroup
+          name={'toDate'}
+          label={intl.get('to_date')}
+          labelInfo={<Hint />}
+          fastField={!dateBounds && !disabled}
+        >
+          <FDateInput
+            name={'toDate'}
+            {...dateInputProps}
+            popoverProps={{ minimal: true, position: Position.BOTTOM }}
+          />
+        </FFormGroup>
+      </Col>
+    </Row>
   );
 }

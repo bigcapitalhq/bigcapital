@@ -102,6 +102,22 @@ export class TriggerRecognizedTransactionsSubscriber {
     );
   }
 
+  @OnEvent(events.bankRules.onReordered, { suppressErrors: false })
+  async recognizeTransactionsOnRulesReordered() {
+    const tenantPayload = await this.tenancyContect.getTenantJobPayload();
+    const payload: RecognizeUncategorizedTransactionsJobPayload = {
+      ...tenantPayload,
+      shouldRevert: true,
+      transactionsCriteria: { onlyUncategorized: true },
+    };
+
+    await this.recognizeTransactionsQueue.add(
+      RecognizeUncategorizedTransactionsJob,
+      payload,
+      { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
+    );
+  }
+
   /**
    * Triggers the recognize bank transactions once the imported file commit.
    * @param {IImportFileCommitedEventPayload} payload -

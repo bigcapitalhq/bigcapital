@@ -24,6 +24,7 @@ import {
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -40,10 +41,12 @@ interface PaymentMadeActionsBarProps
   extends Pick<WithPaymentMadeProps, 'paymentMadesSelectedRows'>,
     WithPaymentMadeActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   paymentMadesFilterConditions: any[];
 }
 
 function PaymentMadeActionsBarInner({
+  searchKeyword = '',
   setPaymentMadesTableState,
   paymentMadesFilterConditions,
   paymentMadesSelectedRows,
@@ -55,7 +58,7 @@ function PaymentMadeActionsBarInner({
 
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
-  const { paymentMadesViews, fields, billPaymentSettings } =
+  const { paymentMadesViews, fields, billPaymentSettings, isPaymentsFetching } =
     usePaymentMadesListContext();
   const paymentMadesTableSize = billPaymentSettings?.tableSize as
     | string
@@ -92,7 +95,7 @@ function PaymentMadeActionsBarInner({
 
   if (!isEmpty(paymentMadesSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(paymentMadesSelectedRows as number[]);
+      openBulkDeleteDialog(paymentMadesSelectedRows);
     };
     return (
       <DashboardActionsBar>
@@ -169,6 +172,14 @@ function PaymentMadeActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentMadesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -183,6 +194,7 @@ export const PaymentMadeActionsBar = FF.pipe(
   PaymentMadeActionsBarInner,
   withDialogActions,
   withPaymentMade(({ paymentMadesTableState, paymentMadesSelectedRows }) => ({
+    searchKeyword: paymentMadesTableState.searchKeyword,
     paymentMadesFilterConditions: paymentMadesTableState.filterRoles,
     paymentMadesSelectedRows,
   })),

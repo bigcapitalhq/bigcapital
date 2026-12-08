@@ -7,6 +7,7 @@ import intl from 'react-intl-universal';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
 import type {
   ManualJournal,
+  ManualJournalTemplate,
   CreateManualJournalBody,
 } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
@@ -150,6 +151,40 @@ export function transformToEditForm(
     entries,
     attachments,
   } as MakeJournalFormValues;
+}
+
+/**
+ * Transform a journal template into the initial values of a new journal.
+ */
+export function transformTemplateToForm(
+  template: ManualJournalTemplate,
+): Pick<
+  MakeJournalFormValues,
+  'description' | 'reference' | 'basis' | 'currencyCode' | 'entries'
+> {
+  const entries: MakeJournalEntry[] = template.entries.map((entry) => ({
+    ...defaultEntry,
+    accountId: entry.accountId,
+    debit:
+      template.enterAmount && entry.side === 'debit'
+        ? (entry.amount ?? '')
+        : '',
+    credit:
+      template.enterAmount && entry.side === 'credit'
+        ? (entry.amount ?? '')
+        : '',
+    note: entry.note ?? '',
+  }));
+
+  return {
+    description: template.description,
+    reference: template.reference ?? '',
+    basis: template.basis ?? '',
+    currencyCode: template.currencyCode,
+    entries: entries.length
+      ? ensureEntriesHasEmptyLine(MIN_LINES_NUMBER, defaultEntry)(entries)
+      : repeatValue(defaultEntry, DEFAULT_LINES_NUMBER),
+  };
 }
 
 /**

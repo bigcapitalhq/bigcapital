@@ -9,10 +9,12 @@ import {
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { withCashflowAccountsTableActions } from '../AccountTransactions/withCashflowAccountsTableActions';
+import { useCashFlowAccountsContext } from './CashFlowAccountsProvider';
 import type { WithCashflowAccountsTableActionsProps } from '../AccountTransactions/withCashflowAccountsTableActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   DashboardActionsBar,
+  DashboardSearchButton,
   Can,
   Icon,
   FormattedMessage as T,
@@ -32,12 +34,15 @@ interface CashFlowAccountsActionsBarInnerProps
     Pick<
       WithCashflowAccountsTableActionsProps,
       'setCashflowAccountsTableState'
-    > {}
+    > {
+  searchKeyword?: string;
+}
 
 /**
  * Cash Flow accounts actions bar.
  */
 function CashFlowAccountsActionsBarInner({
+  searchKeyword = '',
   // #withDialogActions
   openDialog,
 
@@ -45,6 +50,7 @@ function CashFlowAccountsActionsBarInner({
   setCashflowAccountsTableState,
 }: CashFlowAccountsActionsBarInnerProps) {
   const { refresh } = useRefreshCashflowAccounts();
+  const { isCashFlowAccountsFetching } = useCashFlowAccountsContext();
 
   // Opens the Plaid popup.
   const { openPlaidAsync, isPlaidLoading } = useOpenPlaidConnect();
@@ -116,6 +122,14 @@ function CashFlowAccountsActionsBarInner({
           />
           <NavbarDivider />
         </FeatureCan>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setCashflowAccountsTableState({ searchKeyword })
+          }
+          isLoading={isCashFlowAccountsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}

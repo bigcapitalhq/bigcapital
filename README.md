@@ -67,6 +67,7 @@ To get started locally, we have a [guide to help you](https://github.com/bigcapi
 Optional integrations are documented under [`docs/`](docs/):
 
 - [Google Sign-In](docs/google-auth.md) — configure the "Continue with Google" button.
+- [Security keys and passkeys](docs/webauthn.md) — configure WebAuthn and set up your account.
 
 ### Gitpod
 

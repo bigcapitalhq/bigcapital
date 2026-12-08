@@ -1,3 +1,5 @@
+import { ERRORS } from '../constants';
+import { IBankReconciliationTransactionKey } from '../types/BankingReconciliation.types';
 import { FinishBankReconciliationService } from './FinishBankReconciliation.service';
 
 const buildQuery = () => {
@@ -5,13 +7,16 @@ const buildQuery = () => {
     where: jest.fn(() => query),
     delete: jest.fn().mockResolvedValue(1),
     insert: jest.fn().mockResolvedValue([1, 2]),
+    insertGraph: jest.fn().mockResolvedValue([{ id: 1 }, { id: 2 }]),
     patchAndFetchById: jest.fn().mockResolvedValue({ id: 1 }),
   };
   return query;
 };
 
 describe('FinishBankReconciliationService', () => {
-  it('records the reconciled journal entries in one batch insert', async () => {
+  const setup = (
+    draftTransactions: IBankReconciliationTransactionKey[] | null = null,
+  ) => {
     const trx = {} as any;
     const query = buildQuery();
     const reconciliationTransactionModel = jest.fn(() => ({
@@ -31,7 +36,7 @@ describe('FinishBankReconciliationService', () => {
       status: 'in_progress',
       isInProgress: true,
       notes: null,
-      draftTransactions: null,
+      draftTransactions,
     };
 
     const rows = [
@@ -77,6 +82,11 @@ describe('FinishBankReconciliationService', () => {
       { get: jest.fn().mockReturnValue(1) } as any,
     );
 
+    return { service, query };
+  };
+
+  it('records the reconciled journal entries with insertGraph (works on MySQL/MariaDB, not only PostgreSQL)', async () => {
+    const { service, query } = setup();
     await service.finishBankReconciliation(1, {
       endingBalance: 130,
       transactions: [
@@ -93,8 +103,10 @@ describe('FinishBankReconciliationService', () => {
       ],
     } as any);
 
-    expect(query.insert).toHaveBeenCalledTimes(1);
-    expect(query.insert).toHaveBeenCalledWith([
+    // An array `insert` throws "batch insert only works with Postgresql" on MySQL/MariaDB.
+    expect(query.insert).not.toHaveBeenCalled();
+    expect(query.insertGraph).toHaveBeenCalledTimes(1);
+    expect(query.insertGraph).toHaveBeenCalledWith([
       {
         reconciliationId: 1,
         accountId: 5,
@@ -112,5 +124,56 @@ describe('FinishBankReconciliationService', () => {
         transactionIndex: 0,
       },
     ]);
+  });
+
+  const deposit = {
+    referenceType: 'CashflowTransaction',
+    referenceId: 11,
+    index: 0,
+  };
+
+  it.each(['request', 'draft'])(
+    'checks the balance with a repeated %s selection counted once',
+    async (source) => {
+      const selections = [deposit, { ...deposit }];
+      const { service, query } = setup(source === 'draft' ? selections : null);
+      const result = service.finishBankReconciliation(1, {
+        endingBalance: 140,
+        transactions: source === 'request' ? selections : undefined,
+      });
+
+      await expect(result).rejects.toMatchObject({
+        errorType: ERRORS.BANK_RECONCILIATION_DIFFERENCE_NOT_ZERO,
+        payload: { difference: 20, clearedBalance: 120, endingBalance: 140 },
+      });
+      expect(query.delete).not.toHaveBeenCalled();
+      expect(query.insertGraph).not.toHaveBeenCalled();
+      expect(query.patchAndFetchById).not.toHaveBeenCalled();
+    },
+  );
+
+  it('finishes with one link when the repeated selection balances the statement', async () => {
+    const { service, query } = setup();
+    await service.finishBankReconciliation(1, {
+      endingBalance: 120,
+      transactions: [
+        deposit,
+        {
+          referenceType: deposit.referenceType,
+          referenceId: deposit.referenceId,
+        },
+      ],
+    });
+
+    expect(query.insertGraph).toHaveBeenCalledWith([
+      expect.objectContaining({ accountTransactionId: 1002 }),
+    ]);
+    expect(query.patchAndFetchById).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        clearedBalance: 120,
+        difference: 0,
+      }),
+    );
   });
 });

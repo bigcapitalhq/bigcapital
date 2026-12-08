@@ -41,7 +41,9 @@ function CashFlowAccountsListInner({
   return (
     <CashFlowAccountsProvider tableState={cashflowAccountsTableState}>
       <CashFlowDrawers />
-      <CashFlowAccountsActionsBar />
+      <CashFlowAccountsActionsBar
+        searchKeyword={cashflowAccountsTableState.searchKeyword}
+      />
       <CashflowAccountsLoadingBar />
 
       <DashboardPageContent>

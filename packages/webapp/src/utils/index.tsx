@@ -604,7 +604,7 @@ function transformFilterRoles(filterRoles) {
  * Transformes the table state to url query.
  */
 export function transformTableStateToQuery(tableState: Record<string, any>) {
-  const { pageSize, pageIndex, viewSlug, sortBy } = tableState;
+  const { pageSize, pageIndex, viewSlug, sortBy, searchKeyword } = tableState;
 
   const query = {
     pageSize,
@@ -617,6 +617,7 @@ export function transformTableStateToQuery(tableState: Record<string, any>) {
         }
       : {}),
     ...(viewSlug ? { viewSlug } : {}),
+    ...(searchKeyword ? { searchKeyword } : {}),
     ...(Array.isArray(sortBy) && sortBy.length > 0
       ? {
           column_sort_by: sortBy[0].id,

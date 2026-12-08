@@ -1,6 +1,7 @@
 import * as xlsx from 'xlsx';
 import { ITableData } from '../types/Table.types';
 import { FinancialTableStructure } from './FinancialTableStructure';
+import { flattenTableColumns } from '../utils/Table.utils';
 
 interface ITableSheet {
   convertToXLSX(sheetName?: string): xlsx.WorkBook;
@@ -16,11 +17,19 @@ export class TableSheet implements ITableSheet {
   }
 
   /**
+   * Retrieves the flattened columns of the table.
+   * @returns {IFlatTableColumn[]}
+   */
+  private get flatColumns() {
+    return flattenTableColumns(this.table.columns);
+  }
+
+  /**
    * Retrieves the columns labels.
    * @returns {string[]}
    */
   private get columns() {
-    return this.table.columns.map((col) => col.label);
+    return this.flatColumns.map((col) => col.label);
   }
 
   /**
@@ -28,7 +37,7 @@ export class TableSheet implements ITableSheet {
    * @returns {string[]}
    */
   private get columnsAccessors() {
-    return this.table.columns.map((col, index) => {
+    return this.flatColumns.map((_col, index) => {
       return `${index}`;
     });
   }

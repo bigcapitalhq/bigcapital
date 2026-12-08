@@ -43,6 +43,11 @@ export const events = {
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',
+    metadataUpdated: 'onOrganizationMetadataUpdated',
+  },
+
+  settings: {
+    accountingBasisUpdated: 'onAccountingBasisUpdated',
   },
 
   /**
@@ -105,6 +110,10 @@ export const events = {
     onActivated: 'onAccountActivated',
   },
 
+  ledger: {
+    onChanged: 'onLedgerChanged',
+  },
+
   /**
    * Contacts service.
    */
@@ -128,6 +137,20 @@ export const events = {
 
     onPublished: 'onManualJournalPublished',
     onPublishing: 'onManualJournalPublishing',
+  },
+
+  /**
+   * Budgets service.
+   */
+  budgets: {
+    onCreating: 'onBudgetCreating',
+    onCreated: 'onBudgetCreated',
+
+    onEditing: 'onBudgetEditing',
+    onEdited: 'onBudgetEdited',
+
+    onDeleting: 'onBudgetDeleting',
+    onDeleted: 'onBudgetDeleted',
   },
 
   /**
@@ -703,6 +726,7 @@ export const events = {
 
     onEditing: 'onBankRuleEditing',
     onEdited: 'onBankRuleEdited',
+    onReordered: 'onBankRulesReordered',
 
     onDeleting: 'onBankRuleDeleting',
     onDeleted: 'onBankRuleDeleted',
@@ -807,5 +831,6 @@ export const events = {
     onVendorTransactionsViewed: 'onVendorTransactionsViewed',
     onSalesByItemViewed: 'onSalesByItemViewed',
     onPurchasesByItemViewed: 'onPurchasesByItemViewed',
+    onBudgetVsActualViewed: 'onBudgetVsActualViewed',
   },
 };

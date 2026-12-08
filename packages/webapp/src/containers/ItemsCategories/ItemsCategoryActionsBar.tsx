@@ -4,6 +4,7 @@ import {
   Button,
   Classes,
   Intent,
+  Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
@@ -21,6 +22,7 @@ import {
   AdvancedFilterPopover,
   DashboardFilterButton,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
 } from '@/components';
 import { DialogsName } from '@/constants/dialogs';
@@ -32,6 +34,7 @@ interface ItemsCategoryActionsBarInnerProps
   extends WithItemCategoriesActionsProps,
     WithDialogActionsProps,
     WithAlertActionsProps {
+  searchKeyword?: string;
   itemsCategoriesSelectedRows: number[];
   categoriesFilterConditions: IFilterRole[];
 }
@@ -40,6 +43,7 @@ interface ItemsCategoryActionsBarInnerProps
  * Items categories actions bar.
  */
 function ItemsCategoryActionsBarInner({
+  searchKeyword = '',
   // #withItemCategories
   itemsCategoriesSelectedRows,
 
@@ -55,7 +59,8 @@ function ItemsCategoryActionsBarInner({
   openAlert,
 }: ItemsCategoryActionsBarInnerProps) {
   const { mutateAsync: saveSettings } = useSaveSettings();
-  const { fields, itemsCategoriesSettings } = useItemsCategoriesContext();
+  const { fields, itemsCategoriesSettings, isCategoriesFetching } =
+    useItemsCategoriesContext();
   const itemsCategoriesTableSize = itemsCategoriesSettings?.tableSize as
     | string
     | undefined;
@@ -74,7 +79,7 @@ function ItemsCategoryActionsBarInner({
 
   // Handle the items categories bulk delete.
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(itemsCategoriesSelectedRows as number[]);
+    openBulkDeleteDialog(itemsCategoriesSelectedRows);
   };
   // Handle the export button click.
   const handleExportBtnClick = () => {
@@ -147,6 +152,15 @@ function ItemsCategoryActionsBarInner({
           onChange={handleTableRowSizeChange}
         />
       </NavbarGroup>
+      <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setItemsCategoriesTableState({ searchKeyword })
+          }
+          isLoading={isCategoriesFetching}
+        />
+      </NavbarGroup>
     </DashboardActionsBar>
   );
 }
@@ -158,6 +172,7 @@ export const ItemsCategoryActionsBar = FF.pipe(
   withItemCategories(
     ({ itemsCategoriesTableState, itemsCategoriesSelectedRows }) => ({
       itemsCategoriesSelectedRows,
+      searchKeyword: itemsCategoriesTableState.searchKeyword,
       categoriesFilterConditions: itemsCategoriesTableState.filterRoles,
     }),
   ),

@@ -1,0 +1,31 @@
+.form,
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.form .page {
+  padding-bottom: 0;
+}
+
+.page :global(.page-form__body) {
+  padding-bottom: 40px;
+}
+
+.page .footer {
+  position: sticky;
+  z-index: 2;
+  width: auto;
+  margin-top: auto;
+}
+
+.prefillPopover {
+  width: 300px;
+  padding: 12px;
+
+  .prefillField {
+    margin-bottom: 14px;
+  }
+}

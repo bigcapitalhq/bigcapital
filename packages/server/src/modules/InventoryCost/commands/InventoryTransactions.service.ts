@@ -10,7 +10,10 @@ import { InventoryCostLotTracker } from '../models/InventoryCostLotTracker';
 import { InventoryTransaction } from '../models/InventoryTransaction';
 import { events } from '@/common/events/events';
 import { IInventoryTransactionsCreatedPayload } from '../types/InventoryCost.types';
-import { transformItemEntriesToInventory } from '../utils';
+import {
+  groupInventoryTransactionsByTypeId,
+  transformItemEntriesToInventory,
+} from '../utils';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { InventoryStockGuard } from './InventoryStockGuard.service';
 
@@ -53,25 +56,24 @@ export class InventoryTransactionsService {
     await this.stockGuard.assertSufficientStock(transactions, override, trx);
 
     if (override) {
-      // Reverse each document once, even when multiple rows share a batch.
-      const references = new Map(
-        transactions.map((row) => [
-          `${row.transactionType}:${row.transactionId}`,
-          row,
-        ]),
-      );
-      for (const { transactionId, transactionType } of references.values()) {
-        await this.deleteInventoryTransactions(
+      const references = groupInventoryTransactionsByTypeId(
+        transactions.map(({ transactionId, transactionType }) => ({
           transactionId,
           transactionType,
+        })),
+      );
+      for (const [reference] of references) {
+        await this.deleteInventoryTransactions(
+          reference.transactionId,
+          reference.transactionType,
           trx,
           false,
         );
       }
     }
     const inventoryTransactions = await Promise.all(
-      transactions.map((row) =>
-        this.recordInventoryTransaction(row, false, trx),
+      transactions.map((transaction) =>
+        this.recordInventoryTransaction(transaction, false, trx),
       ),
     );
 

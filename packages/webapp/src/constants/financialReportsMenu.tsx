@@ -5,6 +5,8 @@ import {
   ReportsAction,
   AbilitySubject,
   AuditLogAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 
@@ -96,6 +98,14 @@ export const financialReportMenus: FinancialSection[] = [
         link: '/financial-reports/profit-loss-sheet?previousYear=true&previousYearAmountChange=true&previousYearPercentageChange=true',
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_PROFIT_LOSS,
+      },
+      {
+        title: <T id={'budget_vs_actual_report'} />,
+        desc: <T id={'budget_vs_actual_report_desc'} />,
+        link: '/financial-reports/budget-vs-actual',
+        ...BUDGET_VS_ACTUAL_PERMISSION,
+        additionalPermissions: [BUDGET_VIEW_PERMISSION],
+        feature: Features.Budgeting,
       },
     ],
   },

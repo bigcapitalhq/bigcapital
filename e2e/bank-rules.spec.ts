@@ -104,7 +104,7 @@ async function deleteBankRuleViaRow(page: Page, row: Locator) {
 
   await expect(page.getByTestId("bank-rule-delete-alert")).toBeVisible();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .filter({ has: page.getByTestId("bank-rule-delete-alert") })
     .getByRole("button", { name: "Delete" })
     .click();
@@ -209,6 +209,55 @@ test.describe("bank rules", () => {
     await expect(
       page.getByTestId("bank-rule-row").filter({ hasText: newName }).first(),
     ).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("saves the matching priority after dragging bank rules", async ({
+    page,
+  }) => {
+    await waitForBankRulesPage(page);
+    const firstName = ruleName();
+    const secondName = ruleName();
+    await createBankRule(page, { name: firstName });
+    await createBankRule(page, { name: secondName });
+
+    const rows = page.getByTestId("bank-rule-row");
+    const lastTwoRules = [rows.nth(-2), rows.last()];
+    const handles = page.getByRole("button", { name: /^Reorder row / });
+    const submit = page.getByRole("button", { name: "Submit Order" });
+    const revert = page.getByRole("button", { name: "Revert", exact: true });
+    const newRule = page.getByRole("button", { name: "New Bank Rule" });
+    await expect(lastTwoRules[0]).toHaveText(firstName);
+    await expect(lastTwoRules[1]).toHaveText(secondName);
+    await expect(submit).toBeHidden();
+    await expect(revert).toBeHidden();
+    await expect(newRule).toBeVisible();
+    await expect(page.locator(".bp6-table-row-name-text").first()).toBeHidden();
+
+    await handles.last().dragTo(handles.nth(-2));
+    await expect(submit).toBeVisible();
+    await expect(revert).toBeVisible();
+    await expect(newRule).toBeHidden();
+    await expect(lastTwoRules[0]).toHaveText(secondName);
+
+    await revert.click();
+    await expect(lastTwoRules[0]).toHaveText(firstName);
+    await expect(submit).toBeHidden();
+    await expect(revert).toBeHidden();
+    await expect(newRule).toBeVisible();
+
+    await handles.last().dragTo(handles.nth(-2));
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/banking/rules/order") &&
+        response.request().method() === "PUT",
+    );
+    await submit.click();
+    expect((await saved).status()).toBe(204);
+    await expect(submit).toBeHidden();
+
+    await page.reload();
+    await expect(lastTwoRules[0]).toHaveText(secondName);
+    await expect(lastTwoRules[1]).toHaveText(firstName);
   });
 
   test("should delete a bank rule successfully.", async ({ page }) => {

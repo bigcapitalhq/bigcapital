@@ -32,6 +32,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -47,10 +48,12 @@ interface EstimateActionsBarProps
     WithEstimatesActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   estimatesFilterRoles: any[];
 }
 
 function EstimateActionsBar({
+  searchKeyword = '',
   setEstimatesTableState,
   estimatesFilterRoles,
   estimatesSelectedRows = [],
@@ -60,7 +63,7 @@ function EstimateActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { estimatesViews, fields, estimatesSettings } =
+  const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
     useEstimatesListContext();
   const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
@@ -100,7 +103,7 @@ function EstimateActionsBar({
     useBulkDeleteEstimatesDialog();
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(estimatesSelectedRows as number[]);
+    openBulkDeleteDialog(estimatesSelectedRows);
   };
 
   if (!isEmpty(estimatesSelectedRows)) {
@@ -181,12 +184,19 @@ function EstimateActionsBar({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setEstimatesTableState({ searchKeyword })
+          }
+          isLoading={isEstimatesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>
@@ -215,6 +225,7 @@ export const EstimatesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
+    searchKeyword: estimatesTableState.searchKeyword,
     estimatesFilterRoles: estimatesTableState.filterRoles,
     estimatesSelectedRows: estimatesSelectedRows || [],
   })),

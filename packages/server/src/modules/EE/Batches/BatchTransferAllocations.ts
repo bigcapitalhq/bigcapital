@@ -66,18 +66,35 @@ export class BatchTransferAllocations {
     const movements: IInventoryTransactionRecord[] = [];
     for (const entry of entries) {
       let remaining = Number(entry.quantity);
-      for (const batch of batches) {
-        if (remaining <= 0) break;
-        if (batch.itemId !== entry.itemId) continue;
-        const stock = available.get(batch.batchId) ?? 0;
+
+      if (entry.batchId != null) {
+        // Honor an explicitly selected batch instead of falling back to the
+        // first-expiry-first-out allocation.
+        const selectedBatchId = Number(entry.batchId);
+        const stock = available.get(selectedBatchId) ?? 0;
         const quantity = Math.min(stock, remaining);
-        if (quantity <= 0) continue;
-        movements.push({ ...entry, batchId: batch.batchId, quantity });
-        remaining = toBatchQuantity(remaining - quantity);
-        available.set(batch.batchId, toBatchQuantity(stock - quantity));
+
+        if (quantity > 0) {
+          movements.push({ ...entry, batchId: selectedBatchId, quantity });
+          remaining = toBatchQuantity(remaining - quantity);
+          available.set(selectedBatchId, toBatchQuantity(stock - quantity));
+        }
+      } else {
+        for (const batch of batches) {
+          if (remaining <= 0) break;
+          if (batch.itemId !== entry.itemId) continue;
+          const stock = available.get(batch.batchId) ?? 0;
+          const quantity = Math.min(stock, remaining);
+          if (quantity <= 0) continue;
+          movements.push({ ...entry, batchId: batch.batchId, quantity });
+          remaining = toBatchQuantity(remaining - quantity);
+          available.set(batch.batchId, toBatchQuantity(stock - quantity));
+        }
       }
       // Items can contain both batch-tracked and unallocated stock.
-      if (remaining > 0) movements.push({ ...entry, quantity: remaining });
+      if (remaining > 0) {
+        movements.push({ ...entry, batchId: undefined, quantity: remaining });
+      }
     }
     return movements;
   }

@@ -1,7 +1,6 @@
-@import '@blueprintjs/colors/lib/scss/colors';
-@import '@blueprintjs/core/src/common/variables';
+@import '@/style/_common';
 
-$ns: bp4;
+$ns: bp6;
 
 :root {
   --color-primary: #8abbff;
@@ -324,7 +323,7 @@ $pt-popover-box-shadow:
   0 2px 4px rgba(16, 22, 26, 0.1),
   0 8px 24px rgba(16, 22, 26, 0.1);
   
-body.bp4-dark  {
+body.#{$ns}-dark  {
   --color-primary: #8abbff;
   --color-danger: rgb(213, 103, 103);
 
@@ -667,8 +666,6 @@ $blue3: rgb(0, 82, 204);
 
 $pt-link-color: $blue3;
 $pt-intent-primary: $blue1;
-$menu-item-color-hover: $light-gray4;
-$menu-item-color-active: $light-gray3;
 
 $breadcrumbs-collapsed-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='#6B8193' enable-background='new 0 0 16 16' xml:space='preserve'><g><circle cx='2' cy='8.03' r='2'/><circle cx='14' cy='8.03' r='2'/><circle cx='8' cy='8.03' r='2'/></g></svg>");
 

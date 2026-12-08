@@ -203,6 +203,7 @@ export function useCreditNotes(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: creditNotesKeys.list(query),
     queryFn: () =>

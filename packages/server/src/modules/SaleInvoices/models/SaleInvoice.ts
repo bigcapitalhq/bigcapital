@@ -296,6 +296,13 @@ export class SaleInvoice extends TenantBaseModel {
     return this.dueAmount * defaultTo(1, this.exchangeRate);
   }
 
+  static dueAmountLocalExpression() {
+    return raw(
+      `${SALE_INVOICE_DUE_AMOUNT_SQL} * COALESCE(??, 1)`,
+      'exchangeRate',
+    );
+  }
+
   /**
    * Detarmine whether the invoice paid partially.
    * @return {boolean}

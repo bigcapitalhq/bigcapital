@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CreateBankRuleService } from './commands/CreateBankRule.service';
 import { DeleteBankRuleService } from './commands/DeleteBankRule.service';
 import { EditBankRuleService } from './commands/EditBankRule.service';
+import { ReorderBankRulesService } from './commands/ReorderBankRules.service';
 import { GetBankRuleService } from './queries/GetBankRule.service';
 import { GetBankRulesService } from './queries/GetBankRules.service';
 import { BankRule } from './models/BankRule';
@@ -15,6 +16,7 @@ export class BankRulesApplication {
     private readonly deleteBankRuleService: DeleteBankRuleService,
     private readonly getBankRuleService: GetBankRuleService,
     private readonly getBankRulesService: GetBankRulesService,
+    private readonly reorderBankRulesService: ReorderBankRulesService,
   ) {}
 
   /**
@@ -37,6 +39,10 @@ export class BankRulesApplication {
     editRuleDTO: EditBankRuleDto,
   ): Promise<void> {
     return this.editBankRuleService.editBankRule(ruleId, editRuleDTO);
+  }
+
+  public reorderBankRules(ruleIds: number[]): Promise<void> {
+    return this.reorderBankRulesService.reorderBankRules(ruleIds);
   }
 
   /**

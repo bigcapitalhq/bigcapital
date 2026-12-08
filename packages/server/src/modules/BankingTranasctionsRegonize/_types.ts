@@ -4,6 +4,7 @@ import { TenantJobPayload } from '@/interfaces/Tenant';
 export interface RevertRecognizedTransactionsCriteria {
   batch?: string;
   accountId?: number;
+  onlyUncategorized?: boolean;
 }
 
 export interface RecognizeTransactionsCriteria {
@@ -19,7 +20,7 @@ export const RecognizeUncategorizedTransactionsQueue =
 export interface RecognizeUncategorizedTransactionsJobPayload
   extends TenantJobPayload {
   ruleId?: number;
-  transactionsCriteria?: RecognizeTransactionsCriteria;
+  transactionsCriteria?: RevertRecognizedTransactionsCriteria;
   /**
    * When true, first reverts recognized transactions before recognizing again.
    * Used when a bank rule is edited to ensure transactions previously recognized

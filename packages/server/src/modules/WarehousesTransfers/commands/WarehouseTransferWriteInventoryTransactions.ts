@@ -143,6 +143,7 @@ export class WarehouseTransferInventoryTransactions {
         ...commonEntry,
         entryId: entry.id,
         itemId: entry.itemId,
+        batchId: entry.batchId,
         quantity: entry.quantity,
         rate: entry.cost,
         direction: 'OUT',

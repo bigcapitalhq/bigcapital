@@ -1,5 +1,11 @@
-import { Button, HTMLSelect, Intent, Menu, MenuItem } from '@blueprintjs/core';
-import { Popover2 } from '@blueprintjs/popover2';
+import {
+  Button,
+  HTMLSelect,
+  Intent,
+  Menu,
+  MenuItem,
+  Popover,
+} from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
@@ -11,12 +17,12 @@ import {
   FormattedMessage as T,
   TableSkeletonRows,
 } from '@/components';
-import { useWarehouses } from '@/hooks/query/warehouses/queries';
-import { useFeatureCan } from '@/hooks/state';
 import { Features, TableStyle } from '@/constants';
 import { useItemDetailDrawerContext } from '@/containers/Drawers/ItemDetailDrawer/ItemDetailDrawerProvider';
 import { BatchFormPopover, BatchStatusTag } from '@/ee/batches/components';
 import { useDeleteBatch, useBatches } from '@/ee/batches/hooks/query';
+import { useWarehouses } from '@/hooks/query/warehouses/queries';
+import { useFeatureCan } from '@/hooks/state';
 
 /**
  * Renders the batch date or a dash when the date is empty.
@@ -105,7 +111,7 @@ function BatchActionsCell({ row: { original } }: { row: { original: Batch } }) {
         buttonText={<span className={'visually-hidden'}>Edit</span>}
         popoverClassName={'batch-form-popover-wrapper'}
       />
-      <Popover2
+      <Popover
         isOpen={isOpen}
         onInteraction={(nextOpenState) => setIsOpen(nextOpenState)}
         placement={'left-start'}
@@ -125,7 +131,7 @@ function BatchActionsCell({ row: { original } }: { row: { original: Batch } }) {
         }
       >
         <Button minimal={true} icon={'trash'} disabled={isPending} />
-      </Popover2>
+      </Popover>
     </div>
   );
 }

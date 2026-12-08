@@ -45,5 +45,6 @@ export class UpdateOrganizationService {
         },
       );
     }
+    await this.eventEmitter.emitAsync(events.organization.metadataUpdated);
   }
 }
