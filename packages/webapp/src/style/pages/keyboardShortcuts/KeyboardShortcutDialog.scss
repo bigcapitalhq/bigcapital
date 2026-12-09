@@ -5,7 +5,6 @@
       max-height: 300px;
       border: 1px solid var(--color-datatable-cell-border);
       min-width: auto;
-      margin: 15px;
 
       .tbody,
       .tbody-inner {
@@ -28,10 +27,7 @@
       }
     }
   }
-  &__footer {
-    text-align: right;
-    margin: 0px 15px;
-
+  .#{$ns}-dialog-footer-actions {
     .#{$ns}-button.#{$ns}-small,
     .#{$ns}-button:not([class*='#{$ns}-intent-']):not(.#{$ns}-minimal).#{$ns}-small {
       min-width: 65px;
