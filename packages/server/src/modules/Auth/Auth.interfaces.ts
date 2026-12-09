@@ -18,10 +18,19 @@ export interface IAuthSigningInEventPayload {
   user: ModelObject<SystemUser>;
 }
 
+export type AuthSigninMethod =
+  | 'password'
+  | 'two_factor'
+  | 'two_factor_setup'
+  | 'mfa'
+  | 'mfa_setup'
+  | 'passkey'
+  | 'google';
+
 export interface IAuthSignedInEventPayload {
-  email: string;
-  password: string;
-  user: ModelObject<SystemUser>;
+  user: SystemUser;
+  tenant: TenantModel;
+  method: AuthSigninMethod;
 }
 
 export interface IAuthSigningUpEventPayload {
@@ -71,6 +80,7 @@ export interface IAuthSignUpVerifiedEventPayload {
   email: string;
   verifyToken: string;
   userId: number;
+  user: SystemUser;
 }
 
 export interface ISignUpConfigmResendedEventPayload {

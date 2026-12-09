@@ -24,6 +24,36 @@ export class EventTrackerService {
   ) {}
 
   /**
+   * Retrieves the distinct id of the given tenant and user.
+   * @param {number} tenantId - Tenant id.
+   * @param {number} userId - System user id.
+   * @returns {string}
+   */
+  public getDistinctId(
+    tenantId: number | undefined | null,
+    userId: number,
+  ): string {
+    return tenantId ? `tenant-${tenantId}-user-${userId}` : `user-${userId}`;
+  }
+
+  /**
+   * Tracks an event for an explicit identity without relying on the request
+   * tenancy context. Useful for authentication/onboarding events that happen
+   * before the tenant database is initialized.
+   * @param {EventMessage} event - The event to track.
+   */
+  public trackEventForIdentity(event: EventMessage): void {
+    // Cannot continue if the Posthog not configured.
+    if (!this.posthog) return;
+
+    try {
+      this.posthog.capture(event);
+    } catch (_error) {
+      // Tracking must never break the business flow.
+    }
+  }
+
+  /**
    * Track tenant an event.
    * @param event - The event to track.
    */
@@ -37,15 +67,14 @@ export class EventTrackerService {
     if (!tenant || !authorizedUser) {
       throw new Error('Tenant or authorized user not found');
     }
-    const distinctId = `tenant-${tenant.id}-user-${authorizedUser.id}`;
     const properties = {
       ...event.properties,
       tenantId: tenant.id,
       userId: authorizedUser.id,
     };
-    this.posthog.capture({
+    this.trackEventForIdentity({
       ...event,
-      distinctId,
+      distinctId: this.getDistinctId(tenant.id, authorizedUser.id),
       properties,
     });
   }
