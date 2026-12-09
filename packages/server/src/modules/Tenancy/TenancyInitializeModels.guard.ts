@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_ROUTE } from '../Auth/Auth.constants';
+import { IS_TENANT_AGNOSTIC } from './TenancyGlobal.guard';
 import { TENANT_MODELS_INIT } from './TenantModelsInitialize.module';
 
 export const IGNORE_TENANT_MODELS_INITIALIZE =
@@ -32,8 +33,12 @@ export class TenancyInitializeModelsGuard implements CanActivate {
       IS_PUBLIC_ROUTE,
       [context.getHandler(), context.getClass()],
     );
-    // Skip initialization for public routes
-    if (isPublic) {
+    const isTenantAgnostic = this.reflector.getAllAndOverride<boolean>(
+      IS_TENANT_AGNOSTIC,
+      [context.getHandler(), context.getClass()],
+    );
+    // Skip initialization for public and tenant-agnostic routes
+    if (isPublic || isTenantAgnostic) {
       return true;
     }
     const shouldIgnoreInitialization =
