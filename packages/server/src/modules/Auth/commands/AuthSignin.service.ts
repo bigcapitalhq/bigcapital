@@ -1,11 +1,17 @@
 import { ClsService } from 'nestjs-cls';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
 import { ModelObject } from 'objection';
-import { JwtPayload } from '../Auth.interfaces';
+import { events } from '@/common/events/events';
+import {
+  AuthSigninMethod,
+  IAuthSignedInEventPayload,
+  JwtPayload,
+} from '../Auth.interfaces';
 import { JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
 import { InvalidEmailPasswordException } from '../exceptions/InvalidEmailPassword.exception';
 import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
@@ -26,6 +32,7 @@ export class AuthSigninService {
 
     private readonly jwtService: JwtService,
     private readonly clsService: ClsService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -135,12 +142,20 @@ export class AuthSigninService {
   async issueSigninResponse(
     user: SystemUser,
     rememberMe = false,
+    method: AuthSigninMethod = 'password',
   ): Promise<AuthSigninResponseDto> {
     const tenant = await this.resolveSigninTenant(user);
 
     if (!tenant) {
       throw new NoActiveWorkspaceException();
     }
+    // Triggers `onSignIn` event.
+    await this.eventEmitter.emitAsync(events.auth.signIn, {
+      user,
+      tenant,
+      method,
+    } as IAuthSignedInEventPayload);
+
     return {
       accessToken: this.signToken(user, rememberMe),
       organizationId: tenant.organizationId,

@@ -1,4 +1,5 @@
 import { UnauthorizedException } from '@nestjs/common';
+import { events } from '@/common/events/events';
 import { AuthSigninService } from './AuthSignin.service';
 import { JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
 import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
@@ -19,14 +20,18 @@ describe('AuthSigninService token claims', () => {
     const jwtService = {
       sign: jest.fn().mockReturnValue('signed-token'),
     } as any;
+    const eventEmitter = {
+      emitAsync: jest.fn().mockResolvedValue([]),
+    } as any;
     const service = new AuthSigninService(
       systemUserModel,
       {} as any,
       {} as any,
       jwtService,
       clsService,
+      eventEmitter,
     );
-    return { service, findOne, clsService, jwtService };
+    return { service, findOne, clsService, jwtService, eventEmitter };
   };
 
   describe('verifyPayload', () => {
@@ -106,6 +111,29 @@ describe('AuthSigninService token claims', () => {
         { sub: String(userId) },
         expect.objectContaining({ expiresIn: '30d' }),
       );
+    });
+  });
+
+  describe('issueSigninResponse', () => {
+    it('emits the sign-in event with the resolved tenant and method', async () => {
+      const { service, eventEmitter } = createService();
+      const tenant = { id: 7, organizationId: 'org-7' } as any;
+
+      jest.spyOn(service, 'resolveSigninTenant').mockResolvedValue(tenant);
+
+      const response = await service.issueSigninResponse(user, true, 'google');
+
+      expect(response).toEqual({
+        accessToken: 'signed-token',
+        organizationId: 'org-7',
+        tenantId: 7,
+        userId,
+      });
+      expect(eventEmitter.emitAsync).toHaveBeenCalledWith(events.auth.signIn, {
+        user,
+        tenant,
+        method: 'google',
+      });
     });
   });
 });

@@ -118,7 +118,11 @@ export class AuthController {
     if (challenge) {
       return challenge;
     }
-    return this.authSignin.issueSigninResponse(user, signinDto?.rememberMe);
+    return this.authSignin.issueSigninResponse(
+      user,
+      signinDto?.rememberMe,
+      'password',
+    );
   }
 
   @Post('/signin/2fa')
@@ -140,7 +144,7 @@ export class AuthController {
       body.code,
       body.recoveryCode,
     );
-    return this.authSignin.issueSigninResponse(user, rememberMe);
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'two_factor');
   }
 
   @Post('/signin/mfa/verify')
@@ -166,7 +170,7 @@ export class AuthController {
         credentialJson: body.credentialJson,
       },
     );
-    return this.authSignin.issueSigninResponse(user, rememberMe);
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'mfa');
   }
 
   @Post('/signin/mfa/prepare')
@@ -232,6 +236,7 @@ export class AuthController {
     const response = await this.authSignin.issueSigninResponse(
       user,
       rememberMe,
+      'mfa_setup',
     );
     return { ...response, recoveryCodes };
   }
@@ -270,7 +275,7 @@ export class AuthController {
       body.challengeToken,
       body.credentialJson,
     );
-    return this.authSignin.issueSigninResponse(user, rememberMe);
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'passkey');
   }
 
   @Post('/signin/2fa/setup')
@@ -316,6 +321,7 @@ export class AuthController {
     const response = await this.authSignin.issueSigninResponse(
       user,
       rememberMe,
+      'two_factor_setup',
     );
     return { ...response, recoveryCodes };
   }
@@ -436,28 +442,38 @@ export class AuthController {
       return;
     }
 
-    const tenant = await this.authSignin.resolveSigninTenant(user);
     const failureRedirectUrl = this.configService.get<string>(
       'google.failureRedirectUrl',
     );
 
-    if (!tenant) {
-      res.redirect(
-        buildUrlWithQuery(failureRedirectUrl, {
-          error: 'no_active_workspace',
-        }),
+    let signinResponse: AuthSigninResponseDto;
+
+    try {
+      signinResponse = await this.authSignin.issueSigninResponse(
+        user,
+        false,
+        'google',
       );
-      return;
+    } catch (error) {
+      if (error instanceof NoActiveWorkspaceException) {
+        res.redirect(
+          buildUrlWithQuery(failureRedirectUrl, {
+            error: 'no_active_workspace',
+          }),
+        );
+        return;
+      }
+      throw error;
     }
     const successRedirectUrl = this.configService.get<string>(
       'google.successRedirectUrl',
     );
     res.redirect(
       buildUrlWithQuery(successRedirectUrl, {
-        token: this.authSignin.signToken(user),
-        user_id: user.id,
-        tenant_id: tenant.id,
-        organization_id: tenant.organizationId,
+        token: signinResponse.accessToken,
+        user_id: signinResponse.userId,
+        tenant_id: signinResponse.tenantId,
+        organization_id: signinResponse.organizationId,
       }),
     );
   }

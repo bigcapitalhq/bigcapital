@@ -55,6 +55,7 @@ export class AuthSignupConfirmService {
       email,
       verifyToken,
       userId,
+      user: updatedUser as SystemUser,
     } as IAuthSignUpVerifiedEventPayload);
 
     return updatedUser as SystemUser;
