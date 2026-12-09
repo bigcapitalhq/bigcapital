@@ -6,6 +6,7 @@ import { useSetGlobalErrors } from './state/globalErrors';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster } from '@/components/AppToaster';
 import { ERROR } from '@/constants/errors';
+import { handleUnauthorized } from '@/services/auth-session';
 
 interface InsufficientStockItem {
   itemId: number;
@@ -42,7 +43,7 @@ export function useApiFetcherOnError() {
       }
       if (status === 401) {
         setGlobalErrors({ session_expired: true });
-        setLogout();
+        handleUnauthorized();
       }
       if (status === 403) {
         setGlobalErrors({ access_denied: { message: data?.message } });
