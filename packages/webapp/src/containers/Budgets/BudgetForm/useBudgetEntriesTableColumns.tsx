@@ -9,7 +9,8 @@ import { getAccountEntriesTotal, getEntryFieldKey } from './utils';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FInputGroup } from '@/components';
+import { FMoneyInputGroup } from '@/components/Forms/FMoneyInputGroup';
+import { formatValue } from '@/components/Forms/MoneyInputGroup/utils/formatValue';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount } from '@/utils';
 
@@ -34,7 +35,7 @@ function BudgetAmountCell({
   const fieldName = `entries.${entryKey}`;
   const label = `${accountName} ${period.label}`;
   const amount = values.entries[entryKey] ?? '';
-  const displayAmount = amount || '0';
+  const displayAmount = formatValue({ value: amount || '0' });
 
   return (
     <EditableCell
@@ -43,13 +44,16 @@ function BudgetAmountCell({
       aria-label={`${label} ${displayAmount}`}
       onConfirm={(value) => setFieldValue(fieldName, value)}
       renderEditor={({ value, onChange }) => (
-        <FInputGroup
+        <FMoneyInputGroup
           name={fieldName}
           value={value}
+          decimalsLimit={3}
           autoComplete={'off'}
           placeholder={'0'}
           aria-label={label}
-          onChange={(event) => onChange(event.currentTarget.value)}
+          onChange={(nextAmount: string | undefined) =>
+            onChange(nextAmount ?? '')
+          }
         />
       )}
     >
