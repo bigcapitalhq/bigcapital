@@ -16,8 +16,9 @@ import { SystemKnexConnection } from '@/modules/System/SystemDB/SystemDB.constan
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { ERRORS } from '../Users.constants';
 import { UserInvite } from '../models/InviteUser.model';
-import { ModelObject } from 'objection';
 import { InviteUserDto } from '../dtos/InviteUser.dto';
+import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
 
 interface InviteAcceptResponseDto {
   inviteToken: { email: string; token: string; createdAt: Date };
@@ -26,6 +27,7 @@ interface InviteAcceptResponseDto {
 
 @Injectable()
 export class AcceptInviteUserService {
+  /** Wires the models for invitation and membership records to the workspace context. */
   constructor(
     @Inject(SystemUser.name)
     private readonly systemUserModel: typeof SystemUser,
@@ -38,6 +40,10 @@ export class AcceptInviteUserService {
 
     @Inject(UserInvite.name)
     private readonly userInviteModel: typeof UserInvite,
+
+    @Inject(TenantUser.name)
+    private readonly tenantUserModel: TenantModelProxy<typeof TenantUser>,
+
     private readonly eventEmitter: EventEmitter2,
     private readonly cls: ClsService,
     @Inject(SystemKnexConnection)
@@ -45,11 +51,12 @@ export class AcceptInviteUserService {
   ) {}
 
   /**
-   * Accept the received invite.
-   * @param {string} token
-   * @param {IInviteUserInput} inviteUserInput
-   * @throws {ServiceErrors}
-   * @returns {Promise<void>}
+   * Finalizes the invited account, creates its workspace membership, and consumes
+   * its invite tokens in one system database transaction. Emits the acceptance
+   * event after commit so subscribers can update the workspace user.
+   * @param token - The token from the invitation link.
+   * @param inviteUserDTO - The invitee's name and chosen password.
+   * @throws {ServiceError} If the invitation is invalid, expired, or no longer pending.
    */
   public async acceptInvite(
     token: string,
@@ -61,8 +68,7 @@ export class AcceptInviteUserService {
     // Accept the invite under a single system-database transaction.
     const { systemUser, tenant, inviteToken } =
       await this.systemKnex.transaction(async (trx) => {
-        // Retrieve the invite token or throw not found error.
-        const inviteToken = await this.getInviteTokenOrThrowError(token, trx);
+        const { inviteToken, tenant } = await this.getPendingInvite(token, trx);
 
         // Sets the invited user details after invite accepting.
         const systemUser = await this.systemUserModel
@@ -74,11 +80,6 @@ export class AcceptInviteUserService {
           });
         // Clear invite token by the given user id.
         await this.clearInviteTokensByUserId(inviteToken.userId, trx);
-
-        // Retrieve the tenant to get the organizationId for CLS.
-        const tenant = await this.tenantModel
-          .query(trx)
-          .findById(inviteToken.tenantId);
 
         // Link the invited user to the tenant as a member so they can sign in.
         await this.userTenantModel.query(trx).insert({
@@ -101,18 +102,13 @@ export class AcceptInviteUserService {
   }
 
   /**
-   * Validate the given invite token.
-   * @param {string} token - the given token string.
-   * @throws {ServiceError}
+   * Validates a pending invitation and returns the invite details and workspace
+   * name for the acceptance form.
+   * @param token - The token from the invitation link.
+   * @throws {ServiceError} If the invitation is invalid, expired, or no longer pending.
    */
   public async checkInvite(token: string): Promise<InviteAcceptResponseDto> {
-    const inviteToken = await this.getInviteTokenOrThrowError(token);
-
-    // Find the tenant that associated to the given token.
-    const tenant = await this.tenantModel
-      .query()
-      .findById(inviteToken.tenantId)
-      .withGraphFetched('metadata');
+    const { inviteToken, tenant } = await this.getPendingInvite(token);
 
     // Triggers `onUserCheckInvite` event.
     await this.eventEmitter.emitAsync(events.inviteUser.checkInvite, {
@@ -133,29 +129,59 @@ export class AcceptInviteUserService {
   }
 
   /**
-   * Retrieve invite model from the given token or throw error.
-   * @param {string} token - Then given token string.
-   * @throws {ServiceError}
-   * @returns {Invite}
+   * Finds an unexpired token whose linked user is still pending in the workspace
+   * recorded on the invitation. Locks the token during acceptance to coordinate
+   * with revocation.
+   * @param token - The token from the invitation link.
+   * @param trx - The system database transaction used when accepting the invitation.
+   * @throws {ServiceError} If the token, workspace, or pending user cannot be found.
    */
-  private getInviteTokenOrThrowError = async (
-    token: string,
-    trx?: Knex.Transaction,
-  ): Promise<ModelObject<UserInvite>> => {
-    const inviteToken = await this.userInviteModel
+  private async getPendingInvite(token: string, trx?: Knex.Transaction) {
+    const inviteQuery = this.userInviteModel
       .query(trx)
       .modify('notExpired')
       .findOne('token', token);
 
-    if (!inviteToken) {
+    if (trx) {
+      inviteQuery.forUpdate();
+    }
+    const inviteToken = await inviteQuery;
+    if (inviteToken?.userId == null || inviteToken.tenantId == null) {
       throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
     }
-    return inviteToken;
-  };
+
+    const tenantQuery = this.tenantModel
+      .query(trx)
+      .findById(inviteToken.tenantId);
+    if (!trx) {
+      tenantQuery.withGraphFetched('metadata');
+    }
+    const tenant = await tenantQuery;
+    if (!tenant) {
+      throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
+    }
+
+    const pendingUser = await this.cls.run(
+      { ifNested: 'inherit' },
+      async () => {
+        this.cls.set('organizationId', tenant.organizationId);
+        return this.tenantUserModel()
+          .query()
+          .whereNull('inviteAcceptedAt')
+          .findOne({ systemUserId: inviteToken.userId });
+      },
+    );
+    if (!pendingUser) {
+      throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
+    }
+
+    return { inviteToken, tenant };
+  }
 
   /**
-   * Validate the given user email and phone number uniquine.
-   * @param {IInviteUserInput} inviteUserInput
+   * Checks whether a phone number is available for a system user.
+   * @param phoneNumber - The phone number to check in the system database.
+   * @throws {ServiceError} If the number is already assigned to a system user.
    */
   private validateUserPhoneNumberNotExists = async (
     phoneNumber: string,
@@ -168,8 +194,9 @@ export class AcceptInviteUserService {
   };
 
   /**
-   * Clear invite tokens of the given user id.
-   * @param {number} userId - User id.
+   * Removes all invitation tokens tied to the system account after acceptance.
+   * @param userId - The invited account's ID in the system database.
+   * @param trx - The system database transaction that saves the accepted account.
    */
   private clearInviteTokensByUserId = async (
     userId: number,

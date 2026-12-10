@@ -14,6 +14,7 @@ import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 
 @Injectable()
 export class SyncSystemSendInviteSubscriber {
+  /** Wires invite persistence in both databases and the current workspace context. */
   constructor(
     @Inject(TenantUser.name)
     private readonly tenantUserModel: TenantModelProxy<typeof TenantUser>,
@@ -28,8 +29,9 @@ export class SyncSystemSendInviteSubscriber {
   ) {}
 
   /**
-   * Syncs send invite to system user.
-   * @param {IUserInvitedEventPayload} payload -
+   * Creates a placeholder account and token for the current workspace, links
+   * the account to the workspace user, and emits the event used to queue the email.
+   * @param payload - The new token, the invitee, and the user who invited them.
    */
   @OnEvent(events.inviteUser.sendInvite)
   async syncSendInviteSystem({
@@ -37,8 +39,7 @@ export class SyncSystemSendInviteSubscriber {
     user,
     invitingUser,
   }: IUserInvitedEventPayload) {
-    const authorizedUser = await this.tenancyContext.getSystemUser();
-    const tenantId = authorizedUser.tenantId;
+    const { id: tenantId } = await this.tenancyContext.getTenant();
 
     // Creates a new system user.
     const systemUser = await this.systemUserModel.query().insert({
@@ -72,16 +73,16 @@ export class SyncSystemSendInviteSubscriber {
   }
 
   /**
-   * Syncs resend invite to system user.
-   * @param {IUserInviteResendEventPayload} payload -
+   * Replaces the existing invite tokens for the account in the current workspace
+   * with a new token for the resend.
+   * @param payload - The replacement token and the invited workspace user.
    */
   @OnEvent(events.inviteUser.resendInvite)
   async syncResendInviteSystemUser({
     inviteToken,
     user,
   }: IUserInviteResendEventPayload) {
-    const authorizedUser = await this.tenancyContext.getSystemUser();
-    const tenantId = authorizedUser.tenantId;
+    const { id: tenantId } = await this.tenancyContext.getTenant();
 
     // Clear all invite tokens of the given user id.
     await this.clearInviteTokensByUserId(tenantId, user.systemUserId);
@@ -95,8 +96,9 @@ export class SyncSystemSendInviteSubscriber {
   }
 
   /**
-   * Clear invite tokens of the given user id.
-   * @param {number} userId - User id.
+   * Revokes an account's existing tokens for a specific workspace before a resend.
+   * @param tenantId - The workspace's ID in the system database.
+   * @param userId - The invited account's ID in the system database.
    */
   private clearInviteTokensByUserId = async (
     tenantId: number,
