@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { ApplyVendorCreditToBillsService } from './command/ApplyVendorCreditToBills.service';
 import { DeleteApplyVendorCreditToBillService } from './command/DeleteApplyVendorCreditToBill.service';
@@ -39,10 +40,12 @@ export class VendorCreditApplyBillsApplicationService {
   async applyVendorCreditToBills(
     vendorCreditId: number,
     applyCreditToBillsDTO: IVendorCreditApplyToInvoicesDTO,
+    trx?: Knex.Transaction,
   ) {
     return this.applyVendorCreditToBillsService.applyVendorCreditToBills(
       vendorCreditId,
       applyCreditToBillsDTO,
+      trx,
     );
   }
 

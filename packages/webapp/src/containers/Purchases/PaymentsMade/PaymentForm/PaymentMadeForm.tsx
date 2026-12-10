@@ -136,15 +136,14 @@ function PaymentMadeFormInner({ openDialog }: PaymentMadeFormRootProps) {
       submitPayload.resetForm && resetForm();
     };
 
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors?: PaymentMadeErrorResponse[] };
+    const onError = (error: {
+      data?: { errors?: PaymentMadeErrorResponse[] };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setFieldError });
       }
-      setSubmitting(false);
     };
     if (!isNewMode) {
       return editPaymentMadeMutate([

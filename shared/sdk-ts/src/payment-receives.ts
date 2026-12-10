@@ -1,5 +1,5 @@
 import type { ApiFetcher, PdfDocument } from "./fetch-utils";
-import { rawRequest, toPdfDocument } from "./fetch-utils";
+import { rawRequest, toPdfDocument, withIdempotencyKey } from "./fetch-utils";
 import { paths } from "./schema";
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from "./utils";
 
@@ -101,12 +101,13 @@ export async function fetchPaymentReceivedPdf(
 export async function createPaymentReceived(
   fetcher: ApiFetcher,
   values: CreatePaymentReceivedBody,
+  idempotencyKey?: string,
 ): Promise<void> {
   const post = fetcher
     .path(PAYMENTS_RECEIVED_ROUTES.LIST)
     .method("post")
     .create();
-  await post(values);
+  await post(values, withIdempotencyKey(idempotencyKey));
 }
 
 export async function editPaymentReceived(

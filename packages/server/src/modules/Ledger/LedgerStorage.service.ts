@@ -62,8 +62,9 @@ export class LedgerStorageService {
     ];
     await Promise.all(tasks);
 
-    // Queues the ledger deltas to the ClickHouse analytics store.
-    this.ledgerClickHouseSink.onLedgerCommitted(ledger);
+    runAfterTransaction(trx, () =>
+      this.ledgerClickHouseSink.onLedgerCommitted(ledger),
+    );
     this.notifyLedgerChanged(trx);
   };
 

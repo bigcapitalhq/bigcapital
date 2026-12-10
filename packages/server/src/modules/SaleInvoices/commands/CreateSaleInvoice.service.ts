@@ -100,12 +100,14 @@ export class CreateSaleInvoice {
     const saleInvoiceObj = await this.transformCreateDTOToModel(
       customer,
       saleInvoiceDTO,
-      // authorizedUser,
+      trx,
     );
     // Validate sale invoice number uniquiness.
     if (saleInvoiceObj.invoiceNo) {
       await this.validators.validateInvoiceNumberUnique(
         saleInvoiceObj.invoiceNo,
+        undefined,
+        trx,
       );
     }
     // Creates a new sale invoice and associated transactions under unit of work env.
@@ -152,7 +154,13 @@ export class CreateSaleInvoice {
   private transformCreateDTOToModel = async (
     customer: Customer,
     saleInvoiceDTO: CreateSaleInvoiceDto,
+    trx?: Knex.Transaction,
   ) => {
-    return this.transformerDTO.transformDTOToModel(customer, saleInvoiceDTO);
+    return this.transformerDTO.transformDTOToModel(
+      customer,
+      saleInvoiceDTO,
+      undefined,
+      trx,
+    );
   };
 }

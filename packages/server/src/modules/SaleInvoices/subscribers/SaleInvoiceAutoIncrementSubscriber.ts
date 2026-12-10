@@ -13,7 +13,9 @@ export class SaleInvoiceAutoIncrementSubscriber {
    * @param {ISaleInvoiceCreatedPayload} payload -
    */
   @OnEvent(events.saleInvoice.onCreated)
-  private async handleInvoiceNextNumberIncrement({}: ISaleInvoiceCreatedPayload) {
-    await this.invoiceIncrement.incrementNextInvoiceNumber();
+  private async handleInvoiceNextNumberIncrement({
+    trx,
+  }: ISaleInvoiceCreatedPayload) {
+    await this.invoiceIncrement.incrementNextInvoiceNumber(trx);
   }
 }

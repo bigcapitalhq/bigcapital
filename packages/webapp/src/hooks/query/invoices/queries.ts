@@ -28,6 +28,7 @@ import {
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
@@ -80,10 +81,13 @@ export function useCreateInvoice(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateSaleInvoiceBody, idempotencyKey) =>
+      createSaleInvoice(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateSaleInvoiceBody) =>
-      createSaleInvoice(fetcher, values),
+    mutationFn,
     onSuccess: (_data, values) => {
       const customerId = values.customerId as unknown as number;
       queryClient.invalidateQueries({

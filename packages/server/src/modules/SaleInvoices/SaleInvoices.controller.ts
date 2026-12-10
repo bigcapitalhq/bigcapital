@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import { Response } from 'express';
 import {
   Body,
@@ -109,14 +114,18 @@ export class SaleInvoicesController {
   }
 
   @Post()
+  @Idempotent()
   @RequirePermission(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice)
   @ApiOperation({ summary: 'Create a new sale invoice.' })
   @ApiResponse({
     status: 201,
     description: 'Sale invoice created successfully',
   })
-  createSaleInvoice(@Body() saleInvoiceDTO: CreateSaleInvoiceDto) {
-    return this.saleInvoiceApplication.createSaleInvoice(saleInvoiceDTO);
+  createSaleInvoice(
+    @Body() saleInvoiceDTO: CreateSaleInvoiceDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
+  ) {
+    return this.saleInvoiceApplication.createSaleInvoice(saleInvoiceDTO, trx);
   }
 
   @Post(':id/mail')

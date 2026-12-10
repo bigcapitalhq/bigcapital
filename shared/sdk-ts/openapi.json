@@ -2036,6 +2036,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -2051,6 +2062,9 @@
         "responses": {
           "200": {
             "description": "The inventory adjustment has been successfully created."
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -3965,6 +3979,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -3980,6 +4005,9 @@
         "responses": {
           "201": {
             "description": "Sale invoice created successfully"
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -6412,6 +6440,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -6427,6 +6466,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -8196,6 +8238,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -8211,6 +8264,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -14397,6 +14453,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -14412,6 +14479,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -14657,6 +14727,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -14678,6 +14759,9 @@
           },
           "404": {
             "description": "Credit note not found"
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -15259,6 +15343,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -15274,6 +15369,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -15400,6 +15498,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -15415,6 +15524,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -16040,6 +16152,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -16055,6 +16178,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [

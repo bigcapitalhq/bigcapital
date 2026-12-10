@@ -23268,6 +23268,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -23280,6 +23282,13 @@ export interface operations {
         responses: {
             /** @description The inventory adjustment has been successfully created. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24409,6 +24418,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -24421,6 +24432,13 @@ export interface operations {
         responses: {
             /** @description Sale invoice created successfully */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25871,6 +25889,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -25882,6 +25902,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26865,6 +26892,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -26876,6 +26905,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30178,6 +30214,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 creditNoteId: number;
@@ -30191,6 +30229,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30339,6 +30384,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 creditNoteId: number;
@@ -30367,6 +30414,13 @@ export interface operations {
             };
             /** @description Credit note not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30667,6 +30721,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 vendorCreditId: number;
@@ -30680,6 +30736,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30773,6 +30836,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -30784,6 +30849,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31096,6 +31168,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 vendorCreditId: string;
@@ -31109,6 +31183,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
