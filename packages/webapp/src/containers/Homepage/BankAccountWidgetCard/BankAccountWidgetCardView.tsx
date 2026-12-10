@@ -1,15 +1,24 @@
-import { Button, Tooltip } from '@blueprintjs/core';
+import {
+  Button,
+  Menu,
+  MenuItem,
+  Popover,
+  PopupKind,
+  Tooltip,
+} from '@blueprintjs/core';
+import { useState } from 'react';
+import { useHistory } from 'react-router-dom';
 import {
   DashboardMoney,
   HiddenDashboardValue,
 } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
 import { BankAccountPicker } from './BankAccountPicker';
 import styles from './BankAccountWidgetCard.module.css';
 import type { BankAccount } from './BankAccountPicker';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
+import { Icon } from '@/components/Icon';
 
 export interface BankAccountWidgetAction {
   label: string;
@@ -54,7 +63,7 @@ export interface BankAccountWidgetCardViewProps {
 
 /**
  * Pure bank account widget card: renders the given account state without
- * fetching data or depending on router/query state.
+ * fetching data or depending on query state.
  */
 export function BankAccountWidgetCardView({
   title,
@@ -75,6 +84,11 @@ export function BankAccountWidgetCardView({
   changeAccount,
   reconcile,
 }: BankAccountWidgetCardViewProps) {
+  const history = useHistory();
+  const [openContent, setOpenContent] = useState<'menu' | 'action' | null>(
+    null,
+  );
+  const isActionOpen = openContent === 'action' && changeAccount != null;
   const difference =
     bankBalance == null || bookBalance == null
       ? null
@@ -100,32 +114,60 @@ export function BankAccountWidgetCardView({
         ) : null
       }
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={actionsLabel}
-          actions={actions}
-          actionPopover={
-            changeAccount
-              ? {
-                  label: changeAccount.label,
-                  renderContent: (close) => (
-                    <BankAccountPicker
-                      account={changeAccount.account}
-                      bankAccounts={changeAccount.bankAccounts}
-                      showSensitiveData={showSensitiveData}
-                      accountLabel={changeAccount.accountLabel}
-                      accountsLabel={changeAccount.accountsLabel}
-                      searchLabel={changeAccount.searchLabel}
-                      noResultsLabel={changeAccount.noResultsLabel}
-                      onSelect={(option) => {
-                        changeAccount.onSelect(option);
-                        close();
-                      }}
-                    />
-                  ),
-                }
-              : undefined
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={isActionOpen ? PopupKind.DIALOG : PopupKind.MENU}
+          isOpen={openContent != null}
+          onInteraction={(isOpen) => setOpenContent(isOpen ? 'menu' : null)}
+          shouldReturnFocusOnClose
+          content={
+            isActionOpen ? (
+              <div role="dialog" aria-label={changeAccount.label}>
+                <BankAccountPicker
+                  account={changeAccount.account}
+                  bankAccounts={changeAccount.bankAccounts}
+                  showSensitiveData={showSensitiveData}
+                  accountLabel={changeAccount.accountLabel}
+                  accountsLabel={changeAccount.accountsLabel}
+                  searchLabel={changeAccount.searchLabel}
+                  noResultsLabel={changeAccount.noResultsLabel}
+                  onSelect={(option) => {
+                    changeAccount.onSelect(option);
+                    setOpenContent(null);
+                  }}
+                />
+              </div>
+            ) : (
+              <Menu aria-label={actionsLabel}>
+                {actions.map(({ label: actionLabel, to }) => (
+                  <MenuItem
+                    key={to}
+                    text={actionLabel}
+                    tagName="button"
+                    onClick={() => history.push(to)}
+                  />
+                ))}
+                {changeAccount && (
+                  <MenuItem
+                    tagName="button"
+                    text={changeAccount.label}
+                    shouldDismissPopover={false}
+                    onClick={() => setOpenContent('action')}
+                  />
+                )}
+              </Menu>
+            )
           }
-        />
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       {statusLabel ? (

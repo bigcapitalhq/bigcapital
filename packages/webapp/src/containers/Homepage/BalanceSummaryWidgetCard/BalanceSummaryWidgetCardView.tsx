@@ -1,9 +1,12 @@
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
+import { useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { BalanceSummary } from './BalanceSummary';
 import styles from './BalanceSummaryWidgetCard.module.css';
 import type { DashboardBalanceSummaryResponse } from '@bigcapital/sdk-ts';
 import type { ReactNode } from 'react';
+import { Icon } from '@/components/Icon';
 
 export interface BalanceSummaryWidgetAction {
   label: string;
@@ -41,16 +44,40 @@ export function BalanceSummaryWidgetCardView({
   overdueStatusLabel,
   showSensitiveData,
 }: BalanceSummaryWidgetCardViewProps) {
+  const history = useHistory();
+
   return (
     <DashboardWidgetCard
       className={styles.card}
       title={title}
       subtitle={subtitle}
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={actionsLabel}
-          actions={actions}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label, to }) => (
+                <MenuItem
+                  key={to}
+                  text={label}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       {balance ? (

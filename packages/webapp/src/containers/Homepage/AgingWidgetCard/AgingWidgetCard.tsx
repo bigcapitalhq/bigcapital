@@ -1,12 +1,15 @@
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
+import { useHistory } from 'react-router-dom';
 import { createWholeDollarFormatter } from '../dashboardFormat';
 import { DashboardMoney } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { useHomepageVisibility } from '../HomepageProvider';
 import { AgingChart, type AgingBucket } from './AgingChart';
 import styles from './AgingWidgetCard.module.css';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
+import { Icon } from '@/components/Icon';
 
 interface AgingWidgetCardProps {
   balance: {
@@ -21,8 +24,10 @@ interface AgingWidgetCardProps {
 export function AgingWidgetCard({ balance }: AgingWidgetCardProps) {
   const { showSensitiveData } = useHomepageVisibility();
   const { currentLocale } = useAppIntlContext();
+  const history = useHistory();
   const formatWholeDollars = createWholeDollarFormatter(currentLocale);
   const title = intl.get(balance.agingTitleKey);
+  const actionsLabel = intl.get('homepage.widget_actions', { title });
   const actions = [
     { label: intl.get('homepage.aging.view_summary'), to: balance.agingReport },
   ];
@@ -36,10 +41,32 @@ export function AgingWidgetCard({ balance }: AgingWidgetCardProps) {
       className={styles.card}
       title={title}
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', { title })}
-          actions={actions}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label, to }) => (
+                <MenuItem
+                  key={to}
+                  text={label}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       <div className={styles.totals}>

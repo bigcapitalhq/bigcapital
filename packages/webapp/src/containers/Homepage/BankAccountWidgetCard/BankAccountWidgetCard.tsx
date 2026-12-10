@@ -31,7 +31,7 @@ const selectBankAccounts = (accounts: BankingAccountsListResponse) =>
   accounts.filter(({ accountType }) => accountType === 'bank');
 
 interface BankAccountWidgetCardProps {
-  accountId?: number;
+  accountId: number;
 }
 
 export function BankAccountWidgetCard({

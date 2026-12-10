@@ -1,12 +1,19 @@
-import { Classes } from '@blueprintjs/core';
+import {
+  Button,
+  Classes,
+  Menu,
+  MenuItem,
+  Popover,
+  PopupKind,
+} from '@blueprintjs/core';
 import classNames from 'classnames';
-import { Link } from 'react-router-dom';
+import { Link, useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
 import { cashFlowChartHeight } from './CashFlowChart';
 import styles from './CashFlowWidgetCard.module.css';
 import type { CashFlowWidgetAction } from './CashFlowWidgetCardView';
+import { Icon } from '@/components/Icon';
 import '@/style/components/Skeleton.scss';
 
 interface CashFlowWidgetCardSkeletonProps {
@@ -38,6 +45,7 @@ export function CashFlowWidgetCardSkeleton({
   reportLabel,
   reportTo,
 }: CashFlowWidgetCardSkeletonProps) {
+  const history = useHistory();
   const metrics = [
     openingBalanceLabel,
     cashInLabel,
@@ -56,10 +64,32 @@ export function CashFlowWidgetCardSkeleton({
         />
       }
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={actionsLabel}
-          actions={actions}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label: actionLabel, to }) => (
+                <MenuItem
+                  key={to}
+                  text={actionLabel}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       <div className={styles.chartColumn}>

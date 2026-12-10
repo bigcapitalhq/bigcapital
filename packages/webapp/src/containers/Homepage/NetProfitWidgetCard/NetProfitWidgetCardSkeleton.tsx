@@ -1,9 +1,12 @@
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
 import classNames from 'classnames';
+import { useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { netProfitChartHeight } from './NetProfitChart';
 import styles from './NetProfitWidgetCard.module.css';
 import type { NetProfitWidgetAction } from './NetProfitWidgetCardView';
+import { Icon } from '@/components/Icon';
 import '@/style/components/Skeleton.scss';
 
 interface NetProfitWidgetCardSkeletonProps {
@@ -25,14 +28,38 @@ export function NetProfitWidgetCardSkeleton({
   actions,
   comparisonLabel,
 }: NetProfitWidgetCardSkeletonProps) {
+  const history = useHistory();
+
   return (
     <DashboardWidgetCard
       title={title}
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={actionsLabel}
-          actions={actions}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label: actionLabel, to }) => (
+                <MenuItem
+                  key={to}
+                  text={actionLabel}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       <div className={styles.comparison}>

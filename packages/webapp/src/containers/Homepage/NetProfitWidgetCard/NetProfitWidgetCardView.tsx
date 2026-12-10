@@ -1,14 +1,17 @@
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
+import { useHistory } from 'react-router-dom';
 import {
   DashboardMoney,
   HiddenDashboardChart,
 } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { NetProfitChart, netProfitChartHeight } from './NetProfitChart';
 import styles from './NetProfitWidgetCard.module.css';
 import type { DashboardAmountFormatter } from '../dashboardFormat';
 import type { DashboardDateRange } from '../dashboardTypes';
 import type { DashboardNetProfitResponse } from '@bigcapital/sdk-ts';
+import { Icon } from '@/components/Icon';
 
 export interface NetProfitWidgetAction {
   label: string;
@@ -52,14 +55,38 @@ export function NetProfitWidgetCardView({
   formatAmount,
   formatCompactAmount,
 }: NetProfitWidgetCardViewProps) {
+  const history = useHistory();
+
   return (
     <DashboardWidgetCard
       title={title}
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={actionsLabel}
-          actions={actions}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label, to }) => (
+                <MenuItem
+                  key={to}
+                  text={label}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       {profit ? (

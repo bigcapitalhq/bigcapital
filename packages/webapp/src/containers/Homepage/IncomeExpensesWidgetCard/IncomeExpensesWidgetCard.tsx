@@ -1,3 +1,4 @@
+import moment from 'moment';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -18,13 +19,8 @@ export function IncomeExpensesWidgetCard() {
   const result = useDashboardIncomeAndExpenses(start, end);
   const activity = result?.data;
   const { currentLocale } = useAppIntlContext();
-  const { periodDate, formatMonth, formatTooltipMonth } = useMemo(
+  const { formatMonth, formatTooltipMonth } = useMemo(
     () => ({
-      periodDate: new Intl.DateTimeFormat(currentLocale, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
       formatMonth: new Intl.DateTimeFormat(currentLocale, {
         month: 'short',
         timeZone: 'UTC',
@@ -37,33 +33,31 @@ export function IncomeExpensesWidgetCard() {
     }),
     [currentLocale],
   );
+  const periodLabel = `${moment(start).format('MMM D, YYYY')} – ${moment(end).format('MMM D, YYYY')}`;
   const { formatAmount, formatCompactAmount } =
     useDashboardChartCurrencyFormatters(activity?.currencyCode, currentLocale);
-  const incomeLabel = intl.get('income');
-  const expensesLabel = intl.get('expenses');
+
   const series = useMemo<IncomeExpensesWidgetSeriesItem[]>(
     () => [
       {
         key: 'income',
-        label: incomeLabel,
+        label: intl.get('income'),
         color: 'var(--homepage-chart-line)',
       },
       {
         key: 'expenses',
-        label: expensesLabel,
+        label: intl.get('expenses'),
         color: 'var(--expenses-line)',
       },
     ],
-    [incomeLabel, expensesLabel],
+    [],
   );
-  const title = intl.get('homepage.income_expenses.title');
-
   if (!activity && result?.isPending) {
     return (
       <IncomeExpensesWidgetCardSkeleton
         label={intl.get('homepage.income_expenses.loading')}
-        title={title}
-        subtitle={periodDate.formatRange(start, end)}
+        title={intl.get('homepage.income_expenses.title')}
+        subtitle={periodLabel}
         series={series}
       />
     );
@@ -71,8 +65,8 @@ export function IncomeExpensesWidgetCard() {
 
   return (
     <IncomeExpensesWidgetCardView
-      title={title}
-      subtitle={activity ? periodDate.formatRange(start, end) : undefined}
+      title={intl.get('homepage.income_expenses.title')}
+      subtitle={activity ? periodLabel : undefined}
       activity={activity}
       statusLabel={
         activity
