@@ -41,8 +41,6 @@ export function SetupOrganizationPage({ wizard }: SetupOrganizationPageProps) {
   ) => {
     organizationSetupMutate({ ...transfromToSnakeCase(values) })
       .then(() => {
-        setSubmitting(false);
-
         // Sets locale cookie to next boot cycle.
         setCookie('locale', values.language);
         wizard?.next?.();
