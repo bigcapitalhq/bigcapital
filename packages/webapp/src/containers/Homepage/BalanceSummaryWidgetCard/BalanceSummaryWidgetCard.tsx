@@ -1,6 +1,7 @@
 import intl from 'react-intl-universal';
 import { HiddenDashboardValue } from '../DashboardSensitiveData';
 import { useHomepageVisibility } from '../HomepageProvider';
+import { BalanceSummaryWidgetCardSkeleton } from './BalanceSummaryWidgetCardSkeleton';
 import { BalanceSummaryWidgetCardView } from './BalanceSummaryWidgetCardView';
 import type { BalanceSummaryWidgetAction } from './BalanceSummaryWidgetCardView';
 import type { DashboardBalanceSummaryResponse } from '@bigcapital/sdk-ts';
@@ -30,6 +31,24 @@ export function BalanceSummaryWidgetCard({
       to: config.transactions.to,
     },
   ];
+  const descriptionLabel = intl.get(config.summaryDescriptionKey);
+  const notYetDueLabel = intl.get('homepage.balance.not_yet_due');
+  const overdueLabel = intl.get('overdue');
+
+  if (!balance && summary?.isPending) {
+    return (
+      <BalanceSummaryWidgetCardSkeleton
+        label={intl.get('homepage.balance.loading')}
+        title={title}
+        actionsLabel={intl.get('homepage.widget_actions', { title })}
+        actions={actions}
+        descriptionLabel={descriptionLabel}
+        overdueStatusLabel={intl.get('homepage.balance.overdue_status')}
+        notYetDueLabel={notYetDueLabel}
+        overdueLabel={overdueLabel}
+      />
+    );
+  }
 
   return (
     <BalanceSummaryWidgetCardView
@@ -51,9 +70,9 @@ export function BalanceSummaryWidgetCard({
                 : 'homepage.balance.unavailable',
             )
       }
-      descriptionLabel={intl.get(config.summaryDescriptionKey)}
-      notYetDueLabel={intl.get('homepage.balance.not_yet_due')}
-      overdueLabel={intl.get('overdue')}
+      descriptionLabel={descriptionLabel}
+      notYetDueLabel={notYetDueLabel}
+      overdueLabel={overdueLabel}
       overdueStatusLabel={
         showSensitiveData ? (
           intl.get('homepage.balance.overdue_percentage', {

@@ -63,6 +63,27 @@
   pointer-events: none;
 }
 
+.skeletonTotal {
+  display: inline-block;
+  inline-size: 84px;
+  block-size: 18px;
+  vertical-align: middle;
+}
+
+.skeletonOverdue {
+  display: inline-block;
+  inline-size: 44px;
+  block-size: 10px;
+  vertical-align: middle;
+}
+
+.skeletonAmount {
+  display: inline-block;
+  inline-size: 48px;
+  block-size: 12px;
+  vertical-align: middle;
+}
+
 @container (max-width: 380px) {
   .chart {
     inset-inline: 85px 64px;
