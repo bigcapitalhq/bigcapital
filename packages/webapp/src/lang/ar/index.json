@@ -2573,6 +2573,7 @@
   "homepage.net_profit.series_label": "صافي الربح",
   "homepage.net_profit.title": "صافي الربح أو الخسارة",
   "homepage.net_profit.unavailable": "بيانات صافي الربح غير متاحة",
+  "homepage.refresh": "تحديث",
   "homepage.show_sensitive_data": "إظهار البيانات الحساسة",
   "homepage.tasks.business_bank_account": "الحساب المصرفي للشركة",
   "homepage.tasks.chase_overdue_invoices": "متابعة {visibility, select, shown {{count, plural, one {فاتورة متأخرة واحدة} two {فاتورتين متأخرتين} few {# فواتير متأخرة} other {# فاتورة متأخرة}}} other {الفواتير المتأخرة}}",
@@ -2587,6 +2588,5 @@
   "homepage.tasks.view_expenses": "عرض المصروفات",
   "homepage.tasks.view_invoices": "عرض فواتير العملاء",
   "homepage.title": "لوحة المعلومات المحاسبية",
-  "homepage.updated_minutes_ago": "آخر تحديث قبل {count, plural, one {دقيقة} two {دقيقتين} few {# دقائق} other {# دقيقة}}",
   "homepage.widget_actions": "إجراءات {title}"
 }

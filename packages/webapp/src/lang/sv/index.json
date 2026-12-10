@@ -2571,6 +2571,7 @@
   "homepage.net_profit.series_label": "Nettovinst",
   "homepage.net_profit.title": "Nettovinst eller nettoförlust",
   "homepage.net_profit.unavailable": "Nettovinsten är inte tillgänglig",
+  "homepage.refresh": "Uppdatera",
   "homepage.show_sensitive_data": "Visa känsliga uppgifter",
   "homepage.tasks.business_bank_account": "Företagskonto",
   "homepage.tasks.chase_overdue_invoices": "Följ upp {visibility, select, shown {{count, plural, one {# förfallen kundfaktura} other {# förfallna kundfakturor}}} other {förfallna kundfakturor}}",
@@ -2585,6 +2586,5 @@
   "homepage.tasks.view_expenses": "Visa kostnader",
   "homepage.tasks.view_invoices": "Visa kundfakturor",
   "homepage.title": "Bokföringsöversikt",
-  "homepage.updated_minutes_ago": "Uppdaterad för {count, plural, one {# minut} other {# minuter}} sedan",
   "homepage.widget_actions": "Åtgärder för {title}"
 }

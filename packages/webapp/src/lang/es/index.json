@@ -2603,6 +2603,7 @@
   "homepage.net_profit.series_label": "Beneficio neto",
   "homepage.net_profit.title": "Beneficio o pérdida neta",
   "homepage.net_profit.unavailable": "Beneficio neto no disponible",
+  "homepage.refresh": "Actualizar",
   "homepage.show_sensitive_data": "Mostrar datos confidenciales",
   "homepage.tasks.business_bank_account": "Cuenta bancaria de empresa",
   "homepage.tasks.chase_overdue_invoices": "Reclamar {visibility, select, shown {{count, plural, one {# factura vencida} other {# facturas vencidas}}} other {facturas vencidas}}",
@@ -2617,6 +2618,5 @@
   "homepage.tasks.view_expenses": "Ver gastos",
   "homepage.tasks.view_invoices": "Ver facturas de venta",
   "homepage.title": "Panel de contabilidad",
-  "homepage.updated_minutes_ago": "Actualizado hace {count, plural, one {# minuto} other {# minutos}}",
   "homepage.widget_actions": "Acciones de {title}"
 }
