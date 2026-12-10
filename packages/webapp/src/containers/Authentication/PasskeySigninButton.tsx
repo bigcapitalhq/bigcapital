@@ -1,8 +1,5 @@
 import { Button, Intent } from '@blueprintjs/core';
-import {
-  browserSupportsWebAuthn,
-  startAuthentication,
-} from '@simplewebauthn/browser';
+import { startAuthentication } from '@simplewebauthn/browser';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -14,26 +11,18 @@ import {
   useAuthPasskeySigninVerify,
 } from '@/hooks/query';
 
-interface PasskeySigninSectionProps {
+interface PasskeySigninButtonProps {
   onSuccess: (auth: AuthSigninResponse) => void;
-  showDivider?: boolean;
 }
 
 /**
  * Passwordless "Sign in with a passkey" button using discoverable WebAuthn
- * credentials. Hidden automatically in browsers that do not support WebAuthn.
+ * credentials.
  */
-export function PasskeySigninSection({
-  onSuccess,
-  showDivider = true,
-}: PasskeySigninSectionProps) {
+export function PasskeySigninButton({ onSuccess }: PasskeySigninButtonProps) {
   const [loading, setLoading] = useState(false);
   const { mutateAsync: fetchOptions } = useAuthPasskeySigninOptions();
   const { mutateAsync: verifyPasskey } = useAuthPasskeySigninVerify();
-
-  if (!browserSupportsWebAuthn()) {
-    return null;
-  }
 
   const handleClick = async () => {
     setLoading(true);
@@ -75,54 +64,21 @@ export function PasskeySigninSection({
   };
 
   return (
-    <SectionRoot>
-      <PasskeyButton
-        type="button"
-        icon="key"
-        large={true}
-        fill={true}
-        intent={Intent.NONE}
-        loading={loading}
-        onClick={handleClick}
-        data-testId="passkey-signin-button"
-      >
-        <T id={'passkey.signin_button'} />
-      </PasskeyButton>
-      {showDivider && (
-        <Divider>
-          <span>
-            <T id={'or'} />
-          </span>
-        </Divider>
-      )}
-    </SectionRoot>
+    <PasskeyButton
+      type="button"
+      icon="key"
+      large={true}
+      fill={true}
+      intent={Intent.NONE}
+      loading={loading}
+      onClick={handleClick}
+      data-testId="passkey-signin-button"
+    >
+      <T id={'passkey.signin_button'} />
+    </PasskeyButton>
   );
 }
 
-const SectionRoot = styled.div`
-  margin-bottom: 14px;
-`;
-
 const PasskeyButton = styled(Button)`
   font-weight: 500;
-`;
-
-const Divider = styled.div`
-  display: flex;
-  align-items: center;
-  margin-top: 16px;
-  color: #8f99a8;
-  font-size: 12px;
-  text-transform: uppercase;
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    border-bottom: 1px solid var(--x-color-border, #e5e8eb);
-  }
-
-  span {
-    padding: 0 10px;
-  }
 `;
