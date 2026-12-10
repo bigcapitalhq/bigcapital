@@ -16,6 +16,7 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { paymentMadesKeys } from './query-keys';
 import type {
@@ -58,11 +59,14 @@ export function useCreatePaymentMade(
 ) {
   const client = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateBillPaymentBody, idempotencyKey) =>
+      createBillPayment(fetcher, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: (values: CreateBillPaymentBody) =>
-      createBillPayment(fetcher, values),
+    mutationFn,
     onSuccess: () => commonInvalidateQueries(client),
   });
 }

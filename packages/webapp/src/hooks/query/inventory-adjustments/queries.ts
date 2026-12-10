@@ -13,6 +13,7 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { inventoryAdjustmentsKeys } from './query-keys';
 import type {
@@ -34,10 +35,13 @@ export function useCreateInventoryAdjustment(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateQuickInventoryAdjustmentBody, idempotencyKey) =>
+      createQuickInventoryAdjustment(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateQuickInventoryAdjustmentBody) =>
-      createQuickInventoryAdjustment(fetcher, values),
+    mutationFn,
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
     },

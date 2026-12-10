@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { SettingsStore } from '../Settings/SettingsStore';
 import { SETTINGS_PROVIDER } from '../Settings/Settings.types';
 import { transactionIncrement } from '@/utils/transaction-increment';
@@ -10,7 +11,9 @@ import { transactionIncrement } from '@/utils/transaction-increment';
 export class AutoIncrementOrdersService {
   constructor(
     @Inject(SETTINGS_PROVIDER)
-    private readonly settingsStore: () => SettingsStore,
+    private readonly settingsStore: (
+      trx?: Knex.Transaction,
+    ) => Promise<SettingsStore>,
   ) {}
 
   /**
@@ -34,11 +37,17 @@ export class AutoIncrementOrdersService {
    * @param {Function} getMaxTransactionNo
    * @return {Promise<string>}
    */
-  async getNextTransactionNumber(group: string): Promise<string> {
-    const settingsStore = await this.settingsStore();
+  async getNextTransactionNumber(
+    group: string,
+    trx?: Knex.Transaction,
+  ): Promise<string> {
+    const settingsStore = await this.settingsStore(trx);
 
     // Settings service transaction number and prefix.
-    const autoIncrement = await this.autoIncrementEnabled(group);
+    const autoIncrement = settingsStore.get(
+      { group, key: 'auto_increment' },
+      false,
+    );
 
     const settingNo = settingsStore.get({ group, key: 'next_number' }, '');
     const settingPrefix = settingsStore.get(
@@ -53,8 +62,8 @@ export class AutoIncrementOrdersService {
    * @param {string} orderGroup - Order group.
    * @param {string} orderNumber -Order number.
    */
-  async incrementSettingsNextNumber(group: string) {
-    const settingsStore = await this.settingsStore();
+  async incrementSettingsNextNumber(group: string, trx?: Knex.Transaction) {
+    const settingsStore = await this.settingsStore(trx);
 
     const settingNo = settingsStore.get({ group, key: 'next_number' });
     const autoIncrement = settingsStore.get({ group, key: 'auto_increment' });
@@ -67,6 +76,6 @@ export class AutoIncrementOrdersService {
       { group, key: 'next_number' },
       transactionIncrement(settingNo),
     );
-    await settingsStore.save();
+    await settingsStore.save(trx);
   }
 }

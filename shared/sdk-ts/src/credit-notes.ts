@@ -1,5 +1,5 @@
 import type { ApiFetcher, PdfDocument } from './fetch-utils';
-import { rawRequest, toPdfDocument } from './fetch-utils';
+import { rawRequest, toPdfDocument, withIdempotencyKey } from './fetch-utils';
 import { paths } from './schema';
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils';
 
@@ -133,10 +133,11 @@ export async function fetchCreditNoteRefunds(
 export async function createRefundCreditNote(
   fetcher: ApiFetcher,
   creditNoteId: number,
-  values: CreateRefundCreditNoteBody
+  values: CreateRefundCreditNoteBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const create = fetcher.path(CREDIT_NOTES_ROUTES.REFUNDS).method('post').create();
-  await create({ creditNoteId, ...values });
+  await create({ creditNoteId, ...values }, withIdempotencyKey(idempotencyKey));
 }
 
 export async function deleteRefundCreditNote(
@@ -177,10 +178,11 @@ export async function fetchRefundCreditNoteTransaction(
 export async function applyCreditNoteToInvoices(
   fetcher: ApiFetcher,
   creditNoteId: number,
-  values: ApplyCreditNoteToInvoicesBody
+  values: ApplyCreditNoteToInvoicesBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const apply = fetcher.path(CREDIT_NOTES_ROUTES.APPLY_INVOICES).method('post').create();
-  await apply({ creditNoteId, ...values });
+  await apply({ creditNoteId, ...values }, withIdempotencyKey(idempotencyKey));
 }
 
 export async function deleteApplyCreditNoteToInvoices(

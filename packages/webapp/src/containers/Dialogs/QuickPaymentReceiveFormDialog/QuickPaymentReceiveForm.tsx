@@ -102,15 +102,14 @@ function QuickPaymentReceiveFormInner({
       closeDialog(dialogName);
     };
     // Handle request response errors.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setFieldError });
       }
-      setSubmitting(false);
     };
     // SDK `CreatePaymentReceivedBody` is loosely typed (`paymentDate: Record<
     // string, never>`, `entries: string[]`) which doesn't structurally overlap

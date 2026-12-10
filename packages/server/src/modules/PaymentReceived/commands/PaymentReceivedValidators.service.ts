@@ -50,9 +50,10 @@ export class PaymentReceivedValidators {
   public async validatePaymentReceiveNoExistance(
     paymentReceiveNo: string,
     notPaymentReceiveId?: number,
+    trx?: Knex.Transaction,
   ): Promise<void> {
     const paymentReceive = await this.paymentReceiveModel()
-      .query()
+      .query(trx)
       .findOne('payment_receive_no', paymentReceiveNo)
       .onBuild((builder) => {
         if (notPaymentReceiveId) {
@@ -267,9 +268,10 @@ export class PaymentReceivedValidators {
    */
   async getDepositAccountOrThrowError(
     depositAccountId: number,
+    trx?: Knex.Transaction,
   ): Promise<Account> {
     const depositAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(depositAccountId);
 
     if (!depositAccount) {
