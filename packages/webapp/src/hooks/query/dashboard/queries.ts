@@ -1,12 +1,16 @@
 import {
-  DASHBOARD_ROUTES,
   fetchDashboardCashFlow,
   fetchDashboardIncomeAndExpenses,
   fetchDashboardNetProfit,
   fetchDashboardPayables,
   fetchDashboardReceivables,
 } from '@bigcapital/sdk-ts';
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  type UseQueryOptions,
+} from '@tanstack/react-query';
+import { dashboardKeys } from './query-keys';
 import type {
   DashboardBalanceSummaryResponse,
   DashboardCashFlowQuery,
@@ -31,7 +35,7 @@ export function useDashboardReceivablesQuery(
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.RECEIVABLES],
+    queryKey: dashboardKeys.receivables(),
     queryFn: () => fetchDashboardReceivables(fetcher),
   });
 }
@@ -43,7 +47,7 @@ export function useDashboardPayablesQuery(
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.PAYABLES],
+    queryKey: dashboardKeys.payables(),
     queryFn: () => fetchDashboardPayables(fetcher),
   });
 }
@@ -57,7 +61,7 @@ export function useDashboardCashFlowQuery(
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.CASH_FLOW, query, locale],
+    queryKey: dashboardKeys.cashFlow(query, locale),
     queryFn: () => fetchDashboardCashFlow(fetcher, query),
   });
 }
@@ -70,7 +74,7 @@ export function useDashboardIncomeAndExpensesQuery(
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.INCOME_AND_EXPENSES, query],
+    queryKey: dashboardKeys.incomeAndExpenses(query),
     queryFn: () => fetchDashboardIncomeAndExpenses(fetcher, query),
   });
 }
@@ -83,7 +87,15 @@ export function useDashboardNetProfitQuery(
 
   return useQuery({
     ...options,
-    queryKey: [DASHBOARD_ROUTES.NET_PROFIT, query],
+    queryKey: dashboardKeys.netProfit(query),
     queryFn: () => fetchDashboardNetProfit(fetcher, query),
   });
+}
+
+export function useRefreshDashboard() {
+  const queryClient = useQueryClient();
+  return {
+    refresh: () =>
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all() }),
+  };
 }

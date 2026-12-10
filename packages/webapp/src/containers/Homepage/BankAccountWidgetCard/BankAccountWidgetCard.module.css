@@ -66,3 +66,28 @@
   max-block-size: min(45vh, 320px);
   overflow-y: auto;
 }
+
+.skeletonTitle {
+  display: block;
+  inline-size: 52%;
+  block-size: 16px;
+}
+
+.skeletonSubtitle {
+  display: block;
+  inline-size: 30%;
+  block-size: 10px;
+  margin-block-start: 8px;
+}
+
+.skeletonAmount {
+  display: block;
+  inline-size: 72%;
+  block-size: 20px;
+}
+
+.skeletonValue {
+  display: block;
+  inline-size: 24%;
+  block-size: 12px;
+}

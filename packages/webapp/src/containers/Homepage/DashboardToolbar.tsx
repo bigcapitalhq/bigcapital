@@ -1,5 +1,6 @@
 import { Button, Tooltip } from '@blueprintjs/core';
-import { EyeOffIcon, EyeOpenIcon } from '@blueprintjs/icons';
+import { EyeOffIcon, EyeOpenIcon, RefreshIcon } from '@blueprintjs/icons';
+import { useIsFetching } from '@tanstack/react-query';
 import intl from 'react-intl-universal';
 import { DashboardComparisonSelect } from './DashboardComparisonSelect';
 import { DashboardDateRangeButton } from './DashboardDateRangeButton';
@@ -9,17 +10,15 @@ import {
   useHomepageDateRange,
   useHomepageVisibility,
 } from './HomepageProvider';
+import { useRefreshDashboard } from '@/hooks/query/dashboard/queries';
+import { dashboardKeys } from '@/hooks/query/dashboard/query-keys';
 
-interface DashboardToolbarProps {
-  lastUpdatedMinutes: number;
-}
-
-export function DashboardToolbar({
-  lastUpdatedMinutes,
-}: DashboardToolbarProps) {
+export function DashboardToolbar() {
   const { dateRange, setDateRange } = useHomepageDateRange();
   const { comparison, setComparison } = useHomepageComparison();
   const { showSensitiveData, setShowSensitiveData } = useHomepageVisibility();
+  const { refresh } = useRefreshDashboard();
+  const isRefreshing = useIsFetching({ queryKey: dashboardKeys.all() }) > 0;
 
   return (
     <header className={styles.toolbar}>
@@ -52,11 +51,18 @@ export function DashboardToolbar({
             onClick={() => setShowSensitiveData(!showSensitiveData)}
           />
         </Tooltip>
-        <p className={styles.updatedAt}>
-          {intl.get('homepage.updated_minutes_ago', {
-            count: lastUpdatedMinutes,
-          })}
-        </p>
+        <Tooltip content={intl.get('homepage.refresh')} placement="top">
+          <Button
+            type="button"
+            variant="minimal"
+            size="small"
+            aria-label={intl.get('homepage.refresh')}
+            icon={<RefreshIcon />}
+            loading={isRefreshing}
+            disabled={isRefreshing}
+            onClick={() => refresh()}
+          />
+        </Tooltip>
       </div>
     </header>
   );

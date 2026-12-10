@@ -13,9 +13,8 @@ export function DashboardBankAccountWidgetCards() {
     CashflowAction.View,
     AbilitySubject.Cashflow,
   );
-  const { data: settings } = useSettings({
-    enabled: canViewBankAccounts,
-  });
+  const { data: settings } = useSettings({ enabled: canViewBankAccounts });
+
   if (!canViewBankAccounts) {
     return null;
   }

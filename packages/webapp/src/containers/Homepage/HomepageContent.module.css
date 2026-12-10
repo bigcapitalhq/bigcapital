@@ -70,9 +70,3 @@
   align-items: center;
   gap: 8px;
 }
-
-.updatedAt {
-  margin: 0;
-  color: var(--homepage-caption);
-  font-size: 11px;
-}

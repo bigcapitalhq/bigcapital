@@ -6,8 +6,7 @@ export type DashboardComparison = NonNullable<
 
 export const dashboardPeriod = {
   comparison: 'previous_period',
-  lastUpdatedMinutes: 5,
-} satisfies { comparison: DashboardComparison; lastUpdatedMinutes: number };
+} satisfies { comparison: DashboardComparison };
 
 export const dashboardComparisonLabels = {
   previous_period: 'homepage.comparison.previous_period',

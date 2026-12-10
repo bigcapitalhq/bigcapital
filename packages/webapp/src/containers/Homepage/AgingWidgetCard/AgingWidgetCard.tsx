@@ -1,11 +1,10 @@
 import intl from 'react-intl-universal';
 import { createWholeDollarFormatter } from '../dashboardFormat';
-import { DashboardMoney } from '../DashboardSensitiveData';
-import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
 import { useHomepageVisibility } from '../HomepageProvider';
-import { AgingChart, type AgingBucket } from './AgingChart';
-import styles from './AgingWidgetCard.module.css';
+import { AgingWidgetCardSkeleton } from './AgingWidgetCardSkeleton';
+import { AgingWidgetCardView } from './AgingWidgetCardView';
+import type { AgingBucket } from './AgingChart';
+import type { AgingWidgetAction } from './AgingWidgetCardView';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 interface AgingWidgetCardProps {
@@ -16,66 +15,53 @@ interface AgingWidgetCardProps {
     overdue: number;
     buckets: readonly (Omit<AgingBucket, 'label'> & { labelKey: string })[];
   };
+  isLoading?: boolean;
 }
 
-export function AgingWidgetCard({ balance }: AgingWidgetCardProps) {
+export function AgingWidgetCard({
+  balance,
+  isLoading = false,
+}: AgingWidgetCardProps) {
   const { showSensitiveData } = useHomepageVisibility();
   const { currentLocale } = useAppIntlContext();
-  const formatWholeDollars = createWholeDollarFormatter(currentLocale);
+  const formatAmount = createWholeDollarFormatter(currentLocale);
   const title = intl.get(balance.agingTitleKey);
-  const actions = [
+  const actions: AgingWidgetAction[] = [
     { label: intl.get('homepage.aging.view_summary'), to: balance.agingReport },
   ];
-  const buckets = balance.buckets.map((bucket) => ({
+  const buckets = balance.buckets.map(({ labelKey, ...bucket }) => ({
     ...bucket,
-    label: intl.get(bucket.labelKey),
+    label: intl.get(labelKey),
   }));
 
+  if (isLoading) {
+    return (
+      <AgingWidgetCardSkeleton
+        label={intl.get('homepage.balance.loading')}
+        title={title}
+        actionsLabel={intl.get('homepage.widget_actions', { title })}
+        actions={actions}
+        overdueStatusLabel={intl.get('homepage.balance.overdue_status')}
+        daysOverdueLabel={intl.get('homepage.aging.days_overdue')}
+        balanceLabel={intl.get('balance')}
+        bucketLabels={buckets.map(({ label }) => label)}
+      />
+    );
+  }
+
   return (
-    <DashboardWidgetCard
-      className={styles.card}
+    <AgingWidgetCardView
       title={title}
-      actions={
-        <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', { title })}
-          actions={actions}
-        />
-      }
-    >
-      <div className={styles.totals}>
-        <span className={styles.total}>
-          <DashboardMoney amount={balance.total} visible={showSensitiveData} />
-        </span>
-        <span className={styles.overdue}>
-          <DashboardMoney
-            amount={balance.overdue}
-            visible={showSensitiveData}
-            format={formatWholeDollars}
-          />{' '}
-          {intl.get('homepage.balance.overdue_status')}
-        </span>
-      </div>
-      <div className={styles.columnLabels}>
-        <span>{intl.get('homepage.aging.days_overdue')}</span>
-        <span>{intl.get('balance')}</span>
-      </div>
-      <div className={styles.breakdown}>
-        <ul className={styles.rows}>
-          {buckets.map(({ label, labelKey, amount }) => (
-            <li className={styles.row} key={labelKey}>
-              <span>{label}</span>
-              <span className={styles.rowAmount}>
-                <DashboardMoney
-                  amount={amount}
-                  visible={showSensitiveData}
-                  format={formatWholeDollars}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
-        {showSensitiveData ? <AgingChart buckets={buckets} /> : null}
-      </div>
-    </DashboardWidgetCard>
+      actionsLabel={intl.get('homepage.widget_actions', { title })}
+      actions={actions}
+      total={balance.total}
+      overdue={balance.overdue}
+      overdueStatusLabel={intl.get('homepage.balance.overdue_status')}
+      daysOverdueLabel={intl.get('homepage.aging.days_overdue')}
+      balanceLabel={intl.get('balance')}
+      buckets={buckets}
+      showSensitiveData={showSensitiveData}
+      formatAmount={formatAmount}
+    />
   );
 }
