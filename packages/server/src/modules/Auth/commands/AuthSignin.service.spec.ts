@@ -1,19 +1,24 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { events } from '@/common/events/events';
 import { AuthSigninService } from './AuthSignin.service';
-import { JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
+import { ERRORS, JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
+import { InvalidEmailPasswordException } from '../exceptions/InvalidEmailPassword.exception';
+import { UserInactiveException } from '../exceptions/UserInactive.exception';
 import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
 
-describe('AuthSigninService token claims', () => {
+describe('AuthSigninService', () => {
   const userId = 42;
-  const user = { id: userId, email: 'owner@corp.com' } as any;
+  const user = { id: userId, email: 'owner@corp.com', active: true } as any;
 
   const createService = (foundUser: any = user) => {
-    const findOne = jest.fn().mockImplementation(() => {
-      const result = Promise.resolve(foundUser);
-      (result as any).throwIfNotFound = () => result;
-      return result;
-    });
+    const findOne = jest.fn(() => ({
+      throwIfNotFound: async () => {
+        if (!foundUser) {
+          throw new Error('User not found');
+        }
+        return foundUser;
+      },
+    }));
     const query = jest.fn(() => ({ findOne }));
     const systemUserModel = { query } as any;
     const clsService = { set: jest.fn() } as any;
@@ -34,6 +39,56 @@ describe('AuthSigninService token claims', () => {
     return { service, findOne, clsService, jwtService, eventEmitter };
   };
 
+  describe('signin', () => {
+    it.each([true, 1])(
+      'accepts a valid password when active is %s',
+      async (active) => {
+        const account = {
+          ...user,
+          active,
+          password: 'stored-hash',
+          checkPassword: jest.fn().mockResolvedValue(true),
+        };
+        const { service } = createService(account);
+
+        await expect(service.signin(account.email, 'password')).resolves.toBe(
+          account,
+        );
+      },
+    );
+
+    it.each([false, 0])(
+      'rejects a valid password when active is %s',
+      async (active) => {
+        const { service } = createService({
+          ...user,
+          active,
+          password: 'stored-hash',
+          checkPassword: jest.fn().mockResolvedValue(true),
+        });
+
+        await expect(
+          service.signin(user.email, 'password'),
+        ).rejects.toMatchObject({
+          response: { code: ERRORS.USER_INACTIVE },
+        });
+      },
+    );
+
+    it('rejects an invalid password without disclosing account inactivity', async () => {
+      const { service } = createService({
+        ...user,
+        active: false,
+        password: 'stored-hash',
+        checkPassword: jest.fn().mockResolvedValue(false),
+      });
+
+      await expect(service.signin(user.email, 'invalid')).rejects.toThrow(
+        InvalidEmailPasswordException,
+      );
+    });
+  });
+
   describe('verifyPayload', () => {
     it('resolves the user by the id carried in sub, not by email', async () => {
       const { service, findOne, clsService } = createService();
@@ -52,6 +107,21 @@ describe('AuthSigninService token claims', () => {
         expect.objectContaining({ email: expect.anything() }),
       );
       expect(clsService.set).toHaveBeenCalledWith('userId', userId);
+    });
+
+    it('rejects an existing session for an inactive account', async () => {
+      const { service, clsService } = createService({ ...user, active: 0 });
+
+      await expect(
+        service.verifyPayload({
+          sub: String(userId),
+          iss: JWT_ISSUER,
+          aud: JWT_AUDIENCE,
+          iat: 1,
+          exp: 2,
+        }),
+      ).rejects.toThrow(UserInactiveException);
+      expect(clsService.set).not.toHaveBeenCalled();
     });
 
     it('throws when the user does not exist', async () => {
@@ -115,6 +185,16 @@ describe('AuthSigninService token claims', () => {
   });
 
   describe('issueSigninResponse', () => {
+    it('denies token issuance when the account becomes inactive before completing sign-in', async () => {
+      const { service, eventEmitter, jwtService } = createService();
+
+      await expect(
+        service.issueSigninResponse({ ...user, active: 0 }, false, 'mfa'),
+      ).rejects.toThrow(UserInactiveException);
+      expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
     it('emits the sign-in event with the resolved tenant and method', async () => {
       const { service, eventEmitter } = createService();
       const tenant = { id: 7, organizationId: 'org-7' } as any;

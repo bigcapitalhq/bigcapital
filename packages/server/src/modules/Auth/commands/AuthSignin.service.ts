@@ -15,6 +15,7 @@ import {
 import { JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
 import { InvalidEmailPasswordException } from '../exceptions/InvalidEmailPassword.exception';
 import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
+import { UserInactiveException } from '../exceptions/UserInactive.exception';
 import { NoActiveWorkspaceException } from '../exceptions/NoActiveWorkspace.exception';
 import { AuthSigninResponseDto } from '../dtos/AuthSigninResponse.dto';
 
@@ -60,6 +61,7 @@ export class AuthSigninService {
     if (!user.password || !(await user.checkPassword(password))) {
       throw new InvalidEmailPasswordException(email);
     }
+    this.assertUserIsActive(user);
     return user;
   }
 
@@ -78,11 +80,11 @@ export class AuthSigninService {
         .query()
         .findOne({ id: Number(payload.sub) })
         .throwIfNotFound();
-
-      this.clsService.set('userId', user.id);
     } catch (_error) {
       throw new UserNotFoundException(String(payload.sub));
     }
+    this.assertUserIsActive(user);
+    this.clsService.set('userId', user.id);
     return payload;
   }
 
@@ -144,6 +146,7 @@ export class AuthSigninService {
     rememberMe = false,
     method: AuthSigninMethod = 'password',
   ): Promise<AuthSigninResponseDto> {
+    this.assertUserIsActive(user);
     const tenant = await this.resolveSigninTenant(user);
 
     if (!tenant) {
@@ -162,6 +165,12 @@ export class AuthSigninService {
       tenantId: tenant.id,
       userId: user.id,
     };
+  }
+
+  private assertUserIsActive(user: ModelObject<SystemUser>): void {
+    if (!user.active) {
+      throw new UserInactiveException();
+    }
   }
 
   /**

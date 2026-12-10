@@ -1,11 +1,5 @@
 import * as crypto from 'crypto';
-import {
-  HttpStatus,
-  Inject,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   generateAuthenticationOptions,
@@ -18,7 +12,7 @@ import {
 } from '@simplewebauthn/server';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { ServiceError } from '@/modules/Items/ServiceError';
-import { ERRORS as AUTH_ERRORS } from '../Auth.constants';
+import { UserInactiveException } from '../exceptions/UserInactive.exception';
 import { UserWebAuthnCredential } from './models/UserWebAuthnCredential.model';
 import {
   WebAuthnChallenge,
@@ -309,7 +303,7 @@ export class WebAuthnService {
       return null;
     }
     const user = await this.systemUserModel.query().findById(pendingRow.userId);
-    if (!user || user.active === false || user.googleId !== profile.id) {
+    if (!user?.active || user.googleId !== profile.id) {
       return null;
     }
     const proofToken = randomToken();
@@ -1281,11 +1275,8 @@ export class WebAuthnService {
         HttpStatus.UNAUTHORIZED,
       );
     }
-    if (user.active === false) {
-      throw new UnauthorizedException({
-        message: 'The user account is inactive.',
-        errors: [{ type: AUTH_ERRORS.USER_INACTIVE }],
-      });
+    if (!user.active) {
+      throw new UserInactiveException();
     }
 
     const valid = await this.verifyAssertionAgainstStored(
