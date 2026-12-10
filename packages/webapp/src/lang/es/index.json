@@ -2557,6 +2557,7 @@
   "homepage.bank_account.change_account": "Cambiar cuenta bancaria",
   "homepage.bank_account.connected": "Conectado",
   "homepage.bank_account.connected_tooltip": "Cuenta bancaria conectada",
+  "homepage.bank_account.loading": "Cargando cuenta bancaria…",
   "homepage.bank_account.no_matching_accounts": "No hay cuentas bancarias que coincidan",
   "homepage.bank_account.reconcile_transactions": "Conciliar transacciones",
   "homepage.bank_account.save_error": "No se pudo guardar la selección de la cuenta bancaria. Inténtalo de nuevo.",

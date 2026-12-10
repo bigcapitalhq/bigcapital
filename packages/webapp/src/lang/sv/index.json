@@ -2525,6 +2525,7 @@
   "homepage.bank_account.change_account": "Byt bankkonto",
   "homepage.bank_account.connected": "Anslutet",
   "homepage.bank_account.connected_tooltip": "Bankkontot är anslutet",
+  "homepage.bank_account.loading": "Läser in bankkonto…",
   "homepage.bank_account.no_matching_accounts": "Inga matchande bankkonton",
   "homepage.bank_account.reconcile_transactions": "Stäm av transaktioner",
   "homepage.bank_account.save_error": "Det gick inte att spara valet av bankkonto. Försök igen.",

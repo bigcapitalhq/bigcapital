@@ -3096,6 +3096,7 @@
   "homepage.bank_account.change_account": "Change bank account",
   "homepage.bank_account.connected": "Connected",
   "homepage.bank_account.connected_tooltip": "Bank Account Connected",
+  "homepage.bank_account.loading": "Loading bank account…",
   "homepage.bank_account.no_matching_accounts": "No matching bank accounts",
   "homepage.bank_account.reconcile_transactions": "Reconcile transactions",
   "homepage.bank_account.save_error": "Could not save the bank account selection. Please try again.",

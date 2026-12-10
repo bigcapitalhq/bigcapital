@@ -21,6 +21,26 @@
   margin-block-start: 16px;
 }
 
+.skeletonAmount {
+  display: inline-block;
+  inline-size: 92px;
+  block-size: 18px;
+  vertical-align: middle;
+}
+
+.skeletonPreviousAmount {
+  display: inline-block;
+  inline-size: 64px;
+  block-size: 12px;
+  vertical-align: middle;
+}
+
+.skeletonChart {
+  display: block;
+  inline-size: 100%;
+  border-radius: 4px;
+}
+
 .status {
   margin-block-start: 5px;
   color: var(--homepage-muted);
