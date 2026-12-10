@@ -1,9 +1,12 @@
+import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
+import { useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
+import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { useHomepageVisibility } from '../HomepageProvider';
 import { DashboardTask, type Task } from './DashboardTask';
 import styles from './TasksWidgetCard.module.css';
+import { Icon } from '@/components/Icon';
 
 interface TaskConfig extends Pick<Task, 'to' | 'isOverdue'> {
   labelKey: string;
@@ -26,20 +29,45 @@ const taskActions = [
 
 export function TasksWidgetCard({ groups }: TasksWidgetCardProps) {
   const { showSensitiveData } = useHomepageVisibility();
+  const history = useHistory();
   const title = intl.get('homepage.tasks.title');
+  const actionsLabel = intl.get('homepage.widget_actions', { title });
+  const actions = taskActions.map(({ labelKey, to }) => ({
+    label: intl.get(labelKey),
+    to,
+  }));
 
   return (
     <DashboardWidgetCard
       className={styles.card}
       title={title}
       actions={
-        <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', { title })}
-          actions={taskActions.map(({ labelKey, to }) => ({
-            label: intl.get(labelKey),
-            to,
-          }))}
-        />
+        <Popover
+          minimal
+          placement="bottom-end"
+          popupKind={PopupKind.MENU}
+          shouldReturnFocusOnClose
+          content={
+            <Menu aria-label={actionsLabel}>
+              {actions.map(({ label, to }) => (
+                <MenuItem
+                  key={to}
+                  text={label}
+                  tagName="button"
+                  onClick={() => history.push(to)}
+                />
+              ))}
+            </Menu>
+          }
+        >
+          <Button
+            minimal
+            small
+            className={cardStyles.actionButton}
+            aria-label={actionsLabel}
+            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+          />
+        </Popover>
       }
     >
       <div className={styles.groups}>

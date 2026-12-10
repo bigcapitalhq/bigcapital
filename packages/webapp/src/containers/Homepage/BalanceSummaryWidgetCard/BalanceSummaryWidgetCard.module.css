@@ -77,3 +77,37 @@
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
+
+.skeletonSubtitle {
+  display: inline-block;
+  inline-size: 120px;
+  block-size: 10px;
+  vertical-align: middle;
+}
+
+.skeletonTotal {
+  display: inline-block;
+  inline-size: 45%;
+  block-size: 20px;
+  vertical-align: middle;
+}
+
+.skeletonPercentage {
+  display: inline-block;
+  inline-size: 44px;
+  block-size: 10px;
+  vertical-align: middle;
+}
+
+.skeletonDistribution {
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+}
+
+.skeletonAmount {
+  display: inline-block;
+  inline-size: 56px;
+  block-size: 14px;
+  vertical-align: middle;
+}

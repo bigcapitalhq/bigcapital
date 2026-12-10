@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { SaleInvoice } from '../models/SaleInvoice';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { ERRORS } from '../constants';
@@ -29,9 +30,10 @@ export class CommandSaleInvoiceValidators {
   public async validateInvoiceNumberUnique(
     invoiceNumber: string,
     notInvoiceId?: number,
+    trx?: Knex.Transaction,
   ) {
     const saleInvoice = await this.saleInvoiceModel()
-      .query()
+      .query(trx)
       .findOne('invoice_no', invoiceNumber)
       .onBuild((builder) => {
         if (notInvoiceId) {

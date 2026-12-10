@@ -1,3 +1,4 @@
+import './instrument'; // New Relic must load before Nest and every app module
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ClsMiddleware } from 'nestjs-cls';

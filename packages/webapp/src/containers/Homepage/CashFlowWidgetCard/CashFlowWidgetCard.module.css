@@ -20,6 +20,25 @@
   margin-block-start: 14px;
 }
 
+.skeletonSubtitle {
+  display: inline-block;
+  inline-size: 120px;
+  block-size: 10px;
+  vertical-align: middle;
+}
+
+.skeletonChart {
+  display: block;
+  inline-size: 100%;
+  border-radius: 4px;
+}
+
+.skeletonAmount {
+  display: block;
+  inline-size: 72%;
+  block-size: 20px;
+}
+
 .metrics {
   display: grid;
   grid-column: 2;

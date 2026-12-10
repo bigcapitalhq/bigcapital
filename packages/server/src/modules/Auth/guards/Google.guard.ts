@@ -9,6 +9,10 @@ import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
 import { buildUrlWithQuery } from '../Auth.utils';
 import { ERRORS } from '../Auth.constants';
+import {
+  GOOGLE_OAUTH_REAUTH_COOKIE,
+  readRawCookie,
+} from '../strategies/GoogleOAuthState.store';
 
 /**
  * Passport reports OAuth errors (e.g. `access_denied`) as short snake_case
@@ -37,9 +41,14 @@ export class GoogleAuthGuard extends AuthGuard('google') {
   }
 
   /**
-   * Always let the user pick which Google account to use.
+   * Always let the user pick which Google account to use; force fresh auth
+   * during step-up reauthentication.
    */
-  public getAuthenticateOptions() {
+  public getAuthenticateOptions(context?: ExecutionContext) {
+    const req = context?.switchToHttp?.()?.getRequest?.();
+    if (typeof req?.query?.reauth === 'string' && req.query.reauth.trim()) {
+      return { prompt: 'select_account', max_age: 0 };
+    }
     return { prompt: 'select_account' };
   }
 
@@ -53,9 +62,13 @@ export class GoogleAuthGuard extends AuthGuard('google') {
     context: ExecutionContext,
   ): TUser {
     if (err || !user) {
+      const request = context.switchToHttp().getRequest?.();
       const response = context.switchToHttp().getResponse();
       const failureRedirectUrl = this.configService.get<string>(
         'google.failureRedirectUrl',
+      );
+      const isReauth = Boolean(
+        readRawCookie(request, GOOGLE_OAUTH_REAUTH_COOKIE),
       );
 
       if (err) {
@@ -65,12 +78,29 @@ export class GoogleAuthGuard extends AuthGuard('google') {
           }`,
         );
       }
+      if (isReauth) {
+        response.clearCookie?.(GOOGLE_OAUTH_REAUTH_COOKIE, {
+          path: '/api/auth/google',
+        });
+      }
       if (!response.headersSent) {
-        response.redirect(
-          buildUrlWithQuery(failureRedirectUrl, {
-            error: this.resolveFailureReason(err, info),
-          }),
-        );
+        if (isReauth && failureRedirectUrl) {
+          const securityUrl = new URL(
+            '/preferences/security',
+            failureRedirectUrl,
+          ).toString();
+          response.redirect(
+            buildUrlWithQuery(securityUrl, {
+              webauthn_reauth_error: this.resolveFailureReason(err, info),
+            }),
+          );
+        } else {
+          response.redirect(
+            buildUrlWithQuery(failureRedirectUrl, {
+              error: this.resolveFailureReason(err, info),
+            }),
+          );
+        }
       }
       return null;
     }

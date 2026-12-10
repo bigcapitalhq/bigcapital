@@ -1,7 +1,7 @@
-import { Button, ButtonProps, Intent } from '@blueprintjs/core';
+import { Button, type ButtonProps, IconSize, Intent } from '@blueprintjs/core';
 import styled from 'styled-components';
+import { AuthDivider } from './_components';
 import { FormattedMessage as T } from '@/components';
-import { NS } from '@/constants/classes';
 
 /**
  * Official Google "G" mark.
@@ -9,8 +9,8 @@ import { NS } from '@/constants/classes';
 function GoogleIcon() {
   return (
     <svg
-      width="18"
-      height="18"
+      width={IconSize.STANDARD}
+      height={IconSize.STANDARD}
       viewBox="0 0 18 18"
       aria-hidden="true"
       focusable="false"
@@ -47,15 +47,13 @@ export function GoogleAuthButton(props: Omit<ButtonProps, 'ref'>) {
     <GoogleButton
       {...props}
       type="button"
+      icon={<GoogleIcon />}
       large={true}
       fill={true}
       intent={Intent.NONE}
       onClick={handleClick}
     >
-      <GoogleIcon />
-      <span>
-        <T id={'continue_with_google'} />
-      </span>
+      <T id={'continue_with_google'} />
     </GoogleButton>
   );
 }
@@ -67,54 +65,22 @@ export function GoogleAuthSection() {
   return (
     <GoogleAuthSectionRoot>
       <GoogleAuthButton />
-      <Divider>
-        <span>
-          <T id={'or'} />
-        </span>
-      </Divider>
+      <AuthDivider>
+        <T id={'or'} />
+      </AuthDivider>
     </GoogleAuthSectionRoot>
   );
 }
 
 const GoogleButton = styled(Button)`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
   font-weight: 500;
-
-  svg {
-    flex-shrink: 0;
-  }
 `;
 
 const GoogleAuthSectionRoot = styled.div`
   margin-bottom: 20px;
-`;
 
-const Divider = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  color: #8a8a8a;
-  font-size: 12px;
-  text-transform: uppercase;
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(0, 0, 0, 0.12);
-  }
-
-  .${NS}-dark & {
-    color: rgba(255, 255, 255, 0.55);
-
-    &::before,
-    &::after {
-      background: rgba(255, 255, 255, 0.15);
-    }
+  ${AuthDivider} {
+    margin-top: 20px;
+    text-transform: uppercase;
   }
 `;

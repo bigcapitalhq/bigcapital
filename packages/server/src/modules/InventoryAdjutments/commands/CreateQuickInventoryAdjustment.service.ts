@@ -102,6 +102,7 @@ export class CreateQuickInventoryAdjustmentService {
    */
   public async createQuickAdjustment(
     quickAdjustmentDTO: CreateQuickInventoryAdjustmentDto,
+    trx?: Knex.Transaction,
   ): Promise<InventoryAdjustment> {
     // Retrieve the adjustment account or throw not found error.
     const _adjustmentAccount = await this.accountModel()
@@ -149,7 +150,7 @@ export class CreateQuickInventoryAdjustmentService {
         } as IInventoryAdjustmentEventCreatedPayload,
       );
       return inventoryAdjustment;
-    });
+    }, trx);
   }
 
   /**

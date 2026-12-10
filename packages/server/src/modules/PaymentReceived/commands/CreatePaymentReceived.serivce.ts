@@ -100,14 +100,18 @@ export class CreatePaymentReceivedService {
     const paymentReceiveObj = await this.transformCreateDTOToModel(
       paymentCustomer,
       paymentReceiveDTO,
+      trx,
     );
     // Validate payment receive number uniquiness.
     await this.validators.validatePaymentReceiveNoExistance(
       paymentReceiveObj.paymentReceiveNo,
+      undefined,
+      trx,
     );
     // Validate the deposit account existance and type.
     const depositAccount = await this.validators.getDepositAccountOrThrowError(
       paymentReceiveDTO.depositAccountId,
+      trx,
     );
     // Validates the payment account currency code.
     this.validators.validatePaymentAccountCurrency(
@@ -139,10 +143,13 @@ export class CreatePaymentReceivedService {
   private transformCreateDTOToModel = async (
     customer: Customer,
     paymentReceiveDTO: IPaymentReceivedCreateDTO,
+    trx: Knex.Transaction,
   ) => {
     return this.transformer.transformPaymentReceiveDTOToModel(
       customer,
       paymentReceiveDTO,
+      undefined,
+      trx,
     );
   };
 }

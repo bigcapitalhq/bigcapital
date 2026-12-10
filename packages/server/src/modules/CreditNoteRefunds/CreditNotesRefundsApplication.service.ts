@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 
 import { CreateRefundCreditNoteService } from './commands/CreateRefundCreditNote.service';
@@ -43,10 +44,12 @@ export class CreditNotesRefundsApplication {
   public createRefundCreditNote(
     creditNoteId: number,
     creditNoteDTO: CreditNoteRefundDto,
+    trx?: Knex.Transaction,
   ) {
     return this.createRefundCreditNoteService.createCreditNoteRefund(
       creditNoteId,
       creditNoteDTO,
+      trx,
     );
   }
 

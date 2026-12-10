@@ -87,6 +87,7 @@ export class BatchesSubscriber {
     await this.validators.validateEntriesBatches(saleInvoiceDTO.entries, {
       trx,
       checkAvailability: true,
+      warehouseId: saleInvoiceDTO.warehouseId,
     });
   }
 
@@ -105,6 +106,7 @@ export class BatchesSubscriber {
       checkAvailability: true,
       referenceType: 'SaleInvoice',
       referenceId: oldSaleInvoice.id,
+      warehouseId: saleInvoiceDTO.warehouseId ?? oldSaleInvoice.warehouseId,
     });
   }
 
@@ -119,6 +121,7 @@ export class BatchesSubscriber {
     await this.validators.validateEntriesBatches(oldSaleInvoice.entries, {
       trx,
       checkAvailability: true,
+      warehouseId: oldSaleInvoice.warehouseId,
     });
   }
 
@@ -127,6 +130,7 @@ export class BatchesSubscriber {
     return this.validators.validateEntriesBatches(saleReceiptDTO.entries, {
       trx,
       checkAvailability: true,
+      warehouseId: saleReceiptDTO.warehouseId,
     });
   }
 
@@ -141,6 +145,7 @@ export class BatchesSubscriber {
       checkAvailability: true,
       referenceType: 'SaleReceipt',
       referenceId: oldSaleReceipt.id,
+      warehouseId: saleReceiptDTO.warehouseId ?? oldSaleReceipt.warehouseId,
     });
   }
 
@@ -152,6 +157,7 @@ export class BatchesSubscriber {
     return this.validators.validateEntriesBatches(oldSaleReceipt.entries, {
       trx,
       checkAvailability: true,
+      warehouseId: oldSaleReceipt.warehouseId,
     });
   }
 
@@ -183,7 +189,11 @@ export class BatchesSubscriber {
   }: IVendorCreditCreatingPayload) {
     return this.validators.validateEntriesBatches(
       vendorCreditCreateDTO.entries,
-      { trx, checkAvailability: true },
+      {
+        trx,
+        checkAvailability: true,
+        warehouseId: vendorCreditCreateDTO.warehouseId,
+      },
     );
   }
 
@@ -198,6 +208,7 @@ export class BatchesSubscriber {
       checkAvailability: true,
       referenceType: 'VendorCredit',
       referenceId: oldVendorCredit.id,
+      warehouseId: vendorCreditDTO.warehouseId ?? oldVendorCredit.warehouseId,
     });
   }
 
@@ -206,6 +217,7 @@ export class BatchesSubscriber {
     return this.validators.validateEntriesBatches(oldVendorCredit.entries, {
       trx,
       checkAvailability: true,
+      warehouseId: oldVendorCredit.warehouseId,
     });
   }
 
@@ -216,7 +228,11 @@ export class BatchesSubscriber {
   }: IWarehouseTransferCreate) {
     return this.validators.validateEntriesBatches(
       warehouseTransferDTO.entries,
-      { trx, checkAvailability: true },
+      {
+        trx,
+        checkAvailability: true,
+        warehouseId: warehouseTransferDTO.fromWarehouseId,
+      },
     );
   }
 
@@ -231,6 +247,9 @@ export class BatchesSubscriber {
       checkAvailability: true,
       referenceType: 'WarehouseTransfer',
       referenceId: oldWarehouseTransfer.id,
+      warehouseId:
+        editWarehouseDTO.fromWarehouseId ??
+        oldWarehouseTransfer.fromWarehouseId,
     });
   }
 
@@ -241,7 +260,11 @@ export class BatchesSubscriber {
   }: IWarehouseTransferInitiatePayload) {
     return this.validators.validateEntriesBatches(
       oldWarehouseTransfer.entries,
-      { trx, checkAvailability: true },
+      {
+        trx,
+        checkAvailability: true,
+        warehouseId: oldWarehouseTransfer.fromWarehouseId,
+      },
     );
   }
 
@@ -266,6 +289,7 @@ export class BatchesSubscriber {
     return this.validators.validateEntriesBatches([quickAdjustmentDTO], {
       trx,
       checkAvailability: quickAdjustmentDTO.type === 'decrement',
+      warehouseId: quickAdjustmentDTO.warehouseId,
     });
   }
 
@@ -280,6 +304,8 @@ export class BatchesSubscriber {
       checkAvailability: quickAdjustmentDTO.type === 'decrement',
       referenceType: 'InventoryAdjustment',
       referenceId: oldInventoryAdjustment.id,
+      warehouseId:
+        quickAdjustmentDTO.warehouseId ?? oldInventoryAdjustment.warehouseId,
     });
   }
 
@@ -290,7 +316,11 @@ export class BatchesSubscriber {
   }: IInventoryAdjustmentPublishingPayload) {
     return this.validators.validateEntriesBatches(
       oldInventoryAdjustment.entries,
-      { trx, checkAvailability: oldInventoryAdjustment.type === 'decrement' },
+      {
+        trx,
+        checkAvailability: oldInventoryAdjustment.type === 'decrement',
+        warehouseId: oldInventoryAdjustment.warehouseId,
+      },
     );
   }
 }

@@ -1,19 +1,13 @@
-import { Classes } from '@blueprintjs/core';
-import classNames from 'classnames';
 import intl from 'react-intl-universal';
-import { Link } from 'react-router-dom';
-import { HiddenDashboardChart } from '../DashboardSensitiveData';
-import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
-import { DashboardWidgetCardActionsPopover } from '../DashboardWidgetCard/DashboardWidgetCardActionsPopover';
 import {
   useHomepageDateRange,
   useHomepageVisibility,
 } from '../HomepageProvider';
 import { useDashboardCashFlow } from '../queries/useDashboardCashFlow';
 import { useDashboardChartCurrencyFormatters } from '../useDashboardChartCurrencyFormatters';
-import { CashFlowChart, cashFlowChartHeight } from './CashFlowChart';
-import { CashFlowMetrics } from './CashFlowMetrics';
-import styles from './CashFlowWidgetCard.module.css';
+import { CashFlowWidgetCardSkeleton } from './CashFlowWidgetCardSkeleton';
+import { CashFlowWidgetCardView } from './CashFlowWidgetCardView';
+import type { CashFlowWidgetAction } from './CashFlowWidgetCardView';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 const reportRoute = '/financial-reports/cash-flow';
@@ -27,74 +21,73 @@ export function CashFlowWidgetCard() {
   const { formatAmount, formatCompactAmount } =
     useDashboardChartCurrencyFormatters(cashFlow?.currencyCode, currentLocale);
 
+  const title = intl.get('homepage.cash_flow.title');
+  const actionsLabel = intl.get('homepage.widget_actions', { title });
+  const actions: CashFlowWidgetAction[] = [
+    {
+      label: intl.get('homepage.cash_flow.view_statement'),
+      to: reportRoute,
+    },
+  ];
+  const cashInLabel = intl.get('homepage.cash_flow.cash_in');
+  const cashOutLabel = intl.get('homepage.cash_flow.cash_out');
+  const netChangeLabel = intl.get('banking.reconciliation.difference');
+  const reportLabel = intl.get('homepage.cash_flow.go_to_statement');
+
+  if (!cashFlow && result?.isPending) {
+    return (
+      <CashFlowWidgetCardSkeleton
+        label={intl.get('homepage.cash_flow.loading')}
+        title={title}
+        actionsLabel={actionsLabel}
+        actions={actions}
+        openingBalanceLabel={intl.get('opening_balance')}
+        cashInLabel={cashInLabel}
+        cashOutLabel={cashOutLabel}
+        netChangeLabel={netChangeLabel}
+        reportLabel={reportLabel}
+        reportTo={reportRoute}
+      />
+    );
+  }
+
   return (
-    <DashboardWidgetCard
-      className={styles.card}
-      title={intl.get('homepage.cash_flow.title')}
+    <CashFlowWidgetCardView
+      title={title}
       subtitle={
         cashFlow
           ? intl.get('homepage.as_of', { date: cashFlow.formattedToDate })
           : undefined
       }
-      actions={
-        <DashboardWidgetCardActionsPopover
-          label={intl.get('homepage.widget_actions', {
-            title: intl.get('homepage.cash_flow.title'),
-          })}
-          actions={[
-            {
-              label: intl.get('homepage.cash_flow.view_statement'),
-              to: reportRoute,
-            },
-          ]}
-        />
+      actionsLabel={actionsLabel}
+      actions={actions}
+      cashFlow={cashFlow}
+      statusLabel={
+        cashFlow
+          ? undefined
+          : intl.get(
+              result?.isPending
+                ? 'homepage.cash_flow.loading'
+                : 'homepage.cash_flow.unavailable',
+            )
       }
-    >
-      <div className={styles.chartColumn}>
-        {cashFlow ? (
-          showSensitiveData ? (
-            <CashFlowChart
-              cashFlow={cashFlow}
-              label={intl.get('homepage.cash_flow.chart_label')}
-              seriesLabel={intl.get('homepage.cash_flow.cash_balance')}
-              formatCompactAmount={formatCompactAmount}
-            />
-          ) : (
-            <HiddenDashboardChart height={cashFlowChartHeight} />
-          )
-        ) : (
-          <p className={styles.status} role="status">
-            {result?.isPending
-              ? intl.get('homepage.cash_flow.loading')
-              : intl.get('homepage.cash_flow.unavailable')}
-          </p>
-        )}
-        <Link
-          className={classNames(
-            styles.reportButton,
-            Classes.BUTTON,
-            Classes.MINIMAL,
-            Classes.SMALL,
-          )}
-          to={reportRoute}
-        >
-          {intl.get('homepage.cash_flow.go_to_statement')}
-        </Link>
-      </div>
-
-      {cashFlow ? (
-        <CashFlowMetrics
-          cashFlow={cashFlow}
-          openingBalanceLabel={intl.get('homepage.cash_flow.opening_balance', {
-            date: cashFlow.formattedFromDate,
-          })}
-          cashInLabel={intl.get('homepage.cash_flow.cash_in')}
-          cashOutLabel={intl.get('homepage.cash_flow.cash_out')}
-          netChangeLabel={intl.get('banking.reconciliation.difference')}
-          showSensitiveData={showSensitiveData}
-          formatAmount={formatAmount}
-        />
-      ) : null}
-    </DashboardWidgetCard>
+      showSensitiveData={showSensitiveData}
+      chartLabel={intl.get('homepage.cash_flow.chart_label')}
+      chartSeriesLabel={intl.get('homepage.cash_flow.cash_balance')}
+      formatAmount={formatAmount}
+      formatCompactAmount={formatCompactAmount}
+      openingBalanceLabel={
+        cashFlow
+          ? intl.get('homepage.cash_flow.opening_balance', {
+              date: cashFlow.formattedFromDate,
+            })
+          : ''
+      }
+      cashInLabel={cashInLabel}
+      cashOutLabel={cashOutLabel}
+      netChangeLabel={netChangeLabel}
+      reportLabel={reportLabel}
+      reportTo={reportRoute}
+    />
   );
 }

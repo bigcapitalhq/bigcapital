@@ -145,15 +145,14 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
       }
     };
     // Handle the request error.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setErrors });
       }
-      setSubmitting(false);
     };
     if (isEditMode && invoice) {
       editInvoiceMutate([invoice.id, form]).then(onSuccess).catch(onError);

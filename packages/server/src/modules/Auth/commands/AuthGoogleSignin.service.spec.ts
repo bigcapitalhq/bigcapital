@@ -102,13 +102,16 @@ describe('AuthGoogleSigninService', () => {
     expect(findOne).not.toHaveBeenCalled();
   });
 
-  it('rejects inactive accounts', async () => {
-    const { service } = createService({
-      linkedUser: { id: 4, active: false, googleId: profile.id },
-    });
+  it.each([false, 0])(
+    'rejects inactive accounts (active = %s)',
+    async (active) => {
+      const { service } = createService({
+        linkedUser: { id: 4, active, googleId: profile.id },
+      });
 
-    await expect(service.validateGoogleProfile(profile)).rejects.toThrow(
-      UnauthorizedException,
-    );
-  });
+      await expect(service.validateGoogleProfile(profile)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    },
+  );
 });

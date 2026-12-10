@@ -122,6 +122,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/signin/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start passwordless passkey sign-in: returns WebAuthn authentication options */
+        post: operations["AuthController_signinPasskeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/signin/passkey/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a discoverable passkey assertion and sign in without a password */
+        post: operations["AuthController_signinPasskeyVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/signin/2fa/setup": {
         parameters: {
             query?: never;
@@ -439,6 +473,176 @@ export interface paths {
         put?: never;
         /** Turn two-factor off (password and a code required) */
         post: operations["TwoFactorController_disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered security keys and passkeys for the signed-in user */
+        get: operations["WebAuthnController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/reauth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start fresh account-bound Google reauthentication before registering a first passkey on a Google-only account */
+        post: operations["WebAuthnController_startGoogleReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/register/reauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start WebAuthn reauthentication with an existing key before registering another credential */
+        post: operations["WebAuthnController_startRegisterReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/register/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start registering a security key or passkey: verifies reauthentication and returns WebAuthn creation options */
+        post: operations["WebAuthnController_startRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/register/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify and save a new security key or passkey (returns recovery codes on first MFA enrollment) */
+        post: operations["WebAuthnController_confirmRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a registered security key or passkey */
+        patch: operations["WebAuthnController_rename"];
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/{id}/delete/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start WebAuthn second-factor verification for removing a credential */
+        post: operations["WebAuthnController_startRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a registered security key or passkey (password when set plus an enrolled second factor or recovery code required) */
+        post: operations["WebAuthnController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/recovery-codes/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start rotating shared recovery codes verified by a registered security key or passkey */
+        post: operations["WebAuthnController_startRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/webauthn/recovery-codes/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm recovery-code rotation with password (when set) and WebAuthn assertion */
+        post: operations["WebAuthnController_confirmRecoveryCodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3334,54 +3538,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/manual-journal-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ManualJournalTemplatesController_list"];
-        put?: never;
-        post: operations["ManualJournalTemplatesController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/manual-journal-templates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ManualJournalTemplatesController_get"];
-        put: operations["ManualJournalTemplatesController_update"];
-        post?: never;
-        delete: operations["ManualJournalTemplatesController_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/manual-journal-templates/bulk-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ManualJournalTemplatesController_bulkDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/budgets": {
         parameters: {
             query?: never;
@@ -6147,6 +6303,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/manual-journal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_list"];
+        put?: never;
+        post: operations["ManualJournalTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ManualJournalTemplatesController_get"];
+        put: operations["ManualJournalTemplatesController_update"];
+        post?: never;
+        delete: operations["ManualJournalTemplatesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manual-journal-templates/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ManualJournalTemplatesController_bulkDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recurring-journals": {
         parameters: {
             query?: never;
@@ -6435,6 +6639,24 @@ export interface components {
             method: "totp" | "recovery_code" | "email_otp" | "webauthn";
             /** @description The method is ready for its credential. */
             ready: boolean;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialRequestOptionsJSON, when method is `webauthn`. */
+            optionsJson?: string;
+        };
+        MfaSetupStartResponseDto: {
+            /** @enum {string} */
+            method?: "totp" | "recovery_code" | "email_otp" | "webauthn";
+            /** @description The new TOTP secret, base32. */
+            secret?: string;
+            /** @description otpauth:// URI for TOTP QR code. */
+            otpauthUrl?: string;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialCreationOptionsJSON, when method is `webauthn`. */
+            optionsJson?: string;
+        };
+        WebAuthnOptionsResponseDto: {
+            /** @description Single-use challenge token to echo back during confirmation. */
+            challengeToken: string;
+            /** @description JSON-serialized WebAuthn PublicKeyCredentialCreationOptions or RequestOptions. */
+            optionsJson: string;
         };
         AuthSigninDto: {
             /**
@@ -6482,6 +6704,8 @@ export interface components {
              * @example k7m2-q9xd-3fha-p8tw
              */
             recoveryCode?: string;
+            /** @description JSON-serialized WebAuthn AuthenticationResponseJSON, when method is `webauthn`. */
+            credentialJson?: string;
         };
         MfaPrepareDto: {
             /** @description The challenge token returned by POST /auth/signin. */
@@ -6504,7 +6728,24 @@ export interface components {
              * @description 6-digit code from the authenticator app.
              * @example 123456
              */
-            code: string;
+            code?: string;
+            /** @description JSON-serialized WebAuthn RegistrationResponseJSON, when method is `webauthn`. */
+            credentialJson?: string;
+            /**
+             * @description Friendly label for the new security key or passkey.
+             * @example YubiKey 5C
+             */
+            name?: string;
+        };
+        PasskeySigninOptionsDto: {
+            /** @description Whether to issue a longer-lived session token. */
+            rememberMe?: boolean;
+        };
+        PasskeySigninVerifyDto: {
+            /** @description Challenge token returned by POST /auth/signin/passkey/options. */
+            challengeToken: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication(). */
+            credentialJson: string;
         };
         TwoFactorSigninSetupDto: {
             /** @description The challenge token returned by POST /auth/signin with two_factor_setup_required. */
@@ -6676,6 +6917,14 @@ export interface components {
              * @example 123456
              */
             code: string;
+            /** @description Challenge token from /auth/two-factor/webauthn/register/reauth/start (required when WebAuthn is already enrolled, unless using recoveryCode). */
+            reauthChallengeToken?: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from an existing security key or passkey. */
+            reauthCredentialJson?: string;
+            /** @description An unused recovery code (alternative existing factor when WebAuthn is already enrolled). */
+            recoveryCode?: string;
+            /** @description Fresh single-use Google reauthentication proof token (required for passwordless Google-only accounts without WebAuthn). */
+            googleReauthToken?: string;
         };
         TwoFactorVerifyDto: {
             /** @description The current password of the user. */
@@ -6687,6 +6936,100 @@ export interface components {
             code?: string;
             /** @description One of the recovery codes, instead of `code`. */
             recoveryCode?: string;
+        };
+        WebAuthnCredentialResponseDto: {
+            /** @description Credential record ID. */
+            id: number;
+            /** @description User-chosen label for this key or passkey. */
+            name: string;
+            /** @description Authenticator device type (singleDevice or multiDevice). */
+            deviceType: string | null;
+            /** @description Whether the credential is backed up (synced passkey). */
+            backedUp: boolean;
+            /** @description Supported authenticator transports (usb, nfc, internal, hybrid). */
+            transports: string[];
+            /**
+             * Format: date-time
+             * @description When this key was last used to authenticate.
+             */
+            lastUsedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When this key was registered.
+             */
+            createdAt: string;
+        };
+        WebAuthnGoogleReauthStartResponseDto: {
+            /** @description URL to navigate the browser to for fresh account-bound Google reauthentication. */
+            redirectUrl: string;
+        };
+        WebAuthnListResponseDto: {
+            credentials: components["schemas"]["WebAuthnCredentialResponseDto"][];
+            /** @description Unused shared recovery codes remaining. */
+            recoveryCodesRemaining: number;
+            /** @description Whether the signed-in account has a local password configured. */
+            hasPassword: boolean;
+            /** @description Whether an authenticator app (TOTP) is currently enabled for this account. */
+            totpEnabled: boolean;
+            /** @description Whether fresh Google reauthentication is available for this account. */
+            googleReauthAvailable: boolean;
+        };
+        WebAuthnRegisterConfirmResponseDto: {
+            credential: components["schemas"]["WebAuthnCredentialResponseDto"];
+            /** @description Single-use recovery codes generated if this is the first MFA method enrolled. Shown once. */
+            recoveryCodes?: string[];
+        };
+        WebAuthnRegisterStartDto: {
+            /** @description Current account password (required when the account has a password). */
+            password?: string;
+            /** @description Fresh single-use Google reauthentication proof token (required for first passkey enrollment on passwordless Google-only accounts). */
+            googleReauthToken?: string;
+            /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled). */
+            code?: string;
+            /** @description An unused recovery code (accepted as a step-up alternative when MFA is already enrolled, e.g. replacing a lost key). */
+            recoveryCode?: string;
+            /** @description Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey. */
+            reauthChallengeToken?: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey. */
+            reauthCredentialJson?: string;
+        };
+        WebAuthnRegisterConfirmDto: {
+            /** @description Challenge token returned by /register/start. */
+            challengeToken: string;
+            /**
+             * @description Friendly name for the security key or passkey.
+             * @example YubiKey 5C
+             */
+            name: string;
+            /** @description JSON-serialized RegistrationResponseJSON from startRegistration(). */
+            credentialJson: string;
+        };
+        WebAuthnRenameDto: {
+            /**
+             * @description New friendly name for the security key or passkey.
+             * @example Work MacBook Touch ID
+             */
+            name: string;
+        };
+        WebAuthnDeleteDto: {
+            /** @description Current account password for confirmation (required when the account has a password). */
+            password?: string;
+            /** @description Challenge token returned by /:id/delete/start when confirming with an enrolled security key or passkey. */
+            challengeToken?: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication() for an enrolled security key or passkey. */
+            credentialJson?: string;
+            /** @description Current 6-digit TOTP authenticator code (accepted when TOTP is enabled). */
+            code?: string;
+            /** @description An unused recovery code (accepted as a second-factor alternative when removing a key). */
+            recoveryCode?: string;
+        };
+        WebAuthnRecoveryCodesConfirmDto: {
+            /** @description Current account password for confirmation (required when the account has a password). */
+            password?: string;
+            /** @description Challenge token returned by /recovery-codes/start. */
+            challengeToken: string;
+            /** @description JSON-serialized AuthenticationResponseJSON from startAuthentication(). */
+            credentialJson: string;
         };
         OrganizationTwoFactorResponseDto: {
             /** @description Whether the organization requires two-factor authentication. */
@@ -14081,69 +14424,6 @@ export interface components {
             id: number;
             name: string;
         };
-        ManualJournalTemplateSummaryDto: {
-            name: string;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            id: number;
-        };
-        ManualJournalTemplateEntryDto: {
-            accountId: number;
-            /** @enum {string} */
-            side: "debit" | "credit";
-            /** @description Amount for the selected debit or credit side. */
-            amount?: number;
-            note?: string;
-        };
-        ManualJournalTemplateResponseDto: {
-            name: string;
-            description: string;
-            reference?: string | null;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
-            id: number;
-        };
-        ManualJournalTemplateDto: {
-            name: string;
-            description: string;
-            reference?: string | null;
-            /**
-             * @description Null includes the journal in both accrual and cash reports.
-             * @enum {string|null}
-             */
-            basis?: "cash" | "accrual" | null;
-            /** @description Defaults to the organization base currency. */
-            currencyCode?: string;
-            /** @description Whether the template fills in journal amounts. */
-            enterAmount: boolean;
-            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
-        };
-        BulkDeleteManualJournalTemplatesDto: {
-            /**
-             * @description IDs of the journal templates to delete
-             * @example [
-             *       1,
-             *       2,
-             *       3
-             *     ]
-             */
-            ids: number[];
-        };
         BudgetEntryResponseDto: {
             /**
              * @description Budget entry ID
@@ -20875,6 +21155,8 @@ export interface components {
              * @example 1
              */
             itemId: number;
+            /** @description Warehouse for manual opening stock (defaults to the primary warehouse) */
+            openingWarehouseId?: number;
             /**
              * @description The batch number
              * @example BATCH-001
@@ -20898,20 +21180,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchItemDto: {
             /**
@@ -20942,20 +21214,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BulkSaveBatchesDto: {
             /**
@@ -20979,12 +21241,11 @@ export interface components {
             batchRef?: string | null;
             manufacturedDate?: string | null;
             expiryDate?: string | null;
-            quantity: number;
+            /** @description Manual opening stock, or null if no opening stock was entered. */
+            quantity: number | null;
             quantityOnHand: number;
             /** @enum {string} */
             status: "active" | "expiring_soon" | "expired" | "depleted";
-            sourceTransactionType?: string | null;
-            sourceTransactionId?: number | null;
             createdAt?: string;
             updatedAt?: string;
             item?: components["schemas"]["BatchItemResponseDto"];
@@ -21018,20 +21279,10 @@ export interface components {
              */
             expiryDate?: string | null;
             /**
-             * @description The quantity received in this batch
+             * @description Manual opening stock. Omit when a receipt supplies the stock.
              * @example 100
              */
-            quantity?: number;
-            /**
-             * @description The transaction type that created the batch
-             * @example Bill
-             */
-            sourceTransactionType?: string;
-            /**
-             * @description The transaction id that created the batch
-             * @example 10
-             */
-            sourceTransactionId?: number;
+            quantity?: number | null;
         };
         BillLandedCostTransactionDto: {
             /**
@@ -21116,6 +21367,69 @@ export interface components {
             formattedLocalAmount?: string;
         };
         AllocateBillLandedCostDto: Record<string, never>;
+        ManualJournalTemplateSummaryDto: {
+            name: string;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            id: number;
+        };
+        ManualJournalTemplateEntryDto: {
+            accountId: number;
+            /** @enum {string} */
+            side: "debit" | "credit";
+            /** @description Amount for the selected debit or credit side. */
+            amount?: number;
+            note?: string;
+        };
+        ManualJournalTemplateResponseDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+            id: number;
+        };
+        ManualJournalTemplateDto: {
+            name: string;
+            description: string;
+            reference?: string | null;
+            /**
+             * @description Null includes the journal in both accrual and cash reports.
+             * @enum {string|null}
+             */
+            basis?: "cash" | "accrual" | null;
+            /** @description Defaults to the organization base currency. */
+            currencyCode?: string;
+            /** @description Whether the template fills in journal amounts. */
+            enterAmount: boolean;
+            entries: components["schemas"]["ManualJournalTemplateEntryDto"][];
+        };
+        BulkDeleteManualJournalTemplatesDto: {
+            /**
+             * @description IDs of the journal templates to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
+        };
         RecurringJournalResponseDto: {
             /**
              * @description Recurring journal ID
@@ -21707,7 +22021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFactorSetupResponseDto"];
+                    "application/json": components["schemas"]["MfaSetupStartResponseDto"];
                 };
             };
         };
@@ -21732,6 +22046,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthSigninSetupConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_signinPasskeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PasskeySigninOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_signinPasskeyVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeySigninVerifyDto"];
+            };
+        };
+        responses: {
+            /** @description Sign-in successful. Returns access token and workspace IDs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSigninResponseDto"];
                 };
             };
         };
@@ -22160,6 +22521,221 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    WebAuthnController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnListResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startGoogleReauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnGoogleReauthStartResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startRegisterReauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRegisterStartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_confirmRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRegisterConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnRegisterConfirmResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRenameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnCredentialResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_startRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnDeleteDto"];
+            };
+        };
+        responses: {
+            /** @description Credential removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebAuthnController_startRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAuthnOptionsResponseDto"];
+                };
+            };
+        };
+    };
+    WebAuthnController_confirmRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebAuthnRecoveryCodesConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorRecoveryCodesResponseDto"];
+                };
             };
         };
     };
@@ -22692,6 +23268,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -22704,6 +23282,13 @@ export interface operations {
         responses: {
             /** @description The inventory adjustment has been successfully created. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23833,6 +24418,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -23845,6 +24432,13 @@ export interface operations {
         responses: {
             /** @description Sale invoice created successfully */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25295,6 +25889,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -25306,6 +25902,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26289,6 +26892,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -26300,6 +26905,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28920,163 +29532,6 @@ export interface operations {
             };
         };
     };
-    ManualJournalTemplatesController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateSummaryDto"][];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ManualJournalTemplateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
-                };
-            };
-        };
-    };
-    ManualJournalTemplatesController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ManualJournalTemplateDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ManualJournalTemplatesController_delete: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ManualJournalTemplatesController_bulkDelete: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkDeleteManualJournalTemplatesDto"];
-            };
-        };
-        responses: {
-            /** @description The matching templates were deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     BudgetsController_getBudgets: {
         parameters: {
             query?: {
@@ -29759,6 +30214,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 creditNoteId: number;
@@ -29772,6 +30229,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29920,6 +30384,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 creditNoteId: number;
@@ -29948,6 +30414,13 @@ export interface operations {
             };
             /** @description Credit note not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30248,6 +30721,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 vendorCreditId: number;
@@ -30261,6 +30736,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30354,6 +30836,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path?: never;
             cookie?: never;
@@ -30365,6 +30849,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30677,6 +31168,8 @@ export interface operations {
                 Authorization: string;
                 /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
                 "organization-id": string;
+                /** @description Reuse this key when retrying the same operation within 24 hours. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 vendorCreditId: string;
@@ -30690,6 +31183,13 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The idempotency key was already used with different request parameters. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -39286,6 +39786,8 @@ export interface operations {
                 page?: number;
                 /** @description The page size */
                 pageSize?: number;
+                /** @description Filter by warehouse stock */
+                warehouseId?: number;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -39337,6 +39839,8 @@ export interface operations {
             query: {
                 /** @description The item id */
                 itemId: number;
+                /** @description The warehouse id */
+                warehouseId?: number;
             };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
@@ -39599,6 +40103,163 @@ export interface operations {
                         data?: components["schemas"]["BillLandedCostTransactionDto"][];
                     };
                 };
+            };
+        };
+    };
+    ManualJournalTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateSummaryDto"][];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualJournalTemplateResponseDto"];
+                };
+            };
+        };
+    };
+    ManualJournalTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualJournalTemplateDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ManualJournalTemplatesController_bulkDelete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteManualJournalTemplatesDto"];
+            };
+        };
+        responses: {
+            /** @description The matching templates were deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

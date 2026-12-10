@@ -24,6 +24,7 @@ import {
   UseMutationOptions,
   UseMutationResult,
 } from '@tanstack/react-query';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
@@ -99,11 +100,14 @@ export function useCreatePaymentReceive(
 ) {
   const client = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreatePaymentReceivedBody, idempotencyKey) =>
+      createPaymentReceived(fetcher, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: (values: CreatePaymentReceivedBody) =>
-      createPaymentReceived(fetcher, values),
+    mutationFn,
     onSuccess: (data, _values) => {
       commonInvalidateQueries(client);
       client.invalidateQueries({ queryKey: settingsKeys.paymentReceives() });

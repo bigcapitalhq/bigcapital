@@ -116,6 +116,9 @@ import { AnalyticsModule } from '../Analytics/Analytics.module';
 import { AiAssistantModule } from '../AiAssistant/AiAssistant.module';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AppThrottleModule } from './AppThrottle.module';
+import { IdempotencyInterceptor } from '../Idempotency/Idempotency.interceptor';
+import { IdempotencyService } from '../Idempotency/Idempotency.service';
+import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.module';
 
 @Module({
   imports: [
@@ -199,6 +202,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       inject: [ConfigService],
     }),
     ScheduleModule.forRoot(),
+    IdempotencyRetentionModule,
     TenancyDatabaseModule,
     TenancyModelsModule,
     TenantModelsInitializeModule,
@@ -293,6 +297,10 @@ import { AppThrottleModule } from './AppThrottle.module';
     },
     {
       provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
       useClass: SerializeInterceptor,
     },
     {
@@ -315,6 +323,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       provide: APP_FILTER,
       useClass: ModelHasRelationsFilter,
     },
+    IdempotencyService,
     AppService,
   ],
 })

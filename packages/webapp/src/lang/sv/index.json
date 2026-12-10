@@ -22,6 +22,7 @@
   "sign_up": "Registrera dig",
   "return_to": "Återgå till",
   "sign_in": "Logga in",
+  "or_continue_with": "eller fortsätt med",
   "continue_with_google": "Fortsätt med Google",
   "google_auth_failed": "Vi kunde inte logga in dig med Google. Försök igen.",
   "enter_the_email_address_associated_with_your_account": "Ange den e-postadress som är kopplad till ditt konto så skickar vi dig en länk för att återställa ditt lösenord.",
@@ -2524,6 +2525,7 @@
   "homepage.bank_account.change_account": "Byt bankkonto",
   "homepage.bank_account.connected": "Anslutet",
   "homepage.bank_account.connected_tooltip": "Bankkontot är anslutet",
+  "homepage.bank_account.loading": "Läser in bankkonto…",
   "homepage.bank_account.no_matching_accounts": "Inga matchande bankkonton",
   "homepage.bank_account.reconcile_transactions": "Stäm av transaktioner",
   "homepage.bank_account.save_error": "Det gick inte att spara valet av bankkonto. Försök igen.",
@@ -2570,6 +2572,7 @@
   "homepage.net_profit.series_label": "Nettovinst",
   "homepage.net_profit.title": "Nettovinst eller nettoförlust",
   "homepage.net_profit.unavailable": "Nettovinsten är inte tillgänglig",
+  "homepage.refresh": "Uppdatera",
   "homepage.show_sensitive_data": "Visa känsliga uppgifter",
   "homepage.tasks.business_bank_account": "Företagskonto",
   "homepage.tasks.chase_overdue_invoices": "Följ upp {visibility, select, shown {{count, plural, one {# förfallen kundfaktura} other {# förfallna kundfakturor}}} other {förfallna kundfakturor}}",
@@ -2584,6 +2587,5 @@
   "homepage.tasks.view_expenses": "Visa kostnader",
   "homepage.tasks.view_invoices": "Visa kundfakturor",
   "homepage.title": "Bokföringsöversikt",
-  "homepage.updated_minutes_ago": "Uppdaterad för {count, plural, one {# minut} other {# minuter}} sedan",
   "homepage.widget_actions": "Åtgärder för {title}"
 }

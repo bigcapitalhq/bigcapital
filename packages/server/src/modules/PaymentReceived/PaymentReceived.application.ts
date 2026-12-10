@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { PaymentReceiveMailOptsDTO } from './types/PaymentReceived.types';
 import { GetPaymentsReceivedQueryDto } from './dtos/GetPaymentsReceivedQuery.dto';
 import { Injectable } from '@nestjs/common';
@@ -44,9 +45,13 @@ export class PaymentReceivesApplication {
    * @param {CreatePaymentReceivedDto} paymentReceiveDTO
    * @returns
    */
-  public createPaymentReceived(paymentReceiveDTO: CreatePaymentReceivedDto) {
+  public createPaymentReceived(
+    paymentReceiveDTO: CreatePaymentReceivedDto,
+    trx?: Knex.Transaction,
+  ) {
     return this.createPaymentReceivedService.createPaymentReceived(
       paymentReceiveDTO,
+      trx,
     );
   }
 

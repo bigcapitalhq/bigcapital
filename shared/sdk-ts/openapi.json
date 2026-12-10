@@ -161,7 +161,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TwoFactorSetupResponseDto"
+                  "$ref": "#/components/schemas/MfaSetupStartResponseDto"
                 }
               }
             }
@@ -194,6 +194,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthSigninSetupConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/signin/passkey/options": {
+      "post": {
+        "operationId": "AuthController_signinPasskeyOptions",
+        "summary": "Start passwordless passkey sign-in: returns WebAuthn authentication options",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeySigninOptionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/signin/passkey/verify": {
+      "post": {
+        "operationId": "AuthController_signinPasskeyVerify",
+        "summary": "Verify a discoverable passkey assertion and sign in without a password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeySigninVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sign-in successful. Returns access token and workspace IDs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSigninResponseDto"
                 }
               }
             }
@@ -761,6 +825,296 @@
         "responses": {
           "200": {
             "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn": {
+      "get": {
+        "operationId": "WebAuthnController_list",
+        "summary": "List registered security keys and passkeys for the signed-in user",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnListResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/reauth/google/start": {
+      "post": {
+        "operationId": "WebAuthnController_startGoogleReauth",
+        "summary": "Start fresh account-bound Google reauthentication before registering a first passkey on a Google-only account",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnGoogleReauthStartResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/register/reauth/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRegisterReauth",
+        "summary": "Start WebAuthn reauthentication with an existing key before registering another credential",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/register/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRegister",
+        "summary": "Start registering a security key or passkey: verifies reauthentication and returns WebAuthn creation options",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRegisterStartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/register/confirm": {
+      "post": {
+        "operationId": "WebAuthnController_confirmRegister",
+        "summary": "Verify and save a new security key or passkey (returns recovery codes on first MFA enrollment)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRegisterConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnRegisterConfirmResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/{id}": {
+      "patch": {
+        "operationId": "WebAuthnController_rename",
+        "summary": "Rename a registered security key or passkey",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRenameDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnCredentialResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/{id}/delete/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRemove",
+        "summary": "Start WebAuthn second-factor verification for removing a credential",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/{id}/delete": {
+      "post": {
+        "operationId": "WebAuthnController_remove",
+        "summary": "Remove a registered security key or passkey (password when set plus an enrolled second factor or recovery code required)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnDeleteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Credential removed."
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/recovery-codes/start": {
+      "post": {
+        "operationId": "WebAuthnController_startRecoveryCodes",
+        "summary": "Start rotating shared recovery codes verified by a registered security key or passkey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/two-factor/webauthn/recovery-codes/confirm": {
+      "post": {
+        "operationId": "WebAuthnController_confirmRecoveryCodes",
+        "summary": "Confirm recovery-code rotation with password (when set) and WebAuthn assertion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnRecoveryCodesConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRecoveryCodesResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1682,6 +2036,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -1697,6 +2062,9 @@
         "responses": {
           "200": {
             "description": "The inventory adjustment has been successfully created."
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -3611,6 +3979,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -3626,6 +4005,9 @@
         "responses": {
           "201": {
             "description": "Sale invoice created successfully"
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -6058,6 +6440,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -6073,6 +6466,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -7842,6 +8238,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -7857,6 +8264,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -12775,282 +13185,6 @@
         ]
       }
     },
-    "/api/manual-journal-templates": {
-      "get": {
-        "operationId": "ManualJournalTemplatesController_list",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ManualJournalTemplateSummaryDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      },
-      "post": {
-        "operationId": "ManualJournalTemplatesController_create",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ManualJournalTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      }
-    },
-    "/api/manual-journal-templates/{id}": {
-      "get": {
-        "operationId": "ManualJournalTemplatesController_get",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      },
-      "put": {
-        "operationId": "ManualJournalTemplatesController_update",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ManualJournalTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      },
-      "delete": {
-        "operationId": "ManualJournalTemplatesController_delete",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      }
-    },
-    "/api/manual-journal-templates/bulk-delete": {
-      "post": {
-        "operationId": "ManualJournalTemplatesController_bulkDelete",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkDeleteManualJournalTemplatesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "The matching templates were deleted."
-          }
-        },
-        "tags": [
-          "Manual Journal Templates"
-        ]
-      }
-    },
     "/api/budgets": {
       "post": {
         "operationId": "BudgetsController_createBudget",
@@ -14319,6 +14453,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -14334,6 +14479,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -14579,6 +14727,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -14600,6 +14759,9 @@
           },
           "404": {
             "description": "Credit note not found"
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -15181,6 +15343,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -15196,6 +15369,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -15322,6 +15498,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -15337,6 +15524,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -15962,6 +16152,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse this key when retrying the same operation within 24 hours.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -15977,6 +16178,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "409": {
+            "description": "The idempotency key was already used with different request parameters."
           }
         },
         "tags": [
@@ -28960,6 +29164,15 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "warehouseId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by warehouse stock",
+            "schema": {
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -29046,6 +29259,15 @@
             "description": "The item id",
             "schema": {
               "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "warehouseId",
+            "required": false,
+            "in": "query",
+            "description": "The warehouse id",
+            "schema": {
               "type": "number"
             }
           }
@@ -29528,6 +29750,282 @@
         },
         "tags": [
           "Landed Cost"
+        ]
+      }
+    },
+    "/api/manual-journal-templates": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_list",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualJournalTemplateSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "post": {
+        "operationId": "ManualJournalTemplatesController_create",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/{id}": {
+      "get": {
+        "operationId": "ManualJournalTemplatesController_get",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualJournalTemplateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "put": {
+        "operationId": "ManualJournalTemplatesController_update",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualJournalTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      },
+      "delete": {
+        "operationId": "ManualJournalTemplatesController_delete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
+        ]
+      }
+    },
+    "/api/manual-journal-templates/bulk-delete": {
+      "post": {
+        "operationId": "ManualJournalTemplatesController_bulkDelete",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteManualJournalTemplatesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The matching templates were deleted."
+          }
+        },
+        "tags": [
+          "Manual Journal Templates"
         ]
       }
     },
@@ -30832,11 +31330,58 @@
           "ready": {
             "type": "boolean",
             "description": "The method is ready for its credential."
+          },
+          "optionsJson": {
+            "type": "string",
+            "description": "JSON-serialized WebAuthn PublicKeyCredentialRequestOptionsJSON, when method is `webauthn`."
           }
         },
         "required": [
           "method",
           "ready"
+        ]
+      },
+      "MfaSetupStartResponseDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "totp",
+              "recovery_code",
+              "email_otp",
+              "webauthn"
+            ]
+          },
+          "secret": {
+            "type": "string",
+            "description": "The new TOTP secret, base32."
+          },
+          "otpauthUrl": {
+            "type": "string",
+            "description": "otpauth:// URI for TOTP QR code."
+          },
+          "optionsJson": {
+            "type": "string",
+            "description": "JSON-serialized WebAuthn PublicKeyCredentialCreationOptionsJSON, when method is `webauthn`."
+          }
+        }
+      },
+      "WebAuthnOptionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "description": "Single-use challenge token to echo back during confirmation."
+          },
+          "optionsJson": {
+            "type": "string",
+            "description": "JSON-serialized WebAuthn PublicKeyCredentialCreationOptions or RequestOptions."
+          }
+        },
+        "required": [
+          "challengeToken",
+          "optionsJson"
         ]
       },
       "AuthSigninDto": {
@@ -30910,6 +31455,10 @@
             "type": "string",
             "description": "One of the recovery codes, instead of `code`.",
             "example": "k7m2-q9xd-3fha-p8tw"
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized WebAuthn AuthenticationResponseJSON, when method is `webauthn`."
           }
         },
         "required": [
@@ -30980,11 +31529,45 @@
             "type": "string",
             "description": "6-digit code from the authenticator app.",
             "example": "123456"
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized WebAuthn RegistrationResponseJSON, when method is `webauthn`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Friendly label for the new security key or passkey.",
+            "example": "YubiKey 5C"
+          }
+        },
+        "required": [
+          "challengeToken"
+        ]
+      },
+      "PasskeySigninOptionsDto": {
+        "type": "object",
+        "properties": {
+          "rememberMe": {
+            "type": "boolean",
+            "description": "Whether to issue a longer-lived session token."
+          }
+        }
+      },
+      "PasskeySigninVerifyDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by POST /auth/signin/passkey/options."
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication()."
           }
         },
         "required": [
           "challengeToken",
-          "code"
+          "credentialJson"
         ]
       },
       "TwoFactorSigninSetupDto": {
@@ -31296,6 +31879,22 @@
             "type": "string",
             "description": "6-digit code from the authenticator app.",
             "example": "123456"
+          },
+          "reauthChallengeToken": {
+            "type": "string",
+            "description": "Challenge token from /auth/two-factor/webauthn/register/reauth/start (required when WebAuthn is already enrolled, unless using recoveryCode)."
+          },
+          "reauthCredentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from an existing security key or passkey."
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "An unused recovery code (alternative existing factor when WebAuthn is already enrolled)."
+          },
+          "googleReauthToken": {
+            "type": "string",
+            "description": "Fresh single-use Google reauthentication proof token (required for passwordless Google-only accounts without WebAuthn)."
           }
         },
         "required": [
@@ -31321,6 +31920,230 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "WebAuthnCredentialResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Credential record ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "User-chosen label for this key or passkey."
+          },
+          "deviceType": {
+            "type": "string",
+            "description": "Authenticator device type (singleDevice or multiDevice).",
+            "nullable": true
+          },
+          "backedUp": {
+            "type": "boolean",
+            "description": "Whether the credential is backed up (synced passkey)."
+          },
+          "transports": {
+            "description": "Supported authenticator transports (usb, nfc, internal, hybrid).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When this key was last used to authenticate.",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When this key was registered."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceType",
+          "backedUp",
+          "transports",
+          "lastUsedAt",
+          "createdAt"
+        ]
+      },
+      "WebAuthnGoogleReauthStartResponseDto": {
+        "type": "object",
+        "properties": {
+          "redirectUrl": {
+            "type": "string",
+            "description": "URL to navigate the browser to for fresh account-bound Google reauthentication."
+          }
+        },
+        "required": [
+          "redirectUrl"
+        ]
+      },
+      "WebAuthnListResponseDto": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebAuthnCredentialResponseDto"
+            }
+          },
+          "recoveryCodesRemaining": {
+            "type": "number",
+            "description": "Unused shared recovery codes remaining."
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "description": "Whether the signed-in account has a local password configured."
+          },
+          "totpEnabled": {
+            "type": "boolean",
+            "description": "Whether an authenticator app (TOTP) is currently enabled for this account."
+          },
+          "googleReauthAvailable": {
+            "type": "boolean",
+            "description": "Whether fresh Google reauthentication is available for this account."
+          }
+        },
+        "required": [
+          "credentials",
+          "recoveryCodesRemaining",
+          "hasPassword",
+          "totpEnabled",
+          "googleReauthAvailable"
+        ]
+      },
+      "WebAuthnRegisterConfirmResponseDto": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/WebAuthnCredentialResponseDto"
+          },
+          "recoveryCodes": {
+            "description": "Single-use recovery codes generated if this is the first MFA method enrolled. Shown once.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "credential"
+        ]
+      },
+      "WebAuthnRegisterStartDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current account password (required when the account has a password)."
+          },
+          "googleReauthToken": {
+            "type": "string",
+            "description": "Fresh single-use Google reauthentication proof token (required for first passkey enrollment on passwordless Google-only accounts)."
+          },
+          "code": {
+            "type": "string",
+            "description": "Current 6-digit TOTP authenticator code (accepted when TOTP is enabled and MFA is already enrolled)."
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "An unused recovery code (accepted as a step-up alternative when MFA is already enrolled, e.g. replacing a lost key)."
+          },
+          "reauthChallengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /register/reauth/start when confirming with an existing security key or passkey."
+          },
+          "reauthCredentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() for an existing security key or passkey."
+          }
+        }
+      },
+      "WebAuthnRegisterConfirmDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /register/start."
+          },
+          "name": {
+            "type": "string",
+            "description": "Friendly name for the security key or passkey.",
+            "example": "YubiKey 5C"
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized RegistrationResponseJSON from startRegistration()."
+          }
+        },
+        "required": [
+          "challengeToken",
+          "name",
+          "credentialJson"
+        ]
+      },
+      "WebAuthnRenameDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New friendly name for the security key or passkey.",
+            "example": "Work MacBook Touch ID"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WebAuthnDeleteDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current account password for confirmation (required when the account has a password)."
+          },
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /:id/delete/start when confirming with an enrolled security key or passkey."
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication() for an enrolled security key or passkey."
+          },
+          "code": {
+            "type": "string",
+            "description": "Current 6-digit TOTP authenticator code (accepted when TOTP is enabled)."
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "An unused recovery code (accepted as a second-factor alternative when removing a key)."
+          }
+        }
+      },
+      "WebAuthnRecoveryCodesConfirmDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Current account password for confirmation (required when the account has a password)."
+          },
+          "challengeToken": {
+            "type": "string",
+            "description": "Challenge token returned by /recovery-codes/start."
+          },
+          "credentialJson": {
+            "type": "string",
+            "description": "JSON-serialized AuthenticationResponseJSON from startAuthentication()."
+          }
+        },
+        "required": [
+          "challengeToken",
+          "credentialJson"
         ]
       },
       "OrganizationTwoFactorResponseDto": {
@@ -42483,191 +43306,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "ManualJournalTemplateSummaryDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "basis": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "accrual"
-            ],
-            "nullable": true,
-            "description": "Null includes the journal in both accrual and cash reports."
-          },
-          "currencyCode": {
-            "type": "string",
-            "description": "Defaults to the organization base currency."
-          },
-          "enterAmount": {
-            "type": "boolean",
-            "description": "Whether the template fills in journal amounts."
-          },
-          "id": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "name",
-          "currencyCode",
-          "enterAmount",
-          "id"
-        ]
-      },
-      "ManualJournalTemplateEntryDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "number"
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "debit",
-              "credit"
-            ]
-          },
-          "amount": {
-            "type": "number",
-            "description": "Amount for the selected debit or credit side."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 255
-          }
-        },
-        "required": [
-          "accountId",
-          "side"
-        ]
-      },
-      "ManualJournalTemplateResponseDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "reference": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 255
-          },
-          "basis": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "accrual"
-            ],
-            "nullable": true,
-            "description": "Null includes the journal in both accrual and cash reports."
-          },
-          "currencyCode": {
-            "type": "string",
-            "description": "Defaults to the organization base currency."
-          },
-          "enterAmount": {
-            "type": "boolean",
-            "description": "Whether the template fills in journal amounts."
-          },
-          "entries": {
-            "minItems": 2,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
-            }
-          },
-          "id": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "currencyCode",
-          "enterAmount",
-          "entries",
-          "id"
-        ]
-      },
-      "ManualJournalTemplateDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "reference": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 255
-          },
-          "basis": {
-            "type": "string",
-            "enum": [
-              "cash",
-              "accrual"
-            ],
-            "nullable": true,
-            "description": "Null includes the journal in both accrual and cash reports."
-          },
-          "currencyCode": {
-            "type": "string",
-            "description": "Defaults to the organization base currency."
-          },
-          "enterAmount": {
-            "type": "boolean",
-            "description": "Whether the template fills in journal amounts."
-          },
-          "entries": {
-            "minItems": 2,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
-            }
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "enterAmount",
-          "entries"
-        ]
-      },
-      "BulkDeleteManualJournalTemplatesDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "type": "array",
-            "description": "IDs of the journal templates to delete",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "minItems": 1,
-            "example": [
-              1,
-              2,
-              3
-            ]
-          }
-        },
-        "required": [
-          "ids"
         ]
       },
       "BudgetEntryResponseDto": {
@@ -56658,6 +57296,10 @@
             "description": "The id of the inventory item",
             "example": 1
           },
+          "openingWarehouseId": {
+            "type": "number",
+            "description": "Warehouse for manual opening stock (defaults to the primary warehouse)"
+          },
           "batchNumber": {
             "type": "string",
             "description": "The batch number",
@@ -56685,24 +57327,14 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         },
         "required": [
           "itemId",
-          "batchNumber",
-          "quantity"
+          "batchNumber"
         ]
       },
       "BulkSaveBatchItemDto": {
@@ -56740,18 +57372,9 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         },
         "required": [
@@ -56826,7 +57449,9 @@
             "nullable": true
           },
           "quantity": {
-            "type": "number"
+            "type": "number",
+            "description": "Manual opening stock, or null if no opening stock was entered.",
+            "nullable": true
           },
           "quantityOnHand": {
             "type": "number"
@@ -56839,14 +57464,6 @@
               "expired",
               "depleted"
             ]
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "nullable": true
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "nullable": true
           },
           "createdAt": {
             "type": "string"
@@ -56902,18 +57519,9 @@
           },
           "quantity": {
             "type": "number",
-            "description": "The quantity received in this batch",
-            "example": 100
-          },
-          "sourceTransactionType": {
-            "type": "string",
-            "description": "The transaction type that created the batch",
-            "example": "Bill"
-          },
-          "sourceTransactionId": {
-            "type": "number",
-            "description": "The transaction id that created the batch",
-            "example": 10
+            "description": "Manual opening stock. Omit when a receipt supplies the stock.",
+            "example": 100,
+            "nullable": true
           }
         }
       },
@@ -57008,6 +57616,191 @@
       "AllocateBillLandedCostDto": {
         "type": "object",
         "properties": {}
+      },
+      "ManualJournalTemplateSummaryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "currencyCode",
+          "enterAmount",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateEntryDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount for the selected debit or credit side."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "accountId",
+          "side"
+        ]
+      },
+      "ManualJournalTemplateResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "currencyCode",
+          "enterAmount",
+          "entries",
+          "id"
+        ]
+      },
+      "ManualJournalTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "nullable": true,
+            "description": "Null includes the journal in both accrual and cash reports."
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Defaults to the organization base currency."
+          },
+          "enterAmount": {
+            "type": "boolean",
+            "description": "Whether the template fills in journal amounts."
+          },
+          "entries": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualJournalTemplateEntryDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "enterAmount",
+          "entries"
+        ]
+      },
+      "BulkDeleteManualJournalTemplatesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "IDs of the journal templates to delete",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "example": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ]
       },
       "RecurringJournalResponseDto": {
         "type": "object",

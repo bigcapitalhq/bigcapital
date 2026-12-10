@@ -15,6 +15,7 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { accountsKeys } from '../accounts/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
@@ -72,9 +73,13 @@ export function useCreateExpense(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateExpenseBody, idempotencyKey) =>
+      createExpense(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateExpenseBody) => createExpense(fetcher, values),
+    mutationFn,
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
     },

@@ -11,10 +11,9 @@ export class Batch extends TenantBaseModel {
   public batchRef?: string | null;
   public manufacturedDate?: Date | string | null;
   public expiryDate?: Date | string | null;
-  public quantity!: number;
+  public openingWarehouseId?: number | null;
+  public quantity!: number | null;
   public quantityOnHand!: number;
-  public sourceTransactionType?: string | null;
-  public sourceTransactionId?: number | null;
 
   public createdAt?: Date;
   public updatedAt?: Date;

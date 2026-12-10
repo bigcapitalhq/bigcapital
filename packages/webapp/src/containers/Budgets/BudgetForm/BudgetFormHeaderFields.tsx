@@ -79,6 +79,7 @@ export function BudgetFormHeaderFields() {
       {/* ----------- Budget type ----------- */}
       <FormGroup label={intl.get('budget.form.budget_type')} inline>
         <SegmentedControl
+          inline
           size="small"
           aria-label={intl.get('budget.form.budget_type')}
           value={budgetTypeField.value ?? ''}

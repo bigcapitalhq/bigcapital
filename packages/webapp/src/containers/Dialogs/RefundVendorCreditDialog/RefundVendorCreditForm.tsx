@@ -56,23 +56,12 @@ function RefundVendorCreditFormInner({
       });
       closeDialog(dialogName);
     };
-    // Handle request response errors.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
-    }) => {
-      // errors read but unused (preserved from original).
-      void errors;
-      setSubmitting(false);
-    };
-
     // FIXME: latent bug — `vendorCredit` may be undefined before the query
     // resolves; original code accessed `vendorCredit.id` directly.
     // @ts-expect-error — `vendorCredit` may be undefined at runtime.
     createRefundVendorCreditMutate([vendorCredit.id, form])
       .then(onSaved)
-      .catch(onError);
+      .catch(() => setSubmitting(false));
   };
 
   return (

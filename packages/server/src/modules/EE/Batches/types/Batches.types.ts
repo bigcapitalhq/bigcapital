@@ -53,9 +53,8 @@ export interface IBatchWithBalance {
   batchRef?: string | null;
   manufacturedDate?: string | Date | null;
   expiryDate?: string | Date | null;
-  quantity: number;
+  quantity: number | null;
   quantityOnHand: number;
-  sourceTransactionType?: string | null;
   status: BatchStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -78,6 +77,7 @@ export interface IGetBatchesFilter {
   toDate?: string;
   page?: number;
   pageSize?: number;
+  warehouseId?: number;
   sort?: string;
 }
 

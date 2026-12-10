@@ -6,6 +6,7 @@ import {
   BuildOrganizationResult,
   IOrganizationBuildEventPayload,
   IOrganizationBuiltEventPayload,
+  IOrganizationSetupStartedEventPayload,
   OrganizationBuildQueue,
   OrganizationBuildQueueJob,
   OrganizationBuildQueueJobPayload,
@@ -78,6 +79,8 @@ export class BuildOrganizationService {
     // Triggers the organization built event.
     await this.eventPublisher.emitAsync(events.organization.built, {
       tenantId: tenant.id,
+      tenant,
+      systemUser,
     } as IOrganizationBuiltEventPayload);
   }
 
@@ -109,10 +112,18 @@ export class BuildOrganizationService {
       OrganizationBuildQueueJob,
       {
         organizationId: tenant.organizationId,
+        tenantId: tenant.id,
         userId: systemUser.id,
         buildDto: transformedBuildDTO,
       } as OrganizationBuildQueueJobPayload,
     );
+
+    // Triggers the organization setup started event.
+    await this.eventPublisher.emitAsync(events.organization.setupStarted, {
+      tenant,
+      systemUser,
+      buildDTO: transformedBuildDTO,
+    } as IOrganizationSetupStartedEventPayload);
 
     return {
       delay: jobMeta.delay,
@@ -192,6 +203,8 @@ export class BuildOrganizationService {
     // Triggers the organization built event.
     await this.eventPublisher.emitAsync(events.organization.built, {
       tenantId: tenant.id,
+      tenant,
+      systemUser,
     } as IOrganizationBuiltEventPayload);
   }
 }

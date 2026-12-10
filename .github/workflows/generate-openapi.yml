@@ -130,10 +130,14 @@ jobs:
       - name: Create Pull Request
         if: steps.check-changes.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@v6
+        env:
+          # The pre-commit hook formats and stages files across the monorepo.
+          HUSKY: '0'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'chore(sdk): update OpenAPI spec and generated types'
-          title: 'chore(sdk): update OpenAPI spec and generated types'
+          add-paths: shared/sdk-ts/
+          commit-message: 'chore(sdk-ts): update OpenAPI spec and generated types'
+          title: 'chore(sdk-ts): update OpenAPI spec and generated types'
           body: |
             ## Summary
             Automated update of OpenAPI specification and generated TypeScript SDK types.

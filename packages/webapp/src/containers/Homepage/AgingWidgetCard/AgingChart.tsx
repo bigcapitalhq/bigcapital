@@ -1,6 +1,6 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import type { DashboardChartSizeProps } from '../dashboardTypes';
 import styles from './AgingWidgetCard.module.css';
+import type { DashboardChartSizeProps } from '../dashboardTypes';
 
 export interface AgingBucket {
   label: string;

@@ -12,6 +12,8 @@ import {
 } from 'class-validator';
 
 export class CreateBatchDto {
+  static readonly forbidNonWhitelisted = true;
+
   @ApiProperty({
     description: 'The id of the inventory item',
     example: 1,
@@ -20,6 +22,17 @@ export class CreateBatchDto {
   @IsInt()
   @IsNotEmpty()
   itemId: number;
+
+  @ApiProperty({
+    description:
+      'Warehouse for manual opening stock (defaults to the primary warehouse)',
+    required: false,
+  })
+  @ToNumber()
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  openingWarehouseId?: number;
 
   @ApiProperty({
     description: 'The batch number',
@@ -66,30 +79,16 @@ export class CreateBatchDto {
   expiryDate?: Date | string | null;
 
   @ApiProperty({
-    description: 'The quantity received in this batch',
+    description:
+      'Manual opening stock. Omit when a receipt supplies the stock.',
     example: 100,
+    type: Number,
+    nullable: true,
+    required: false,
   })
   @ToNumber()
   @IsNumber()
   @Min(0)
-  quantity: number;
-
-  @ApiProperty({
-    description: 'The transaction type that created the batch',
-    example: 'Bill',
-    required: false,
-  })
-  @IsString()
   @IsOptional()
-  sourceTransactionType?: string;
-
-  @ApiProperty({
-    description: 'The transaction id that created the batch',
-    example: 10,
-    required: false,
-  })
-  @ToNumber()
-  @IsInt()
-  @IsOptional()
-  sourceTransactionId?: number;
+  quantity?: number | null;
 }

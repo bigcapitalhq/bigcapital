@@ -7,16 +7,22 @@ import {
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 
+type ValidatedDto = NonNullable<ArgumentMetadata['metatype']> & {
+  forbidNonWhitelisted?: boolean;
+};
+
 @Injectable()
 export class ValidationPipe implements PipeTransform<any> {
-  async transform(value: any, { metatype }: ArgumentMetadata) {
-    if (!metatype || !this.toValidate(metatype)) {
+  async transform(value: any, { metatype, type }: ArgumentMetadata) {
+    if (type === 'custom' || !metatype || !this.toValidate(metatype)) {
       return value;
     }
+    const dto: ValidatedDto = metatype;
     const object = plainToInstance(metatype, value);
     const errors = await validate(object, {
       // Strip validated object of any properties that do not have any decorators.
       whitelist: true,
+      forbidNonWhitelisted: dto.forbidNonWhitelisted,
     });
 
     if (errors.length > 0) {

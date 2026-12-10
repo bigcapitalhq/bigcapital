@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { CreateExpense } from './commands/CreateExpense.service';
 import { EditExpense } from './commands/EditExpense.service';
@@ -28,8 +29,8 @@ export class ExpensesApplication {
    * @param {CreateExpenseDto} expenseDTO
    * @returns {Promise<Expense>}
    */
-  public createExpense(expenseDTO: CreateExpenseDto) {
-    return this.createExpenseService.newExpense(expenseDTO);
+  public createExpense(expenseDTO: CreateExpenseDto, trx?: Knex.Transaction) {
+    return this.createExpenseService.newExpense(expenseDTO, trx);
   }
 
   /**

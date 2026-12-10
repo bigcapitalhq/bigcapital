@@ -20,7 +20,7 @@ export class PaymentReceivedGLEntriesSubscriber {
   /**
    * Handle journal entries writing once the payment receive created.
    */
-  @OnEvent(events.paymentReceive.onCreated)
+  @OnEvent(events.paymentReceive.onCreated, { suppressErrors: false })
   private async handleWriteJournalEntriesOnceCreated({
     paymentReceiveId,
     trx,

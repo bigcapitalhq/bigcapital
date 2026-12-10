@@ -1,4 +1,5 @@
 import type { ApiFetcher } from './fetch-utils';
+import { withIdempotencyKey } from './fetch-utils';
 import { paths } from './schema';
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils';
 
@@ -34,10 +35,11 @@ export async function fetchInventoryAdjustment(fetcher: ApiFetcher, id: number):
 
 export async function createQuickInventoryAdjustment(
   fetcher: ApiFetcher,
-  values: CreateQuickInventoryAdjustmentBody
+  values: CreateQuickInventoryAdjustmentBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const post = fetcher.path(INVENTORY_ADJUSTMENTS_ROUTES.QUICK).method('post').create();
-  await post(values);
+  await post(values, withIdempotencyKey(idempotencyKey));
 }
 
 export async function editQuickInventoryAdjustment(

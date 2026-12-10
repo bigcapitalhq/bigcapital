@@ -54,6 +54,7 @@ export class CreateRefundVendorCredit {
   public createRefund = async (
     vendorCreditId: number,
     refundVendorCreditDTO: RefundVendorCreditDto,
+    trx?: Knex.Transaction,
   ): Promise<RefundVendorCredit> => {
     // Saves refund vendor credit with associated transactions.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
@@ -96,7 +97,7 @@ export class CreateRefundVendorCredit {
       } as IRefundVendorCreditCreatedPayload);
 
       return refundVendorCredit;
-    });
+    }, trx);
   };
 
   /**

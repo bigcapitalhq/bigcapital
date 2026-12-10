@@ -40,6 +40,9 @@ export const events = {
     build: 'onOrganizationBuild',
     built: 'onOrganizationBuilt',
 
+    setupStarted: 'onOrganizationSetupStarted',
+    setupFailed: 'onOrganizationSetupFailed',
+
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',

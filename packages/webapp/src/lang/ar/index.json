@@ -24,6 +24,7 @@
   "sign_up": "تسجيل",
   "return_to": "عودة إلى",
   "sign_in": "صفحة الدخول",
+  "or_continue_with": "أو المتابعة باستخدام",
   "continue_with_google": "المتابعة باستخدام Google",
   "google_auth_failed": "تعذر تسجيل الدخول باستخدام Google. يرجى المحاولة مرة أخرى.",
   "enter_the_email_address_associated_with_your_account": "قم بادخال بريدك الإلكتروني المرتبط بالحساب وسوف نرسل لك رابط لاعادة تعيين كلمة المرور.",
@@ -2526,6 +2527,7 @@
   "homepage.bank_account.change_account": "تغيير الحساب المصرفي",
   "homepage.bank_account.connected": "متصل",
   "homepage.bank_account.connected_tooltip": "الحساب المصرفي متصل",
+  "homepage.bank_account.loading": "جارٍ تحميل الحساب المصرفي…",
   "homepage.bank_account.no_matching_accounts": "لا توجد حسابات مصرفية مطابقة",
   "homepage.bank_account.reconcile_transactions": "تسوية المعاملات",
   "homepage.bank_account.save_error": "تعذّر حفظ الحساب المصرفي المحدد. يرجى المحاولة مرة أخرى.",
@@ -2572,6 +2574,7 @@
   "homepage.net_profit.series_label": "صافي الربح",
   "homepage.net_profit.title": "صافي الربح أو الخسارة",
   "homepage.net_profit.unavailable": "بيانات صافي الربح غير متاحة",
+  "homepage.refresh": "تحديث",
   "homepage.show_sensitive_data": "إظهار البيانات الحساسة",
   "homepage.tasks.business_bank_account": "الحساب المصرفي للشركة",
   "homepage.tasks.chase_overdue_invoices": "متابعة {visibility, select, shown {{count, plural, one {فاتورة متأخرة واحدة} two {فاتورتين متأخرتين} few {# فواتير متأخرة} other {# فاتورة متأخرة}}} other {الفواتير المتأخرة}}",
@@ -2586,6 +2589,5 @@
   "homepage.tasks.view_expenses": "عرض المصروفات",
   "homepage.tasks.view_invoices": "عرض فواتير العملاء",
   "homepage.title": "لوحة المعلومات المحاسبية",
-  "homepage.updated_minutes_ago": "آخر تحديث قبل {count, plural, one {دقيقة} two {دقيقتين} few {# دقائق} other {# دقيقة}}",
   "homepage.widget_actions": "إجراءات {title}"
 }

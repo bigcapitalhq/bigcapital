@@ -1,24 +1,23 @@
 // @ts-nocheck
 import axios from 'axios';
+import { handleUnauthorized } from '@/services/auth-session';
 import { store } from '@/store/create-store';
 const http = axios.create();
 
 http.interceptors.request.use(
   (request) => {
     const state = store.getState();
-    const { token, organization } = state.authentication;
-    const locale = 'en';
+    const { token, organizationId, locale } = state.authentication;
 
     if (token) {
-      request.headers.common['x-access-token'] = token;
+      request.headers.set('Authorization', `Bearer ${token}`);
     }
-    if (organization) {
-      request.headers.common['organization-id'] = organization;
+    if (organizationId) {
+      request.headers.set('organization-id', organizationId);
     }
     if (locale) {
-      request.headers.common['Accept-Language'] = locale;
+      request.headers.set('Accept-Language', locale);
     }
-    request.headers.common['Accept-Language'] = 'ar';
 
     return request;
   },
@@ -30,15 +29,9 @@ http.interceptors.request.use(
 http.interceptors.response.use(
   (response) => response,
   (error) => {
-    const { status } = error.response;
-
-    // if (status >= 500) {
-    //   store.dispatch(setGlobalErrors({ something_wrong: true }));
-    // }
-    // if (status === 401) {
-    //   // store.dispatch(setGlobalErrors({ session_expired: true }));
-    //   // store.dispatch(logout());
-    // }
+    if (error.response?.status === 401) {
+      handleUnauthorized();
+    }
     return Promise.reject(error);
   },
 );

@@ -8,6 +8,7 @@ import { useBudgetEntriesTableColumns } from './useBudgetEntriesTableColumns';
 import type { BudgetPeriod } from './types';
 import type { BudgetAccount, BudgetAccountTreeRow } from '@bigcapital/sdk-ts';
 import { EmptyStatus } from '@/components';
+import { DASHBOARD_ROW_EXPANDER_ICON_PROPS } from '@/components/Datatable/blueprintTable';
 
 interface BudgetEntriesTableProps {
   periods: BudgetPeriod[];
@@ -52,6 +53,7 @@ export function BudgetEntriesTable({
         rowExpanderButtonProps={(row) => ({
           'aria-label': row.original.name,
         })}
+        rowExpanderIconProps={DASHBOARD_ROW_EXPANDER_ICON_PROPS}
         getCellProps={({ row, column }) => {
           const { account } = row.original;
           if (!account) {
@@ -70,7 +72,7 @@ export function BudgetEntriesTable({
         enableRowVirtualization={true}
         autoHeight
         overscanRowCount={10}
-        numFrozenColumns={2}
+        numFrozenColumns={1}
         enableGhostCells={true}
         rowHeight={35}
         // columnHeaderHeight={36}

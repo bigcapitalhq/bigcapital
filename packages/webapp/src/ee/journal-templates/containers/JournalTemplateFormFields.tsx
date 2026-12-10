@@ -129,6 +129,7 @@ export function JournalTemplateFormFields() {
                 inline
               >
                 <SegmentedControl
+                  inline
                   size="small"
                   aria-label={intl.get('journal_template.reporting_method')}
                   value={values.basis || 'general'}
