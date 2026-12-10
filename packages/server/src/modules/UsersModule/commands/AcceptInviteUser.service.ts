@@ -38,6 +38,7 @@ export class AcceptInviteUserService {
 
     @Inject(UserInvite.name)
     private readonly userInviteModel: typeof UserInvite,
+
     private readonly eventEmitter: EventEmitter2,
     private readonly cls: ClsService,
     @Inject(SystemKnexConnection)
@@ -72,13 +73,20 @@ export class AcceptInviteUserService {
             inviteAcceptedAt: moment().format('YYYY-MM-DD'),
             password: hashedPassword,
           });
-        // Clear invite token by the given user id.
-        await this.clearInviteTokensByUserId(inviteToken.userId, trx);
 
+        if (!systemUser) {
+          throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
+        }
         // Retrieve the tenant to get the organizationId for CLS.
         const tenant = await this.tenantModel
           .query(trx)
           .findById(inviteToken.tenantId);
+
+        if (!tenant) {
+          throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
+        }
+        // Clear invite token by the given user id.
+        await this.clearInviteTokensByUserId(inviteToken.userId, trx);
 
         // Link the invited user to the tenant as a member so they can sign in.
         await this.userTenantModel.query(trx).insert({
@@ -114,6 +122,9 @@ export class AcceptInviteUserService {
       .findById(inviteToken.tenantId)
       .withGraphFetched('metadata');
 
+    if (!tenant) {
+      throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
+    }
     // Triggers `onUserCheckInvite` event.
     await this.eventEmitter.emitAsync(events.inviteUser.checkInvite, {
       inviteToken,
@@ -142,10 +153,13 @@ export class AcceptInviteUserService {
     token: string,
     trx?: Knex.Transaction,
   ): Promise<ModelObject<UserInvite>> => {
-    const inviteToken = await this.userInviteModel
-      .query(trx)
-      .modify('notExpired')
-      .findOne('token', token);
+    const query = this.userInviteModel.query(trx).modify('notExpired');
+
+    // Lock the invite row to serialize concurrent accept attempts.
+    if (trx) {
+      query.forUpdate();
+    }
+    const inviteToken = await query.findOne('token', token);
 
     if (!inviteToken) {
       throw new ServiceError(ERRORS.INVITE_TOKEN_INVALID);
