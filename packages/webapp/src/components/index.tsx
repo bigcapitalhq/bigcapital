@@ -15,7 +15,6 @@ export * from './Alert';
 export * from './Drawer';
 export * from './Forms';
 export * from './MultiSelectTaggable';
-export * from './BankAccounts';
 export * from './IntersectionObserver';
 export * from './Datatable';
 export * from './Button';

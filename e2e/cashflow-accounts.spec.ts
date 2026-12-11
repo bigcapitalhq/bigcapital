@@ -1,0 +1,121 @@
+import { expect, test } from "@playwright/test";
+
+test("bank accounts show feed status, logos, balances, and account-specific actions", async ({
+  page,
+}) => {
+  const logo =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><circle cx="18" cy="18" r="18" fill="navy"/></svg>',
+    );
+  await page.route(
+    (url) => url.pathname === "/api/banking/accounts",
+    (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 101,
+            name: "Operating",
+            active: true,
+            account_type: "bank",
+            account_mask: "0078",
+            code: "1100",
+            currency_code: "USD",
+            bank_balance: 1250.5,
+            amount: 975.25,
+            is_feeds_active: true,
+            plaid_institution_name: "Example Bank",
+            plaid_institution_logo: logo,
+          },
+          {
+            id: 102,
+            name: "Travel 2345",
+            active: true,
+            account_type: "credit-card",
+            account_mask: "2345",
+            currency_code: "USD",
+            bank_balance: 0,
+            amount: null,
+            is_feeds_active: true,
+            is_feeds_paused: true,
+            plaid_institution_logo: "data:image/png;base64,invalid",
+          },
+          {
+            id: 103,
+            name: "Petty cash",
+            active: true,
+            account_type: "cash",
+            currency_code: "USD",
+            bank_balance: null,
+            amount: 0,
+            is_feeds_active: false,
+          },
+        ],
+      }),
+  );
+
+  await page.goto("/cashflow-accounts");
+  const accounts = page.getByTestId("cashflow-account-row");
+  await expect(accounts).toHaveCount(3, { timeout: 30000 });
+  const operating = accounts.filter({ hasText: "Operating 0078" });
+  await expect(operating).toContainText("Synced via Plaid");
+  await expect(
+    operating.getByRole("img", { name: "Example Bank" }),
+  ).toHaveAttribute("src", logo);
+  await expect(
+    accounts.nth(1).getByText("Travel 2345", { exact: true }),
+  ).toBeVisible();
+  await expect(accounts.nth(1)).toContainText("Connected via Plaid");
+  await expect(
+    accounts.nth(1).locator('[data-icon="credit-card"]'),
+  ).toBeVisible();
+  await expect(accounts.last()).toContainText("Manual account");
+  await expect(accounts.last().locator('[data-icon="payments"]')).toBeVisible();
+  const table = page.locator(".cashflow-accounts-table");
+  await expect(
+    table.locator(".bp6-table-column-name-text").filter({ hasText: /\S/ }),
+  ).toHaveText([
+    "Account",
+    "Status",
+    "Type",
+    "Bank balance",
+    "Bigcapital Balance",
+  ]);
+  await expect(
+    table.locator(
+      ".bp6-table-cell.bp6-table-cell-col-3:not(.bp6-table-cell-ghost)",
+    ),
+  ).toHaveText(["$1,250.50", "$0.00", "—"]);
+  await expect(
+    table.locator(
+      ".bp6-table-cell.bp6-table-cell-col-4:not(.bp6-table-cell-ghost)",
+    ),
+  ).toHaveText(["$975.25", "—", "$0.00"]);
+  await expect(table.locator(".bp6-tag")).toHaveText([
+    "Synced",
+    "Paused",
+    "Not connected",
+  ]);
+  for (const type of ["Bank", "Credit", "Cash"]) {
+    await expect(table.getByText(type, { exact: true })).toBeVisible();
+  }
+
+  await page
+    .getByRole("button", { name: "Actions for Operating 0078" })
+    .click();
+  await expect(
+    page.getByText("Reconcile account", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("menuitem", { name: "View Details" }),
+  ).toHaveCount(0);
+  await accounts.last().click({ button: "right" });
+  await expect(page.getByText("View Details", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Reconcile account", { exact: true }),
+  ).toBeHidden();
+  await page.keyboard.press("Escape");
+  await operating.getByRole("link").click();
+  await expect(page).toHaveURL(/\/cashflow-accounts\/101\/transactions$/);
+});
