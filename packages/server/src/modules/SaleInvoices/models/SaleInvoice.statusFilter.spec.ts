@@ -65,3 +65,36 @@ describe('SaleInvoice status filter', () => {
     expect(sql).not.toContain('PAYMENT_AMOUNT = BALANCE');
   });
 });
+
+describe('SaleInvoice due invoices modifier', () => {
+  let db: Knex;
+
+  beforeAll(() => {
+    db = knex({ client: 'mysql2' });
+  });
+
+  afterAll(async () => {
+    await db.destroy();
+  });
+
+  const buildSql = (): string => {
+    return SaleInvoice.query(db).modify('dueInvoices').toKnexQuery().toSQL()
+      .sql;
+  };
+
+  // `BALANCE` holds the lines subtotal only. An invoice with tax on top or a
+  // positive adjustment that is paid up to its subtotal still has an amount
+  // due, and a discounted invoice paid in full has none.
+  it('compares the payments with the invoice total, not the lines subtotal', () => {
+    const sql = buildSql();
+
+    expect(sql).toContain('GREATEST(');
+    expect(sql).toContain('COALESCE(DISCOUNT, 0)');
+    expect(sql).toContain('COALESCE(ADJUSTMENT, 0)');
+    expect(sql).toContain('COALESCE(TAX_AMOUNT_WITHHELD, 0)');
+    expect(sql).toContain('COALESCE(PAYMENT_AMOUNT, 0)');
+    expect(sql).toContain('COALESCE(WRITTENOFF_AMOUNT, 0)');
+    expect(sql).toContain('COALESCE(CREDITED_AMOUNT, 0)');
+    expect(sql).toContain('> 0');
+  });
+});
