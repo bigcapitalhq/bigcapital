@@ -1,90 +1,200 @@
-import React from 'react';
+import { Button, Classes, Intent, Popover, Tag } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { CashFlowAccountActionsMenu } from './CashFlowAccountActionsMenu';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { Icon, Money } from '@/components';
+import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 
-export type CashflowAccountRow = BankingAccountsListResponse[number];
-
-interface CellProps {
-  cell: { row: { original: CashflowAccountRow } };
-}
-
-interface RowProps {
-  row: { original: CashflowAccountRow };
-}
-
-/**
- * Balance cell.
- */
-export const BalanceCell = ({ cell }: CellProps) => {
-  const account = cell.row.original;
-
-  return account.amount !== null ? (
-    <span>{account.formattedAmount}</span>
-  ) : (
-    <span className="placeholder">—</span>
-  );
+export type CashflowAccountRow = BankingAccountsListResponse[number] & {
+  // The accounts endpoint includes the Plaid mask separately from the ledger code.
+  accountMask?: string | null;
 };
 
-/**
- * Account cell.
- */
-const AccountCell = ({ row }: RowProps) => {
-  const account = row.original;
+const accountTypes: Record<string, { label: string; icon: string }> = {
+  [ACCOUNT_TYPE.BANK]: {
+    label: 'cash_flow.accounts.bank',
+    icon: 'account-balance',
+  },
+  [ACCOUNT_TYPE.CASH]: { label: 'cash', icon: 'payments' },
+  [ACCOUNT_TYPE.CREDIT_CARD]: { label: 'credit', icon: 'credit-card' },
+};
+
+function accountName({ name, accountMask }: CashflowAccountRow) {
+  const mask = accountMask && !name.endsWith(accountMask) ? accountMask : null;
+  return { name, mask, fullName: mask ? `${name} ${mask}` : name };
+}
+
+function accountSource({ isFeedsActive, isFeedsPaused }: CashflowAccountRow) {
+  if (!isFeedsActive) {
+    return intl.get('cash_flow.accounts.manual');
+  }
+  return intl.get(
+    isFeedsPaused
+      ? 'cash_flow.accounts.connected_via_plaid'
+      : 'cash_flow.accounts.synced_via_plaid',
+  );
+}
+
+function AccountLogo({ account }: { account: CashflowAccountRow }) {
+  const [failedLogo, setFailedLogo] = useState<string>();
+  const logo = account.plaidInstitutionLogo;
+
+  if (logo && logo !== failedLogo) {
+    return (
+      <img
+        className="cashflow-account-logo"
+        src={logo}
+        alt={account.plaidInstitutionName ?? ''}
+        onError={() => setFailedLogo(logo)}
+      />
+    );
+  }
   return (
-    <Link to={`/cashflow-accounts/${account.id}/transactions`}>
-      {account.name}
+    <span className="cashflow-account-logo" aria-hidden="true">
+      <Icon
+        icon={accountTypes[account.accountType]?.icon ?? 'account-balance'}
+        iconSize={18}
+      />
+    </span>
+  );
+}
+
+function AccountCell({ account }: { account: CashflowAccountRow }) {
+  const { name, mask, fullName } = accountName(account);
+  const details = [
+    fullName,
+    account.code && `${intl.get('code')} ${account.code}`,
+    account.amount != null &&
+      account.formattedAmount &&
+      `${intl.get('balance')} ${account.formattedAmount}`,
+    account.lastFeedsUpdatedAtFormatted,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return (
+    <Link
+      className="cashflow-account-link"
+      to={`/cashflow-accounts/${account.id}/transactions`}
+      onClick={(event) => event.stopPropagation()}
+      title={details}
+    >
+      <AccountLogo account={account} />
+      <span className="cashflow-account-info">
+        <span className="cashflow-account-name">
+          <span>{name}</span>
+          {mask && <span> {mask}</span>}
+        </span>
+        <span className="cashflow-account-source">
+          {accountSource(account)}
+        </span>
+      </span>
     </Link>
   );
-};
+}
 
-/**
- * Retrieve Cash flow table columns.
- */
-export function useCashFlowAccountsTableColumns(): DataTableColumn<CashflowAccountRow>[] {
-  return React.useMemo(
-    () => [
-      {
-        id: 'name',
-        Header: intl.get('account_name'),
-        accessor: 'name',
-        Cell: AccountCell,
-        className: 'account_name',
-        width: 200,
-        textOverview: true,
-      },
-      {
-        id: 'code',
-        Header: intl.get('code'),
-        accessor: 'code',
-        className: 'code',
-        width: 80,
-      },
-      {
-        id: 'type',
-        Header: intl.get('type'),
-        accessor: 'accountType',
-        className: 'type',
-        width: 140,
-        textOverview: true,
-      },
-      {
-        id: 'currency',
-        Header: intl.get('currency'),
-        accessor: 'currencyCode',
-        width: 75,
-      },
-      {
-        id: 'balance',
-        Header: intl.get('balance'),
-        accessor: 'amount',
-        className: 'balance',
-        Cell: BalanceCell,
-        width: 150,
-        align: 'right',
-      },
-    ],
+function AccountStatus({ account }: { account: CashflowAccountRow }) {
+  if (!account.isFeedsActive) {
+    return (
+      <Tag minimal round>
+        {intl.get('cash_flow.accounts.not_connected')}
+      </Tag>
+    );
+  }
+  if (account.isFeedsPaused) {
+    return (
+      <Tag minimal round intent={Intent.WARNING}>
+        {intl.get('cash_flow.accounts.paused')}
+      </Tag>
+    );
+  }
+  return (
+    <Tag minimal round intent={Intent.SUCCESS}>
+      {intl.get('cash_flow.accounts.synced')}
+    </Tag>
+  );
+}
+
+const column = createColumnHelper<BP_TableFeatures, CashflowAccountRow>();
+
+function balanceColumn(key: 'bankBalance' | 'amount', header: string) {
+  return column.accessor(key, {
+    header,
+    size: 180,
+    meta: { textAlign: 'right', tabularNums: true },
+    cell: ({ getValue, row }) => {
+      const amount = getValue();
+      return amount == null ? (
+        <span className={Classes.TEXT_MUTED}>—</span>
+      ) : (
+        <Money amount={amount} currency={row.original.currencyCode} />
+      );
+    },
+  });
+}
+
+export function useCashFlowAccountsTableColumns() {
+  return useMemo(
+    () =>
+      column.columns([
+        column.accessor('name', {
+          header: intl.get('account'),
+          size: 320,
+          meta: {
+            headCellInnerClassName: 'cashflow-account-name-cell',
+            bodyCellClassName: 'cashflow-account-name-cell',
+          },
+          cell: ({ row }) => <AccountCell account={row.original} />,
+        }),
+        column.display({
+          id: 'status',
+          header: intl.get('status'),
+          size: 144,
+          cell: ({ row }) => <AccountStatus account={row.original} />,
+        }),
+        column.accessor('accountType', {
+          header: intl.get('type'),
+          size: 110,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+          cell: ({ getValue }) => {
+            const type = accountTypes[getValue()];
+            return type ? intl.get(type.label) : getValue();
+          },
+        }),
+        balanceColumn(
+          'bankBalance',
+          intl.get('homepage.bank_account.bank_balance'),
+        ),
+        balanceColumn(
+          'amount',
+          intl.get('cash_flow.accounts.bigcapital_balance'),
+        ),
+        column.display({
+          id: 'actions',
+          size: 56,
+          enableResizing: false,
+          meta: { textAlign: 'center' },
+          cell: ({ row }) => (
+            <Popover
+              minimal
+              placement="bottom-end"
+              content={<CashFlowAccountActionsMenu account={row.original} />}
+            >
+              <Button
+                minimal
+                icon={<Icon icon="more-vert" />}
+                aria-label={intl.get('cash_flow.accounts.actions', {
+                  name: accountName(row.original).fullName,
+                })}
+              />
+            </Popover>
+          ),
+        }),
+      ]),
     [],
   );
 }

@@ -17,6 +17,13 @@ const buildAccount = (overrides: any = {}) =>
   }) as any;
 
 describe('CashflowAccountTransformer', () => {
+  let transformer: CashflowAccountTransformer;
+
+  beforeEach(() => {
+    transformer = new CashflowAccountTransformer();
+    transformer.setContext({ organization: { baseCurrency: 'USD' } });
+  });
+
   it.each([
     ['bank', 'USD', true],
     ['bank', 'EUR', false],
@@ -25,8 +32,6 @@ describe('CashflowAccountTransformer', () => {
   ] as const)(
     'returns reconciliation support for %s in %s',
     (accountType, currencyCode, supported) => {
-      const transformer = new CashflowAccountTransformer();
-      transformer.setContext({ organization: { baseCurrency: 'USD' } });
       const [account] = transformer.work([
         buildAccount({ accountType, currencyCode }),
       ]);
@@ -35,8 +40,17 @@ describe('CashflowAccountTransformer', () => {
     },
   );
 
+  it.each([
+    ['paused', { isPaused: true }, true],
+    ['running', { isPaused: false }, false],
+    ['unlinked', null, false],
+  ] as const)('reports the %s feed state', (_, plaidItem, expected) => {
+    const [account] = transformer.work([buildAccount({ plaidItem })]);
+
+    expect(account.isFeedsPaused).toBe(expected);
+  });
+
   it('exposes the institution logo as a data URL and hides the Plaid item', () => {
-    const transformer = new CashflowAccountTransformer();
     const account = transformer.work(buildAccount());
 
     expect(account.plaidInstitutionName).toBe('Bank of America');
@@ -48,7 +62,6 @@ describe('CashflowAccountTransformer', () => {
   });
 
   it('returns a null logo when the item has no logo', () => {
-    const transformer = new CashflowAccountTransformer();
     const account = transformer.work(
       buildAccount({
         plaidItem: { plaidInstitutionName: 'Bank of America' },

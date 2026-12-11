@@ -1,39 +1,79 @@
 @import '@/style/_common';
-.dashboard__insider--cashflow-accounts {
-  .bigcapital-datatable {
-    
 
-    .table {
-      .tbody {
-        .td.balance {
-          .cell-inner {
-            >span {
-              font-weight: 600;
-            }
-          }
-        }
+.cashflow-accounts-table {
+  --account-muted: var(--color-gray1);
+  --account-icon-bg: var(--color-light-gray3);
 
-        .account_name {
-          .#{$ns}-popover-target--inactive-semafro {
-            margin-left: 8px;
-            margin-right: 6px;
-            float: right;
-            border: 0;
-          }
+  .#{$ns}-table-column-name-text,
+  .#{$ns}-table-cell {
+    padding-inline: 12px;
 
-          .#{$ns}-popover-target--account-desc {
-            border-bottom-color: #bbb;
-          }
-
-          .inactive-semafro {
-            height: 7px;
-            width: 7px;
-            background: #bbb;
-            display: inline-block;
-            border-radius: 8px;
-          }
-        }
-      }
+    &.cashflow-account-name-cell {
+      padding-inline: 18px;
     }
+  }
+
+  .#{$ns}-dark & {
+    --account-muted: var(--color-gray4);
+    --account-icon-bg: var(--color-dark-gray3);
+  }
+
+  .cashflow-account-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 16px;
+
+    &,
+    &:hover,
+    &:focus {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .cashflow-account-logo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--account-muted);
+    background: var(--account-icon-bg);
+  }
+
+  img.cashflow-account-logo {
+    object-fit: contain;
+    background: var(--color-white);
+  }
+
+  .cashflow-account-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .cashflow-account-name {
+    display: flex;
+    gap: 4px;
+  }
+
+  .cashflow-account-name > :first-child,
+  .cashflow-account-source {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cashflow-account-source {
+    color: var(--account-muted);
+    font-size: 12px;
   }
 }
