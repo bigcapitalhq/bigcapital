@@ -45,6 +45,17 @@ export interface InvoiceSeedInput {
   date?: string;
   dueDate?: string;
   taxRateId?: number;
+  invoiceNo?: string;
+}
+
+export interface ReceiptSeedInput {
+  customerId: number;
+  itemId: number;
+  rate: number;
+  quantity?: number;
+  date?: string;
+  receiptNumber?: string;
+  depositAccountName?: string;
 }
 
 export interface BillSeedInput {
@@ -377,6 +388,7 @@ export async function createDeliveredInvoiceViaApi(
       invoiceDate: input.date ?? today(),
       dueDate: input.dueDate ?? input.date ?? today(),
       delivered: true,
+      ...(input.invoiceNo ? { invoiceNo: input.invoiceNo } : {}),
       entries: [
         {
           index: 1,
@@ -384,6 +396,39 @@ export async function createDeliveredInvoiceViaApi(
           rate: input.rate,
           quantity: input.quantity ?? 1,
           ...(input.taxRateId ? { taxRateId: input.taxRateId } : {}),
+        },
+      ],
+    }),
+  });
+}
+
+/**
+ * Creates a closed sale receipt deposited to a cash account (Petty Cash by
+ * default).
+ */
+export async function createClosedReceiptViaApi(
+  apiBase: string,
+  auth: ApiAuth,
+  input: ReceiptSeedInput,
+): Promise<any> {
+  const depositAccount = await resolveAccount(apiBase, auth, {
+    name: input.depositAccountName ?? 'Petty Cash',
+  });
+
+  return send(apiBase, auth, `${API_PREFIX}/sale-receipts`, {
+    method: 'POST',
+    body: JSON.stringify({
+      customerId: input.customerId,
+      depositAccountId: depositAccount.id,
+      receiptDate: input.date ?? today(),
+      closed: true,
+      ...(input.receiptNumber ? { receiptNumber: input.receiptNumber } : {}),
+      entries: [
+        {
+          index: 1,
+          itemId: input.itemId,
+          rate: input.rate,
+          quantity: input.quantity ?? 1,
         },
       ],
     }),
