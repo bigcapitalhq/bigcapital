@@ -6,6 +6,7 @@ import type { RefObject } from 'react';
 export * from './utils';
 export * from './useQueryString';
 export * from './useDateInputFormatter';
+export * from './useFilteredRowExpansion';
 
 export function useIsValuePassed<T>(value: T, compatatorValue: T) {
   const cache = useRef<T[]>([value]);

@@ -31,6 +31,13 @@ export class DynamicFilter<R extends object> extends DynamicFilterAbstractor {
   };
 
   /**
+   * Reports whether a search, view or advanced filter restricts the results.
+   * Sorting alone contributes no filter roles.
+   */
+  public isFilterActive = (): boolean =>
+    this.dynamicFilters.some(({ filterRoles }) => filterRoles.length > 0);
+
+  /**
    * Retrieve dynamic filter build queries.
    * @returns {Function[]}
    */
