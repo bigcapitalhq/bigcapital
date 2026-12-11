@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { faker } from '@faker-js/faker';
+import { readApiAuth } from './_api';
 
 const ACCOUNT_TYPE = 'Expense';
 
@@ -161,6 +162,65 @@ test.describe('accounts chart', () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 
+  test('search and filters show a matching sub-account with its full parent chain', async ({
+    page,
+    request,
+  }) => {
+    const auth = readApiAuth();
+    /** Creates a chart entry with an optional parent for this hierarchy. */
+    const addAccount = async (name: string, parentAccountId?: number) => {
+      const code = accountCode();
+      const response = await request.post('/api/accounts', {
+        headers: {
+          authorization: `Bearer ${auth.accessToken}`,
+          'organization-id': auth.organizationId,
+        },
+        data: {
+          name,
+          code,
+          account_type: 'cash',
+          parent_account_id: parentAccountId,
+        },
+      });
+      await expect(response).toBeOK();
+      return { id: (await response.json()).id, name, code };
+    };
+
+    const suffix = faker.string.alphanumeric(8);
+    const root = await addAccount(`Reserves ${suffix}`);
+    const parent = await addAccount(`Deposits ${suffix}`, root.id);
+    const child = await addAccount(`Payroll ${suffix}`, parent.id);
+    await addAccount(`Savings ${suffix}`, parent.id);
+
+    await waitForAccountsChart(page);
+    const search = page
+      .locator('.dashboard__actions-bar')
+      .getByRole('button', { name: 'Search...', exact: true });
+    const input = page.getByRole('searchbox', { name: 'Search...' });
+    const rows = page.getByTestId('account-row');
+    const path = [root.name, parent.name, child.name];
+
+    await search.click();
+    await input.fill(child.code);
+    await expect(rows).toHaveText(path);
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Collapse all accounts' }).click();
+    await expect(rows).toHaveText([root.name]);
+    await search.click();
+    await input.fill(child.name);
+    await expect(rows).toHaveText(path);
+
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(rows.filter({ hasText: child.name })).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Expand all accounts' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await filterAccountsBy(page, child.name);
+    await expect(rows).toHaveText(path);
+  });
+
   test('opens and bulk-selects the intended child account', async ({ page }) => {
     await waitForAccountsChart(page);
     const name = accountName();
@@ -177,6 +237,9 @@ test.describe('accounts chart', () => {
     await expect(dialog).toBeHidden();
 
     const child = page.getByTestId('account-row').filter({ hasText: childName });
+    await expect(child).toBeVisible();
+    await parent.getByRole('button', { name: /collapse row/i }).click();
+    await expect(child).toBeHidden();
     await parent.getByRole('button', { name: /expand row/i }).click();
     await expect(child).toBeVisible();
     await expect(page.locator('.drawer-portal')).toBeHidden();
