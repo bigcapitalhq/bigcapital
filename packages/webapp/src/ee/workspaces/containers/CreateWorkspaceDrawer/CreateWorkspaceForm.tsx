@@ -13,8 +13,6 @@ import {
   FSelect,
   FTimezoneSelect,
   FormattedMessage as T,
-  DrawerBody,
-  DrawerActionsBar,
 } from '@/components';
 import { getAllCurrenciesOptions } from '@/constants/currencies';
 import { getFiscalYear } from '@/constants/fiscalYearOptions';
@@ -24,7 +22,6 @@ import {
   type SetupOrganizationFormValues,
 } from '@/containers/Setup/SetupOrganization.schema';
 import { useCreateWorkspace } from '@/ee/workspaces/hooks/query';
-import { useIsDarkMode } from '@/hooks/useDarkMode';
 
 /** Blueprint FormGroup supports `fastField`; package typings omit it. */
 type FFormGroupWithFastField = typeof FFormGroup & {
@@ -46,6 +43,7 @@ const defaultValues: SetupOrganizationFormValues = {
 };
 
 export interface CreatedWorkspaceSubmitPayload {
+  name: string;
   organizationId: string;
   jobId: string;
 }
@@ -65,7 +63,6 @@ export default function CreateWorkspaceForm({
   const FiscalYear = getFiscalYear();
   const Languages = getLanguages();
   const currencies = getAllCurrenciesOptions();
-  const isDarkMode = useIsDarkMode();
   const { mutateAsync: createWorkspaceMutate } = useCreateWorkspace();
   const validationSchema = getSetupOrganizationValidation();
 
@@ -77,6 +74,7 @@ export default function CreateWorkspaceForm({
       const result = await createWorkspaceMutate(values);
       setSubmitting(false);
       onSubmitting({
+        name: values.name.trim(),
         organizationId: result.organizationId,
         jobId: result.jobId,
       });

@@ -1,284 +1,264 @@
-import { Button, Intent, InputGroup, MenuItem } from '@blueprintjs/core';
-import { Select } from '@blueprintjs/select';
-import { x } from '@xstyled/emotion';
-import React, { useState, useCallback } from 'react';
+import { Button, FormGroup, InputGroup, Intent } from '@blueprintjs/core';
+import { useRef, useState, type FormEvent } from 'react';
+import intl from 'react-intl-universal';
 import * as Yup from 'yup';
-import {
-  FormattedMessage as T,
-  DrawerBody,
-  DrawerActionsBar,
-} from '@/components';
+import styles from './InviteUsersStep.module.scss';
+import type { Role } from '@bigcapital/sdk-ts';
+import { BPSelect, DrawerBody, FormattedMessage as T } from '@/components';
 import { useBulkCreateInviteUsers, useRoles } from '@/hooks/query';
-import { useIsDarkMode } from '@/hooks/useDarkMode';
 
 interface InviteRow {
-  id: string;
+  id: number;
   email: string;
-  roleId: number | '';
+  roleId?: number;
+  error?: 'invalid_email' | 'duplicate_email' | 'role_required' | 'row_failed';
 }
 
 interface InviteUsersStepProps {
-  organizationId?: string;
+  organizationId: string;
+  workspaceName: string;
   onComplete: () => void;
 }
 
-const generateId = () => Math.random().toString(36).substr(2, 9);
-
-const emailValidationSchema = Yup.string()
-  .email('Invalid email format')
-  .required('Email is required');
+const emailSchema = Yup.string().email();
 
 export default function InviteUsersStep({
   organizationId,
+  workspaceName,
   onComplete,
 }: InviteUsersStepProps) {
-  const isDarkMode = useIsDarkMode();
-  const { mutateAsync: bulkInviteMutate, isPending: isSubmitting } =
-    useBulkCreateInviteUsers();
-  const { data: roles, isLoading: isRolesLoading } = useRoles();
+  const { data: roles, isFetching, refetch } = useRoles({ organizationId });
+  const { mutate, isPending, isError } = useBulkCreateInviteUsers({
+    organizationId,
+  });
+  const [rows, setRows] = useState<InviteRow[]>([{ id: 0, email: '' }]);
+  const nextId = useRef(1);
 
   const defaultRoleId =
-    roles?.find((r) => r.slug === 'standard')?.id || roles?.[0]?.id || '';
+    roles?.find((role) => role.slug === 'staff')?.id ??
+    roles?.find((role) => role.slug === 'standard')?.id;
+  const canSend = !!roles?.length && rows.some((row) => row.email.trim());
 
-  const [invites, setInvites] = useState<InviteRow[]>([
-    { id: generateId(), email: '', roleId: defaultRoleId },
-  ]);
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const addInviteRow = () => {
-    setInvites((prev) => [
-      ...prev,
-      { id: generateId(), email: '', roleId: defaultRoleId },
-    ]);
+  const addRow = () => {
+    const id = nextId.current++;
+    setRows((current) => [...current, { id, email: '' }]);
   };
 
-  const removeInviteRow = (id: string) => {
-    setInvites((prev) => {
-      if (prev.length === 1) {
-        return [{ id: generateId(), email: '', roleId: defaultRoleId }];
-      }
-      return prev.filter((invite) => invite.id !== id);
-    });
-    setErrors((prev) => {
-      const newErrors = { ...prev };
-      delete newErrors[id];
-      return newErrors;
-    });
-  };
-
-  const updateInviteRow = (
-    id: string,
-    field: keyof InviteRow,
-    value: string | number,
+  const updateRow = (
+    id: number,
+    changes: Partial<Pick<InviteRow, 'email' | 'roleId'>>,
   ) => {
-    setInvites((prev) =>
-      prev.map((invite) =>
-        invite.id === id ? { ...invite, [field]: value } : invite,
+    setRows((current) =>
+      current.map((row) =>
+        row.id === id ? { ...row, ...changes, error: undefined } : row,
       ),
     );
-    if (errors[id]) {
-      setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[id];
-        return newErrors;
-      });
-    }
   };
 
-  const validateInvites = (): boolean => {
-    const newErrors: Record<string, string> = {};
-    const emails: string[] = [];
-    let hasValidInvite = false;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSend || isPending) return;
 
-    invites.forEach((invite) => {
-      if (!invite.email.trim() && !invite.roleId) {
-        return;
-      }
+    const emails = new Set<string>();
+    const invites: { email: string; roleId: number }[] = [];
+    const validated = rows.map((row): InviteRow => {
+      const email = row.email.trim();
+      const roleId = row.roleId ?? defaultRoleId;
+      let error: InviteRow['error'];
 
-      if (invite.email.trim()) {
-        hasValidInvite = true;
-
-        try {
-          emailValidationSchema.validateSync(invite.email);
-        } catch (error) {
-          newErrors[invite.id] = (error as Error).message;
+      if (email) {
+        if (!emailSchema.isValidSync(email)) {
+          error = 'invalid_email';
+        } else if (emails.has(email.toLowerCase())) {
+          error = 'duplicate_email';
+        } else if (roleId == null) {
+          error = 'role_required';
+        } else {
+          invites.push({ email, roleId });
         }
-
-        if (emails.includes(invite.email.toLowerCase())) {
-          newErrors[invite.id] = newErrors[invite.id] || 'Duplicate email';
-        }
-        emails.push(invite.email.toLowerCase());
+        emails.add(email.toLowerCase());
       }
-
-      if (!invite.roleId) {
-        newErrors[invite.id] = newErrors[invite.id] || 'Role is required';
-      }
+      return { ...row, email, error };
     });
 
-    setErrors(newErrors);
-    return hasValidInvite && Object.keys(newErrors).length === 0;
-  };
+    setRows(validated);
+    if (validated.some((row) => row.error)) return;
 
-  const handleSubmit = async () => {
-    if (!validateInvites()) {
-      return;
-    }
-
-    const validInvites = invites
-      .filter((invite) => invite.email.trim() && invite.roleId)
-      .map((invite) => ({
-        email: invite.email.trim(),
-        roleId: Number(invite.roleId),
-      }));
-
-    if (validInvites.length === 0) {
-      onComplete();
-      return;
-    }
-
-    try {
-      await bulkInviteMutate({ invites: validInvites });
-      onComplete();
-    } catch (error) {
-      console.error('Failed to send invites:', error);
-    }
-  };
-
-  const handleSkip = () => {
-    onComplete();
+    mutate(
+      { invites },
+      {
+        onSuccess: ({ failedInvites }) => {
+          if (!failedInvites.length) {
+            onComplete();
+            return;
+          }
+          // Successful invitations must not be sent a second time on retry.
+          const failed = new Set(
+            failedInvites.map(({ email }) => email.toLowerCase()),
+          );
+          setRows(
+            validated
+              .filter((row) => failed.has(row.email.toLowerCase()))
+              .map((row) => ({ ...row, error: 'row_failed' })),
+          );
+        },
+      },
+    );
   };
 
   return (
-    <>
-      <DrawerBody>
-        <x.div
-          maxWidth="600px"
-          w="100%"
-          mx="auto"
-          pt="30px"
-          pb="20px"
-          px="25px"
-        >
-          <x.h3
-            color={isDarkMode ? 'rgba(255, 255, 255, 0.5)' : '#868f9f'}
-            mb="2rem"
-            fontWeight={600}
-          >
-            <T id={'create_workspace.invite.title'} />
-          </x.h3>
+    <DrawerBody className={styles.body}>
+      <section className={styles.content} aria-labelledby="invite-title">
+        <header className={styles.header}>
+          <h2 id="invite-title">
+            <T id="create_workspace.invite.title" />
+          </h2>
+          <p>
+            <T
+              id="create_workspace.invite.description"
+              values={{ name: workspaceName }}
+            />
+          </p>
+        </header>
 
-          <x.p
-            fontSize={14}
-            mb={4}
-            color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#2e4266'}
-          >
-            <T id={'create_workspace.invite.description'} />
-          </x.p>
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <div className={styles.fields}>
+            {rows.map(({ id, email, roleId, error }, index) => {
+              const emailId = `invite-email-${id}`;
+              const roleInputId = `invite-role-${id}`;
+              const errorId = error ? `invite-error-${id}` : undefined;
+              const roleError = error === 'role_required';
+              const emailError = !!error && !roleError;
+              const emailIntent = emailError ? Intent.DANGER : Intent.NONE;
 
-          <x.div display="flex" flexDirection="column" gap={3}>
-            {invites.map((invite, index) => (
-              <x.div
-                key={invite.id}
-                display="flex"
-                alignItems="flex-start"
-                gap={2}
-              >
-                <x.div flex={1}>
-                  <InputGroup
-                    value={invite.email}
-                    onChange={(e) =>
-                      updateInviteRow(invite.id, 'email', e.target.value)
-                    }
-                    placeholder="Email address"
-                    intent={errors[invite.id] ? Intent.DANGER : Intent.NONE}
-                  />
-                  {errors[invite.id] && (
-                    <x.div color="red.500" fontSize={12} mt={1}>
-                      {errors[invite.id]}
-                    </x.div>
-                  )}
-                </x.div>
-
-                <x.div w="180px">
-                  <Select
-                    items={roles || []}
-                    itemRenderer={(role, { handleClick, modifiers }) => (
-                      <MenuItem
-                        key={role.id}
-                        text={role.name}
-                        onClick={handleClick}
-                        active={modifiers.active}
-                        disabled={modifiers.disabled}
-                      />
-                    )}
-                    onItemSelect={(role) =>
-                      updateInviteRow(invite.id, 'roleId', role.id)
-                    }
-                    popoverProps={{ minimal: true }}
-                    disabled={isRolesLoading}
+              return (
+                <div className={styles.row} key={id}>
+                  <FormGroup
+                    label={intl.get('create_workspace.invite.email')}
+                    labelFor={emailId}
+                    intent={emailIntent}
                   >
-                    <Button
-                      text={
-                        roles?.find((r) => r.id === invite.roleId)?.name ||
-                        'Select role'
+                    <InputGroup
+                      id={emailId}
+                      type="email"
+                      dir="ltr"
+                      large
+                      intent={emailIntent}
+                      value={email}
+                      autoFocus={index > 0}
+                      disabled={isPending}
+                      aria-invalid={emailError}
+                      aria-describedby={emailError ? errorId : undefined}
+                      onChange={(e) => updateRow(id, { email: e.target.value })}
+                    />
+                  </FormGroup>
+                  <FormGroup
+                    label={intl.get('create_workspace.invite.role')}
+                    labelFor={roleInputId}
+                    intent={roleError ? Intent.DANGER : Intent.NONE}
+                  >
+                    <BPSelect<Role>
+                      items={roles ?? []}
+                      valueAccessor="id"
+                      textAccessor="name"
+                      selectedValue={roleId ?? defaultRoleId ?? ''}
+                      onItemChange={(role: Role) =>
+                        updateRow(id, { roleId: role.id })
                       }
-                      rightIcon="chevron-down"
-                      fill
-                      intent={
-                        errors[invite.id] && !invite.roleId
-                          ? Intent.DANGER
-                          : Intent.NONE
+                      placeholder={
+                        isFetching
+                          ? '…'
+                          : intl.get('create_workspace.invite.select_role')
+                      }
+                      disabled={isPending || !roles?.length}
+                      popoverProps={{ minimal: true }}
+                      buttonProps={{
+                        id: roleInputId,
+                        type: 'button',
+                        large: true,
+                        'aria-invalid': roleError,
+                        'aria-describedby': roleError ? errorId : undefined,
+                      }}
+                    />
+                  </FormGroup>
+                  {rows.length > 1 && (
+                    <Button
+                      type="button"
+                      className={styles.remove}
+                      icon="cross"
+                      minimal
+                      aria-label={intl.get('create_workspace.invite.remove', {
+                        number: index + 1,
+                      })}
+                      disabled={isPending}
+                      onClick={() =>
+                        setRows((current) =>
+                          current.filter((row) => row.id !== id),
+                        )
                       }
                     />
-                  </Select>
-                </x.div>
+                  )}
+                  {error && (
+                    <div className={styles.error} role="alert" id={errorId}>
+                      <T id={`create_workspace.invite.${error}`} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
 
+            {!roles?.length && !isFetching ? (
+              <div className={styles.error} role="alert">
+                <T id="create_workspace.invite.roles_failed" />{' '}
                 <Button
-                  icon="cross"
+                  type="button"
                   minimal
-                  onClick={() => removeInviteRow(invite.id)}
-                  style={{ marginTop: '4px' }}
-                />
-              </x.div>
-            ))}
-          </x.div>
+                  intent={Intent.PRIMARY}
+                  onClick={() => refetch()}
+                >
+                  <T id="create_workspace.invite.retry" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                className={styles.add}
+                icon="plus"
+                minimal
+                onClick={addRow}
+                disabled={isPending || !roles?.length}
+              >
+                <T id="create_workspace.invite.add_another" />
+              </Button>
+            )}
 
-          <x.div mt={4}>
+            {isError && (
+              <div className={styles.error} role="alert">
+                <T id="create_workspace.invite.send_failed" />
+              </div>
+            )}
+          </div>
+          <footer className={styles.actions}>
             <Button
-              icon="plus"
+              type="button"
               minimal
-              onClick={addInviteRow}
-              disabled={isRolesLoading}
+              onClick={onComplete}
+              disabled={isPending}
             >
-              <T id={'create_workspace.invite.add_another'} />
+              <T id="create_workspace.invite.skip" />
             </Button>
-          </x.div>
-        </x.div>
-      </DrawerBody>
-
-      <DrawerActionsBar>
-        <x.div
-          display="flex"
-          justifyContent="flex-end"
-          gap="10px"
-          w="100%"
-          maxWidth="600px"
-          mx="auto"
-          px="25px"
-        >
-          <Button onClick={handleSkip}>
-            <T id={'skip'} />
-          </Button>
-          <Button
-            intent={Intent.PRIMARY}
-            loading={isSubmitting}
-            onClick={handleSubmit}
-          >
-            <T id={'create_workspace.invite.send_invites'} />
-          </Button>
-        </x.div>
-      </DrawerActionsBar>
-    </>
+            <Button
+              type="submit"
+              intent={Intent.PRIMARY}
+              icon="send-message"
+              disabled={!canSend}
+              loading={isPending}
+            >
+              <T id="create_workspace.invite.send_invites" />
+            </Button>
+          </footer>
+        </form>
+      </section>
+    </DrawerBody>
   );
 }

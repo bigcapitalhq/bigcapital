@@ -48,12 +48,23 @@ export function useResendInvitation(
   });
 }
 
-export function useBulkCreateInviteUsers(
-  props?: UseMutationOptions<unknown, Error, BulkInviteBody>,
-) {
-  const fetcher = useApiFetcher();
+interface BulkInviteResult {
+  failedInvites: { email: string; error: string }[];
+}
+
+export function useBulkCreateInviteUsers({
+  organizationId,
+  ...props
+}: UseMutationOptions<BulkInviteResult, Error, BulkInviteBody> & {
+  organizationId?: string;
+} = {}) {
+  const fetcher = useApiFetcher({
+    organizationId,
+    enableCamelCaseTransform: true,
+  });
   return useMutation({
     ...props,
-    mutationFn: (body: BulkInviteBody) => bulkSendInviteUsers(fetcher, body),
+    mutationFn: (body: BulkInviteBody) =>
+      bulkSendInviteUsers(fetcher, body) as Promise<BulkInviteResult>,
   });
 }

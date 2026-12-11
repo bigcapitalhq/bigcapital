@@ -1,0 +1,200 @@
+@import '@/style/_common';
+
+.body {
+  --invite-border: var(--color-light-gray2);
+  --invite-muted: var(--color-gray1);
+  --invite-accent: #215eb0;
+  --invite-error: var(--color-red-400);
+
+  :global(.#{$ns}-dark) & {
+    --invite-border: rgba(255, 255, 255, 0.12);
+    --invite-muted: var(--color-gray4);
+    --invite-accent: var(--color-primary);
+    --invite-error: var(--color-red-100);
+  }
+
+  display: flex;
+  flex-direction: column;
+  line-height: inherit;
+  padding: 16px 20px 0;
+  scroll-padding-bottom: 84px;
+}
+
+.content {
+  flex: none;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  padding-bottom: 48px;
+}
+
+.header {
+  margin-bottom: 36px;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--invite-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+.form {
+  button > :global(.#{$ns}-icon):not(:last-child) {
+    margin-inline: 0 8px;
+  }
+
+  :global([dir='rtl']) & :global(.#{$ns}-icon-send-message) {
+    transform: scaleX(-1);
+  }
+}
+
+.fields {
+  padding-bottom: 20px;
+}
+
+.fields .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  grid-auto-columns: auto;
+  align-items: end;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+
+  & + .row {
+    margin-top: 20px;
+  }
+
+  > :global(.#{$ns}-form-group) {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  &:not(:first-child) label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .remove {
+    grid-column: 3;
+    height: 40px;
+    color: var(--invite-muted);
+  }
+}
+
+.fields button.add {
+  margin-inline-start: -10px;
+
+  &:enabled {
+    color: var(--invite-accent);
+
+    :global(.#{$ns}-icon) {
+      color: inherit;
+    }
+  }
+}
+
+.error {
+  color: var(--invite-error);
+  font-size: 13px;
+  grid-column: 1 / -1;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-dashboard-insider-background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 20px 12px;
+  border-top: 1px solid var(--invite-border);
+
+  button {
+    min-height: 38px;
+    border-radius: 6px;
+    padding-inline: 16px;
+    font-weight: 500;
+  }
+
+  button:first-child {
+    margin-inline-start: -16px;
+
+    &:enabled {
+      color: var(--invite-muted);
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .body {
+    padding: 12px 14px 0;
+  }
+
+  .content {
+    padding-bottom: 24px;
+  }
+
+  .fields .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+
+    &:has(.remove) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    .remove {
+      grid-column: 2;
+    }
+
+    &:not(:first-child) {
+      border-top: 1px solid var(--invite-border);
+      padding-top: 14px;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .actions button {
+    padding-inline: 8px;
+    font-size: 13px;
+
+    &:first-child {
+      margin-inline-start: -8px;
+    }
+  }
+}
+
+@media (max-height: 620px) {
+  .header {
+    margin-bottom: 16px;
+
+    h2 {
+      font-size: 22px;
+    }
+  }
+
+  .fields,
+  .actions {
+    padding-block: 10px;
+  }
+}
