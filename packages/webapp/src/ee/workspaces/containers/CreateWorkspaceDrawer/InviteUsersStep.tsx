@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import styles from './InviteUsersStep.module.scss';
+import { WorkspaceStepFooter } from './WorkspaceStepFooter';
 import type { Role } from '@bigcapital/sdk-ts';
 import { BPSelect, DrawerBody, FormattedMessage as T } from '@/components';
 import { useBulkCreateInviteUsers, useRoles } from '@/hooks/query';
@@ -107,21 +108,26 @@ export default function InviteUsersStep({
   };
 
   return (
-    <DrawerBody className={styles.body}>
-      <section className={styles.content} aria-labelledby="invite-title">
-        <header className={styles.header}>
-          <h2 id="invite-title">
-            <T id="create_workspace.invite.title" />
-          </h2>
-          <p>
-            <T
-              id="create_workspace.invite.description"
-              values={{ name: workspaceName }}
-            />
-          </p>
-        </header>
+    <form
+      className={styles.form}
+      aria-labelledby="invite-title"
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <DrawerBody className={styles.body}>
+        <div className={styles.content}>
+          <header className={styles.header}>
+            <h2 id="invite-title">
+              <T id="create_workspace.invite.title" />
+            </h2>
+            <p>
+              <T
+                id="create_workspace.invite.description"
+                values={{ name: workspaceName }}
+              />
+            </p>
+          </header>
 
-        <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.fields}>
             {rows.map(({ id, email, roleId, error }, index) => {
               const emailId = `invite-email-${id}`;
@@ -142,7 +148,6 @@ export default function InviteUsersStep({
                       id={emailId}
                       type="email"
                       dir="ltr"
-                      large
                       intent={emailIntent}
                       value={email}
                       autoFocus={index > 0}
@@ -175,7 +180,6 @@ export default function InviteUsersStep({
                       buttonProps={{
                         id: roleInputId,
                         type: 'button',
-                        large: true,
                         'aria-invalid': roleError,
                         'aria-describedby': roleError ? errorId : undefined,
                       }}
@@ -238,27 +242,21 @@ export default function InviteUsersStep({
               </div>
             )}
           </div>
-          <footer className={styles.actions}>
-            <Button
-              type="button"
-              minimal
-              onClick={onComplete}
-              disabled={isPending}
-            >
-              <T id="create_workspace.invite.skip" />
-            </Button>
-            <Button
-              type="submit"
-              intent={Intent.PRIMARY}
-              icon="send-message"
-              disabled={!canSend}
-              loading={isPending}
-            >
-              <T id="create_workspace.invite.send_invites" />
-            </Button>
-          </footer>
-        </form>
-      </section>
-    </DrawerBody>
+        </div>
+      </DrawerBody>
+      <WorkspaceStepFooter>
+        <Button type="button" onClick={onComplete} disabled={isPending}>
+          <T id="create_workspace.invite.skip" />
+        </Button>
+        <Button
+          type="submit"
+          intent={Intent.PRIMARY}
+          disabled={!canSend}
+          loading={isPending}
+        >
+          <T id="create_workspace.invite.send_invites" />
+        </Button>
+      </WorkspaceStepFooter>
+    </form>
   );
 }

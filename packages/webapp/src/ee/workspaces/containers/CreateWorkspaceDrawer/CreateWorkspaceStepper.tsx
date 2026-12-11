@@ -56,12 +56,6 @@ const createWorkspaceStepperContentCss = css`
   min-height: 0;
   margin-top: 16px;
   margin-bottom: 0;
-
-  > .${NS}-drawer-body {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
 `;
 
 export function CreateWorkspaceStepper({

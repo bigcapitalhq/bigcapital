@@ -1,5 +1,13 @@
 @import '@/style/_common';
 
+.form,
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .body {
   --invite-border: var(--color-light-gray2);
   --invite-muted: var(--color-gray1);
@@ -13,10 +21,9 @@
     --invite-error: var(--color-red-100);
   }
 
-  display: flex;
-  flex-direction: column;
+  overflow: auto;
   line-height: inherit;
-  padding: 16px 20px 0;
+  padding: 16px 20px;
   scroll-padding-bottom: 84px;
 }
 
@@ -25,7 +32,7 @@
   width: 100%;
   max-width: 600px;
   margin: auto;
-  padding-bottom: 48px;
+  padding-bottom: 24px;
 }
 
 .header {
@@ -47,20 +54,6 @@
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
-}
-
-.form {
-  button > :global(.#{$ns}-icon):not(:last-child) {
-    margin-inline: 0 8px;
-  }
-
-  :global([dir='rtl']) & :global(.#{$ns}-icon-send-message) {
-    transform: scaleX(-1);
-  }
-}
-
-.fields {
-  padding-bottom: 20px;
 }
 
 .fields .row {
@@ -90,13 +83,16 @@
 
   .remove {
     grid-column: 3;
-    height: 40px;
     color: var(--invite-muted);
   }
 }
 
 .fields button.add {
   margin-inline-start: -10px;
+
+  > :global(.#{$ns}-icon) {
+    margin-inline: 0 8px;
+  }
 
   &:enabled {
     color: var(--invite-accent);
@@ -113,41 +109,9 @@
   grid-column: 1 / -1;
 }
 
-.actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--color-dashboard-insider-background);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 20px 12px;
-  border-top: 1px solid var(--invite-border);
-
-  button {
-    min-height: 38px;
-    border-radius: 6px;
-    padding-inline: 16px;
-    font-weight: 500;
-  }
-
-  button:first-child {
-    margin-inline-start: -16px;
-
-    &:enabled {
-      color: var(--invite-muted);
-    }
-  }
-}
-
 @media (max-width: 520px) {
   .body {
-    padding: 12px 14px 0;
-  }
-
-  .content {
-    padding-bottom: 24px;
+    padding: 12px 14px;
   }
 
   .fields .row {
@@ -173,17 +137,6 @@
   }
 }
 
-@media (max-width: 360px) {
-  .actions button {
-    padding-inline: 8px;
-    font-size: 13px;
-
-    &:first-child {
-      margin-inline-start: -8px;
-    }
-  }
-}
-
 @media (max-height: 620px) {
   .header {
     margin-bottom: 16px;
@@ -193,8 +146,7 @@
     }
   }
 
-  .fields,
-  .actions {
-    padding-block: 10px;
+  .content {
+    padding-bottom: 0;
   }
 }

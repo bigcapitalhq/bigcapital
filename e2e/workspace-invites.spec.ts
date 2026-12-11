@@ -1,5 +1,10 @@
 import { expect, test, type Request } from '@playwright/test';
 
+function actionPosition(button: Element) {
+  const { bottom, right } = button.getBoundingClientRect();
+  return { bottom, right };
+}
+
 test('invites teammates to the newly built workspace and retries only failed invitations', async ({
   page,
 }) => {
@@ -54,11 +59,13 @@ test('invites teammates to the newly built workspace and retries only failed inv
   await page.getByPlaceholder('Search for timezones...').fill('Marquesas');
   await page.getByRole('menuitem', { name: /Marquesas/ }).click();
 
+  const create = page.getByRole('button', { name: 'Create Workspace' });
+  const createPosition = await create.evaluate(actionPosition);
   const roles = page.waitForRequest('**/api/roles');
-  await page.getByRole('button', { name: 'Create Workspace' }).click();
+  await create.click();
   expect((await roles).headers()['organization-id']).toBe(organizationId);
 
-  const step = page.getByRole('region', { name: 'Invite your team' });
+  const step = page.getByRole('form', { name: 'Invite your team' });
   const emails = step.getByLabel('Email address');
   const role = step.getByRole('button', { name: 'Role', exact: true });
   const send = step.getByRole('button', { name: 'Send invitations' });
@@ -67,10 +74,12 @@ test('invites teammates to the newly built workspace and retries only failed inv
     step.getByRole('button', { name: 'Skip for now' }),
   ).toBeEnabled();
   await expect(send).toBeDisabled();
+  expect(await send.evaluate(actionPosition)).toEqual(createPosition);
   await expect(role).toHaveText('Staff');
   await emails.fill(first.email);
   await step.getByRole('button', { name: 'Add another' }).click();
   await emails.last().fill(first.email.toUpperCase());
+  expect(await send.evaluate(actionPosition)).toEqual(createPosition);
   await send.click();
   await expect(step.getByRole('alert')).toContainText('already on the list');
   expect(submissions).toHaveLength(0);

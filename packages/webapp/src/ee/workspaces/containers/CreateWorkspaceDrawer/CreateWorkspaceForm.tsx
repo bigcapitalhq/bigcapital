@@ -5,6 +5,7 @@ import { Formik, Form, FormikHelpers } from 'formik';
 import { ApiError } from 'openapi-typescript-fetch';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { WorkspaceStepFooter } from './WorkspaceStepFooter';
 import {
   Col,
   Row,
@@ -226,36 +227,19 @@ export default function CreateWorkspaceForm({
             </x.div>
           </x.div>
 
-          <x.div
-            borderTop={'1px solid rgba(255, 255, 255, 0.1)'}
-            pt={'12px'}
-            pb={'12px'}
-          >
-            <x.div
-              display="flex"
-              justifyContent="flex-end"
-              gap="10px"
-              w="100%"
-              maxWidth="600px"
-              mx="auto"
-              px="25px"
+          <WorkspaceStepFooter>
+            <Button onClick={onCancel}>
+              <T id={'cancel'} />
+            </Button>
+            <Button
+              intent={Intent.PRIMARY}
+              loading={formikProps.isSubmitting}
+              type="submit"
+              onClick={() => formikProps.handleSubmit()}
             >
-              <Button onClick={onCancel}>
-                <T id={'cancel'} />
-              </Button>
-
-              <Button
-                intent={Intent.PRIMARY}
-                loading={formikProps.isSubmitting}
-                type="submit"
-                onClick={() => {
-                  formikProps.handleSubmit();
-                }}
-              >
-                <T id={'workspaces.create_workspace'} />
-              </Button>
-            </x.div>
-          </x.div>
+              <T id={'workspaces.create_workspace'} />
+            </Button>
+          </WorkspaceStepFooter>
         </>
       )}
     </Formik>
