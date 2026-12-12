@@ -111,16 +111,6 @@ Meet our sales team for any commercial inquiries.
   />
 </a>
 
-# Sponsors
-
-This project is supported by:
-
-<p>
-  <a href="https://www.digitalocean.com/">
-    <img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg" alt="DigitalOcean" width="200">
-  </a>
-</p>
-
 # Contributors
 
 Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
