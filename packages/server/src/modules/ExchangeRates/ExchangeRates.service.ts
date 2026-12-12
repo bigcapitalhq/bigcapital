@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ExchangeRate } from './lib/ExchangeRate';
-import { ExchangeRateServiceType } from './lib/types';
+import { getExchangeRateServiceType } from './lib/types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import {
   ExchangeRateLatestDTO,
@@ -27,7 +27,9 @@ export class ExchangeRatesService {
     const fromCurrency = exchangeRateLatestDTO.fromCurrency || baseCurrency;
     const toCurrency = exchangeRateLatestDTO.toCurrency || baseCurrency;
 
-    const exchange = new ExchangeRate(ExchangeRateServiceType.OpenExchangeRate);
+    const exchange = new ExchangeRate(
+      getExchangeRateServiceType(process.env.EXCHANGE_RATE_SERVICE),
+    );
     const exchangeRate = await exchange.latest(fromCurrency, toCurrency);
 
     return {
