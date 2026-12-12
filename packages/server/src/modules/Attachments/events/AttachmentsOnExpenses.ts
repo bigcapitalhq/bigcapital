@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import {
   IExpenseCreatedPayload,
   IExpenseCreatingPayload,
+  IExpenseEventEditingPayload,
   IExpenseDeletingPayload,
   IExpenseEventEditPayload,
 } from '@/modules/Expenses/Expenses.types';
@@ -25,7 +26,7 @@ export class AttachmentsOnExpenses {
    * @param {ISaleInvoiceCreatingPaylaod}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.expenses.onCreating)
+  @OnEvent(events.expenses.onCreating, { suppressErrors: false })
   async validateAttachmentsOnExpenseCreate({
     expenseDTO,
   }: IExpenseCreatingPayload): Promise<void> {
@@ -35,6 +36,20 @@ export class AttachmentsOnExpenses {
     const documentKeys = expenseDTO?.attachments?.map((a) => a.key);
 
     await this.validateDocuments.validate(documentKeys);
+  }
+
+  /**
+   * Validates the attachment keys on editing, so a save with an
+   * attachment that never uploaded is refused instead of dropping it silently.
+   */
+  @OnEvent(events.expenses.onEditing, { suppressErrors: false })
+  async validateAttachmentsOnExpenseEdit({
+    expenseDTO,
+  }: IExpenseEventEditingPayload): Promise<void> {
+    if (isEmpty(expenseDTO?.attachments)) return;
+    await this.validateDocuments.validate(
+      expenseDTO.attachments.map((a) => a.key),
+    );
   }
 
   /**

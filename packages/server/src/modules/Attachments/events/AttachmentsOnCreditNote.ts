@@ -30,7 +30,7 @@ export class AttachmentsOnCreditNote {
    * @param {ICreditNoteCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.creditNote.onCreating)
+  @OnEvent(events.creditNote.onCreating, { suppressErrors: false })
   async validateAttachmentsOnCreditNoteCreate({
     creditNoteDTO,
   }: ICreditNoteCreatingPayload): Promise<void> {

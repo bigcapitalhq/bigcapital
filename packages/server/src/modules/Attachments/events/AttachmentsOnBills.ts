@@ -3,6 +3,7 @@ import {
   IBIllEventDeletedPayload,
   IBillCreatedPayload,
   IBillCreatingPayload,
+  IBillEditingPayload,
   IBillEditedPayload,
 } from '@/modules/Bills/Bills.types';
 import { ValidateAttachments } from '../ValidateAttachments';
@@ -30,7 +31,7 @@ export class AttachmentsOnBills {
    * @param {ISaleInvoiceCreatingPaylaod}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.bill.onCreating)
+  @OnEvent(events.bill.onCreating, { suppressErrors: false })
   async validateAttachmentsOnBillCreate({
     billDTO,
   }: IBillCreatingPayload): Promise<void> {
@@ -40,6 +41,20 @@ export class AttachmentsOnBills {
     const documentKeys = billDTO?.attachments?.map((a) => a.key);
 
     await this.validateDocuments.validate(documentKeys);
+  }
+
+  /**
+   * Validates the attachment keys on editing, so a save with an
+   * attachment that never uploaded is refused instead of dropping it silently.
+   */
+  @OnEvent(events.bill.onEditing, { suppressErrors: false })
+  async validateAttachmentsOnBillEdit({
+    billDTO,
+  }: IBillEditingPayload): Promise<void> {
+    if (isEmpty(billDTO?.attachments)) return;
+    await this.validateDocuments.validate(
+      billDTO.attachments.map((a) => a.key),
+    );
   }
 
   /**
