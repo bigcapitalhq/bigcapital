@@ -25,7 +25,7 @@ export class AttachmentsOnPaymentsReceived {
    * @param {IPaymentReceivedCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.paymentReceive.onCreating)
+  @OnEvent(events.paymentReceive.onCreating, { suppressErrors: false })
   async validateAttachmentsOnPaymentCreate({
     paymentReceiveDTO,
   }: IPaymentReceivedCreatingPayload): Promise<void> {

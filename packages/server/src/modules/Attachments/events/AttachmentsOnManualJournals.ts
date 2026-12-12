@@ -1,6 +1,7 @@
 import { isEmpty } from 'lodash';
 import {
   IManualJournalCreatingPayload,
+  IManualJournalEditingPayload,
   IManualJournalEventCreatedPayload,
   IManualJournalEventDeletedPayload,
   IManualJournalEventEditedPayload,
@@ -25,7 +26,7 @@ export class AttachmentsOnManualJournals {
    * @param {IManualJournalCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.manualJournals.onCreating)
+  @OnEvent(events.manualJournals.onCreating, { suppressErrors: false })
   async validateAttachmentsOnManualJournalCreate({
     manualJournalDTO,
   }: IManualJournalCreatingPayload): Promise<void> {
@@ -35,6 +36,20 @@ export class AttachmentsOnManualJournals {
     const documentKeys = manualJournalDTO?.attachments?.map((a) => a.key);
 
     await this.validateDocuments.validate(documentKeys);
+  }
+
+  /**
+   * Validates the attachment keys on editing, so a save with an
+   * attachment that never uploaded is refused instead of dropping it silently.
+   */
+  @OnEvent(events.manualJournals.onEditing, { suppressErrors: false })
+  async validateAttachmentsOnManualJournalEdit({
+    manualJournalDTO,
+  }: IManualJournalEditingPayload): Promise<void> {
+    if (isEmpty(manualJournalDTO?.attachments)) return;
+    await this.validateDocuments.validate(
+      manualJournalDTO.attachments.map((a) => a.key),
+    );
   }
 
   /**

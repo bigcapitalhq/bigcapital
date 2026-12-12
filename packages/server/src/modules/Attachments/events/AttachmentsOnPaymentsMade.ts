@@ -25,7 +25,7 @@ export class AttachmentsOnBillPayments {
    * @param {IBillPaymentCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.billPayment.onCreating)
+  @OnEvent(events.billPayment.onCreating, { suppressErrors: false })
   async validateAttachmentsOnBillPaymentCreate({
     billPaymentDTO,
   }: IBillPaymentCreatingPayload): Promise<void> {

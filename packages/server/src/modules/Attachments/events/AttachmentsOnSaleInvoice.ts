@@ -25,7 +25,7 @@ export class AttachmentsOnSaleInvoiceCreated {
    * @param {ISaleInvoiceCreatingPaylaod}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.saleInvoice.onCreating)
+  @OnEvent(events.saleInvoice.onCreating, { suppressErrors: false })
   async validateAttachmentsOnSaleInvoiceCreate({
     saleInvoiceDTO,
   }: ISaleInvoiceCreatingPaylaod): Promise<void> {
