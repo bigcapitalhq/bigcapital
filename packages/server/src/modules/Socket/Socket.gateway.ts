@@ -4,10 +4,27 @@ import {
   OnGatewayConnection,
   OnGatewayDisconnect,
   OnGatewayInit,
-  SubscribeMessage,
 } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
-import { Logger } from '@nestjs/common';
+import type { ExtendedError, Namespace, Socket } from 'socket.io';
+import { Logger, UnauthorizedException } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { JsonWebTokenError } from '@nestjs/jwt';
+import { events } from '@/common/events/events';
+import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
+import type {
+  ITenantUserDeletedPayload,
+  ITenantUserInactivatedPayload,
+} from '../UsersModule/Users.types';
+
+/** Names the room shared by dashboards viewing the same workspace. */
+function tenantRoom(tenantId: number): string {
+  return `tenant:${tenantId}`;
+}
+
+/** Names a user's personal notification room across their dashboards. */
+function userRoom(userId: number): string {
+  return `user:${userId}`;
+}
 
 @WebSocketGateway({
   namespace: '/',
@@ -21,56 +38,77 @@ export class SocketGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: Server;
+  server: Namespace;
 
-  private logger: Logger = new Logger('SocketGateway');
+  private readonly logger = new Logger('SocketGateway');
 
-  afterInit(_server: Server) {
+  constructor(private readonly auth: AuthSocketAuthorizationService) {}
+
+  /** Registers the dashboard authorization middleware. */
+  afterInit(server: Namespace) {
+    server.use(this.authorizeConnection.bind(this));
     this.logger.log('Socket.IO Gateway initialized');
   }
 
-  handleConnection(client: Socket, ..._args: any[]) {
+  /** Assigns rooms from verified membership on each connection and reconnect. */
+  private async authorizeConnection(
+    client: Socket,
+    next: (error?: ExtendedError) => void,
+  ): Promise<void> {
+    try {
+      const { token, organizationId } = client.handshake.auth;
+      const { userId, tenantId, expiresAt } = await this.auth.authorize(
+        token,
+        organizationId,
+      );
+      client.data.expiresAt = expiresAt;
+      await client.join([userRoom(userId), tenantRoom(tenantId)]);
+    } catch (error) {
+      if (
+        error instanceof UnauthorizedException ||
+        error instanceof JsonWebTokenError
+      ) {
+        return next(new Error('Unauthorized'));
+      }
+      // A middleware rejection stops Socket.IO retries. A transport close allows backoff.
+      this.logger.error(
+        'Dashboard connection temporarily unavailable',
+        error instanceof Error ? error.name : undefined,
+      );
+      client.conn.close();
+      return next(new Error('Connection unavailable'));
+    }
+    next();
+  }
+
+  /** Reconnects at session expiry so a socket cannot outlive its authorization. */
+  handleConnection(client: Socket) {
+    // Remember-me sessions can outlast Node's maximum timeout.
+    const delay = Math.min(client.data.expiresAt - Date.now(), 2 ** 31 - 1);
+    const timer = setTimeout(() => client.conn.close(), delay);
+    client.once('disconnect', () => clearTimeout(timer));
     this.logger.log(`Client connected: ${client.id}`);
   }
 
+  /** Logs when Socket.IO removes a disconnected dashboard from its rooms. */
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  /**
-   * Handle user joining their personal room for targeted notifications.
-   * @param {Socket} client - Socket client
-   * @param {Object} payload - Payload containing userId
-   */
-  @SubscribeMessage('join-user-room')
-  handleJoinUserRoom(client: Socket, payload: { userId: number }) {
-    const { userId } = payload;
-    if (userId) {
-      const roomName = `user:${userId}`;
-      client.join(roomName);
-      this.logger.log(`Client ${client.id} joined room ${roomName}`);
+  /** Stops delivery to all sessions when a system user loses access. */
+  @OnEvent(events.tenantUser.onInactivated)
+  @OnEvent(events.tenantUser.onDeleted)
+  disconnectUser({
+    tenantUser,
+  }: ITenantUserDeletedPayload | ITenantUserInactivatedPayload) {
+    if (tenantUser.systemUserId) {
+      this.server.in(userRoom(tenantUser.systemUserId)).disconnectSockets(true);
     }
   }
 
-  /**
-   * Handle user leaving their personal room.
-   * @param {Socket} client - Socket client
-   * @param {Object} payload - Payload containing userId
-   */
-  @SubscribeMessage('leave-user-room')
-  handleLeaveUserRoom(client: Socket, payload: { userId: number }) {
-    const { userId } = payload;
-    if (userId) {
-      const roomName = `user:${userId}`;
-      client.leave(roomName);
-      this.logger.log(`Client ${client.id} left room ${roomName}`);
-    }
-  }
-
-  // Method to emit NEW_TRANSACTIONS_DATA event
-  emitNewTransactionsData() {
-    this.server.emit('NEW_TRANSACTIONS_DATA');
-    this.logger.log('Emitted NEW_TRANSACTIONS_DATA event');
+  /** Signals a successful Plaid sync without sending transaction data. */
+  emitNewTransactionsData(tenantId: number) {
+    this.server.to(tenantRoom(tenantId)).emit('NEW_TRANSACTIONS_DATA');
   }
 
   // Method to emit SUBSCRIPTION_CHANGED event
@@ -86,8 +124,7 @@ export class SocketGateway
   emitNotification(userId: number | null, notification: any) {
     if (userId) {
       // Emit to specific user's room
-      const roomName = `user:${userId}`;
-      this.server.to(roomName).emit('NOTIFICATION', notification);
+      this.server.to(userRoom(userId)).emit('NOTIFICATION', notification);
       this.logger.log(`Emitted NOTIFICATION event to user ${userId}`);
     } else {
       // Broadcast to all connected clients

@@ -1,27 +1,29 @@
 import { Intent } from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { io } from 'socket.io-client';
 import { AppToaster, FormattedMessage as T } from '@/components';
 import { workspacesKeys } from '@/ee/workspaces/hooks/query';
 import { AccountsQueryKeys } from '@/hooks/query/accounts';
 import { CashflowAccountsQueryKeys } from '@/hooks/query/cashflow-accounts';
 import { notificationsKeys } from '@/hooks/query/notifications';
-import { useAuthUserId } from '@/hooks/state';
+import { useAuthOrganizationId, useAuthToken } from '@/hooks/state';
 
+/** Keeps dashboard notifications connected to the active workspace. */
 export function DashboardSockets() {
-  const socket = useRef<any>();
   const client = useQueryClient();
-  const userId = useAuthUserId();
+  const token = useAuthToken();
+  const organizationId = useAuthOrganizationId();
 
   useEffect(() => {
-    socket.current = io('/', { path: '/socket' });
-
-    // Join user-specific room for targeted notifications
-    if (userId) {
-      socket.current.emit('join-user-room', { userId: Number(userId) });
+    if (!token || !organizationId) {
+      return;
     }
-    socket.current.on('NEW_TRANSACTIONS_DATA', () => {
+    const socket = io('/', {
+      path: '/socket',
+      auth: { token, organizationId },
+    });
+    socket.on('NEW_TRANSACTIONS_DATA', () => {
       client.invalidateQueries({ queryKey: [AccountsQueryKeys.ACCOUNTS] });
       client.invalidateQueries({
         queryKey: [AccountsQueryKeys.ACCOUNT_TRANSACTION],
@@ -39,10 +41,10 @@ export function DashboardSockets() {
       });
     });
 
-    socket.current.on('SUBSCRIPTION_CHANGED', () => {
+    socket.on('SUBSCRIPTION_CHANGED', () => {
       client.invalidateQueries({ queryKey: ['GetSubscriptions'] });
     });
-    socket.current.on('WORKSPACES_CHANGED', () => {
+    socket.on('WORKSPACES_CHANGED', () => {
       client.invalidateQueries({ queryKey: workspacesKeys.all() });
       AppToaster.show({
         message: <T id={'workspaces.workspace_ready_to_switch'} />,
@@ -51,7 +53,7 @@ export function DashboardSockets() {
     });
 
     // Listen for real-time notifications
-    socket.current.on('NOTIFICATION', (notification: any) => {
+    socket.on('NOTIFICATION', (notification: any) => {
       // Invalidate notification queries to refresh counts and lists
       client.invalidateQueries({ queryKey: notificationsKeys.all() });
       client.invalidateQueries({ queryKey: notificationsKeys.unreadCount() });
@@ -72,13 +74,9 @@ export function DashboardSockets() {
     });
 
     return () => {
-      // Leave user room before disconnecting
-      if (userId) {
-        socket.current?.emit('leave-user-room', { userId: Number(userId) });
-      }
-      socket.current.removeAllListeners();
-      socket.current.close();
+      socket.removeAllListeners();
+      socket.close();
     };
-  }, [userId]);
+  }, [client, token, organizationId]);
   return null;
 }
