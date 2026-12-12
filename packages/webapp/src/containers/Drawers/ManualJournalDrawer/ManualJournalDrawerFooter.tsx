@@ -5,7 +5,7 @@ import {
   TRDarkSingleLine,
   TRDarkDoubleLines,
   T,
-  FormatNumber,
+  FormatMoney,
   Table,
   TD,
 } from '@/components';
@@ -28,10 +28,10 @@ export function ManualJournalDrawerFooter() {
             <T id={'manual_journal.details.subtotal'} />
           </TDLabel>
           <TDAmount textAlign={'right'}>
-            <FormatNumber value={amount} noZero={false} />
+            <FormatMoney value={amount} noZero={false} />
           </TDAmount>
           <TDAmount textAlign={'right'}>
-            <FormatNumber value={amount} noZero={false} />
+            <FormatMoney value={amount} noZero={false} />
           </TDAmount>
         </TRDarkSingleLine>
 

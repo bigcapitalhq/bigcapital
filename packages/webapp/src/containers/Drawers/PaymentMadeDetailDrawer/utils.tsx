@@ -1,7 +1,7 @@
 import React from 'react';
 import intl from 'react-intl-universal';
 import { usePaymentMadeDetailContext } from './PaymentMadeDetailProvider';
-import { FormatNumberCell } from '@/components';
+import { FormatMoneyCell } from '@/components';
 import { getColumnWidth } from '@/utils';
 
 /**
@@ -30,7 +30,7 @@ export const usePaymentMadeEntriesColumns = () => {
       {
         Header: intl.get('bill_amount'),
         accessor: 'bill.totalFormatted',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'bill.totalFormatted', {
           minWidth: 60,
           magicSpacing: 5,
@@ -40,7 +40,7 @@ export const usePaymentMadeEntriesColumns = () => {
       {
         Header: intl.get('due_amount'),
         accessor: 'bill.dueAmountFormatted',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'bill.dueAmountFormatted', {
           minWidth: 60,
           magicSpacing: 5,
