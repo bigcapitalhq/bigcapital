@@ -11,13 +11,11 @@
 .body {
   --invite-border: var(--color-light-gray2);
   --invite-muted: var(--color-gray1);
-  --invite-accent: #215eb0;
   --invite-error: var(--color-red-400);
 
   :global(.#{$ns}-dark) & {
     --invite-border: rgba(255, 255, 255, 0.12);
     --invite-muted: var(--color-gray4);
-    --invite-accent: var(--color-primary);
     --invite-error: var(--color-red-100);
   }
 
@@ -39,7 +37,6 @@
 
 .header {
   margin-bottom: 36px;
-  text-align: center;
 
   h2 {
     margin: 0 0 6px;
@@ -97,14 +94,6 @@
 
   > :global(.#{$ns}-icon) {
     margin-inline: 0 8px;
-  }
-
-  &:enabled {
-    color: var(--invite-accent);
-
-    :global(.#{$ns}-icon) {
-      color: inherit;
-    }
   }
 }
 

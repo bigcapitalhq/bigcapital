@@ -22,6 +22,10 @@ interface InviteUsersStepProps {
 }
 
 const emailSchema = Yup.string().email();
+const initialRows: InviteRow[] = [
+  { id: 0, email: '' },
+  { id: 1, email: '' },
+];
 
 export default function InviteUsersStep({
   organizationId,
@@ -32,8 +36,8 @@ export default function InviteUsersStep({
   const { mutate, isPending, isError } = useBulkCreateInviteUsers({
     organizationId,
   });
-  const [rows, setRows] = useState<InviteRow[]>([{ id: 0, email: '' }]);
-  const nextId = useRef(1);
+  const [rows, setRows] = useState(initialRows);
+  const nextId = useRef(initialRows.length);
 
   const defaultRoleId =
     roles?.find((role) => role.slug === 'staff')?.id ??
@@ -150,7 +154,7 @@ export default function InviteUsersStep({
                       dir="ltr"
                       intent={emailIntent}
                       value={email}
-                      autoFocus={index > 0}
+                      autoFocus={id >= initialRows.length}
                       disabled={isPending}
                       aria-invalid={emailError}
                       aria-describedby={emailError ? errorId : undefined}

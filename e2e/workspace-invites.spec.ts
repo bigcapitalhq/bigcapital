@@ -75,9 +75,13 @@ test('invites teammates to the newly built workspace and retries only failed inv
   ).toBeEnabled();
   await expect(send).toBeDisabled();
   expect(await send.evaluate(actionPosition)).toEqual(createPosition);
-  await expect(role).toHaveText('Staff');
-  await emails.fill(first.email);
+  await expect(emails).toHaveCount(2);
+  await expect(role).toHaveText(['Staff', 'Staff']);
+  await expect(emails.last()).not.toBeFocused();
+  await emails.first().fill(first.email);
   await step.getByRole('button', { name: 'Add another' }).click();
+  await expect(emails).toHaveCount(3);
+  await expect(emails.last()).toBeFocused();
   await emails.last().fill(first.email.toUpperCase());
   expect(await send.evaluate(actionPosition)).toEqual(createPosition);
   await send.click();
