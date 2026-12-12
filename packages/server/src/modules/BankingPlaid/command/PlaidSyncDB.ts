@@ -1,4 +1,5 @@
 import * as R from 'ramda';
+import * as moment from 'moment';
 import * as bluebird from 'bluebird';
 import * as uniqid from 'uniqid';
 import { entries, groupBy, isEmpty } from 'lodash';
@@ -150,11 +151,41 @@ export class PlaidSyncDb {
       .throwIfNotFound();
 
     // Transformes the Plaid transactions to cashflow create DTOs.
-    const transformTransaction = R.curry(transformPlaidTrxsToCashflowCreate)(
-      cashflowAccount.id,
+    const transformedDTOs = plaidTranasctions.map((plaidTransaction) =>
+      // Plaid's Transaction type and the helper's TransactionBase differ only in optional fields.
+      transformPlaidTrxsToCashflowCreate(
+        cashflowAccount.id,
+        plaidTransaction as any,
+      ),
     );
-    const uncategorizedTransDTOs =
-      R.map(transformTransaction)(plaidTranasctions);
+
+    // Plaid sends a transaction again under "modified" when it changes one it
+    // sent before, and the sync passes added + modified here. Keep one DTO per
+    // Plaid id (the last one wins, i.e. the modified version), update a line
+    // that is already stored, and insert only new ones.
+    const dtoByPlaidId = new Map<string, any>();
+    const dtosWithoutId: any[] = [];
+    transformedDTOs.forEach((dto) => {
+      if (dto.plaidTransactionId) {
+        dtoByPlaidId.set(dto.plaidTransactionId, dto);
+      } else {
+        dtosWithoutId.push(dto);
+      }
+    });
+    const existingByPlaidId = await this.getExistingByPlaidId(
+      Array.from(dtoByPlaidId.keys()),
+      trx,
+    );
+    const uncategorizedTransDTOs = [...dtosWithoutId];
+
+    for (const [plaidId, dto] of dtoByPlaidId) {
+      const existing = existingByPlaidId.get(plaidId);
+      if (existing) {
+        await this.updateExistingTransaction(existing, dto, trx);
+      } else {
+        uncategorizedTransDTOs.push(dto);
+      }
+    }
 
     // Creating account transaction queue.
     await bluebird.map(
@@ -172,6 +203,85 @@ export class PlaidSyncDb {
       batch,
       trx,
     } as IPlaidTransactionsSyncedEventPayload);
+  }
+
+  /**
+   * Retrieves the stored bank lines with the given Plaid transaction ids, keyed
+   * by the exact id. Plaid ids are case-sensitive and the database may compare
+   * them without case, so the keys are compared again here.
+   * @param {string[]} plaidTransactionIds - Plaid transaction ids.
+   * @param {Knex.Transaction} trx - Knex transaction.
+   * @returns {Promise<Map<string, UncategorizedBankTransaction>>}
+   */
+  private async getExistingByPlaidId(
+    plaidTransactionIds: string[],
+    trx?: Knex.Transaction,
+  ): Promise<Map<string, UncategorizedBankTransaction>> {
+    const byId = new Map<string, UncategorizedBankTransaction>();
+    if (plaidTransactionIds.length === 0) {
+      return byId;
+    }
+    const wanted = new Set(plaidTransactionIds);
+    const rows = await this.uncategorizedBankTransactionModel()
+      .query(trx)
+      .whereIn('plaidTransactionId', plaidTransactionIds)
+      .withGraphFetched('matchedBankTransactions');
+
+    rows.forEach((row) => {
+      if (
+        wanted.has(row.plaidTransactionId) &&
+        !byId.has(row.plaidTransactionId)
+      ) {
+        byId.set(row.plaidTransactionId, row);
+      }
+    });
+    return byId;
+  }
+
+  /**
+   * Applies Plaid's modified version of a transaction to the stored bank line.
+   * A line that is already categorized or matched is left as it is, since its
+   * entry in the books was made from what it said then.
+   * @param {UncategorizedBankTransaction} existing - The stored bank line.
+   * @param {any} dto - The transformed Plaid transaction.
+   * @param {Knex.Transaction} trx - Knex transaction.
+   * @returns {Promise<void>}
+   */
+  private async updateExistingTransaction(
+    existing: UncategorizedBankTransaction,
+    dto: any,
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (
+      existing.categorized ||
+      !isEmpty((existing as any).matchedBankTransactions)
+    ) {
+      return;
+    }
+    const patch: Record<string, any> = {};
+    const sameDate = (a: any, b: any) =>
+      moment(a).format('YYYY-MM-DD') === moment(b).format('YYYY-MM-DD');
+
+    if (!sameDate(existing.date, dto.date)) patch.date = dto.date;
+    if (Number(existing.amount) !== Number(dto.amount))
+      patch.amount = dto.amount;
+    if ((existing.description ?? null) !== (dto.description ?? null)) {
+      patch.description = dto.description;
+    }
+    if ((existing.payee ?? null) !== (dto.payee ?? null))
+      patch.payee = dto.payee;
+    if ((existing.referenceNo ?? null) !== (dto.referenceNo ?? null)) {
+      patch.referenceNo = dto.referenceNo;
+    }
+    if (!!existing.pending !== !!dto.pending) patch.pending = !!dto.pending;
+
+    if (isEmpty(patch)) {
+      return;
+    }
+    await this.uncategorizedBankTransactionModel()
+      .query(trx)
+      .findById(existing.id)
+      .patch(patch);
   }
 
   /**
