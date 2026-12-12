@@ -8,8 +8,9 @@ describe('PlaidFetchTransactionsProcessor', () => {
   } as Job<PlaidFetchTransitonsEventPayload>;
 
   function setup() {
-    const setupPlaidTenant = jest.fn(async (_id: string, sync: () => void) =>
-      sync(),
+    const setupPlaidTenant = jest.fn(
+      async (_id: string, sync: (tenantId: number) => Promise<void>) =>
+        sync(17),
     );
     const updateTransactions = jest.fn();
     const emitNewTransactionsData = jest.fn();
@@ -53,5 +54,6 @@ describe('PlaidFetchTransactionsProcessor', () => {
     await processor.process(job);
     expect(updateTransactions).toHaveBeenCalledWith('item-id');
     expect(emitNewTransactionsData).toHaveBeenCalledTimes(1);
+    expect(emitNewTransactionsData).toHaveBeenCalledWith(17);
   });
 });

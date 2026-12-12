@@ -21,13 +21,13 @@ export class SetupPlaidItemTenantService {
    * The caller's workspace and user stay unchanged.
    *
    * @param plaidItemId - Plaid's external item ID stored in the system database.
-   * @param callback - Work to run after resolving the item's workspace.
+   * @param callback - Work to run with the owning tenant's system ID.
    * @returns The callback's resolved result.
    * @throws If the item or its tenant cannot be found, or the callback fails.
    */
   public async setupPlaidTenant<T>(
     plaidItemId: string,
-    callback: () => T | Promise<T>,
+    callback: (tenantId: number) => T | Promise<T>,
   ): Promise<T> {
     const plaidItem = await this.systemPlaidItemModel
       .query()
@@ -47,6 +47,6 @@ export class SetupPlaidItemTenantService {
       organizationId: tenant.organizationId,
       userId: undefined,
     };
-    return this.clsService.runWith(context, callback);
+    return this.clsService.runWith(context, () => callback(tenant.id));
   }
 }
