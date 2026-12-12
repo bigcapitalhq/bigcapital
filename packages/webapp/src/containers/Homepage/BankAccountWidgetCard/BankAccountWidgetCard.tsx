@@ -6,10 +6,7 @@ import { formatDashboardAmount } from '../dashboardFormat';
 import { useHomepageVisibility } from '../HomepageProvider';
 import { BankAccountWidgetCardSkeleton } from './BankAccountWidgetCardSkeleton';
 import { BankAccountWidgetCardView } from './BankAccountWidgetCardView';
-import {
-  bankAccountSettings,
-  useBankAccountWidgetSlot,
-} from './BankAccountWidgetSlotContext';
+import { useBankAccountWidgetSlot } from './BankAccountWidgetSlotContext';
 import type { BankAccountWidgetAction } from './BankAccountWidgetCardView';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components/AppToaster';
@@ -22,7 +19,7 @@ import {
   useCashflowAccount,
   useCashflowAccounts,
 } from '@/hooks/query/cashflow-accounts';
-import { useSaveSettings, useSettings } from '@/hooks/query/settings';
+import { useSaveSettings } from '@/hooks/query/settings';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 const bankAccountSaveKey = ['homepage', 'bankAccountSelection'] as const;
@@ -37,13 +34,14 @@ interface BankAccountWidgetCardProps {
 export function BankAccountWidgetCard({
   accountId,
 }: BankAccountWidgetCardProps) {
+  const key = useBankAccountWidgetSlot();
   const { showSensitiveData } = useHomepageVisibility();
   const history = useHistory();
   const ability = useAbilityContext();
   const { data: bankAccounts } = useCashflowAccounts(undefined, {
     select: selectBankAccounts,
   });
-  const { data: account, isPending } = useCashflowAccount(accountId);
+  const { data: details, isPending } = useCashflowAccount(accountId);
   const { mutate: saveSettings } = useSaveSettings({
     mutationKey: bankAccountSaveKey,
     onError: () =>
@@ -53,7 +51,15 @@ export function BankAccountWidgetCard({
       }),
   });
 
-  if (!accountId || !account || isPending) {
+  const isSaving = useIsMutating({ mutationKey: bankAccountSaveKey }) > 0;
+  const selectedAccount = bankAccounts?.find(({ id }) => id === accountId);
+  const canChangeAccount =
+    !isSaving &&
+    ability.can(PreferencesAbility.Mutate, AbilitySubject.Preferences);
+
+  // Keep the actions button mounted so the picker can return focus while details load.
+  const account = details ?? selectedAccount;
+  if (!account) {
     return (
       <BankAccountWidgetCardSkeleton
         label={intl.get('homepage.bank_account.loading')}
@@ -64,15 +70,15 @@ export function BankAccountWidgetCard({
     );
   }
 
-  const reconciliationRoute = `/reconcile?accountId=${account?.id}`;
+  const reconciliationRoute = `/reconcile?accountId=${account.id}`;
   const canReconcile =
-    account?.isReconciliationSupported &&
+    account.isReconciliationSupported &&
     ability.can(CashflowAction.Reconcile, AbilitySubject.Cashflow);
 
   const accountActions: BankAccountWidgetAction[] = [
     {
       label: intl.get('homepage.bank_account.view_transactions'),
-      to: `/cashflow-accounts/${account?.id}/transactions`,
+      to: `/cashflow-accounts/${account.id}/transactions`,
     },
     ...(canReconcile
       ? [
@@ -95,7 +101,7 @@ export function BankAccountWidgetCard({
         'homepage.bank_account.connected_tooltip',
       )}
       statusLabel={
-        account
+        details
           ? undefined
           : intl.get(
               isPending
@@ -103,42 +109,45 @@ export function BankAccountWidgetCard({
                 : 'homepage.balance.unavailable',
             )
       }
-      bankBalance={account?.bankBalance || null}
-      bookBalance={account?.amount || null}
+      bankBalance={details?.bankBalance}
+      bookBalance={details?.amount}
       formatBalance={(amount) =>
         amount == null
           ? '—'
-          : formatDashboardAmount(amount, account?.currencyCode)
+          : formatDashboardAmount(amount, account.currencyCode)
       }
       bankBalanceLabel={intl.get('homepage.bank_account.bank_balance')}
       bookBalanceLabel={intl.get('homepage.bank_account.book_balance')}
       differenceLabel={intl.get('homepage.bank_account.balance_difference')}
       actionsLabel={intl.get('homepage.widget_actions', {
-        title: account?.name,
+        title: account.name,
       })}
       actions={accountActions}
-      // changeAccount={
-      //   bankAccounts.length > 1
-      //     ? {
-      //         label: intl.get('homepage.bank_account.change_account'),
-      //         account: selectedAccount,
-      //         bankAccounts,
-      //         accountLabel: intl.get('banking.reconciliation.bank_account'),
-      //         accountsLabel: intl.get('sidebar.bank_accounts'),
-      //         searchLabel: intl.get('homepage.bank_account.search_accounts'),
-      //         noResultsLabel: intl.get(
-      //           'homepage.bank_account.no_matching_accounts',
-      //         ),
-      //         onSelect: (option) => {
-      //           if (option.id !== selectedAccount.id) {
-      //             saveSettings({
-      //               options: [{ group: 'homepage', key, value: option.id }],
-      //             });
-      //           }
-      //         },
-      //       }
-      //     : undefined
-      // }
+      changeAccount={
+        canChangeAccount &&
+        selectedAccount &&
+        bankAccounts &&
+        bankAccounts.length > 1
+          ? {
+              label: intl.get('homepage.bank_account.change_account'),
+              account: selectedAccount,
+              bankAccounts,
+              accountLabel: intl.get('banking.reconciliation.bank_account'),
+              accountsLabel: intl.get('sidebar.bank_accounts'),
+              searchLabel: intl.get('homepage.bank_account.search_accounts'),
+              noResultsLabel: intl.get(
+                'homepage.bank_account.no_matching_accounts',
+              ),
+              onSelect: (option) => {
+                if (option.id !== selectedAccount.id) {
+                  saveSettings({
+                    options: [{ group: 'homepage', key, value: option.id }],
+                  });
+                }
+              },
+            }
+          : undefined
+      }
       reconcile={
         canReconcile
           ? {
