@@ -54,7 +54,7 @@ export function CashFlowAccountsDataTable() {
               ? undefined
               : onCellDetailClick(() =>
                   history.push(
-                    `/cashflow-accounts/${row.original.id}/transactions`,
+                    `/bank-accounts/${row.original.id}/transactions`,
                   ),
                 ),
         })}

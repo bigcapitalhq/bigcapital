@@ -1,7 +1,7 @@
 import { NonIdealState } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Route, Switch } from 'react-router-dom';
+import { Redirect, Route, Switch } from 'react-router-dom';
 import DashboardPage from './DashboardPage';
 import { DashboardPageContent } from './DashboardPageContent';
 import { useFeatureCan } from '@/hooks/state';
@@ -67,6 +67,20 @@ export default function DashboardContentRoute() {
   return (
     <Route path="/">
       <Switch>
+        <Route
+          path="/cashflow-accounts"
+          render={({ location, match }) => (
+            <Redirect
+              to={{
+                ...location,
+                pathname: location.pathname.replace(
+                  match.url,
+                  '/bank-accounts',
+                ),
+              }}
+            />
+          )}
+        />
         {routes.map((route, index) => (
           <Route exact={route.exact} key={index} path={`${route.path}`}>
             <DashboardContentRouteContent route={route} />

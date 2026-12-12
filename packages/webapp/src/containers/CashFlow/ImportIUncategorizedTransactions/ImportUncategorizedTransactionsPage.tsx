@@ -8,12 +8,12 @@ export function ImportUncategorizedTransactions() {
 
   const handleImportSuccess = () => {
     history.push(
-      `/cashflow-accounts/${params.id}/transactions?filter=uncategorized`,
+      `/bank-accounts/${params.id}/transactions?filter=uncategorized`,
     );
   };
   const handleCnacelBtnClick = () => {
     history.push(
-      `/cashflow-accounts/${params.id}/transactions?filter=uncategorized`,
+      `/bank-accounts/${params.id}/transactions?filter=uncategorized`,
     );
   };
 
