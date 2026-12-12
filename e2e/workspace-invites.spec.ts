@@ -68,6 +68,8 @@ test('invites teammates to the newly built workspace and retries only failed inv
   const step = page.getByRole('form', { name: 'Invite your team' });
   const emails = step.getByLabel('Email address');
   const role = step.getByRole('button', { name: 'Role', exact: true });
+  const remove = step.getByRole('button', { name: /Remove invitation/ });
+  const add = step.getByRole('button', { name: 'Add another' });
   const send = step.getByRole('button', { name: 'Send invitations' });
   await expect(step).toContainText('Northwind Studio');
   await expect(
@@ -78,8 +80,15 @@ test('invites teammates to the newly built workspace and retries only failed inv
   await expect(emails).toHaveCount(2);
   await expect(role).toHaveText(['Staff', 'Staff']);
   await expect(emails.last()).not.toBeFocused();
+  await remove.last().click();
+  await expect(remove).toBeVisible();
+  await expect(remove).toBeDisabled();
+  await add.click();
+  await expect(emails).toHaveCount(2);
+  await expect(remove.first()).toBeEnabled();
+
   await emails.first().fill(first.email);
-  await step.getByRole('button', { name: 'Add another' }).click();
+  await add.click();
   await expect(emails).toHaveCount(3);
   await expect(emails.last()).toBeFocused();
   await emails.last().fill(first.email.toUpperCase());
@@ -96,6 +105,7 @@ test('invites teammates to the newly built workspace and retries only failed inv
   await expect(emails).toHaveCount(1);
   await expect(emails).toHaveValue(second.email);
   await expect(role).toHaveText('Admin');
+  await expect(remove).toBeDisabled();
   expect(submissions[0].headers()['organization-id']).toBe(organizationId);
   expect(submissions[0].postDataJSON()).toEqual({ invites: [first, second] });
 

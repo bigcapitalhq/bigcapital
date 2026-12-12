@@ -81,7 +81,9 @@
 
   .remove {
     grid-column: 3;
-    color: var(--invite-muted);
+    &:enabled {
+      color: var(--invite-muted);
+    }
   }
 }
 
@@ -109,11 +111,7 @@
   }
 
   .fields .row {
-    grid-template-columns: minmax(0, 1fr);
-
-    &:has(.remove) {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
+    grid-template-columns: minmax(0, 1fr) auto;
 
     > :first-child {
       grid-column: 1 / -1;

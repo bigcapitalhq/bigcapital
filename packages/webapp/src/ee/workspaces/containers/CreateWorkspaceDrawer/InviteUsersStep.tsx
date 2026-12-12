@@ -190,23 +190,21 @@ export default function InviteUsersStep({
                       }}
                     />
                   </FormGroup>
-                  {rows.length > 1 && (
-                    <Button
-                      type="button"
-                      className={styles.remove}
-                      icon="cross"
-                      minimal
-                      aria-label={intl.get('create_workspace.invite.remove', {
-                        number: index + 1,
-                      })}
-                      disabled={isPending}
-                      onClick={() =>
-                        setRows((current) =>
-                          current.filter((row) => row.id !== id),
-                        )
-                      }
-                    />
-                  )}
+                  <Button
+                    type="button"
+                    className={styles.remove}
+                    icon="cross"
+                    minimal
+                    aria-label={intl.get('create_workspace.invite.remove', {
+                      number: index + 1,
+                    })}
+                    disabled={isPending || rows.length === 1}
+                    onClick={() =>
+                      setRows((current) =>
+                        current.filter((row) => row.id !== id),
+                      )
+                    }
+                  />
                   {error && (
                     <div className={styles.error} role="alert" id={errorId}>
                       <T id={`create_workspace.invite.${error}`} />
