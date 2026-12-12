@@ -23,23 +23,13 @@ export class PlaidFetchTransactionsProcessor extends WorkerHost {
     super();
   }
 
-  /**
-   * Triggers the function.
-   */
   @UseCls()
-  async process(job: Job<PlaidFetchTransitonsEventPayload>) {
+  async process(job: Job<PlaidFetchTransitonsEventPayload>): Promise<void> {
     const { plaidItemId } = job.data;
 
-    try {
-      await this.setupPlaidItemService.setupPlaidTenant(plaidItemId, () => {
-        return this.plaidFetchTransactionsService.updateTransactions(
-          plaidItemId,
-        );
-      });
-      // Notify the frontend to reflect the new transactions changes.
-      this.socketGateway.emitNewTransactionsData();
-    } catch (error) {
-      console.log(error);
-    }
+    await this.setupPlaidItemService.setupPlaidTenant(plaidItemId, () =>
+      this.plaidFetchTransactionsService.updateTransactions(plaidItemId),
+    );
+    this.socketGateway.emitNewTransactionsData();
   }
 }

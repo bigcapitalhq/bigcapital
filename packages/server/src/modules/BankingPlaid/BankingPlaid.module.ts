@@ -42,8 +42,11 @@ const models = [RegisterTenancyModel(PlaidItem)];
     BullModule.registerQueue({
       name: UpdateBankingPlaidTransitionsQueueJob,
       defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 1000 },
         removeOnComplete: true,
-        removeOnFail: true,
+        // Per-item deduplication ends on failure, so retained jobs won't block future syncs.
+        removeOnFail: 100,
       },
     }),
     BullBoardModule.forFeature({

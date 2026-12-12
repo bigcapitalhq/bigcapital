@@ -135,7 +135,7 @@ export class PlaidWebooks {
         await this.updateTransitionsQueue.add(
           UpdateBankingPlaidTransitionsJob,
           { plaidItemId },
-          { jobId: plaidItemId },
+          { deduplication: { id: plaidItemId } },
         );
 
         this.serverLogAndEmitSocket(
