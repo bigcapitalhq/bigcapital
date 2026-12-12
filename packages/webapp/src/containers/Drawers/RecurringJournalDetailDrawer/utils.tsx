@@ -2,7 +2,7 @@ import React from 'react';
 import intl from 'react-intl-universal';
 import { useRecurringJournalDetailDrawerContext } from './RecurringJournalDetailDrawerProvider';
 import type { RecurringJournalDetailEntry } from './types';
-import { FormatNumberCell, TextOverviewTooltipCell } from '@/components';
+import { FormatMoneyCell, TextOverviewTooltipCell } from '@/components';
 import { Features } from '@/constants';
 import { useFeatureCan } from '@/hooks/state';
 import { getColumnWidth } from '@/utils';
@@ -90,7 +90,7 @@ export const useRecurringJournalReadonlyEntriesColumns = () => {
       {
         Header: intl.get('debit'),
         accessor: 'debit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'debit', {
           minWidth: 60,
           magicSpacing: 5,
@@ -104,7 +104,7 @@ export const useRecurringJournalReadonlyEntriesColumns = () => {
       {
         Header: intl.get('credit'),
         accessor: 'credit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'credit', {
           minWidth: 60,
           magicSpacing: 5,
