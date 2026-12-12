@@ -187,7 +187,7 @@ test('loads the selected bank account details and saves widget changes to organi
       .getByRole('menuitem', { name: 'View account transactions' })
       .click();
     await expect(page).toHaveURL(
-      new RegExp(`/cashflow-accounts/${payrollId}/transactions$`),
+      new RegExp(`/bank-accounts/${payrollId}/transactions$`),
     );
   } finally {
     const restored = await request.put(`${apiBase}/api/settings`, {

@@ -1,5 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+test("redirects old bank account bookmarks and preserves transaction filters", async ({
+  page,
+}) => {
+  await page.goto("/cashflow-accounts");
+  await expect(page).toHaveURL("/bank-accounts");
+
+  const suffix = "/101/transactions?filter=uncategorized#details";
+  await page.goto(`/cashflow-accounts${suffix}`);
+  await expect(page).toHaveURL(`/bank-accounts${suffix}`);
+});
+
 test("bank accounts show feed status, logos, balances, and account-specific actions", async ({
   page,
 }) => {
@@ -54,7 +65,7 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
       }),
   );
 
-  await page.goto("/cashflow-accounts");
+  await page.goto("/bank-accounts");
   const accounts = page.getByTestId("cashflow-account-row");
   await expect(accounts).toHaveCount(3, { timeout: 30000 });
   const operating = accounts.filter({ hasText: "Operating 0078" });
@@ -116,6 +127,9 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
     page.getByText("Reconcile account", { exact: true }),
   ).toBeHidden();
   await page.keyboard.press("Escape");
-  await operating.getByRole("link").click();
-  await expect(page).toHaveURL(/\/cashflow-accounts\/101\/transactions$/);
+  const transactions = operating.getByRole("link");
+  const transactionsPath = "/bank-accounts/101/transactions";
+  await expect(transactions).toHaveAttribute("href", transactionsPath);
+  await transactions.click();
+  await expect(page).toHaveURL(transactionsPath);
 });

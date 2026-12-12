@@ -130,7 +130,7 @@ function AccountTransactionsActionsBarInner({
   };
   // Handle import button click.
   const handleImportBtnClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/import`);
+    history.push(`/bank-accounts/${accountId}/import`);
   };
   // Handle bank rules click.
   const handleBankRulesClick = () => {
@@ -142,7 +142,7 @@ function AccountTransactionsActionsBarInner({
   };
   // Handle reconciliation history click.
   const handleReconciliationsClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/reconciliations`);
+    history.push(`/bank-accounts/${accountId}/reconciliations`);
   };
 
   // Handles the bank account disconnect click.

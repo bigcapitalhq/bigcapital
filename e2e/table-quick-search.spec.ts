@@ -107,7 +107,7 @@ const apiLists = [
     field: "profile_name",
   },
   {
-    path: "/cashflow-accounts",
+    path: "/bank-accounts",
     endpoint: "/api/banking/accounts",
     field: "name",
     array: true,

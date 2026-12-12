@@ -158,7 +158,7 @@ export function ReconcileWizard() {
             <Button
               intent={Intent.PRIMARY}
               text={intl.get('banking.reconciliation.go_to_accounts')}
-              onClick={() => history.push('/cashflow-accounts')}
+              onClick={() => history.push('/bank-accounts')}
             />
           </div>
         </Callout>

@@ -21,7 +21,7 @@ interface TasksWidgetCardProps {
 }
 
 const taskActions = [
-  { labelKey: 'homepage.tasks.view_bank_accounts', to: '/cashflow-accounts' },
+  { labelKey: 'homepage.tasks.view_bank_accounts', to: '/bank-accounts' },
   { labelKey: 'homepage.tasks.view_invoices', to: '/invoices' },
   { labelKey: 'homepage.tasks.view_bills', to: '/bills' },
   { labelKey: 'homepage.tasks.view_expenses', to: '/expenses' },

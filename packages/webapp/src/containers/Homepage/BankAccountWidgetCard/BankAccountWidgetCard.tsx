@@ -72,7 +72,7 @@ export function BankAccountWidgetCard({
   const accountActions: BankAccountWidgetAction[] = [
     {
       label: intl.get('homepage.bank_account.view_transactions'),
-      to: `/cashflow-accounts/${account?.id}/transactions`,
+      to: `/bank-accounts/${account?.id}/transactions`,
     },
     ...(canReconcile
       ? [
