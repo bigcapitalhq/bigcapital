@@ -13,13 +13,16 @@ import type { AxiosRequestConfig } from 'axios';
  * @param options - Optional configuration
  * @param options.enableCamelCaseTransform - If true, automatically transforms response data from snake_case to camelCase
  * @param options.locale - Locale to send in Accept-Language when supplied
+ * @param options.organizationId - Target a workspace without switching the dashboard.
  */
 export function useApiFetcher(options?: {
   enableCamelCaseTransform?: boolean;
   locale?: string;
+  organizationId?: string;
 }) {
   const token = useAuthToken();
-  const organizationId = useAuthOrganizationId();
+  const activeOrganizationId = useAuthOrganizationId();
+  const organizationId = options?.organizationId ?? activeOrganizationId;
   const currentLocale = options?.locale ?? getCookie('locale');
   const onError = useApiFetcherOnError();
 

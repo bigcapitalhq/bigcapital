@@ -5,13 +5,14 @@ import { Form, FormikProps } from 'formik';
 import intl from 'react-intl-universal';
 import type { SetupOrganizationFormValues } from './SetupOrganization.schema';
 import {
+  Col,
+  Row,
   FFormGroup,
   FInputGroup,
   FSelect,
   FTimezoneSelect,
   FormattedMessage as T,
 } from '@/components';
-import { Col, Row } from '@/components';
 import { getAllCurrenciesOptions } from '@/constants/currencies';
 import { getFiscalYear } from '@/constants/fiscalYearOptions';
 import { getLanguages } from '@/constants/languagesOptions';
@@ -25,9 +26,6 @@ const countries = getAllCountries();
 export function SetupOrganizationForm({
   isSubmitting,
 }: FormikProps<SetupOrganizationFormValues>) {
-  const FiscalYear = getFiscalYear();
-  const Languages = getLanguages();
-  const currencies = getAllCurrenciesOptions();
   const isDarkMode = useIsDarkMode();
 
   return (
@@ -39,6 +37,40 @@ export function SetupOrganizationForm({
       >
         <T id={'organization_details'} />
       </x.h3>
+      <SetupOrganizationFields />
+
+      <x.p
+        fontSize={14}
+        lineHeight="2.7rem"
+        mb={6}
+        borderBottom={`1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5'}`}
+        className={Classes.TEXT_MUTED}
+      >
+        <T id={'setup.organization.note_you_can_change_your_preferences'} />
+      </x.p>
+
+      <x.div>
+        <Button
+          intent={Intent.PRIMARY}
+          loading={isSubmitting}
+          fill
+          large
+          type="submit"
+        >
+          <T id={'save_continue'} />
+        </Button>
+      </x.div>
+    </Form>
+  );
+}
+
+export function SetupOrganizationFields() {
+  const fiscalYears = getFiscalYear();
+  const languages = getLanguages();
+  const currencies = getAllCurrenciesOptions();
+
+  return (
+    <>
       {/* ---------- Organization name ----------  */}
       <FFormGroup
         name={'name'}
@@ -52,7 +84,7 @@ export function SetupOrganizationForm({
       <FFormGroup
         name={'location'}
         label={intl.get('business_location')}
-        fastField={true}
+        fastField
       >
         <FSelect
           name={'location'}
@@ -72,7 +104,7 @@ export function SetupOrganizationForm({
           <FFormGroup
             name={'baseCurrency'}
             label={intl.get('base_currency')}
-            fastField={true}
+            fastField
           >
             <FSelect
               name={'baseCurrency'}
@@ -92,7 +124,7 @@ export function SetupOrganizationForm({
           <FFormGroup name={'language'} label={intl.get('language')} fastField>
             <FSelect
               name={'language'}
-              items={Languages}
+              items={languages}
               valueAccessor={'value'}
               textAccessor={'name'}
               placeholder={<T id={'select_language'} />}
@@ -108,7 +140,7 @@ export function SetupOrganizationForm({
       <FFormGroup name={'fiscalYear'} label={intl.get('fiscal_year')} fastField>
         <FSelect
           name={'fiscalYear'}
-          items={FiscalYear}
+          items={fiscalYears}
           valueAccessor={'key'}
           textAccessor={'name'}
           placeholder={<T id={'select_fiscal_year'} />}
@@ -133,28 +165,6 @@ export function SetupOrganizationForm({
           }}
         />
       </FFormGroup>
-
-      <x.p
-        fontSize={14}
-        lineHeight="2.7rem"
-        mb={6}
-        borderBottom={`1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5'}`}
-        className={Classes.TEXT_MUTED}
-      >
-        <T id={'setup.organization.note_you_can_change_your_preferences'} />
-      </x.p>
-
-      <x.div>
-        <Button
-          intent={Intent.PRIMARY}
-          loading={isSubmitting}
-          fill
-          large
-          type="submit"
-        >
-          <T id={'save_continue'} />
-        </Button>
-      </x.div>
-    </Form>
+    </>
   );
 }
