@@ -48,7 +48,7 @@ Bigcapital is a smart and open-source accounting and inventory software, Bigcapi
 
 We've got serveral options on dev and prod depending on your need to get started quickly with Bigcapital.
 
-## Self-hosted 
+## Self-hosted
 
 Bigcapital is available open-source under AGPL license. You can host it on your own servers using Docker.
 
@@ -110,6 +110,16 @@ Meet our sales team for any commercial inquiries.
     src="https://hackernews-badge.vercel.app/api?id=36118990"
   />
 </a>
+
+# Sponsors
+
+This project is supported by:
+
+<p>
+  <a href="https://www.digitalocean.com/">
+    <img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg" alt="DigitalOcean" width="200">
+  </a>
+</p>
 
 # Contributors
 
