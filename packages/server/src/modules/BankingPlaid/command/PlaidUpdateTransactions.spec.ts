@@ -2,7 +2,7 @@ import { CountryCode } from 'plaid';
 import { PlaidUpdateTransactions } from './PlaidUpdateTransactions';
 
 describe('PlaidUpdateTransactions', () => {
-  it('uses configured country codes for institution lookup', async () => {
+  function setup() {
     const plaidItemModel = (() => ({
       query: () => ({
         findOne: () => ({
@@ -57,6 +57,34 @@ describe('PlaidUpdateTransactions', () => {
       plaidClient as any,
       configService as any,
     );
+    return { service, plaidClient, plaidSync };
+  }
+
+  it('rejects a failed page without importing partial results or advancing the cursor', async () => {
+    const { service, plaidClient, plaidSync } = setup();
+    const error = new Error('Plaid request failed');
+    plaidClient.transactionsSync
+      .mockResolvedValueOnce({
+        data: {
+          added: [{ transaction_id: 'txn-1' }],
+          modified: [],
+          removed: [],
+          has_more: true,
+          next_cursor: 'page-2',
+        },
+      })
+      .mockRejectedValueOnce(error);
+
+    await expect(service.updateTransactionsWork('item-id')).rejects.toBe(error);
+
+    expect(plaidClient.accountsGet).not.toHaveBeenCalled();
+    expect(plaidSync.syncAccountsTransactions).not.toHaveBeenCalled();
+    expect(plaidSync.syncTransactionsCursor).not.toHaveBeenCalled();
+    expect(plaidSync.updateLastFeedsUpdatedAt).not.toHaveBeenCalled();
+  });
+
+  it('uses configured country codes for institution lookup', async () => {
+    const { service, plaidClient, plaidSync } = setup();
 
     await service.updateTransactionsWork('item-id');
 
