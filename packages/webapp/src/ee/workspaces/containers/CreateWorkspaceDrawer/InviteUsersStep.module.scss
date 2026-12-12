@@ -31,7 +31,9 @@
   flex: none;
   width: 100%;
   max-width: 600px;
-  margin: auto;
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: 10px;
   padding-bottom: 24px;
 }
 
@@ -40,11 +42,11 @@
   text-align: center;
 
   h2 {
-    margin: 0 0 8px;
-    font-size: 26px;
-    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--invite-muted);
+    font-size: 18px;
+    font-weight: 400;
     line-height: 1.25;
-    letter-spacing: -0.5px;
   }
 
   p {
@@ -61,8 +63,7 @@
   grid-template-columns: minmax(0, 1fr) 32%;
   grid-auto-columns: auto;
   align-items: end;
-  gap: 6px 16px;
-  margin-bottom: 12px;
+  gap: 0 10px;
 
   & + .row {
     margin-top: 20px;
@@ -85,6 +86,10 @@
     grid-column: 3;
     color: var(--invite-muted);
   }
+}
+
+.addAnother {
+  margin-top: 20px;
 }
 
 .fields button.add {
@@ -116,7 +121,6 @@
 
   .fields .row {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 12px;
 
     &:has(.remove) {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -124,6 +128,7 @@
 
     > :first-child {
       grid-column: 1 / -1;
+      margin-bottom: 12px;
     }
 
     .remove {
@@ -140,10 +145,6 @@
 @media (max-height: 620px) {
   .header {
     margin-bottom: 16px;
-
-    h2 {
-      font-size: 22px;
-    }
   }
 
   .content {

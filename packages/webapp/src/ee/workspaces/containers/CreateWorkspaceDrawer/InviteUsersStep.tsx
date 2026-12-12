@@ -164,6 +164,7 @@ export default function InviteUsersStep({
                   >
                     <BPSelect<Role>
                       items={roles ?? []}
+                      filterable={false}
                       valueAccessor="id"
                       textAccessor="name"
                       selectedValue={roleId ?? defaultRoleId ?? ''}
@@ -224,16 +225,18 @@ export default function InviteUsersStep({
                 </Button>
               </div>
             ) : (
-              <Button
-                type="button"
-                className={styles.add}
-                icon="plus"
-                minimal
-                onClick={addRow}
-                disabled={isPending || !roles?.length}
-              >
-                <T id="create_workspace.invite.add_another" />
-              </Button>
+              <div className={styles.addAnother}>
+                <Button
+                  type="button"
+                  className={styles.add}
+                  icon="plus"
+                  minimal
+                  onClick={addRow}
+                  disabled={isPending || !roles?.length}
+                >
+                  <T id="create_workspace.invite.add_another" />
+                </Button>
+              </div>
             )}
 
             {isError && (
