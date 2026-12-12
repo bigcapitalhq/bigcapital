@@ -123,7 +123,7 @@ export class LedgerStorageService {
     await Promise.all(tasks);
 
     // Queues the negated ledger deltas to the ClickHouse analytics store.
-    this.ledgerClickHouseSink.onLedgerDeleted(deletedRows);
+    this.ledgerClickHouseSink.onLedgerDeleted(deletedRows, trx);
     this.notifyLedgerChanged(trx);
   };
 

@@ -99,6 +99,9 @@ describe('LedgerStorageService', () => {
 
     const ledger = ledgerAccountsBalance.saveAccountsBalance.mock.calls[0][0];
     expect(ledger.getEntries()).toEqual([]);
-    expect(ledgerClickHouseSink.onLedgerDeleted).toHaveBeenCalledWith([]);
+    expect(ledgerClickHouseSink.onLedgerDeleted).toHaveBeenCalledWith(
+      [],
+      undefined,
+    );
   });
 });
