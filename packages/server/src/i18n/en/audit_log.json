@@ -1,4 +1,6 @@
 {
+  "actor.system": "System",
+
   "subject.SaleInvoice": "Sale Invoice",
   "subject.SaleEstimate": "Sale Estimate",
   "subject.SaleReceipt": "Sale Receipt",

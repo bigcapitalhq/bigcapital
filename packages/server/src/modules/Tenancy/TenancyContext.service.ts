@@ -16,17 +16,29 @@ export class TenancyContext {
   ) {}
 
   /**
-   * Get the current tenant.
-   * @param {boolean} withMetadata - If true, the tenant metadata will be fetched.
-   * @returns
+   * Reads the workspace ID from the current request or job context without
+   * querying the database. System jobs can use this without a signed-in user.
+   *
+   * @throws If the context has no organization ID.
    */
-  getTenant(withMetadata: boolean = false) {
-    // Get the tenant from the request headers.
-    const organizationId = this.cls.get('organizationId');
+  getOrganizationId(): string {
+    const organizationId = this.cls.get<string>('organizationId');
 
     if (!organizationId) {
       throw new Error('Tenant not found');
     }
+    return organizationId;
+  }
+
+  /**
+   * Looks up the tenant for the current workspace in the system database.
+   *
+   * @param withMetadata - Include the tenant's organization metadata.
+   * @returns A query that resolves to the tenant or undefined if it no longer exists.
+   * @throws If the context has no organization ID.
+   */
+  getTenant(withMetadata: boolean = false) {
+    const organizationId = this.getOrganizationId();
     const query = this.systemTenantModel.query().findOne({ organizationId });
 
     if (withMetadata) {
@@ -35,6 +47,7 @@ export class TenancyContext {
     return query;
   }
 
+  /** Returns the current workspace's metadata when available. */
   async getTenantMetadata() {
     const tenant = await this.getTenant(true);
 
@@ -52,6 +65,11 @@ export class TenancyContext {
     return this.systemUserModel.query().findById(userId);
   }
 
+  /**
+   * Resolves the workspace and user IDs for a job initiated by a user.
+   * Both records must exist. For automated jobs that only need the workspace,
+   * use {@link getOrganizationId}.
+   */
   async getTenantJobPayload() {
     const tenant = await this.getTenant();
     const user = await this.getSystemUser();

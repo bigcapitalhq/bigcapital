@@ -2,7 +2,6 @@ import { ClsService } from 'nestjs-cls';
 import { Inject, Injectable } from '@nestjs/common';
 import { SystemPlaidItem } from '../models/SystemPlaidItem';
 import { TenantModel } from '@/modules/System/models/TenantModel';
-import { SystemUser } from '@/modules/System/models/SystemUser';
 
 @Injectable()
 export class SetupPlaidItemTenantService {
@@ -14,18 +13,22 @@ export class SetupPlaidItemTenantService {
 
     @Inject(TenantModel.name)
     private readonly tenantModel: typeof TenantModel,
-
-    @Inject(SystemUser.name)
-    private readonly systemUserModel: typeof SystemUser,
   ) {}
 
   /**
-   * Sets up the Plaid tenant.
-   * @param {string} plaidItemId - The Plaid item id.
-   * @param {() => void} callback - The callback function to execute after setting up the Plaid tenant.
-   * @returns {Promise<void>}
+   * Runs a Plaid import or verified webhook as the system in the workspace
+   * that owns the item. The callback gets an isolated context with no user ID.
+   * The caller's workspace and user stay unchanged.
+   *
+   * @param plaidItemId - Plaid's external item ID stored in the system database.
+   * @param callback - Work to run after resolving the item's workspace.
+   * @returns The callback's resolved result.
+   * @throws If the item or its tenant cannot be found, or the callback fails.
    */
-  public async setupPlaidTenant(plaidItemId: string, callback: () => void) {
+  public async setupPlaidTenant<T>(
+    plaidItemId: string,
+    callback: () => T | Promise<T>,
+  ): Promise<T> {
     const plaidItem = await this.systemPlaidItemModel
       .query()
       .findOne({ plaidItemId });
@@ -38,17 +41,12 @@ export class SetupPlaidItemTenantService {
       .findOne({ id: plaidItem.tenantId })
       .throwIfNotFound();
 
-    const user = await this.systemUserModel
-      .query()
-      .findOne({
-        tenantId: tenant.id,
-      })
-      .modify('active')
-      .throwIfNotFound();
-
-    this.clsService.set('organizationId', tenant.organizationId);
-    this.clsService.set('userId', user.id);
-
-    return callback();
+    // Copy the store to retain the tenant database and model providers resolved by CLS.
+    const context = {
+      ...this.clsService.get(),
+      organizationId: tenant.organizationId,
+      userId: undefined,
+    };
+    return this.clsService.runWith(context, callback);
   }
 }

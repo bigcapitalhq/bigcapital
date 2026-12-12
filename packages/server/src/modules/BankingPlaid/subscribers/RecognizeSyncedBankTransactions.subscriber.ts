@@ -22,22 +22,24 @@ export class RecognizeSyncedBankTranasctionsSubscriber {
   ) {}
 
   /**
-   * Triggers the recognize transactions job once the Plaid transactions synced
-   * and the current transaction committed.
-   * @param {IPlaidTransactionsSyncedEventPayload} payload - Event payload.
+   * Captures the workspace ID while the Plaid import context is active and
+   * queues bank rule recognition as the system after the import commits.
+   * A rollback skips recognition.
+   *
+   * @param payload - The imported batch and its database transaction.
+   * @throws If the import context has no organization ID.
    */
-  @OnEvent(events.plaid.onTransactionsSynced)
+  @OnEvent(events.plaid.onTransactionsSynced, { suppressErrors: false })
   public async handleRecognizeSyncedBankTransactions({
     batch,
     trx,
   }: IPlaidTransactionsSyncedEventPayload) {
-    runAfterTransaction(trx, async () => {
-      const tenantPayload = await this.tenancyContext.getTenantJobPayload();
-      const payload = {
-        transactionsCriteria: { batch },
-        ...tenantPayload,
-      } as RecognizeUncategorizedTransactionsJobPayload;
+    const payload: RecognizeUncategorizedTransactionsJobPayload = {
+      organizationId: this.tenancyContext.getOrganizationId(),
+      transactionsCriteria: { batch },
+    };
 
+    runAfterTransaction(trx, async () => {
       await this.recognizeTransactionsQueue.add(
         RecognizeUncategorizedTransactionsJob,
         payload,
