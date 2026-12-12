@@ -233,6 +233,7 @@ export default function InviteUsersStep({
                   className={styles.add}
                   icon="plus"
                   minimal
+                  small
                   onClick={addRow}
                   disabled={isPending || !roles?.length}
                 >
