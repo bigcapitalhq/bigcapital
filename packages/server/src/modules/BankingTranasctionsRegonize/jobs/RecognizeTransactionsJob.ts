@@ -31,14 +31,21 @@ export class RegonizeTransactionsPrcessor extends WorkerHost {
   }
 
   /**
-   * Triggers sending invoice mail.
+   * Applies bank rules in a fresh context for the job's workspace. Rule edits
+   * retain the initiating user ID. Plaid imports run as the system.
+   * With `shouldRevert`, the worker reverses prior matches and reapplies
+   * the rules in one transaction.
+   *
+   * @param job - Workspace, optional user, and criteria for selecting rules and transactions.
    */
-  @UseCls()
+  @UseCls({ runOptions: { ifNested: 'override' } })
   async process(job: Job<RecognizeUncategorizedTransactionsJobPayload>) {
     const { ruleId, transactionsCriteria, shouldRevert } = job.data;
 
     this.clsService.set('organizationId', job.data.organizationId);
-    this.clsService.set('userId', job.data.userId);
+    if (job.data.userId != null) {
+      this.clsService.set('userId', job.data.userId);
+    }
 
     if (shouldRevert) {
       return this.uow.withTransaction(

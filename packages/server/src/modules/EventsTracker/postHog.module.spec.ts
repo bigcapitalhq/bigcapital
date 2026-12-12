@@ -1,6 +1,7 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { ClsModule, ClsService } from 'nestjs-cls';
 import { PostHog } from 'posthog-node';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
@@ -9,7 +10,15 @@ import { POSTHOG_PROVIDER } from './PostHog.constants';
 import { PostHogModule } from './postHog.module';
 
 @Module({
-  providers: [{ provide: TenancyContext, useValue: {} }],
+  providers: [
+    {
+      provide: TenancyContext,
+      useFactory: () => ({
+        getTenant: jest.fn().mockResolvedValue({ id: 22 }),
+        getSystemUser: jest.fn().mockResolvedValue({ id: 11 }),
+      }),
+    },
+  ],
   exports: [TenancyContext],
 })
 class TestTenancyModule {}
@@ -17,9 +26,14 @@ class TestTenancyModule {}
 describe('PostHogModule', () => {
   const host = 'https://posthog.example.com';
 
+  /**
+   * Builds the tracking module with a real CLS context and stubbed tenant
+   * lookups. Omit the API key to test disabled tracking.
+   */
   const createModule = (apiKey?: string) =>
     Test.createTestingModule({
       imports: [
+        ClsModule.forRoot({ global: true }),
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
@@ -45,6 +59,50 @@ describe('PostHogModule', () => {
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining('POSTHOG_API_KEY'),
     );
+    await module.close();
+  });
+
+  it('skips user tracking for automated jobs without looking up a user', async () => {
+    const capture = jest
+      .spyOn(PostHog.prototype, 'capture')
+      .mockImplementation();
+    const module = await createModule('phc_test');
+    const cls = module.get(ClsService);
+    const context = module.get(TenancyContext);
+
+    await cls.run(async () => {
+      cls.set('organizationId', 'secondary');
+      await module
+        .get(EventTrackerService)
+        .trackEvent({ event: 'Account created' });
+    });
+
+    expect(context.getTenant).not.toHaveBeenCalled();
+    expect(context.getSystemUser).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+    await module.close();
+  });
+
+  it('attributes authenticated events to the current tenant and user', async () => {
+    const capture = jest
+      .spyOn(PostHog.prototype, 'capture')
+      .mockImplementation();
+    const module = await createModule('phc_test');
+    const cls = module.get(ClsService);
+
+    await cls.run(async () => {
+      cls.set('organizationId', 'secondary');
+      cls.set('userId', 11);
+      await module
+        .get(EventTrackerService)
+        .trackEvent({ event: 'Account created' });
+    });
+
+    expect(capture).toHaveBeenCalledWith({
+      distinctId: 'tenant-22-user-11',
+      event: 'Account created',
+      properties: { tenantId: 22, userId: 11 },
+    });
     await module.close();
   });
 

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ClsService } from 'nestjs-cls';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { POSTHOG_PROVIDER } from './PostHog.constants';
 
@@ -20,6 +21,7 @@ export interface EventMessage extends IdentifyMessage {
 export class EventTrackerService {
   constructor(
     private readonly tenancyContext: TenancyContext,
+    private readonly cls: ClsService,
     @Inject(POSTHOG_PROVIDER) private readonly posthog: any,
   ) {}
 
@@ -54,12 +56,13 @@ export class EventTrackerService {
   }
 
   /**
-   * Track tenant an event.
-   * @param event - The event to track.
+   * Tracks activity for the current workspace user. Skips database lookups
+   * and event capture when tracking is disabled or a system job has no user.
+   *
+   * @param event - Event details to enrich with the workspace and user IDs.
    */
   public async trackEvent(event: Omit<EventMessage, 'distinctId'>) {
-    // Cannot continue if the Posthog not configured.
-    if (!this.posthog) return;
+    if (!this.posthog || this.cls.get<number>('userId') == null) return;
 
     const tenant = await this.tenancyContext.getTenant();
     const authorizedUser = await this.tenancyContext.getSystemUser();

@@ -27,20 +27,17 @@ export class SystemPlaidItem extends BaseModel {
   }
 
   /**
-   * Relationship mapping.
+   * Maps each Plaid item directly to the workspace that owns the connection.
    */
   static get relationMappings() {
     const { TenantModel } = require('../../System/models/TenantModel');
 
     return {
-      /**
-       * System user may belongs to tenant model.
-       */
       tenant: {
         relation: Model.BelongsToOneRelation,
         modelClass: TenantModel,
         join: {
-          from: 'users.tenantId',
+          from: 'plaid_items.tenantId',
           to: 'tenants.id',
         },
       },
