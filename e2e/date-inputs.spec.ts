@@ -157,4 +157,32 @@ test.describe('date inputs', () => {
       '2026-08-31',
     );
   });
+
+  test('should show dates far in the past or future on the edit form.', async ({
+    page,
+  }) => {
+    const auth = readApiAuth();
+    const customer = await seedCustomer();
+    const itemId = await findItemIdByName(API_BASE, auth, ITEM_NAME);
+    const year = new Date().getFullYear();
+
+    // Blueprint's default range only reaches 20 years back and 6 months
+    // ahead, which showed these dates as "Out of range".
+    for (const date of [`${year - 25}-03-15`, `${year + 2}-03-15`]) {
+      const invoice = await createDeliveredInvoiceViaApi(API_BASE, auth, {
+        customerId: customer.id,
+        itemId,
+        rate: 100,
+        date,
+      });
+      await page.goto(`/invoices/${invoice.id}/edit`);
+      await waitForInvoiceForm(page, 'Edit Invoice');
+
+      await expect(invoiceDateInput(page)).not.toHaveValue('Out of range');
+      expect(await openCalendarSelectedDay(page, invoiceDateInput(page))).toBe(
+        date,
+      );
+      await page.keyboard.press('Escape');
+    }
+  });
 });
