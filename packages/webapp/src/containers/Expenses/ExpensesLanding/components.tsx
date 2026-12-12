@@ -1,9 +1,7 @@
 import {
   Intent,
   Button,
-  Classes,
   Popover,
-  Tooltip,
   Position,
   Tag,
   MenuItem,
@@ -16,7 +14,13 @@ import React, { ReactNode } from 'react';
 import intl from 'react-intl-universal';
 import type { Expense } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FormattedMessage as T, Icon, If, Can } from '@/components';
+import {
+  FormattedMessage as T,
+  Icon,
+  If,
+  Can,
+  TruncatedTextTooltip,
+} from '@/components';
 import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
@@ -66,18 +70,7 @@ interface ActionsMenuProps {
  * Description accessor.
  */
 export function DescriptionAccessor(row: ExpenseTableRow): ReactNode {
-  return (
-    <If condition={!!row.description}>
-      <Tooltip
-        className={Classes.TOOLTIP_INDICATOR}
-        content={row.description}
-        position={Position.TOP}
-        hoverOpenDelay={250}
-      >
-        <Icon icon={'file-alt'} iconSize={16} />
-      </Tooltip>
-    </If>
-  );
+  return <TruncatedTextTooltip text={row.description} />;
 }
 
 /**
@@ -207,7 +200,7 @@ export function useExpensesTableColumns() {
         column.accessor('description', {
           id: 'description',
           header: intl.get('description'),
-          size: 150,
+          size: 240,
           cell: ({ row }) => DescriptionAccessor(row.original),
           enableSorting: false,
         }),

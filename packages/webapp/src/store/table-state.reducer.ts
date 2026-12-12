@@ -15,7 +15,7 @@ export const createTableStateReducers = (
   ) => {
     const { queries } = action.payload;
 
-    state.tableState = {
+    const nextState: Partial<TableQuery> = {
       ...state.tableState,
       ...queries,
       // Reset the pagination once filters or search change, otherwise the list
@@ -26,6 +26,12 @@ export const createTableStateReducers = (
         ? { pageIndex: 0 }
         : {}),
     };
+
+    if (!nextState.searchKeyword) {
+      delete nextState.searchKeyword;
+    }
+
+    state.tableState = nextState;
   },
 
   [`${RESOURCE_NAME}/${TYPES.TABLE_STATE_RESET}`]: (state: {
