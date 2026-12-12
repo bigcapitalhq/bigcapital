@@ -1,246 +1,83 @@
-import { getAllCountries } from '@bigcapital/utils';
-import { Button, Intent, Classes } from '@blueprintjs/core';
+import { Button, Classes, Intent } from '@blueprintjs/core';
 import { x } from '@xstyled/emotion';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, Formik, type FormikHelpers } from 'formik';
 import { ApiError } from 'openapi-typescript-fetch';
-import React from 'react';
-import intl from 'react-intl-universal';
 import { WorkspaceStepFooter } from './WorkspaceStepFooter';
-import {
-  Col,
-  Row,
-  FFormGroup,
-  FInputGroup,
-  FSelect,
-  FTimezoneSelect,
-  FormattedMessage as T,
-} from '@/components';
-import { getAllCurrenciesOptions } from '@/constants/currencies';
-import { getFiscalYear } from '@/constants/fiscalYearOptions';
-import { getLanguages } from '@/constants/languagesOptions';
+import type { CreateWorkspaceResponse } from '@bigcapital/sdk-ts';
+import { FormattedMessage as T } from '@/components';
 import {
   getSetupOrganizationValidation,
+  initialOrganizationValues,
   type SetupOrganizationFormValues,
 } from '@/containers/Setup/SetupOrganization.schema';
+import { SetupOrganizationFields } from '@/containers/Setup/SetupOrganizationForm';
 import { useCreateWorkspace } from '@/ee/workspaces/hooks/query';
 
-/** Blueprint FormGroup supports `fastField`; package typings omit it. */
-type FFormGroupWithFastField = typeof FFormGroup & {
-  (
-    props: React.ComponentProps<typeof FFormGroup> & { fastField?: boolean },
-  ): JSX.Element;
-};
-const FFormGroupField = FFormGroup as FFormGroupWithFastField;
-
-const countries = getAllCountries();
-
-const defaultValues: SetupOrganizationFormValues = {
-  name: '',
-  location: '',
-  baseCurrency: '',
-  language: 'en',
-  fiscalYear: '',
-  timezone: '',
-};
-
-export interface CreatedWorkspaceSubmitPayload {
-  name: string;
-  organizationId: string;
-  jobId: string;
-}
+export type CreatedWorkspace = CreateWorkspaceResponse & { name: string };
 
 interface CreateWorkspaceFormProps {
-  onSubmitting: (data: CreatedWorkspaceSubmitPayload) => void;
+  onCreated: (workspace: CreatedWorkspace) => void;
   onCancel: () => void;
 }
 
-/**
- * Create workspace form.
- */
 export default function CreateWorkspaceForm({
-  onSubmitting,
+  onCreated,
   onCancel,
 }: CreateWorkspaceFormProps) {
-  const FiscalYear = getFiscalYear();
-  const Languages = getLanguages();
-  const currencies = getAllCurrenciesOptions();
-  const { mutateAsync: createWorkspaceMutate } = useCreateWorkspace();
-  const validationSchema = getSetupOrganizationValidation();
+  const { mutateAsync: createWorkspace } = useCreateWorkspace();
 
   const handleSubmit = async (
     values: SetupOrganizationFormValues,
-    { setSubmitting, setErrors }: FormikHelpers<SetupOrganizationFormValues>,
+    { setErrors, setStatus }: FormikHelpers<SetupOrganizationFormValues>,
   ) => {
+    setStatus(undefined);
     try {
-      const result = await createWorkspaceMutate(values);
-      setSubmitting(false);
-      onSubmitting({
-        name: values.name.trim(),
-        organizationId: result.organizationId,
-        jobId: result.jobId,
-      });
-    } catch (error: unknown) {
-      setSubmitting(false);
-      if (
-        error instanceof ApiError &&
-        error.data &&
-        typeof error.data === 'object' &&
-        'errors' in error.data
-      ) {
-        const { errors } = error.data as {
-          errors: Record<string, string>;
-        };
-        if (errors && typeof errors === 'object') {
-          setErrors(errors);
-        }
+      const workspace = await createWorkspace(values);
+      onCreated({ ...workspace, name: values.name.trim() });
+    } catch (error) {
+      const errors = error instanceof ApiError && error.data?.errors;
+      if (errors && typeof errors === 'object' && !Array.isArray(errors)) {
+        setErrors(errors);
+      } else {
+        setStatus('an_unexpected_error_occurred');
       }
     }
   };
 
   return (
     <Formik<SetupOrganizationFormValues>
-      validationSchema={validationSchema}
-      initialValues={{ ...defaultValues }}
+      validationSchema={getSetupOrganizationValidation()}
+      initialValues={initialOrganizationValues}
       onSubmit={handleSubmit}
     >
-      {(formikProps) => (
-        <>
-          <x.div flex={1} pt={'22px'} overflow={'auto'}>
-            <x.div maxWidth={'600px'} w="100%" mx="auto">
-              <Form>
-                {/* ---------- Organization name ----------  */}
-                <FFormGroupField
-                  name={'name'}
-                  label={intl.get('legal_organization_name')}
-                  fastField
-                >
-                  <FInputGroup name={'name'} large fastField />
-                </FFormGroupField>
-
-                {/* ---------- Location ---------- */}
-                <FFormGroupField
-                  name={'location'}
-                  label={intl.get('business_location')}
-                  fastField={true}
-                >
-                  <FSelect
-                    name={'location'}
-                    items={countries}
-                    valueAccessor={'countryCode'}
-                    textAccessor={'name'}
-                    placeholder={<T id={'select_business_location'} />}
-                    popoverProps={{ minimal: true }}
-                    buttonProps={{ large: true }}
-                    fastField
-                  />
-                </FFormGroupField>
-
-                <Row bsPrefix="row" className="" noGutters={false}>
-                  <Col xs={6} bsPrefix="col" className="" noGutters={false}>
-                    {/* ----------  Base currency ----------  */}
-                    <FFormGroupField
-                      name={'baseCurrency'}
-                      label={intl.get('base_currency')}
-                      fastField={true}
-                    >
-                      <FSelect
-                        name={'baseCurrency'}
-                        items={currencies}
-                        popoverProps={{ minimal: true }}
-                        valueAccessor={'key'}
-                        textAccessor={'name'}
-                        placeholder={<T id={'select_base_currency'} />}
-                        buttonProps={{ large: true }}
-                        fastField
-                      />
-                    </FFormGroupField>
-                  </Col>
-
-                  {/* ---------- Language ---------- */}
-                  <Col xs={6} bsPrefix="col" className="" noGutters={false}>
-                    <FFormGroupField
-                      name={'language'}
-                      label={intl.get('language')}
-                      fastField
-                    >
-                      <FSelect
-                        name={'language'}
-                        items={Languages}
-                        valueAccessor={'value'}
-                        textAccessor={'name'}
-                        placeholder={<T id={'select_language'} />}
-                        popoverProps={{ minimal: true }}
-                        buttonProps={{ large: true }}
-                        fastField
-                      />
-                    </FFormGroupField>
-                  </Col>
-                </Row>
-
-                {/* --------- Fiscal Year ----------- */}
-                <FFormGroupField
-                  name={'fiscalYear'}
-                  label={intl.get('fiscal_year')}
-                  fastField
-                >
-                  <FSelect
-                    name={'fiscalYear'}
-                    items={FiscalYear}
-                    valueAccessor={'key'}
-                    textAccessor={'name'}
-                    placeholder={<T id={'select_fiscal_year'} />}
-                    popoverProps={{ minimal: true }}
-                    buttonProps={{ large: true }}
-                    fastField
-                  />
-                </FFormGroupField>
-
-                {/* ----------  Time zone ----------  */}
-                <FFormGroupField
-                  name={'timezone'}
-                  label={intl.get('time_zone')}
-                >
-                  <FTimezoneSelect
-                    name={'timezone'}
-                    valueDisplayFormat="composite"
-                    showLocalTimezone={true}
-                    placeholder={
-                      (<T id={'select_time_zone'} />) as unknown as string
-                    }
-                    popoverProps={{ minimal: true }}
-                    buttonProps={{
-                      alignText: 'left',
-                      fill: true,
-                      large: true,
-                    }}
-                  />
-                </FFormGroupField>
-
-                <x.p fontSize={12} mb={6} className={Classes.TEXT_MUTED}>
-                  <T
-                    id={
-                      'setup.organization.note_you_can_change_your_preferences'
-                    }
-                  />
-                </x.p>
-              </Form>
+      {({ isSubmitting, status }) => (
+        <Form>
+          <x.div flex={1} pt="22px" overflow="auto">
+            <x.div maxWidth="600px" w="100%" mx="auto">
+              <SetupOrganizationFields />
+              <x.p fontSize={12} mb={6} className={Classes.TEXT_MUTED}>
+                <T id="setup.organization.note_you_can_change_your_preferences" />
+              </x.p>
+              {status && (
+                <div role="alert" className={Classes.INTENT_DANGER}>
+                  <T id={status} />
+                </div>
+              )}
             </x.div>
           </x.div>
-
           <WorkspaceStepFooter>
-            <Button onClick={onCancel}>
-              <T id={'cancel'} />
+            <Button type="button" onClick={onCancel} disabled={isSubmitting}>
+              <T id="cancel" />
             </Button>
             <Button
               intent={Intent.PRIMARY}
-              loading={formikProps.isSubmitting}
+              loading={isSubmitting}
               type="submit"
-              onClick={() => formikProps.handleSubmit()}
             >
-              <T id={'workspaces.create_workspace'} />
+              <T id="workspaces.create_workspace" />
             </Button>
           </WorkspaceStepFooter>
-        </>
+        </Form>
       )}
     </Formik>
   );

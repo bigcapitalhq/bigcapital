@@ -20908,6 +20908,32 @@ export interface components {
             /** @description List of users to invite */
             invites: components["schemas"]["BulkInviteItemDto"][];
         };
+        InvitedUserDto: {
+            /**
+             * @description Email address of the user to invite
+             * @example john.doe@example.com
+             */
+            email: string;
+            /**
+             * @description Role ID to assign to the invited user
+             * @example 2
+             */
+            roleId: number;
+            id: number;
+            active: boolean;
+            /** Format: date-time */
+            invitedAt: string;
+        };
+        FailedInviteDto: {
+            email: string;
+            error: string;
+        };
+        BulkInviteResponseDto: {
+            invitedUsers: components["schemas"]["InvitedUserDto"][];
+            failedInvites: components["schemas"]["FailedInviteDto"][];
+            /** @example Bulk invitations processed. */
+            message: string;
+        };
         InviteUserDto: {
             /**
              * @description First name of the user to invite
@@ -39414,7 +39440,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["BulkInviteResponseDto"];
+                };
             };
         };
     };

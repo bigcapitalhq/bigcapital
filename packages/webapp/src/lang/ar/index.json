@@ -89,6 +89,7 @@
   "invite_user": "دعوة مستخدم",
   "your_access_to_your_team": "سيتلقى زميلك في الفريق رسالة بريد إلكتروني تتيح له الوصول إلى فريقك.",
   "invite": "دعوة",
+  "workspaces.workspace_ready_to_switch": "مساحة عملك جاهزة الآن. يمكنك التبديل إليها.",
   "workspaces.create_workspace": "إنشاء مساحة عمل",
   "workspace.create_new_workspace": "إنشاء مساحة عمل جديدة",
   "create_workspace.steps.workspace": "مساحة العمل",

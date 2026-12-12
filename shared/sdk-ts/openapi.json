@@ -28362,7 +28362,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkInviteResponseDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -56724,6 +56731,79 @@
         },
         "required": [
           "invites"
+        ]
+      },
+      "InvitedUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address of the user to invite",
+            "example": "john.doe@example.com"
+          },
+          "roleId": {
+            "type": "number",
+            "description": "Role ID to assign to the invited user",
+            "example": 2
+          },
+          "id": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "invitedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "roleId",
+          "id",
+          "active",
+          "invitedAt"
+        ]
+      },
+      "FailedInviteDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "error"
+        ]
+      },
+      "BulkInviteResponseDto": {
+        "type": "object",
+        "properties": {
+          "invitedUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitedUserDto"
+            }
+          },
+          "failedInvites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedInviteDto"
+            }
+          },
+          "message": {
+            "type": "string",
+            "example": "Bulk invitations processed."
+          }
+        },
+        "required": [
+          "invitedUsers",
+          "failedInvites",
+          "message"
         ]
       },
       "InviteUserDto": {

@@ -1,14 +1,11 @@
 @import '@/style/_common';
 
-.form,
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
 
-.body {
   --invite-border: var(--color-light-gray2);
   --invite-muted: var(--color-gray1);
   --invite-error: var(--color-red-400);
@@ -81,6 +78,7 @@
 
   .remove {
     grid-column: 3;
+
     &:enabled {
       color: var(--invite-muted);
     }

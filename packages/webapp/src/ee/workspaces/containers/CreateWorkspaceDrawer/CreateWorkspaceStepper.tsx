@@ -1,9 +1,9 @@
 import { css } from '@emotion/css';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
 import BuildingWorkspaceStep from './BuildingWorkspaceStep';
 import CreateWorkspaceForm, {
-  type CreatedWorkspaceSubmitPayload,
+  type CreatedWorkspace,
 } from './CreateWorkspaceForm';
 import InviteUsersStep from './InviteUsersStep';
 import { Stepper } from '@/components/Stepper';
@@ -56,6 +56,13 @@ const createWorkspaceStepperContentCss = css`
   min-height: 0;
   margin-top: 16px;
   margin-bottom: 0;
+
+  > form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
 `;
 
 export function CreateWorkspaceStepper({
@@ -63,10 +70,10 @@ export function CreateWorkspaceStepper({
 }: CreateWorkspaceStepperProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [createdWorkspace, setCreatedWorkspace] =
-    useState<CreatedWorkspaceSubmitPayload | null>(null);
+    useState<CreatedWorkspace | null>(null);
 
-  const handleWorkspaceCreated = (data: CreatedWorkspaceSubmitPayload) => {
-    setCreatedWorkspace(data);
+  const handleWorkspaceCreated = (workspace: CreatedWorkspace) => {
+    setCreatedWorkspace(workspace);
     setStepIndex(1);
   };
 
@@ -85,7 +92,7 @@ export function CreateWorkspaceStepper({
     >
       <Stepper.Step label={intl.get('create_workspace.steps.workspace')}>
         <CreateWorkspaceForm
-          onSubmitting={handleWorkspaceCreated}
+          onCreated={handleWorkspaceCreated}
           onCancel={onClose}
         />
       </Stepper.Step>
