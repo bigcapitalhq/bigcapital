@@ -28,7 +28,6 @@ export function InviteUserFields({
     values: { invites },
     dirty,
     isSubmitting,
-    getFieldMeta,
   } = useFormikContext<InviteFormValues>();
   const nextId = useRef(INITIAL_INVITE_COUNT);
 
@@ -40,12 +39,6 @@ export function InviteUserFields({
           {invites.map(({ id }, index) => {
             const emailName = `invites.${index}.email`;
             const roleName = `invites.${index}.roleId`;
-            const email = getFieldMeta(emailName);
-            const role = getFieldMeta(roleName);
-            const emailError = email.touched && email.error;
-            const roleError = role.touched && role.error;
-            const error = emailError || roleError;
-            const errorId = `invite-error-${id}`;
 
             return (
               <div className={styles.row} key={id}>
@@ -62,8 +55,6 @@ export function InviteUserFields({
                     fastField
                     autoFocus={id >= INITIAL_INVITE_COUNT}
                     disabled={isSubmitting}
-                    aria-invalid={!!emailError}
-                    aria-describedby={emailError ? errorId : undefined}
                   />
                 </FFormGroup>
                 <FFormGroup
@@ -87,8 +78,6 @@ export function InviteUserFields({
                     buttonProps={{
                       id: roleName,
                       type: 'button',
-                      'aria-invalid': !!roleError,
-                      'aria-describedby': roleError ? errorId : undefined,
                     }}
                   />
                 </FFormGroup>
@@ -97,17 +86,9 @@ export function InviteUserFields({
                   className={styles.remove}
                   icon="cross"
                   minimal
-                  aria-label={intl.get('create_workspace.invite.remove', {
-                    number: index + 1,
-                  })}
                   disabled={isSubmitting || invites.length === 1}
                   onClick={() => remove(index)}
                 />
-                {error && (
-                  <div className={styles.error} role="alert" id={errorId}>
-                    {error}
-                  </div>
-                )}
               </div>
             );
           })}
