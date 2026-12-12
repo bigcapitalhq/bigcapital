@@ -61,7 +61,7 @@ async function createBankRule(
 
   await dialog.getByTestId("rule-name-input").fill(name);
   await selectOption(page, dialog, "rule-apply-account-select", applyAccount);
-  await selectOption(page, dialog, "rule-apply-type-select", /Deposit/);
+  await selectOption(page, dialog, "rule-apply-type-select", /^Deposit$/);
   await dialog
     .getByTestId("rule-condition-value-input")
     .fill(faker.lorem.word());

@@ -1,5 +1,5 @@
 import { Button } from '@blueprintjs/core';
-import { FieldArray, useFormikContext } from 'formik';
+import { ErrorMessage, FieldArray, useFormikContext } from 'formik';
 import { useRef } from 'react';
 import intl from 'react-intl-universal';
 import styles from './InviteUsersStep.module.scss';
@@ -84,11 +84,23 @@ export function InviteUserFields({
                 <Button
                   type="button"
                   className={styles.remove}
+                  aria-label={intl.get('create_workspace.invite.remove', {
+                    number: index + 1,
+                  })}
                   icon="cross"
                   minimal
                   disabled={isSubmitting || invites.length === 1}
                   onClick={() => remove(index)}
                 />
+                {[emailName, roleName].map((name) => (
+                  <ErrorMessage key={name} name={name}>
+                    {(message) => (
+                      <div role="alert" className={styles.error}>
+                        {message}
+                      </div>
+                    )}
+                  </ErrorMessage>
+                ))}
               </div>
             );
           })}
