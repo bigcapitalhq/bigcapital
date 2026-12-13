@@ -1,6 +1,6 @@
-import { castArray } from 'lodash';
+import { castArray, uniq } from 'lodash';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Knex } from 'knex';
 import {
   ICashflowTransactionCategorizedPayload,
@@ -12,6 +12,8 @@ import {
 } from '../../BankingTransactions/utils';
 import { CommandBankTransactionValidator } from '../../BankingTransactions/commands/CommandCasflowValidator.service';
 import { CreateBankTransactionService } from '../../BankingTransactions/commands/CreateBankTransaction.service';
+import { ERRORS } from '../../BankingTransactions/constants';
+import { ServiceError } from '@/modules/Items/ServiceError';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/models/UncategorizedBankTransaction';
 import { events } from '@/common/events/events';
@@ -32,39 +34,36 @@ export class CategorizeBankTransaction {
     >,
   ) {}
 
-  /**
-   * Categorize the given cashflow transaction.
-   * @param {ICategorizeCashflowTransactioDTO} categorizeDTO - Categorize DTO.
-   */
+  /** Posts one cashflow only if every selected feed row can be claimed. */
   public async categorize(
     uncategorizedTransactionId: number | Array<number>,
     categorizeDTO: CategorizeBankTransactionDto,
   ) {
-    const uncategorizedTransactionIds = castArray(uncategorizedTransactionId);
+    const ids = uniq(castArray(uncategorizedTransactionId));
 
-    // Retrieves the uncategorized transaction or throw an error.
-    const oldUncategorizedTransactions =
-      await this.uncategorizedBankTransactionModel()
-        .query()
-        .whereIn('id', uncategorizedTransactionIds)
-        .throwIfNotFound();
-
-    // Validate cannot categorize excluded transaction.
-    validateUncategorizedTransactionsNotExcluded(oldUncategorizedTransactions);
-
-    // Validates the transaction shouldn't be categorized before.
-    this.commandValidators.validateTransactionsShouldNotCategorized(
-      oldUncategorizedTransactions,
-    );
-    // Validate the uncateogirzed transaction if it's deposit the transaction direction
-    // should `IN` and the same thing if it's withdrawal the direction should be OUT.
-    this.commandValidators.validateUncategorizeTransactionType(
-      oldUncategorizedTransactions,
-      categorizeDTO.transactionType,
-    );
-    // Edits the cashflow transaction under UOW env.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      // Triggers `onTransactionCategorizing` event.
+      const feed = this.uncategorizedBankTransactionModel();
+      // Overlapping batches must lock the same rows in the same order.
+      const oldUncategorizedTransactions = await feed
+        .query(trx)
+        .whereIn('id', ids)
+        .orderBy('id')
+        .forUpdate();
+
+      if (!ids.length || oldUncategorizedTransactions.length !== ids.length) {
+        throw new NotFoundException('Bank transaction not found.');
+      }
+      validateUncategorizedTransactionsNotExcluded(
+        oldUncategorizedTransactions,
+      );
+      this.commandValidators.validateTransactionsShouldNotCategorized(
+        oldUncategorizedTransactions,
+      );
+      this.commandValidators.validateUncategorizeTransactionType(
+        oldUncategorizedTransactions,
+        categorizeDTO.transactionType,
+      );
+
       await this.eventPublisher.emitAsync(
         events.cashflow.onTransactionCategorizing,
         {
@@ -72,32 +71,35 @@ export class CategorizeBankTransaction {
           trx,
         } as ICashflowTransactionUncategorizingPayload,
       );
-      // Transformes the categorize DTO to the cashflow transaction.
       const cashflowTransactionDTO = transformCategorizeTransToCashflow(
         oldUncategorizedTransactions,
         categorizeDTO,
       );
-      // Creates a new cashflow transaction.
       const cashflowTransaction =
         await this.createBankTransaction.newCashflowTransaction(
           cashflowTransactionDTO,
+          undefined,
+          trx,
         );
 
-      // Updates the uncategorized transaction as categorized.
-      await this.uncategorizedBankTransactionModel()
+      const claimed = await feed
         .query(trx)
-        .whereIn('id', uncategorizedTransactionIds)
+        .whereIn('id', ids)
+        .where('categorized', false)
+        .modify('notCategorized')
+        .modify('notExcluded')
         .patch({
           categorized: true,
           categorizeRefType: 'CashflowTransaction',
           categorizeRefId: cashflowTransaction.id,
         });
-      // Fetch the new updated uncategorized transactions.
-      const uncategorizedTransactions =
-        await this.uncategorizedBankTransactionModel()
-          .query(trx)
-          .whereIn('id', uncategorizedTransactionIds);
-      // Triggers `onCashflowTransactionCategorized` event.
+      if (claimed !== ids.length) {
+        throw new ServiceError(ERRORS.TRANSACTION_ALREADY_CATEGORIZED);
+      }
+
+      const uncategorizedTransactions = await feed
+        .query(trx)
+        .whereIn('id', ids);
       await this.eventPublisher.emitAsync(
         events.cashflow.onTransactionCategorized,
         {

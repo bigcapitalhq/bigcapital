@@ -36,10 +36,7 @@ export class CreateBankTransactionService {
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /**
-   * Authorize the cashflow creating transaction.
-   * @param {ICashflowNewCommandDTO} newCashflowTransactionDTO
-   */
+  /** Validates the requested cashflow type and its credit account. */
   public authorize = async (
     newCashflowTransactionDTO: CreateBankTransactionDto,
     creditAccount: Account,
@@ -57,15 +54,12 @@ export class CreateBankTransactionService {
     );
   };
 
-  /**
-   * Transformes owner contribution DTO to cashflow transaction.
-   * @param {CreateBankTransactionDto} newCashflowTransactionDTO - New transaction DTO.
-   * @returns {ICashflowTransactionInput} - Cashflow transaction object.
-   */
+  /** Builds the cashflow record using the account currency and numbering settings. */
   private transformCashflowTransactionDTO = async (
     newCashflowTransactionDTO: CreateBankTransactionDto,
     cashflowAccount: Account,
     userId: number,
+    trx?: Knex.Transaction,
   ): Promise<BankTransaction> => {
     const amount = newCashflowTransactionDTO.amount;
 
@@ -81,12 +75,9 @@ export class CreateBankTransactionService {
       'plaidTransactionId',
       'uncategorizedTransactionId',
     ]);
-    // Retreive the next invoice number.
-    const autoNextNumber = await this.autoIncrement.getNextTransactionNumber();
-
-    // Retrieve the transaction number.
     const transactionNumber =
-      newCashflowTransactionDTO.transactionNumber || autoNextNumber;
+      newCashflowTransactionDTO.transactionNumber ||
+      (await this.autoIncrement.getNextTransactionNumber(trx));
 
     const initialDTO = {
       amount,
@@ -109,25 +100,21 @@ export class CreateBankTransactionService {
     ) as BankTransaction;
   };
 
-  /**
-   * Owner contribution money in.
-   * @param {ICashflowOwnerContributionDTO} ownerContributionDTO
-   * @param {number} userId - User id.
-   * @returns {Promise<ICashflowTransaction>}
-   */
+  /** Creates a cashflow in the caller's transaction or starts one if needed. */
   public newCashflowTransaction = async (
     newTransactionDTO: CreateBankTransactionDto,
     userId?: number,
+    trx?: Knex.Transaction,
   ): Promise<BankTransaction> => {
     // Retrieves the cashflow account or throw not found error.
     const cashflowAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(newTransactionDTO.cashflowAccountId)
       .throwIfNotFound();
 
     // Retrieves the credit account or throw not found error.
     const creditAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(newTransactionDTO.creditAccountId)
       .throwIfNotFound();
 
@@ -139,6 +126,7 @@ export class CreateBankTransactionService {
       newTransactionDTO,
       cashflowAccount,
       userId,
+      trx,
     );
     // Creates a new cashflow transaction under UOW envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
@@ -165,6 +153,6 @@ export class CreateBankTransactionService {
         } as ICommandCashflowCreatedPayload,
       );
       return cashflowTransaction;
-    });
+    }, trx);
   };
 }
