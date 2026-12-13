@@ -50,6 +50,10 @@ Run from repo root unless noted.
 | Server unit tests | `cd packages/server && pnpm run test` |
 | Server e2e tests | `cd packages/server && pnpm run test:e2e` |
 
+## Code documentation
+
+Always place a short, descriptive TSDoc comment (`/** ... */`) directly above every method and utility function, including private methods and arrow functions. Summarize its purpose or behavior in one sentence and keep the comment current when the implementation changes.
+
 ## Key gotchas
 
 - **Build before migrate**: `pnpm run build:server` is required before running any migration CLI commands. The server CLI entry (`src/cli.ts`) is compiled separately via `nest-cli.json` projects config.

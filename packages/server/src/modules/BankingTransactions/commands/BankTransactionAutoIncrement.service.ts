@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { AutoIncrementOrdersService } from '../../AutoIncrementOrders/AutoIncrementOrders.service';
 
 @Injectable()
@@ -7,20 +8,21 @@ export class BankTransactionAutoIncrement {
     private readonly autoIncrementOrdersService: AutoIncrementOrdersService,
   ) {}
 
-  /**
-   * Retrieve the next unique invoice number.
-   * @return {string}
-   */
-  public getNextTransactionNumber = (): Promise<string> => {
-    return this.autoIncrementOrdersService.getNextTransactionNumber('cashflow');
+  /** Reads the next cashflow number without advancing the sequence. */
+  public getNextTransactionNumber = (
+    trx?: Knex.Transaction,
+  ): Promise<string> => {
+    return this.autoIncrementOrdersService.getNextTransactionNumber(
+      'cashflow',
+      trx,
+    );
   };
 
-  /**
-   * Increment the invoice next number.
-   */
-  public incrementNextTransactionNumber = () => {
+  /** Advances the cashflow sequence when automatic numbering is enabled. */
+  public incrementNextTransactionNumber = (trx?: Knex.Transaction) => {
     return this.autoIncrementOrdersService.incrementSettingsNextNumber(
       'cashflow',
+      trx,
     );
   };
 }

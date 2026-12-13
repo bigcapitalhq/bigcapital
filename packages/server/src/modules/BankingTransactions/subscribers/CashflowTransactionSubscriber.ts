@@ -10,19 +10,13 @@ import {
 
 @Injectable()
 export class BankingTransactionGLEntriesSubscriber {
-  /**
-   * @param {BankTransactionGLEntriesService} bankTransactionGLEntries - Bank transaction GL entries service.
-   * @param {BankTransactionAutoIncrement} cashflowTransactionAutoIncrement - Cashflow transaction auto increment service.
-   */
+  /** Connects cashflow events to the ledger and numbering services. */
   constructor(
     private readonly bankTransactionGLEntries: BankTransactionGLEntriesService,
     private readonly cashflowTransactionAutoIncrement: BankTransactionAutoIncrement,
   ) {}
 
-  /**
-   * Writes the journal entries once the cashflow transaction create.
-   * @param {ICommandCashflowCreatedPayload} payload -
-   */
+  /** Posts journal entries for a newly created cashflow if it is published. */
   @OnEvent(events.cashflow.onTransactionCreated)
   public async writeJournalEntriesOnceTransactionCreated({
     cashflowTransaction,
@@ -37,19 +31,17 @@ export class BankingTransactionGLEntriesSubscriber {
     );
   }
 
-  /**
-   * Increment the cashflow transaction number once the transaction created.
-   * @param {ICommandCashflowCreatedPayload} payload -
-   */
+  /** Advances the cashflow number in the same transaction as the new cashflow. */
   @OnEvent(events.cashflow.onTransactionCreated)
-  public async incrementTransactionNumberOnceTransactionCreated({}: ICommandCashflowCreatedPayload) {
-    this.cashflowTransactionAutoIncrement.incrementNextTransactionNumber();
+  public async incrementTransactionNumberOnceTransactionCreated({
+    trx,
+  }: ICommandCashflowCreatedPayload) {
+    await this.cashflowTransactionAutoIncrement.incrementNextTransactionNumber(
+      trx,
+    );
   }
 
-  /**
-   * Deletes the GL entries once the cashflow transaction deleted.
-   * @param {ICommandCashflowDeletedPayload} payload -
-   */
+  /** Reverses the journal entries when a cashflow is deleted. */
   @OnEvent(events.cashflow.onTransactionDeleted)
   public async revertGLEntriesOnceTransactionDeleted({
     cashflowTransactionId,
