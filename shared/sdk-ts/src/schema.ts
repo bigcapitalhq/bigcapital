@@ -4947,6 +4947,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/expense-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the expense details report */
+        get: operations["ExpenseDetailsController_getExpenseDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/customer-balance-summary": {
         parameters: {
             query?: never;
@@ -16571,8 +16588,15 @@ export interface components {
             referenceNo?: string | null;
             /** @example Transaction statement */
             description?: string | null;
+            /**
+             * @example categorized
+             * @enum {string}
+             */
+            status: "categorized" | "matched" | "manual";
+            /** @example false */
+            isReconciled: boolean;
             /** @example 12 */
-            uncategorizedTransactionId?: number | null;
+            uncategorizedTransactionId: number | null;
             /** @example 5 */
             cashflowAccountId: number;
             /** @example 6 */
@@ -18000,6 +18024,96 @@ export interface components {
             query: components["schemas"]["PurchasesByItemsQueryResponseDto"];
             /** @description Report metadata */
             meta: components["schemas"]["PurchasesByItemsMetaDto"];
+        };
+        ExpenseDetailsMetaDto: {
+            /** @description Organization name */
+            organizationName: string;
+            /** @description Base currency code */
+            baseCurrency: string;
+            /** @description Date format string */
+            dateFormat: string;
+            /** @description Whether cost computation is running */
+            isCostComputeRunning: boolean;
+            /** @description Sheet name */
+            sheetName: string;
+            formattedDateRange: string;
+        };
+        ExpenseDetailsTypeDto: {
+            value: string;
+            label: string;
+        };
+        ExpenseDetailsQueryDto: {
+            /**
+             * Format: date
+             * @description First transaction date, inclusive
+             */
+            fromDate?: string;
+            /**
+             * Format: date
+             * @description Last transaction date, inclusive
+             */
+            toDate?: string;
+            /**
+             * @description Transaction type from the report’s filter options
+             * @example Expense
+             */
+            transactionType?: string;
+        };
+        ExpenseDetailsEntryDto: {
+            referenceType: string;
+            referenceId: number;
+            /** @description Ledger entry ID */
+            id: number;
+            /** Format: date */
+            date: string;
+            transactionType: string;
+            transactionNumber: string | null;
+            referenceNumber: string | null;
+            category: string;
+            paidThrough: string | null;
+            /** @description Signed expense amount in the organization’s base currency */
+            amount: number;
+        };
+        ExpenseDetailsResponseDto: {
+            meta: components["schemas"]["ExpenseDetailsMetaDto"];
+            transactionTypes: components["schemas"]["ExpenseDetailsTypeDto"][];
+            query: components["schemas"]["ExpenseDetailsQueryDto"];
+            data: components["schemas"]["ExpenseDetailsEntryDto"][];
+        };
+        ExpenseDetailsTableColumnDto: {
+            /**
+             * @description Column key
+             * @enum {string}
+             */
+            key: "date" | "transactionType" | "transactionNumber" | "referenceNumber" | "category" | "paidThrough" | "amount";
+            /** @description Column header label */
+            label: string;
+            /** @description Cell position index */
+            cellIndex?: number;
+            /** @description Nested column definitions */
+            children?: components["schemas"]["FinancialTableColumnDto"][];
+        };
+        ExpenseDetailsReferenceDto: {
+            referenceType: string;
+            referenceId: number;
+        };
+        ExpenseDetailsTableRowDto: {
+            /** @description Cell data for this row */
+            cells: components["schemas"]["FinancialTableCellDto"][];
+            /** @description Row type classifications */
+            rowTypes: string[];
+            id: string;
+            meta?: components["schemas"]["ExpenseDetailsReferenceDto"];
+        };
+        ExpenseDetailsTableDataDto: {
+            columns: components["schemas"]["ExpenseDetailsTableColumnDto"][];
+            rows: components["schemas"]["ExpenseDetailsTableRowDto"][];
+        };
+        ExpenseDetailsTableResponseDto: {
+            meta: components["schemas"]["ExpenseDetailsMetaDto"];
+            transactionTypes: components["schemas"]["ExpenseDetailsTypeDto"][];
+            query: components["schemas"]["ExpenseDetailsQueryDto"];
+            table: components["schemas"]["ExpenseDetailsTableDataDto"];
         };
         CustomerBalanceSummaryQueryResponseDto: {
             /** @description As-of date */
@@ -20907,6 +21021,32 @@ export interface components {
         BulkSendInviteUserDto: {
             /** @description List of users to invite */
             invites: components["schemas"]["BulkInviteItemDto"][];
+        };
+        InvitedUserDto: {
+            /**
+             * @description Email address of the user to invite
+             * @example john.doe@example.com
+             */
+            email: string;
+            /**
+             * @description Role ID to assign to the invited user
+             * @example 2
+             */
+            roleId: number;
+            id: number;
+            active: boolean;
+            /** Format: date-time */
+            invitedAt: string;
+        };
+        FailedInviteDto: {
+            email: string;
+            error: string;
+        };
+        BulkInviteResponseDto: {
+            invitedUsers: components["schemas"]["InvitedUserDto"][];
+            failedInvites: components["schemas"]["FailedInviteDto"][];
+            /** @example Bulk invitations processed. */
+            message: string;
         };
         InviteUserDto: {
             /**
@@ -34184,6 +34324,42 @@ export interface operations {
             };
         };
     };
+    ExpenseDetailsController_getExpenseDetails: {
+        parameters: {
+            query?: {
+                /** @description First transaction date, inclusive */
+                fromDate?: string;
+                /** @description Last transaction date, inclusive */
+                toDate?: string;
+                /** @description Transaction type from the report’s filter options */
+                transactionType?: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expense details report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDetailsResponseDto"];
+                    "application/json+table": components["schemas"]["ExpenseDetailsTableResponseDto"];
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     CustomerBalanceSummaryController_customerBalanceSummary: {
         parameters: {
             query?: {
@@ -39414,7 +39590,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["BulkInviteResponseDto"];
+                };
             };
         };
     };

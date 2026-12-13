@@ -22,18 +22,15 @@ export class DecrementUncategorizedTransactionOnMatchingSubscriber {
     >,
   ) {}
 
-  /**
-   * Validates the cashflow transaction whether matched with bank transaction on deleting.
-   * @param {IManualJournalDeletingPayload}
-   */
-  @OnEvent(events.bankMatch.onMatched)
+  /** Commits the feed count and the matching links together. */
+  @OnEvent(events.bankMatch.onMatched, { suppressErrors: false })
   public async decrementUnCategorizedTransactionsOnMatching({
     uncategorizedTransactionIds,
     trx,
   }: IBankTransactionMatchedEventPayload) {
     const uncategorizedTransactions =
       await this.uncategorizedBankTransactionModel()
-        .query()
+        .query(trx)
         .whereIn('id', uncategorizedTransactionIds);
 
     const decrementResult = await PromisePool.withConcurrency(1)
@@ -51,17 +48,14 @@ export class DecrementUncategorizedTransactionOnMatchingSubscriber {
     }
   }
 
-  /**
-   * Validates the cashflow transaction whether matched with bank transaction on deleting.
-   * @param {IManualJournalDeletingPayload}
-   */
-  @OnEvent(events.bankMatch.onUnmatched)
+  /** Restores the feed count in the transaction removing the match. */
+  @OnEvent(events.bankMatch.onUnmatched, { suppressErrors: false })
   public async incrementUnCategorizedTransactionsOnUnmatching({
     uncategorizedTransactionId,
     trx,
   }: IBankTransactionUnmatchedEventPayload) {
     const transaction = await this.uncategorizedBankTransactionModel()
-      .query()
+      .query(trx)
       .findById(uncategorizedTransactionId);
 
     await this.accountModel()

@@ -728,6 +728,10 @@ export const getPermissionsSchema = (): PermissionModule[] => [
             key: ReportsAction.READ_PURCHASES_BY_ITEMS,
           },
           {
+            label: intl.get('report.expense_details.title'),
+            key: ReportsAction.READ_EXPENSE_DETAILS,
+          },
+          {
             label: intl.get('permissions.sales_by_items'),
             key: ReportsAction.READ_SALES_BY_ITEMS,
           },

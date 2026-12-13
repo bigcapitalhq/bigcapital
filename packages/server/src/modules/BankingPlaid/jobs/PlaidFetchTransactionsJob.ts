@@ -23,23 +23,19 @@ export class PlaidFetchTransactionsProcessor extends WorkerHost {
     super();
   }
 
-  /**
-   * Triggers the function.
-   */
+  /** Notifies the item's workspace only after the import succeeds. */
   @UseCls()
-  async process(job: Job<PlaidFetchTransitonsEventPayload>) {
+  async process(job: Job<PlaidFetchTransitonsEventPayload>): Promise<void> {
     const { plaidItemId } = job.data;
 
-    try {
-      await this.setupPlaidItemService.setupPlaidTenant(plaidItemId, () => {
-        return this.plaidFetchTransactionsService.updateTransactions(
+    await this.setupPlaidItemService.setupPlaidTenant(
+      plaidItemId,
+      async (tenantId) => {
+        await this.plaidFetchTransactionsService.updateTransactions(
           plaidItemId,
         );
-      });
-      // Notify the frontend to reflect the new transactions changes.
-      this.socketGateway.emitNewTransactionsData();
-    } catch (error) {
-      console.log(error);
-    }
+        this.socketGateway.emitNewTransactionsData(tenantId);
+      },
+    );
   }
 }

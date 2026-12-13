@@ -8,6 +8,16 @@ import { NS } from '@/constants/classes';
 import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
 
 const CreateWorkspaceDrawerContainer = styled(Drawer)`
+  max-height: 100dvh;
+
+  @media (max-width: 520px) {
+    --workspace-drawer-height: 100dvh;
+  }
+
+  .${NS}-drawer-header {
+    padding-inline: 20px 5px;
+  }
+
   &.${NS}-drawer.${NS}-dark, .${NS}-dark &.${NS}-drawer {
     background-color: var(--color-dark-gray1);
   }
@@ -26,7 +36,7 @@ function CreateWorkspaceDrawerRoot({
     <CreateWorkspaceDrawerContainer
       isOpen={isOpen}
       name={name}
-      size={'700px'}
+      size="var(--workspace-drawer-height, 700px)"
       position={Position.TOP}
       payload={payload}
     >

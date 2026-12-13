@@ -9,6 +9,7 @@ import { AuthSignupConfirmResendService } from './commands/AuthSignupConfirmRese
 import { AuthSignupConfirmService } from './commands/AuthSignupConfirm.service';
 import { AuthSignupService } from './commands/AuthSignup.service';
 import { AuthSigninService } from './commands/AuthSignin.service';
+import { AuthSocketAuthorizationService } from './commands/AuthSocketAuthorization.service';
 import { PasswordReset } from './models/PasswordReset';
 import { TenantDBManagerModule } from '../TenantDBManager/TenantDBManager.module';
 import { AuthenticationMailMesssages } from './AuthMailMessages.esrvice';
@@ -130,7 +131,7 @@ const models = [
       adapter: BullMQAdapter,
     }),
   ],
-  exports: [...models, TwoFactorService],
+  exports: [...models, TwoFactorService, AuthSocketAuthorizationService],
   providers: [
     ...models,
     LocalStrategy,
@@ -146,6 +147,7 @@ const models = [
     AuthSignupService,
     AuthGoogleSigninService,
     AuthSigninService,
+    AuthSocketAuthorizationService,
     AuthenticationMailMesssages,
     SendResetPasswordMailProcessor,
     SendSignupVerificationMailProcessor,

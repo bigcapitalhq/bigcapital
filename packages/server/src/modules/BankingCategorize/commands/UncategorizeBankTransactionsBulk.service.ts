@@ -1,31 +1,30 @@
 import { castArray } from 'lodash';
-import { PromisePool } from '@supercharge/promise-pool';
 import { Injectable } from '@nestjs/common';
+import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
+import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { UncategorizeBankTransactionService } from './UncategorizeBankTransaction.service';
 
 @Injectable()
 export class UncategorizeBankTransactionsBulk {
+  /** Shares a transaction across the selected postings. */
   constructor(
+    private readonly uow: UnitOfWork,
     private readonly uncategorizeTransactionService: UncategorizeBankTransactionService,
   ) {}
 
-  /**
-   * Uncategorize the given bank transactions in bulk.
-   * @param {number | Array<number>} uncategorizedTransactionId
-   */
-  public async uncategorizeBulk(
-    uncategorizedTransactionId: number | Array<number>,
-  ) {
-    const uncategorizedTransactionIds = castArray(uncategorizedTransactionId);
-
-    const _result = await PromisePool.withConcurrency(MIGRATION_CONCURRENCY)
-      .for(uncategorizedTransactionIds)
-      .process(async (_uncategorizedTransactionId: number, _index, _pool) => {
-        await this.uncategorizeTransactionService.uncategorize(
-          _uncategorizedTransactionId,
-        );
-      });
+  /** Reverses each posting once and rolls back the batch if any posting is locked. */
+  public async uncategorizeBulk(uncategorizedTransactionId: number | number[]) {
+    const ids = new Set<number>(castArray(uncategorizedTransactionId));
+    return this.uow.withTransaction(
+      async (trx) => {
+        for (const id of ids) {
+          const restored =
+            await this.uncategorizeTransactionService.uncategorize(id, trx);
+          for (const feedId of restored) ids.delete(feedId);
+        }
+      },
+      undefined,
+      IsolationLevel.READ_COMMITTED,
+    );
   }
 }
-
-const MIGRATION_CONCURRENCY = 1;

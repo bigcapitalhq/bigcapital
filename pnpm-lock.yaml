@@ -418,6 +418,9 @@ importers:
       prettier:
         specifier: ^3.0.0
         version: 3.3.3
+      socket.io-client:
+        specifier: ^4.7.4
+        version: 4.7.5
       source-map-support:
         specifier: ^0.5.21
         version: 0.5.21

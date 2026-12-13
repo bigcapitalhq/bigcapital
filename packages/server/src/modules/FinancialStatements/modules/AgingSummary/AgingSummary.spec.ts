@@ -3,8 +3,6 @@ import { ARAgingSummarySheet } from '../ARAgingSummary/ARAgingSummarySheet';
 import { APAgingSummarySheet } from '../APAgingSummary/APAgingSummarySheet';
 import { ARAgingSummaryRepository } from '../ARAgingSummary/ARAgingSummaryRepository';
 import { APAgingSummaryRepository } from '../APAgingSummary/APAgingSummaryRepository';
-import { ARAgingSummaryQueryDto } from '../ARAgingSummary/ARAgingSummaryQuery.dto';
-import { APAgingSummaryQueryDto } from '../APAgingSummary/APAgingSummaryQuery.dto';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { Bill } from '@/modules/Bills/models/Bill';
 
@@ -12,9 +10,10 @@ const numberFormat = {
   precision: 2,
   divideOn1000: false,
   showZero: false,
+  showInRed: false,
   formatMoney: 'always',
   negativeFormat: 'mines',
-};
+} as const;
 
 const baseQuery = {
   asDate: '2026-01-01',
@@ -29,6 +28,9 @@ const baseMeta = {
   baseCurrency: 'USD',
   dateFormat: 'YYYY MMM DD',
 };
+
+const daysBeforeReport = (days: number) =>
+  moment(baseQuery.asDate).subtract(days, 'days').format('YYYY-MM-DD');
 
 const saleInvoice = (data: Record<string, any>) =>
   SaleInvoice.fromJson({
@@ -59,14 +61,14 @@ describe('AgingSummary', () => {
           saleInvoice({
             balance: 100,
             exchangeRate: 1.5,
-            dueDate: moment().subtract(10, 'days').toDate(),
+            dueDate: daysBeforeReport(10),
           }),
         ],
         2: [
           saleInvoice({
             balance: 70,
             exchangeRate: 1,
-            dueDate: moment().subtract(5, 'days').toDate(),
+            dueDate: daysBeforeReport(5),
           }),
         ],
       },
@@ -80,7 +82,7 @@ describe('AgingSummary', () => {
 
     const report = () =>
       new ARAgingSummarySheet(
-        { ...baseQuery, customersIds: [] } as unknown as ARAgingSummaryQueryDto,
+        { ...baseQuery, customersIds: [] },
         repository,
         baseMeta,
       ).reportData();
@@ -118,11 +120,8 @@ describe('AgingSummary', () => {
   });
 
   describe('aging period boundaries', () => {
-    const currentMoment = moment('2026-06-15T12:00:00');
-
     beforeAll(() => {
-      jest.useFakeTimers();
-      jest.setSystemTime(currentMoment.toDate());
+      jest.useFakeTimers({ now: new Date('2026-06-15T12:00:00') });
     });
 
     afterAll(() => {
@@ -133,7 +132,7 @@ describe('AgingSummary', () => {
       saleInvoice({
         balance,
         exchangeRate: 1,
-        dueDate: currentMoment.clone().subtract(overdueDays, 'days').toDate(),
+        dueDate: daysBeforeReport(overdueDays),
       });
 
     const buildRepository = (invoices: ReturnType<typeof saleInvoice>[]) =>
@@ -143,16 +142,37 @@ describe('AgingSummary', () => {
         currentInvoicesByContactId: {},
       }) as unknown as ARAgingSummaryRepository;
 
-    const reportFor = (invoices: ReturnType<typeof saleInvoice>[]) =>
+    const reportFor = (
+      invoices: ReturnType<typeof saleInvoice>[],
+      asDate = baseQuery.asDate,
+    ) =>
       new ARAgingSummarySheet(
-        { ...baseQuery, customersIds: [] } as unknown as ARAgingSummaryQueryDto,
+        { ...baseQuery, asDate, customersIds: [] },
         buildRepository(invoices),
         baseMeta,
       ).reportData();
 
+    it('moves the same invoice between buckets as the report date changes', () => {
+      const invoice = saleInvoice({
+        balance: 100,
+        exchangeRate: 1,
+        dueDate: new Date('2026-05-01T12:00:00'),
+      });
+
+      const day30 = reportFor([invoice], '2026-05-31');
+      const day31 = reportFor([invoice], '2026-06-01');
+
+      expect(day30.total.aging.map((period) => period.total.amount)).toEqual([
+        100, 0, 0,
+      ]);
+      expect(day31.total.aging.map((period) => period.total.amount)).toEqual([
+        0, 100, 0,
+      ]);
+    });
+
     it('defines inclusive day buckets of 0-30, 31-60 and 61 and over', () => {
       const sheet = new ARAgingSummarySheet(
-        { ...baseQuery, customersIds: [] } as unknown as ARAgingSummaryQueryDto,
+        { ...baseQuery, customersIds: [] },
         buildRepository([]),
         baseMeta,
       );
@@ -228,14 +248,14 @@ describe('AgingSummary', () => {
             bill({
               amount: 100,
               exchangeRate: 1,
-              dueDate: currentMoment.clone().subtract(60, 'days').toDate(),
+              dueDate: daysBeforeReport(60),
             }),
           ],
         },
         dueBillsByVendorId: {},
       } as unknown as APAgingSummaryRepository;
       const { vendors, total } = new APAgingSummarySheet(
-        { ...baseQuery, vendorsIds: [] } as unknown as APAgingSummaryQueryDto,
+        { ...baseQuery, vendorsIds: [] },
         repository,
         baseMeta,
       ).reportData();
@@ -254,7 +274,7 @@ describe('AgingSummary', () => {
           bill({
             amount: 200,
             exchangeRate: 0.8,
-            dueDate: moment().subtract(45, 'days').toDate(),
+            dueDate: daysBeforeReport(45),
           }),
         ],
       },
@@ -265,7 +285,7 @@ describe('AgingSummary', () => {
 
     const report = () =>
       new APAgingSummarySheet(
-        { ...baseQuery, vendorsIds: [] } as unknown as APAgingSummaryQueryDto,
+        { ...baseQuery, vendorsIds: [] },
         repository,
         baseMeta,
       ).reportData();

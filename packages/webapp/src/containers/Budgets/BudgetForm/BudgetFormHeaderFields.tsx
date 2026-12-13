@@ -15,10 +15,11 @@ import {
   Icon,
   Stack,
 } from '@/components';
+import {
+  DATE_INPUT_MAX_DATE,
+  DATE_INPUT_MIN_DATE,
+} from '@/constants/dateInput';
 import { useDateInputFormatter } from '@/hooks';
-
-const DATE_INPUT_MIN_DATE = new Date(1900, 0, 1);
-const DATE_INPUT_MAX_DATE = new Date(2200, 11, 31);
 
 /**
  * Budget form header fields.

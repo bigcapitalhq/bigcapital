@@ -54,24 +54,7 @@ export class SendInviteUserDto {
   roleId: number;
 }
 
-@ApiExtraModels()
-export class BulkInviteItemDto {
-  @ApiProperty({
-    description: 'Email address of the user to invite',
-    example: 'john.doe@example.com',
-  })
-  @IsString()
-  @IsNotEmpty()
-  email: string;
-
-  @ApiProperty({
-    description: 'Role ID to assign to the invited user',
-    example: 2,
-  })
-  @IsNumber()
-  @IsNotEmpty()
-  roleId: number;
-}
+export class BulkInviteItemDto extends SendInviteUserDto {}
 
 @ApiExtraModels()
 export class BulkSendInviteUserDto {
@@ -83,4 +66,34 @@ export class BulkSendInviteUserDto {
   @ValidateNested({ each: true })
   @Type(() => BulkInviteItemDto)
   invites: BulkInviteItemDto[];
+}
+
+class InvitedUserDto extends SendInviteUserDto {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty()
+  active: boolean;
+
+  @ApiProperty()
+  invitedAt: Date;
+}
+
+class FailedInviteDto {
+  @ApiProperty()
+  email: string;
+
+  @ApiProperty()
+  error: string;
+}
+
+export class BulkInviteResponseDto {
+  @ApiProperty({ type: [InvitedUserDto] })
+  invitedUsers: InvitedUserDto[];
+
+  @ApiProperty({ type: [FailedInviteDto] })
+  failedInvites: FailedInviteDto[];
+
+  @ApiProperty({ example: 'Bulk invitations processed.' })
+  message: string;
 }

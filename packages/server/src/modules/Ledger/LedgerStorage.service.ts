@@ -122,7 +122,8 @@ export class LedgerStorageService {
     ];
     await Promise.all(tasks);
 
-    // Queues the negated ledger deltas to the ClickHouse analytics store.
+    // A later failure in the same batch can still roll back the deletion,
+    // so the negated deltas are queued only once the transaction commits.
     this.ledgerClickHouseSink.onLedgerDeleted(deletedRows, trx);
     this.notifyLedgerChanged(trx);
   };

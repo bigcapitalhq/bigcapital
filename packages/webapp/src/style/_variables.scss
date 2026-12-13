@@ -181,15 +181,6 @@ $ns: bp6;
   --color-card-background: #fff;
   --color-card-border: #d2dce2;
 
-  // Bank accounts.
-  --color-bank-account-card-background: #fff;
-  --color-bank-account-card-text: rgb(23, 43, 77);
-  --color-bank-account-card-border: #c8cad0;
-  --color-bank-account-card-hover-border: #0153cc;
-
-  --color-bank-account-card-tag-background: rgb(223, 225, 230);
-  --color-bank-account-code-text: rgb(23, 43, 77);
-
   // Bank transactions - details bar.
   --color-bank-transactions-details-bar-background: #fff;
   --color-bank-transactions-details-bar-text: #333;
@@ -503,19 +494,6 @@ body.#{$ns}-dark  {
   --color-card-background: var(--color-dark-gray2);
   --color-card-border: #d2dce2;
   --color-card-border: rgba(255, 255, 255, 0.1);
-
-  // Bank accounts.
-  --color-bank-account-card-background: var(--color-card-background);
-  --color-bank-account-card-text: var(--color-light-gray5);
-  --color-bank-account-card-border: #c8cad0;
-  --color-bank-account-card-border: rgba(255, 255, 255, 0.2);
-  --color-bank-account-card-hover-border: #0153cc;
-
-  --color-bank-account-card-tag-background: rgb(223, 225, 230);
-  --color-bank-account-card-tag-background: rgba(255, 255, 255, 0.2);
-
-  --color-bank-account-code-text: rgb(23, 43, 77);
-  --color-bank-account-code-text: var(--color-muted-text);
 
   // Bank transactions - details bar.
   --color-bank-transactions-details-bar-background: var(--color-dark-gray1);

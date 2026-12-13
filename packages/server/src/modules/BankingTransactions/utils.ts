@@ -35,14 +35,6 @@ export function getCashflowTransactionType(
 }
 
 /**
- * Retrieve cashflow accounts transactions types
- * @returns {string}
- */
-export const getCashflowAccountTransactionsTypes = () => {
-  return Object.values(CASHFLOW_TRANSACTION_TYPE_META).map((meta) => meta.type);
-};
-
-/**
  * Tranasformes the given uncategorized transaction and categorized DTO
  * to cashflow create DTO.
  * @param {IUncategorizedCashflowTransaction} uncategorizeModel
@@ -85,10 +77,15 @@ export const validateUncategorizedTransactionsNotExcluded = (
   }
 };
 
+/** Rejects missing or incomplete links before reversing a categorization. */
 export const validateTransactionShouldBeCategorized = (
-  uncategorizedTransaction: any,
+  transaction: UncategorizedBankTransaction | undefined,
 ) => {
-  if (!uncategorizedTransaction.categorized) {
+  if (
+    !transaction?.categorized ||
+    !transaction.categorizeRefType ||
+    !transaction.categorizeRefId
+  ) {
     throw new ServiceError(ERRORS.TRANSACTION_NOT_CATEGORIZED);
   }
 };

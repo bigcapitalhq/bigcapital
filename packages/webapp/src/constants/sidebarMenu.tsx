@@ -509,7 +509,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.bank_accounts'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.Cashflow,
@@ -539,7 +539,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.add_money_in'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyInForm,
             permission: {
@@ -549,7 +549,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_money_out'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyOutForm,
             permission: {
@@ -559,7 +559,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_cash_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -569,7 +569,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_bank_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -753,6 +753,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 permission: {
                   subject: AbilitySubject.Report,
                   ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+                },
+              },
+              {
+                text: <T id="report.expense_details.title" />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/expense-details',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_EXPENSE_DETAILS,
                 },
               },
               {

@@ -103,7 +103,7 @@ export function ReconciliationsListPage() {
   const isEmpty = !hasLoadError && !isUnsupported && !isLoading && total === 0;
 
   const handleBackClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/transactions`);
+    history.push(`/bank-accounts/${accountId}/transactions`);
   };
 
   const handleRefreshClick = () => {
@@ -174,7 +174,7 @@ export function ReconciliationsListPage() {
         }
         isLoading={isAccountLoading}
         onAccountSelect={(id) =>
-          history.push(`/cashflow-accounts/${id}/reconciliations`)
+          history.push(`/bank-accounts/${id}/reconciliations`)
         }
       />
 

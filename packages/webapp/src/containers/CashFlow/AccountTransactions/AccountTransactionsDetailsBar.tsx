@@ -125,7 +125,7 @@ export function AccountTransactionsDetailsBar() {
       bankBalanceFormatted={currentAccount?.bankBalanceFormatted}
       isLoading={isCurrentAccountLoading}
       showBalances={hideAside}
-      onAccountSelect={(id) => push(`/cashflow-accounts/${id}/transactions`)}
+      onAccountSelect={(id) => push(`/bank-accounts/${id}/transactions`)}
     />
   );
 }

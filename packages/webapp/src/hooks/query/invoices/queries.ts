@@ -28,7 +28,6 @@ import {
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
-import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
@@ -52,6 +51,7 @@ import type {
   SaleInvoiceHtmlContentResponse,
   SaleInvoiceSmsDetailsResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 function commonInvalidateQueries(
   queryClient: ReturnType<typeof useQueryClient>,

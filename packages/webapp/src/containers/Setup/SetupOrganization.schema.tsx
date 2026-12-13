@@ -11,6 +11,15 @@ export interface SetupOrganizationFormValues {
   timezone: string;
 }
 
+export const initialOrganizationValues: SetupOrganizationFormValues = {
+  name: '',
+  location: '',
+  baseCurrency: '',
+  language: 'en',
+  fiscalYear: '',
+  timezone: '',
+};
+
 // Retrieve the setup organization form validation.
 export const getSetupOrganizationValidation = () =>
   Yup.object().shape({

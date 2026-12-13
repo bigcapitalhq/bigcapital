@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { faker } from "@faker-js/faker";
+import { readApiAuth } from "./_api";
 
 const ruleName = () =>
   `${faker.company.name()} Rule ${faker.string.alphanumeric(4)}`;
@@ -177,6 +178,35 @@ test.describe("bank rules", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId("rule-apply-account-select")).toContainText(
       "All accounts",
+      { timeout: 30_000 },
+    );
+  });
+
+  test("keeps the selected credit card account when reopening a bank rule", async ({
+    page,
+    request,
+  }) => {
+    const auth = readApiAuth();
+    const cardName = `Business Card ${faker.string.alphanumeric(8)}`;
+    const card = await request.post("/api/accounts", {
+      headers: {
+        authorization: `Bearer ${auth.accessToken}`,
+        "organization-id": auth.organizationId,
+      },
+      data: { name: cardName, account_type: "credit-card", active: true },
+    });
+    await expect(card).toBeOK();
+
+    await waitForBankRulesPage(page);
+    const row = await createBankRule(page, {
+      name: ruleName(),
+      applyAccount: new RegExp(cardName),
+    });
+
+    await row.click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Edit Rule" }).click();
+    await expect(page.getByTestId("rule-apply-account-select")).toContainText(
+      cardName,
       { timeout: 30_000 },
     );
   });

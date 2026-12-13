@@ -4,64 +4,69 @@ import {
   Dialog,
   Menu,
   MenuItem,
+  NavbarDivider,
+  NavbarGroup,
   Popover,
 } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
-import type { ReconciliationStatusReportQuery } from '@bigcapital/sdk-ts';
-import {
-  AppToaster,
-  FormattedMessage as T,
-  Icon,
-  PdfDocumentPreview,
-} from '@/components';
+import type { useReportExport } from '@/hooks/query/FinancialReports/use-report-export';
+import { FormattedMessage as T, Icon, PdfDocumentPreview } from '@/components';
 import { CLASSES } from '@/constants/classes';
-import {
-  useReconciliationStatusExport,
-  useReconciliationStatusPdf,
-} from '@/hooks/query/FinancialReports/use-reconciliation-status';
+import { usePdfDocument } from '@/hooks/useRequestPdf';
 
-interface ExportActionsProps {
-  disabled: boolean;
-  query: ReconciliationStatusReportQuery;
+interface ReportActionsProps {
+  isFilterOpen: boolean;
+  onToggleFilter: () => void;
+  onRecalculate: () => void;
+  exportActions: ReturnType<typeof useReportExport>;
+  disableExport: boolean;
 }
 
-export function ReconciliationStatusExportActions({
-  query,
-  disabled,
-}: ExportActionsProps) {
-  const [printQuery, setPrintQuery] =
-    useState<ReconciliationStatusReportQuery | null>(null);
-  const { isPending, mutate } = useReconciliationStatusExport(query);
-
-  const exportReport = (format: 'csv' | 'xlsx') => {
-    mutate(format, {
-      onError: () => {
-        AppToaster.show({
-          intent: 'danger',
-          message: intl.get('report.reconciliation_status.export_failed'),
-        });
-      },
-    });
-  };
+export function ReportActions({
+  isFilterOpen,
+  onToggleFilter,
+  onRecalculate,
+  exportActions: { isPending, exportReport, fetchPdf },
+  disableExport,
+}: ReportActionsProps) {
+  const [isPrinting, setIsPrinting] = useState(false);
 
   return (
-    <>
+    <NavbarGroup>
+      <Button
+        className="button--gray-highlight"
+        minimal
+        icon={<Icon icon="refresh-16" iconSize={16} />}
+        text={<T id="recalc_report" />}
+        onClick={onRecalculate}
+      />
+      <NavbarDivider />
+      <Button
+        className="button--table-views"
+        minimal
+        icon={<Icon icon="cog-16" iconSize={16} />}
+        text={<T id={isFilterOpen ? 'hide_customizer' : 'customize_report'} />}
+        active={isFilterOpen}
+        aria-expanded={isFilterOpen}
+        onClick={onToggleFilter}
+      />
+      <NavbarDivider />
       <Button
         minimal
-        disabled={disabled}
+        disabled={disableExport}
         icon={<Icon icon="print-16" iconSize={16} />}
         text={<T id="print" />}
-        onClick={() => setPrintQuery(query)}
+        onClick={() => setIsPrinting(true)}
       />
       <Popover
         minimal
         placement="bottom-start"
-        disabled={disabled || isPending}
+        disabled={disableExport || isPending}
         content={
           <Menu>
             <MenuItem
-              text={<T id="report.reconciliation_status.xlsx" />}
+              text={<T id="report.xlsx" />}
               onClick={() => exportReport('xlsx')}
             />
             <MenuItem text="CSV" onClick={() => exportReport('csv')} />
@@ -70,31 +75,30 @@ export function ReconciliationStatusExportActions({
       >
         <Button
           minimal
-          disabled={disabled}
+          disabled={disableExport}
           loading={isPending}
           icon={<Icon icon="file-export-16" iconSize={16} />}
           text={<T id="export" />}
         />
       </Popover>
-      {printQuery && (
-        <ReconciliationStatusPdfDialog
-          query={printQuery}
-          onClose={() => setPrintQuery(null)}
+      {isPrinting && (
+        <ReportPdfDialog
+          fetchPdf={fetchPdf}
+          onClose={() => setIsPrinting(false)}
         />
       )}
-    </>
+    </NavbarGroup>
   );
 }
 
-function ReconciliationStatusPdfDialog({
-  query,
+function ReportPdfDialog({
+  fetchPdf,
   onClose,
 }: {
-  query: ReconciliationStatusReportQuery;
+  fetchPdf: ReportActionsProps['exportActions']['fetchPdf'];
   onClose: () => void;
 }) {
-  const { pdfUrl, filename, isLoaded, isError } =
-    useReconciliationStatusPdf(query);
+  const { pdfUrl, filename, isLoaded, isError } = usePdfDocument(fetchPdf);
 
   useEffect(() => {
     if (pdfUrl) {

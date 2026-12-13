@@ -13,7 +13,6 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
-import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { useApiFetcher } from '../../useRequest';
 import { inventoryAdjustmentsKeys } from './query-keys';
 import type {
@@ -23,6 +22,7 @@ import type {
   EditQuickInventoryAdjustmentBody,
   GetInventoryAdjustmentsQuery,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,

@@ -1,9 +1,9 @@
 import { hashKey } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type {
   MutationFunction,
   MutationFunctionContext,
 } from '@tanstack/react-query';
-import { useRef } from 'react';
 
 function createIdempotencyKey(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));

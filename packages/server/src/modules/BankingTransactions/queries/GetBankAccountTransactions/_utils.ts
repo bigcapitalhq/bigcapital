@@ -1,4 +1,28 @@
 import * as R from 'ramda';
+import { BankTransactionStatus } from './_constants';
+
+/** Resolves the register and drawer actions from the same bank feed references. */
+export function getBankTransactionFeedLink(
+  categorizedFeedId?: number | null,
+  matchedFeedId?: number | null,
+) {
+  if (categorizedFeedId != null) {
+    return {
+      status: BankTransactionStatus.Categorized,
+      uncategorizedTransactionId: categorizedFeedId,
+    };
+  }
+  if (matchedFeedId != null) {
+    return {
+      status: BankTransactionStatus.Matched,
+      uncategorizedTransactionId: matchedFeedId,
+    };
+  }
+  return {
+    status: BankTransactionStatus.Manual,
+    uncategorizedTransactionId: null,
+  };
+}
 
 export const groupUncategorizedTransactions = (
   uncategorizedTransactions: any,

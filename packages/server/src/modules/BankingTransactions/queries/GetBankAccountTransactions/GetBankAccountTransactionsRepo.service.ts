@@ -119,7 +119,8 @@ export class GetBankAccountTransactionsRepository {
     const uncategorizedTransactions =
       await this.uncategorizedBankTransactionModel()
         .query()
-        .whereIn(['categorizeRefType', 'categorizeRefId'], refs);
+        .whereIn(['categorizeRefType', 'categorizeRefId'], refs)
+        .orderBy('id');
 
     this.uncategorizedTransactions = uncategorizedTransactions;
     this.uncategorizedTransactionsMapByRef = groupUncategorizedTransactions(
@@ -135,7 +136,8 @@ export class GetBankAccountTransactionsRepository {
 
     const matchedBankTransactions = await this.matchedBankTransactionModel()
       .query()
-      .whereIn(['referenceType', 'referenceId'], refs);
+      .whereIn(['referenceType', 'referenceId'], refs)
+      .orderBy('uncategorizedTransactionId');
     this.matchedBankTransactions = matchedBankTransactions;
     this.matchedBankTransactionsMapByRef = groupMatchedBankTransactions(
       matchedBankTransactions,
