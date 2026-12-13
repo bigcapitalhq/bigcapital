@@ -1,0 +1,17 @@
+{
+  "sheet_name": "تفاصيل المصروفات",
+  "date": "التاريخ",
+  "transactionType": "نوع المعاملة",
+  "transactionNumber": "رقم المعاملة",
+  "referenceNumber": "رقم المرجع",
+  "category": "الفئة",
+  "paidThrough": "حساب الدفع",
+  "amount": "المبلغ",
+  "total": "الإجمالي",
+  "all_dates": "جميع التواريخ",
+  "date_range": "من {fromDate} إلى {toDate}",
+  "from_date": "من {fromDate}",
+  "to_date": "إلى {toDate}",
+  "invalid_range": "يجب أن يكون تاريخ الانتهاء موافقًا لتاريخ البدء أو بعده.",
+  "filename": "تفاصيل-المصروفات"
+}

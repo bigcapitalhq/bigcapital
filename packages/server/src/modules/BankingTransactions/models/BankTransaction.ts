@@ -1,9 +1,6 @@
 import { Model } from 'objection';
 import { BaseModel } from '@/models/Model';
-import {
-  getCashflowAccountTransactionsTypes,
-  getCashflowTransactionType,
-} from '../utils';
+import { getCashflowTransactionType } from '../utils';
 import { CASHFLOW_DIRECTION, CASHFLOW_TRANSACTION_TYPE } from '../constants';
 import { BankTransactionLine } from './BankTransactionLine';
 import { Account } from '@/modules/Accounts/models/Account.model';
@@ -135,18 +132,18 @@ export class BankTransaction extends BaseModel {
         query.whereNot('published_at', null);
       },
 
-      /**
-       * Filter the not categorized transactions.
-       */
+      /** Excludes cashflows generated from one or more bank feed rows. */
       notCategorized(query) {
-        query.whereNull('cashflowTransactions.uncategorizedTransactionId');
+        query.whereNotExists(
+          BankTransaction.relatedQuery('categorizedBankTransactions'),
+        );
       },
 
-      /**
-       * Filter the categorized transactions.
-       */
+      /** Includes cashflows referenced by at least one categorized bank feed row. */
       categorized(query) {
-        query.whereNotNull('cashflowTransactions.uncategorizedTransactionId');
+        query.whereExists(
+          BankTransaction.relatedQuery('categorizedBankTransactions'),
+        );
       },
     };
   }
@@ -163,6 +160,12 @@ export class BankTransaction extends BaseModel {
     const {
       MatchedBankTransaction,
     } = require('../../BankingMatching/models/MatchedBankTransaction');
+    const {
+      UncategorizedBankTransaction,
+    } = require('./UncategorizedBankTransaction');
+    const {
+      BankReconciliationTransaction,
+    } = require('../../BankingReconciliation/models/BankReconciliationTransaction');
 
     return {
       /**
@@ -219,9 +222,19 @@ export class BankTransaction extends BaseModel {
         },
       },
 
-      /**
-       * Cashflow transaction may belongs to matched bank transaction.
-       */
+      categorizedBankTransactions: {
+        relation: Model.HasManyRelation,
+        modelClass: UncategorizedBankTransaction,
+        join: {
+          from: 'cashflow_transactions.id',
+          to: 'uncategorized_cashflow_transactions.categorizeRefId',
+        },
+        /** Restricts the polymorphic feed reference to this cashflow. */
+        filter(query) {
+          query.where('categorizeRefType', 'CashflowTransaction');
+        },
+      },
+
       matchedBankTransaction: {
         relation: Model.HasManyRelation,
         modelClass: MatchedBankTransaction,
@@ -229,9 +242,22 @@ export class BankTransaction extends BaseModel {
           from: 'cashflow_transactions.id',
           to: 'matched_bank_transactions.referenceId',
         },
-        filter: (query) => {
-          const referenceTypes = getCashflowAccountTransactionsTypes();
-          query.whereIn('reference_type', referenceTypes);
+        /** Matches use the ledger reference type regardless of the cashflow subtype. */
+        filter(query) {
+          query.where('referenceType', 'CashflowTransaction');
+        },
+      },
+
+      reconciliationTransactions: {
+        relation: Model.HasManyRelation,
+        modelClass: BankReconciliationTransaction,
+        join: {
+          from: 'cashflow_transactions.id',
+          to: 'bank_reconciliation_transactions.referenceId',
+        },
+        /** Includes reconciled lines on either side of the cashflow. */
+        filter(query) {
+          query.where('referenceType', 'CashflowTransaction');
         },
       },
     };

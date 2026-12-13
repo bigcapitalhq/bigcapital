@@ -79,7 +79,7 @@ function AccountCell({ account }: { account: CashflowAccountRow }) {
   return (
     <Link
       className="cashflow-account-link"
-      to={`/cashflow-accounts/${account.id}/transactions`}
+      to={`/bank-accounts/${account.id}/transactions`}
       onClick={(event) => event.stopPropagation()}
       title={details}
     >

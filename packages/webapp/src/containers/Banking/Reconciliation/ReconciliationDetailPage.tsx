@@ -81,7 +81,7 @@ export function ReconciliationDetailPage() {
   }, []);
 
   const handleBackClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/reconciliations`);
+    history.push(`/bank-accounts/${accountId}/reconciliations`);
   };
 
   const handleContinueClick = () => {
@@ -108,7 +108,7 @@ export function ReconciliationDetailPage() {
           intent: Intent.SUCCESS,
         });
         history.push(
-          `/cashflow-accounts/${reconciliation.accountId}/reconciliations`,
+          `/bank-accounts/${reconciliation.accountId}/reconciliations`,
         );
       })
       .catch((undoError: Error) => {

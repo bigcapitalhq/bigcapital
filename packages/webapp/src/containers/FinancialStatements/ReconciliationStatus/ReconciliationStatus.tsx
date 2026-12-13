@@ -1,7 +1,6 @@
 import {
   Alignment,
   Button,
-  NavbarDivider,
   NavbarGroup,
   NonIdealState,
   SegmentedControl,
@@ -16,7 +15,7 @@ import {
   FinancialReportBody,
   FinancialReportPage,
 } from '../FinancialReportPage';
-import { ReconciliationStatusExportActions } from './ReconciliationStatusExportActions';
+import { ReportActions } from '../ReportActions';
 import { ReconciliationStatusFilters } from './ReconciliationStatusFilters';
 import { ReconciliationStatusTable } from './ReconciliationStatusTable';
 import type { ReconciliationStatusFilterValues } from './ReconciliationStatusFilters';
@@ -29,10 +28,12 @@ import {
   FinancialSheetSkeleton,
   FinancialStatement,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
-import { useReconciliationStatus } from '@/hooks/query/FinancialReports/use-reconciliation-status';
+import {
+  useReconciliationStatus,
+  useReconciliationStatusExport,
+} from '@/hooks/query/FinancialReports/use-reconciliation-status';
 
 function ReconciliationStatusReport() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -57,6 +58,7 @@ function ReconciliationStatusReport() {
   };
   const { data, isFetching, isPending, isPlaceholderData, isError, refetch } =
     useReconciliationStatus(reportQuery);
+  const exportActions = useReconciliationStatusExport(reportQuery);
 
   const applyFilters = (
     values: ReconciliationStatusFilterValues,
@@ -79,32 +81,13 @@ function ReconciliationStatusReport() {
   return (
     <FinancialReportPage name="reconciliation-status">
       <DashboardActionsBar>
-        <NavbarGroup>
-          <Button
-            className="button--gray-highlight"
-            minimal
-            icon={<Icon icon="refresh-16" iconSize={16} />}
-            text={<T id="recalc_report" />}
-            onClick={() => refetch()}
-          />
-          <NavbarDivider />
-          <Button
-            className="button--table-views"
-            minimal
-            icon={<Icon icon="cog-16" iconSize={16} />}
-            text={
-              <T id={isFilterOpen ? 'hide_customizer' : 'customize_report'} />
-            }
-            active={isFilterOpen}
-            aria-expanded={isFilterOpen}
-            onClick={() => setIsFilterOpen((open) => !open)}
-          />
-          <NavbarDivider />
-          <ReconciliationStatusExportActions
-            query={reportQuery}
-            disabled={!data || isPlaceholderData || isError}
-          />
-        </NavbarGroup>
+        <ReportActions
+          isFilterOpen={isFilterOpen}
+          onToggleFilter={() => setIsFilterOpen((open) => !open)}
+          onRecalculate={() => refetch()}
+          exportActions={exportActions}
+          disableExport={!data || isPlaceholderData || isError}
+        />
         <NavbarGroup align={Alignment.RIGHT}>
           <div
             id="reconciliation-status-modes"
@@ -162,7 +145,7 @@ function ReconciliationStatusReport() {
                     title={intl.get('report.reconciliation_status.load_error')}
                     action={
                       <Button onClick={() => refetch()}>
-                        <T id="report.reconciliation_status.retry" />
+                        <T id="report.retry" />
                       </Button>
                     }
                   />

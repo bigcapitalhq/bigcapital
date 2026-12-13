@@ -51,7 +51,7 @@ export function CashFlowAccountActionsMenu({
             icon={<Icon icon="reader-18" />}
             text={intl.get('banking.reconciliation.history')}
             onClick={() =>
-              history.push(`/cashflow-accounts/${accountId}/reconciliations`)
+              history.push(`/bank-accounts/${accountId}/reconciliations`)
             }
           />
         </Can>

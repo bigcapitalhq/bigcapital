@@ -20681,6 +20681,100 @@
         ]
       }
     },
+    "/api/reports/expense-details": {
+      "get": {
+        "operationId": "ExpenseDetailsController_getExpenseDetails",
+        "summary": "Get the expense details report",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "First transaction date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Last transaction date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionType",
+            "required": false,
+            "in": "query",
+            "description": "Transaction type from the report’s filter options",
+            "schema": {
+              "example": "Expense",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expense details report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseDetailsResponseDto"
+                }
+              },
+              "application/json+table": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseDetailsTableResponseDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/reports/customer-balance-summary": {
       "get": {
         "operationId": "CustomerBalanceSummaryController_customerBalanceSummary",
@@ -46553,6 +46647,19 @@
             "example": "Transaction statement",
             "nullable": true
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "categorized",
+              "matched",
+              "manual"
+            ],
+            "example": "categorized"
+          },
+          "isReconciled": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "example": 12,
@@ -46591,6 +46698,9 @@
           "createdAt",
           "formattedCreatedAt",
           "transactionNumber",
+          "status",
+          "isReconciled",
+          "uncategorizedTransactionId",
           "cashflowAccountId",
           "creditAccountId",
           "transactions"
@@ -49329,6 +49439,288 @@
           "table",
           "query",
           "meta"
+        ]
+      },
+      "ExpenseDetailsMetaDto": {
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string",
+            "description": "Organization name"
+          },
+          "baseCurrency": {
+            "type": "string",
+            "description": "Base currency code"
+          },
+          "dateFormat": {
+            "type": "string",
+            "description": "Date format string"
+          },
+          "isCostComputeRunning": {
+            "type": "boolean",
+            "description": "Whether cost computation is running"
+          },
+          "sheetName": {
+            "type": "string",
+            "description": "Sheet name"
+          },
+          "formattedDateRange": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organizationName",
+          "baseCurrency",
+          "dateFormat",
+          "isCostComputeRunning",
+          "sheetName",
+          "formattedDateRange"
+        ]
+      },
+      "ExpenseDetailsTypeDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "ExpenseDetailsQueryDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "description": "First transaction date, inclusive",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "description": "Last transaction date, inclusive",
+            "format": "date"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Transaction type from the report’s filter options",
+            "example": "Expense"
+          }
+        }
+      },
+      "ExpenseDetailsEntryDto": {
+        "type": "object",
+        "properties": {
+          "referenceType": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number",
+            "description": "Ledger entry ID"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "transactionType": {
+            "type": "string"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "referenceNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "paidThrough": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "description": "Signed expense amount in the organization’s base currency"
+          }
+        },
+        "required": [
+          "referenceType",
+          "referenceId",
+          "id",
+          "date",
+          "transactionType",
+          "transactionNumber",
+          "referenceNumber",
+          "category",
+          "paidThrough",
+          "amount"
+        ]
+      },
+      "ExpenseDetailsResponseDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ExpenseDetailsMetaDto"
+          },
+          "transactionTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetailsTypeDto"
+            }
+          },
+          "query": {
+            "$ref": "#/components/schemas/ExpenseDetailsQueryDto"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetailsEntryDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "transactionTypes",
+          "query",
+          "data"
+        ]
+      },
+      "ExpenseDetailsTableColumnDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Column key",
+            "enum": [
+              "date",
+              "transactionType",
+              "transactionNumber",
+              "referenceNumber",
+              "category",
+              "paidThrough",
+              "amount"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Column header label"
+          },
+          "cellIndex": {
+            "type": "number",
+            "description": "Cell position index"
+          },
+          "children": {
+            "description": "Nested column definitions",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialTableColumnDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "ExpenseDetailsReferenceDto": {
+        "type": "object",
+        "properties": {
+          "referenceType": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "referenceType",
+          "referenceId"
+        ]
+      },
+      "ExpenseDetailsTableRowDto": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "description": "Cell data for this row",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialTableCellDto"
+            }
+          },
+          "rowTypes": {
+            "description": "Row type classifications",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ExpenseDetailsReferenceDto"
+          }
+        },
+        "required": [
+          "cells",
+          "rowTypes",
+          "id"
+        ]
+      },
+      "ExpenseDetailsTableDataDto": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetailsTableColumnDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetailsTableRowDto"
+            }
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ]
+      },
+      "ExpenseDetailsTableResponseDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/ExpenseDetailsMetaDto"
+          },
+          "transactionTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetailsTypeDto"
+            }
+          },
+          "query": {
+            "$ref": "#/components/schemas/ExpenseDetailsQueryDto"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ExpenseDetailsTableDataDto"
+          }
+        },
+        "required": [
+          "meta",
+          "transactionTypes",
+          "query",
+          "table"
         ]
       },
       "CustomerBalanceSummaryQueryResponseDto": {

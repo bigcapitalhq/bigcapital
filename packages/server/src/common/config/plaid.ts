@@ -4,6 +4,12 @@ import { CountryCode } from 'plaid';
 
 const DEFAULT_COUNTRY_CODES: CountryCode[] = [CountryCode.Us];
 
+/** Checks whether both Plaid API credentials are present. */
+export const isPlaidConfigured = (): boolean =>
+  Boolean(
+    process.env.PLAID_CLIENT_ID?.trim() && process.env.PLAID_SECRET?.trim(),
+  );
+
 /**
  * Parses the comma-separated `PLAID_COUNTRY_CODES` environment variable into
  * country codes supported by Plaid, ignoring any unknown values.

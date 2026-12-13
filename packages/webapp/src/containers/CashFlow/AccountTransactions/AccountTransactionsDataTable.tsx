@@ -1,7 +1,12 @@
 import { Intent } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
+import {
+  showBankTransactionError,
+  useUnmatchBankTransaction,
+} from '../transactionActions';
 import { withBankingActions } from '../withBankingActions';
 import { useAccountTransactionsAllContext } from './AccountTransactionsAllBoot';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
@@ -26,7 +31,6 @@ import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useMemorizedColumnsWidths } from '@/hooks';
 import { useUncategorizeTransaction } from '@/hooks/query';
-import { useUnmatchMatchedUncategorizedTransaction } from '@/hooks/query/banking';
 
 interface AccountTransactionsDataTableProps
   extends Pick<WithAlertActionsProps, 'openAlert'>,
@@ -54,73 +58,60 @@ function AccountTransactionsDataTableInner({
   } = useAccountTransactionsAllContext();
 
   const { mutateAsync: uncategorizeTransaction } = useUncategorizeTransaction();
-  const { mutateAsync: unmatchTransaction } =
-    useUnmatchMatchedUncategorizedTransaction();
+  const { unmatch } = useUnmatchBankTransaction();
 
   // Local storage memorizing columns widths.
   const [initialColumnsWidths, , handleColumnResizing] =
     useMemorizedColumnsWidths(TABLES.CASHFLOW_Transactions);
 
-  const { scrollableRef, cashflowTransactionsSettings } =
-    useAccountTransactionsContext();
-  const cashflowTansactionsTableSize =
-    cashflowTransactionsSettings?.tableSize as string | undefined;
+  const { scrollableRef } = useAccountTransactionsContext();
 
-  // Handle view details action.
+  /** Opens the selected transaction's details from the row menu. */
   const handleViewDetailCashflowTransaction = (
     referenceType: AccountTransactionRow,
   ) => {
     handleCashFlowTransactionType(referenceType, openDrawer);
   };
-  // Handle cell click.
+  /** Opens the selected transaction's details from the clicked cell. */
   const handleCellClick = (cell: {
     row: { original: AccountTransactionRow };
   }) => {
     const referenceType = cell.row.original;
     handleCashFlowTransactionType(referenceType, openDrawer);
   };
-  // Handles the unmatching the matched transaction.
+
+  /** Removes the match for the selected feed entry. */
   const handleUnmatchTransaction = (transaction: AccountTransactionRow) => {
-    unmatchTransaction({ id: transaction.uncategorizedTransactionId })
-      .then(() => {
-        AppToaster.show({
-          message: 'The bank transaction has been unmatched.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong.',
-          intent: Intent.DANGER,
-        });
-      });
+    unmatch(transaction.uncategorizedTransactionId);
   };
-  // Handle uncategorize transaction.
-  const handleUncategorizeTransaction = (
+
+  /** Restores the linked feed entries or reports why the posting is locked. */
+  const handleUncategorizeTransaction = async (
     transaction: AccountTransactionRow,
   ) => {
-    uncategorizeTransaction(transaction.uncategorizedTransactionId)
-      .then(() => {
-        AppToaster.show({
-          message: 'The bank transaction has been uncategorized.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong.',
-          intent: Intent.DANGER,
-        });
+    try {
+      await uncategorizeTransaction(transaction.uncategorizedTransactionId);
+      AppToaster.show({
+        message: intl.get('cash_flow_transaction.uncategorized'),
+        intent: Intent.SUCCESS,
       });
+    } catch (error) {
+      showBankTransactionError(error);
+    }
   };
 
-  // Handle selected rows change.
+  /** Restricts bulk uncategorization to rows created from bank feed entries. */
   const handleSelectedRowsChange = React.useCallback(
     (selected: Array<{ original: AccountTransactionRow }>) => {
-      const selectedIds = selected
-        ?.filter((row) => row.original.uncategorizedTransactionId)
-        ?.map((row) => row.original.uncategorizedTransactionId);
-
+      const selectedIds: number[] = [];
+      for (const { original } of selected) {
+        if (
+          original.status === 'categorized' &&
+          original.uncategorizedTransactionId != null
+        ) {
+          selectedIds.push(original.uncategorizedTransactionId);
+        }
+      }
       setCategorizedTransactionsSelected(selectedIds);
     },
     [setCategorizedTransactionsSelected],

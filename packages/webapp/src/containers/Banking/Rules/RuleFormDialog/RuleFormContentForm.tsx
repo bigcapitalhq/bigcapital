@@ -29,7 +29,11 @@ import {
   Group,
   Stack,
 } from '@/components';
-import { getAddMoneyInOptions, getAddMoneyOutOptions } from '@/constants';
+import {
+  ACCOUNT_TYPE,
+  getAddMoneyInOptions,
+  getAddMoneyOutOptions,
+} from '@/constants';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useCreateBankRule, useEditBankRule } from '@/hooks/query/banking';
@@ -72,14 +76,16 @@ function RuleFormContentFormRoot({
   const { mutateAsync: createBankRule } = useCreateBankRule();
   const { mutateAsync: editBankRule } = useEditBankRule();
 
-  // A rule applies to cash/bank accounts only, plus an "All accounts" option
-  // whose `null` id tells the API the rule applies to every account. The
-  // option is prepended after filtering so it is always kept in the list.
+  // "All accounts" has no account type, so add it after filtering.
   const applyIfAccountItems = useMemo(
     () => [
       { id: null, name: intl.get('all_accounts'), code: '', accountLevel: 1 },
       ...filterAccountsByQuery(nestedArrayToflatten(accounts ?? []), {
-        filterByTypes: ['cash', 'bank'],
+        filterByTypes: [
+          ACCOUNT_TYPE.CASH,
+          ACCOUNT_TYPE.BANK,
+          ACCOUNT_TYPE.CREDIT_CARD,
+        ],
       }),
     ],
     [accounts],

@@ -483,6 +483,18 @@ const buildDashboardRoutes = () => [
     sidebarExpand: false,
   },
   {
+    path: '/financial-reports/expense-details',
+    component: lazy(() =>
+      import(
+        '@/containers/FinancialStatements/ExpenseDetails/ExpenseDetails'
+      ).then((m) => ({ default: m.ExpenseDetails })),
+    ),
+    breadcrumb: intl.get('report.expense_details.title'),
+    pageTitle: intl.get('report.expense_details.title'),
+    backLink: true,
+    sidebarExpand: false,
+  },
+  {
     path: `/financial-reports/sales-by-items`,
     component: lazy(() =>
       import('@/containers/FinancialStatements/SalesByItems/SalesByItems').then(
@@ -1453,7 +1465,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.page_title'),
   },
   {
-    path: `/cashflow-accounts/:accountId/reconciliations/:reconciliationId`,
+    path: `/bank-accounts/:accountId/reconciliations/:reconciliationId`,
     component: lazy(() =>
       import(
         '@/containers/Banking/Reconciliation/ReconciliationDetailPage'
@@ -1465,7 +1477,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.detail_title'),
   },
   {
-    path: `/cashflow-accounts/:accountId/reconciliations`,
+    path: `/bank-accounts/:accountId/reconciliations`,
     component: lazy(() =>
       import(
         '@/containers/Banking/Reconciliation/ReconciliationsListPage'
@@ -1477,7 +1489,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.title'),
   },
   {
-    path: `/cashflow-accounts/:id/transactions`,
+    path: `/bank-accounts/:id/transactions`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/AccountTransactions/AccountTransactionsList'
@@ -1489,7 +1501,7 @@ const buildDashboardRoutes = () => [
     defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
   },
   {
-    path: `/cashflow-accounts/:id/import`,
+    path: `/bank-accounts/:id/import`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/ImportIUncategorizedTransactions/ImportUncategorizedTransactionsPage'
@@ -1501,7 +1513,7 @@ const buildDashboardRoutes = () => [
     defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
   },
   {
-    path: `/cashflow-accounts`,
+    path: `/bank-accounts`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/CashFlowAccounts/CashFlowAccountsList'

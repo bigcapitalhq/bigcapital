@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { GetMatchedTransactionsByType } from './GetMatchedTransactionsByType';
 import { GetMatchedTransactionCashflowTransformer } from './GetMatchedTransactionCashflowTransformer';
 import { GetMatchedTransactionsFilter } from '../types';
@@ -19,61 +20,37 @@ export class GetMatchedTransactionsByCashflow extends GetMatchedTransactionsByTy
     super();
   }
 
-  /**
-   * Retrieve the matched transactions of cash flow.
-   * @param {number} tenantId
-   * @param {GetMatchedTransactionsFilter} filter
-   * @returns
-   */
+  /** Only posted manual cashflows without a reconciliation can be matched. */
+  private availableCashflows(trx?: Knex.Transaction) {
+    const cashflows = this.bankTransactionModel();
+    return cashflows
+      .query(trx)
+      .modify('published')
+      .modify('notCategorized')
+      .whereNotExists(cashflows.relatedQuery('matchedBankTransaction'))
+      .whereNotExists(cashflows.relatedQuery('reconciliationTransactions'));
+  }
+
+  /** Lists cashflows eligible for a bank feed match in the requested period. */
   async getMatchedTransactions(
     filter: Omit<GetMatchedTransactionsFilter, 'transactionType'>,
   ) {
-    const transactions = await this.bankTransactionModel()
-      .query()
-      .onBuild((q) => {
-        // Not matched to bank transaction.
-        q.withGraphJoined('matchedBankTransaction');
-        q.whereNull('matchedBankTransaction.id');
-
-        // Not categorized.
-        q.modify('notCategorized');
-
-        // Published.
-        q.modify('published');
-
-        if (filter.fromDate) {
-          q.where('date', '>=', filter.fromDate);
-        }
-        if (filter.toDate) {
-          q.where('date', '<=', filter.toDate);
-        }
-        q.orderBy('date', 'DESC');
-      });
+    const query = this.availableCashflows();
+    if (filter.fromDate) query.where('date', '>=', filter.fromDate);
+    if (filter.toDate) query.where('date', '<=', filter.toDate);
 
     return this.transformer.transform(
-      transactions,
+      await query.orderBy('date', 'DESC'),
       new GetMatchedTransactionCashflowTransformer(),
     );
   }
 
-  /**
-   * Retrieves the matched transaction of cash flow.
-   * @param {number} tenantId
-   * @param {number} transactionId
-   * @returns
-   */
-  async getMatchedTransaction(transactionId: number) {
-    const transactions = await this.bankTransactionModel()
-      .query()
-      .findById(transactionId)
-      .withGraphJoined('matchedBankTransaction')
-      .whereNull('matchedBankTransaction.id')
-      .modify('notCategorized')
-      .modify('published')
-      .throwIfNotFound();
-
+  /** Locks the selected cashflow so a concurrent delete cannot orphan the match. */
+  async getMatchedTransaction(transactionId: number, trx?: Knex.Transaction) {
+    const query = this.availableCashflows(trx).findById(transactionId);
+    if (trx) query.forUpdate();
     return this.transformer.transform(
-      transactions,
+      await query.throwIfNotFound(),
       new GetMatchedTransactionCashflowTransformer(),
     );
   }

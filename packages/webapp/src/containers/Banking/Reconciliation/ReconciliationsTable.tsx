@@ -46,7 +46,7 @@ export function ReconciliationsTable({
   const history = useHistory();
 
   const handleViewDetails = ({ id }: ReconciliationTableRow) => {
-    history.push(`/cashflow-accounts/${accountId}/reconciliations/${id}`);
+    history.push(`/bank-accounts/${accountId}/reconciliations/${id}`);
   };
 
   return (

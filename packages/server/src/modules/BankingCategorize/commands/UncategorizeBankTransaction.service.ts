@@ -7,12 +7,14 @@ import { validateTransactionShouldBeCategorized } from '../../BankingTransaction
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
+import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import { events } from '@/common/events/events';
 import { UncategorizedBankTransaction } from '../../BankingTransactions/models/UncategorizedBankTransaction';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class UncategorizeBankTransactionService {
+  /** Connects the tenant feed and cashflow subscribers to a shared transaction. */
   constructor(
     private readonly eventPublisher: EventEmitter2,
     private readonly uow: UnitOfWork,
@@ -23,79 +25,68 @@ export class UncategorizeBankTransactionService {
     >,
   ) {}
 
-  /**
-   * Uncategorizes the given cashflow transaction.
-   * @param {number} cashflowTransactionId - The id of the cashflow transaction to be uncategorized.
-   * @returns {Promise<Array<number>>}
-   */
+  /** Restores all the feed rows that created one posting and returns their IDs. */
   public async uncategorize(
     uncategorizedTransactionId: number,
-  ): Promise<Array<number>> {
-    const oldMainUncategorizedTransaction =
-      await this.uncategorizedBankTransactionModel()
-        .query()
-        .findById(uncategorizedTransactionId)
-        .throwIfNotFound();
+    trx?: Knex.Transaction,
+  ): Promise<number[]> {
+    return this.uow.withTransaction(
+      async (trx: Knex.Transaction) => {
+        const feed = this.uncategorizedBankTransactionModel();
+        const source = await feed
+          .query(trx)
+          .findById(uncategorizedTransactionId)
+          .throwIfNotFound();
+        validateTransactionShouldBeCategorized(source);
 
-    validateTransactionShouldBeCategorized(oldMainUncategorizedTransaction);
+        // Lock the whole group in the same order even when two requests select different rows.
+        const oldUncategorizedTransactions = await feed
+          .query(trx)
+          .where({
+            categorizeRefType: source.categorizeRefType,
+            categorizeRefId: source.categorizeRefId,
+          })
+          .orderBy('id')
+          .forUpdate();
+        const oldMainUncategorizedTransaction =
+          oldUncategorizedTransactions.find(
+            (row) => row.id === uncategorizedTransactionId,
+          );
+        validateTransactionShouldBeCategorized(oldMainUncategorizedTransaction);
+        const ids = oldUncategorizedTransactions.map((row) => row.id);
 
-    const associatedUncategorizedTransactions =
-      await this.uncategorizedBankTransactionModel()
-        .query()
-        .where(
-          'categorizeRefId',
-          oldMainUncategorizedTransaction.categorizeRefId,
-        )
-        .where(
-          'categorizeRefType',
-          oldMainUncategorizedTransaction.categorizeRefType,
-        )
-        // Exclude the main transaction.
-        .whereNot('id', uncategorizedTransactionId);
+        await this.eventPublisher.emitAsync(
+          events.cashflow.onTransactionUncategorizing,
+          {
+            uncategorizedTransactionId,
+            oldUncategorizedTransactions,
+            trx,
+          } as ICashflowTransactionUncategorizingPayload,
+        );
 
-    const oldUncategorizedTransactions = [
-      oldMainUncategorizedTransaction,
-      ...associatedUncategorizedTransactions,
-    ];
-    const oldUncategoirzedTransactionsIds = oldUncategorizedTransactions.map(
-      (t) => t.id,
-    );
-    // Updates the transaction under UOW.
-    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      // Triggers `onTransactionUncategorizing` event.
-      await this.eventPublisher.emitAsync(
-        events.cashflow.onTransactionUncategorizing,
-        {
-          uncategorizedTransactionId,
-          oldUncategorizedTransactions,
-          trx,
-        } as ICashflowTransactionUncategorizingPayload,
-      );
-      // Removes the ref relation with the related transaction.
-      await this.uncategorizedBankTransactionModel()
-        .query(trx)
-        .whereIn('id', oldUncategoirzedTransactionsIds)
-        .patch({
+        await feed.query(trx).whereIn('id', ids).patch({
           categorized: false,
           categorizeRefId: null,
           categorizeRefType: null,
         });
-      const uncategorizedTransactions =
-        await this.uncategorizedBankTransactionModel()
+        const uncategorizedTransactions = await feed
           .query(trx)
-          .whereIn('id', oldUncategoirzedTransactionsIds);
-      // Triggers `onTransactionUncategorized` event.
-      await this.eventPublisher.emitAsync(
-        events.cashflow.onTransactionUncategorized,
-        {
-          uncategorizedTransactionId,
-          oldMainUncategorizedTransaction,
-          uncategorizedTransactions,
-          oldUncategorizedTransactions,
-          trx,
-        } as ICashflowTransactionUncategorizedPayload,
-      );
-      return oldUncategoirzedTransactionsIds;
-    });
+          .whereIn('id', ids);
+
+        await this.eventPublisher.emitAsync(
+          events.cashflow.onTransactionUncategorized,
+          {
+            uncategorizedTransactionId,
+            oldMainUncategorizedTransaction,
+            uncategorizedTransactions,
+            oldUncategorizedTransactions,
+            trx,
+          } as ICashflowTransactionUncategorizedPayload,
+        );
+        return ids;
+      },
+      trx,
+      IsolationLevel.READ_COMMITTED,
+    );
   }
 }

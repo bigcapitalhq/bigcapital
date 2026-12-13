@@ -87,7 +87,7 @@ function AccountTransactionsContent() {
   const { accountId, filterTab } = useAccountTransactionsContext();
 
   if (filterTab === 'reconciliation') {
-    return <Redirect to={`/cashflow-accounts/${accountId}/reconciliations`} />;
+    return <Redirect to={`/bank-accounts/${accountId}/reconciliations`} />;
   }
   return filterTab === 'uncategorized' ? (
     <AccountsTransactionsUncategorized />
