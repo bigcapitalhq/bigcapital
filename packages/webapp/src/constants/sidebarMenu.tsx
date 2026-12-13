@@ -756,6 +756,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 },
               },
               {
+                text: <T id="report.expenses_by_category.title" />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/expenses-by-category',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_EXPENSES_BY_CATEGORY,
+                },
+              },
+              {
                 text: <T id={'sidebar.sales_by_items'} />,
                 href: '/financial-reports/sales-by-items',
                 type: ISidebarMenuItemType.Link,

@@ -3,7 +3,8 @@ import { I18nService } from 'nestjs-i18n';
 import { TableSheet } from '../../common/TableSheet';
 import { ReconciliationStatusTableInjectable } from './ReconciliationStatusTableInjectable';
 import { ReconciliationStatusQueryDto } from './ReconciliationStatusQuery.dto';
-import { localizeReconciliationStatusCell, mapCellValues } from './_utils';
+import { escapeCsvText, mapCellValues } from '../../utils/Table.utils';
+import { localizeReconciliationStatusCell } from './_utils';
 
 @Injectable()
 export class ReconciliationStatusExportInjectable {
@@ -23,11 +24,9 @@ export class ReconciliationStatusExportInjectable {
     // Keep text fields literal when a spreadsheet opens the CSV.
     const csvTable = mapCellValues(table, (cell) => {
       const value = localizeReconciliationStatusCell(this.i18n, cell);
-      return cell.key !== 'deposit' &&
-        cell.key !== 'withdrawal' &&
-        (/^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value))
-        ? `'${value}`
-        : value;
+      return cell.key === 'deposit' || cell.key === 'withdrawal'
+        ? value
+        : escapeCsvText(value);
     });
     return new TableSheet(csvTable).convertToCSV();
   }

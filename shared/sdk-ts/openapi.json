@@ -20681,6 +20681,90 @@
         ]
       }
     },
+    "/api/reports/expenses-by-category": {
+      "get": {
+        "operationId": "ExpensesByCategoryController_getExpensesByCategory",
+        "summary": "Get the expense summary by category",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "First ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Last ledger date, inclusive",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expense Summary by Category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpensesByCategoryResponseDto"
+                }
+              },
+              "application/json+table": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpensesByCategoryTableResponseDto"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/reports/customer-balance-summary": {
       "get": {
         "operationId": "CustomerBalanceSummaryController_customerBalanceSummary",
@@ -49329,6 +49413,210 @@
           "table",
           "query",
           "meta"
+        ]
+      },
+      "ExpensesByCategoryQueryResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "description": "First ledger date, inclusive",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "description": "Last ledger date, inclusive",
+            "format": "date"
+          },
+          "basis": {
+            "type": "string",
+            "description": "Organization accounting basis",
+            "enum": [
+              "cash",
+              "accrual"
+            ]
+          }
+        },
+        "required": [
+          "basis"
+        ]
+      },
+      "ExpensesByCategoryMetaDto": {
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string",
+            "description": "Organization name"
+          },
+          "baseCurrency": {
+            "type": "string",
+            "description": "Base currency code"
+          },
+          "dateFormat": {
+            "type": "string",
+            "description": "Date format string"
+          },
+          "isCostComputeRunning": {
+            "type": "boolean",
+            "description": "Whether cost computation is running"
+          },
+          "sheetName": {
+            "type": "string",
+            "description": "Sheet name"
+          },
+          "formattedDateRange": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organizationName",
+          "baseCurrency",
+          "dateFormat",
+          "isCostComputeRunning",
+          "sheetName",
+          "formattedDateRange"
+        ]
+      },
+      "ExpenseCategoryTotalDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Numeric amount"
+          },
+          "formattedAmount": {
+            "type": "string",
+            "description": "Formatted amount string"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code"
+          },
+          "date": {
+            "type": "object",
+            "description": "Date associated with the total"
+          },
+          "id": {
+            "type": "number",
+            "description": "Expense account ID"
+          },
+          "category": {
+            "type": "string",
+            "description": "Expense account name"
+          }
+        },
+        "required": [
+          "amount",
+          "formattedAmount",
+          "currencyCode",
+          "id",
+          "category"
+        ]
+      },
+      "ExpensesByCategoryDataDto": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategoryTotalDto"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/FinancialReportTotalDto"
+          }
+        },
+        "required": [
+          "categories",
+          "total"
+        ]
+      },
+      "ExpensesByCategoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/ExpensesByCategoryQueryResponseDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ExpensesByCategoryMetaDto"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ExpensesByCategoryDataDto"
+          }
+        },
+        "required": [
+          "query",
+          "meta",
+          "data"
+        ]
+      },
+      "ExpensesByCategoryTableRowDto": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "description": "Cell data for this row",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialTableCellDto"
+            }
+          },
+          "rowTypes": {
+            "description": "Row type classifications",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cells",
+          "rowTypes",
+          "id"
+        ]
+      },
+      "ExpensesByCategoryTableDataDto": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "description": "Table column definitions",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialTableColumnDto"
+            }
+          },
+          "rows": {
+            "description": "Table row data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpensesByCategoryTableRowDto"
+            }
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ]
+      },
+      "ExpensesByCategoryTableResponseDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/ExpensesByCategoryQueryResponseDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ExpensesByCategoryMetaDto"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ExpensesByCategoryTableDataDto"
+          }
+        },
+        "required": [
+          "query",
+          "meta",
+          "table"
         ]
       },
       "CustomerBalanceSummaryQueryResponseDto": {

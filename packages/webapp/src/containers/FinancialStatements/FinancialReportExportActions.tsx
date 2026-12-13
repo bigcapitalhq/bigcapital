@@ -6,9 +6,9 @@ import {
   MenuItem,
   Popover,
 } from '@blueprintjs/core';
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
-import type { ReconciliationStatusReportQuery } from '@bigcapital/sdk-ts';
 import {
   AppToaster,
   FormattedMessage as T,
@@ -16,34 +16,46 @@ import {
   PdfDocumentPreview,
 } from '@/components';
 import { CLASSES } from '@/constants/classes';
-import {
-  useReconciliationStatusExport,
-  useReconciliationStatusPdf,
-} from '@/hooks/query/FinancialReports/use-reconciliation-status';
+import { downloadFile } from '@/hooks/useDownloadFile';
+import { usePdfDocument } from '@/hooks/useRequestPdf';
 
 interface ExportActionsProps {
   disabled: boolean;
-  query: ReconciliationStatusReportQuery;
+  filename: string;
+  errorMessage: string;
+  downloads: {
+    csv: () => Promise<string>;
+    xlsx: () => Promise<Blob>;
+    pdf: () => Promise<Blob>;
+  };
 }
 
-export function ReconciliationStatusExportActions({
-  query,
+export function FinancialReportExportActions({
+  downloads,
+  filename,
+  errorMessage,
   disabled,
 }: ExportActionsProps) {
-  const [printQuery, setPrintQuery] =
-    useState<ReconciliationStatusReportQuery | null>(null);
-  const { isPending, mutate } = useReconciliationStatusExport(query);
-
-  const exportReport = (format: 'csv' | 'xlsx') => {
-    mutate(format, {
-      onError: () => {
-        AppToaster.show({
-          intent: 'danger',
-          message: intl.get('report.reconciliation_status.export_failed'),
-        });
-      },
-    });
-  };
+  const [isPrinting, setIsPrinting] = useState(false);
+  const { isPending, mutate: exportReport } = useMutation({
+    mutationFn: async (format: 'csv' | 'xlsx') => {
+      if (format === 'csv') {
+        const csv = await downloads.csv();
+        downloadFile(
+          csv,
+          `${filename}.csv`,
+          'text/csv;charset=utf-8',
+          '\uFEFF',
+        );
+      } else {
+        const xlsx = await downloads.xlsx();
+        downloadFile(xlsx, `${filename}.xlsx`, xlsx.type);
+      }
+    },
+    onError: () => {
+      AppToaster.show({ intent: 'danger', message: errorMessage });
+    },
+  });
 
   return (
     <>
@@ -52,7 +64,7 @@ export function ReconciliationStatusExportActions({
         disabled={disabled}
         icon={<Icon icon="print-16" iconSize={16} />}
         text={<T id="print" />}
-        onClick={() => setPrintQuery(query)}
+        onClick={() => setIsPrinting(true)}
       />
       <Popover
         minimal
@@ -61,7 +73,7 @@ export function ReconciliationStatusExportActions({
         content={
           <Menu>
             <MenuItem
-              text={<T id="report.reconciliation_status.xlsx" />}
+              text={<T id="report.xlsx" />}
               onClick={() => exportReport('xlsx')}
             />
             <MenuItem text="CSV" onClick={() => exportReport('csv')} />
@@ -76,25 +88,30 @@ export function ReconciliationStatusExportActions({
           text={<T id="export" />}
         />
       </Popover>
-      {printQuery && (
-        <ReconciliationStatusPdfDialog
-          query={printQuery}
-          onClose={() => setPrintQuery(null)}
+      {isPrinting && (
+        <FinancialReportPdfDialog
+          fetchPdf={downloads.pdf}
+          pdfFilename={`${filename}.pdf`}
+          onClose={() => setIsPrinting(false)}
         />
       )}
     </>
   );
 }
 
-function ReconciliationStatusPdfDialog({
-  query,
+function FinancialReportPdfDialog({
+  fetchPdf,
+  pdfFilename,
   onClose,
 }: {
-  query: ReconciliationStatusReportQuery;
+  fetchPdf: () => Promise<Blob>;
+  pdfFilename: string;
   onClose: () => void;
 }) {
-  const { pdfUrl, filename, isLoaded, isError } =
-    useReconciliationStatusPdf(query);
+  const { pdfUrl, filename, isLoaded, isError } = usePdfDocument(async () => ({
+    blob: await fetchPdf(),
+    filename: pdfFilename,
+  }));
 
   useEffect(() => {
     if (pdfUrl) {

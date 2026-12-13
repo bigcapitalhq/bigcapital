@@ -11,6 +11,9 @@ export interface ApiAuth {
 export interface ExpenseSeedInput {
   referenceNo: string;
   amount: number;
+  currencyCode?: string;
+  exchangeRate?: number;
+  publish?: boolean;
   paymentDate?: string;
   paymentAccountName?: string;
   expenseAccountName?: string;
@@ -190,9 +193,11 @@ export async function createExpenseViaApi(
       referenceNo: input.referenceNo,
       paymentDate: input.paymentDate ?? today(),
       paymentAccountId: paymentAccount.id,
+      currencyCode: input.currencyCode,
+      exchangeRate: input.exchangeRate,
       description:
         input.description ?? `e2e balance sheet seed (${input.referenceNo})`,
-      publish: true,
+      publish: input.publish ?? true,
       categories: [
         {
           index: 1,

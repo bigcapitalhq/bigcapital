@@ -1,0 +1,12 @@
+{
+  "sheet_name": "Expense Summary by Category",
+  "category": "Category",
+  "amount": "Amount",
+  "total": "Total",
+  "date_range": "From {fromDate} to {toDate}",
+  "from_date": "From {fromDate}",
+  "to_date": "To {toDate}",
+  "all_dates": "All dates",
+  "invalid_range": "The end date must be on or after the start date.",
+  "filename": "expenses-by-category"
+}

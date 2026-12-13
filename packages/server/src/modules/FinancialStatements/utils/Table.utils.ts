@@ -1,7 +1,9 @@
 import { get } from 'lodash';
 import {
   IColumnMapperMeta,
+  ITableCell,
   ITableColumn,
+  ITableData,
   ITableRow,
 } from '../types/Table.types';
 
@@ -92,4 +94,24 @@ export function flattenTableColumns(
       },
     ];
   });
+}
+
+export const mapCellValues = (
+  table: ITableData,
+  transform: (cell: ITableCell) => string,
+): ITableData => {
+  return {
+    ...table,
+    rows: table.rows.map((row) => ({
+      ...row,
+      cells: row.cells.map((cell) => ({ ...cell, value: transform(cell) })),
+    })),
+  };
+};
+
+/** Keep user-entered labels literal when a spreadsheet opens the CSV. */
+export function escapeCsvText(value: string): string {
+  return /^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value)
+    ? `'${value}`
+    : value;
 }

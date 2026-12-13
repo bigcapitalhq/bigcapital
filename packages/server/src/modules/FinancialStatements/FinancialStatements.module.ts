@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PurchasesByItemsModule } from './modules/PurchasesByItems/PurchasesByItems.module';
+import { ExpensesByCategoryModule } from './modules/ExpensesByCategory/ExpensesByCategory.module';
 import { CustomerBalanceSummaryModule } from './modules/CustomerBalanceSummary/CustomerBalanceSummary.module';
 import { SalesByItemsModule } from './modules/SalesByItems/SalesByItems.module';
 import { GeneralLedgerModule } from './modules/GeneralLedger/GeneralLedger.module';
@@ -25,6 +26,7 @@ import { ReconciliationStatusModule } from './modules/ReconciliationStatus/Recon
   imports: [
     BalanceSheetModule,
     PurchasesByItemsModule,
+    ExpensesByCategoryModule,
     CustomerBalanceSummaryModule,
     VendorBalanceSummaryModule,
     SalesByItemsModule,

@@ -483,6 +483,18 @@ const buildDashboardRoutes = () => [
     sidebarExpand: false,
   },
   {
+    path: '/financial-reports/expenses-by-category',
+    component: lazy(() =>
+      import(
+        '@/containers/FinancialStatements/ExpensesByCategory/ExpensesByCategory'
+      ).then((m) => ({ default: m.ExpensesByCategory })),
+    ),
+    breadcrumb: intl.get('report.expenses_by_category.title'),
+    pageTitle: intl.get('report.expenses_by_category.title'),
+    backLink: true,
+    sidebarExpand: false,
+  },
+  {
     path: `/financial-reports/sales-by-items`,
     component: lazy(() =>
       import('@/containers/FinancialStatements/SalesByItems/SalesByItems').then(

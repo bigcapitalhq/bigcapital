@@ -271,6 +271,55 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'purchases-by-items');
   });
 
+  test('should summarize expenses by category across payment accounts in the base currency.', async ({
+    page,
+  }) => {
+    const auth = readApiAuth();
+    // Isolate the amounts from today's shared report fixtures.
+    const paymentDate = '2023-06-15';
+    for (const expense of [
+      { expenseAccountName: 'Rent', amount: 100 },
+      {
+        expenseAccountName: 'Rent',
+        amount: 10,
+        currencyCode: 'USD',
+        exchangeRate: 2.55,
+        paymentAccountName: 'Bank Account',
+      },
+      { expenseAccountName: 'Office expenses', amount: 14.75 },
+      { expenseAccountName: 'Office expenses', amount: 50, publish: false },
+    ]) {
+      await createExpenseViaApi(API_BASE, auth, {
+        referenceNo: `RPT-${faker.string.alphanumeric(6).toUpperCase()}`,
+        paymentDate,
+        ...expense,
+      });
+    }
+
+    await page.goto(
+      `/financial-reports/expenses-by-category?fromDate=${paymentDate}&toDate=${paymentDate}`,
+    );
+    await waitForReportPage(page, 'Expense Summary by Category');
+    await waitForReportRows(page, 'expenses-by-category');
+
+    await expect(page.getByRole('columnheader')).toHaveText([
+      'Category',
+      'Amount',
+    ]);
+    const categories = page.getByTestId(/^expenses-by-category-row--CATEGORY/);
+    const categoryCells = (name: string) =>
+      categories.filter({ hasText: name }).getByRole('cell');
+    await expect(categories).toHaveCount(2);
+    await expect(categoryCells('Rent')).toHaveText(['Rent', 'AED125.50']);
+    await expect(categoryCells('Office expenses')).toHaveText([
+      'Office expenses',
+      'AED14.75',
+    ]);
+    await expect(
+      page.getByTestId(/^expenses-by-category-row--TOTAL/),
+    ).toContainText('AED140.25');
+  });
+
   test('should render the Inventory valuation report.', async ({ page }) => {
     await page.goto('/financial-reports/inventory-valuation');
     await waitForReportPage(page, 'Inventory valuation');

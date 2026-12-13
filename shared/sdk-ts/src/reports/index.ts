@@ -14,6 +14,7 @@ export * from "./transactions-customers";
 export * from "./transactions-vendors";
 export * from "./sales-by-items";
 export * from "./purchases-by-items";
+export * from "./expenses-by-category";
 export * from "./inventory-valuation";
 export * from "./inventory-details";
 export * from "./inventory-summary";
