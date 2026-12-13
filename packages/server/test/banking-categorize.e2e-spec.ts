@@ -5,6 +5,10 @@ import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 import { events } from '@/common/events/events';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
+import { LedgerClickHouseSink } from '@/modules/Analytics/services/LedgerClickHouseSink.service';
+import { BankReconciliation } from '@/modules/BankingReconciliation/models/BankReconciliation';
+import { BankReconciliationTransaction } from '@/modules/BankingReconciliation/models/BankReconciliationTransaction';
+import { BankReconciliationStatus } from '@/modules/BankingReconciliation/types/BankingReconciliation.types';
 import { BankTransaction } from '@/modules/BankingTransactions/models/BankTransaction';
 import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/models/UncategorizedBankTransaction';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
@@ -51,15 +55,31 @@ describe('Banking Categorize (e2e)', () => {
     let withdrawal: UncategorizedBankTransaction;
     let referenceNo: string;
 
-    /** Inserts a withdrawal visible to both concurrent requests. */
-    const createWithdrawal = (amount: number) =>
-      UncategorizedBankTransaction.query(db).insertAndFetch({
+    /** Seeds a withdrawal and counts it as an imported bank feed row. */
+    const createWithdrawal = async (amount: number) => {
+      const row = await UncategorizedBankTransaction.query(db).insertAndFetch({
         date: '2024-01-01',
         amount,
         currencyCode: 'USD',
         accountId: 1000,
         referenceNo,
       });
+      await db('accounts')
+        .where({ id: row.accountId })
+        .increment('uncategorizedTransactions', 1);
+      return row;
+    };
+
+    /** Reads the bank balance and feed counter independently of the API. */
+    const getBankState = async () => {
+      const account = await db('accounts')
+        .where({ id: withdrawal.accountId })
+        .first('amount', 'uncategorizedTransactions');
+      return {
+        balance: Number(account.amount),
+        count: account.uncategorizedTransactions,
+      };
+    };
 
     /** Reloads a feed row to check its committed categorization. */
     const getFeedRow = (id = withdrawal.id) =>
@@ -71,6 +91,34 @@ describe('Banking Categorize (e2e)', () => {
     /** Finds every ledger entry created with the test reference. */
     const getEntries = () =>
       AccountTransaction.query(db).where({ referenceNumber: referenceNo });
+
+    /** Undoes one categorization using a source feed ID. */
+    const uncategorize = (feedId: number) =>
+      request(app.getHttpServer())
+        .delete(`/banking/categorize/${feedId}`)
+        .set(authHeaders());
+
+    /** Marks the bank entry as reconciled until the test removes the reconciliation. */
+    const reconcile = async (referenceId: number) => {
+      const bankEntry = await getEntries()
+        .findOne({ accountId: withdrawal.accountId, referenceId })
+        .throwIfNotFound();
+      const reconciliation = await BankReconciliation.query(db).insert({
+        accountId: withdrawal.accountId,
+        startDate: withdrawal.date,
+        endDate: withdrawal.date,
+        status: BankReconciliationStatus.Reconciled,
+      });
+      await BankReconciliationTransaction.query(db).insert({
+        reconciliationId: reconciliation.id,
+        accountId: bankEntry.accountId,
+        accountTransactionId: bankEntry.id,
+        referenceType: bankEntry.referenceType,
+        referenceId: bankEntry.referenceId,
+        transactionIndex: bankEntry.index,
+      });
+      return reconciliation;
+    };
 
     beforeAll(async () => {
       const cls = app.get(ClsService);
@@ -88,16 +136,19 @@ describe('Banking Categorize (e2e)', () => {
     });
 
     afterEach(async () => {
-      const feed = await getFeedRow();
-      if (feed.categorized) {
-        await request(app.getHttpServer())
-          .delete(`/banking/categorize/${withdrawal.id}`)
-          .set(authHeaders())
-          .expect(200);
+      const groups = await UncategorizedBankTransaction.query(db)
+        .where({ referenceNo, categorized: true })
+        .groupBy('categorizeRefId')
+        .min('id as id');
+      for (const group of groups) {
+        await uncategorize(group.id).expect(200);
       }
-      await UncategorizedBankTransaction.query(db)
+      const removed = await UncategorizedBankTransaction.query(db)
         .where({ referenceNo })
         .delete();
+      await db('accounts')
+        .where({ id: withdrawal.accountId })
+        .decrement('uncategorizedTransactions', removed);
     });
 
     /** Submits the selected withdrawals as a single expense. */
@@ -152,6 +203,207 @@ describe('Banking Categorize (e2e)', () => {
         100,
       );
       expect((await getFeedRow(other.id)).categorizeRefId).toBe(cashflowId);
+    });
+
+    it.each([1, 2])(
+      'blocks direct deletion and restores the feed on uncategorize (group size %i)',
+      /** Exercises both a single withdrawal and a group submitted in reverse order. */
+      async (size) => {
+        const ids = [withdrawal.id];
+        if (size === 2) ids.unshift((await createWithdrawal(-28)).id);
+        const before = await getBankState();
+        await categorize(ids).expect(201);
+        const cashflowId = (await getFeedRow()).categorizeRefId;
+        const path = `/banking/transactions/${cashflowId}`;
+        const detail = await request(app.getHttpServer())
+          .get(path)
+          .set(authHeaders())
+          .expect(200);
+        expect(detail.body).toMatchObject({
+          status: 'categorized',
+          is_reconciled: false,
+          uncategorized_transaction_id: withdrawal.id,
+        });
+
+        const deletion = await request(app.getHttpServer())
+          .delete(path)
+          .set(authHeaders())
+          .expect(400);
+        expect(deletion.body.errors[0].type).toBe(
+          'CANNOT_DELETE_TRANSACTION_CONVERTED_FROM_UNCATEGORIZED',
+        );
+        expect(await getCashflows()).toMatchObject([{ id: cashflowId }]);
+        expect(await getEntries()).toHaveLength(2);
+        expect((await getBankState()).count).toBe(before.count - size);
+        for (const id of ids) {
+          expect((await getFeedRow(id)).categorizeRefId).toBe(cashflowId);
+        }
+
+        await uncategorize(ids[0]).expect(200);
+        for (const id of ids) {
+          const feed = await getFeedRow(id);
+          expect(feed.categorized).toBeFalsy();
+          expect(feed.categorizeRefType).toBeNull();
+          expect(feed.categorizeRefId).toBeNull();
+        }
+        expect(await getCashflows()).toHaveLength(0);
+        expect(await getEntries()).toHaveLength(0);
+        expect(await getBankState()).toEqual(before);
+      },
+    );
+
+    it('restores a group only once when two requests undo different rows', async () => {
+      const other = await createWithdrawal(-28);
+      const before = await getBankState();
+      await categorize([withdrawal.id, other.id]).expect(201);
+
+      const results = await Promise.all([
+        uncategorize(withdrawal.id),
+        uncategorize(other.id),
+      ]);
+      expect(results.map((result) => result.status).sort()).toEqual([200, 400]);
+      expect(await getCashflows()).toHaveLength(0);
+      expect(await getEntries()).toHaveLength(0);
+      expect(await getBankState()).toEqual(before);
+    });
+
+    it('reverses a posting once when a bulk request includes both source rows', async () => {
+      const other = await createWithdrawal(-28);
+      const ids = [other.id, withdrawal.id];
+      const before = await getBankState();
+      await categorize(ids).expect(201);
+
+      await request(app.getHttpServer())
+        .delete('/banking/categorize/bulk')
+        .query({ uncategorizedTransactionIds: ids })
+        .set(authHeaders())
+        .expect(200);
+      expect(await getCashflows()).toHaveLength(0);
+      expect(await getEntries()).toHaveLength(0);
+      expect(await getBankState()).toEqual(before);
+    });
+
+    it('rolls back single and bulk uncategorization if a bank entry is reconciled', async () => {
+      const locked = await createWithdrawal(-28);
+      await categorize([withdrawal.id]).expect(201);
+      await categorize([locked.id]).expect(201);
+      const firstCashflowId = (await getFeedRow()).categorizeRefId;
+      const lockedCashflowId = (await getFeedRow(locked.id)).categorizeRefId;
+      const posted = await getBankState();
+      const reconciliation = await reconcile(lockedCashflowId);
+      const deletionSync = jest.spyOn(
+        app.get(LedgerClickHouseSink),
+        'onLedgerDeleted',
+      );
+      try {
+        const detail = await request(app.getHttpServer())
+          .get(`/banking/transactions/${lockedCashflowId}`)
+          .set(authHeaders())
+          .expect(200);
+        expect(detail.body.is_reconciled).toBe(true);
+
+        const undo = await uncategorize(locked.id).expect(400);
+        expect(undo.body.errors[0].type).toBe(
+          'BANK_RECONCILIATION_TRANSACTION_LOCKED',
+        );
+        const bulkUndo = await request(app.getHttpServer())
+          .delete('/banking/categorize/bulk')
+          .query({ uncategorizedTransactionIds: [withdrawal.id, locked.id] })
+          .set(authHeaders())
+          .expect(400);
+        expect(bulkUndo.body.errors[0].type).toBe(
+          'BANK_RECONCILIATION_TRANSACTION_LOCKED',
+        );
+        expect((await getFeedRow()).categorizeRefId).toBe(firstCashflowId);
+        const feed = await getFeedRow(locked.id);
+        expect(feed.categorized).toBeTruthy();
+        expect(feed.categorizeRefId).toBe(lockedCashflowId);
+        expect(feed.categorizeRefType).toBe('CashflowTransaction');
+        expect(await getCashflows()).toHaveLength(2);
+        expect(await getEntries()).toHaveLength(4);
+        expect(await getBankState()).toEqual(posted);
+        expect(deletionSync).not.toHaveBeenCalled();
+      } finally {
+        deletionSync.mockRestore();
+        await BankReconciliation.query(db).deleteById(reconciliation.id);
+      }
+    });
+
+    it('protects matched and reconciled cashflows and permits manual deletion after unmatching', async () => {
+      const before = await getBankState();
+      const created = await request(app.getHttpServer())
+        .post('/banking/transactions')
+        .set(authHeaders())
+        .send({
+          date: withdrawal.date,
+          cashflowAccountId: withdrawal.accountId,
+          creditAccountId: 1020,
+          amount: 72,
+          transactionType: 'other_expense',
+          description: 'Manual withdrawal',
+          referenceNo,
+          branchId: 1,
+          publish: true,
+        })
+        .expect(201);
+      const id = created.body.id;
+      const path = `/banking/transactions/${id}`;
+      /** Reads the same detail the drawer uses to choose its action. */
+      const detail = () =>
+        request(app.getHttpServer()).get(path).set(authHeaders()).expect(200);
+      /** Deletes the accounting record by its own ID. */
+      const remove = () =>
+        request(app.getHttpServer()).delete(path).set(authHeaders());
+      /** Unlinks the statement entry while keeping the posted withdrawal. */
+      const unmatch = () =>
+        request(app.getHttpServer())
+          .patch(`/banking/matching/unmatch/${withdrawal.id}`)
+          .set(authHeaders());
+
+      await request(app.getHttpServer())
+        .post('/banking/matching/match')
+        .set(authHeaders())
+        .send({
+          uncategorizedTransactions: [withdrawal.id],
+          matchedTransactions: [
+            { referenceType: 'CashflowTransaction', referenceId: id },
+          ],
+        })
+        .expect(201);
+      expect((await detail()).body).toMatchObject({
+        status: 'matched',
+        uncategorized_transaction_id: withdrawal.id,
+      });
+      expect((await remove().expect(400)).body.errors[0].type).toBe(
+        'CANNOT_DELETE_TRANSACTION_MATCHED',
+      );
+      const reconciliation = await reconcile(id);
+      try {
+        expect((await unmatch().expect(400)).body.errors[0].type).toBe(
+          'BANK_RECONCILIATION_TRANSACTION_LOCKED',
+        );
+      } finally {
+        await BankReconciliation.query(db).deleteById(reconciliation.id);
+      }
+      await unmatch().expect(200);
+      expect((await detail()).body).toMatchObject({
+        status: 'manual',
+        uncategorized_transaction_id: null,
+        is_reconciled: false,
+      });
+      expect(await getEntries()).toHaveLength(2);
+      const locked = await reconcile(id);
+      try {
+        expect((await remove().expect(400)).body.errors[0].type).toBe(
+          'BANK_RECONCILIATION_TRANSACTION_LOCKED',
+        );
+        expect(await getCashflows()).toHaveLength(1);
+        expect(await getEntries()).toHaveLength(2);
+      } finally {
+        await BankReconciliation.query(db).deleteById(locked.id);
+      }
+      await remove().expect(200);
+      expect(await getBankState()).toEqual(before);
     });
 
     it('rejects an entire batch if a feed row is missing', async () => {

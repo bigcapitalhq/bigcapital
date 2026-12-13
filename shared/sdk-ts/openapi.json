@@ -46647,6 +46647,19 @@
             "example": "Transaction statement",
             "nullable": true
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "categorized",
+              "matched",
+              "manual"
+            ],
+            "example": "categorized"
+          },
+          "isReconciled": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "example": 12,
@@ -46685,6 +46698,9 @@
           "createdAt",
           "formattedCreatedAt",
           "transactionNumber",
+          "status",
+          "isReconciled",
+          "uncategorizedTransactionId",
           "cashflowAccountId",
           "creditAccountId",
           "transactions"

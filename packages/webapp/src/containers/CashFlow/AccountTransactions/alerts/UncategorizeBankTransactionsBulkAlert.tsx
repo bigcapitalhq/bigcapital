@@ -2,6 +2,7 @@ import { Intent, Alert } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { showBankTransactionError } from '../../transactionActions';
 import { withBankingActions } from '../../withBankingActions';
 import type { WithBankingActionsProps } from '../../withBankingActions';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
@@ -18,9 +19,7 @@ interface UncategorizeBankTransactionsBulkAlertProps
   name: string;
 }
 
-/**
- * Uncategorize bank account transactions in build alert.
- */
+/** Confirms undoing the selected bank transaction categorizations. */
 function UncategorizeBankTransactionsBulkAlertInner({
   name,
 
@@ -40,46 +39,38 @@ function UncategorizeBankTransactionsBulkAlertInner({
   const uncategorizeTransactionsIds = (payload?.uncategorizeTransactionsIds ??
     []) as number[];
 
-  // Handle activate item alert cancel.
-  const handleCancelActivateItem = () => {
+  /** Dismisses the confirmation and preserves the current selection. */
+  const handleCancel = () => {
     closeAlert(name);
   };
 
-  // Handle confirm item activated.
-  const handleConfirmItemActivate = () => {
-    uncategorizeTransactions({ ids: uncategorizeTransactionsIds })
-      .then(() => {
-        AppToaster.show({
-          message: 'The selected transactions have been uncategorized.',
-          intent: Intent.SUCCESS,
-        });
-        resetCategorizedTransactionsSelected();
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong while uncategorizing transactions.',
-          intent: Intent.DANGER,
-        });
-      })
-      .finally(() => {
-        closeAlert(name);
+  /** Clears the selected transactions only after the entire request succeeds. */
+  const handleConfirm = async () => {
+    try {
+      await uncategorizeTransactions({ ids: uncategorizeTransactionsIds });
+      AppToaster.show({
+        message: intl.get('cash_flow_transaction.uncategorized.bulk'),
+        intent: Intent.SUCCESS,
       });
+      resetCategorizedTransactionsSelected();
+    } catch (error) {
+      showBankTransactionError(error);
+    } finally {
+      closeAlert(name);
+    }
   };
 
   return (
     <Alert
       cancelButtonText={intl.get('cancel')}
-      confirmButtonText={'Uncategorize Transactions'}
+      confirmButtonText={intl.get('cash_flow_transaction.uncategorize')}
       intent={Intent.DANGER}
       isOpen={isOpen}
-      onCancel={handleCancelActivateItem}
+      onCancel={handleCancel}
       loading={isLoading}
-      onConfirm={handleConfirmItemActivate}
+      onConfirm={handleConfirm}
     >
-      <p>
-        Are you sure want to uncategorize the selected bank transactions, this
-        action is not reversible but you can always categorize them again?
-      </p>
+      <p>{intl.get('cash_flow_transaction.uncategorize.bulk_confirm')}</p>
     </Alert>
   );
 }
