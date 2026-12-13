@@ -11,6 +11,9 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { JsonWebTokenError } from '@nestjs/jwt';
 import { events } from '@/common/events/events';
 import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
+import type { IBankTransactionRecognizedEventPayload } from '../BankingTranasctionsRegonize/_types';
+import { TenancyContext } from '../Tenancy/TenancyContext.service';
+import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
 import type {
   ITenantUserDeletedPayload,
   ITenantUserInactivatedPayload,
@@ -42,7 +45,10 @@ export class SocketGateway
 
   private readonly logger = new Logger('SocketGateway');
 
-  constructor(private readonly auth: AuthSocketAuthorizationService) {}
+  constructor(
+    private readonly auth: AuthSocketAuthorizationService,
+    private readonly tenancyContext: TenancyContext,
+  ) {}
 
   /** Registers the dashboard authorization middleware. */
   afterInit(server: Namespace) {
@@ -109,6 +115,21 @@ export class SocketGateway
   /** Signals a successful Plaid sync without sending transaction data. */
   emitNewTransactionsData(tenantId: number) {
     this.server.to(tenantRoom(tenantId)).emit('NEW_TRANSACTIONS_DATA');
+  }
+
+  /** Tells dashboards in the current workspace when bank rule matches are visible. */
+  @OnEvent(events.bankRecognize.onRecognized)
+  async onBankTransactionsRecognized({
+    trx,
+  }: IBankTransactionRecognizedEventPayload): Promise<void> {
+    const tenant = await this.tenancyContext.getTenant();
+    if (tenant) {
+      runAfterTransaction(trx, () => {
+        this.server
+          .to(tenantRoom(tenant.id))
+          .emit('BANK_TRANSACTIONS_RECOGNIZED');
+      });
+    }
   }
 
   // Method to emit SUBSCRIPTION_CHANGED event

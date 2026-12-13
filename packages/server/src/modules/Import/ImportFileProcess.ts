@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ERRORS, getUnmappedSheetColumns, readImportFile } from './_utils';
 import { ImportFileCommon } from './ImportFileCommon';
 import { ImportFileDataTransformer } from './ImportFileDataTransformer';
-import { ImportFilePreviewPOJO } from './interfaces';
+import type { ImportFileProcessResult } from './interfaces';
 import { parseSheetData } from './sheet_utils';
 import { ResourceService } from '../Resource/ResourceService';
 import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
@@ -25,15 +25,11 @@ export class ImportFileProcess {
     private readonly importModel: typeof ImportModel,
   ) {}
 
-  /**
-   * Preview the imported file results before commiting the transactions.
-   * @param {number} importId
-   * @returns {Promise<ImportFilePreviewPOJO>}
-   */
+  /** Processes the tenant's file and keeps its stored parameters separate from the public summary. */
   public async import(
     importId: string,
     trx?: Knex.Transaction,
-  ): Promise<ImportFilePreviewPOJO> {
+  ): Promise<ImportFileProcessResult> {
     const tenant = await this.tenancyContext.getTenant();
     const tenantId = tenant.id;
 
@@ -86,15 +82,16 @@ export class ImportFileProcess {
     const errorsCount = failedImport.length;
     const skippedCount = errorsCount;
 
-    return {
+    const meta = {
       resource,
       createdCount,
       skippedCount,
       totalCount,
       errorsCount,
       errors,
-      unmappedColumns: unmappedColumns,
+      unmappedColumns,
       unmappedColumnsCount: unmappedColumns.length,
     };
+    return { meta, params: importFile.paramsParsed };
   }
 }

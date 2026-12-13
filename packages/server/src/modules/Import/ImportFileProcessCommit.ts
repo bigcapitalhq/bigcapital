@@ -26,27 +26,31 @@ export class ImportFileProcessCommit {
     private readonly uow: UnitOfWork,
   ) {}
 
+  /** Publishes the import parameters only after a new import has committed. */
   public commit(importId: string): Promise<ImportFilePreviewPOJO> {
     return this.importAls.runCommit(async () => {
-      const { meta, replayed } = await this.uow.withTransaction((trx) =>
+      const { meta, event } = await this.uow.withTransaction((trx) =>
         this.commitOnce(importId, trx),
       );
 
-      if (!replayed) {
-        const payload: IImportFileCommitedEventPayload = { meta, importId };
+      if (event) {
         await this.eventEmitter.emitAsync(
           events.import.onImportCommitted,
-          payload,
+          event,
         );
       }
       return meta;
     });
   }
 
+  /** Stores the summary once and skips downstream work when replaying it. */
   private async commitOnce(
     importId: string,
     trx: Knex.Transaction,
-  ): Promise<{ meta: ImportFilePreviewPOJO; replayed: boolean }> {
+  ): Promise<{
+    meta: ImportFilePreviewPOJO;
+    event?: IImportFileCommitedEventPayload;
+  }> {
     // The upsert locks this import ID until both the rows and summary commit.
     await trx<ImportCommitResult>(IMPORT_COMMIT_RESULTS)
       .insert({ importId })
@@ -57,13 +61,13 @@ export class ImportFileProcessCommit {
       .where({ importId })
       .first('result');
     if (record?.result != null) {
-      return { meta: JSON.parse(record.result), replayed: true };
+      return { meta: JSON.parse(record.result) };
     }
 
-    const meta = await this.importFile.import(importId, trx);
+    const { meta, params } = await this.importFile.import(importId, trx);
     await trx<ImportCommitResult>(IMPORT_COMMIT_RESULTS)
       .where({ importId })
       .update({ result: JSON.stringify(meta) });
-    return { meta, replayed: false };
+    return { meta, event: { importId, meta, params } };
   }
 }
