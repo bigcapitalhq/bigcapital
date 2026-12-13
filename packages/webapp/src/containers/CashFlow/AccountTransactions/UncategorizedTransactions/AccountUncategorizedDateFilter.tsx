@@ -70,7 +70,6 @@ function AccountUncategorizedDateFilterRoot({
         size="small"
         intent="none"
         variant={hasDateRange ? 'solid' : 'outlined'}
-        active={hasDateRange}
         icon={<Icon icon={'date-range'} />}
         onClick={() => setIsOpen(!isOpen)}
       >

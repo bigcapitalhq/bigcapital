@@ -27,7 +27,6 @@ export function AccountTransactionsUncategorizeFilter() {
       size: 'small',
       intent: 'none',
       variant: active ? 'solid' : 'outlined',
-      active,
       'aria-pressed': active,
       /** Switches the transaction table to this filter. */
       onClick() {
