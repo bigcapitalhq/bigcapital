@@ -1,9 +1,27 @@
 import { get } from 'lodash';
 import {
   IColumnMapperMeta,
+  ITableCell,
   ITableColumn,
+  ITableData,
   ITableRow,
 } from '../types/Table.types';
+
+/** Transform display values for a flat report without modifying its source rows. */
+export const mapFlatTableCells = (
+  table: ITableData,
+  transform: (cell: ITableCell) => string,
+): ITableData => ({
+  ...table,
+  rows: table.rows.map((row) => ({
+    ...row,
+    cells: row.cells.map((cell) => ({ ...cell, value: transform(cell) })),
+  })),
+});
+
+/** Keep text fields literal when a spreadsheet opens the CSV. */
+export const escapeCsvText = (value: string): string =>
+  /^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value) ? `'${value}` : value;
 
 export function tableMapper(
   data: object[],

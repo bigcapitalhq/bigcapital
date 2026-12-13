@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { escape } from 'lodash';
 import { I18nService } from 'nestjs-i18n';
 import { TableSheetPdf } from '../../common/TableSheetPdf';
+import { mapFlatTableCells } from '../../utils/Table.utils';
 import { ReconciliationStatusTableInjectable } from './ReconciliationStatusTableInjectable';
 import { ReconciliationStatusQueryDto } from './ReconciliationStatusQuery.dto';
 import {
   getReconciliationReportStatusLabel,
   localizeReconciliationStatusCell,
-  mapCellValues,
 } from './_utils';
 
 const PDF_TABLE_CSS = `
@@ -40,7 +40,7 @@ export class ReconciliationStatusPdfInjectable {
     const mode = getReconciliationReportStatusLabel(this.i18n, meta.status);
 
     // The shared PDF template accepts HTML in cells.
-    const pdfTable = mapCellValues(table, (cell) =>
+    const pdfTable = mapFlatTableCells(table, (cell) =>
       escape(localizeReconciliationStatusCell(this.i18n, cell)),
     );
 

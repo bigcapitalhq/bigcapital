@@ -82,6 +82,9 @@ const TRANSACTION_DRAWER_META: Record<string, { drawer: string; key: string }> =
     },
   };
 
+export const hasTransactionDrawer = (referenceType: string) =>
+  Object.prototype.hasOwnProperty.call(TRANSACTION_DRAWER_META, referenceType);
+
 /**
  * Opens the detail drawer of the given transaction reference, if any
  * associated drawer exists. The `defaultDrawer` is used as a fallback for

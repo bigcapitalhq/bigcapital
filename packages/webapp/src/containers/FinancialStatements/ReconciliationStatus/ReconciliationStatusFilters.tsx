@@ -7,10 +7,10 @@ import {
   Tabs,
 } from '@blueprintjs/core';
 import { Form, Formik } from 'formik';
-import moment from 'moment';
 import intl from 'react-intl-universal';
 import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { formatReportDate } from '../utils/formatReportDate';
 import type { ReconciliationStatusTableResponse } from '@bigcapital/sdk-ts';
 import { Col, FormattedMessage as T, Row } from '@/components';
 
@@ -34,9 +34,6 @@ interface ReconciliationStatusFiltersProps {
   onClose: () => void;
 }
 
-const formatDate = (date: string | Date) =>
-  date ? moment(date).locale('en').format('YYYY-MM-DD') : '';
-
 export function ReconciliationStatusFilters({
   filters,
   bankAccounts,
@@ -51,9 +48,13 @@ export function ReconciliationStatusFilters({
         enableReinitialize
         validateOnMount
         validate={({ fromDate, toDate }) => {
-          if (fromDate && toDate && formatDate(fromDate) > formatDate(toDate)) {
+          if (
+            fromDate &&
+            toDate &&
+            formatReportDate(fromDate) > formatReportDate(toDate)
+          ) {
             return {
-              toDate: intl.get('report.reconciliation_status.invalid_range'),
+              toDate: intl.get('report.invalid_range'),
             };
           }
           return {};
@@ -61,8 +62,8 @@ export function ReconciliationStatusFilters({
         onSubmit={({ accountId, fromDate, toDate }, { setSubmitting }) => {
           onApply({
             accountId,
-            fromDate: formatDate(fromDate),
-            toDate: formatDate(toDate),
+            fromDate: formatReportDate(fromDate),
+            toDate: formatReportDate(toDate),
           });
           setSubmitting(false);
         }}
@@ -82,9 +83,7 @@ export function ReconciliationStatusFilters({
                   panel={
                     <>
                       <FinancialStatementDateRange
-                        allDatesLabel={intl.get(
-                          'report.reconciliation_status.all_dates',
-                        )}
+                        allDatesLabel={intl.get('report.all_dates')}
                       />
                       <Row>
                         <Col xs={4}>
