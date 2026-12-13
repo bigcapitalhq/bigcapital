@@ -361,6 +361,10 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
         label: 'ability.purchases_by_items',
       },
       {
+        key: ReportsAction.READ_EXPENSES_BY_CATEGORY,
+        label: 'ability.expenses_by_category',
+      },
+      {
         key: ReportsAction.READ_SALES_BY_ITEMS,
         label: 'ability.sales_by_items_report',
       },

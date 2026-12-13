@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { escape } from 'lodash';
 import { I18nService } from 'nestjs-i18n';
+import { mapCellValues } from '../../utils/Table.utils';
 import { TableSheetPdf } from '../../common/TableSheetPdf';
 import { ReconciliationStatusTableInjectable } from './ReconciliationStatusTableInjectable';
 import { ReconciliationStatusQueryDto } from './ReconciliationStatusQuery.dto';
 import {
   getReconciliationReportStatusLabel,
   localizeReconciliationStatusCell,
-  mapCellValues,
 } from './_utils';
 
 const PDF_TABLE_CSS = `

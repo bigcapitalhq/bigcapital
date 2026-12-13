@@ -176,6 +176,7 @@ export const ReportsAction = {
   READ_AR_AGING_SUMMARY: 'read-ar-aging-summary',
   READ_AP_AGING_SUMMARY: 'read-ap-aging-summary',
   READ_PURCHASES_BY_ITEMS: 'read-purchases-by-items',
+  READ_EXPENSES_BY_CATEGORY: 'read-expenses-by-category',
   READ_SALES_BY_ITEMS: 'read-sales-by-items',
   READ_CUSTOMERS_TRANSACTIONS: 'read-customers-transactions',
   READ_VENDORS_TRANSACTIONS: 'read-vendors-transactions',

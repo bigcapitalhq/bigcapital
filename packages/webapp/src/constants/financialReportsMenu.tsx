@@ -126,6 +126,13 @@ export const financialReportMenus: FinancialSection[] = [
         ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
       },
       {
+        title: <T id="report.expenses_by_category.title" />,
+        desc: <T id="report.expenses_by_category.description" />,
+        link: '/financial-reports/expenses-by-category',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_EXPENSES_BY_CATEGORY,
+      },
+      {
         title: <T id={'sales_by_items'} />,
         desc: (
           <T

@@ -4947,6 +4947,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/expenses-by-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the expense summary by category */
+        get: operations["ExpensesByCategoryController_getExpensesByCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/customer-balance-summary": {
         parameters: {
             query?: never;
@@ -18000,6 +18017,77 @@ export interface components {
             query: components["schemas"]["PurchasesByItemsQueryResponseDto"];
             /** @description Report metadata */
             meta: components["schemas"]["PurchasesByItemsMetaDto"];
+        };
+        ExpensesByCategoryQueryResponseDto: {
+            /**
+             * Format: date
+             * @description First ledger date, inclusive
+             */
+            fromDate?: string;
+            /**
+             * Format: date
+             * @description Last ledger date, inclusive
+             */
+            toDate?: string;
+            /**
+             * @description Organization accounting basis
+             * @enum {string}
+             */
+            basis: "cash" | "accrual";
+        };
+        ExpensesByCategoryMetaDto: {
+            /** @description Organization name */
+            organizationName: string;
+            /** @description Base currency code */
+            baseCurrency: string;
+            /** @description Date format string */
+            dateFormat: string;
+            /** @description Whether cost computation is running */
+            isCostComputeRunning: boolean;
+            /** @description Sheet name */
+            sheetName: string;
+            formattedDateRange: string;
+        };
+        ExpenseCategoryTotalDto: {
+            /** @description Numeric amount */
+            amount: number;
+            /** @description Formatted amount string */
+            formattedAmount: string;
+            /** @description Currency code */
+            currencyCode: string;
+            /** @description Date associated with the total */
+            date?: Record<string, never>;
+            /** @description Expense account ID */
+            id: number;
+            /** @description Expense account name */
+            category: string;
+        };
+        ExpensesByCategoryDataDto: {
+            categories: components["schemas"]["ExpenseCategoryTotalDto"][];
+            total: components["schemas"]["FinancialReportTotalDto"];
+        };
+        ExpensesByCategoryResponseDto: {
+            query: components["schemas"]["ExpensesByCategoryQueryResponseDto"];
+            meta: components["schemas"]["ExpensesByCategoryMetaDto"];
+            data: components["schemas"]["ExpensesByCategoryDataDto"];
+        };
+        ExpensesByCategoryTableRowDto: {
+            /** @description Cell data for this row */
+            cells: components["schemas"]["FinancialTableCellDto"][];
+            /** @description Row type classifications */
+            rowTypes: string[];
+            id: string;
+        };
+        ExpensesByCategoryTableDataDto: {
+            /** @description Table column definitions */
+            columns: components["schemas"]["FinancialTableColumnDto"][];
+            /** @description Table row data */
+            rows: components["schemas"]["ExpensesByCategoryTableRowDto"][];
+        };
+        ExpensesByCategoryTableResponseDto: {
+            query: components["schemas"]["ExpensesByCategoryQueryResponseDto"];
+            meta: components["schemas"]["ExpensesByCategoryMetaDto"];
+            table: components["schemas"]["ExpensesByCategoryTableDataDto"];
         };
         CustomerBalanceSummaryQueryResponseDto: {
             /** @description As-of date */
@@ -34206,6 +34294,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PurchasesByItemsResponseDto"];
                     "application/json+table": components["schemas"]["PurchasesByItemsTableResponseDto"];
+                };
+            };
+        };
+    };
+    ExpensesByCategoryController_getExpensesByCategory: {
+        parameters: {
+            query?: {
+                /** @description First ledger date, inclusive */
+                fromDate?: string;
+                /** @description Last ledger date, inclusive */
+                toDate?: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expense Summary by Category */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensesByCategoryResponseDto"];
+                    "application/json+table": components["schemas"]["ExpensesByCategoryTableResponseDto"];
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
         };

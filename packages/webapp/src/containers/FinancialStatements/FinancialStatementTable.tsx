@@ -10,6 +10,7 @@ import { NS } from '@/constants/classes';
 import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
 
 interface StatementRow {
+  rowTypes?: string[];
   children?: StatementRow[];
 }
 
@@ -21,6 +22,7 @@ interface FinancialStatementTableProps
   reportId: string;
   columns: DataTableProps['columns'];
   rows?: StatementRow[];
+  noResults?: DataTableProps['noResults'];
   /** Maximum depth of rows expanded on load. */
   initialExpansionDepth?: number;
   headerLoading?: boolean;
@@ -37,6 +39,7 @@ export function FinancialStatementTable({
   reportId,
   columns,
   rows = EMPTY_ROWS,
+  noResults,
   initialExpansionDepth = 3,
   headerLoading,
   sorting,
@@ -53,6 +56,7 @@ export function FinancialStatementTable({
         {...sorting}
         columns={columns}
         data={rows}
+        noResults={noResults}
         rowClassNames={tableRowTypesToClassnames}
         rowTestId={getReportRowTestId(reportId)}
         cellTestId={getReportCellTestId(reportId)}

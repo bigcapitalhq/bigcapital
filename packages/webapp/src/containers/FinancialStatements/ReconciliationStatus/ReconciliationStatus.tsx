@@ -12,11 +12,11 @@ import intl from 'react-intl-universal';
 import { useHistory, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
+import { FinancialReportExportActions } from '../FinancialReportExportActions';
 import {
   FinancialReportBody,
   FinancialReportPage,
 } from '../FinancialReportPage';
-import { ReconciliationStatusExportActions } from './ReconciliationStatusExportActions';
 import { ReconciliationStatusFilters } from './ReconciliationStatusFilters';
 import { ReconciliationStatusTable } from './ReconciliationStatusTable';
 import type { ReconciliationStatusFilterValues } from './ReconciliationStatusFilters';
@@ -32,7 +32,10 @@ import {
   Icon,
 } from '@/components';
 import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
-import { useReconciliationStatus } from '@/hooks/query/FinancialReports/use-reconciliation-status';
+import {
+  useReconciliationStatus,
+  useReconciliationStatusDownloads,
+} from '@/hooks/query/FinancialReports/use-reconciliation-status';
 
 function ReconciliationStatusReport() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -57,6 +60,7 @@ function ReconciliationStatusReport() {
   };
   const { data, isFetching, isPending, isPlaceholderData, isError, refetch } =
     useReconciliationStatus(reportQuery);
+  const downloads = useReconciliationStatusDownloads(reportQuery);
 
   const applyFilters = (
     values: ReconciliationStatusFilterValues,
@@ -100,8 +104,12 @@ function ReconciliationStatusReport() {
             onClick={() => setIsFilterOpen((open) => !open)}
           />
           <NavbarDivider />
-          <ReconciliationStatusExportActions
-            query={reportQuery}
+          <FinancialReportExportActions
+            downloads={downloads}
+            filename={intl.get('report.reconciliation_status.filename')}
+            errorMessage={intl.get(
+              'report.reconciliation_status.export_failed',
+            )}
             disabled={!data || isPlaceholderData || isError}
           />
         </NavbarGroup>
@@ -162,7 +170,7 @@ function ReconciliationStatusReport() {
                     title={intl.get('report.reconciliation_status.load_error')}
                     action={
                       <Button onClick={() => refetch()}>
-                        <T id="report.reconciliation_status.retry" />
+                        <T id="report.retry" />
                       </Button>
                     }
                   />

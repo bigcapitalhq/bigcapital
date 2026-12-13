@@ -1,0 +1,12 @@
+{
+  "sheet_name": "ملخص المصروفات حسب الفئة",
+  "category": "الفئة",
+  "amount": "المبلغ",
+  "total": "الإجمالي",
+  "date_range": "من {fromDate} إلى {toDate}",
+  "from_date": "من {fromDate}",
+  "to_date": "إلى {toDate}",
+  "all_dates": "جميع التواريخ",
+  "invalid_range": "يجب أن يكون تاريخ الانتهاء موافقًا لتاريخ البدء أو بعده.",
+  "filename": "ملخص-المصروفات-حسب-الفئة"
+}

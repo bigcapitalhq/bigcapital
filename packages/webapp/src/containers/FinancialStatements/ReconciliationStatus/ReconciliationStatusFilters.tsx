@@ -53,7 +53,7 @@ export function ReconciliationStatusFilters({
         validate={({ fromDate, toDate }) => {
           if (fromDate && toDate && formatDate(fromDate) > formatDate(toDate)) {
             return {
-              toDate: intl.get('report.reconciliation_status.invalid_range'),
+              toDate: intl.get('report.invalid_range'),
             };
           }
           return {};
@@ -82,9 +82,7 @@ export function ReconciliationStatusFilters({
                   panel={
                     <>
                       <FinancialStatementDateRange
-                        allDatesLabel={intl.get(
-                          'report.reconciliation_status.all_dates',
-                        )}
+                        allDatesLabel={intl.get('report.all_dates')}
                       />
                       <Row>
                         <Col xs={4}>
