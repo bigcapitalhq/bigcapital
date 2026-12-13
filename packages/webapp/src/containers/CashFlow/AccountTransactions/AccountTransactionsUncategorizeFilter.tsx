@@ -37,7 +37,7 @@ export function AccountTransactionsUncategorizeFilter() {
 
   return (
     <Group position="apart" style={{ marginBottom: 14 }}>
-      <Group align="stretch" spacing={10}>
+      <Group align="stretch" spacing={6}>
         <Button {...getFilterButtonProps('all')}>
           {intl.get('cash_flow.filters.all', { count: totalUncategorized })}
         </Button>
