@@ -1,20 +1,24 @@
 @import '@/style/_common';
 
-
-.root{
+.root {
   --color-minimum-border: #e1e2e8;
-  --color-minimum-border: rgba(255, 255, 255, 0.2);
+  --tag-background: #fff;
 
   display: flex;
   flex-direction: row;
   gap: 10px;
+
+  :global(.#{$ns}-dark) & {
+    --color-minimum-border: rgba(255, 255, 255, 0.2);
+    --tag-background: transparent;
+  }
 }
 
-.tag{
+.tag {
   min-height: 26px;
 
   &:global(.#{$ns}-minimal:not([class*='#{$ns}-intent-'])) {
-    background: #fff;
+    background: var(--tag-background);
     border: 1px solid var(--color-minimum-border);
 
     &:global(.#{$ns}-interactive:hover) {

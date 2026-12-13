@@ -1,10 +1,11 @@
 import { Tag } from '@blueprintjs/core';
 import { Box } from '../Layout';
 import styles from './TagsControl.module.scss';
+import type { ReactNode } from 'react';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
 
-interface TagsControProps {
-  options: Array<{ label: string; value: string }>;
+interface TagsControlProps {
+  options: Array<{ label: ReactNode; value: string }>;
   initialValue?: string;
   value?: string;
   onValueChange?: (value: string) => void;
@@ -15,7 +16,7 @@ export function TagsControl({
   initialValue,
   value,
   onValueChange,
-}: TagsControProps) {
+}: TagsControlProps) {
   const [_value, handleChange] = useUncontrolled<string>({
     initialValue,
     value,
@@ -25,9 +26,9 @@ export function TagsControl({
 
   return (
     <Box className={styles.root}>
-      {options.map((option, index) => (
+      {options.map((option) => (
         <Tag
-          key={index}
+          key={option.value}
           round
           interactive
           onClick={() => handleChange(option.value)}

@@ -1,61 +1,42 @@
 import { Intent } from '@blueprintjs/core';
-import clsx from 'classnames';
-import * as FF from 'fp-ts/function';
-import React from 'react';
-import { withBanking } from '../../withBanking';
-import { withBankingActions } from '../../withBankingActions';
 import { useAccountTransactionsContext } from '../AccountTransactionsProvider';
 import { useAccountUncategorizedTransactionsContext } from '../AllTransactionsUncategorizedBoot';
 import { BankAccountDataTable } from '../components/BankAccountDataTable';
-import styles from './AccountTransactionsUncategorizedTable.module.scss';
 import { ActionsMenu } from './components';
 import { useAccountUncategorizedTransactionsColumns } from './hooks';
 import type { UncategorizedTransactionRow } from './hooks';
-import type { WithBankingProps } from '../../withBanking';
-import type { WithBankingActionsProps } from '../../withBankingActions';
-import {
-  TableFastCell,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-  AppToaster,
-} from '@/components';
+import { AppToaster } from '@/components';
 import { isSmallTableSize, TABLES } from '@/constants/tables';
-import { useMemorizedColumnsWidths } from '@/hooks';
 import { useExcludeUncategorizedTransaction } from '@/hooks/query/banking';
-
-interface AccountTransactionsDataTableProps
-  extends Pick<
-      WithBankingProps,
-      'openMatchingTransactionAside' | 'enableMultipleCategorization'
-    >,
-    Pick<
-      WithBankingActionsProps,
-      | 'setUncategorizedTransactionsSelected'
-      | 'addTransactionsToCategorizeSelected'
-      | 'setTransactionsToCategorizeSelected'
-    > {}
-
-/**
- * Account transactions data table.
- */
-function AccountTransactionsDataTable({
-  // #withBanking
-  enableMultipleCategorization,
-
-  // #withBankingActions
+import {
+  useAddTransactionsToCategorizeSelected,
+  useSetTransactionsToCategorizeSelected,
+} from '@/hooks/state/banking';
+import {
+  isMultipleCategorization,
   setUncategorizedTransactionsSelected,
-  addTransactionsToCategorizeSelected,
-  setTransactionsToCategorizeSelected,
-}: AccountTransactionsDataTableProps) {
-  // Retrieve table columns.
-  const columns = useAccountUncategorizedTransactionsColumns();
-  const { scrollableRef, cashflowTransactionsSettings } =
-    useAccountTransactionsContext();
-  const cashflowTansactionsTableSize =
-    cashflowTransactionsSettings?.tableSize as string | undefined;
+} from '@/store/banking/banking.reducer';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
-  // Retrieve list context.
+const getTransactionId = (transaction: UncategorizedTransactionRow) =>
+  transaction.id;
+const getRowId = (transaction: UncategorizedTransactionRow, index: number) =>
+  String(transaction.id ?? `missing-${index}`);
+
+export function AccountTransactionsUncategorizedTable() {
+  const dispatch = useAppDispatch();
+  const selectedIds = useAppSelector(
+    (state) => state.plaid.uncategorizedTransactionsSelected,
+  );
+  const enableMultipleCategorization = useAppSelector(isMultipleCategorization);
+  const addTransactionsToCategorizeSelected =
+    useAddTransactionsToCategorizeSelected();
+  const setTransactionsToCategorizeSelected =
+    useSetTransactionsToCategorizeSelected();
+  const columns = useAccountUncategorizedTransactionsColumns(
+    enableMultipleCategorization,
+  );
+  const { cashflowTransactionsSettings } = useAccountTransactionsContext();
   const {
     uncategorizedTransactions,
     isUncategorizedTransactionsLoading,
@@ -65,15 +46,7 @@ function AccountTransactionsDataTable({
   const { mutateAsync: excludeTransaction } =
     useExcludeUncategorizedTransaction();
 
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.UNCATEGORIZED_BANK_TRANSACTION);
-
-  // Handle cell click.
-  const handleCellClick = (cell: {
-    row: { original: UncategorizedTransactionRow };
-  }) => {
-    const id = cell.row.original.id;
+  const handleCellClick = ({ id }: UncategorizedTransactionRow) => {
     if (id == null) return;
     if (enableMultipleCategorization) {
       addTransactionsToCategorizeSelected(id);
@@ -81,25 +54,13 @@ function AccountTransactionsDataTable({
       setTransactionsToCategorizeSelected([id]);
     }
   };
-  // Handles categorize button click.
+
   const handleCategorizeBtnClick = (
     transaction: UncategorizedTransactionRow,
   ) => {
     if (transaction.id == null) return;
     setTransactionsToCategorizeSelected([transaction.id]);
   };
-  // handles table selected rows change.
-  const handleSelectedRowsChange = React.useCallback(
-    (selected: Array<{ original: UncategorizedTransactionRow }>) => {
-      const transactionIds =
-        selected
-          ?.map((r) => r.original.id)
-          .filter((id): id is number => id != null) ?? [];
-      setUncategorizedTransactionsSelected(transactionIds);
-    },
-    [setUncategorizedTransactionsSelected],
-  );
-  // Handle exclude transaction.
   const handleExcludeTransaction = (
     transaction: UncategorizedTransactionRow,
   ) => {
@@ -120,52 +81,33 @@ function AccountTransactionsDataTable({
   };
 
   return (
-    <BankAccountDataTable
-      noInitialFetch={true}
+    <BankAccountDataTable<UncategorizedTransactionRow>
+      tableName={TABLES.UNCATEGORIZED_BANK_TRANSACTION}
       columns={columns}
-      data={uncategorizedTransactions || []}
-      sticky={true}
-      selectionColumn={true}
-      loading={isUncategorizedTransactionsLoading}
-      headerLoading={isUncategorizedTransactionsLoading}
-      progressBarLoading={isUncategorizedTransactionFetching}
-      expandColumnSpace={1}
-      expandToggleColumn={2}
-      selectionColumnWidth={45}
-      TableCellRenderer={TableFastCell}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      ContextMenu={ActionsMenu}
-      onCellClick={handleCellClick}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={isSmallTableSize(cashflowTansactionsTableSize) ? 34 : 40}
-      vListOverscanRowCount={0}
-      initialColumnsWidths={initialColumnsWidths}
-      onColumnResizing={handleColumnResizing}
-      noResults={
-        'There is no uncategorized transactions in the current account.'
+      data={uncategorizedTransactions}
+      getRowId={getRowId}
+      rowHeight={
+        isSmallTableSize(cashflowTransactionsSettings?.tableSize) ? 34 : 40
       }
-      payload={{
-        onExclude: handleExcludeTransaction,
-        onCategorize: handleCategorizeBtnClick,
+      loading={isUncategorizedTransactionsLoading}
+      fetching={isUncategorizedTransactionFetching}
+      emptyMessage="There is no uncategorized transactions in the current account."
+      selection={{
+        ids: selectedIds,
+        getId: getTransactionId,
+        onChange: (transactionIds) =>
+          dispatch(setUncategorizedTransactionsSelected({ transactionIds })),
       }}
-      onSelectedRowsChange={handleSelectedRowsChange}
-      windowScrollerProps={{ scrollElement: scrollableRef }}
-      className={clsx(styles.table, {
-        [styles.showCategorizeColumn]: enableMultipleCategorization,
-      })}
+      onRowClick={handleCellClick}
+      renderMenu={(row) => (
+        <ActionsMenu
+          row={row}
+          payload={{
+            onExclude: handleExcludeTransaction,
+            onCategorize: handleCategorizeBtnClick,
+          }}
+        />
+      )}
     />
   );
 }
-
-export const AccountTransactionsUncategorizedTable = FF.pipe(
-  AccountTransactionsDataTable,
-  withBanking(
-    ({ openMatchingTransactionAside, enableMultipleCategorization }) => ({
-      openMatchingTransactionAside,
-      enableMultipleCategorization,
-    }),
-  ),
-  withBankingActions,
-);

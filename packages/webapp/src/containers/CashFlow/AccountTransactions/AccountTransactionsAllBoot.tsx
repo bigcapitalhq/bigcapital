@@ -1,9 +1,15 @@
 import React from 'react';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
-import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
+import type {
+  BankingTransactionResponse,
+  BankingTransactionsListResponse,
+} from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAccountTransactionsInfinity } from '@/hooks/query';
 import { useFlattenInfinityPages } from '@/hooks/utils';
+
+const getAccountRows = (page: BankingTransactionsListResponse) =>
+  (page.transactions ?? []) as BankingTransactionResponse[];
 
 export interface AccountTransactionsAllContextValue {
   cashflowTransactions: BankingTransactionResponse[];
@@ -43,7 +49,7 @@ function AccountTransactionsAllProvider({
   // Memorized the cashflow account transactions.
   const cashflowTransactions = useFlattenInfinityPages(
     isCashflowTransactionsSuccess ? cashflowTransactionsPages : undefined,
-    (page) => (page?.transactions ?? []) as BankingTransactionResponse[],
+    getAccountRows,
   );
   // Handle the observer inersection.
   const handleObserverInteract = React.useCallback(() => {

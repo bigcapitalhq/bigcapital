@@ -2,14 +2,14 @@ import * as FF from 'fp-ts/function';
 import React from 'react';
 import { withBanking } from '../withBanking';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import type { UncategorizedTransactionRow } from './UncategorizedTransactions/hooks';
 import type { WithBankingProps } from '../withBanking';
-import type { UncategorizedTransactionResponse } from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAccountUncategorizedTransactionsInfinity } from '@/hooks/query';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
 export interface AccountUncategorizedTransactionsContextValue {
-  uncategorizedTransactions: UncategorizedTransactionResponse[];
+  uncategorizedTransactions: UncategorizedTransactionRow[];
   isUncategorizedTransactionFetching: boolean;
   isUncategorizedTransactionsLoading: boolean;
 }
@@ -23,6 +23,17 @@ const AccountUncategorizedTransactionsContext =
   React.createContext<AccountUncategorizedTransactionsContextValue>(
     {} as AccountUncategorizedTransactionsContextValue,
   );
+
+// The SDK leaves the uncategorized list untyped. Only rows with a numeric
+// transaction ID can participate in banking actions.
+function getUncategorizedRows(page: { data?: unknown[] }) {
+  return (page.data ?? []).filter(
+    (row): row is UncategorizedTransactionRow =>
+      typeof row === 'object' &&
+      row !== null &&
+      (!('id' in row) || row.id == null || typeof row.id === 'number'),
+  );
+}
 
 /**
  * Account un-categorized transactions provider.
@@ -54,7 +65,7 @@ function AccountUncategorizedTransactionsBootRoot({
     isUncategorizedTransactionsSuccess
       ? uncategorizedTransactionsPage
       : undefined,
-    (page) => (page.data ?? []) as UncategorizedTransactionResponse[],
+    getUncategorizedRows,
   );
   // Handle the observer inersection.
   const handleObserverInteract = React.useCallback(() => {

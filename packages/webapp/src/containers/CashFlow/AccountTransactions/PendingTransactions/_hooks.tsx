@@ -1,67 +1,15 @@
+import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import intl from 'react-intl-universal';
+import { statementColumns } from '../components/statementColumns';
+import type { PendingTransactionRow } from './PendingTransactionsTableBoot';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 
-/**
- * Retrieve account pending transctions table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, PendingTransactionRow>();
+
 export function usePendingTransactionsTableColumns() {
-  return useMemo(
-    () => [
-      {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: 'formattedDate',
-        width: 40,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'description',
-        Header: 'Description',
-        accessor: 'description',
-        width: 160,
-        textOverview: true,
-        clickable: true,
-      },
-      {
-        id: 'payee',
-        Header: 'Payee',
-        accessor: 'payee',
-        width: 60,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'reference_number',
-        Header: 'Ref.#',
-        accessor: 'referenceNo',
-        width: 50,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'deposit',
-        Header: intl.get('banking.label.deposit'),
-        accessor: 'formattedDepositAmount',
-        width: 40,
-        className: 'deposit',
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
-      },
-      {
-        id: 'withdrawal',
-        Header: intl.get('banking.label.withdrawal'),
-        accessor: 'formattedWithdrawalAmount',
-        className: 'withdrawal',
-        width: 40,
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
-      },
-    ],
-    [],
-  );
+  return useMemo(() => {
+    const { details, reference, amounts } =
+      statementColumns<PendingTransactionRow>();
+    return column.columns([...details, reference, ...amounts]);
+  }, []);
 }

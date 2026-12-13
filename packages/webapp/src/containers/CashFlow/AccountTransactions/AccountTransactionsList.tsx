@@ -1,8 +1,7 @@
 import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
-import React, { Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { Redirect } from 'react-router-dom';
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBanking } from '../withBanking';
 import { AccountTransactionsActionsBar } from './AccountTransactionsActionsBar';
 import { AccountTransactionsAside } from './AccountTransactionsAside';
@@ -41,12 +40,8 @@ function AccountTransactionsListRoot({
 }
 
 function AccountTransactionsMain() {
-  const { setScrollableRef } = useAccountTransactionsContext();
-
   return (
-    <AppContentShell.Main
-      ref={(e: HTMLDivElement | null) => setScrollableRef(e)}
-    >
+    <AppContentShell.Main>
       <AccountTransactionsActionsBar />
       <AccountTransactionsLoadingBar />
       <AccountTransactionsDetailsBar />

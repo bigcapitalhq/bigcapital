@@ -1,12 +1,11 @@
 import * as FF from 'fp-ts/function';
 import { useEffect, lazy } from 'react';
 import styled from 'styled-components';
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBankingActions } from '../withBankingActions';
+import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountTransactionsUncategorizeFilter } from './AccountTransactionsUncategorizeFilter';
 import type { WithBankingActionsProps } from '../withBankingActions';
 import type { ComponentType } from 'react';
-import { useAppQueryString } from '@/hooks';
 
 const Box = styled.div`
   margin: 30px 15px;
@@ -35,7 +34,7 @@ function AllTransactionsUncategorizedRoot({
   );
 }
 
-const AccountExcludedTransactins = lazy(
+const AccountExcludedTransactions = lazy(
   () =>
     import('./UncategorizedTransactions/AccountExcludedTransactions').then(
       (module) => ({ default: module.AccountExcludedTransactions }),
@@ -66,12 +65,11 @@ const PendingTransactions = lazy(
  * Switches between the account transactions tables.
  */
 function AccountTransactionsSwitcher() {
-  const [locationQuery] = useAppQueryString();
-  const uncategorizedTab = locationQuery?.uncategorizedFilter;
+  const { uncategorizedFilter } = useAccountTransactionsContext();
 
-  switch (uncategorizedTab) {
+  switch (uncategorizedFilter) {
     case 'excluded':
-      return <AccountExcludedTransactins />;
+      return <AccountExcludedTransactions />;
     case 'recognized':
       return <AccountRecognizedTransactions />;
     case 'all':

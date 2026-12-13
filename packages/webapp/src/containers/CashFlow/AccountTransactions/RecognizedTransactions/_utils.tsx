@@ -1,28 +1,13 @@
-import { Classes } from '@blueprintjs/core';
-import clsx from 'classnames';
-import React from 'react';
-import { useRecognizedTransactionsBoot } from './RecognizedTransactionsTableBoot';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo } from 'react';
+import { statementColumns } from '../components/statementColumns';
 import type { BankTransactionsListPage } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Icon } from '@/components';
-import { getColumnWidth } from '@/utils';
 
 export type RecognizedTransactionRow = NonNullable<
   BankTransactionsListPage['data']
 >[number];
-
-const getReportColWidth = (
-  data: RecognizedTransactionRow[] | undefined,
-  accessor: string,
-  headerText: string,
-) => {
-  return getColumnWidth(
-    data ?? [],
-    accessor,
-    { magicSpacing: 10, minWidth: 100 },
-    headerText,
-  );
-};
 
 const recognizeAccessor = (transaction: RecognizedTransactionRow) => {
   return (
@@ -39,67 +24,27 @@ const recognizeAccessor = (transaction: RecognizedTransactionRow) => {
   );
 };
 
-/**
- * Retrieve recognized transactions columns table.
- */
-export function useUncategorizedTransactionsColumns(): DataTableColumn<RecognizedTransactionRow>[] {
-  const { recognizedTransactions: data } = useRecognizedTransactionsBoot();
+const column = createColumnHelper<BP_TableFeatures, RecognizedTransactionRow>();
 
-  const withdrawalWidth = getReportColWidth(
-    data,
-    'formattedWithdrawalAmount',
-    'Withdrawal',
-  );
-  const depositWidth = getReportColWidth(
-    data,
-    'formattedDepositAmount',
-    'Deposit',
-  );
-
-  return React.useMemo(
-    () => [
-      {
-        Header: 'Date',
-        accessor: 'formattedDate',
-        width: 110,
-        textOverview: true,
-      },
-      {
-        Header: 'Description',
-        accessor: 'description',
-        className: clsx(Classes.TEXT_MUTED),
-        textOverview: true,
-      },
-      {
-        Header: 'Payee',
-        accessor: 'payee',
-        textOverview: true,
-      },
-      {
-        Header: 'Recognize',
-        accessor: recognizeAccessor,
-        textOverview: true,
-      },
-      {
-        Header: 'Rule',
-        accessor: 'bankRuleName',
-        textOverview: true,
-      },
-      {
-        Header: 'Deposit',
-        accessor: 'formattedDepositAmount',
-        align: 'right',
-        width: depositWidth,
-        money: true,
-      },
-      {
-        Header: 'Withdrawal',
-        accessor: 'formattedWithdrawalAmount',
-        align: 'right',
-        width: withdrawalWidth,
-        money: true,
-      },
-    ],
-    [depositWidth, withdrawalWidth],
-  );
+export function useRecognizedTransactionsColumns(
+  rows: RecognizedTransactionRow[],
+) {
+  return useMemo(() => {
+    const { details, amounts } = statementColumns(rows);
+    return column.columns([
+      ...details,
+      column.accessor(
+        (row) =>
+          [row.assignedCategoryFormatted, row.assignedAccountName].join(' → '),
+        {
+          id: 'recognize',
+          header: 'Recognize',
+          size: 245,
+          cell: ({ row }) => recognizeAccessor(row.original),
+        },
+      ),
+      column.accessor('bankRuleName', { header: 'Rule', size: 145 }),
+      ...amounts,
+    ]);
+  }, [rows]);
 }

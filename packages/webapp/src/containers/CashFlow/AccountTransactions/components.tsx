@@ -1,9 +1,10 @@
 import { Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
-import React from 'react';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
-import type { DataTableColumn } from '@/components/Datatable/types';
 import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Icon } from '@/components';
 import { FinancialLoadingBar } from '@/containers/FinancialStatements/FinancialLoadingBar';
 import { safeCallback } from '@/utils';
@@ -62,104 +63,70 @@ export function ActionsMenu({
   );
 }
 
-const allTransactionsStatusAccessor = (transaction: AccountTransactionRow) => {
-  return (
-    <Tag
-      intent={
-        transaction.status === 'categorized'
-          ? Intent.SUCCESS
-          : transaction.status === 'matched'
-            ? Intent.SUCCESS
-            : Intent.NONE
-      }
-      minimal={transaction.status === 'manual'}
-    >
-      {transaction.formattedStatus}
-    </Tag>
-  );
-};
+const column = createColumnHelper<BP_TableFeatures, AccountTransactionRow>();
+const money = { textAlign: 'right', tabularNums: true } as const;
 
-/**
- * Retrieve account transctions table columns.
- */
-export function useAccountTransactionsColumns(): DataTableColumn<AccountTransactionRow>[] {
-  return React.useMemo(
-    () => [
-      {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: 'formattedDate',
-        width: 110,
-        className: 'date',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'type',
-        Header: intl.get('type'),
-        accessor: 'formattedTransactionType',
-        className: 'type',
-        width: 140,
-        textOverview: true,
-        clickable: true,
-      },
-      {
-        id: 'transaction_number',
-        Header: 'Transaction #',
-        accessor: 'transactionNumber',
-        width: 160,
-        className: 'transaction_number',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'reference_number',
-        Header: 'Ref.#',
-        accessor: 'referenceNumber',
-        width: 160,
-        className: 'reference_number',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'status',
-        Header: 'Status',
-        accessor: allTransactionsStatusAccessor,
-      },
-      {
-        id: 'deposit',
-        Header: intl.get('banking.label.deposit'),
-        accessor: 'formattedDeposit',
-        width: 110,
-        className: 'deposit',
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
-      },
-      {
-        id: 'withdrawal',
-        Header: intl.get('banking.label.withdrawal'),
-        accessor: 'formattedWithdrawal',
-        className: 'withdrawal',
-        width: 150,
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
-      },
-      {
-        id: 'running_balance',
-        Header: intl.get('banking.label.running_balance'),
-        accessor: 'formattedRunningBalance',
-        className: 'running_balance',
-        align: 'right',
-        width: 150,
-        textOverview: true,
-        clickable: true,
-        money: true,
-      },
-    ],
+export function useAccountTransactionsColumns() {
+  return useMemo(
+    () =>
+      column.columns([
+        column.accessor('formattedDate', {
+          id: 'date',
+          header: intl.get('date'),
+          size: 115,
+        }),
+        column.accessor('formattedTransactionType', {
+          id: 'type',
+          header: intl.get('type'),
+          size: 155,
+        }),
+        column.accessor('transactionNumber', {
+          id: 'transaction_number',
+          header: 'Transaction #',
+          size: 150,
+        }),
+        column.accessor('referenceNumber', {
+          id: 'reference_number',
+          header: 'Ref.#',
+          size: 130,
+        }),
+        column.accessor('formattedStatus', {
+          id: 'status',
+          header: intl.get('status'),
+          size: 120,
+          cell: ({ row, getValue }) => (
+            <Tag
+              intent={
+                row.original.status === 'categorized' ||
+                row.original.status === 'matched'
+                  ? Intent.SUCCESS
+                  : Intent.NONE
+              }
+              minimal={row.original.status === 'manual'}
+            >
+              {getValue()}
+            </Tag>
+          ),
+        }),
+        column.accessor('formattedDeposit', {
+          id: 'deposit',
+          header: intl.get('banking.label.deposit'),
+          size: 125,
+          meta: money,
+        }),
+        column.accessor('formattedWithdrawal', {
+          id: 'withdrawal',
+          header: intl.get('banking.label.withdrawal'),
+          size: 135,
+          meta: money,
+        }),
+        column.accessor('formattedRunningBalance', {
+          id: 'running_balance',
+          header: intl.get('banking.label.running_balance'),
+          size: 160,
+          meta: money,
+        }),
+      ]),
     [],
   );
 }

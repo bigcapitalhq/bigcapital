@@ -9,6 +9,9 @@ import { IntersectionObserver } from '@/components';
 import { useExcludedBankTransactionsInfinity } from '@/hooks/query/banking';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
+const getExcludedRows = (page: ExcludedBankTransactionsListPage) =>
+  page.data ?? [];
+
 export interface ExcludedBankTransactionsContextValue {
   excludedBankTransactions: ExcludedTransactionRow[];
   isExcludedTransactionsLoading: boolean;
@@ -57,7 +60,7 @@ function ExcludedBankTransactionsTableBootRoot({
     ExcludedTransactionRow
   >(
     isExcludedTransactionsSuccess ? excludedTransactionsPage : undefined,
-    (page) => page?.data ?? [],
+    getExcludedRows,
   );
   // Handle the observer ineraction.
   const handleObserverInteract = React.useCallback(() => {

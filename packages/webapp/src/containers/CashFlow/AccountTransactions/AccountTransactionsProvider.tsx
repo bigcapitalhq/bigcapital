@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import React, { Dispatch, SetStateAction, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React from 'react';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import type {
   Account,
   BankingAccountSummaryResponse,
@@ -8,7 +8,6 @@ import type {
   SettingsGroup,
 } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
-import { useAppQueryString } from '@/hooks';
 import {
   useCashflowAccounts,
   useAccount,
@@ -44,8 +43,8 @@ export interface AccountTransactionsContextValue {
   filterTab: string;
   setFilterTab: (value: string) => void;
 
-  scrollableRef: HTMLElement | null;
-  setScrollableRef: Dispatch<SetStateAction<HTMLElement | null>>;
+  uncategorizedFilter: string;
+  setUncategorizedFilter: (value: string) => void;
 }
 
 interface AccountTransactionsProviderProps {
@@ -68,12 +67,16 @@ function AccountTransactionsProvider({
   const { id } = useParams<{ id: string }>();
   const accountId = parseInt(id ?? '', 10);
 
-  const [locationQuery, setLocationQuery] = useAppQueryString();
+  const history = useHistory();
+  const { search, hash } = useLocation();
+  const filters = new URLSearchParams(search);
 
-  const filterTab = locationQuery?.filter || 'all';
-  const setFilterTab = (value: string) => {
-    setLocationQuery({ filter: value });
+  const setFilter = (key: 'filter' | 'uncategorizedFilter', value: string) => {
+    const next = new URLSearchParams(search);
+    next.set(key, value);
+    history.push({ search: next.toString(), hash });
   };
+
   // Retrieves cashflow accounts.
   const {
     data: cashflowAccounts,
@@ -99,8 +102,6 @@ function AccountTransactionsProvider({
   const { data: cashflowTransactionsSettings } =
     useSettingsCashflowTransactions();
 
-  const [scrollableRef, setScrollableRef] = useState<HTMLElement | null>(null);
-
   // Provider payload.
   const provider: AccountTransactionsContextValue = {
     accountId,
@@ -117,11 +118,10 @@ function AccountTransactionsProvider({
     isBankAccountMetaSummaryLoading,
     isBankAccountMetaSummaryFetching,
 
-    filterTab,
-    setFilterTab,
-
-    scrollableRef,
-    setScrollableRef,
+    filterTab: filters.get('filter') || 'all',
+    setFilterTab: (value) => setFilter('filter', value),
+    uncategorizedFilter: filters.get('uncategorizedFilter') || 'all',
+    setUncategorizedFilter: (value) => setFilter('uncategorizedFilter', value),
   };
 
   return (

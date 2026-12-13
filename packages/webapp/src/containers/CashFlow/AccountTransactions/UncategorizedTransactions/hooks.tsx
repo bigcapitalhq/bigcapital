@@ -1,18 +1,18 @@
 import {
   Checkbox,
-  Classes,
   Intent,
   PopoverInteractionKind,
   Position,
   Tag,
   Tooltip,
 } from '@blueprintjs/core';
-import clsx from 'classnames';
+import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { statementColumns } from '../components/statementColumns';
 import styles from './AccountTransactionsUncategorizedTable.module.scss';
-import type { DataTableColumn } from '@/components/Datatable/types';
-import type { UncategorizedTransactionResponse } from '@bigcapital/sdk-ts';
+import type { StatementTransaction } from '../components/statementColumns';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Box, Icon } from '@/components';
 import {
   useAddTransactionsToCategorizeSelected,
@@ -24,17 +24,11 @@ import {
  * `UncategorizedTransactionResponse` SDK type is loosely defined (OpenAPI
  * response schema is empty). Surface fields the runtime actually sends.
  */
-export type UncategorizedTransactionRow = UncategorizedTransactionResponse & {
-  id?: number;
+export type UncategorizedTransactionRow = StatementTransaction & {
+  id?: number | null;
   isRecognized?: boolean;
   assignedCategoryFormatted?: string;
   assignedAccountName?: string;
-  formattedDate?: string;
-  formattedDepositAmount?: string;
-  formattedWithdrawalAmount?: string;
-  referenceNo?: string;
-  description?: string;
-  payee?: string;
 };
 
 function statusAccessor(transaction: UncategorizedTransactionRow) {
@@ -89,6 +83,7 @@ function TransactionSelectCheckbox({
   return (
     <Checkbox
       large
+      aria-label="Include in categorization"
       checked={isTransactionSelected}
       onChange={handleChange}
       className={styles.categorizeCheckbox}
@@ -96,83 +91,41 @@ function TransactionSelectCheckbox({
   );
 }
 
-/**
- * Retrieve account uncategorized transctions table columns.
- */
-export function useAccountUncategorizedTransactionsColumns(): DataTableColumn<UncategorizedTransactionRow>[] {
-  return React.useMemo(
-    () => [
-      {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: 'formattedDate',
-        width: 40,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'description',
-        Header: 'Description',
-        accessor: 'description',
-        width: 160,
-        textOverview: true,
-        clickable: true,
-        className: clsx(Classes.TEXT_MUTED),
-      },
-      {
-        id: 'payee',
-        Header: 'Payee',
-        accessor: 'payee',
-        width: 60,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'reference_number',
-        Header: 'Ref.#',
-        accessor: 'referenceNo',
-        width: 50,
-        clickable: true,
-        textOverview: true,
-      },
-      {
+const column = createColumnHelper<
+  BP_TableFeatures,
+  UncategorizedTransactionRow
+>();
+
+export function useAccountUncategorizedTransactionsColumns(
+  enableMultipleCategorization: boolean,
+) {
+  return React.useMemo(() => {
+    const { details, reference, amounts } =
+      statementColumns<UncategorizedTransactionRow>();
+    return column.columns([
+      ...details,
+      reference,
+      column.accessor((row) => (row.isRecognized ? 'Recognized' : ''), {
         id: 'status',
-        Header: 'Status',
-        accessor: statusAccessor,
-      },
-      {
-        id: 'deposit',
-        Header: intl.get('banking.label.deposit'),
-        accessor: 'formattedDepositAmount',
-        align: 'right',
-        width: 40,
-        textOverview: true,
-        clickable: true,
-        money: true,
-      },
-      {
-        id: 'withdrawal',
-        Header: intl.get('banking.label.withdrawal'),
-        accessor: 'formattedWithdrawalAmount',
-        width: 40,
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
-      },
-      {
-        id: 'categorize_include',
-        Header: '',
-        accessor: (value: UncategorizedTransactionRow) => (
-          <TransactionSelectCheckbox transactionId={value.id ?? 0} />
-        ),
-        width: 20,
-        minWidth: 20,
-        maxWidth: 20,
-        align: 'right',
-        className: 'categorize_include selection-checkbox',
-      },
-    ],
-    [],
-  );
+        header: intl.get('status'),
+        size: 125,
+        cell: ({ row }) => statusAccessor(row.original),
+      }),
+      ...amounts,
+      ...(enableMultipleCategorization
+        ? [
+            column.display({
+              id: 'categorize_include',
+              size: 44,
+              enableResizing: false,
+              meta: { textAlign: 'center' },
+              cell: ({ row }) =>
+                row.original.id != null ? (
+                  <TransactionSelectCheckbox transactionId={row.original.id} />
+                ) : null,
+            }),
+          ]
+        : []),
+    ]);
+  }, [enableMultipleCategorization]);
 }

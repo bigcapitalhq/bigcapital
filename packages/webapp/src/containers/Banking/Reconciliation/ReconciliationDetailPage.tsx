@@ -346,6 +346,7 @@ const ReconciliationPrintStyles = createGlobalStyle`
       display: none !important;
     }
 
+    body.is-printing-reconciliation .App,
     body.is-printing-reconciliation .dashboard-layout,
     body.is-printing-reconciliation .dashboard-layout__main,
     body.is-printing-reconciliation .SplitPane,
@@ -356,6 +357,7 @@ const ReconciliationPrintStyles = createGlobalStyle`
       position: static !important;
       height: auto !important;
       min-height: 0 !important;
+      min-width: 0 !important;
       width: auto !important;
       overflow: visible !important;
     }
@@ -378,20 +380,13 @@ const ReconciliationPrintStyles = createGlobalStyle`
       --x-recon-table-header-background: #f3f4f6;
       --x-recon-table-row-hover: transparent;
       --x-recon-table-row-selected: transparent;
+      color: var(--x-recon-text);
 
       padding: 0 !important;
     }
 
-    body.is-printing-reconciliation #reconciliation-print-area thead {
-      display: table-header-group;
-    }
-
-    body.is-printing-reconciliation #reconciliation-print-area th {
-      position: static !important;
-    }
-
-    body.is-printing-reconciliation #reconciliation-print-area table {
-      width: 100% !important;
+    body.is-printing-reconciliation #reconciliation-print-area :is(h2, h3) {
+      color: var(--x-recon-text);
     }
   }
 `;

@@ -5,9 +5,12 @@ import { IntersectionObserver } from '@/components';
 import { usePendingBankTransactionsInfinity } from '@/hooks/query/banking';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
-type PendingTransactionRow = NonNullable<
+export type PendingTransactionRow = NonNullable<
   PendingBankTransactionsListPage['data']
 >[number];
+
+const getPendingRows = (page: PendingBankTransactionsListPage) =>
+  page.data ?? [];
 
 export interface PendingTransactionsContextValue {
   pendingTransactions: PendingTransactionRow[];
@@ -45,7 +48,7 @@ function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
   // Memorized the cashflow account transactions.
   const pendingTransactions = useFlattenInfinityPages(
     isPendingTransactionsSuccess ? pendingTransactionsPage : undefined,
-    (page) => page?.data ?? [],
+    getPendingRows,
   );
   // Handle the observer ineraction.
   const handleObserverInteract = React.useCallback(() => {

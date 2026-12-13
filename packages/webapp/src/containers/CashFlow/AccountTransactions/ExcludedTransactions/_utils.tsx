@@ -1,9 +1,8 @@
-import React from 'react';
-import { useExcludedTransactionsBoot } from './ExcludedTransactionsTableBoot';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo } from 'react';
+import { statementColumns } from '../components/statementColumns';
 import type { ExcludedBankTransactionsListPage } from '@bigcapital/sdk-ts';
-import { CLASSES } from '@/constants';
-import { getColumnWidth } from '@/utils';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 
 export type ExcludedTransactionRow = NonNullable<
   ExcludedBankTransactionsListPage['data']
@@ -12,71 +11,11 @@ export type ExcludedTransactionRow = NonNullable<
   id?: number;
 };
 
-const getReportColWidth = (
-  data: ExcludedTransactionRow[] | undefined,
-  accessor: string,
-  headerText: string,
-) => {
-  return getColumnWidth(
-    data ?? [],
-    accessor,
-    { magicSpacing: 10, minWidth: 100 },
-    headerText,
-  );
-};
+const column = createColumnHelper<BP_TableFeatures, ExcludedTransactionRow>();
 
-const descriptionAccessor = (transaction: ExcludedTransactionRow) => {
-  return <span className={CLASSES.TEXT_MUTED}>{transaction.description}</span>;
-};
-
-/**
- * Retrieve excluded transactions columns table.
- */
-export function useExcludedTransactionsColumns(): DataTableColumn<ExcludedTransactionRow>[] {
-  const { excludedBankTransactions: data } = useExcludedTransactionsBoot();
-
-  const withdrawalWidth = getReportColWidth(
-    data ?? [],
-    'formattedWithdrawalAmount',
-    'Withdrawal',
-  );
-  const depositWidth = getReportColWidth(
-    data ?? [],
-    'formattedDepositAmount',
-    'Deposit',
-  );
-
-  return React.useMemo(
-    () => [
-      {
-        Header: 'Date',
-        accessor: 'formattedDate',
-        width: 110,
-      },
-      {
-        Header: 'Description',
-        accessor: descriptionAccessor,
-        textOverview: true,
-      },
-      {
-        Header: 'Payee',
-        accessor: 'payee',
-      },
-      {
-        Header: 'Deposit',
-        accessor: 'formattedDepositAmount',
-        align: 'right',
-        width: depositWidth,
-        money: true,
-      },
-      {
-        Header: 'Withdrawal',
-        accessor: 'formattedWithdrawalAmount',
-        align: 'right',
-        width: withdrawalWidth,
-        money: true,
-      },
-    ],
-    [depositWidth, withdrawalWidth],
-  );
+export function useExcludedTransactionsColumns(rows: ExcludedTransactionRow[]) {
+  return useMemo(() => {
+    const { details, amounts } = statementColumns(rows);
+    return column.columns([...details, ...amounts]);
+  }, [rows]);
 }

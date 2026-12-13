@@ -9,6 +9,8 @@ import { IntersectionObserver } from '@/components';
 import { useRecognizedBankTransactionsInfinity } from '@/hooks/query/banking';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
+const getRecognizedRows = (page: BankTransactionsListPage) => page.data ?? [];
+
 export interface RecognizedTransactionsContextValue {
   recognizedTransactions: RecognizedTransactionRow[];
   isRecognizedTransactionsLoading: boolean;
@@ -56,7 +58,7 @@ function RecognizedTransactionsTableBootRoot({
     RecognizedTransactionRow
   >(
     isRecognizedTransactionsSuccess ? recognizedTransactionsPage : undefined,
-    (page) => (page?.data ?? []) as RecognizedTransactionRow[],
+    getRecognizedRows,
   );
   // Handle the observer ineraction.
   const handleObserverInteract = React.useCallback(() => {
