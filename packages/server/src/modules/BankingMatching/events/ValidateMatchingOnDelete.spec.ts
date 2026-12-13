@@ -198,6 +198,7 @@ describe('ValidateMatchingOn*Delete subscribers', () => {
         })),
       });
       const validator = {
+        validateExpenseNotReconciled: jest.fn().mockResolvedValue(undefined),
         validateNoAssociatedLandedCost: jest.fn().mockResolvedValue(undefined),
       };
       const uow = { withTransaction: jest.fn((work) => work(trx)) };

@@ -68,13 +68,48 @@ export class LedgerStorageService {
     this.notifyLedgerChanged(trx);
   };
 
-  /**
-   * Deletes the given ledger and revert balances.
-   * @param {number} tenantId
-   * @param {ILedger} ledger
-   * @param {Knex.Transaction} trx
-   * @returns {Promise<void>}
-   */
+  /** Locks the current postings and checks them before the source transaction changes. */
+  public async validateReferenceNotReconciled(
+    referenceId: number,
+    referenceType: string,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    const entries = await this.accountTransactionModel()
+      .query(trx)
+      .modify('filterByReference', referenceId, referenceType)
+      .select('id')
+      .forUpdate();
+
+    await this.validateEntriesNotReconciled(
+      entries.map((entry) => entry.id),
+      trx,
+    );
+  }
+
+  /** Rejects changes to ledger entries linked to a completed reconciliation. */
+  private async validateEntriesNotReconciled(
+    entryIds: number[],
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (!entryIds.length) return;
+
+    const reconciled = await this.reconciliationTransactionModel()
+      .query(trx)
+      .whereIn('accountTransactionId', entryIds)
+      .select('reconciliationId')
+      .forUpdate()
+      .first();
+
+    if (reconciled) {
+      throw new ServiceError(
+        BANK_RECONCILIATION_ERRORS.BANK_RECONCILIATION_TRANSACTION_LOCKED,
+        'This transaction belongs to a completed reconciliation. Undo the reconciliation before editing or deleting it.',
+        { reconciliationId: reconciled.reconciliationId },
+      );
+    }
+  }
+
+  /** Deletes the ledger entries and reverses their balances. */
   public delete = async (ledger: ILedger, trx?: Knex.Transaction) => {
     // Retrieves the deleted rows before the deletion to sync them to
     // the ClickHouse analytics store.
@@ -92,23 +127,7 @@ export class LedgerStorageService {
             .select('accountId', 'credit', 'debit', 'basis')
         : [];
 
-    // Reconciled journal entries are immutable until the reconciliation is
-    // undone; deleting them would silently break the reconciliation relation.
-    if (deletedEntryIds.length > 0) {
-      const reconciled = await this.reconciliationTransactionModel()
-        .query(trx)
-        .whereIn('accountTransactionId', deletedEntryIds)
-        .select('reconciliationId')
-        .first();
-
-      if (reconciled) {
-        throw new ServiceError(
-          BANK_RECONCILIATION_ERRORS.BANK_RECONCILIATION_TRANSACTION_LOCKED,
-          'This transaction belongs to a completed reconciliation. Undo the reconciliation before editing or deleting it.',
-          { reconciliationId: reconciled.reconciliationId },
-        );
-      }
-    }
+    await this.validateEntriesNotReconciled(deletedEntryIds, trx);
 
     const tasks = [
       // Deletes the ledger entries.

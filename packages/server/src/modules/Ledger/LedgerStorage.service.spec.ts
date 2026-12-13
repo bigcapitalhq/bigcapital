@@ -17,6 +17,7 @@ describe('LedgerStorageService', () => {
       query: () => ({
         whereIn: () => ({
           select: () => ({
+            forUpdate: jest.fn().mockReturnThis(),
             first: jest.fn().mockResolvedValue({ reconciliationId: 7 }),
           }),
         }),
@@ -75,6 +76,7 @@ describe('LedgerStorageService', () => {
       query: () => ({
         whereIn: () => ({
           select: () => ({
+            forUpdate: jest.fn().mockReturnThis(),
             first: jest.fn().mockResolvedValue(undefined),
           }),
         }),
