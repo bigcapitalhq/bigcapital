@@ -9,7 +9,10 @@ import { LedgerEntriesStorageService } from './LedgerEntriesStorage.service';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { Ledger } from './Ledger';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
-import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
+import {
+  runAfterCommit,
+  runAfterTransaction,
+} from '../Tenancy/TenancyDB/TransactionsHooks';
 import { LedgerClickHouseSink } from '../Analytics/services/LedgerClickHouseSink.service';
 import { BankReconciliationTransaction } from '../BankingReconciliation/models/BankReconciliationTransaction';
 import { ERRORS as BANK_RECONCILIATION_ERRORS } from '../BankingReconciliation/constants';
@@ -62,7 +65,9 @@ export class LedgerStorageService {
     ];
     await Promise.all(tasks);
 
-    runAfterTransaction(trx, () =>
+    // Queues the ledger deltas only once the transaction commits, so a
+    // rolled back ledger never reaches the analytics store.
+    runAfterCommit(trx, () =>
       this.ledgerClickHouseSink.onLedgerCommitted(ledger),
     );
     this.notifyLedgerChanged(trx);
@@ -124,7 +129,9 @@ export class LedgerStorageService {
 
     // A later failure in the same batch can still roll back the deletion,
     // so the negated deltas are queued only once the transaction commits.
-    this.ledgerClickHouseSink.onLedgerDeleted(deletedRows, trx);
+    runAfterCommit(trx, () =>
+      this.ledgerClickHouseSink.onLedgerDeleted(deletedRows),
+    );
     this.notifyLedgerChanged(trx);
   };
 

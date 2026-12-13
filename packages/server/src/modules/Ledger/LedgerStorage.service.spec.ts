@@ -99,9 +99,66 @@ describe('LedgerStorageService', () => {
 
     const ledger = ledgerAccountsBalance.saveAccountsBalance.mock.calls[0][0];
     expect(ledger.getEntries()).toEqual([]);
-    expect(ledgerClickHouseSink.onLedgerDeleted).toHaveBeenCalledWith(
-      [],
-      undefined,
-    );
+    expect(ledgerClickHouseSink.onLedgerDeleted).toHaveBeenCalledWith([]);
+  });
+
+  describe('analytics deltas', () => {
+    const makeService = () => {
+      const ledgerClickHouseSink = {
+        onLedgerCommitted: jest.fn(),
+        onLedgerDeleted: jest.fn(),
+      };
+      const service = new LedgerStorageService(
+        { saveContactsBalance: jest.fn() } as any,
+        { saveAccountsBalance: jest.fn() } as any,
+        { saveEntries: jest.fn() } as any,
+        {} as any,
+        {} as any,
+        ledgerClickHouseSink as any,
+        new EventEmitter2(),
+      );
+      return { service, ledgerClickHouseSink };
+    };
+    const makeTrx = () =>
+      ({
+        commit: jest.fn(() => Promise.resolve()),
+        rollback: jest.fn(() => Promise.resolve()),
+      }) as any;
+
+    it('queues the ledger deltas only once the transaction commits', async () => {
+      const { service, ledgerClickHouseSink } = makeService();
+      const ledger = new Ledger([]);
+
+      const rolledBackTrx = makeTrx();
+      await service.commit(ledger, rolledBackTrx);
+      await rolledBackTrx.rollback();
+      expect(ledgerClickHouseSink.onLedgerCommitted).not.toHaveBeenCalled();
+
+      const committedTrx = makeTrx();
+      await service.commit(ledger, committedTrx);
+      expect(ledgerClickHouseSink.onLedgerCommitted).not.toHaveBeenCalled();
+
+      await committedTrx.commit();
+      expect(ledgerClickHouseSink.onLedgerCommitted).toHaveBeenCalledTimes(1);
+      expect(ledgerClickHouseSink.onLedgerCommitted).toHaveBeenCalledWith(
+        ledger,
+      );
+    });
+
+    it('does not queue the ledger deltas when the COMMIT query fails', async () => {
+      const { service, ledgerClickHouseSink } = makeService();
+      // Knex resolves commit() even when the COMMIT query fails and rejects
+      // the transaction execution promise instead.
+      const failedTrx = {
+        ...makeTrx(),
+        executionPromise: Promise.reject(new Error('Connection lost')),
+      } as any;
+      failedTrx.executionPromise.catch(() => {});
+
+      await service.commit(new Ledger([]), failedTrx);
+      await failedTrx.commit();
+
+      expect(ledgerClickHouseSink.onLedgerCommitted).not.toHaveBeenCalled();
+    });
   });
 });

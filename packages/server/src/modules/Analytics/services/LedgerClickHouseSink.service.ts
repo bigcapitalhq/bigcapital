@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { Knex } from 'knex';
 import { ClsService } from 'nestjs-cls';
 import {
   ILedgerDelta,
@@ -12,7 +11,6 @@ import { ILedger } from '../../Ledger/types/Ledger.types';
 import { LedgerAnalyticsDirtySet } from './LedgerAnalyticsDirtySet.service';
 import { ClickHouseSchemaService } from './ClickHouseSchema.service';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
-import { runAfterCommit } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 
 @Injectable()
 export class LedgerClickHouseSink {
@@ -27,9 +25,8 @@ export class LedgerClickHouseSink {
   /**
    * Queues the ledger deltas of a committed ledger to the analytics store.
    * @param {ILedger} ledger
-   * @param {Knex.Transaction} trx - Queues the deltas once the transaction commits.
    */
-  public onLedgerCommitted(ledger: ILedger, trx?: Knex.Transaction): void {
+  public onLedgerCommitted(ledger: ILedger): void {
     if (!this.schemaService.isEnabled()) return;
 
     const organizationId = this.cls.get<string>('organizationId');
@@ -51,14 +48,11 @@ export class LedgerClickHouseSink {
         debit: entry.debit,
       }));
 
-    this.enqueue(
-      {
-        organizationId,
-        deltas,
-        accountIds: this.uniqAccountIds(deltas),
-      },
-      trx,
-    );
+    this.enqueue({
+      organizationId,
+      deltas,
+      accountIds: this.uniqAccountIds(deltas),
+    });
   }
 
   /**
@@ -73,7 +67,6 @@ export class LedgerClickHouseSink {
       debit: number;
       basis?: AccountingBasis | null;
     }>,
-    trx?: Knex.Transaction,
   ): void {
     if (!this.schemaService.isEnabled()) return;
 
@@ -95,14 +88,11 @@ export class LedgerClickHouseSink {
         debit: entry.debit ? -entry.debit : 0,
       }));
 
-    this.enqueue(
-      {
-        organizationId,
-        deltas,
-        accountIds: this.uniqAccountIds(deltas),
-      },
-      trx,
-    );
+    this.enqueue({
+      organizationId,
+      deltas,
+      accountIds: this.uniqAccountIds(deltas),
+    });
   }
 
   /**
@@ -110,24 +100,19 @@ export class LedgerClickHouseSink {
    * so the reconcile job will rebuild its data later.
    * @param {ILedgerAnalyticsSyncJobPayload} payload
    */
-  private enqueue(
-    payload: ILedgerAnalyticsSyncJobPayload,
-    trx?: Knex.Transaction,
-  ): void {
+  private enqueue(payload: ILedgerAnalyticsSyncJobPayload): void {
     if (payload.deltas.length === 0) return;
 
-    runAfterCommit(trx, () => {
-      this.syncQueue
-        .add('sync-ledger', payload, {
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 2000 },
-          removeOnComplete: true,
-        })
-        .catch(() => {
-          // Mark the organization as dirty to reconcile it later.
-          this.dirtySet.mark(payload.organizationId);
-        });
-    });
+    this.syncQueue
+      .add('sync-ledger', payload, {
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 2000 },
+        removeOnComplete: true,
+      })
+      .catch(() => {
+        // Mark the organization as dirty to reconcile it later.
+        this.dirtySet.mark(payload.organizationId);
+      });
   }
 
   /**
