@@ -1,42 +1,50 @@
-import { Classes, Popover, Position } from '@blueprintjs/core';
+import { Button, Classes, Popover, Position } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import { useState } from 'react';
+import intl from 'react-intl-universal';
 import { withBanking } from '../../withBanking';
 import { withBankingActions } from '../../withBankingActions';
 import { AccountTransactionsDateFilterForm } from '../AccountTransactionsDateFilter';
-import { TagButton } from './TagButton';
 import type { WithBankingProps } from '../../withBanking';
 import type { WithBankingActionsProps } from '../../withBankingActions';
 import type { UncategorizedTransactionsFilter } from '../../withBankingActions';
 import type { AccountTransactionsDateFilterFormValues } from '../AccountTransactionsDateFilter';
 import type { FormikConfig, FormikHelpers } from 'formik';
 import { Box, Icon } from '@/components';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 interface AccountUncategorizedDateFilterRootProps
   extends Pick<WithBankingProps, 'uncategorizedTransactionsFilter'> {}
 
+/** Opens the date filter and displays the selected transaction date range. */
 function AccountUncategorizedDateFilterRoot({
   uncategorizedTransactionsFilter,
 }: AccountUncategorizedDateFilterRootProps) {
+  const { currentLocale, isRTL } = useAppIntlContext();
   const fromDate = uncategorizedTransactionsFilter?.fromDate;
   const toDate = uncategorizedTransactionsFilter?.toDate;
 
-  const fromDateFormatted = fromDate
-    ? moment(fromDate).isSame(moment().format('YYYY'), 'year')
-      ? moment(fromDate).format('MMM, DD')
-      : moment(fromDate).format('MMM, DD, YYYY')
-    : '';
-  const toDateFormatted = toDate
-    ? moment(toDate).isSame(moment().format('YYYY'), 'year')
-      ? moment(toDate).format('MMM, DD')
-      : moment(toDate).format('MMM, DD, YYYY')
-    : '';
+  /** Formats a filter date in the active locale, omitting the current year. */
+  function formatDate(value: string) {
+    const date = moment(value);
+    return date.toDate().toLocaleDateString(currentLocale, {
+      month: 'short',
+      day: '2-digit',
+      year: date.isSame(moment(), 'year') ? undefined : 'numeric',
+    });
+  }
 
   const buttonText =
-    fromDate && toDate
-      ? `Date: ${fromDateFormatted} → ${toDateFormatted}`
-      : 'Date Filter';
+    fromDate && toDate ? (
+      <>
+        {intl.get('date')}: {formatDate(fromDate)}{' '}
+        <span className={Classes.TEXT_MUTED}>{isRTL ? '←' : '→'}</span>{' '}
+        {formatDate(toDate)}
+      </>
+    ) : (
+      intl.get('cash_flow.filters.date')
+    );
 
   // Popover open state.
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -58,13 +66,13 @@ function AccountUncategorizedDateFilterRoot({
       isOpen={isOpen}
       onClose={() => setIsOpen(false)}
     >
-      <TagButton
-        outlined
+      <Button
+        size="small"
         icon={<Icon icon={'date-range'} />}
         onClick={() => setIsOpen(!isOpen)}
       >
         {buttonText}
-      </TagButton>
+      </Button>
     </Popover>
   );
 }

@@ -1,4 +1,5 @@
 import { Button, FormGroup, Intent, Position } from '@blueprintjs/core';
+import { ar, enUS, es, sv } from 'date-fns/locale';
 import {
   Form,
   Formik,
@@ -7,6 +8,7 @@ import {
   useFormikContext,
 } from 'formik';
 import moment from 'moment';
+import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import {
   FDateInput,
@@ -16,7 +18,10 @@ import {
   Icon,
   Stack,
 } from '@/components';
+import { useAppIntlContext } from '@/components/AppIntlProvider';
 import { useDateInputFormatter } from '@/hooks';
+
+const calendarLocales = { ar, en: enUS, es, sv };
 
 export interface AccountTransactionsDateFilterFormValues {
   period: string;
@@ -30,16 +35,19 @@ const defaultValues: AccountTransactionsDateFilterFormValues = {
   toDate: '',
 };
 
-const validationSchema = Yup.object().shape({
-  fromDate: Yup.date()
+/** Resolves validation messages after the active locale has loaded. */
+function getValidationSchema() {
+  const date = Yup.date()
     .nullable()
-    .required('From Date is required')
-    .max(Yup.ref('toDate'), 'From Date cannot be after To Date'),
-  toDate: Yup.date()
-    .nullable()
-    .required('To Date is required')
-    .min(Yup.ref('fromDate'), 'To Date cannot be before From Date'),
-});
+    .typeError(intl.get('cash_flow.filters.invalid_date'))
+    .required(intl.get('required'));
+  const rangeError = intl.get('cash_flow.filters.date_order');
+
+  return Yup.object({
+    fromDate: date.max(Yup.ref('toDate'), rangeError),
+    toDate: date.min(Yup.ref('fromDate'), rangeError),
+  });
+}
 
 interface UncategorizedTransactionsDateFilterProps {
   initialValues?: Partial<AccountTransactionsDateFilterFormValues>;
@@ -51,11 +59,20 @@ interface DatePeriodOption {
   value: string;
 }
 
+/** Renders the localized transaction date range form. */
 export function AccountTransactionsDateFilterForm({
   initialValues = {},
   onSubmit,
 }: UncategorizedTransactionsDateFilterProps) {
-  const dateInputFormatter = useDateInputFormatter();
+  const { currentLocale, direction } = useAppIntlContext();
+  const dateInputProps = {
+    ...useDateInputFormatter(),
+    locale:
+      calendarLocales[currentLocale as keyof typeof calendarLocales] ?? enUS,
+    dayPickerProps: { dir: direction },
+    invalidDateMessage: intl.get('cash_flow.filters.invalid_date'),
+    outOfRangeMessage: intl.get('cash_flow.filters.out_of_range'),
+  };
 
   const handleSubmit = (
     values: AccountTransactionsDateFilterFormValues,
@@ -73,7 +90,7 @@ export function AccountTransactionsDateFilterForm({
     <Formik
       initialValues={formInitialValues}
       onSubmit={handleSubmit}
-      validationSchema={validationSchema}
+      validationSchema={getValidationSchema}
     >
       <Form>
         <Stack spacing={15}>
@@ -82,29 +99,30 @@ export function AccountTransactionsDateFilterForm({
 
             <FFormGroup
               name={'fromDate'}
-              label={'From Date'}
+              label={intl.get('from_date')}
               style={{ marginBottom: 0, flex: '1' }}
             >
               <FDateInput
                 name={'fromDate'}
                 popoverProps={{ position: Position.BOTTOM, minimal: true }}
-                {...dateInputFormatter}
+                {...dateInputProps}
                 inputProps={{
                   fill: true,
-                  placeholder: 'MM/DD/YYY',
                   leftElement: <Icon icon={'date-range'} />,
                 }}
               />
             </FFormGroup>
 
-            <FormGroup label={'To Date'} style={{ marginBottom: 0, flex: '1' }}>
+            <FormGroup
+              label={intl.get('to_date')}
+              style={{ marginBottom: 0, flex: '1' }}
+            >
               <FDateInput
                 name={'toDate'}
                 popoverProps={{ position: Position.BOTTOM, minimal: true }}
-                {...dateInputFormatter}
+                {...dateInputProps}
                 inputProps={{
                   fill: true,
-                  placeholder: 'MM/DD/YYY',
                   leftElement: <Icon icon={'date-range'} />,
                 }}
               />
@@ -118,6 +136,7 @@ export function AccountTransactionsDateFilterForm({
   );
 }
 
+/** Renders the actions for applying and clearing the date filter. */
 function AccountTransactionsDateFilterFooter() {
   const { submitForm, setValues } =
     useFormikContext<AccountTransactionsDateFilterFormValues>();
@@ -140,7 +159,7 @@ function AccountTransactionsDateFilterFooter() {
         onClick={handleFilterBtnClick}
         style={{ minWidth: 75 }}
       >
-        Filter
+        {intl.get('filter')}
       </Button>
 
       <Button
@@ -149,15 +168,29 @@ function AccountTransactionsDateFilterFooter() {
         onClick={handleClearBtnClick}
         minimal
       >
-        Clear
+        {intl.get('clear')}
       </Button>
     </Group>
   );
 }
 
+/** Lists predefined date ranges in the active language. */
 function AccountTransactionDatePeriodField() {
   const { setFieldValue } =
     useFormikContext<AccountTransactionsDateFilterFormValues>();
+
+  const periodOptions: DatePeriodOption[] = [
+    { text: intl.get('report.all_dates'), value: 'all_dates' },
+    { text: intl.get('cash_flow.filters.custom'), value: 'custom' },
+    { text: intl.get('today'), value: 'today' },
+    { text: intl.get('homepage.date_range.yesterday'), value: 'yesterday' },
+    { text: intl.get('this_week'), value: 'this_week' },
+    { text: intl.get('this_year'), value: 'this_year' },
+    { text: intl.get('this_month'), value: 'this_month' },
+    { text: intl.get('last_week'), value: 'last_week' },
+    { text: intl.get('last_year'), value: 'last_year' },
+    { text: intl.get('last_month'), value: 'last_month' },
+  ];
 
   const handleItemChange = (item: DatePeriodOption) => {
     const { fromDate, toDate } = getDateRangePeriod(item.value);
@@ -170,7 +203,7 @@ function AccountTransactionDatePeriodField() {
   return (
     <FFormGroup
       name={'period'}
-      label={'Date'}
+      label={intl.get('date')}
       style={{ marginBottom: 0, flex: '0 28%' }}
     >
       <FSelect
@@ -183,20 +216,7 @@ function AccountTransactionDatePeriodField() {
   );
 }
 
-const periodOptions: DatePeriodOption[] = [
-  { text: 'All Dates', value: 'all_dates' },
-  { text: 'Custom', value: 'custom' },
-  { text: 'Today', value: 'today' },
-  { text: 'Yesterday', value: 'yesterday' },
-  { text: 'This week', value: 'this_week' },
-  { text: 'This year', value: 'this_year' },
-  { text: 'This month', value: 'this_month' },
-  { text: 'last week', value: 'last_week' },
-  { text: 'Last year', value: 'last_year' },
-  { text: 'Last month', value: 'last_month' },
-  { text: 'Last month', value: 'last_month' },
-];
-
+/** Calculates the dates for the selected preset. */
 const getDateRangePeriod = (
   period: string,
 ): { fromDate: Date | null; toDate: Date | null } => {
