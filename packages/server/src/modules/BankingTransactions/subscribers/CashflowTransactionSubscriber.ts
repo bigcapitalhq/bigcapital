@@ -42,7 +42,7 @@ export class BankingTransactionGLEntriesSubscriber {
   }
 
   /** Reverses the journal entries when a cashflow is deleted. */
-  @OnEvent(events.cashflow.onTransactionDeleted)
+  @OnEvent(events.cashflow.onTransactionDeleted, { suppressErrors: false })
   public async revertGLEntriesOnceTransactionDeleted({
     cashflowTransactionId,
     trx,

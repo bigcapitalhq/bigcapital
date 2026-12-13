@@ -16588,8 +16588,15 @@ export interface components {
             referenceNo?: string | null;
             /** @example Transaction statement */
             description?: string | null;
+            /**
+             * @example categorized
+             * @enum {string}
+             */
+            status: "categorized" | "matched" | "manual";
+            /** @example false */
+            isReconciled: boolean;
             /** @example 12 */
-            uncategorizedTransactionId?: number | null;
+            uncategorizedTransactionId: number | null;
             /** @example 5 */
             cashflowAccountId: number;
             /** @example 6 */

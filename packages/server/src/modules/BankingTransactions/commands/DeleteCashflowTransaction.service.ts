@@ -5,6 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { BankTransaction } from '../models/BankTransaction';
 import { BankTransactionLine } from '../models/BankTransactionLine';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
+import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { events } from '@/common/events/events';
 import {
@@ -28,60 +29,55 @@ export class DeleteCashflowTransaction {
     >,
   ) {}
 
-  /**
-   * Deletes the cashflow transaction with associated journal entries.
-   * @param {number} tenantId -
-   * @param {number} userId - User id.
-   */
+  /** Locks and deletes the cashflow and its journal entries in one transaction. */
   public deleteCashflowTransaction = async (
     cashflowTransactionId: number,
     trx?: Knex.Transaction,
   ): Promise<BankTransaction> => {
-    // Retrieve the cashflow transaction.
-    const oldCashflowTransaction = await this.bankTransaction()
-      .query()
-      .findById(cashflowTransactionId);
-    // Throw not found error if the given transaction id not found.
-    this.throwErrorIfTransactionNotFound(oldCashflowTransaction);
+    return this.uow.withTransaction(
+      async (trx: Knex.Transaction) => {
+        const oldCashflowTransaction = await this.bankTransaction()
+          .query(trx)
+          .findById(cashflowTransactionId)
+          .forUpdate();
+        if (!oldCashflowTransaction) {
+          throw new ServiceError(ERRORS.CASHFLOW_TRANSACTION_NOT_FOUND);
+        }
 
-    // Starting database transaction.
-    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      // Triggers `onCashflowTransactionDelete` event.
-      await this.eventEmitter.emitAsync(events.cashflow.onTransactionDeleting, {
-        trx,
-        oldCashflowTransaction,
-      } as ICommandCashflowDeletingPayload);
+        await this.eventEmitter.emitAsync(
+          events.cashflow.onTransactionDeleting,
+          {
+            trx,
+            oldCashflowTransaction,
+          } as ICommandCashflowDeletingPayload,
+        );
 
-      // Delete cashflow transaction associated lines first.
-      await this.bankTransactionLine()
-        .query(trx)
-        .where('cashflow_transaction_id', cashflowTransactionId)
-        .delete();
+        // Delete cashflow transaction associated lines first.
+        await this.bankTransactionLine()
+          .query(trx)
+          .where('cashflow_transaction_id', cashflowTransactionId)
+          .delete();
 
-      // Delete cashflow transaction.
-      await this.bankTransaction()
-        .query(trx)
-        .findById(cashflowTransactionId)
-        .delete();
+        // Delete cashflow transaction.
+        await this.bankTransaction()
+          .query(trx)
+          .findById(cashflowTransactionId)
+          .delete();
 
-      // Triggers `onCashflowTransactionDeleted` event.
-      await this.eventEmitter.emitAsync(events.cashflow.onTransactionDeleted, {
-        trx,
-        cashflowTransactionId,
-        oldCashflowTransaction,
-      } as ICommandCashflowDeletedPayload);
+        // Triggers `onCashflowTransactionDeleted` event.
+        await this.eventEmitter.emitAsync(
+          events.cashflow.onTransactionDeleted,
+          {
+            trx,
+            cashflowTransactionId,
+            oldCashflowTransaction,
+          } as ICommandCashflowDeletedPayload,
+        );
 
-      return oldCashflowTransaction;
-    }, trx);
+        return oldCashflowTransaction;
+      },
+      trx,
+      IsolationLevel.READ_COMMITTED,
+    );
   };
-
-  /**
-   * Throw not found error if the given transaction id not found.
-   * @param transaction
-   */
-  private throwErrorIfTransactionNotFound(transaction) {
-    if (!transaction) {
-      throw new ServiceError(ERRORS.CASHFLOW_TRANSACTION_NOT_FOUND);
-    }
-  }
 }
