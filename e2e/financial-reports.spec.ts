@@ -11,6 +11,7 @@ import {
   findCustomerIdByName,
   findItemIdByName,
   findVendorIdByName,
+  formatLocalDate,
   readApiAuth,
 } from './_api';
 
@@ -22,6 +23,7 @@ const VENDOR_NAME = `E2E Vendor ${faker.string.alphanumeric(6)}`;
 const ITEM_NAME = `E2E Item ${faker.string.alphanumeric(6)}`;
 const TAX_RATE_NAME = `E2E VAT ${faker.string.alphanumeric(4)}`;
 const TAX_RATE_CODE = `VAT-${faker.string.alphanumeric(4)}`;
+const EXPENSE_REFERENCE = `RPT-${faker.string.alphanumeric(6).toUpperCase()}`;
 
 /**
  * Waits until the report page is loaded (topbar title).
@@ -52,7 +54,7 @@ test.describe('financial reports', () => {
     // and a delivered invoice (sale + inventory OUT lot + tax payable).
 
     await createExpenseViaApi(API_BASE, auth, {
-      referenceNo: `RPT-${faker.string.alphanumeric(6).toUpperCase()}`,
+      referenceNo: EXPENSE_REFERENCE,
       amount: faker.number.int({ min: 1000, max: 50000 }),
     });
 
@@ -160,6 +162,40 @@ test.describe('financial reports', () => {
     await page.goto('/financial-reports/general-ledger');
     await waitForReportPage(page, 'General Ledger');
     await waitForReportRows(page, 'general-ledger');
+  });
+
+  test('Expense Details filters by date and type and opens the expense', async ({
+    page,
+  }) => {
+    await page.goto('/financial-reports/expense-details');
+    await waitForReportPage(page, 'Expense Details');
+    await waitForReportRows(page, 'expense-details');
+
+    await page.getByRole('button', { name: 'Customize Report' }).click();
+    const drawer = page.getByTestId('financial-report-drawer');
+    await drawer.locator('#report-date-range').selectOption('today');
+    await drawer.locator('#expense-transaction-type').selectOption('Expense');
+    await drawer.getByRole('button', { name: 'Calculate report' }).click();
+
+    const today = formatLocalDate();
+    await expect(page).toHaveURL(
+      new RegExp(`fromDate=${today}&toDate=${today}&transactionType=Expense`),
+    );
+    const row = page
+      .getByTestId(/^expense-details-row--TRANSACTION--/)
+      .filter({ hasText: EXPENSE_REFERENCE });
+    await expect(row).toContainText('Rent');
+    await expect(row).toContainText('Petty Cash');
+    const total = page.getByTestId('expense-details-row--TOTAL--total');
+    await expect(total).toContainText('Total');
+    await expect(total.getByRole('button')).toHaveCount(0);
+    await expect(
+      page.getByTestId('expense-details-cell--TOTAL--total--amount'),
+    ).toContainText(/\d/);
+    await row.getByRole('button', { name: 'Expense', exact: true }).click();
+    await expect(
+      page.getByText(EXPENSE_REFERENCE, { exact: true }),
+    ).toHaveCount(2);
   });
 
   test('should render the Profit/Loss Sheet report.', async ({ page }) => {
