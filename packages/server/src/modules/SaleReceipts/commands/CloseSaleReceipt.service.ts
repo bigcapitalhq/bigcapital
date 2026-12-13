@@ -29,24 +29,19 @@ export class CloseSaleReceipt {
     private readonly saleReceiptModel: TenantModelProxy<typeof SaleReceipt>,
   ) {}
 
-  /**
-   * Mark the given sale receipt as closed.
-   * @param {number} saleReceiptId - Sale receipt identifier.
-   * @return {Promise<void>}
-   */
+  /** Closes the locked receipt only if it is still a draft without reconciled postings. */
   public async closeSaleReceipt(saleReceiptId: number): Promise<void> {
-    // Retrieve sale receipt or throw not found service error.
-    const oldSaleReceipt = await this.saleReceiptModel()
-      .query()
-      .findById(saleReceiptId)
-      .withGraphFetched('entries.batches')
-      .throwIfNotFound();
-
-    // Throw service error if the sale receipt already closed.
-    this.validators.validateReceiptNotClosed(oldSaleReceipt);
-
-    // Updates the sale receipt transaction under unit-of-work environment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldSaleReceipt = await this.saleReceiptModel()
+        .query(trx)
+        .findById(saleReceiptId)
+        .forUpdate()
+        .withGraphFetched('entries.batches')
+        .throwIfNotFound();
+
+      this.validators.validateReceiptNotClosed(oldSaleReceipt);
+      await this.validators.validateReceiptNotReconciled(saleReceiptId, trx);
+
       // Triggers `onSaleReceiptClosing` event.
       await this.eventEmitter.emitAsync(events.saleReceipt.onClosing, {
         oldSaleReceipt,

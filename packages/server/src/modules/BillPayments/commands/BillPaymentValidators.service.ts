@@ -6,6 +6,7 @@ import { Bill } from '../../Bills/models/Bill';
 import { BillPayment } from '../models/BillPayment';
 import { BillPaymentEntry } from '../models/BillPaymentEntry';
 import { ServiceError } from '../../Items/ServiceError';
+import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { Account } from '../../Accounts/models/Account.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
@@ -16,7 +17,10 @@ import {
 
 @Injectable()
 export class BillPaymentValidators {
+  /** Provides tenant models and ledger checks for bill payments. */
   constructor(
+    private readonly ledgerStorage: LedgerStorageService,
+
     @Inject(Bill.name)
     private readonly billModel: TenantModelProxy<typeof Bill>,
 
@@ -31,6 +35,18 @@ export class BillPaymentValidators {
     @Inject(Account.name)
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
+
+  /** Rejects changes that would replace a reconciled bill payment. */
+  public validatePaymentNotReconciled(
+    billPaymentId: number,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    return this.ledgerStorage.validateReferenceNotReconciled(
+      billPaymentId,
+      'BillPayment',
+      trx,
+    );
+  }
 
   /**
    * Validates the bill payment existance.

@@ -56,9 +56,7 @@ export const defaultExpense: ExpenseFormValues = {
   attachments: [],
 };
 
-/**
- * Transform API errors in toasts messages.
- */
+/** Shows the errors returned when an expense cannot be saved. */
 export const transformErrors = (
   errors: ExpenseErrorResponse[],
   { setErrors }: { setErrors: (errors: any) => void },

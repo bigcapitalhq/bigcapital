@@ -10,6 +10,7 @@ import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useDeleteReceipt } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
 
 interface ReceiptDeleteAlertPayload {
   receiptId: number;
@@ -49,13 +50,7 @@ function NameDeleteAlert({
         });
         closeDrawer(DRAWERS.RECEIPT_DETAILS);
       })
-      .catch((error: Error) => {
-        // Bugfix: the original had an empty `.catch(() => {})` that silently swallowed failures.
-        AppToaster.show({
-          message: error.message,
-          intent: Intent.DANGER,
-        });
-      })
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });

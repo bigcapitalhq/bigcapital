@@ -72,13 +72,7 @@ export class DeleteExpense {
     }, trx);
   }
 
-  /**
-   * Validates the delete expense operation against the locked expense row:
-   * existence and no associated landed cost.
-   * @param {number} expenseId - Expense id.
-   * @param {Knex.Transaction} trx - Locks the expense row (FOR UPDATE).
-   * @returns {Promise<Expense>} The locked expense.
-   */
+  /** Checks reconciliation and landed costs before deleting the locked expense. */
   async validate(expenseId: number, trx: Knex.Transaction): Promise<Expense> {
     // Lock the expense row to serialize with concurrent operations.
     const oldExpense = await this.expenseModel()
@@ -88,7 +82,7 @@ export class DeleteExpense {
       .withGraphFetched('categories')
       .throwIfNotFound();
 
-    // Validates the expense has no associated landed cost.
+    await this.validator.validateExpenseNotReconciled(expenseId, trx);
     await this.validator.validateNoAssociatedLandedCost(expenseId, trx);
     return oldExpense;
   }

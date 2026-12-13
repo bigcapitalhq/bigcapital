@@ -2,11 +2,12 @@ import { Intent } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
 import { AppToaster } from '@/components';
 
-interface DeleteError {
+interface ExpenseError {
   type: string;
 }
 
-export const handleDeleteErrors = (errors: DeleteError[]): void => {
+/** Shows the reason an expense could not be deleted. */
+export const handleDeleteErrors = (errors: ExpenseError[]): void => {
   if (errors.find((e) => e.type === 'EXPENSE_HAS_ASSOCIATED_LANDED_COST')) {
     AppToaster.show({
       intent: Intent.DANGER,

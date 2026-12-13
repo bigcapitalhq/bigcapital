@@ -101,10 +101,7 @@ export class EditBillPayment {
   }
 
   /**
-   * Validates the edit bill payment operation against the locked bill payment
-   * and bills rows: existence, vendor not modified, payment account and
-   * currency, entries ids, payment number uniqueness, bills existence and
-   * due amounts.
+   * Checks reconciliation and validates the edit against the locked payment and bills.
    * @param {number} billPaymentId - Bill payment id.
    * @param {EditBillPaymentDto} billPaymentDTO - Bill payment edit DTO.
    * @param {string} baseCurrency - Tenant base currency.
@@ -124,6 +121,8 @@ export class EditBillPayment {
       .withGraphFetched('entries')
       .forUpdate()
       .throwIfNotFound();
+
+    await this.validators.validatePaymentNotReconciled(billPaymentId, trx);
 
     // Retrieves the payment vendor or throw not found error.
     const vendor = await this.vendorModel()
