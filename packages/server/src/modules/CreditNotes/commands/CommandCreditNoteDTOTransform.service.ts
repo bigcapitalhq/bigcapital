@@ -105,15 +105,14 @@ export class CommandCreditNoteDTOTransform {
     return asyncDto;
   };
 
-  /**
-   * Validate the credit note remaining amount.
-   * @param {ICreditNote} creditNote
-   * @param {number} amount
-   */
+  /** Requires a published credit note with enough credit for the application or refund. */
   public validateCreditRemainingAmount = (
     creditNote: CreditNote,
     amount: number,
   ) => {
+    if (!creditNote.isPublished) {
+      throw new ServiceError(ERRORS.CREDIT_NOTE_NOT_PUBLISHED);
+    }
     if (creditNote.creditsRemaining < amount) {
       throw new ServiceError(ERRORS.CREDIT_NOTE_HAS_NO_REMAINING_AMOUNT);
     }
