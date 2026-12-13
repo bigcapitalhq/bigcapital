@@ -1,4 +1,4 @@
-import { Button, Divider } from '@blueprintjs/core';
+import { Button, type ButtonProps, Divider } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountUncategorizedDateFilter } from './UncategorizedTransactions/AccountUncategorizedDateFilter';
@@ -21,10 +21,12 @@ export function AccountTransactionsUncategorizeFilter() {
   const totalPending = bankAccountMetaSummary?.totalPendingTransactions ?? 0;
 
   /** Keeps each button's pressed state and selection in sync with the URL. */
-  function getFilterButtonProps(filter: TransactionFilter) {
+  function getFilterButtonProps(filter: TransactionFilter): ButtonProps {
     const active = activeFilter === filter;
     return {
-      size: 'small' as const,
+      size: 'small',
+      intent: 'none',
+      variant: active ? 'solid' : 'outlined',
       active,
       'aria-pressed': active,
       /** Switches the transaction table to this filter. */

@@ -24,6 +24,7 @@ function AccountUncategorizedDateFilterRoot({
   const { currentLocale, isRTL } = useAppIntlContext();
   const fromDate = uncategorizedTransactionsFilter?.fromDate;
   const toDate = uncategorizedTransactionsFilter?.toDate;
+  const hasDateRange = !!fromDate && !!toDate;
 
   /** Formats a filter date in the active locale, omitting the current year. */
   function formatDate(value: string) {
@@ -35,16 +36,15 @@ function AccountUncategorizedDateFilterRoot({
     });
   }
 
-  const buttonText =
-    fromDate && toDate ? (
-      <>
-        {intl.get('date')}: {formatDate(fromDate)}{' '}
-        <span className={Classes.TEXT_MUTED}>{isRTL ? '←' : '→'}</span>{' '}
-        {formatDate(toDate)}
-      </>
-    ) : (
-      intl.get('cash_flow.filters.date')
-    );
+  const buttonText = hasDateRange ? (
+    <>
+      {intl.get('date')}: {formatDate(fromDate)}{' '}
+      <span className={Classes.TEXT_MUTED}>{isRTL ? '←' : '→'}</span>{' '}
+      {formatDate(toDate)}
+    </>
+  ) : (
+    intl.get('cash_flow.filters.date')
+  );
 
   // Popover open state.
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -68,6 +68,9 @@ function AccountUncategorizedDateFilterRoot({
     >
       <Button
         size="small"
+        intent="none"
+        variant={hasDateRange ? 'solid' : 'outlined'}
+        active={hasDateRange}
         icon={<Icon icon={'date-range'} />}
         onClick={() => setIsOpen(!isOpen)}
       >
