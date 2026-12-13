@@ -2,6 +2,8 @@ import { isEqual, omit } from 'lodash';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
+import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/models/UncategorizedBankTransaction';
+import type { IImportFileCommitedEventPayload } from '@/modules/Import/interfaces';
 import {
   IBankRuleEventCreatedPayload,
   IBankRuleEventDeletedPayload,
@@ -118,21 +120,33 @@ export class TriggerRecognizedTransactionsSubscriber {
     );
   }
 
-  /**
-   * Triggers the recognize bank transactions once the imported file commit.
-   * @param {IImportFileCommitedEventPayload} payload -
-   */
+  /** Applies existing rules only to the bank transactions created by this import. */
   @OnEvent(events.import.onImportCommitted)
   async triggerRecognizeTransactionsOnImportCommitted({
-    importId: _importId,
+    meta,
+    params,
+  }: IImportFileCommitedEventPayload): Promise<void> {
+    if (
+      meta.resource !== UncategorizedBankTransaction.name ||
+      !meta.createdCount
+    ) {
+      return;
+    }
 
-    // @ts-ignore
-  }: IImportFileCommitedEventPayload) {
-    // const importFile = await Import.query().findOne({ importId });
-    // const batch = importFile.paramsParsed.batch;
-    // const payload = { transactionsCriteria: { batch } };
-    // // Cannot continue if the imported resource is not bank account transactions.
-    // if (importFile.resource !== 'UncategorizedCashflowTransaction') return;
-    // await this.agenda.now('recognize-uncategorized-transactions-job', payload);
+    // Without a batch the worker would scan every unrecognized transaction.
+    const batch = params?.batch;
+    if (typeof batch !== 'string' || !batch.trim()) {
+      return;
+    }
+
+    const payload: RecognizeUncategorizedTransactionsJobPayload = {
+      ...(await this.tenancyContect.getTenantJobPayload()),
+      transactionsCriteria: { batch },
+    };
+    await this.recognizeTransactionsQueue.add(
+      RecognizeUncategorizedTransactionsJob,
+      payload,
+      { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
+    );
   }
 }

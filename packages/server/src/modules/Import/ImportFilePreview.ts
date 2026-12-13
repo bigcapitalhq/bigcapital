@@ -26,17 +26,13 @@ export class ImportFilePreview {
     );
   }
 
-  /**
-   * Preview the imported file results before commiting the transactions.
-   * @param {number} importId
-   * @returns {Promise<ImportFilePreviewPOJO>}
-   */
+  /** Rolls back the trial import and returns only its public summary. */
   public async previewAlsRun(importId: string): Promise<ImportFilePreviewPOJO> {
     const trx = await this.tenantKnex().transaction({
       isolationLevel: 'read uncommitted',
     });
 
-    const meta = await this.importFile.import(importId, trx);
+    const { meta } = await this.importFile.import(importId, trx);
 
     // Rollback the successed transaction.
     await trx.rollback();

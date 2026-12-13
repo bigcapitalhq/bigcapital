@@ -5,6 +5,7 @@ import { io } from 'socket.io-client';
 import { AppToaster, FormattedMessage as T } from '@/components';
 import { workspacesKeys } from '@/ee/workspaces/hooks/query';
 import { AccountsQueryKeys } from '@/hooks/query/accounts';
+import { invalidateBankRecognitionQueries } from '@/hooks/query/banking/invalidate-banking';
 import { CashflowAccountsQueryKeys } from '@/hooks/query/cashflow-accounts';
 import { notificationsKeys } from '@/hooks/query/notifications';
 import { useAuthOrganizationId, useAuthToken } from '@/hooks/state';
@@ -39,6 +40,10 @@ export function DashboardSockets() {
         message: 'The Plaid connected accounts have been updated.',
         intent: Intent.SUCCESS,
       });
+    });
+
+    socket.on('BANK_TRANSACTIONS_RECOGNIZED', () => {
+      invalidateBankRecognitionQueries(client);
     });
 
     socket.on('SUBSCRIPTION_CHANGED', () => {
