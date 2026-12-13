@@ -8,6 +8,7 @@ import {
   useFormikContext,
 } from 'formik';
 import moment from 'moment';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import {
@@ -174,23 +175,35 @@ function AccountTransactionsDateFilterFooter() {
   );
 }
 
+/** Memoizes the translated date presets until the active locale changes. */
+function useDatePeriodOptions() {
+  const { currentLocale } = useAppIntlContext();
+
+  return useMemo<DatePeriodOption[]>(
+    /** Builds the options in display order. */
+    () => [
+      { text: intl.get('report.all_dates'), value: 'all_dates' },
+      { text: intl.get('cash_flow.filters.custom'), value: 'custom' },
+      { text: intl.get('today'), value: 'today' },
+      { text: intl.get('homepage.date_range.yesterday'), value: 'yesterday' },
+      { text: intl.get('this_week'), value: 'this_week' },
+      { text: intl.get('this_year'), value: 'this_year' },
+      { text: intl.get('this_month'), value: 'this_month' },
+      { text: intl.get('last_week'), value: 'last_week' },
+      { text: intl.get('last_year'), value: 'last_year' },
+      { text: intl.get('last_month'), value: 'last_month' },
+    ],
+    // intl.get reads the current locale implicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentLocale],
+  );
+}
+
 /** Lists predefined date ranges in the active language. */
 function AccountTransactionDatePeriodField() {
   const { setFieldValue } =
     useFormikContext<AccountTransactionsDateFilterFormValues>();
-
-  const periodOptions: DatePeriodOption[] = [
-    { text: intl.get('report.all_dates'), value: 'all_dates' },
-    { text: intl.get('cash_flow.filters.custom'), value: 'custom' },
-    { text: intl.get('today'), value: 'today' },
-    { text: intl.get('homepage.date_range.yesterday'), value: 'yesterday' },
-    { text: intl.get('this_week'), value: 'this_week' },
-    { text: intl.get('this_year'), value: 'this_year' },
-    { text: intl.get('this_month'), value: 'this_month' },
-    { text: intl.get('last_week'), value: 'last_week' },
-    { text: intl.get('last_year'), value: 'last_year' },
-    { text: intl.get('last_month'), value: 'last_month' },
-  ];
+  const periodOptions = useDatePeriodOptions();
 
   const handleItemChange = (item: DatePeriodOption) => {
     const { fromDate, toDate } = getDateRangePeriod(item.value);
