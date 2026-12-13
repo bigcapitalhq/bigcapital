@@ -13,7 +13,6 @@ import type {
 } from './types';
 import type { Expense } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
-import { showExpenseReconciliationError } from '@/containers/Alerts/Expenses/_utils';
 import {
   transformAttachmentsToForm,
   transformAttachmentsToRequest,
@@ -65,7 +64,6 @@ export const transformErrors = (
   const hasError = (errorType: string) =>
     errors.some((e) => e.type === errorType);
 
-  showExpenseReconciliationError(errors);
   if (hasError(ERROR.EXPENSE_ALREADY_PUBLISHED)) {
     setErrors(
       AppToaster.show({

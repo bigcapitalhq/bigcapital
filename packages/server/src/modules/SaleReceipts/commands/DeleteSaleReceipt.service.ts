@@ -26,25 +26,21 @@ export class DeleteSaleReceipt {
     private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
   ) {}
 
-  /**
-   * Deletes the sale receipt with associated entries.
-   * @param {Integer} saleReceiptId - Sale receipt identifier.
-   * @param {Knex.Transaction} trx - Database transaction instance.
-   * @return {void}
-   */
+  /** Locks and validates the receipt before deleting it and its entries. */
   public async deleteSaleReceipt(
     saleReceiptId: number,
     trx?: Knex.Transaction,
   ) {
-    const oldSaleReceipt = await this.saleReceiptModel()
-      .query()
-      .findById(saleReceiptId)
-      .withGraphFetched('entries');
-
-    // Validates the sale receipt existence.
-    this.validators.validateReceiptExistence(oldSaleReceipt);
-
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldSaleReceipt = await this.saleReceiptModel()
+        .query(trx)
+        .findById(saleReceiptId)
+        .forUpdate()
+        .withGraphFetched('entries');
+
+      this.validators.validateReceiptExistence(oldSaleReceipt);
+      await this.validators.validateReceiptNotReconciled(saleReceiptId, trx);
+
       // Triggers `onSaleReceiptsDeleting` event.
       await this.eventPublisher.emitAsync(events.saleReceipt.onDeleting, {
         trx,

@@ -142,7 +142,7 @@ function MakeJournalEntriesFormInner() {
     }: {
       data: { errors: MakeJournalErrorResponse[] };
     }) => {
-      transformErrors(errors, { setErrors });
+      transformErrors(errors, { setErrors, entries: form.entries });
       setSubmitting(false);
     };
     // Handle the request success.

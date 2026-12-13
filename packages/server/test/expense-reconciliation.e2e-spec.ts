@@ -1,7 +1,5 @@
-import { faker } from '@faker-js/faker';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
-import { ClsService } from 'nestjs-cls';
 import request = require('supertest');
 import { events } from '@/common/events/events';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
@@ -9,9 +7,16 @@ import { BankReconciliation } from '@/modules/BankingReconciliation/models/BankR
 import { CommandExpenseValidator } from '@/modules/Expenses/commands/CommandExpenseValidator.service';
 import { Expense } from '@/modules/Expenses/models/Expense.model';
 import { ExpenseCategory } from '@/modules/Expenses/models/ExpenseCategory.model';
-import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { authHeaders } from './_utils/gl';
-import { app, orgainzationId } from './init-app-test';
+import {
+  createBankAccount,
+  expectLocked,
+  getTenantDb,
+  post,
+  reconcileEntry,
+  undoReconciliation,
+} from './_utils/reconciliation';
+import { app } from './init-app-test';
 
 /** Exercises expense mutations against a completed bank reconciliation. */
 describe('Reconciled expenses (e2e)', () => {
@@ -21,10 +26,6 @@ describe('Reconciled expenses (e2e)', () => {
   let bankId: number;
   let expenseId: number;
   let reconciliationId: number;
-
-  /** Sends an authenticated POST to the test tenant. */
-  const post = (path: string, body: object) =>
-    request(app.getHttpServer()).post(path).set(authHeaders()).send(body);
 
   /** Builds one published expense paid by the isolated bank account. */
   const expenseBody = (amount: number) => ({
@@ -60,18 +61,14 @@ describe('Reconciled expenses (e2e)', () => {
 
   /** Clears only the original expense's bank credit on the statement. */
   const reconcile = async () => {
-    const draft = await post('/banking/reconciliations', {
-      accountId: bankId,
-      startDate: paymentDate,
-      endDate: paymentDate,
-      endingBalance: -72,
-    }).expect(201);
-    reconciliationId = draft.body.id;
-    await post(`/banking/reconciliations/${reconciliationId}/finish`, {
-      transactions: [
-        { referenceType: 'Expense', referenceId: expenseId, index: 1 },
-      ],
-    }).expect(201);
+    reconciliationId = await reconcileEntry(
+      bankId,
+      paymentDate,
+      -72,
+      'Expense',
+      expenseId,
+      1,
+    );
 
     const saved = await state();
     expect(saved).toMatchObject({
@@ -89,31 +86,10 @@ describe('Reconciled expenses (e2e)', () => {
     return saved;
   };
 
-  /** Checks that the error identifies the statement that must be undone. */
-  const expectLocked = async (attempt: request.Test) => {
-    const result = await attempt.expect(400);
-    expect(result.body.errors[0]).toMatchObject({
-      type: 'BANK_RECONCILIATION_TRANSACTION_LOCKED',
-      payload: { reconciliationId },
-    });
-  };
-
   /** Creates a bank with no prior statement or balance in the signed-in tenant. */
   beforeAll(async () => {
-    const cls = app.get(ClsService);
-    const tenantKnex = app.get<() => Knex>(TENANCY_DB_CONNECTION);
-    /** Resolves the same tenant connection used by authenticated requests. */
-    db = await cls.run(async () => {
-      cls.set('organizationId', orgainzationId);
-      await cls.resolveProxyProviders([TENANCY_DB_CONNECTION]);
-      return tenantKnex();
-    });
-    const account = await post('/accounts', {
-      accountType: 'bank',
-      name: `Expense reconciliation ${faker.string.uuid()}`,
-      code: faker.string.alphanumeric(6).toUpperCase(),
-    }).expect(201);
-    bankId = account.body.id;
+    db = await getTenantDb();
+    bankId = await createBankAccount();
   });
 
   /** Publishes a fresh expense for each scenario. */
@@ -167,7 +143,7 @@ describe('Reconciled expenses (e2e)', () => {
         operation === 'edit'
           ? events.expenses.onEditing
           : events.expenses.onDeleting;
-      await expectLocked(mutate());
+      await expectLocked(mutate(), reconciliationId);
       expect(emit).not.toHaveBeenCalledWith(beforeChange, expect.anything());
       expect(await state()).toEqual(saved);
 
@@ -178,15 +154,12 @@ describe('Reconciled expenses (e2e)', () => {
           'validateExpenseNotReconciled',
         )
         .mockResolvedValueOnce(undefined);
-      await expectLocked(mutate());
+      await expectLocked(mutate(), reconciliationId);
       expect(preflight).toHaveBeenCalledTimes(1);
       expect(emit).toHaveBeenCalledWith(beforeChange, expect.anything());
       expect(await state()).toEqual(saved);
 
-      await post(
-        `/banking/reconciliations/${reconciliationId}/undo`,
-        {},
-      ).expect(201);
+      await undoReconciliation(reconciliationId);
       await mutate().expect(200);
 
       const updated = await state();
@@ -235,7 +208,10 @@ describe('Reconciled expenses (e2e)', () => {
     });
     expect(await state()).toEqual(saved);
     expect(await state(otherId)).toEqual(unlocked);
-    await expectLocked(post('/expenses/bulk-delete', { ids: [expenseId] }));
+    await expectLocked(
+      post('/expenses/bulk-delete', { ids: [expenseId] }),
+      reconciliationId,
+    );
     expect(await state()).toEqual(saved);
     await post('/expenses/bulk-delete', { ids, skipUndeletable: true }).expect(
       201,

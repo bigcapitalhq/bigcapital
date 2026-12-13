@@ -137,7 +137,11 @@ describe('ValidateMatchingOn*Delete subscribers', () => {
         query: jest.fn(() => ({
           withGraphFetched: jest.fn(() => ({
             findById: jest.fn((id: number) => ({
-              throwIfNotFound: jest.fn().mockResolvedValue({ id, entries: [] }),
+              forUpdate: jest.fn(() => ({
+                throwIfNotFound: jest
+                  .fn()
+                  .mockResolvedValue({ id, entries: [] }),
+              })),
             })),
           })),
           where,
@@ -151,6 +155,9 @@ describe('ValidateMatchingOn*Delete subscribers', () => {
       const service = new DeleteBillPayment(
         eventEmitter,
         uow as any,
+        {
+          validatePaymentNotReconciled: jest.fn().mockResolvedValue(undefined),
+        } as any,
         billPaymentModel as any,
         billPaymentEntryModel as any,
       );

@@ -1,8 +1,7 @@
 import { Knex } from 'knex';
 import { omit, sumBy } from 'lodash';
 import * as moment from 'moment';
-import * as A from 'fp-ts/Array';
-import * as F from 'fp-ts/function';
+import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   IManualJournalEventEditedPayload,
@@ -17,13 +16,15 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { EditManualJournalDto } from '../dtos/ManualJournal.dto';
 import { CommandTrackingCategoryValidator } from '@/modules/TrackingCategories/commands/CommandTrackingCategoryValidator.service';
 import { getAssignedTrackingCategoryIds } from '@/modules/TrackingCategories/utils';
-import { transformManualJournalEntry } from './transformManualJournalEntry';
+import { retainReconciledJournalEntries } from './retainReconciledJournalEntries';
 
 @Injectable()
 export class EditManualJournal {
+  /** Provides the journal, its posting locks and the validators used during edits. */
   constructor(
     private eventPublisher: EventEmitter2,
     private uow: UnitOfWork,
+    private readonly ledgerStorage: LedgerStorageService,
     private validator: CommandManualJournalValidators,
     private trackingCategoriesValidator: CommandTrackingCategoryValidator,
 
@@ -71,39 +72,7 @@ export class EditManualJournal {
     );
   };
 
-  /**
-   * Transform the edit manual journal DTO to upsert graph operation.
-   * @param {IManualJournalDTO} manualJournalDTO - Manual jorunal DTO.
-   * @param {IManualJournal} oldManualJournal
-   */
-  private transformEditDTOToModel = (
-    manualJournalDTO: EditManualJournalDto,
-    oldManualJournal: ManualJournal,
-  ) => {
-    const amount = sumBy(manualJournalDTO.entries, 'credit') || 0;
-    const date = moment(manualJournalDTO.date).toDate();
-    const entries = F.pipe(
-      manualJournalDTO.entries,
-      A.map(transformManualJournalEntry),
-    );
-
-    return {
-      id: oldManualJournal.id,
-      ...omit(manualJournalDTO, ['publish', 'attachments']),
-      ...(manualJournalDTO.publish && !oldManualJournal.publishedAt
-        ? { publishedAt: moment().toMySqlDateTime() }
-        : {}),
-      amount,
-      date,
-      entries,
-    };
-  };
-
-  /**
-   * Edits jouranl entries.
-   * @param {number} manualJournalId - Manual journal id.
-   * @param {IMakeJournalDTO} manualJournalDTO - Manual journal DTO.
-   */
+  /** Validates cleared lines before updating the journal and its remaining postings atomically. */
   public async editJournalEntries(
     manualJournalId: number,
     manualJournalDTO: EditManualJournalDto,
@@ -111,41 +80,44 @@ export class EditManualJournal {
     manualJournal: ManualJournal;
     oldManualJournal: ManualJournal;
   }> {
-    // Validates the manual journal existance on the storage.
-    const oldManualJournal = await this.manualJournalModel()
-      .query()
-      .findById(manualJournalId)
-      .withGraphFetched('entries.trackingCategories')
-      .throwIfNotFound();
-
-    // Keeps the previous assignments to allow archived dimensions to survive
-    // when a historical journal is edited.
-    const previousAssignments = (oldManualJournal.entries ?? []).flatMap(
-      (entry) =>
-        (entry.trackingCategories ?? []).map(
-          (assignment) => `${assignment.categoryId}:${assignment.optionId}`,
-        ),
-    );
-    const previousCategoryIds = getAssignedTrackingCategoryIds(
-      oldManualJournal.entries ?? [],
-    );
-
-    // Authorize manual journal editing.
-    await this.authorize(
-      manualJournalId,
-      manualJournalDTO,
-      previousAssignments,
-      previousCategoryIds,
-    );
-
-    // Transform manual journal DTO to model.
-    const manualJournalObj = this.transformEditDTOToModel(
-      manualJournalDTO,
-      oldManualJournal,
-    );
-    // Edits the manual journal transactions with associated transactions
-    // under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldManualJournal = await this.manualJournalModel()
+        .query(trx)
+        .findById(manualJournalId)
+        .forUpdate()
+        .withGraphFetched('entries.trackingCategories')
+        .throwIfNotFound();
+
+      const links = await this.ledgerStorage.getReconciledReferenceEntries(
+        manualJournalId,
+        'Journal',
+        trx,
+      );
+      const { entries, retained } = retainReconciledJournalEntries(
+        oldManualJournal,
+        manualJournalDTO,
+        links,
+      );
+
+      // Allow previously assigned dimensions to survive edits after archival.
+      const previousAssignments = (oldManualJournal.entries ?? []).flatMap(
+        (entry) =>
+          (entry.trackingCategories ?? []).map(
+            (assignment) => `${assignment.categoryId}:${assignment.optionId}`,
+          ),
+      );
+      const previousCategoryIds = getAssignedTrackingCategoryIds(
+        oldManualJournal.entries ?? [],
+      );
+
+      // Authorize manual journal editing.
+      await this.authorize(
+        manualJournalId,
+        manualJournalDTO,
+        previousAssignments,
+        previousCategoryIds,
+      );
+
       // Triggers `onManualJournalEditing` event.
       await this.eventPublisher.emitAsync(events.manualJournals.onEditing, {
         manualJournalDTO,
@@ -153,11 +125,18 @@ export class EditManualJournal {
         trx,
       } as IManualJournalEditingPayload);
 
-      // Upserts the manual journal graph to the storage.
+      // Retained entries are represented by their original source IDs.
       await this.manualJournalModel()
         .query(trx)
         .upsertGraph({
-          ...manualJournalObj,
+          id: manualJournalId,
+          ...omit(manualJournalDTO, ['publish', 'attachments', 'entries']),
+          ...(manualJournalDTO.publish && !oldManualJournal.publishedAt
+            ? { publishedAt: moment().toMySqlDateTime() }
+            : {}),
+          amount: sumBy(manualJournalDTO.entries, 'credit') || 0,
+          date: moment(manualJournalDTO.date).toDate(),
+          entries,
         });
       // Retrieve the given manual journal with associated entries after modifications.
       const manualJournal = await this.manualJournalModel()
@@ -168,6 +147,7 @@ export class EditManualJournal {
       // Triggers `onManualJournalEdited` event.
       await this.eventPublisher.emitAsync(events.manualJournals.onEdited, {
         manualJournal,
+        retained,
         oldManualJournal,
         manualJournalDTO,
         trx,
