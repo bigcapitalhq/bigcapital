@@ -303,4 +303,132 @@ describe('AgingSummary', () => {
       expect(total.total.currencyCode).toBe('USD');
     });
   });
+
+  describe('noneZero filtering', () => {
+    const arRepository = {
+      customers: [
+        { id: 1, displayName: 'Settled Float Residue' },
+        { id: 2, displayName: 'Exact Zero' },
+        { id: 3, displayName: 'One Cent Due' },
+      ],
+      overdueInvoicesByContactId: {
+        1: [
+          saleInvoice({
+            balance: 0.8,
+            discount: 0.1,
+            discountType: 'amount',
+            paymentAmount: 0.7,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+        2: [
+          saleInvoice({
+            balance: 100,
+            paymentAmount: 100,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+        3: [
+          saleInvoice({
+            balance: 0.01,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+      },
+      currentInvoicesByContactId: {},
+    } as unknown as ARAgingSummaryRepository;
+
+    const apRepository = {
+      vendors: [
+        { id: 1, displayName: 'Settled Float Residue' },
+        { id: 2, displayName: 'Exact Zero' },
+        { id: 3, displayName: 'One Cent Due' },
+      ],
+      overdueBillsByVendorId: {
+        1: [
+          bill({
+            amount: 0.8,
+            discount: 0.1,
+            discountType: 'amount',
+            paymentAmount: 0.7,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+        2: [
+          bill({
+            amount: 100,
+            paymentAmount: 100,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+        3: [
+          bill({
+            amount: 0.01,
+            exchangeRate: 1,
+            dueDate: daysBeforeReport(10),
+          }),
+        ],
+      },
+      dueBillsByVendorId: {},
+    } as unknown as APAgingSummaryRepository;
+
+    it.each([
+      { noneZero: true, customersIds: [], expected: ['One Cent Due'] },
+      { noneZero: true, customersIds: [1, 2, 3], expected: ['One Cent Due'] },
+      {
+        noneZero: false,
+        customersIds: [],
+        expected: ['Settled Float Residue', 'Exact Zero', 'One Cent Due'],
+      },
+      {
+        noneZero: false,
+        customersIds: [1, 2, 3],
+        expected: ['Settled Float Residue', 'Exact Zero', 'One Cent Due'],
+      },
+    ])(
+      'filters A/R contacts consistently (noneZero=$noneZero, ids=$customersIds)',
+      ({ noneZero, customersIds, expected }) => {
+        const { customers } = new ARAgingSummarySheet(
+          { ...baseQuery, noneZero, customersIds },
+          arRepository,
+          baseMeta,
+        ).reportData();
+
+        expect(customers.map((customer) => customer.customerName)).toEqual(
+          expected,
+        );
+      },
+    );
+
+    it.each([
+      { noneZero: true, vendorsIds: [], expected: ['One Cent Due'] },
+      { noneZero: true, vendorsIds: [1, 2, 3], expected: ['One Cent Due'] },
+      {
+        noneZero: false,
+        vendorsIds: [],
+        expected: ['Settled Float Residue', 'Exact Zero', 'One Cent Due'],
+      },
+      {
+        noneZero: false,
+        vendorsIds: [1, 2, 3],
+        expected: ['Settled Float Residue', 'Exact Zero', 'One Cent Due'],
+      },
+    ])(
+      'filters A/P contacts consistently (noneZero=$noneZero, ids=$vendorsIds)',
+      ({ noneZero, vendorsIds, expected }) => {
+        const { vendors } = new APAgingSummarySheet(
+          { ...baseQuery, noneZero, vendorsIds },
+          apRepository,
+          baseMeta,
+        ).reportData();
+
+        expect(vendors.map((vendor) => vendor.vendorName)).toEqual(expected);
+      },
+    );
+  });
 });
