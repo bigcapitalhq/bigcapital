@@ -1,4 +1,5 @@
 import React from 'react';
+import { AbilitySubject, PreferencesAbility } from './abilityOption';
 import type { PreferencesMenuItem } from './types';
 import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants/features';
@@ -13,6 +14,14 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
     text: 'Branding',
     disabled: false,
     href: '/preferences/branding',
+  },
+  {
+    text: <T id="mail_senders.title" />,
+    href: '/preferences/mail-senders',
+    permission: {
+      subject: AbilitySubject.Preferences,
+      ability: PreferencesAbility.Mutate,
+    },
   },
   {
     text: 'Billing',

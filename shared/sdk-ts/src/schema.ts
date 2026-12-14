@@ -2069,6 +2069,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mail-senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get organization mail senders and domains */
+        get: operations["MailSendersController_getSettings"];
+        put?: never;
+        /** Add an email sender and send a verification code */
+        post: operations["MailSendersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename an email sender */
+        put: operations["MailSendersController_edit"];
+        post?: never;
+        /** Remove an email sender */
+        delete: operations["MailSendersController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a sender email address */
+        post: operations["MailSendersController_verifySender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend a mailbox verification code */
+        post: operations["MailSendersController_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the primary email sender */
+        post: operations["MailSendersController_setPrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect a domain and retrieve its DNS records */
+        post: operations["MailSendersController_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request domain verification */
+        post: operations["MailSendersController_verifyDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh domain verification status */
+        post: operations["MailSendersController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect a sending domain */
+        delete: operations["MailSendersController_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import/file": {
         parameters: {
             query?: never;
@@ -10539,6 +10694,53 @@ export interface components {
              *     ]
              */
             attachments: string[];
+        };
+        MailDnsRecordDto: {
+            /** @example DKIM */
+            record: string;
+            /** @example resend._domainkey */
+            name: string;
+            /** @example TXT */
+            type: string;
+            value: string;
+            ttl: string;
+            priority?: number;
+            status: string;
+        };
+        MailSenderDto: {
+            id: number;
+            name: string;
+            email: string;
+            primary: boolean;
+            /** @description Whether the mailbox verification code was confirmed. */
+            verified: boolean;
+        };
+        MailDomainDto: {
+            id: number;
+            name: string;
+            /** @description Only verified domains can send mail. */
+            status: string;
+            records: components["schemas"]["MailDnsRecordDto"][];
+            senders: components["schemas"]["MailSenderDto"][];
+        };
+        MailSenderSettingsDto: {
+            enabled: boolean;
+            fallbackEmail: string;
+            domains: components["schemas"]["MailDomainDto"][];
+        };
+        CreateMailSenderDto: {
+            /** @example Acme Billing */
+            name: string;
+            /** @example billing@example.com */
+            email: string;
+        };
+        EditMailSenderDto: {
+            /** @example Acme Billing */
+            name: string;
+        };
+        VerifyMailSenderDto: {
+            /** @example 012345 */
+            code: string;
         };
         ImportFileUploadResourceDto: {
             /** @description Unique import identifier */
@@ -26293,6 +26495,245 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SmsNotificationDetailsResponseDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_verifySender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_setPrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_verifyDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
                 };
             };
         };

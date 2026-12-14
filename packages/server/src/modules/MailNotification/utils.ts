@@ -3,11 +3,7 @@ import { ERRORS } from './constants';
 import { CommonMailOptions } from './MailNotification.types';
 import { ServiceError } from '../Items/ServiceError';
 
-/**
- * Merges the mail options with incoming options.
- * @param {Partial<SaleInvoiceMailOptions>} mailOptions
- * @param {Partial<SendInvoiceMailDTO>} overridedOptions
- */
+/** Normalizes the draft's address lists while keeping the server's sender choices. */
 export function parseMailOptions(
   mailOptions: CommonMailOptions,
   overridedOptions: Partial<CommonMailOptions>,
@@ -15,6 +11,7 @@ export function parseMailOptions(
   const mergedMessageOptions = {
     ...mailOptions,
     ...overridedOptions,
+    fromOptions: mailOptions.fromOptions,
   };
   const parsedMessageOptions = {
     ...mergedMessageOptions,
@@ -28,6 +25,7 @@ export function parseMailOptions(
   return parsedMessageOptions;
 }
 
+/** Requires a sender, recipients, subject and message before delivery. */
 export function validateRequiredMailOptions(
   mailOptions: Partial<CommonMailOptions>,
 ) {
@@ -45,6 +43,7 @@ export function validateRequiredMailOptions(
   }
 }
 
+/** Applies draft overrides and checks that the message is ready to send. */
 export const mergeAndValidateMailOptions = (
   mailOptions: CommonMailOptions,
   overridedOptions: Partial<CommonMailOptions>,

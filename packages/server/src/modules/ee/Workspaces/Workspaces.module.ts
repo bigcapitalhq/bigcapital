@@ -14,6 +14,7 @@ import { DeleteWorkspaceProcessor } from './processors/DeleteWorkspace.processor
 import { OrganizationBuildQueue } from '@/modules/Organization/Organization.types';
 import { DeleteWorkspaceQueue } from './Workspaces.types';
 import { OrganizationModule } from '@/modules/Organization/Organization.module';
+import { MailSendersModule } from '@/modules/MailSenders/MailSenders.module';
 import { InjectSystemModel } from '@/modules/System/SystemModels/SystemModels.module';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
 import { SystemUser } from '@/modules/System/models/SystemUser';
@@ -34,6 +35,7 @@ import { AnalyticsCoreModule } from '@/modules/Analytics/AnalyticsCore.module';
       { name: DeleteWorkspaceQueue },
     ),
     TenantDBManagerModule,
+    MailSendersModule,
     OrganizationModule,
     SocketModule,
     S3Module,

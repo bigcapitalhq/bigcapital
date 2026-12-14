@@ -27,6 +27,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
@@ -281,6 +282,7 @@ export function useSendPaymentReceiveMail(
   });
 }
 
+/** Loads sender options and defaults for each new payment email draft. */
 export function usePaymentReceivedMailState(
   paymentReceiveId: number,
   props?: UseQueryOptions<PaymentReceiveMailStateResponse, Error>,
@@ -288,6 +290,7 @@ export function usePaymentReceivedMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: paymentReceivesKeys.mailOptions(paymentReceiveId),
     queryFn: () => fetchPaymentReceiveMail(fetcher, paymentReceiveId),

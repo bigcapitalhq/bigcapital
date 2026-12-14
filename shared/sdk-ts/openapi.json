@@ -7046,6 +7046,355 @@
         ]
       }
     },
+    "/api/mail-senders": {
+      "get": {
+        "operationId": "MailSendersController_getSettings",
+        "summary": "Get organization mail senders and domains",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      },
+      "post": {
+        "operationId": "MailSendersController_create",
+        "summary": "Add an email sender and send a verification code",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}": {
+      "put": {
+        "operationId": "MailSendersController_edit",
+        "summary": "Rename an email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      },
+      "delete": {
+        "operationId": "MailSendersController_remove",
+        "summary": "Remove an email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/verify": {
+      "post": {
+        "operationId": "MailSendersController_verifySender",
+        "summary": "Verify a sender email address",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/resend": {
+      "post": {
+        "operationId": "MailSendersController_resend",
+        "summary": "Resend a mailbox verification code",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/primary": {
+      "post": {
+        "operationId": "MailSendersController_setPrimary",
+        "summary": "Set the primary email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/connect": {
+      "post": {
+        "operationId": "MailSendersController_connect",
+        "summary": "Connect a domain and retrieve its DNS records",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/verify": {
+      "post": {
+        "operationId": "MailSendersController_verifyDomain",
+        "summary": "Request domain verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/refresh": {
+      "post": {
+        "operationId": "MailSendersController_refresh",
+        "summary": "Refresh domain verification status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}": {
+      "delete": {
+        "operationId": "MailSendersController_disconnect",
+        "summary": "Disconnect a sending domain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
     "/api/import/file": {
       "post": {
         "operationId": "ImportController_fileUpload",
@@ -37400,6 +37749,172 @@
           "entries",
           "branchId",
           "attachments"
+        ]
+      },
+      "MailDnsRecordDto": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "type": "string",
+            "example": "DKIM"
+          },
+          "name": {
+            "type": "string",
+            "example": "resend._domainkey"
+          },
+          "type": {
+            "type": "string",
+            "example": "TXT"
+          },
+          "value": {
+            "type": "string"
+          },
+          "ttl": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record",
+          "name",
+          "type",
+          "value",
+          "ttl",
+          "status"
+        ]
+      },
+      "MailSenderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether the mailbox verification code was confirmed."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "primary",
+          "verified"
+        ]
+      },
+      "MailDomainDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Only verified domains can send mail."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailDnsRecordDto"
+            }
+          },
+          "senders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailSenderDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "records",
+          "senders"
+        ]
+      },
+      "MailSenderSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "fallbackEmail": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailDomainDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "fallbackEmail",
+          "domains"
+        ]
+      },
+      "CreateMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Acme Billing",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "billing@example.com",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "EditMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Acme Billing",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "VerifyMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "012345",
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "ImportFileUploadResourceDto": {

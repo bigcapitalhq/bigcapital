@@ -1,8 +1,5 @@
-export interface InvoiceSendMailFormValues {
-  subject: string;
-  message: string;
-  to: string[];
-  cc: string[];
-  bcc: string[];
+import type { SendMailViewFormValues } from '../../Estimates/SendMailViewDrawer/_types';
+
+export interface InvoiceSendMailFormValues extends SendMailViewFormValues {
   attachPdf: boolean;
 }
