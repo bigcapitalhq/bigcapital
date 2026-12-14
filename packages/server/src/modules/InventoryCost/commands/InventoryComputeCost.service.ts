@@ -92,8 +92,16 @@ export class InventoryComputeCostService {
    * @param {Date} startingDate
    */
   async scheduleComputeItemCost(itemId: number, startingDate: Date | string) {
-    const debounceKey = `inventory-cost-compute-debounce:${itemId}`;
-    const debounceTime = 1000 * 10; // 10 seconds
+    const organizationId = this.clsService.get<string>('organizationId');
+    if (!organizationId) {
+      throw new Error(
+        'Organization ID is required to schedule inventory cost recalculation.',
+      );
+    }
+
+    const userId = this.clsService.get<number>('userId');
+    const debounceKey = `inventory-cost-compute-debounce:${organizationId}:${itemId}`;
+    const debounceTime = 10_000; // 10 seconds
 
     // Generate a unique job ID or use a custom identifier
     const jobId = `task-${Date.now()}-${Math.random().toString(36).substring(2)}`;
@@ -111,11 +119,9 @@ export class InventoryComputeCostService {
         await existingJob.remove(); // Remove the previous job if it's still waiting
       }
     }
-    const organizationId = this.clsService.get('organizationId');
-    const userId = this.clsService.get('userId');
 
     // Add the new job with a delay (debounce period)
-    const _job = await this.computeItemCostProcessor.add(
+    await this.computeItemCostProcessor.add(
       ComputeItemCostQueueJob,
       { itemId, startingDate, jobId, organizationId, userId },
       {

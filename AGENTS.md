@@ -54,6 +54,8 @@ Run from repo root unless noted.
 
 Always place a short, descriptive TSDoc comment (`/** ... */`) directly above every method and utility function, including private methods and arrow functions. Summarize its purpose or behavior in one sentence and keep the comment current when the implementation changes.
 
+Do not remove existing code comments. You may correct inaccuracies or expand comments to clarify the code's behavior or intent.
+
 ## Key gotchas
 
 - **Build before migrate**: `pnpm run build:server` is required before running any migration CLI commands. The server CLI entry (`src/cli.ts`) is compiled separately via `nest-cli.json` projects config.
