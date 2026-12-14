@@ -1,7 +1,7 @@
 <p align="center">
   <p align="center">
     <a href="https://bigcapital.app" target="_blank">
-      <img src="https://raw.githubusercontent.com/abouolia/blog/main/public/bigcapital.svg" alt="Bigcapital" width="280" height="75">
+      <img src="packages/webapp/public/bigcapital.svg" alt="Bigcapital" width="280">
     </a>
   </p>
   <p align="center">
@@ -30,7 +30,7 @@
   </p>
 
   <p align="center">
-    <a href="https://my.bigcapital.app">Bigcapital Cloud</a>
+    <a href="https://app.bigcapital.app">Bigcapital Cloud</a>
   </p>
 </p>
 
