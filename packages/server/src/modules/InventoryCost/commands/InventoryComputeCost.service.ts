@@ -86,7 +86,11 @@ export class InventoryComputeCostService {
     );
   }
 
-  /** Debounces cost recalculation for one item within the current organization. */
+  /**
+   * Schedule item cost compute job.
+   * @param {number} itemId
+   * @param {Date} startingDate
+   */
   async scheduleComputeItemCost(itemId: number, startingDate: Date | string) {
     const organizationId = this.clsService.get<string>('organizationId');
     if (!organizationId) {
@@ -97,26 +101,35 @@ export class InventoryComputeCostService {
 
     const userId = this.clsService.get<number>('userId');
     const debounceKey = `inventory-cost-compute-debounce:${organizationId}:${itemId}`;
-    const debounceTime = 10_000;
+    const debounceTime = 10_000; // 10 seconds
+
+    // Generate a unique job ID or use a custom identifier
     const jobId = `task-${Date.now()}-${Math.random().toString(36).substring(2)}`;
 
+    // Check if there's an existing debounced job
     const existingJobId = await this.redisClient.get(debounceKey);
 
     if (existingJobId) {
+      // Attempt to remove or mark the previous job as skippable
       const existingJob =
         await this.computeItemCostProcessor.getJob(existingJobId);
       const state = await existingJob?.getState();
 
       if (existingJob && ['waiting', 'delayed'].includes(state)) {
-        await existingJob.remove();
+        await existingJob.remove(); // Remove the previous job if it's still waiting
       }
     }
 
+    // Add the new job with a delay (debounce period)
     await this.computeItemCostProcessor.add(
       ComputeItemCostQueueJob,
       { itemId, startingDate, jobId, organizationId, userId },
-      { jobId, delay: debounceTime },
+      {
+        jobId, // Custom job ID
+        delay: debounceTime, // Delay execution by 1 minute
+      },
     );
+    // Store the latest job ID in Redis with an expiration
     await this.redisClient.set(debounceKey, jobId, 'PX', debounceTime);
 
     return { jobId, message: 'Task added with debounce' };
