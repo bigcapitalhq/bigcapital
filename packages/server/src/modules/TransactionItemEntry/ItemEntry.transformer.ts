@@ -56,12 +56,14 @@ export class ItemEntryTransformer extends Transformer<
   };
 
   /**
-   * Retrieves the formatted total of item entry.
+   * Retrieves the formatted line total: amount after the line discount.
+   * Tax is shown once in the document totals, so it isn't added to the lines
+   * of tax-exclusive documents (tax-inclusive amounts already contain it).
    * @param {IItemEntry} entry
    * @returns {string}
    */
   protected totalFormatted = (entry: ItemEntry): string => {
-    return this.formatNumber(entry.total, {
+    return this.formatNumber(entry.amount - entry.discountAmount, {
       currencyCode: this.context.currencyCode,
       money: false,
     });
