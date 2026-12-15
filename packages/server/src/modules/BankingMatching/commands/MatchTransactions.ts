@@ -14,6 +14,7 @@ import {
   sumUncategorizedTransactions,
   validateUncategorizedTransactionsExcluded,
   validateUncategorizedTransactionsNotMatched,
+  validateUncategorizedTransactionsNotPending,
 } from '../_utils';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
@@ -37,11 +38,10 @@ export class MatchBankTransactions {
   ) {}
 
   /**
-   * Validates the match bank transactions DTO.
-   * @param {number} uncategorizedTransactionId - Uncategorized transaction id.
-   * @param {IMatchTransactionsDTO} matchTransactionsDTO - Match transactions DTO.
-   * @param {Knex.Transaction} trx - Locks the uncategorized transaction rows when given (FOR UPDATE).
-   * @returns {Promise<void>}
+   * Checks feed eligibility and matching totals before creating any matches.
+   * @param uncategorizedTransactionId - Bank feed row ID or IDs to match.
+   * @param matchedTransactions - Accounting transactions to match against the feed.
+   * @param trx - Locks the selected feed rows for update when supplied.
    */
   async validate(
     uncategorizedTransactionId: number | Array<number>,
@@ -70,6 +70,9 @@ export class MatchBankTransactions {
 
     // Validate the uncategorized transaction is not excluded.
     validateUncategorizedTransactionsExcluded(uncategorizedTransactions);
+
+    // Plaid replaces pending rows when they post, so they cannot hold match links.
+    validateUncategorizedTransactionsNotPending(uncategorizedTransactions);
 
     // Validates the given matched transaction.
     const validateMatchedTransaction = async (matchedTransaction) => {
