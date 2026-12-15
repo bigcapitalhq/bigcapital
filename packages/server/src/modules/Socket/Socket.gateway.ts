@@ -12,6 +12,7 @@ import { JsonWebTokenError } from '@nestjs/jwt';
 import { events } from '@/common/events/events';
 import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
 import type { IBankTransactionRecognizedEventPayload } from '../BankingTranasctionsRegonize/_types';
+import type { Notification } from '../Notifications/models/Notification.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
 import type {
@@ -24,9 +25,14 @@ function tenantRoom(tenantId: number): string {
   return `tenant:${tenantId}`;
 }
 
-/** Names a user's personal notification room across their dashboards. */
+/** Groups all sessions for a user so access can be revoked across workspaces. */
 function userRoom(userId: number): string {
   return `user:${userId}`;
+}
+
+/** Groups a user's tabs that are viewing the same workspace. */
+function tenantUserRoom(tenantId: number, userId: number): string {
+  return `${tenantRoom(tenantId)}:${userRoom(userId)}`;
 }
 
 @WebSocketGateway({
@@ -68,7 +74,11 @@ export class SocketGateway
         organizationId,
       );
       client.data.expiresAt = expiresAt;
-      await client.join([userRoom(userId), tenantRoom(tenantId)]);
+      await client.join([
+        userRoom(userId),
+        tenantRoom(tenantId),
+        tenantUserRoom(tenantId, userId),
+      ]);
     } catch (error) {
       if (
         error instanceof UnauthorizedException ||
@@ -137,21 +147,14 @@ export class SocketGateway
     this.server.emit('SUBSCRIPTION_CHANGED');
     this.logger.log('Emitted SUBSCRIPTION_CHANGED event');
   }
-  /**
-   * Emits a notification event to specific user or broadcasts to all.
-   * @param {number | null} userId - Target user ID (null for broadcast)
-   * @param {any} notification - Notification payload
-   */
-  emitNotification(userId: number | null, notification: any) {
-    if (userId) {
-      // Emit to specific user's room
-      this.server.to(userRoom(userId)).emit('NOTIFICATION', notification);
-      this.logger.log(`Emitted NOTIFICATION event to user ${userId}`);
-    } else {
-      // Broadcast to all connected clients
-      this.server.emit('NOTIFICATION', notification);
-      this.logger.log('Emitted NOTIFICATION event to all users');
-    }
+
+  /** Delivers a saved notice to its recipient or, for automated jobs, the workspace. */
+  emitNotification(tenantId: number, notification: Notification) {
+    const room =
+      notification.userId === null
+        ? tenantRoom(tenantId)
+        : tenantUserRoom(tenantId, notification.userId);
+    this.server.to(room).emit('NOTIFICATION', notification);
   }
 
   // Method to emit WORKSPACES_CHANGED event
