@@ -74,6 +74,7 @@ export const InvoiceFormInvoiceNumberField = FF.pipe(
           <FInputGroup
             name={'invoiceNo'}
             data-testId={'invoice-number-input'}
+            asyncControl={true}
             onBlur={handleInvoiceNoBlur}
             onChange={() => {}}
           />
