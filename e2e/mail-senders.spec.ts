@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Checks the explanation on the disabled button independently of the page callout. */
+async function expectAddSenderHint(page: Page, reason: string) {
+  const addSender = page.getByTestId('mail-sender-add');
+  await expect(addSender).toBeDisabled();
+  await addSender.hover();
+  await expect(page.getByRole('tooltip')).toContainText(reason);
+}
 
 /** Simulates the mailbox and asynchronous DNS responses without sending any email. */
 test('verify a sender, authenticate its domain and return to platform delivery', async ({
@@ -61,6 +69,7 @@ test('verify a sender, authenticate its domain and return to platform delivery',
           sender.verified = true;
           break;
         case 'POST/domains/42/connect':
+          await expectAddSenderHint(page, 'Wait for the current update');
           domain.status = 'not_started';
           break;
         case 'POST/domains/42/verify':
@@ -149,5 +158,11 @@ test('keeps custom senders disabled without Resend', async ({ page }) => {
     'configure Resend',
     { timeout: 30_000 },
   );
-  await expect(page.getByTestId('mail-sender-add')).toBeDisabled();
+  await expectAddSenderHint(page, 'configure Resend');
+  await page
+    .getByRole('heading', { name: 'Send from your own domain' })
+    .hover();
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await page.getByTestId('mail-sender-add').locator('..').focus();
+  await expect(page.getByRole('tooltip')).toContainText('configure Resend');
 });

@@ -5,6 +5,7 @@ import {
   Classes,
   Intent,
   Spinner,
+  Tooltip,
 } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
@@ -184,6 +185,11 @@ function MailSenders() {
     busy: update.isPending || !enabled,
     pending: update.isPending ? update.variables : undefined,
   };
+  const addSenderHint = actions.busy
+    ? intl.get(
+        enabled ? 'mail_senders.update_pending' : 'mail_senders.disabled',
+      )
+    : undefined;
 
   /** Identifies the default sender that can currently send on a verified domain. */
   function activePrimary() {
@@ -219,21 +225,28 @@ function MailSenders() {
     <div className={CLASSES.PREFERENCES_PAGE_INSIDE_CONTENT}>
       <Stack data-testId="mail-senders" className={styles.page} spacing={16}>
         <Group position="apart" spacing={12}>
-          <div>
+          <Stack spacing={6}>
             <h3>{intl.get('mail_senders.heading')}</h3>
             <div className={Classes.TEXT_MUTED}>
               {intl.get('mail_senders.description')}
             </div>
-          </div>
-          <Button
-            icon="plus"
-            intent={Intent.PRIMARY}
-            disabled={actions.busy}
-            onClick={addSender}
-            data-testId="mail-sender-add"
+          </Stack>
+          <Tooltip
+            disabled={!actions.busy}
+            content={<span role="tooltip">{addSenderHint}</span>}
           >
-            {intl.get('mail_senders.new')}
-          </Button>
+            <span aria-description={addSenderHint}>
+              <Button
+                icon="plus"
+                intent={Intent.PRIMARY}
+                disabled={actions.busy}
+                onClick={addSender}
+                data-testId="mail-sender-add"
+              >
+                {intl.get('mail_senders.new')}
+              </Button>
+            </span>
+          </Tooltip>
         </Group>
         {!enabled && (
           <Callout intent={Intent.WARNING}>

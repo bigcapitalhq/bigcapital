@@ -16,6 +16,7 @@
   "mail_senders.active": "Customer emails use {email} by default.",
   "mail_senders.fallback_default": "the default email address",
   "mail_senders.disabled": "Custom sending is unavailable. Ask your server administrator to configure Resend and the default email address.",
+  "mail_senders.update_pending": "Wait for the current update to finish before adding a sender.",
   "mail_senders.load_error": "Couldn’t load email senders.",
   "mail_senders.retry": "Try again",
   "mail_senders.error": "Couldn’t update email settings. Check your connection and try again.",

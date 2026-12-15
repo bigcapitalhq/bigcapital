@@ -17,6 +17,7 @@
   "mail_senders.active": "تُرسل رسائل العملاء من {email} افتراضياً.",
   "mail_senders.fallback_default": "عنوان البريد الافتراضي",
   "mail_senders.disabled": "الإرسال من نطاق خاص غير متاح. اطلب من مسؤول الخادم إعداد Resend وعنوان البريد الإلكتروني الافتراضي.",
+  "mail_senders.update_pending": "انتظر حتى يكتمل التحديث الحالي قبل إضافة مرسل.",
   "mail_senders.load_error": "تعذّر تحميل قائمة المرسلين.",
   "mail_senders.retry": "إعادة المحاولة",
   "mail_senders.error": "تعذّر تحديث إعدادات البريد. تحقق من اتصالك وأعد المحاولة.",
