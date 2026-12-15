@@ -1,25 +1,14 @@
 import { Intent, Text } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
-import React from 'react';
 import { withBankingActions } from '../../withBankingActions';
-import { useAccountTransactionsContext } from '../AccountTransactionsProvider';
-import { BankAccountDataTable } from '../components/BankAccountDataTable';
+import { BankFeedTable } from '../components/BankFeedTable';
 import { ActionsMenu } from './_components';
-import { useUncategorizedTransactionsColumns } from './_utils';
+import { useRecognizedTransactionsColumns } from './_utils';
 import styles from './RecognizedTransactionsTable.module.scss';
 import { useRecognizedTransactionsBoot } from './RecognizedTransactionsTableBoot';
 import type { RecognizedTransactionRow } from './_utils';
 import type { WithBankingActionsProps } from '../../withBankingActions';
-import {
-  TableFastCell,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-  AppToaster,
-  Stack,
-} from '@/components';
-import { TABLES } from '@/constants/tables';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { AppToaster, Stack } from '@/components';
 import { useExcludeUncategorizedTransaction } from '@/hooks/query/banking';
 
 interface RecognizedTransactionsTableProps
@@ -38,81 +27,67 @@ function RecognizedTransactionsTableRoot({
   const { mutateAsync: excludeBankTransaction } =
     useExcludeUncategorizedTransaction();
 
-  const { recognizedTransactions, isRecognizedTransactionsLoading } =
-    useRecognizedTransactionsBoot();
+  const {
+    recognizedTransactions,
+    isRecognizedTransactionsLoading,
+    isRecognizedTransactionsFetching,
+  } = useRecognizedTransactionsBoot();
 
   // Retrieve table columns.
-  const columns = useUncategorizedTransactionsColumns();
+  const columns = useRecognizedTransactionsColumns();
 
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.UNCATEGORIZED_ACCOUNT_TRANSACTIONS);
-
-  const { scrollableRef } = useAccountTransactionsContext();
-
-  // Handle cell click.
-  const handleCellClick = (
-    cell: { row: { original: RecognizedTransactionRow } },
-    _event: React.MouseEvent,
-  ) => {
-    setTransactionsToCategorizeSelected([
-      cell.row.original.uncategorizedTransactionId,
-    ]);
-  };
-  // Handle exclude button click.
-  const handleExcludeClick = (transaction: RecognizedTransactionRow) => {
-    excludeBankTransaction(transaction.uncategorizedTransactionId)
-      .then(() => {
-        AppToaster.show({
-          intent: Intent.SUCCESS,
-          message: 'The bank transaction has been excluded.',
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          intent: Intent.DANGER,
-          message: 'Something went wrong.',
-        });
-      });
-  };
-
-  // Handles categorize button click.
+  /** Handles a cell click or the Categorize menu action using the source transaction. */
   const handleCategorizeClick = (transaction: RecognizedTransactionRow) => {
     setTransactionsToCategorizeSelected([
       transaction.uncategorizedTransactionId,
     ]);
   };
 
-  return (
-    <BankAccountDataTable
-      noInitialFetch={true}
-      columns={columns}
-      data={recognizedTransactions}
-      sticky={true}
-      loading={isRecognizedTransactionsLoading}
-      headerLoading={isRecognizedTransactionsLoading}
-      expandColumnSpace={1}
-      expandToggleColumn={2}
-      selectionColumnWidth={45}
-      TableCellRenderer={TableFastCell}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      ContextMenu={ActionsMenu}
-      onCellClick={handleCellClick}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={40}
-      vListOverscanRowCount={0}
-      initialColumnsWidths={initialColumnsWidths}
-      onColumnResizing={handleColumnResizing}
-      windowScrollerProps={{ scrollElement: scrollableRef }}
-      noResults={<RecognizedTransactionsTableNoResults />}
+  /** Excludes the recognized transaction and reports the outcome. */
+  const handleExcludeClick = async (transaction: RecognizedTransactionRow) => {
+    try {
+      await excludeBankTransaction(transaction.uncategorizedTransactionId);
+      AppToaster.show({
+        intent: Intent.SUCCESS,
+        message: 'The bank transaction has been excluded.',
+      });
+    } catch {
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: 'Something went wrong.',
+      });
+    }
+  };
+
+  /** Offers categorization and exclusion for the targeted rule match. */
+  const renderMenu = (row: { original: RecognizedTransactionRow }) => (
+    <ActionsMenu
+      row={row}
       payload={{
         onExclude: handleExcludeClick,
         onCategorize: handleCategorizeClick,
       }}
     />
   );
+
+  return (
+    <BankFeedTable<RecognizedTransactionRow>
+      feed="recognized"
+      columns={columns}
+      data={recognizedTransactions}
+      getRowId={getRecognizedRowId}
+      loading={isRecognizedTransactionsLoading}
+      fetching={isRecognizedTransactionsFetching}
+      onTransactionClick={handleCategorizeClick}
+      renderMenu={renderMenu}
+      noResults={<RecognizedTransactionsTableNoResults />}
+    />
+  );
+}
+
+/** Keys each recognition by its source bank transaction, independently of the rule. */
+function getRecognizedRowId(transaction: RecognizedTransactionRow) {
+  return String(transaction.uncategorizedTransactionId);
 }
 
 export const RecognizedTransactionsTable = FF.pipe(
@@ -120,6 +95,7 @@ export const RecognizedTransactionsTable = FF.pipe(
   withBankingActions,
 );
 
+/** Explains how bank rules determine which transactions appear here. */
 function RecognizedTransactionsTableNoResults() {
   return (
     <Stack spacing={12} className={styles.emptyState}>

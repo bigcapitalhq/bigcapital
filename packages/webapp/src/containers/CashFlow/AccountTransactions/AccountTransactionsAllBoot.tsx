@@ -1,12 +1,13 @@
 import React from 'react';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
-import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
+import type { AccountTransactionRow } from './components';
+import type { BankingTransactionsListResponse } from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAccountTransactionsInfinity } from '@/hooks/query';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
 export interface AccountTransactionsAllContextValue {
-  cashflowTransactions: BankingTransactionResponse[];
+  cashflowTransactions: AccountTransactionRow[];
   isCashFlowTransactionsFetching: boolean;
   isCashFlowTransactionsLoading: boolean;
 }
@@ -20,9 +21,12 @@ const AccountTransactionsAllBootContext =
     {} as AccountTransactionsAllContextValue,
   );
 
-/**
- * Account transctions all provider.
- */
+/** Reads the register's transactions array, which the SDK exposes as unknown rows. */
+function getAccountTransactions(page: BankingTransactionsListResponse) {
+  return (page.transactions ?? []) as AccountTransactionRow[];
+}
+
+/** Supplies all transactions for the current bank account. */
 function AccountTransactionsAllProvider({
   children,
 }: AccountTransactionsAllProviderProps) {
@@ -35,7 +39,7 @@ function AccountTransactionsAllProvider({
     isLoading: isCashFlowTransactionsLoading,
     isSuccess: isCashflowTransactionsSuccess,
     fetchNextPage: fetchNextTransactionsPage,
-    hasNextPage: hasCashflowTransactionsNextPgae,
+    hasNextPage: hasCashflowTransactionsNextPage,
   } = useAccountTransactionsInfinity(accountId, {
     accountId,
     pageSize: 50,
@@ -43,16 +47,16 @@ function AccountTransactionsAllProvider({
   // Memorized the cashflow account transactions.
   const cashflowTransactions = useFlattenInfinityPages(
     isCashflowTransactionsSuccess ? cashflowTransactionsPages : undefined,
-    (page) => (page?.transactions ?? []) as BankingTransactionResponse[],
+    getAccountTransactions,
   );
-  // Handle the observer inersection.
+  /** Fetches another page when the end of the register enters the viewport. */
   const handleObserverInteract = React.useCallback(() => {
-    if (!isCashFlowTransactionsFetching && hasCashflowTransactionsNextPgae) {
+    if (!isCashFlowTransactionsFetching && hasCashflowTransactionsNextPage) {
       fetchNextTransactionsPage();
     }
   }, [
     isCashFlowTransactionsFetching,
-    hasCashflowTransactionsNextPgae,
+    hasCashflowTransactionsNextPage,
     fetchNextTransactionsPage,
   ]);
   // Provider payload.
@@ -65,11 +69,14 @@ function AccountTransactionsAllProvider({
   return (
     <AccountTransactionsAllBootContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
+      {hasCashflowTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </AccountTransactionsAllBootContext.Provider>
   );
 }
 
+/** Reads the current account's register and loading state. */
 const useAccountTransactionsAllContext = () =>
   React.useContext(AccountTransactionsAllBootContext);
 

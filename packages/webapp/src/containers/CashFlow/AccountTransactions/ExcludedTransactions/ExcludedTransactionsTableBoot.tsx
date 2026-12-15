@@ -25,6 +25,11 @@ const ExcludedTransactionsContext =
     {} as ExcludedBankTransactionsContextValue,
   );
 
+/** Selects the excluded transactions with stable row identities between page updates. */
+function getExcludedRows(page: ExcludedBankTransactionsListPage) {
+  return (page.data ?? []) as ExcludedTransactionRow[];
+}
+
 /**
  * Account excluded transactions provider.
  */
@@ -52,14 +57,11 @@ function ExcludedBankTransactionsTableBootRoot({
     maxDate: uncategorizedTransactionsFilter?.toDate || undefined,
   });
   // Memorized the excluded bank transactions.
-  const excludedBankTransactions = useFlattenInfinityPages<
-    ExcludedBankTransactionsListPage,
-    ExcludedTransactionRow
-  >(
+  const excludedBankTransactions = useFlattenInfinityPages(
     isExcludedTransactionsSuccess ? excludedTransactionsPage : undefined,
-    (page) => page?.data ?? [],
+    getExcludedRows,
   );
-  // Handle the observer ineraction.
+  // Load the next page when the end of this feed enters the viewport.
   const handleObserverInteract = React.useCallback(() => {
     if (!isExcludedTransactionsFetching && hasExcludedTransactionsNextPage) {
       fetchNextExcludedTransactionsPage();
@@ -79,7 +81,9 @@ function ExcludedBankTransactionsTableBootRoot({
   return (
     <ExcludedTransactionsContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
+      {hasExcludedTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </ExcludedTransactionsContext.Provider>
   );
 }

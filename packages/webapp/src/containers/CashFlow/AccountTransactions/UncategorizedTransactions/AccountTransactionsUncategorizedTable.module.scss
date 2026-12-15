@@ -1,16 +1,9 @@
 @import '@/style/_common';
 
+.categorizeCheckbox:global(.#{$ns}-checkbox) {
+  margin-bottom: 0;
 
-.table :global .td.categorize_include,
-.table :global .th.categorize_include {
-  display: none;  
-}
-
-.table.showCategorizeColumn :global .td.categorize_include,
-.table.showCategorizeColumn :global .th.categorize_include {
-  display: flex;
-}
-
-.categorizeCheckbox:global(.#{$ns}-checkbox) :global .#{$ns}-control-indicator {
-  border-radius: 20px;
+  :global(.#{$ns}-control-indicator) {
+    border-radius: 20px;
+  }
 }
