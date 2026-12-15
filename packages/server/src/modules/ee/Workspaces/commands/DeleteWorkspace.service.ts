@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { MailSendersService } from '@/modules/MailSenders/MailSenders.service';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { TenantDBManager } from '@/modules/TenantDBManager/TenantDBManager';
@@ -16,6 +17,7 @@ export class DeleteWorkspaceService {
     @Inject(TenantModel.name)
     private readonly tenantModel: typeof TenantModel,
     private readonly tenantDBManager: TenantDBManager,
+    private readonly mailSenders: MailSendersService,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
@@ -38,8 +40,11 @@ export class DeleteWorkspaceService {
     if (!membership || membership.role !== 'owner') {
       throw new ServiceError(WorkspacesError.NOT_WORKSPACE_OWNER);
     }
-    // Drop the physical tenant database if it exists.
-    await this.tenantDBManager.dropDatabaseIfExists();
+    // The deletion worker has selected the target workspace in its tenant context.
+    if (await this.tenantDBManager.databaseExists()) {
+      await this.mailSenders.releaseWorkspaceDomains();
+      await this.tenantDBManager.dropDatabase();
+    }
 
     // Delete the tenant row — cascades to user_tenants via FK.
     await this.tenantModel.query().deleteById(tenant.id);

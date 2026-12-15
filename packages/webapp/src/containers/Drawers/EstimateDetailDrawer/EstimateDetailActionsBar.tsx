@@ -120,13 +120,15 @@ function EstimateDetailActionsBarInner({
             <NavbarDivider />
           </If>
         </Can>
-        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
+        <Can I={SaleEstimateAction.Edit} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="envelope" />}
             text={'Send Mail'}
             onClick={handleMailEstimate}
           />
+        </Can>
+        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}

@@ -67,13 +67,13 @@ export function ActionsMenu({
             onClick={safeCallback(onClose, receipt)}
           />
         </If>
-      </Can>
-      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
           icon={<Icon icon={'envelope'} iconSize={16} />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, receipt)}
         />
+      </Can>
+      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
           icon={<Icon icon={'print-16'} iconSize={16} />}
           text={intl.get('print')}

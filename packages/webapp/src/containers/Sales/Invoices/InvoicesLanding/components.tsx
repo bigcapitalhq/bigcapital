@@ -170,12 +170,14 @@ export function ActionsMenu({
           />
         </If>
       </Can>
-      <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
+      <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
         <MenuItem
           icon={<Icon icon={'envelope'} iconSize={16} />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, original)}
         />
+      </Can>
+      <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
         <MenuItem
           icon={<Icon icon={'print-16'} iconSize={16} />}
           text={intl.get('print')}

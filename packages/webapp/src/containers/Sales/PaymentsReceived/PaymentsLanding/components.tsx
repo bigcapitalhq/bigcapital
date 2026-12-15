@@ -48,12 +48,12 @@ export function ActionsMenu({
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, paymentReceive)}
       />
-      <MenuItem
-        icon={<Icon icon={'envelope'} iconSize={16} />}
-        text={'Send Mail'}
-        onClick={safeCallback(onSendMail, paymentReceive)}
-      />
       <Can I={PaymentReceiveAction.Edit} a={AbilitySubject.PaymentReceive}>
+        <MenuItem
+          icon={<Icon icon={'envelope'} iconSize={16} />}
+          text={'Send Mail'}
+          onClick={safeCallback(onSendMail, paymentReceive)}
+        />
         <MenuDivider />
         <MenuItem
           icon={<Icon icon="pen-18" />}

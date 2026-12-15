@@ -1,23 +1,13 @@
-import { useFormikContext } from 'formik';
 import { SendViewPreviewHeader } from '../SendMailViewDrawer/SendMailViewPreviewHeader';
-import { EstimateSendMailFormValues } from './_interfaces';
 import { useEstimateSendMailBoot } from './EstimateSendMailBoot';
 import { useSendEstimateMailSubject } from './hooks';
 
+/** Shows the estimate subject and the draft's current sender and recipients. */
 export function EstimateSendMailPreviewHeader() {
   const subject = useSendEstimateMailSubject();
   const { estimateMailState } = useEstimateSendMailBoot();
-  const {
-    values: { to, from },
-  } = useFormikContext<EstimateSendMailFormValues>();
 
   return (
-    <SendViewPreviewHeader
-      companyName={estimateMailState?.companyName}
-      customerName={estimateMailState?.customerName}
-      subject={subject}
-      from={from}
-      to={to}
-    />
+    <SendViewPreviewHeader mailState={estimateMailState} subject={subject} />
   );
 }

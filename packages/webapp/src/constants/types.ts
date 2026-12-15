@@ -16,6 +16,7 @@ export interface PreferencesMenuItem {
   href: string;
   feature?: string;
   cloudOnly?: boolean;
+  permission?: PermissionOption;
 }
 
 export interface QuickNewActionOption {

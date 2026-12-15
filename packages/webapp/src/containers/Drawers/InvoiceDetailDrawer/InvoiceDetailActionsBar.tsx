@@ -151,13 +151,15 @@ function InvoiceDetailActionsBarInner({
             <NavbarDivider />
           </If>
         </Can>
-        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
+        <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
           <Button
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleMailInvoice}
             className={Classes.MINIMAL}
           />
+        </Can>
+        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}

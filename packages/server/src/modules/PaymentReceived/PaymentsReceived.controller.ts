@@ -75,6 +75,7 @@ export class PaymentReceivesController {
   constructor(private paymentReceivesApplication: PaymentReceivesApplication) {}
 
   @Post(':id/mail')
+  @RequirePermission(PaymentReceiveAction.Edit, AbilitySubject.PaymentReceive)
   @HttpCode(200)
   @ApiBody({
     description: 'The payment receive mail options',
@@ -110,6 +111,7 @@ export class PaymentReceivesController {
   }
 
   @Get(':id/mail')
+  @RequirePermission(PaymentReceiveAction.View, AbilitySubject.PaymentReceive)
   @ApiResponse({
     status: 200,
     description:

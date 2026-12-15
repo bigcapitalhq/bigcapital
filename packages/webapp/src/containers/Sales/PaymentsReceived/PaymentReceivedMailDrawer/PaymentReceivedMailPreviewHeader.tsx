@@ -1,23 +1,16 @@
-import { useFormikContext } from 'formik';
 import { SendViewPreviewHeader } from '../../Estimates/SendMailViewDrawer/SendMailViewPreviewHeader';
 import { usePaymentReceivedMailSubject } from './_hooks';
-import { PaymentReceivedSendMailFormValues } from './_types';
 import { usePaymentReceivedSendMailBoot } from './PaymentReceivedMailBoot';
 
+/** Shows the payment subject and the draft's current sender and recipients. */
 export function PaymentReceivedMailPreviewHeader() {
   const subject = usePaymentReceivedMailSubject();
   const { paymentReceivedMailState } = usePaymentReceivedSendMailBoot();
-  const {
-    values: { from, to },
-  } = useFormikContext<PaymentReceivedSendMailFormValues>();
 
   return (
     <SendViewPreviewHeader
-      companyName={paymentReceivedMailState?.companyName || ''}
-      customerName={paymentReceivedMailState?.customerName || ''}
+      mailState={paymentReceivedMailState}
       subject={subject}
-      from={from}
-      to={to}
     />
   );
 }

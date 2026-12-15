@@ -24,6 +24,14 @@ export const getPreferenceRoutes = () => [
     exact: true,
   },
   {
+    path: `${BASE_URL}/mail-senders`,
+    component: lazy(
+      /** Loads sender management only when the page opens. */
+      () => import('@/containers/Preferences/MailSenders/MailSendersPage'),
+    ),
+    exact: true,
+  },
+  {
     path: `${BASE_URL}/billing`,
     component: lazy(() =>
       import('../containers/Subscriptions/BillingPage').then((m) => ({
