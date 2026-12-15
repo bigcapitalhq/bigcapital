@@ -1,8 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { events } from '@/common/events/events';
+import { TenantModel } from '@/modules/System/models/TenantModel';
 import { AuthSigninService } from './AuthSignin.service';
 import { ERRORS, JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
 import { InvalidEmailPasswordException } from '../exceptions/InvalidEmailPassword.exception';
+import { NoActiveWorkspaceException } from '../exceptions/NoActiveWorkspace.exception';
 import { UserInactiveException } from '../exceptions/UserInactive.exception';
 import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
 
@@ -10,6 +12,7 @@ describe('AuthSigninService', () => {
   const userId = 42;
   const user = { id: userId, email: 'owner@corp.com', active: true } as any;
 
+  /** Provides the account and membership queries used during sign-in. */
   const createService = (foundUser: any = user) => {
     const findOne = jest.fn(() => ({
       throwIfNotFound: async () => {
@@ -21,6 +24,11 @@ describe('AuthSigninService', () => {
     }));
     const query = jest.fn(() => ({ findOne }));
     const systemUserModel = { query } as any;
+    const memberships = {
+      where: jest.fn().mockReturnThis(),
+      withGraphFetched: jest.fn().mockReturnThis(),
+      orderBy: jest.fn(),
+    };
     const clsService = { set: jest.fn() } as any;
     const jwtService = {
       sign: jest.fn().mockReturnValue('signed-token'),
@@ -31,12 +39,19 @@ describe('AuthSigninService', () => {
     const service = new AuthSigninService(
       systemUserModel,
       {} as any,
-      {} as any,
+      { query: jest.fn().mockReturnValue(memberships) } as never,
       jwtService,
       clsService,
       eventEmitter,
     );
-    return { service, findOne, clsService, jwtService, eventEmitter };
+    return {
+      service,
+      findOne,
+      clsService,
+      jwtService,
+      eventEmitter,
+      memberships,
+    };
   };
 
   describe('signin', () => {
@@ -154,6 +169,120 @@ describe('AuthSigninService', () => {
       }
       expect(findOne).not.toHaveBeenCalled();
     });
+  });
+
+  /** Checks workspace priority against the tenant lifecycle flags used in production. */
+  describe('resolveSigninTenant', () => {
+    const account = { ...user, tenantId: 2, defaultTenantId: 3 };
+    const ready = { initializedAt: '2026-01-01', seededAt: '2026-01-01' };
+    const first = TenantModel.fromJson({ id: 1, ...ready });
+    const initial = TenantModel.fromJson({ id: 2, ...ready });
+    const defaultWorkspace = { id: 3, ...ready };
+
+    /** Preserves a valid preference even when the membership was added last. */
+    it('prefers a ready default over the initial and first ready workspaces', async () => {
+      const { service, memberships } = createService();
+      const preferred = TenantModel.fromJson(defaultWorkspace);
+      memberships.orderBy.mockResolvedValue([
+        { tenant: first },
+        { tenant: initial },
+        { tenant: preferred, role: 'member' },
+      ]);
+
+      await expect(service.resolveSigninTenant(account)).resolves.toBe(
+        preferred,
+      );
+      expect(memberships.where).toHaveBeenCalledWith('userId', userId);
+      expect(memberships.orderBy).toHaveBeenCalledWith('id', 'asc');
+    });
+
+    it.each([
+      ['failed', TenantModel.fromJson({ ...defaultWorkspace, seededAt: null })],
+      [
+        'building',
+        TenantModel.fromJson({ ...defaultWorkspace, buildJobId: 'job' }),
+      ],
+      [
+        'inactive',
+        TenantModel.fromJson({ ...defaultWorkspace, isInactive: true }),
+      ],
+      [
+        'deleting',
+        TenantModel.fromJson({ ...defaultWorkspace, isDeleting: true }),
+      ],
+      ['deleted', null],
+      ['removed', undefined],
+    ] as const)(
+      'uses the ready initial workspace when the default is %s',
+      /** Ignores stale preferences without losing the initial workspace priority. */
+      async (_state, tenant) => {
+        const { service, memberships } = createService();
+        memberships.orderBy.mockResolvedValue([
+          ...(tenant === undefined ? [] : [{ tenant }]),
+          { tenant: first },
+          { tenant: initial },
+        ]);
+        await expect(service.resolveSigninTenant(account)).resolves.toBe(
+          initial,
+        );
+      },
+    );
+
+    /** Searches every membership before falling back to onboarding. */
+    it('skips unfinished default and initial workspaces for the first ready membership', async () => {
+      const { service, memberships } = createService();
+      memberships.orderBy.mockResolvedValue([
+        { tenant: TenantModel.fromJson({ id: 3 }) },
+        { tenant: TenantModel.fromJson({ id: 2 }), role: 'owner' },
+        { tenant: first, role: 'member' },
+        { tenant: TenantModel.fromJson({ id: 4, ...ready }) },
+      ]);
+      await expect(service.resolveSigninTenant(account)).resolves.toBe(first);
+    });
+
+    it.each([null, 'building'])(
+      'allows the first owner to continue setup with build job %s',
+      /** Verifies sign-in can issue a token before the initial build completes. */
+      async (buildJobId) => {
+        const { service, memberships } = createService();
+        const tenant = TenantModel.fromJson({
+          id: 2,
+          organizationId: 'new',
+          buildJobId,
+        });
+        memberships.orderBy.mockResolvedValue([{ tenant, role: 'owner' }]);
+        await expect(
+          service.issueSigninResponse({ ...user, tenantId: 2 }),
+        ).resolves.toMatchObject({
+          accessToken: 'signed-token',
+          organizationId: 'new',
+          tenantId: 2,
+        });
+      },
+    );
+
+    it.each([
+      ['inactive', TenantModel.fromJson({ id: 2, isInactive: true }), 'owner'],
+      ['deleting', TenantModel.fromJson({ id: 2, isDeleting: true }), 'owner'],
+      ['not owned', TenantModel.fromJson({ id: 2 }), 'member'],
+      ['removed', undefined, undefined],
+    ] as const)(
+      'denies setup when the initial membership is %s',
+      /** An unfinished secondary workspace cannot substitute for the signup workspace. */
+      async (_state, tenant, role) => {
+        const { service, memberships, jwtService, eventEmitter } =
+          createService();
+        memberships.orderBy.mockResolvedValue([
+          ...(tenant ? [{ tenant, role }] : []),
+          { tenant: TenantModel.fromJson({ id: 3 }), role: 'owner' },
+        ]);
+        await expect(service.issueSigninResponse(account)).rejects.toThrow(
+          NoActiveWorkspaceException,
+        );
+        expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+        expect(jwtService.sign).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('signToken', () => {

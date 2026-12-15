@@ -89,52 +89,36 @@ export class AuthSigninService {
   }
 
   /**
-   * Resolves which tenant a user should sign in to:
-   *  1. Their explicit default workspace (`defaultTenantId`).
+   * Chooses a ready, active membership in order of preference.
+   *  1. The user's explicit default workspace (`defaultTenantId`).
    *  2. Their initial/legacy workspace (`tenantId`).
-   *  3. The first active workspace they have a membership in.
-   * Returns null when the user has no active workspace available.
+   *  3. Their earliest remaining ready workspace.
+   * If none are ready, only the owner can resume setup of an active initial workspace.
+   * Returns null when no membership qualifies.
    */
   async resolveSigninTenant(user: SystemUser): Promise<TenantModel | null> {
-    if (user.defaultTenantId) {
-      const tenant = await this.tryGetActiveTenantForUser(
-        user.id,
-        user.defaultTenantId,
-      );
-      if (tenant) return tenant;
-    }
-    if (user.tenantId) {
-      const tenant = await this.tryGetActiveTenantForUser(
-        user.id,
-        user.tenantId,
-      );
-      if (tenant) return tenant;
-    }
     const memberships = await this.userTenantModel
       .query()
       .where('userId', user.id)
       .withGraphFetched('tenant')
       .orderBy('id', 'asc');
 
-    const active = memberships.find((m) => m.tenant?.isActive);
-    return active?.tenant ?? null;
-  }
+    let ready: TenantModel | null = null;
+    let onboarding: TenantModel | null = null;
 
-  /**
-   * Returns the tenant only when the user is a member and the tenant is active.
-   */
-  private async tryGetActiveTenantForUser(
-    userId: number,
-    tenantId: number,
-  ): Promise<TenantModel | null> {
-    const membership = await this.userTenantModel
-      .query()
-      .where({ userId, tenantId })
-      .withGraphFetched('tenant')
-      .first();
-
-    if (!membership?.tenant?.isActive) return null;
-    return membership.tenant;
+    for (const { tenant, role } of memberships) {
+      if (tenant?.isReadyForSignin) {
+        if (tenant.id === user.defaultTenantId) return tenant;
+        if (!ready || tenant.id === user.tenantId) ready = tenant;
+      } else if (
+        tenant?.isActive &&
+        tenant.id === user.tenantId &&
+        role === 'owner'
+      ) {
+        onboarding = tenant;
+      }
+    }
+    return ready ?? onboarding;
   }
 
   /**

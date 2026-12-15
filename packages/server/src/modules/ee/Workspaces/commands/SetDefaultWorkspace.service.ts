@@ -23,7 +23,7 @@ export class SetDefaultWorkspaceService {
 
   /**
    * Sets the given organization as the user's default workspace.
-   * Validates that the user belongs to the organization.
+   * Checks that the organization is ready for sign-in and the user is a member.
    * @param userId - The user ID
    * @param organizationId - The organization ID to set as default
    */
@@ -37,7 +37,7 @@ export class SetDefaultWorkspaceService {
       .where('organization_id', organizationId)
       .first();
 
-    if (!tenant) {
+    if (!tenant?.isReadyForSignin) {
       throw new NotFoundException('Organization not found');
     }
     // Verify the user belongs to this organization

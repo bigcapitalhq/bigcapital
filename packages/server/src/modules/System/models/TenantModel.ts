@@ -62,6 +62,11 @@ export class TenantModel extends BaseModel {
     return !this.isInactive && !this.isDeleting;
   }
 
+  /** Checks whether the workspace is active, seeded and no longer building. */
+  get isReadyForSignin(): boolean {
+    return this.isActive && this.isReady && !this.isBuildRunning;
+  }
+
   /**
    * Relations mappings.
    */
