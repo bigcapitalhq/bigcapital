@@ -5299,7 +5299,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get payable aging summary */
+        /**
+         * Get payable aging summary
+         * @description The Current column includes outstanding balances on legacy bills without a due date.
+         */
         get: operations["APAgingSummaryController_get"];
         put?: never;
         post?: never;
@@ -14176,7 +14179,7 @@ export interface components {
              * @description Date the bill is due
              * @example 2024-04-15
              */
-            dueDate?: string;
+            dueDate: string;
             /**
              * @description Vendor identifier
              * @example 1001
@@ -14260,7 +14263,7 @@ export interface components {
              * @description Date the bill is due
              * @example 2024-04-15
              */
-            dueDate?: string;
+            dueDate: string;
             /**
              * @description Vendor identifier
              * @example 1001

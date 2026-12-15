@@ -412,10 +412,15 @@ export class Bill extends TenantBaseModel {
         query.where('due_date', '<', asDate);
       },
       /**
-       * Filters the not overdue invoices.
+       * Includes legacy bills without a due date in the Current aging column.
        */
       notOverdue(query, asDate = moment().format('YYYY-MM-DD')) {
-        query.where('due_date', '>=', asDate);
+        query.where(
+          /** Keep both date cases subject to the other bill filters. */
+          (builder) => {
+            builder.where('due_date', '>=', asDate).orWhereNull('due_date');
+          },
+        );
       },
       /**
        * Filters the partially paid bills.
