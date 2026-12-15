@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
@@ -49,6 +49,11 @@ export class SetDefaultWorkspaceService {
 
     if (!membership) {
       throw new NotFoundException('User does not belong to this organization');
+    }
+    if (!tenant.isActive || !tenant.isReady) {
+      throw new BadRequestException(
+        'Organization must be active and ready to be set as default',
+      );
     }
     // Update the user's default tenant
     await this.systemUserModel

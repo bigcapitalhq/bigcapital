@@ -89,52 +89,50 @@ export class AuthSigninService {
   }
 
   /**
-   * Resolves which tenant a user should sign in to:
-   *  1. Their explicit default workspace (`defaultTenantId`).
-   *  2. Their initial/legacy workspace (`tenantId`).
-   *  3. The first active workspace they have a membership in.
+   * Resolves which tenant a user should sign in to, preferring a ready and active
+   * workspace (`defaultTenantId` -> `tenantId` -> earliest membership), and falling
+   * back to any active workspace so new accounts can finish onboarding.
    * Returns null when the user has no active workspace available.
    */
   async resolveSigninTenant(user: SystemUser): Promise<TenantModel | null> {
-    if (user.defaultTenantId) {
-      const tenant = await this.tryGetActiveTenantForUser(
-        user.id,
-        user.defaultTenantId,
-      );
-      if (tenant) return tenant;
-    }
-    if (user.tenantId) {
-      const tenant = await this.tryGetActiveTenantForUser(
-        user.id,
-        user.tenantId,
-      );
-      if (tenant) return tenant;
-    }
     const memberships = await this.userTenantModel
       .query()
       .where('userId', user.id)
       .withGraphFetched('tenant')
       .orderBy('id', 'asc');
 
-    const active = memberships.find((m) => m.tenant?.isActive);
-    return active?.tenant ?? null;
+    /** Selects the highest-priority membership tenant matching `predicate`. */
+    const findPreferred = (
+      predicate: (tenant?: TenantModel | null) => tenant is TenantModel,
+    ): TenantModel | null => {
+      if (user.defaultTenantId) {
+        const defaultMatch = memberships.find(
+          (m) => m.tenantId === user.defaultTenantId && predicate(m.tenant),
+        );
+        if (defaultMatch?.tenant) return defaultMatch.tenant;
+      }
+      if (user.tenantId) {
+        const initialMatch = memberships.find(
+          (m) => m.tenantId === user.tenantId && predicate(m.tenant),
+        );
+        if (initialMatch?.tenant) return initialMatch.tenant;
+      }
+      return memberships.find((m) => predicate(m.tenant))?.tenant ?? null;
+    };
+
+    return (
+      findPreferred((tenant): tenant is TenantModel =>
+        this.isReadyActiveTenant(tenant),
+      ) ??
+      findPreferred((tenant): tenant is TenantModel => Boolean(tenant?.isActive))
+    );
   }
 
-  /**
-   * Returns the tenant only when the user is a member and the tenant is active.
-   */
-  private async tryGetActiveTenantForUser(
-    userId: number,
-    tenantId: number,
-  ): Promise<TenantModel | null> {
-    const membership = await this.userTenantModel
-      .query()
-      .where({ userId, tenantId })
-      .withGraphFetched('tenant')
-      .first();
-
-    if (!membership?.tenant?.isActive) return null;
-    return membership.tenant;
+  /** Returns true when a tenant is both active and fully initialized/seeded. */
+  private isReadyActiveTenant(
+    tenant?: TenantModel | null,
+  ): tenant is TenantModel {
+    return Boolean(tenant?.isActive && tenant?.isReady);
   }
 
   /**
