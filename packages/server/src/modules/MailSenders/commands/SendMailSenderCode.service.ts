@@ -10,10 +10,9 @@ import {
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { Mail } from '../../Mail/Mail';
 import { MailTransporter } from '../../Mail/MailTransporter.service';
+import { RESEND_WAIT_MS } from '../constants';
 import { MailSender } from '../models/MailSender';
 import { getPendingMailSender } from '../queries/getPendingMailSender';
-
-const RESEND_WAIT_MS = 60 * 1000;
 
 @Injectable()
 export class SendMailSenderCodeService {

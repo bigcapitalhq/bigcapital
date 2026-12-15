@@ -1,11 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, type TransformFnParams } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
-
-/** Trim text without coercing arrays or objects into valid input. */
-function trimText({ value }: TransformFnParams): unknown {
-  return typeof value === 'string' ? value.trim() : value;
-}
+import { trimText } from './utils';
 
 export class EditMailSenderDto {
   @ApiProperty({ example: 'Acme Billing', maxLength: 100 })

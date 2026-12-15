@@ -1,11 +1,9 @@
 import { compare } from 'bcrypt';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { CODE_VALID_MS, MAX_ATTEMPTS } from '../constants';
 import { MailSender } from '../models/MailSender';
 import { getPendingMailSender } from '../queries/getPendingMailSender';
-
-const CODE_VALID_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
 
 @Injectable()
 export class VerifyMailSenderService {

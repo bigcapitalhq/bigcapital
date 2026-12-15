@@ -218,7 +218,9 @@ describe('Organization mail senders', () => {
     ]);
     const first = current;
     current = [...tenants.values()][1];
+    await http.post(path + '/connect').expect(404);
     await http.post(path + '/refresh').expect(404);
+    await http.delete(path).expect(404);
     expect(await service.resolveSender(address.email)).toBeNull();
     expect(provider).toHaveBeenCalledTimes(4);
     current = first;

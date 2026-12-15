@@ -18,7 +18,6 @@ import { SyncMailDomainService } from './commands/SyncMailDomain.service';
 import { VerifyMailSenderService } from './commands/VerifyMailSender.service';
 import { MailDomain } from './models/MailDomain';
 import { MailSender } from './models/MailSender';
-import { GetMailDomainService } from './queries/GetMailDomain.service';
 import { GetMailSenderSettingsService } from './queries/GetMailSenderSettings.service';
 import { GetVerifiedMailSendersService } from './queries/GetVerifiedMailSenders.service';
 import { ResolveMailSenderService } from './queries/ResolveMailSender.service';
@@ -45,7 +44,6 @@ import { ResolveMailSenderService } from './queries/ResolveMailSender.service';
     SetPrimaryMailSenderService,
     SyncMailDomainService,
     VerifyMailSenderService,
-    GetMailDomainService,
     GetMailSenderSettingsService,
     GetVerifiedMailSendersService,
     ResolveMailSenderService,

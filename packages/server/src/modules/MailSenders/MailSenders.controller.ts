@@ -1,17 +1,13 @@
 import {
   Body,
-  type CanActivate,
   Controller,
   Delete,
-  type ExecutionContext,
   Get,
   HttpCode,
-  Injectable,
   Param,
   ParseIntPipe,
   Post,
   Put,
-  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -21,6 +17,7 @@ import { PermissionGuard } from '../Roles/Permission.guard';
 import { RequirePermission } from '../Roles/RequirePermission.decorator';
 import { AbilitySubject } from '../Roles/Roles.types';
 import { PreferencesAction } from '../Settings/Settings.types';
+import { MailSenderConfigurationGuard } from './MailSenderConfiguration.guard';
 import {
   CreateMailSenderDto,
   EditMailSenderDto,
@@ -28,25 +25,6 @@ import {
   VerifyMailSenderDto,
 } from './MailSenders.dto';
 import { MailSendersService } from './MailSenders.service';
-
-@Injectable()
-class MailSenderConfigurationGuard implements CanActivate {
-  /** Uses the same configuration check as the preferences response. */
-  constructor(private readonly senders: MailSendersService) {}
-
-  /** Allow viewing the setup hint even when the provider is disabled. */
-  canActivate(context: ExecutionContext): boolean {
-    if (
-      !this.senders.enabled &&
-      context.switchToHttp().getRequest().method !== 'GET'
-    ) {
-      throw new ServiceUnavailableException(
-        'Configure Resend and the platform sender before managing custom addresses.',
-      );
-    }
-    return true;
-  }
-}
 
 @ApiTags('Mail senders')
 @Controller('mail-senders')

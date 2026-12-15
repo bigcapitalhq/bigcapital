@@ -28,6 +28,7 @@ export class CreateMailSenderService {
   async create({ name, email: address }: CreateMailSenderDto): Promise<void> {
     const email = address.toLowerCase();
     const domain = email.split('@')[1];
+
     if (domain === this.config.fallbackEmail.toLowerCase().split('@')[1]) {
       throw new BadRequestException(
         'The platform sender domain is reserved. Use your organization’s own domain.',
@@ -35,6 +36,7 @@ export class CreateMailSenderService {
     }
     const domains = this.mailDomainModel();
     const senders = this.mailSenderModel();
+
     const id = await senders.transaction(
       /** Reuse the tenant's domain for additional addresses and choose an initial primary. */
       async (trx) => {

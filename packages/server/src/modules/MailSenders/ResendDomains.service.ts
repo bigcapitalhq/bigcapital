@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MailDnsRecordDto } from './MailSenders.dto';
+import { publicRecord } from './utils';
 
 interface ResendDomain {
   id: string;
@@ -16,32 +17,6 @@ interface ResendDomain {
   status: string;
   records: MailDnsRecordDto[];
   capabilities?: { sending?: string };
-}
-
-/** Reject malformed records and keep only public DNS fields. */
-function publicRecord(entry: MailDnsRecordDto): MailDnsRecordDto {
-  if (
-    !entry ||
-    typeof entry.name !== 'string' ||
-    typeof entry.value !== 'string' ||
-    typeof entry.type !== 'string' ||
-    typeof entry.record !== 'string' ||
-    typeof entry.status !== 'string' ||
-    typeof entry.ttl !== 'string' ||
-    (entry.priority != null && !Number.isInteger(entry.priority))
-  ) {
-    throw new BadGatewayException('Resend returned an unexpected DNS record.');
-  }
-  const { record, name, type, value, ttl, priority, status } = entry;
-  return {
-    record,
-    name,
-    type,
-    value,
-    ttl,
-    status,
-    ...(priority != null && { priority }),
-  };
 }
 
 @Injectable()
