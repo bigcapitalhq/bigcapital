@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
-import type { MailDomainRow } from '../MailSenders.types';
+import { DBError } from 'objection';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { MailDomain } from '../models/MailDomain';
 import { ResendDomains } from '../ResendDomains.service';
 
 @Injectable()
@@ -10,20 +10,27 @@ export class ReleaseWorkspaceDomainsService {
 
   /** Uses the deleting workspace’s database to find its provider registrations. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailDomain.name)
+    private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly provider: ResendDomains,
   ) {}
 
   /** Releases provider registrations before the workspace database is dropped. */
   async releaseWorkspaceDomains(): Promise<void> {
-    let domains: Pick<MailDomainRow, 'resendId'>[];
+    let domains: MailDomain[];
     try {
-      domains = await this.db()<MailDomainRow>('mail_domains')
-        .whereNotNull('resendId')
+      domains = await this.mailDomainModel()
+        .query()
+        .modify('connected')
         .select('resendId');
     } catch (error) {
       // Workspaces created before this migration may be deleted before they are upgraded.
-      if (error.code === 'ER_NO_SUCH_TABLE') return;
+      if (
+        error instanceof DBError &&
+        'code' in error.nativeError &&
+        error.nativeError.code === 'ER_NO_SUCH_TABLE'
+      )
+        return;
       throw error;
     }
     for (const domain of domains) {

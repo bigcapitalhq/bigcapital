@@ -1,8 +1,7 @@
 import { compare } from 'bcrypt';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
-import type { MailSenderRow } from '../MailSenders.types';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { MailSender } from '../models/MailSender';
 import { getPendingMailSender } from '../queries/getPendingMailSender';
 
 const CODE_VALID_MS = 15 * 60 * 1000;
@@ -11,11 +10,15 @@ const MAX_ATTEMPTS = 5;
 @Injectable()
 export class VerifyMailSenderService {
   /** Uses the active organization's database to verify mailbox ownership. */
-  constructor(@Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex) {}
+  constructor(
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
+  ) {}
 
   /** Counts attempts before comparison and only consumes the same unexpired code once. */
   async verify(id: number, code: string): Promise<void> {
-    const { codeHash } = await getPendingMailSender(this.db(), id);
+    const senderModel = this.mailSenderModel();
+    const { codeHash } = await getPendingMailSender(senderModel, id);
     const invalid = new BadRequestException(
       'Invalid or expired verification code. Request a new code if needed.',
     );
@@ -23,15 +26,20 @@ export class VerifyMailSenderService {
 
     /** Restricts changes to the same pending challenge, even during a concurrent resend. */
     const challenge = () =>
-      this.db()<MailSenderRow>('mail_senders')
-        .where({ id, codeHash, verified: false })
-        .where('codeSentAt', '>', new Date(Date.now() - CODE_VALID_MS));
+      senderModel
+        .query()
+        .where({ id })
+        .modify(
+          'activeChallenge',
+          codeHash,
+          new Date(Date.now() - CODE_VALID_MS),
+        );
 
     const counted = await challenge()
       .where('codeAttempts', '<', MAX_ATTEMPTS)
-      .increment('codeAttempts');
+      .increment('codeAttempts', 1);
     if (!counted || !(await compare(code, codeHash))) throw invalid;
-    const verified = await challenge().update({
+    const verified = await challenge().patch({
       verified: true,
       codeHash: null,
       codeSentAt: null,

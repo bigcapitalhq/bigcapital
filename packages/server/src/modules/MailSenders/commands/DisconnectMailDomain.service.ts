@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { MailDomain } from '../models/MailDomain';
 import { ResendDomains } from '../ResendDomains.service';
 import { GetMailDomainService } from '../queries/GetMailDomain.service';
 
@@ -8,21 +8,22 @@ import { GetMailDomainService } from '../queries/GetMailDomain.service';
 export class DisconnectMailDomainService {
   /** Coordinates removal of tenant and provider domain registrations. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailDomain.name)
+    private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly domains: GetMailDomainService,
     private readonly provider: ResendDomains,
   ) {}
 
   /** Removes the provider registration while preserving the organization's verified inboxes. */
   async disconnect(id: number): Promise<void> {
-    await this.db().transaction(
+    await this.mailDomainModel().transaction(
       /** Preserve the provider ID for retries if Resend is unavailable. */
       async (trx) => {
         const domain = await this.domains.getDomain(id, trx);
         if (domain.resendId) await this.provider.remove(domain.resendId);
-        await trx('mail_domains')
-          .where({ id })
-          .update({ resendId: null, status: 'unconnected', records: null });
+        await domain
+          .$query(trx)
+          .patch({ resendId: null, status: 'unconnected', records: null });
       },
     );
   }

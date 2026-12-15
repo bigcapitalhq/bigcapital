@@ -1,9 +1,8 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { MailSenderConfig } from '../MailSenderConfig.service';
 import { SyncMailDomainService } from '../commands/SyncMailDomain.service';
-import { verifiedMailSenders } from './verifiedMailSenders';
+import { MailSender } from '../models/MailSender';
 
 @Injectable()
 export class ResolveMailSenderService {
@@ -11,7 +10,8 @@ export class ResolveMailSenderService {
 
   /** Checks the tenant and provider before allowing custom delivery. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly config: MailSenderConfig,
     private readonly domainSync: SyncMailDomainService,
   ) {}
@@ -21,21 +21,19 @@ export class ResolveMailSenderService {
     email: string,
   ): Promise<{ address: string; name: string } | null> {
     if (!this.config.enabled) return null;
-    const sender = await verifiedMailSenders(this.db())
-      .where('s.email', email)
-      .first();
+    const senders = this.mailSenderModel();
+    const sender = await senders
+      .query()
+      .modify('deliverable')
+      .findOne({ email });
     if (
-      !sender ||
+      !sender?.domain ||
       sender.email !== email ||
-      !email.endsWith('@' + sender.domainName)
+      !email.endsWith('@' + sender.domain.name)
     )
       return null;
     try {
-      const verified = await this.domainSync.sync({
-        id: sender.domainId,
-        name: sender.domainName,
-        resendId: sender.resendId,
-      });
+      const verified = await this.domainSync.sync(sender.domain);
       if (!verified) return null;
     } catch (error) {
       if (!(error instanceof HttpException)) throw error;
@@ -44,10 +42,11 @@ export class ResolveMailSenderService {
       );
       return null;
     }
-    const current = await verifiedMailSenders(this.db())
-      .where('s.id', sender.id)
-      .where('d.resendId', sender.resendId)
-      .first();
+    const current = await senders
+      .query()
+      .modify('deliverable')
+      .where('domain.resendId', sender.domain.resendId)
+      .findById(sender.id);
     return current ? { address: current.email, name: current.name } : null;
   }
 }

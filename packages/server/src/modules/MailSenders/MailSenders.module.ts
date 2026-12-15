@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../Mail/Mail.module';
+import { RegisterTenancyModel } from '../Tenancy/TenancyModels/Tenancy.module';
 import { MailSendersController } from './MailSenders.controller';
 import { MailSendersService } from './MailSenders.service';
 import { MailSenderConfig } from './MailSenderConfig.service';
@@ -15,13 +16,19 @@ import { SendMailSenderCodeService } from './commands/SendMailSenderCode.service
 import { SetPrimaryMailSenderService } from './commands/SetPrimaryMailSender.service';
 import { SyncMailDomainService } from './commands/SyncMailDomain.service';
 import { VerifyMailSenderService } from './commands/VerifyMailSender.service';
+import { MailDomain } from './models/MailDomain';
+import { MailSender } from './models/MailSender';
 import { GetMailDomainService } from './queries/GetMailDomain.service';
 import { GetMailSenderSettingsService } from './queries/GetMailSenderSettings.service';
 import { GetVerifiedMailSendersService } from './queries/GetVerifiedMailSenders.service';
 import { ResolveMailSenderService } from './queries/ResolveMailSender.service';
 
 @Module({
-  imports: [MailModule],
+  imports: [
+    MailModule,
+    RegisterTenancyModel(MailDomain),
+    RegisterTenancyModel(MailSender),
+  ],
   controllers: [MailSendersController],
   providers: [
     MailSendersService,

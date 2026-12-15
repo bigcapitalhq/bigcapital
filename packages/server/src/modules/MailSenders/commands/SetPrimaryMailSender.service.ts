@@ -1,30 +1,32 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
-import { verifiedMailSenders } from '../queries/verifiedMailSenders';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { MailSender } from '../models/MailSender';
 
 @Injectable()
 export class SetPrimaryMailSenderService {
   /** Uses the active tenant connection for primary sender changes. */
-  constructor(@Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex) {}
+  constructor(
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
+  ) {}
 
   /** Switches the organization's primary address in one transaction. */
   async setPrimary(id: number): Promise<void> {
-    await this.db().transaction(
+    const senders = this.mailSenderModel();
+    await senders.transaction(
       /** Serialize primary changes and reject unverified choices. */
       async (trx) => {
-        await trx('mail_senders')
-          .where({ isPrimary: true })
-          .update({ isPrimary: null });
-        const sender = await verifiedMailSenders(trx)
-          .where('s.id', id)
-          .first()
+        await senders.query(trx).modify('primary').patch({ isPrimary: null });
+        const sender = await senders
+          .query(trx)
+          .modify('deliverable')
+          .findById(id)
           .forUpdate();
         if (!sender)
           throw new BadRequestException(
             'Verify both the address and its domain first.',
           );
-        await trx('mail_senders').where({ id }).update({ isPrimary: true });
+        await sender.$query(trx).patch({ isPrimary: true });
       },
     );
   }

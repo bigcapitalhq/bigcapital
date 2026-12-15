@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { MailSenderConfig } from '../MailSenderConfig.service';
-import type { MailDomainDto, MailSenderSettingsDto } from '../MailSenders.dto';
-import type { MailDomainRow, MailSenderRow } from '../MailSenders.types';
+import type { MailSenderSettingsDto } from '../MailSenders.dto';
+import { MailDomain } from '../models/MailDomain';
 
 @Injectable()
 export class GetMailSenderSettingsService {
   /** Combines tenant sender records with platform delivery settings. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailDomain.name)
+    private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly config: MailSenderConfig,
   ) {}
 
@@ -22,33 +22,26 @@ export class GetMailSenderSettingsService {
     };
     if (!settings.enabled) return settings;
 
-    const [domains, senders] = await Promise.all([
-      this.db()<MailDomainRow>('mail_domains').orderBy('id'),
-      this.db()<MailSenderRow>('mail_senders')
-        .select('id', 'domainId', 'name', 'email', 'verified', 'isPrimary')
-        .orderBy('id'),
-    ]);
-    const byId = new Map<number, MailDomainDto>();
-    for (const { id, name, status, records } of domains) {
-      byId.set(id, {
+    const domains = await this.mailDomainModel().query().modify('forSettings');
+    settings.domains = domains.map(
+      /** Expose the DNS instructions without provider identifiers. */
+      ({ id, name, status, records, senders }) => ({
         id,
         name,
         status,
-        records:
-          typeof records === 'string' ? JSON.parse(records) : (records ?? []),
-        senders: [],
-      });
-    }
-    for (const { id, name, email, verified, isPrimary, domainId } of senders) {
-      byId.get(domainId)?.senders.push({
-        id,
-        name,
-        email,
-        verified: Boolean(verified),
-        primary: Boolean(isPrimary),
-      });
-    }
-    settings.domains = Array.from(byId.values());
+        records: records ?? [],
+        senders: senders.map(
+          /** Normalize database flags and omit private mailbox challenges. */
+          (sender) => ({
+            id: sender.id,
+            name: sender.name,
+            email: sender.email,
+            verified: Boolean(sender.verified),
+            primary: Boolean(sender.isPrimary),
+          }),
+        ),
+      }),
+    );
     return settings;
   }
 }

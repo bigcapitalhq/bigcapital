@@ -1,54 +1,56 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
-import type { MailSenderRow } from '../MailSenders.types';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { MailSender } from '../models/MailSender';
 import { ResendDomains } from '../ResendDomains.service';
 import { GetMailDomainService } from '../queries/GetMailDomain.service';
-import { verifiedMailSenders } from '../queries/verifiedMailSenders';
 
 @Injectable()
 export class DeleteMailSenderService {
   /** Coordinates tenant sender removal with provider domain cleanup. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly domains: GetMailDomainService,
     private readonly provider: ResendDomains,
   ) {}
 
   /** Releases the external domain when deleting its last sender. */
   async remove(id: number): Promise<void> {
-    await this.db().transaction(
+    const senders = this.mailSenderModel();
+    await senders.transaction(
       /** Lock the domain throughout deletion so a concurrent add cannot lose its domain. */
       async (trx) => {
-        const existing = await trx<MailSenderRow>('mail_senders')
-          .where({ id })
-          .first();
+        const existing = await senders
+          .query(trx)
+          .select('domainId')
+          .findById(id);
         if (!existing) throw new NotFoundException('Sender not found.');
         const domain = await this.domains.getDomain(existing.domainId, trx);
-        const sender = await trx<MailSenderRow>('mail_senders')
-          .where({ id })
-          .first()
-          .forUpdate();
+        const sender = await senders.query(trx).findById(id).forUpdate();
         if (!sender) throw new NotFoundException('Sender not found.');
-        await trx('mail_senders').where({ id }).delete();
-        const other = await trx('mail_senders')
-          .where({ domainId: domain.id })
+        await sender.$query(trx).delete();
+        const other = await domain
+          .$relatedQuery('senders', trx)
+          .select('id')
           .first()
           .forUpdate();
         if (sender.isPrimary) {
           const next =
-            (await verifiedMailSenders(trx)
-              .orderBy('s.id')
+            (await senders
+              .query(trx)
+              .modify('deliverable')
+              .modify('inCreationOrder')
               .first()
               .forUpdate()) ??
-            (await trx('mail_senders').orderBy('id').first().forUpdate());
-          if (next)
-            await trx('mail_senders')
-              .where({ id: next.id })
-              .update({ isPrimary: true });
+            (await senders
+              .query(trx)
+              .modify('inCreationOrder')
+              .first()
+              .forUpdate());
+          if (next) await next.$query(trx).patch({ isPrimary: true });
         }
         if (!other) {
-          await trx('mail_domains').where({ id: domain.id }).delete();
+          await domain.$query(trx).delete();
           if (domain.resendId) await this.provider.remove(domain.resendId);
         }
       },

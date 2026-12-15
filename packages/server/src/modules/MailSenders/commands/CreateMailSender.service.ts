@@ -4,18 +4,22 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import type { Knex } from 'knex';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
+import { UniqueViolationError } from 'objection';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { MailSenderConfig } from '../MailSenderConfig.service';
 import type { CreateMailSenderDto } from '../MailSenders.dto';
-import type { MailDomainRow, MailSenderRow } from '../MailSenders.types';
+import { MailDomain } from '../models/MailDomain';
+import { MailSender } from '../models/MailSender';
 import { SendMailSenderCodeService } from './SendMailSenderCode.service';
 
 @Injectable()
 export class CreateMailSenderService {
   /** Uses the tenant database and platform settings to register a mailbox. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailDomain.name)
+    private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly config: MailSenderConfig,
     private readonly verification: SendMailSenderCodeService,
   ) {}
@@ -29,40 +33,37 @@ export class CreateMailSenderService {
         'The platform sender domain is reserved. Use your organization’s own domain.',
       );
     }
-    const id = await this.db().transaction(
+    const domains = this.mailDomainModel();
+    const senders = this.mailSenderModel();
+    const id = await senders.transaction(
       /** Reuse the tenant's domain for additional addresses and choose an initial primary. */
       async (trx) => {
-        await trx<MailDomainRow>('mail_domains')
+        await domains
+          .query(trx)
           .insert({ name: domain })
           .onConflict('name')
           .merge(['name']);
-        const { id: domainId } = await trx<MailDomainRow>('mail_domains')
-          .where({ name: domain })
-          .first();
-        let id: number;
+        const { id: domainId } = await domains
+          .query(trx)
+          .findOne({ name: domain });
+        let sender: MailSender;
         try {
-          [id] = await trx<MailSenderRow>('mail_senders').insert({
-            domainId,
-            name,
-            email,
-          });
+          sender = await senders.query(trx).insert({ domainId, name, email });
         } catch (error) {
-          if (error.code === 'ER_DUP_ENTRY')
+          if (error instanceof UniqueViolationError)
             throw new ConflictException('This sender already exists.');
           throw error;
         }
-        const primary = await trx('mail_senders')
-          .where({ isPrimary: true })
-          .first();
+        const primary = await senders.query(trx).modify('primary').first();
         if (!primary) {
           try {
-            await trx('mail_senders').where({ id }).update({ isPrimary: true });
+            await sender.$query(trx).patch({ isPrimary: true });
           } catch (error) {
             // Another concurrent first sender may already have claimed the unique primary slot.
-            if (error.code !== 'ER_DUP_ENTRY') throw error;
+            if (!(error instanceof UniqueViolationError)) throw error;
           }
         }
-        return id;
+        return sender.id;
       },
     );
     await this.verification.send(id);

@@ -7,11 +7,10 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { Mail } from '../../Mail/Mail';
 import { MailTransporter } from '../../Mail/MailTransporter.service';
-import { TENANCY_DB_CONNECTION } from '../../Tenancy/TenancyDB/TenancyDB.constants';
-import type { MailSenderRow } from '../MailSenders.types';
+import { MailSender } from '../models/MailSender';
 import { getPendingMailSender } from '../queries/getPendingMailSender';
 
 const RESEND_WAIT_MS = 60 * 1000;
@@ -20,25 +19,22 @@ const RESEND_WAIT_MS = 60 * 1000;
 export class SendMailSenderCodeService {
   /** Uses the organization's database and the platform relay for mailbox challenges. */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly db: () => Knex,
+    @Inject(MailSender.name)
+    private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly mailer: MailTransporter,
   ) {}
 
   /** Issues a single-use code through platform SMTP and invalidates it on delivery failure. */
   async send(id: number): Promise<void> {
-    const sender = await getPendingMailSender(this.db(), id);
+    const senderModel = this.mailSenderModel();
+    const sender = await getPendingMailSender(senderModel, id);
     const code = randomInt(1_000_000).toString().padStart(6, '0');
     const codeHash = await hash(code, 10);
-    const changed = await this.db()<MailSenderRow>('mail_senders')
-      .where({ id, verified: false })
-      .where(
-        /** Acquire the cooldown atomically, including the first request. */
-        (query) =>
-          query
-            .whereNull('codeSentAt')
-            .orWhere('codeSentAt', '<=', new Date(Date.now() - RESEND_WAIT_MS)),
-      )
-      .update({ codeHash, codeSentAt: new Date(), codeAttempts: 0 });
+    const changed = await senderModel
+      .query()
+      .where({ id })
+      .modify('canResend', new Date(Date.now() - RESEND_WAIT_MS))
+      .patch({ codeHash, codeSentAt: new Date(), codeAttempts: 0 });
     if (!changed) {
       throw new HttpException(
         'Wait one minute before requesting another code.',
@@ -53,9 +49,10 @@ export class SendMailSenderCodeService {
     try {
       await this.mailer.send(mail);
     } catch {
-      await this.db()<MailSenderRow>('mail_senders')
+      await senderModel
+        .query()
         .where({ id, codeHash })
-        .update({ codeHash: null, codeSentAt: null });
+        .patch({ codeHash: null, codeSentAt: null });
       throw new BadGatewayException(
         'Sender saved, but the verification email could not be sent. Check your email settings and resend the code.',
       );

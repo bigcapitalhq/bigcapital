@@ -19,8 +19,9 @@ import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
 import { MailSendersModule } from '@/modules/MailSenders/MailSenders.module';
 import { MailSendersService } from '@/modules/MailSenders/MailSenders.service';
 import { ResendDomains } from '@/modules/MailSenders/ResendDomains.service';
+import { MailDomain } from '@/modules/MailSenders/models/MailDomain';
+import { MailSender } from '@/modules/MailSenders/models/MailSender';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
-import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 
 const address = { name: 'Billing', email: 'billing@example.com' };
 const domain = {
@@ -50,6 +51,12 @@ describe('Organization mail senders', () => {
   const tenants = new Map<string, Knex>();
   const mailer = { send: jest.fn() };
   const provider = jest.fn();
+
+  /** Bind domain operations to the tenant selected by the current scenario. */
+  const domainModel = () => MailDomain.bindKnex(current);
+
+  /** Bind sender operations to the tenant selected by the current scenario. */
+  const senderModel = () => MailSender.bindKnex(current);
 
   /** Reads the code from the intercepted platform message, just as the mailbox owner would. */
   function lastCode(): string {
@@ -85,15 +92,10 @@ describe('Organization mail senders', () => {
         MailSendersModule,
       ],
     })
-      .useMocker(
-        /** Supply the global tenant connection to the real mail senders module. */
-        (token) => {
-          if (token === TENANCY_DB_CONNECTION) {
-            /** Resolve the tenant selected by the current request or worker. */
-            return () => current;
-          }
-        },
-      )
+      .overrideProvider(MailDomain.name)
+      .useValue(domainModel)
+      .overrideProvider(MailSender.name)
+      .useValue(senderModel)
       .overrideProvider(MailTransporter)
       .useValue(mailer)
       .overrideGuard(AuthorizationGuard)
@@ -150,7 +152,7 @@ describe('Organization mail senders', () => {
   /** Isolate each scenario, including mocked provider responses. */
   beforeEach(async () => {
     current = [...tenants.values()][0];
-    await current('mail_domains').delete();
+    await domainModel().query().delete();
     canEdit = true;
     mailer.send.mockReset();
     provider.mockReset();
@@ -237,6 +239,18 @@ describe('Organization mail senders', () => {
     expect((await service.getSettings()).domains[0].status).toBe('unconnected');
   });
 
+  /** Duplicate addresses must not trigger another code or change the original sender. */
+  it('returns a conflict for a duplicate mailbox on the same domain', async () => {
+    const http = request(app.getHttpServer());
+    const added = await http.post('/mail-senders').send(address).expect(200);
+    await http
+      .post('/mail-senders')
+      .send({ name: 'Duplicate', email: address.email.toUpperCase() })
+      .expect(409);
+    await http.get('/mail-senders').expect(200, added.body);
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+  });
+
   /** Keeps the platform address visible without allowing changes on SMTP-only installations. */
   it('disables custom sender operations when Resend is unavailable', async () => {
     const http = request(app.getHttpServer());
@@ -296,6 +310,25 @@ describe('Organization mail senders', () => {
     expect(await service.resolveSender(address.email)).toBeNull();
     expect((await service.getSettings()).domains[0].status).toBe('missing');
     expect(await service.getVerifiedSenders()).toEqual([]);
+  });
+
+  /** A stale verified status alone must never authorize a mailbox for delivery. */
+  it('requires a provider registration for both primary selection and delivery', async () => {
+    const unregistered = await domainModel().query().insert({
+      name: domain.name,
+      status: 'verified',
+    });
+    const sender = await unregistered.$relatedQuery('senders').insert({
+      ...address,
+      verified: true,
+    });
+
+    expect(await service.getVerifiedSenders()).toEqual([]);
+    await expect(service.setPrimary(sender.id)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(await service.resolveSender(address.email)).toBeNull();
+    expect(provider).not.toHaveBeenCalled();
   });
 
   /** Prevents use of another organization's domain and keeps the last local link on provider errors. */
@@ -417,9 +450,10 @@ describe('Organization mail senders', () => {
     await expect(service.verifySender(id, code)).rejects.toMatchObject({
       status: 400,
     });
-    await current('mail_senders')
-      .where({ id })
-      .update({ codeSentAt: new Date(0), codeAttempts: 0 });
+    await senderModel()
+      .query()
+      .findById(id)
+      .patch({ codeSentAt: new Date(0), codeAttempts: 0 });
     await expect(service.verifySender(id, code)).rejects.toMatchObject({
       status: 400,
     });
