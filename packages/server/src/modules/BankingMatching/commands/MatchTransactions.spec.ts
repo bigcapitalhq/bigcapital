@@ -15,6 +15,7 @@ describe('MatchBankTransactions', () => {
   let uncategorizedBankTransactionModel: jest.Mock;
   let service: MatchBankTransactions;
 
+  /** Returns the feed rows that the matching command locks for validation. */
   const buildUncategorizedQuery = (transactions: any[]) => {
     const queryBuilder = Object.assign(Promise.resolve(transactions), {
       forUpdate: jest.fn(),
@@ -49,6 +50,7 @@ describe('MatchBankTransactions', () => {
         {
           id: 1,
           amount: 100,
+          isPending: false,
           excluded: false,
           matchedBankTransactions: [],
         },
@@ -77,6 +79,38 @@ describe('MatchBankTransactions', () => {
       expect.anything(),
     );
   });
+
+  it.each([
+    { rows: [{ id: 2, amount: 100, isPending: true }], ids: [2] },
+    {
+      rows: [
+        { id: 1, amount: 60, isPending: false },
+        { id: 2, amount: 40, isPending: true },
+      ],
+      ids: [1, 2],
+    },
+  ])(
+    'rejects the entire selection $ids when a transaction is pending',
+    /** Checks that a balanced match cannot create links or change the feed count. */
+    async ({ rows, ids }) => {
+      uncategorizedBankTransactionModel.mockReturnValue(
+        buildUncategorizedQuery(rows),
+      );
+
+      await expect(
+        service.matchTransaction(ids, {
+          referenceType: 'SaleInvoice',
+          referenceId: 5,
+        }),
+      ).rejects.toMatchObject({
+        errorType: 'CANNOT_MATCH_PENDING_TRANSACTION',
+        payload: { pendingTransactionsIds: [2] },
+      });
+      expect(matchedService.getMatchedTransaction).not.toHaveBeenCalled();
+      expect(matchedService.createMatchedTransaction).not.toHaveBeenCalled();
+      expect(eventPublisher.emitAsync).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects and skips the matched event when a matched transaction fails', async () => {
     const rawError = new Error('payment received creation failed');
