@@ -430,5 +430,50 @@ describe('AgingSummary', () => {
         expect(vendors.map((vendor) => vendor.vendorName)).toEqual(expected);
       },
     );
+
+    it('preserves real fractional balances when display precision is 0', () => {
+      const fractionalArRepo = {
+        customers: [
+          { id: 1, displayName: 'Settled Float Residue' },
+          { id: 2, displayName: 'Forty Nine Cents Due' },
+        ],
+        overdueInvoicesByContactId: {
+          1: [
+            saleInvoice({
+              balance: 0.8,
+              discount: 0.1,
+              discountType: 'amount',
+              paymentAmount: 0.7,
+              exchangeRate: 1,
+              dueDate: daysBeforeReport(10),
+            }),
+          ],
+          2: [
+            saleInvoice({
+              balance: 0.49,
+              exchangeRate: 1,
+              dueDate: daysBeforeReport(10),
+            }),
+          ],
+        },
+        currentInvoicesByContactId: {},
+      } as unknown as ARAgingSummaryRepository;
+
+      const { customers, total } = new ARAgingSummarySheet(
+        {
+          ...baseQuery,
+          noneZero: true,
+          customersIds: [],
+          numberFormat: { ...numberFormat, precision: 0 },
+        },
+        fractionalArRepo,
+        baseMeta,
+      ).reportData();
+
+      expect(customers.map((customer) => customer.customerName)).toEqual([
+        'Forty Nine Cents Due',
+      ]);
+      expect(total.total.amount).toBe(0.49);
+    });
   });
 });

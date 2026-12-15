@@ -233,12 +233,14 @@ export abstract class AgingSummaryReport extends AgingReport {
   }
 
   /**
-   * Determines whether an amount is non-zero at the report's configured precision.
+   * Determines whether an amount is non-zero at monetary precision (at least
+   * 3 decimal places, matching ledger storage precision, so reduced display
+   * precision like whole-dollar formatting does not drop real balances).
    * @param {number} amount
    * @return {boolean}
    */
   protected isNonZeroAmount(amount: number): boolean {
-    const precision = this.numberFormat?.precision ?? 2;
+    const precision = Math.max(this.numberFormat?.precision ?? 2, 3);
     return round(amount, precision) !== 0;
   }
 }
