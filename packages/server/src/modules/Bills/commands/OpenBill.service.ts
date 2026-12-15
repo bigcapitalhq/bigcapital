@@ -39,6 +39,12 @@ export class OpenBillService {
     if (oldBill.isOpen) {
       throw new ServiceError(ERRORS.BILL_ALREADY_OPEN);
     }
+    if (!oldBill.dueDate) {
+      throw new ServiceError(
+        ERRORS.BILL_DUE_DATE_REQUIRED,
+        'Set a due date before opening this bill.',
+      );
+    }
 
     return this.uow.withTransaction(async (trx) => {
       // Triggers `onBillCreating` event.

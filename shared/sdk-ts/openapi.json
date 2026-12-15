@@ -24284,6 +24284,7 @@
       "get": {
         "operationId": "APAgingSummaryController_get",
         "summary": "Get payable aging summary",
+        "description": "The Current column includes outstanding balances on legacy bills without a due date.",
         "parameters": [
           {
             "name": "Authorization",
@@ -43291,6 +43292,7 @@
         },
         "required": [
           "billDate",
+          "dueDate",
           "vendorId",
           "entries"
         ]
@@ -43396,6 +43398,7 @@
         },
         "required": [
           "billDate",
+          "dueDate",
           "vendorId",
           "entries"
         ]
