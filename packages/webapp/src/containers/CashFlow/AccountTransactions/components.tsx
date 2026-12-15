@@ -1,11 +1,18 @@
-import { Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
+import {
+  Classes,
+  Intent,
+  Menu,
+  MenuItem,
+  Tag,
+  Tooltip,
+} from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { bankFeedReferenceColumn } from './components/bankFeedColumns';
 import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
-import { Icon } from '@/components';
+import { Group, Icon } from '@/components';
 import { FinancialLoadingBar } from '@/containers/FinancialStatements/FinancialLoadingBar';
 import { safeCallback } from '@/utils';
 
@@ -71,17 +78,34 @@ export function ActionsMenu({
   );
 }
 
-/** Shows the server's localized status and highlights linked transactions. */
+/** Shows the ledger line's reconciliation tag before the bank feed status. */
 function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
-  const linked =
-    transaction.status === 'categorized' || transaction.status === 'matched';
+  const { isReconciled, status } = transaction;
+  const linked = status === 'categorized' || status === 'matched';
+  const label = intl.get(
+    isReconciled
+      ? 'report.reconciliation_status.reconciled'
+      : 'report.reconciliation_status.unreconciled',
+  );
+
   return (
-    <Tag
-      intent={linked ? Intent.SUCCESS : Intent.NONE}
-      minimal={transaction.status === 'manual'}
-    >
-      {transaction.formattedStatus}
-    </Tag>
+    <Group spacing={6} noWrap>
+      <Tooltip content={label}>
+        <Tag
+          minimal
+          intent={isReconciled ? Intent.SUCCESS : Intent.WARNING}
+          aria-label={label}
+        >
+          {isReconciled ? 'R' : 'U'}
+        </Tag>
+      </Tooltip>
+      <Tag
+        intent={linked ? Intent.SUCCESS : Intent.NONE}
+        minimal={status === 'categorized' || status === 'manual'}
+      >
+        {transaction.formattedStatus}
+      </Tag>
+    </Group>
   );
 }
 
@@ -108,6 +132,7 @@ export function useAccountTransactionsColumns() {
         accessorKey: 'transactionNumber',
         header: 'Transaction #',
         size: 150,
+        meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
       },
       {
         ...bankFeedReferenceColumn,
@@ -116,8 +141,8 @@ export function useAccountTransactionsColumns() {
       {
         accessorKey: 'status',
         header: intl.get('status'),
-        size: 120,
-        /** Keeps the status tag separate from its sortable value. */
+        size: 150,
+        /** Keeps both tags separate from the sortable feed status. */
         cell: ({ row }) => allTransactionsStatusAccessor(row.original),
       },
       {

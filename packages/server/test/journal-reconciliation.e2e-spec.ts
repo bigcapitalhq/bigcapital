@@ -114,6 +114,34 @@ describe('Partially reconciled manual journals (e2e)', () => {
         .expect(200);
   });
 
+  /** Checks that the bank register tracks each line independently, including after undo. */
+  it('marks only the reconciled line of a split journal in All Transactions', async () => {
+    /** Reads the bank register for the isolated journal. */
+    const getRegister = async () => {
+      const response = await request(app.getHttpServer())
+        .get('/banking/transactions')
+        .query({ accountId: bankId })
+        .set(authHeaders())
+        .expect(200);
+      return response.body.transactions;
+    };
+
+    const rows = await getRegister();
+    expect(rows).toHaveLength(2);
+    expect(rows).toContainEqual(
+      expect.objectContaining({ withdrawal: 72, is_reconciled: true }),
+    );
+    expect(rows).toContainEqual(
+      expect.objectContaining({ withdrawal: 28, is_reconciled: false }),
+    );
+
+    await undoReconciliation(reconciliationId);
+    expect(await getRegister()).toMatchObject([
+      { is_reconciled: false },
+      { is_reconciled: false },
+    ]);
+  });
+
   /** Asserts that only the free portion moves, including after a row is removed. */
   it('edits, removes and adds uncleared lines while preserving the cleared source and GL IDs', async () => {
     const before = await state();
