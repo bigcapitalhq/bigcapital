@@ -16737,6 +16737,11 @@ export interface components {
              */
             formattedStatus: string;
             /**
+             * @description Whether this ledger line has been reconciled
+             * @example false
+             */
+            isReconciled: boolean;
+            /**
              * @description ID of the uncategorized transaction
              * @example 67890
              */

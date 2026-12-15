@@ -47024,6 +47024,11 @@
             "description": "Formatted transaction status",
             "example": "Completed"
           },
+          "isReconciled": {
+            "type": "boolean",
+            "description": "Whether this ledger line has been reconciled",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "description": "ID of the uncategorized transaction",
@@ -47048,6 +47053,7 @@
           "formattedDate",
           "status",
           "formattedStatus",
+          "isReconciled",
           "uncategorizedTransactionId"
         ]
       },

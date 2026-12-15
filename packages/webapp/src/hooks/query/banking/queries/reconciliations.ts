@@ -17,10 +17,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../../useRequest';
+import { CASHFLOW_ACCOUNT_TRANSACTIONS_INFINITY } from '../../cashflow-accounts/query-keys';
 import { financialReportsKeys } from '../../FinancialReports/query-keys';
 import { bankingKeys } from '../query-keys';
 import type {
   BankReconciliationDetailResponse,
+  BankReconciliationResponse,
   BankReconciliationsListResponse,
   CreateBankReconciliationBody,
   CreateBankReconciliationResponse,
@@ -60,6 +62,20 @@ const invalidateReconciliation = (
     });
   }
 };
+
+/** Refreshes the statement, register and report when a reconciliation is finished or undone. */
+function invalidateReconciliationStatus(
+  queryClient: QueryClient,
+  { accountId, id }: BankReconciliationResponse,
+) {
+  invalidateReconciliation(queryClient, accountId, id);
+  queryClient.invalidateQueries({
+    queryKey: [CASHFLOW_ACCOUNT_TRANSACTIONS_INFINITY, accountId],
+  });
+  queryClient.invalidateQueries({
+    queryKey: financialReportsKeys.reconciliationStatus(),
+  });
+}
 
 export function useBankReconciliations(
   accountId: number,
@@ -163,14 +179,7 @@ export function useFinishBankReconciliation(
     ...options,
     mutationFn: ({ id, body }) => finishBankReconciliation(fetcher, id, body),
     onSuccess: (data, variables, context, mutation) => {
-      invalidateReconciliation(
-        queryClient,
-        data.reconciliation.accountId,
-        data.reconciliation.id,
-      );
-      queryClient.invalidateQueries({
-        queryKey: financialReportsKeys.reconciliationStatus(),
-      });
+      invalidateReconciliationStatus(queryClient, data.reconciliation);
       options?.onSuccess?.(data, variables, context, mutation);
     },
   });
@@ -194,14 +203,7 @@ export function useUndoBankReconciliation(
     ...options,
     mutationFn: ({ id, body }) => undoBankReconciliation(fetcher, id, body),
     onSuccess: (data, variables, context, mutation) => {
-      invalidateReconciliation(
-        queryClient,
-        data.reconciliation.accountId,
-        data.reconciliation.id,
-      );
-      queryClient.invalidateQueries({
-        queryKey: financialReportsKeys.reconciliationStatus(),
-      });
+      invalidateReconciliationStatus(queryClient, data.reconciliation);
       options?.onSuccess?.(data, variables, context, mutation);
     },
   });

@@ -13,6 +13,7 @@ function transaction(index: number) {
     reference_number: `REF-${index + 1}`,
     uncategorized_transaction_id: status === "manual" ? null : 81 + posting,
     status,
+    is_reconciled: posting === 0,
     formatted_status: status[0].toUpperCase() + status.slice(1),
     formatted_transaction_type: deposit ? "Other income" : "Other expense",
     date: "2026-12-15",
@@ -106,6 +107,7 @@ test("the finance register fills the viewport and opens the referenced transacti
     .locator(".bp6-table-column-header-cell")
     .filter({ hasText: /\S/ });
   await expect(headers).toHaveCount(8);
+  await expect(rows.first().locator(".bp6-text-muted")).toHaveText("TX-1");
   await expect(table.getByText("Running balance", { exact: true })).toHaveCSS(
     "text-transform",
     "uppercase",
@@ -147,6 +149,32 @@ test("the finance register fills the viewport and opens the referenced transacti
   await expect(page.locator(".cashflow-drawer")).toContainText(
     "Manual posting details",
   );
+});
+
+/** Checks that each reconciliation code comes first and explains its meaning on hover. */
+test("categorized transactions show their reconciliation status on hover", async ({
+  page,
+}) => {
+  const { table } = await openRegister(page, 4);
+  const categorized = table.locator(".bp6-table-cell").filter({
+    has: page.getByText("Categorized", { exact: true }),
+  });
+  await expect(categorized).toHaveCount(2);
+
+  for (const [index, [code, label]] of [
+    ["R", "Reconciled"],
+    ["U", "Unreconciled"],
+  ].entries()) {
+    const cell = categorized.nth(index);
+    await expect(cell.locator(".bp6-tag.bp6-minimal")).toHaveText([
+      code,
+      "Categorized",
+    ]);
+    await cell.getByLabel(label, { exact: true }).hover();
+    await expect(
+      page.locator(".bp6-tooltip").getByText(label, { exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("the empty register fills the card and follows account tab navigation", async ({
