@@ -30,6 +30,7 @@
   "mail_senders.send_code": "Send verification code",
   "mail_senders.check_inbox": "Enter the six-digit code for {email}. Codes expire after 15 minutes.",
   "mail_senders.code": "Verification code",
+  "mail_senders.code_format": "Enter a six-digit verification code.",
   "mail_senders.sent": "A new verification code was sent.",
   "mail_senders.resend": "Resend code",
   "mail_senders.resend_in": "Resend in {seconds}s",

@@ -31,6 +31,7 @@
   "mail_senders.send_code": "إرسال رمز التحقق",
   "mail_senders.check_inbox": "أدخل الرمز المكوّن من ستة أرقام المرسل إلى {email}. تنتهي صلاحية الرمز بعد 15 دقيقة.",
   "mail_senders.code": "رمز التحقق",
+  "mail_senders.code_format": "أدخل رمز التحقق المكوّن من ستة أرقام.",
   "mail_senders.sent": "أُرسل رمز تحقق جديد.",
   "mail_senders.resend": "إعادة إرسال الرمز",
   "mail_senders.resend_in": "إعادة الإرسال بعد {seconds} ثانية",

@@ -19,6 +19,7 @@ test('verify a sender, authenticate its domain and return to platform delivery',
     verified: false,
     primary: true,
   };
+  const updatedName = 'Acme Accounts';
   const domain = {
     id: 42,
     name: 'example.com',
@@ -64,6 +65,12 @@ test('verify a sender, authenticate its domain and return to platform delivery',
           });
           created = true;
           break;
+        case 'PUT/3':
+          expect(request.postDataJSON()).toEqual({ name: updatedName });
+          sender.name = updatedName;
+          break;
+        case 'POST/3/resend':
+          break;
         case 'POST/3/verify':
           expect(request.postDataJSON()).toEqual({ code: '001234' });
           sender.verified = true;
@@ -108,18 +115,55 @@ test('verify a sender, authenticate its domain and return to platform delivery',
   );
   await page.goto('/preferences/mail-senders');
   const settings = page.getByTestId('mail-senders');
+  const name = page.getByTestId('mail-sender-name');
+  const email = page.getByTestId('mail-sender-email');
+  const save = page.getByTestId('mail-sender-save');
+  const dialog = page.getByRole('dialog');
   await expect(settings).toContainText(fallback, { timeout: 30_000 });
   await page.getByTestId('mail-sender-add').click();
-  await page.getByTestId('mail-sender-name').fill(sender.name);
-  await page.getByTestId('mail-sender-email').fill(sender.email);
-  await page.getByTestId('mail-sender-save').click();
-  await expect(page.getByTestId('mail-sender-resend')).toBeDisabled();
-  await expect(page.getByTestId('mail-domain-connect')).toHaveCount(0);
-  await page.getByTestId('mail-sender-code').fill('001234');
-  await page.getByTestId('mail-sender-confirm').click();
-  await page.getByTestId('mail-domain-connect').click();
+  await name.fill('   ');
+  await email.fill('invalid');
+  await save.click();
+  await expect(dialog).toContainText('Sender name is a required field');
+  await expect(dialog).toContainText('Email must be a valid email');
+  await name.fill(`  ${sender.name}  `);
+  await email.fill(sender.email);
+  await expect(dialog).toContainText('Use a business email address');
+  await save.click();
 
-  const dialog = page.getByRole('dialog');
+  const code = page.getByTestId('mail-sender-code');
+  const confirm = page.getByTestId('mail-sender-confirm');
+  const resend = page.getByTestId('mail-sender-resend');
+  const codeError = 'Enter a six-digit verification code.';
+  await expect(resend).toBeDisabled();
+  await expect(page.getByTestId('mail-domain-connect')).toHaveCount(0);
+  await code.fill('12345');
+  await confirm.click();
+  await expect(dialog).toContainText(codeError);
+  await code.fill('123456');
+  await dialog.locator('form').getByRole('button', { name: 'Close' }).click();
+  await page.getByTestId('mail-sender-verify').click();
+  await expect(code).toHaveValue('');
+  await code.fill('12345a');
+  await confirm.click();
+  await expect(dialog).toContainText(codeError);
+  await code.fill('654321');
+  await resend.click();
+  await expect(resend).toContainText('Resend in');
+  await expect(resend).toBeDisabled();
+  await expect(code).toHaveValue('');
+  await code.fill('001234');
+  await confirm.click();
+
+  await page.getByTestId('mail-sender-edit').click();
+  await expect(name).toHaveValue(sender.name);
+  await expect(email).toHaveValue(sender.email);
+  await expect(email).toBeDisabled();
+  await name.fill(`  ${updatedName}  `);
+  await save.click();
+  await expect(settings).toContainText(updatedName);
+
+  await page.getByTestId('mail-domain-connect').click();
   await expect(dialog.locator('input[readonly]').first()).toHaveValue(
     records[0].name,
   );
