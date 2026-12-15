@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query';
-import React, { Dispatch, SetStateAction, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React from 'react';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import type {
   Account,
   BankingAccountSummaryResponse,
@@ -8,7 +8,6 @@ import type {
   SettingsGroup,
 } from '@bigcapital/sdk-ts';
 import { DashboardInsider } from '@/components';
-import { useAppQueryString } from '@/hooks';
 import {
   useCashflowAccounts,
   useAccount,
@@ -43,9 +42,6 @@ export interface AccountTransactionsContextValue {
 
   filterTab: string;
   setFilterTab: (value: string) => void;
-
-  scrollableRef: HTMLElement | null;
-  setScrollableRef: Dispatch<SetStateAction<HTMLElement | null>>;
 }
 
 interface AccountTransactionsProviderProps {
@@ -58,9 +54,26 @@ const AccountTransactionsContext =
     {} as AccountTransactionsContextValue,
   );
 
-/**
- * Account transctions provider.
- */
+/** Keeps both levels of bank account tabs synchronized with browser navigation. */
+export function useAccountTransactionTab(
+  key: 'filter' | 'uncategorizedFilter',
+) {
+  const history = useHistory();
+  const { search } = useLocation();
+  const activeTab = new URLSearchParams(search).get(key) || 'all';
+
+  /** Changes the active tab without losing the account's other query parameters. */
+  function setActiveTab(value: string) {
+    if (value === activeTab) return;
+    const params = new URLSearchParams(search);
+    params.set(key, value);
+    history.push({ search: params.toString() });
+  }
+
+  return [activeTab, setActiveTab] as const;
+}
+
+/** Provides the current bank account and the selected transactions tab. */
 function AccountTransactionsProvider({
   query,
   children,
@@ -68,12 +81,7 @@ function AccountTransactionsProvider({
   const { id } = useParams<{ id: string }>();
   const accountId = parseInt(id ?? '', 10);
 
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-
-  const filterTab = locationQuery?.filter || 'all';
-  const setFilterTab = (value: string) => {
-    setLocationQuery({ filter: value });
-  };
+  const [filterTab, setFilterTab] = useAccountTransactionTab('filter');
   // Retrieves cashflow accounts.
   const {
     data: cashflowAccounts,
@@ -99,8 +107,6 @@ function AccountTransactionsProvider({
   const { data: cashflowTransactionsSettings } =
     useSettingsCashflowTransactions();
 
-  const [scrollableRef, setScrollableRef] = useState<HTMLElement | null>(null);
-
   // Provider payload.
   const provider: AccountTransactionsContextValue = {
     accountId,
@@ -119,9 +125,6 @@ function AccountTransactionsProvider({
 
     filterTab,
     setFilterTab,
-
-    scrollableRef,
-    setScrollableRef,
   };
 
   return (
