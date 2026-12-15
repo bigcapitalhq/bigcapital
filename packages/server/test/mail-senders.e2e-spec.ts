@@ -16,10 +16,9 @@ import {
 } from '@/database/tenant/migrations/20261214120000_create_mail_senders';
 import type { Mail } from '@/modules/Mail/Mail';
 import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
-import { MailSendersController } from '@/modules/MailSenders/MailSenders.controller';
+import { MailSendersModule } from '@/modules/MailSenders/MailSenders.module';
 import { MailSendersService } from '@/modules/MailSenders/MailSenders.service';
 import { ResendDomains } from '@/modules/MailSenders/ResendDomains.service';
-import { SenderVerification } from '@/modules/MailSenders/SenderVerification.service';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 
@@ -70,6 +69,7 @@ describe('Organization mail senders', () => {
     const fixture = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({
+          isGlobal: true,
           envFilePath: ENV_FILE_PATHS,
           load: [
             tenantDatabase,
@@ -82,20 +82,20 @@ describe('Organization mail senders', () => {
             }),
           ],
         }),
-      ],
-      controllers: [MailSendersController],
-      providers: [
-        MailSendersService,
-        SenderVerification,
-        ResendDomains,
-        { provide: MailTransporter, useValue: mailer },
-        {
-          provide: TENANCY_DB_CONNECTION,
-          /** Simulate the tenant selected by request or worker context. */
-          useValue: () => current,
-        },
+        MailSendersModule,
       ],
     })
+      .useMocker(
+        /** Supply the global tenant connection to the real mail senders module. */
+        (token) => {
+          if (token === TENANCY_DB_CONNECTION) {
+            /** Resolve the tenant selected by the current request or worker. */
+            return () => current;
+          }
+        },
+      )
+      .overrideProvider(MailTransporter)
+      .useValue(mailer)
       .overrideGuard(AuthorizationGuard)
       .useValue({
         /** Supply an ability while retaining the real permission guard. */
