@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
-import { trimText } from './utils';
+import { trimText } from '@/utils/trim-text';
 
 export class EditMailSenderDto {
   @ApiProperty({ example: 'Acme Billing', maxLength: 100 })
