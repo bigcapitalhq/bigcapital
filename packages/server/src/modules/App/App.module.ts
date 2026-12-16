@@ -55,7 +55,6 @@ import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { RecurringInvoicesModule } from '../RecurringInvoices/RecurringInvoices.module';
 import { SaleReceiptsModule } from '../SaleReceipts/SaleReceipts.module';
 import { ManualJournalsModule } from '../ManualJournals/ManualJournals.module';
-import { BudgetsModule } from '../Budgets/Budgets.module';
 import { CreditNotesModule } from '../CreditNotes/CreditNotes.module';
 import { VendorCreditsModule } from '../VendorCredit/VendorCredits.module';
 import { VendorCreditApplyBillsModule } from '../VendorCreditsApplyBills/VendorCreditApplyBills.module';
@@ -230,7 +229,6 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     SaleReceiptsModule,
     BillsModule,
     ManualJournalsModule,
-    BudgetsModule,
     CreditNotesModule,
     VendorCreditsModule,
     VendorCreditApplyBillsModule,

@@ -3,9 +3,9 @@ import { faker } from '@faker-js/faker';
 import { read, utils, type WorkBook } from 'xlsx';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { events } from '@/common/events/events';
-import { BudgetType, ERRORS } from '@/modules/Budgets/types/Budgets.types';
-import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
+import { budgetEvents } from '@/modules/EE/Budgets/Budgets.events';
+import { BudgetType, ERRORS } from '@/modules/EE/Budgets/types/Budgets.types';
+import type { IBudgetDeletedPayload } from '@/modules/EE/Budgets/types/Budgets.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 import {
   createManualJournal,
@@ -241,11 +241,11 @@ describe('Budgets (e2e)', () => {
       }
     };
 
-    eventEmitter.on(events.budgets.onDeleted, rejectSecondDeletion);
+    eventEmitter.on(budgetEvents.onDeleted, rejectSecondDeletion);
     try {
       await bulkDeleteBudgets([first.id, second.id]).expect(409);
     } finally {
-      eventEmitter.off(events.budgets.onDeleted, rejectSecondDeletion);
+      eventEmitter.off(budgetEvents.onDeleted, rejectSecondDeletion);
     }
 
     const responses = await Promise.all([

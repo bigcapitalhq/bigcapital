@@ -166,7 +166,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id/edit`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -184,7 +184,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/new`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -202,7 +202,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+      import('@/ee/budgets/containers/BudgetDetails/BudgetDetailsPage').then(
         (m) => ({
           default: m.BudgetDetailsPage,
         }),
@@ -219,9 +219,11 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetsLanding/BudgetsList').then((m) => ({
-        default: m.BudgetsList,
-      })),
+      import('@/ee/budgets/containers/BudgetsLanding/BudgetsList').then(
+        (m) => ({
+          default: m.BudgetsList,
+        }),
+      ),
     ),
     breadcrumb: intl.get('budgets'),
     pageTitle: intl.get('budgets'),
@@ -683,9 +685,9 @@ const buildDashboardRoutes = () => [
   {
     path: `/financial-reports/budget-vs-actual`,
     component: lazy(() =>
-      import(
-        '@/containers/FinancialStatements/BudgetVsActual/BudgetVsActual'
-      ).then((m) => ({ default: m.BudgetVsActual })),
+      import('@/ee/budgets/containers/BudgetVsActual/BudgetVsActual').then(
+        (m) => ({ default: m.BudgetVsActual }),
+      ),
     ),
     breadcrumb: intl.get('budget_vs_actual_report'),
     pageTitle: intl.get('budget_vs_actual_report'),
