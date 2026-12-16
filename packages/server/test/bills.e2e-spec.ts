@@ -294,6 +294,7 @@ describe('Bills (e2e)', () => {
       .expect(200);
   });
 
+  /** Checks that an empty bill number removes the saved one. */
   it('/bills/:id (PUT) clears the bill number when it is sent empty', async () => {
     const response = await request(app.getHttpServer())
       .post('/bills')
@@ -319,6 +320,7 @@ describe('Bills (e2e)', () => {
     expect(bill.body.bill_number).toBeNull();
   });
 
+  /** Checks that leaving out the bill number preserves the saved one. */
   it('/bills/:id (PUT) keeps the bill number when it is omitted', async () => {
     const createRequest = createBillRequest();
     const response = await request(app.getHttpServer())
