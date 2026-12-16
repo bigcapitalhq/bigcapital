@@ -1,0 +1,250 @@
+@import '@/style/_common';
+
+// Account Form Dialog.
+// ----------------------------
+$account-dialog-width: 920px;
+
+.dialog {
+  width: min($account-dialog-width, 100% - 32px);
+
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max(387px, 46.73%);
+    grid-template-rows: 1fr auto;
+  }
+
+  :global(.#{$ns}-dialog-body) {
+    margin: 20px;
+
+    :global(.#{$ns}-form-group.#{$ns}-inline) {
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      :global(.#{$ns}-label) {
+        min-width: 140px;
+      }
+
+      :global(.#{$ns}-form-content) {
+        flex: 1;
+        min-width: 0;
+      }
+
+      :global(.#{$ns}-checkbox) {
+        margin-block: 0;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 76px;
+        padding: 6px;
+        resize: vertical;
+      }
+    }
+  }
+
+  :global(.#{$ns}-dialog-footer) {
+    margin: 0 20px 20px;
+  }
+
+  .closeButton {
+    min-width: 75px;
+  }
+
+  .submitButton {
+    min-width: 95px;
+  }
+}
+
+// Keep the tooltip from intercepting the mouse as it follows the pointer.
+.helpTooltip {
+  :global(.#{$ns}-popover-transition-container) {
+    pointer-events: none;
+    transition: none;
+
+    > :global(.#{$ns}-tooltip) {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  :global(.#{$ns}-popover-content) {
+    max-width: min(280px, 100vw - 24px);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+}
+
+// Leave enough space to follow the pointer along the rightmost report column.
+.reportTooltip {
+  composes: helpTooltip;
+
+  :global(.#{$ns}-popover-content) {
+    max-width: clamp(180px, 50vw - $account-dialog-width * 0.5, 280px);
+  }
+}
+
+.guide {
+  grid-area: 1 / 2 / 3 / 3;
+  margin-block: 20px;
+  padding-inline: 20px;
+  border-inline-start: 1px solid var(--color-card-border);
+
+  .guideTitle {
+    color: var(--color-gray5);
+  }
+
+  p {
+    margin: 4px 0 16px;
+    min-block-size: 2lh;
+    font-size: 13px;
+    color: var(--color-alert-default-description-text);
+  }
+}
+
+.sheets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 1fr);
+  grid-template-rows: max-content 1fr;
+  column-gap: 16px;
+
+  .sheet:last-child {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+// Connect net income to equity, ending one row above the balance sheet total.
+.connector {
+  position: relative;
+  margin-inline: 58% -12px;
+  margin-block-end: 58px;
+  color: var(--color-gray2);
+  border-inline-start: 2px dotted currentColor;
+  border-block-end: 2px dotted currentColor;
+  border-end-start-radius: 36px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -6px;
+    bottom: -5px;
+    border-block: 4px solid transparent;
+    border-inline-start: 6px solid currentColor;
+  }
+}
+
+.sheet {
+  padding: 8px;
+  border: 1px solid var(--color-dark-gray4);
+  font-size: 12px;
+  line-height: 17px;
+
+  h4 {
+    margin: 0 0 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-financial-sheet-card-border);
+    font-size: 12px;
+    font-weight: 400;
+    text-align: center;
+    color: var(--color-gray3);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  // Anchor keyboard help to the row's right edge and follow the pointer during hover.
+  .anchor {
+    position: absolute;
+    pointer-events: none;
+    left: 100%;
+    top: 50%;
+  }
+
+  li {
+    cursor: help;
+    position: relative;
+    color: var(--color-gray5);
+    font-weight: 400;
+    padding: 3px 6px;
+    padding-inline-start: 21px;
+
+    span {
+      position: absolute;
+      inset-inline-start: 6px;
+      color: var(--color-gray2);
+    }
+
+    &:hover .anchor {
+      left: var(--pointer-x, 100%);
+      top: var(--pointer-y, 50%);
+    }
+
+    &:hover:not([aria-current]) {
+      background: var(--color-ui-menu-select-item-hover-background);
+      border-radius: 2px;
+    }
+
+    & + .heading {
+      margin-top: 6px;
+    }
+
+    &.heading,
+    &.subtotal,
+    &.total {
+      padding-inline-start: 6px;
+    }
+
+    &.subtotal,
+    &.total {
+      margin-top: 4px;
+      padding-block: 5px;
+      color: var(--color-gray3);
+      border-top: 1px solid var(--color-financial-sheet-card-border);
+      border-bottom: 3px double var(--color-financial-sheet-card-border);
+    }
+
+    &[aria-current] {
+      color: var(--color-primary);
+      background: rgba(45, 114, 210, 0.13);
+      border-radius: 2px;
+    }
+  }
+}
+
+@media (max-width: 850px) {
+  .dialog {
+    max-width: 500px;
+
+    .form {
+      display: block;
+    }
+  }
+
+  .guide {
+    margin: 20px;
+    padding: 20px 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--color-card-border);
+  }
+}
+
+@media (max-width: 460px) {
+  .dialog
+    :global(.#{$ns}-dialog-body)
+    :global(.#{$ns}-form-group.#{$ns}-inline) {
+    display: block;
+  }
+
+  .sheets {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .connector {
+    display: none;
+  }
+}
