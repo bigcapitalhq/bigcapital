@@ -23,7 +23,6 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
-import { budgetsKeys } from '../budgets/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { accountsKeys } from './query-keys';
@@ -35,6 +34,7 @@ import type {
   GetAccountsQuery,
   ValidateBulkDeleteResponse,
 } from '@bigcapital/sdk-ts';
+import { budgetsKeys } from '@/ee/budgets/hooks/query/query-keys';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,

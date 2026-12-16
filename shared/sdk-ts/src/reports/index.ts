@@ -19,7 +19,6 @@ export * from "./inventory-valuation";
 export * from "./inventory-details";
 export * from "./inventory-summary";
 export * from "./sales-tax-liability";
-export * from "./budget-vs-actual";
 export * from "./transactions-reference";
 export * from './reconciliation-status';
 export * from "./table-column-keys";

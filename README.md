@@ -50,7 +50,7 @@ We've got serveral options on dev and prod depending on your need to get started
 
 ## Self-hosted 
 
-Bigcapital is available open-source under AGPL license. You can host it on your own servers using Docker.
+You can self-host Bigcapital with Docker. The open-source edition uses the [GNU AGPL v3](LICENSE). Enterprise Edition features require a separate [Bigcapital Enterprise License](LICENSE.enterprise).
 
 ### Docker
 

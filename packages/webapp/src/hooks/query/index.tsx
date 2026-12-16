@@ -64,5 +64,5 @@ export * from './UniversalSearch/universal-search';
 export * from './FinancialReports';
 export * from './notifications';
 export * from './audit-logs';
-export * from './budgets';
+export * from '@/ee/budgets/hooks/query';
 export * from './ai-assistant';
