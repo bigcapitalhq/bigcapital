@@ -77,8 +77,8 @@ export const LoginSchema = Yup.object().shape({
 });
 
 export const RegisterSchema = Yup.object().shape({
-  firstName: Yup.string().required().label(intl.get('first_name_')),
-  lastName: Yup.string().required().label(intl.get('last_name_')),
+  firstName: Yup.string().trim().required().label(intl.get('first_name_')),
+  lastName: Yup.string().trim().required().label(intl.get('last_name_')),
   email: Yup.string().email().required().label(intl.get('email')),
   password: validPassword(),
 });
@@ -98,8 +98,8 @@ export const SendResetPasswordSchema = Yup.object().shape({
 });
 
 export const InviteAcceptSchema = Yup.object().shape({
-  firstName: Yup.string().required().label(intl.get('first_name_')),
-  lastName: Yup.string().required().label(intl.get('last_name_')),
+  firstName: Yup.string().trim().required().label(intl.get('first_name_')),
+  lastName: Yup.string().trim().required().label(intl.get('last_name_')),
   password: validPassword(),
 });
 

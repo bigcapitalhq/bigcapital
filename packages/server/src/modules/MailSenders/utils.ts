@@ -1,11 +1,5 @@
 import { BadGatewayException } from '@nestjs/common';
-import type { TransformFnParams } from 'class-transformer';
 import type { MailDnsRecordDto } from './MailSenders.dto';
-
-/** Trim text without coercing arrays or objects into valid input. */
-export function trimText({ value }: TransformFnParams): unknown {
-  return typeof value === 'string' ? value.trim() : value;
-}
 
 /** Reject malformed records and keep only public DNS fields. */
 export function publicRecord(entry: MailDnsRecordDto): MailDnsRecordDto {
