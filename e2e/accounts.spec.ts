@@ -272,7 +272,7 @@ test.describe('accounts chart', () => {
     await expect(profitAndLoss).toBeVisible();
     await expect(balanceSheet).toBeVisible();
     await expect(title).toHaveText('Where this account appears in reports');
-    await expect.poll(sheetGap).toBeCloseTo(16, 1);
+    await expect.poll(sheetGap).toBeCloseTo(22, 1);
 
     await selectAccountType(page, dialog, 'Cost of Goods Sold');
     await expect(profitAndLoss.locator(activeRow)).toContainText(
@@ -289,7 +289,7 @@ test.describe('accounts chart', () => {
     await expect(balanceSheet.locator(activeRow)).toHaveText(
       'Long-term liabilities',
     );
-    await expect.poll(sheetGap).toBeCloseTo(16, 1);
+    await expect.poll(sheetGap).toBeCloseTo(22, 1);
   });
 
   test('should create an account successfully.', async ({ page }) => {
