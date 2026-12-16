@@ -246,6 +246,7 @@ export const financialReportMenus: FinancialSection[] = [
         link: '/financial-reports/audit-log',
         subject: AbilitySubject.AuditLog,
         ability: AuditLogAction.View,
+        feature: Features.AuditLogs,
       },
     ],
   },

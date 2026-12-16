@@ -1,7 +1,8 @@
-import { Button, Intent } from '@blueprintjs/core';
+import { camelToSnakeCase } from '@bigcapital/sdk-ts';
+import { Button, Callout, Intent, Switch } from '@blueprintjs/core';
 import { Form, useFormikContext } from 'formik';
-import React from 'react';
-import { useHistory } from 'react-router-dom';
+import { Link, useHistory } from 'react-router-dom';
+import { useFeaturesFormContext } from './FeaturesFormProvider';
 import type { FeaturesFormValues } from './types';
 import {
   FormattedMessage as T,
@@ -9,6 +10,41 @@ import {
   FFormGroup,
   FSwitch,
 } from '@/components';
+import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
+
+/** Shows locked features as off without changing the stored Formik value. */
+function FeatureSwitch({
+  name,
+}: {
+  name: keyof FeaturesFormValues['features'];
+}) {
+  const { lockedFeatures } = useFeaturesFormContext();
+  const field = `features.${name}`;
+  const feature = camelToSnakeCase(name);
+  const label = <T id={`features.${feature}`} />;
+
+  return (
+    <FFormGroup
+      name={field}
+      inline
+      helperText={<T id={`features.${feature}.helper_text`} />}
+    >
+      {lockedFeatures.has(feature) ? (
+        <Switch
+          id={field}
+          name={field}
+          labelElement={label}
+          large
+          disabled
+          checked={false}
+        />
+      ) : (
+        <FSwitch name={field} labelElement={label} large />
+      )}
+    </FFormGroup>
+  );
+}
 
 /**
  * Features preferences form.
@@ -16,90 +52,47 @@ import {
 export function FeaturesForm() {
   const history = useHistory();
   const { isSubmitting } = useFormikContext<FeaturesFormValues>();
+  const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
+  const ability = useAbilityContext();
 
+  /** Returns to the previous page without saving edits. */
   const handleCloseClick = () => {
     history.go(-1);
   };
 
   return (
     <Form>
+      {isSelfHosted && lockedFeatures.size > 0 && (
+        <Callout icon="lock" style={{ marginBottom: 20 }}>
+          <T id="enterprise.locked" />{' '}
+          {ability.can(
+            PreferencesAbility.Mutate,
+            AbilitySubject.Preferences,
+          ) && (
+            <Link to="/preferences/enterprise">
+              <T id="enterprise.activate" />
+            </Link>
+          )}
+        </Callout>
+      )}
+
       {/* ----------- Landed Cost ----------- */}
-      <FFormGroup
-        name={'features.landedCost'}
-        inline={true}
-        helperText={<T id={'features.landed_cost.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.landedCost'}
-          labelElement={<T id={'features.landed_cost'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="landedCost" />
 
       {/* ----------- Sales Tax ----------- */}
-      <FFormGroup
-        name={'features.salesTax'}
-        inline={true}
-        helperText={<T id={'features.sales_tax.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.salesTax'}
-          labelElement={<T id={'features.sales_tax'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="salesTax" />
 
       {/* ----------- SMS Notifications ----------- */}
-      <FFormGroup
-        name={'features.smsNotifications'}
-        inline={true}
-        helperText={<T id={'features.sms_notifications.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.smsNotifications'}
-          labelElement={<T id={'features.sms_notifications'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="smsNotifications" />
 
       {/* ----------- Recurring Journals ----------- */}
-      <FFormGroup
-        name={'features.recurringJournals'}
-        inline={true}
-        helperText={<T id={'features.recurring_journals.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.recurringJournals'}
-          labelElement={<T id={'features.recurring_journals'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="recurringJournals" />
 
       {/* ----------- Budgeting ----------- */}
-      <FFormGroup
-        name={'features.budgeting'}
-        inline={true}
-        helperText={<T id={'features.budgeting.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.budgeting'}
-          labelElement={<T id={'features.budgeting'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="budgeting" />
 
       {/* ----------- Batch Tracking ----------- */}
-      <FFormGroup
-        name={'features.batchTracking'}
-        inline={true}
-        helperText={<T id={'features.batch_tracking.helper_text'} />}
-      >
-        <FSwitch
-          name={'features.batchTracking'}
-          labelElement={<T id={'features.batch_tracking'} />}
-          large={true}
-        />
-      </FFormGroup>
+      <FeatureSwitch name="batchTracking" />
 
       <CardFooterActions>
         <Button intent={Intent.PRIMARY} loading={isSubmitting} type="submit">

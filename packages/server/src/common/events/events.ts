@@ -51,6 +51,7 @@ export const events = {
 
   settings: {
     accountingBasisUpdated: 'onAccountingBasisUpdated',
+    enterpriseLicenseChanged: 'onEnterpriseLicenseChanged',
   },
 
   /**

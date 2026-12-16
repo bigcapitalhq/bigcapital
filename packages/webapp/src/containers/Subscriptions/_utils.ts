@@ -27,17 +27,10 @@ export function redirectPendingTab(tab: Window | null, url: string): void {
   window.location.assign(url);
 }
 
+/** Describes the next renewal, cancellation, or payment action. */
 export const getSubscriptionStatusText = (
   subscription: SubscriptionDetails,
 ): string => {
-  if (subscription.status === 'on_trial') {
-    return subscription.onTrial
-      ? `Trial ends on ${subscription.trialEndsAtFormatted}`
-      : `Trial ended on ${subscription.trialEndsAtFormatted}`;
-  }
-  if (subscription.status === 'inactive' && subscription.trialEndsAt) {
-    return `Trial ended on ${subscription.trialEndsAtFormatted}`;
-  }
   if (subscription.status === 'past_due') {
     return 'Payment failed. Please update your billing information.';
   }

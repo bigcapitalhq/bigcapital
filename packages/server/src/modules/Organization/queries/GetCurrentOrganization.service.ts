@@ -2,6 +2,7 @@ import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { throwIfTenantNotExists } from '../Organization/_utils';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ModelObject } from 'objection';
 import { GetAttachmentPresignedUrl } from '@/modules/Attachments/GetAttachmentPresignedUrl';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
@@ -13,6 +14,7 @@ export class GetCurrentOrganizationService {
     private readonly tenancyContext: TenancyContext,
     private readonly getPresignedUrlService: GetAttachmentPresignedUrl,
     private readonly transformer: TransformerInjectable,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -23,6 +25,15 @@ export class GetCurrentOrganizationService {
     const tenant = await this.tenancyContext
       .getTenant()
       .withGraphFetched('subscriptions')
+      .modifyGraph(
+        'subscriptions',
+        /** Use the same public billing data as the subscription endpoint. */
+        (query) =>
+          query.modify(
+            'publicSubscriptions',
+            this.config.get('cloud.hostedOnCloud'),
+          ),
+      )
       .withGraphFetched('metadata');
 
     throwIfTenantNotExists(tenant);

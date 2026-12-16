@@ -15,7 +15,7 @@ const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
  * Enforces subscription access on Cloud installations.
  *
  * - Unannotated routes keep the previous read-only behavior: reads are
- *   allowed and writes are blocked once the trial/subscription is inactive.
+ *   allowed and writes are blocked without an active subscription.
  * - Routes annotated with `@RequireSubscriptionFeature()` additionally check
  *   that the current plan includes the requested feature.
  * - The Go plan is allowed to access every feature.

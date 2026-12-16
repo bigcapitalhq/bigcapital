@@ -2013,6 +2013,61 @@
         ]
       }
     },
+    "/api/enterprise-license/validate": {
+      "post": {
+        "operationId": "EnterpriseLicenseController_validate",
+        "summary": "Activate a self-hosted Enterprise license for all organizations",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateEnterpriseLicenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateEnterpriseLicenseResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another license is active or was saved during activation."
+          }
+        },
+        "tags": [
+          "Enterprise License"
+        ]
+      }
+    },
     "/api/inventory-adjustments/quick": {
       "post": {
         "operationId": "InventoryAdjustmentsController_createQuickInventoryAdjustment",
@@ -26844,7 +26899,27 @@
       "post": {
         "operationId": "WorkspacesController_createWorkspace",
         "summary": "Create a new workspace",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -33683,6 +33758,31 @@
           "type"
         ]
       },
+      "ValidateEnterpriseLicenseDto": {
+        "type": "object",
+        "properties": {
+          "licenseKey": {
+            "type": "string",
+            "description": "Self-hosted Enterprise license key",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "licenseKey"
+        ]
+      },
+      "ValidateEnterpriseLicenseResponseDto": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "Whether the supplied key was accepted"
+          }
+        },
+        "required": [
+          "valid"
+        ]
+      },
       "ItemLinkDto": {
         "type": "object",
         "properties": {
@@ -36364,7 +36464,6 @@
             "enum": [
               "active",
               "inactive",
-              "on_trial",
               "canceled",
               "past_due"
             ]
@@ -36374,10 +36473,6 @@
             "example": true
           },
           "inactive": {
-            "type": "boolean",
-            "example": false
-          },
-          "onTrial": {
             "type": "boolean",
             "example": false
           },
@@ -36426,12 +36521,6 @@
             "example": null,
             "nullable": true
           },
-          "trialEndsAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2024-01-07T00:00:00.000Z",
-            "nullable": true
-          },
           "statusFormatted": {
             "type": "string",
             "example": "Active"
@@ -36449,16 +36538,6 @@
           "startsAtFormatted": {
             "type": "string",
             "example": "Jan 1, 2024",
-            "nullable": true
-          },
-          "trialStartsAtFormatted": {
-            "type": "string",
-            "example": null,
-            "nullable": true
-          },
-          "trialEndsAtFormatted": {
-            "type": "string",
-            "example": "Jan 7, 2024",
             "nullable": true
           },
           "planName": {
@@ -36496,7 +36575,6 @@
           "status",
           "active",
           "inactive",
-          "onTrial",
           "canceled",
           "ended",
           "cancelAtPeriodEnd",
@@ -55297,6 +55375,11 @@
             "description": "Whether the feature is accessible for the tenant",
             "example": true
           },
+          "isLocked": {
+            "type": "boolean",
+            "description": "Whether the server requires an Enterprise license to configure this feature",
+            "example": false
+          },
           "defaultAccessible": {
             "type": "boolean",
             "description": "The default accessibility of the feature",
@@ -55306,6 +55389,7 @@
         "required": [
           "name",
           "isAccessible",
+          "isLocked",
           "defaultAccessible"
         ]
       },
@@ -55335,12 +55419,14 @@
               {
                 "name": "warehouses",
                 "isAccessible": true,
-                "defaultAccessible": false
+                "defaultAccessible": false,
+                "isLocked": false
               },
               {
-                "name": "branches",
+                "name": "budgeting",
                 "isAccessible": false,
-                "defaultAccessible": false
+                "defaultAccessible": false,
+                "isLocked": true
               }
             ],
             "type": "array",
@@ -55352,12 +55438,18 @@
             "type": "boolean",
             "description": "Whether the app is running on Bigcapital Cloud",
             "example": true
+          },
+          "enterpriseLicenseActive": {
+            "type": "boolean",
+            "description": "Whether this server has an active self-hosted Enterprise license",
+            "example": false
           }
         },
         "required": [
           "abilities",
           "features",
-          "isBigcapitalCloud"
+          "isBigcapitalCloud",
+          "enterpriseLicenseActive"
         ]
       },
       "DashboardBalanceSummaryResponseDto": {

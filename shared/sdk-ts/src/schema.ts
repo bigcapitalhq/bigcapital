@@ -840,6 +840,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enterprise-license/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a self-hosted Enterprise license for all organizations */
+        post: operations["EnterpriseLicenseController_validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory-adjustments/quick": {
         parameters: {
             query?: never;
@@ -7972,6 +7989,14 @@ export interface components {
              */
             mediaIds?: number[];
         };
+        ValidateEnterpriseLicenseDto: {
+            /** @description Self-hosted Enterprise license key */
+            licenseKey: string;
+        };
+        ValidateEnterpriseLicenseResponseDto: {
+            /** @description Whether the supplied key was accepted */
+            valid: boolean;
+        };
         ItemLinkDto: {
             /**
              * @description The name of the item
@@ -9837,13 +9862,11 @@ export interface components {
              * @example active
              * @enum {string}
              */
-            status: "active" | "inactive" | "on_trial" | "canceled" | "past_due";
+            status: "active" | "inactive" | "canceled" | "past_due";
             /** @example true */
             active: boolean;
             /** @example false */
             inactive: boolean;
-            /** @example false */
-            onTrial: boolean;
             /** @example false */
             canceled: boolean;
             /** @example false */
@@ -9878,11 +9901,6 @@ export interface components {
              * @example null
              */
             canceledAt?: string | null;
-            /**
-             * Format: date-time
-             * @example 2024-01-07T00:00:00.000Z
-             */
-            trialEndsAt?: string | null;
             /** @example Active */
             statusFormatted: string;
             /** @example null */
@@ -9891,10 +9909,6 @@ export interface components {
             endsAtFormatted?: string | null;
             /** @example Jan 1, 2024 */
             startsAtFormatted?: string | null;
-            /** @example null */
-            trialStartsAtFormatted?: string | null;
-            /** @example Jan 7, 2024 */
-            trialEndsAtFormatted?: string | null;
             /** @example Standard */
             planName: string;
             /** @example standard */
@@ -19877,6 +19891,11 @@ export interface components {
              */
             isAccessible: boolean;
             /**
+             * @description Whether the server requires an Enterprise license to configure this feature
+             * @example false
+             */
+            isLocked: boolean;
+            /**
              * @description The default accessibility of the feature
              * @example false
              */
@@ -19903,12 +19922,14 @@ export interface components {
              *       {
              *         "name": "warehouses",
              *         "isAccessible": true,
-             *         "defaultAccessible": false
+             *         "defaultAccessible": false,
+             *         "isLocked": false
              *       },
              *       {
-             *         "name": "branches",
+             *         "name": "budgeting",
              *         "isAccessible": false,
-             *         "defaultAccessible": false
+             *         "defaultAccessible": false,
+             *         "isLocked": true
              *       }
              *     ]
              */
@@ -19918,6 +19939,11 @@ export interface components {
              * @example true
              */
             isBigcapitalCloud: boolean;
+            /**
+             * @description Whether this server has an active self-hosted Enterprise license
+             * @example false
+             */
+            enterpriseLicenseActive: boolean;
         };
         DashboardBalanceSummaryResponseDto: {
             /** @description Total outstanding balance in base currency */
@@ -23603,6 +23629,41 @@ export interface operations {
             };
             /** @description The item not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseLicenseController_validate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateEnterpriseLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateEnterpriseLicenseResponseDto"];
+                };
+            };
+            /** @description Another license is active or was saved during activation. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38892,7 +38953,12 @@ export interface operations {
     WorkspacesController_createWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };

@@ -7,14 +7,17 @@ import { useCreateSubscriptionCheckoutSession } from '@/hooks/query/subscription
 
 /**
  * Starts a Stripe Checkout session for the Go monthly plan.
- * Shared by the trial banner and the subscription card upgrade CTA.
+ * Shared by new subscribers and organizations upgrading to Go.
  */
 export function useUpgradeToGoCheckout() {
   const { plans } = useBillingPageBoot();
   const { mutateAsync: createCheckoutSession, isPending } =
     useCreateSubscriptionCheckoutSession();
 
-  const goPlan = plans.find((plan) => plan.slug === 'go') || plans[0];
+  const goPlan = plans.find(
+    /** Only offer the plan named on the checkout button. */
+    (plan) => plan.slug === 'go',
+  );
   const monthlyPrice = goPlan?.prices.find(
     (price) => price.interval === 'month',
   );
@@ -40,6 +43,6 @@ export function useUpgradeToGoCheckout() {
   return {
     upgrade,
     isPending,
-    canUpgrade: !!monthlyPrice,
+    monthlyPrice,
   };
 }

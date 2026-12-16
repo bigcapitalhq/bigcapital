@@ -59,6 +59,8 @@ export class SyncStripeSubscriptionService {
       .query()
       .findOne({ tenantId, slug: 'main' });
 
+    const isActiveAfter = PlanSubscription.isStripeActive(subscription.status);
+
     // Ignore stale events from an older Stripe subscription. This can happen
     // when an organization cancels and later resubscribes: the old
     // `customer.subscription.deleted` event may arrive after the new
@@ -67,10 +69,7 @@ export class SyncStripeSubscriptionService {
       previous?.stripeSubscriptionId &&
       previous.stripeSubscriptionId !== subscription.id
     ) {
-      const incomingActive = ['active', 'trialing', 'past_due'].includes(
-        subscription.status,
-      );
-      if (previous.active() || !incomingActive) {
+      if (previous.active() || !isActiveAfter) {
         this.logger.warn(
           `Ignoring stale Stripe subscription ${subscription.id} for tenant ${tenantId}.`,
         );
@@ -83,10 +82,6 @@ export class SyncStripeSubscriptionService {
         !!(previous.stripeSubscriptionId || previous.lemonSubscriptionId)
       : false;
     const cancelAtPeriodEnd = !!subscription.cancel_at_period_end;
-    const isActiveAfter = ['active', 'trialing', 'past_due'].includes(
-      subscription.status,
-    );
-
     const patch = {
       planId: plan.id,
       stripeSubscriptionId: subscription.id,
@@ -99,9 +94,6 @@ export class SyncStripeSubscriptionService {
         subscription.status === 'canceled' && subscription.canceled_at
           ? new Date(subscription.canceled_at * 1000)
           : null,
-      trialEndsAt: subscription.trial_end
-        ? new Date(subscription.trial_end * 1000)
-        : null,
     };
 
     let localSubscription: PlanSubscription;
@@ -109,15 +101,7 @@ export class SyncStripeSubscriptionService {
       localSubscription = await this.planSubscriptionModel.query().insert({
         tenantId,
         slug: 'main',
-        planId: plan.id,
-        stripeSubscriptionId: subscription.id,
-        stripeStatus: subscription.status,
-        stripePriceId: priceId || null,
-        cancelAtPeriodEnd,
-        startsAt: patch.startsAt,
-        endsAt: patch.endsAt,
-        canceledAt: patch.canceledAt,
-        trialEndsAt: patch.trialEndsAt,
+        ...patch,
       });
     } else {
       localSubscription = await previous.$query().patchAndFetch(patch);
@@ -182,7 +166,7 @@ export class SyncStripeSubscriptionService {
   }) {
     const subscriptionSlug = next.slug || 'main';
 
-    if (!previous || (!wasProviderActive && isActiveAfter)) {
+    if (!wasProviderActive && isActiveAfter) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionSubscribed,
         { subscriptionSlug },

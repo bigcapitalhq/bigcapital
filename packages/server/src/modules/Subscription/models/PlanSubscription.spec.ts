@@ -1,6 +1,7 @@
 import * as moment from 'moment';
 import { PlanSubscription } from './PlanSubscription';
 
+/** Builds a subscription with an open-ended local billing period by default. */
 const buildSubscription = (
   overrides: Record<string, unknown> = {},
 ): PlanSubscription =>
@@ -11,7 +12,6 @@ const buildSubscription = (
     planId: 1,
     startsAt: moment().subtract(1, 'day').toDate(),
     endsAt: null,
-    trialEndsAt: null,
     canceledAt: null,
     stripeStatus: null,
     stripeSubscriptionId: null,
@@ -19,48 +19,43 @@ const buildSubscription = (
     ...overrides,
   }) as PlanSubscription;
 
-describe('PlanSubscription trial semantics', () => {
-  it('is active while a provider-less trial is running', () => {
-    const subscription = buildSubscription({
-      trialEndsAt: moment().add(2, 'days').toDate(),
-      endsAt: moment().add(2, 'days').toDate(),
-    });
-
-    expect(subscription.onTrial()).toBe(true);
-    expect(subscription.trialExpired()).toBe(false);
+/** Covers provider statuses and billing periods independently. */
+describe('PlanSubscription', () => {
+  /** An open-ended self-hosted subscription has no expiry date. */
+  it('keeps open-ended local subscriptions active', () => {
+    const subscription = buildSubscription();
     expect(subscription.active()).toBe(true);
-    expect(subscription.status()).toBe('on_trial');
+    expect(subscription.status()).toBe('active');
   });
 
-  it('is inactive after a provider-less trial ends, even with a future period end', () => {
+  /** Legacy subscriptions expire at the end of the period. */
+  it('marks an elapsed billing period inactive', () => {
     const subscription = buildSubscription({
-      trialEndsAt: moment().subtract(1, 'day').toDate(),
-      endsAt: moment().add(20, 'days').toDate(),
+      lemonSubscriptionId: 'legacy-1',
+      endsAt: moment().subtract(1, 'day').toDate(),
     });
-
-    expect(subscription.onTrial()).toBe(false);
-    expect(subscription.trialExpired()).toBe(true);
     expect(subscription.active()).toBe(false);
     expect(subscription.status()).toBe('inactive');
   });
 
-  it('keeps self-hosted subscriptions active without a trial', () => {
-    const subscription = buildSubscription();
-
-    expect(subscription.trialExpired()).toBe(false);
-    expect(subscription.active()).toBe(true);
-    expect(subscription.status()).toBe('active');
-  });
-
-  it('treats a provider-backed subscription as active regardless of trial dates', () => {
-    const subscription = buildSubscription({
-      stripeStatus: 'active',
-      stripeSubscriptionId: 'sub_123',
-      trialEndsAt: moment().subtract(1, 'day').toDate(),
-    });
-
-    expect(subscription.trialExpired()).toBe(false);
-    expect(subscription.active()).toBe(true);
-    expect(subscription.status()).toBe('active');
-  });
+  it.each([
+    ['active', true, 'active'],
+    ['past_due', true, 'past_due'],
+    ['unpaid', false, 'past_due'],
+    ['incomplete', false, 'inactive'],
+    ['canceled', false, 'canceled'],
+    ['unknown', false, 'inactive'],
+  ])(
+    'uses the Stripe status %s to determine access',
+    /** Only active subscriptions and payment retries grant access. */
+    (stripeStatus, active, status) => {
+      const subscription = buildSubscription({
+        stripeSubscriptionId: 'sub_123',
+        stripeStatus,
+        endsAt: moment().add(2, 'days').toDate(),
+      });
+      expect(subscription.active()).toBe(active);
+      expect(subscription.status()).toBe(status);
+    },
+  );
 });

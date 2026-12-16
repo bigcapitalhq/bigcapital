@@ -15,6 +15,7 @@ import type { ComponentType } from 'react';
 import { Icon, IconProps, FormattedMessage as T } from '@/components';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
+import { Features } from '@/constants/features';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -22,7 +23,11 @@ import {
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
 import { useCurrentOrganizationMetadata } from '@/hooks/query';
-import { useAuthOrganizationId, useAuthActions } from '@/hooks/state';
+import {
+  useAuthOrganizationId,
+  useAuthActions,
+  useFeatureCan,
+} from '@/hooks/state';
 import { firstLettersArgs } from '@/utils';
 
 // Popover modifiers.
@@ -122,6 +127,7 @@ function SidebarHeadJSX({
   openDrawer,
 }: SidebarHeadProps) {
   const metadata = useCurrentOrganizationMetadata();
+  const { featureCan } = useFeatureCan();
   const { data: workspaces } = useWorkspaces();
   const currentOrganizationId = useAuthOrganizationId();
   const switchOrganization = useSwitchOrganization();
@@ -306,12 +312,16 @@ function SidebarHeadJSX({
                 )}
               </x.div>
 
-              <MenuDivider />
-              <MenuItem
-                icon={<SidebarIcon icon={'plus'} size={16} />}
-                text={<T id={'workspaces.create_workspace'} />}
-                onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
-              />
+              {featureCan(Features.Workspaces) && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<SidebarIcon icon={'plus'} size={16} />}
+                    text={<T id={'workspaces.create_workspace'} />}
+                    onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
+                  />
+                </>
+              )}
               <MenuDivider />
               <MenuItem
                 icon={<SidebarIcon icon={'log-out'} size={16} />}

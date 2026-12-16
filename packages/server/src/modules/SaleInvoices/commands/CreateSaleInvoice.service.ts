@@ -64,7 +64,7 @@ export class CreateSaleInvoice {
     saleInvoiceDTO: CreateSaleInvoiceDto,
     trx?: Knex.Transaction,
   ): Promise<SaleInvoice> => {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Validate customer existance.

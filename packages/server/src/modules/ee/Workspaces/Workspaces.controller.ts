@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiExtraModels,
@@ -17,6 +18,10 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ClsService } from 'nestjs-cls';
+import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { Features } from '@/common/types/Features';
+import { FeatureGuard } from '@/modules/EE/FeatureGuard';
+import { SkipSubscriptionCheck } from '@/modules/Subscription/decorators/SkipSubscriptionCheck.decorator';
 import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
 import { IgnoreUserVerifiedRoute } from '@/modules/Auth/guards/EnsureUserVerified.guard';
 import { IgnoreTenantInitializedRoute } from '@/modules/Tenancy/EnsureTenantIsInitialized.guard';
@@ -91,10 +96,13 @@ export class WorkspacesController {
   /**
    * Creates a new workspace (organization) for the authenticated user.
    * The organization database is built asynchronously via a background job.
-   * No `organization-id` header required.
+   * The current organization determines access to additional workspaces.
    */
   @Post()
-  @TenantAgnosticRoute()
+  @ApiCommonHeaders()
+  @UseGuards(FeatureGuard(Features.WORKSPACES))
+  // Each new workspace has its own subscription independent of the current one.
+  @SkipSubscriptionCheck()
   @IgnoreUserVerifiedRoute()
   @HttpCode(200)
   @ApiOperation({ summary: 'Create a new workspace' })

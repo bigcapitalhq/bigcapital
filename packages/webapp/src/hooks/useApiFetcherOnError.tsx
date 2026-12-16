@@ -98,13 +98,6 @@ export function useApiFetcherOnError() {
         ) {
           setGlobalErrors({ subscriptionInactive: true });
         }
-        if (
-          errors.find(
-            (e) => e.type === 'ORGANIZATION.SUBSCRIPTION.TRIAL_EXPIRED',
-          )
-        ) {
-          setGlobalErrors({ trialExpired: true });
-        }
         if (errors.find((e) => e.type === 'USER_INACTIVE')) {
           setGlobalErrors({ userInactive: true });
           setLogout();

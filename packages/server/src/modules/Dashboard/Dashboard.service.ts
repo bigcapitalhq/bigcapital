@@ -15,6 +15,7 @@ interface IDashboardBootMeta {
   abilities: IRoleAbility[];
   features: IFeatureAllItem[];
   isBigcapitalCloud: boolean;
+  enterpriseLicenseActive: boolean;
 }
 
 export class DashboardService {
@@ -35,11 +36,13 @@ export class DashboardService {
     const abilities = await this.getBootAbilities();
 
     // Retrieves all organization features.
-    const features = await this.featuresManager.all();
+    const { features, enterpriseLicenseActive } =
+      await this.featuresManager.getSnapshot();
 
     return {
       abilities,
       features,
+      enterpriseLicenseActive,
       isBigcapitalCloud: !!this.configService.get('cloud.hostedOnCloud'),
     };
   };

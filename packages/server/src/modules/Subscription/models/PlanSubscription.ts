@@ -14,7 +14,6 @@ export class PlanSubscription extends mixin(SystemModel) {
   public readonly endsAt!: Date;
   public readonly startsAt!: Date;
   public readonly canceledAt!: Date;
-  public readonly trialEndsAt!: Date;
   public readonly paymentStatus!: SubscriptionPaymentStatus;
   public readonly tenantId!: number;
   public readonly planId!: number;
@@ -42,7 +41,6 @@ export class PlanSubscription extends mixin(SystemModel) {
       'inactive',
       'ended',
       'canceled',
-      'onTrial',
       'status',
       'isPaymentFailed',
       'isPaymentSucceed',
@@ -54,35 +52,52 @@ export class PlanSubscription extends mixin(SystemModel) {
    */
   static get modifiers() {
     return {
-      activeSubscriptions(builder) {
-        const dateFormat = 'YYYY-MM-DD HH:mm:ss';
-        const now = moment().format(dateFormat);
-
-        builder.where('ends_at', '>', now);
-        builder.where('trial_ends_at', '>', now);
+      /** Returns current billing fields and hides local plans on Cloud deployments. */
+      publicSubscriptions(builder, hostedOnCloud: boolean) {
+        builder.select(
+          'slug',
+          'tenantId',
+          'planId',
+          'startsAt',
+          'endsAt',
+          'canceledAt',
+          'paymentStatus',
+          'stripeStatus',
+          'cancelAtPeriodEnd',
+        );
+        if (hostedOnCloud) {
+          builder.where(
+            /** Keeps both Stripe subscriptions and existing Lemon Squeezy plans. */
+            (query) =>
+              query
+                .whereNotNull('stripeSubscriptionId')
+                .orWhereNotNull('lemonSubscriptionId'),
+          );
+        }
       },
 
+      /** Restricts the query to subscriptions with an open period. */
+      activeSubscriptions(builder) {
+        builder.where(
+          /** Open-ended subscriptions have no final billing date. */
+          (query) =>
+            query.whereNull('ends_at').orWhere('ends_at', '>', new Date()),
+        );
+      },
+
+      /** Restricts the query to subscriptions whose period has ended. */
       inactiveSubscriptions(builder) {
-        builder.modify('endedTrial');
         builder.modify('endedPeriod');
       },
 
+      /** Finds the requested subscription in the current organization. */
       subscriptionBySlug(builder, subscriptionSlug) {
         builder.where('slug', subscriptionSlug);
       },
 
-      endedTrial(builder) {
-        const dateFormat = 'YYYY-MM-DD HH:mm:ss';
-        const endDate = moment().format(dateFormat);
-
-        builder.where('ends_at', '<=', endDate);
-      },
-
+      /** Filters subscriptions by the end of their paid period. */
       endedPeriod(builder) {
-        const dateFormat = 'YYYY-MM-DD HH:mm:ss';
-        const endDate = moment().format(dateFormat);
-
-        builder.where('trial_ends_at', '<=', endDate);
+        builder.where('ends_at', '<=', new Date());
       },
 
       /**
@@ -137,30 +152,18 @@ export class PlanSubscription extends mixin(SystemModel) {
     };
   }
 
-  /**
-   * Check if the subscription is active.
-   * Crtiria should be active:
-   *  - During the trial period should NOT be canceled.
-   *  - Out of trial period should NOT be ended.
-   * @return {Boolean}
-   */
-  public active() {
+  /** Stripe allows access during payment retries as well as active billing periods. */
+  static isStripeActive(status: string): boolean {
+    return status === 'active' || status === 'past_due';
+  }
+
+  /** Checks Stripe's status or the billing period for other subscriptions. */
+  public active(): boolean {
     // Stripe is the source of truth for Cloud subscriptions. `past_due` is
     // intentionally treated as active to allow Stripe's dunning retries.
-    if (this.stripeStatus) {
-      return ['active', 'trialing', 'past_due'].includes(this.stripeStatus);
-    }
-
-    const hasBillingProvider = !!(
-      this.stripeSubscriptionId || this.lemonSubscriptionId
-    );
-
-    // A local (provider-less) trial ends when `trialEndsAt` passes, even if a
-    // future paid period was stored on the subscription.
-    if (this.trialEndsAt && !hasBillingProvider) {
-      return this.onTrial() && !this.canceled();
-    }
-    return this.onTrial() ? !this.canceled() : !this.ended();
+    return this.stripeStatus
+      ? PlanSubscription.isStripeActive(this.stripeStatus)
+      : !this.ended();
   }
 
   /**
@@ -188,25 +191,6 @@ export class PlanSubscription extends mixin(SystemModel) {
   }
 
   /**
-   * Check if subscription is currently on trial.
-   * @return {Boolean}
-   */
-  public onTrial() {
-    return this.trialEndsAt ? moment().isBefore(this.trialEndsAt) : false;
-  }
-
-  /**
-   * Check if a provider-less trial has already expired.
-   * @returns {boolean}
-   */
-  public trialExpired() {
-    const hasBillingProvider = !!(
-      this.stripeSubscriptionId || this.lemonSubscriptionId
-    );
-    return !!this.trialEndsAt && !hasBillingProvider && !this.onTrial();
-  }
-
-  /**
    * Check if the subscription is canceled.
    * @returns {boolean}
    */
@@ -223,7 +207,6 @@ export class PlanSubscription extends mixin(SystemModel) {
    */
   public status() {
     if (this.stripeStatus) {
-      if (this.stripeStatus === 'trialing') return 'on_trial';
       if (this.stripeStatus === 'active') return 'active';
       if (this.stripeStatus === 'past_due' || this.stripeStatus === 'unpaid') {
         return 'past_due';
@@ -231,13 +214,8 @@ export class PlanSubscription extends mixin(SystemModel) {
       if (this.stripeStatus === 'canceled') return 'canceled';
       return 'inactive';
     }
-    return this.canceled()
-      ? 'canceled'
-      : this.onTrial()
-        ? 'on_trial'
-        : this.active()
-          ? 'active'
-          : 'inactive';
+    if (this.canceled()) return 'canceled';
+    return this.active() ? 'active' : 'inactive';
   }
 
   /**

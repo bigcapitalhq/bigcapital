@@ -109,7 +109,11 @@ function MakeJournalProvider({
   );
   // Load the template that prefills the new journal, when one is selected.
   const { data: template, isLoading: isTemplateLoading } =
-    useManualJournalTemplate(isNewMode ? templateId : undefined);
+    useManualJournalTemplate(
+      isNewMode && featureCan(Features.ManualJournalTemplates)
+        ? templateId
+        : undefined,
+    );
   // Create and edit journal mutations.
   const { mutateAsync: createJournalMutate } = useCreateJournal();
   const { mutateAsync: editJournalMutate } = useEditJournal();

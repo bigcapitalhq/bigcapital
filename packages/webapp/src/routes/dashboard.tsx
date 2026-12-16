@@ -3,6 +3,7 @@ import { lazy } from 'react';
 import intl from 'react-intl-universal';
 import {
   AbilitySubject,
+  AuditLogAction,
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
@@ -60,6 +61,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates/new',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
         (m) => ({
@@ -84,6 +86,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates/:id/edit',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
         (m) => ({
@@ -108,6 +111,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
         (m) => ({
@@ -681,6 +685,10 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('audit_log_report'),
     backLink: true,
     sidebarExpand: false,
+    feature: Features.AuditLogs,
+    permissions: [
+      { ability: AuditLogAction.View, subject: AbilitySubject.AuditLog },
+    ],
   },
   {
     path: `/financial-reports/budget-vs-actual`,

@@ -1,5 +1,6 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { useEnterpriseLicense } from './_utils/enterprise';
 import { read, utils, type WorkBook } from 'xlsx';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -69,6 +70,8 @@ function expectBlankPercentageInExport(workbook: WorkBook) {
   const row = rows.find(([label]) => label.trim() === 'Liabilities and Equity');
   expect(row?.[column]).toBe('');
 }
+
+useEnterpriseLicense();
 
 describe('Budgets (e2e)', () => {
   beforeAll(async () => {
