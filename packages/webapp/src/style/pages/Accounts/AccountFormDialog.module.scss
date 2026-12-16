@@ -91,14 +91,9 @@ $account-dialog-width: 920px;
   border-inline-start: 1px solid var(--color-card-border);
 
   .guideTitle {
+    margin: 0 0 16px;
+    font: inherit;
     color: var(--color-gray5);
-  }
-
-  p {
-    margin: 4px 0 16px;
-    min-block-size: 2lh;
-    font-size: 13px;
-    color: var(--color-alert-default-description-text);
   }
 }
 

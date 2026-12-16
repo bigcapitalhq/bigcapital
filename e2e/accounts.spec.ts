@@ -245,7 +245,7 @@ test.describe('accounts chart', () => {
     await expect(picker).toHaveText('Accounts Receivable');
   });
 
-  /** Checks that changing the type updates the report summary and highlighted row. */
+  /** Checks that changing the type moves the highlight without shifting the sheets. */
   test('shows how the selected account type affects reports', async ({
     page,
   }) => {
@@ -256,36 +256,40 @@ test.describe('accounts chart', () => {
     const profitAndLoss = guide.getByRole('region', { name: 'Profit & Loss' });
     const balanceSheet = guide.getByRole('region', { name: 'Balance Sheet' });
     const activeRow = '[aria-current="true"]';
+    const title = guide.getByRole('heading', { level: 3 });
+
+    /** Measure spacing relative to the title so the dialog can recenter. */
+    const sheetGap = async () => {
+      const [heading, sheet] = await Promise.all([
+        title.boundingBox(),
+        profitAndLoss.boundingBox(),
+      ]);
+      return sheet!.y - heading!.y - heading!.height;
+    };
 
     await expect(picker).toHaveAccessibleDescription(/appears in reports/);
     await expect(guide.locator(activeRow)).toHaveCount(0);
     await expect(profitAndLoss).toBeVisible();
     await expect(balanceSheet).toBeVisible();
-    const summary = guide.getByRole('status');
-    const summaryHeight = await summary.evaluate(
-      /** Measure the reserved space before the description wraps. */
-      (element) => element.offsetHeight,
-    );
+    await expect(title).toHaveText('Where this account appears in reports');
+    await expect.poll(sheetGap).toBeCloseTo(16, 1);
 
     await selectAccountType(page, dialog, 'Cost of Goods Sold');
     await expect(profitAndLoss.locator(activeRow)).toContainText(
       'Cost of sales',
     );
-    await expect(summary).toContainText('lowers net income');
 
     await selectAccountType(page, dialog, 'Other Income');
     await expect(profitAndLoss.locator(activeRow)).toContainText(
       'Other Income',
     );
-    await expect(summary).toContainText('raises net income');
 
     await selectAccountType(page, dialog, 'Long Term Liability');
     await expect(profitAndLoss.locator(activeRow)).toHaveCount(0);
     await expect(balanceSheet.locator(activeRow)).toHaveText(
       'Long-term liabilities',
     );
-    await expect(summary).toContainText('balance sheet');
-    await expect(summary).toHaveJSProperty('offsetHeight', summaryHeight);
+    await expect.poll(sheetGap).toBeCloseTo(16, 1);
   });
 
   test('should create an account successfully.', async ({ page }) => {

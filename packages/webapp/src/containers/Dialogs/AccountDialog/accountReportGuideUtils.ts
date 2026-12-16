@@ -72,21 +72,6 @@ export const balanceSheet: ReportRow[] = [
 
 const reportRows = [...profitAndLoss, ...balanceSheet];
 
-/** Explains the highlighted line and the effect of income and expense accounts on equity. */
-export function describePlacement(row?: ReportRow) {
-  if (!row) {
-    return intl.get('accounts.report_guide.select_type');
-  }
-  const section = intl.get(row.label).toLowerCase();
-  if (row.sign === '+') {
-    return intl.get('accounts.report_guide.increase', { section });
-  }
-  if (row.sign === '−') {
-    return intl.get('accounts.report_guide.decrease', { section });
-  }
-  return intl.get('accounts.report_guide.balance', { section });
-}
-
 /** Finds the report row to highlight for the selected account type. */
 export function findReportRow(accountType: string) {
   return reportRows.find(

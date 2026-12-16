@@ -1,9 +1,7 @@
-import { Classes } from '@blueprintjs/core';
 import { useId } from 'react';
 import intl from 'react-intl-universal';
 import {
   balanceSheet,
-  describePlacement,
   findReportRow,
   profitAndLoss,
 } from './accountReportGuideUtils';
@@ -17,12 +15,9 @@ export function AccountReportGuide({ accountType }: { accountType: string }) {
 
   return (
     <aside className={styles.guide} aria-labelledby={titleId}>
-      <span className={styles.guideTitle} id={titleId}>
+      <h3 className={styles.guideTitle} id={titleId}>
         {intl.get('accounts.report_guide.title')}
-      </span>
-      <p className={Classes.TEXT_MUTED} role="status">
-        {describePlacement(selected)}
-      </p>
+      </h3>
 
       <div className={styles.sheets}>
         <AccountReportSheet
