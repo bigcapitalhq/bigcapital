@@ -1,159 +1,110 @@
-import * as FF from 'fp-ts/function';
-import React, { useMemo } from 'react';
+import { isNegativeAmount } from '@bigcapital/utils';
+import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import classNames from 'classnames';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
-import styled from 'styled-components';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import { getReportRowTestId } from '../reportTestIds';
-import { useGeneralLedgerTableColumns } from './dynamicColumns';
+import { isAmountColumn, useGeneralLedgerTableColumns } from './dynamicColumns';
 import { useGeneralLedgerContext } from './GeneralLedgerProvider';
-import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import {
-  FinancialSheet,
-  ReportDataTable,
-  TableFastCell,
-  TableVirtualizedListRows,
-} from '@/components';
-import { TableStyle } from '@/constants';
-import { NS } from '@/constants/classes';
-import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
-import { handleViewTransactionDetail } from '@/containers/FinancialStatements/utils/transactionDrawer';
-import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+import styles from './GeneralLedgerTable.module.scss';
+import type { LedgerRow } from './dynamicColumns';
+import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
+import { FinancialSheet } from '@/components/FinancialSheet/FinancialSheet';
+import { tableRowTypesToClassnames } from '@/utils';
 
-interface GeneralLedgerTableProps extends WithDrawerActionsProps {
-  companyName: string;
-}
+const rowTestId = getReportRowTestId('general-ledger');
 
-/**
- * General ledger table.
- */
-function GeneralLedgerTableInner({
-  companyName,
+/** Keeps transactions, balances and nested accounts in their original order. */
+const getSubRows = (row: LedgerRow) => row.children;
 
-  // #withDrawerActions
-  openDrawer,
-}: GeneralLedgerTableProps) {
+/** Names each account's disclosure button using the label in its date cell. */
+const rowExpanderButtonProps: BP_TableProps<LedgerRow>['rowExpanderButtonProps'] =
+  (row) => ({
+    'aria-label': row.getValue('date'),
+    'data-testId': 'expand-toggle',
+  });
+
+/** Styles ledger cells and hides the account summary while its details are open. */
+const getCellProps: BP_TableProps<LedgerRow>['getCellProps'] = (cell) => {
+  const { row, column } = cell;
+  const isDate = column.id === 'date';
+  const hideSummary = !isDate && row.getCanExpand() && row.getIsExpanded();
+  const value = cell.getValue();
+
+  return {
+    'data-testId': isDate ? rowTestId(row) : undefined,
+    title:
+      !hideSummary && typeof value === 'string' && value ? value : undefined,
+    className: classNames(tableRowTypesToClassnames(row), {
+      [styles.hiddenSummary]: hideSummary,
+      'is-negative-amount':
+        isAmountColumn(column.id) && isNegativeAmount(value),
+    }),
+  };
+};
+
+/** Renders the General Ledger with expandable accounts and virtualized transaction rows. */
+export function GeneralLedgerTable({ companyName }: { companyName: string }) {
   // General ledger context.
   const { generalLedger } = useGeneralLedgerContext();
 
-  const table = (generalLedger as any)?.table;
-  const meta = (generalLedger as any)?.meta;
-
-  // Opens the detail drawer of the given transaction reference.
-  const handleViewDetail = (referenceType: string, referenceId: number) => {
-    handleViewTransactionDetail({ referenceType, referenceId }, openDrawer);
-  };
-
   // General ledger table columns.
-  const columns = useGeneralLedgerTableColumns(handleViewDetail);
+  const columns = useGeneralLedgerTableColumns(generalLedger?.table.columns);
 
-  // Default expanded rows of general ledger table.
+  // Default expanded rows of the general ledger table.
+  const accountCount = generalLedger?.table.rows.length ?? 0;
   const expandedRows = useMemo(
-    () => defaultExpanderReducer(table?.rows ?? [], 1),
-    [table?.rows],
+    /** Expand only the top-level accounts, leaving nested accounts collapsed. */
+    () => {
+      const expanded: Record<string, boolean> = {};
+      for (let index = 0; index < accountCount; index++) {
+        expanded[index] = true;
+      }
+      return expanded;
+    },
+    [accountCount],
   );
+
+  if (!generalLedger) return null;
+
+  const { table, meta } = generalLedger;
 
   return (
     <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('general_ledger_sheet')}
-      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
-      fullWidth={true}
+      dateText={meta.formattedDateRange}
+      fullWidth
     >
-      <GeneralLedgerDataTable
-        noResults={intl.get(
-          'this_report_does_not_contain_any_data_between_date_period',
+      <div className={styles.ledger}>
+        <BlueprintTable<LedgerRow>
+          key={String(accountCount)}
+          htmlProps={{ id: 'general-ledger', className: 'table--finance' }}
+          columns={columns}
+          data={table.rows}
+          getSubRows={getSubRows}
+          initialExpandedRows={expandedRows}
+          rowExpanderButtonProps={rowExpanderButtonProps}
+          getCellProps={getCellProps}
+          enableColumnResizing={false}
+          enableRowHeader={false}
+          selectionModes={[]}
+          enableRowHover
+          enableGhostCells
+          autoHeight
+          enableRowVirtualization
+          rowHeight={28}
+          overscanRowCount={2}
+        />
+        {table.rows.length === 0 && (
+          <div className={styles.noResults}>
+            {intl.get(
+              'this_report_does_not_contain_any_data_between_date_period',
+            )}
+          </div>
         )}
-        columns={columns}
-        data={table?.rows ?? []}
-        rowClassNames={tableRowTypesToClassnames}
-        rowTestId={getReportRowTestId('general-ledger')}
-        expanded={expandedRows}
-        virtualizedRows={true}
-        fixedItemSize={30}
-        fixedSizeHeight={1000}
-        expandable={true}
-        expandToggleColumn={1}
-        sticky={true}
-        TableRowsRenderer={TableVirtualizedListRows}
-        // #TableVirtualizedListRows props.
-        vListrowHeight={28}
-        vListOverscanRowCount={0}
-        TableCellRenderer={TableFastCell}
-        styleName={TableStyle.Constrant}
-      />
+      </div>
     </FinancialSheet>
   );
 }
-
-export const GeneralLedgerTable = FF.pipe(
-  GeneralLedgerTableInner,
-  withDrawerActions,
-);
-
-const GeneralLedgerDataTable = styled(ReportDataTable)`
-  --color-table-text-color: #252a31;
-  --color-table-total-text-color: #000;
-  --color-table-border-color: #ececec;
-  --color-table-total-border-color: #ddd;
-
-  .${NS}-dark & {
-    --color-table-text-color: var(--color-light-gray1);
-    --color-table-total-text-color: var(--color-light-gray4);
-    --color-table-border-color: var(--color-dark-gray4);
-    --color-table-total-border-color: var(--color-dark-gray4);
-  }
-
-  .tbody {
-    .tr .td {
-      padding-top: 0.2rem;
-      padding-bottom: 0.2rem;
-    }
-    .tr.is-expanded {
-      .td:not(.date) .cell-inner {
-        opacity: 0;
-      }
-    }
-    .tr:not(.no-results) .td:not(:first-of-type) {
-      border-left: 1px solid var(--color-table-border-color);
-    }
-    .tr:last-child .td {
-      border-bottom: 1px solid var(--color-table-border-color);
-    }
-    .tr.row_type {
-      &--ACCOUNT {
-        .td {
-          &.date {
-            font-weight: 500;
-
-            .cell-inner {
-              position: absolute;
-            }
-          }
-        }
-      }
-      &--OPENING_BALANCE,
-      &--CLOSING_BALANCE {
-        .td {
-          color: var(--color-table-total-text-color);
-        }
-        .date {
-          font-weight: 500;
-
-          .cell-inner {
-            position: absolute;
-          }
-        }
-        .amount {
-          font-weight: 500;
-        }
-      }
-      &--CLOSING_BALANCE {
-        .name {
-          font-weight: 500;
-        }
-        .td {
-          border-top: 1px solid var(--color-table-total-border-color);
-        }
-      }
-    }
-  }
-`;

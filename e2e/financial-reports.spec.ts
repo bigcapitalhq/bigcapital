@@ -159,10 +159,45 @@ test.describe('financial reports', () => {
     ).toContainText('Accrual', { timeout: 30_000 });
   });
 
-  test('should render the General Ledger report.', async ({ page }) => {
+  test('General Ledger expands accounts and keeps the balance borders', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 960 });
     await page.goto('/financial-reports/general-ledger');
     await waitForReportPage(page, 'General Ledger');
     await waitForReportRows(page, 'general-ledger');
+
+    const ledger = page.locator('#general-ledger');
+    const account = ledger.getByTestId('general-ledger-row--ACCOUNT').first();
+    const toggle = account.getByTestId('expand-toggle');
+    const balance = ledger
+      .locator('.row_type--ACCOUNT.running_balance .cell-inner')
+      .first();
+    const closing = ledger.getByTestId('general-ledger-row--CLOSING_BALANCE');
+    const ghost = ledger.locator('.bp6-table-cell-ghost').first();
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(balance).toBeHidden();
+    await expect(ghost).toBeInViewport();
+    for (const cell of [account, ghost]) {
+      await expect(cell).toHaveCSS('height', '28px');
+      await expect(cell).toHaveCSS('border-bottom-width', '0px');
+      // Blueprint normally draws horizontal grid lines with inset shadows.
+      await expect(cell).not.toHaveCSS('box-shadow', / 0px -1px /);
+    }
+
+    await toggle.click();
+    await expect(balance).toBeVisible();
+    await ledger.getByRole('button', { name: 'Expand all accounts' }).click();
+    await expect(balance).toBeHidden();
+    await expect(closing.first()).toHaveCSS('border-top-width', '1px');
+    await ledger.getByRole('button', { name: 'Collapse all accounts' }).click();
+    await expect(closing).toHaveCount(0);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(ledger.locator('.date.bp6-table-last-in-column')).toHaveCSS(
+      'border-bottom-width',
+      '1px',
+    );
   });
 
   test('Expense Details filters by date and type and opens the expense', async ({
