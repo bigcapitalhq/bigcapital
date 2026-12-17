@@ -423,6 +423,7 @@
   "currencies": "Currencies",
   "accountant": "Accountant",
   "accounts": "Accounts",
+  "enterprise.upgrade": "Upgrade To Enterprise",
   "enterprise.title": "Enterprise",
   "enterprise.license": "Enterprise license",
   "enterprise.description": "Enter your license key to unlock Enterprise features for all organizations on this server, including any you create later.",

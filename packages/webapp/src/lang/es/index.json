@@ -291,6 +291,7 @@
   "currencies": "Monedas",
   "accountant": "Contador",
   "accounts": "Cuentas",
+  "enterprise.upgrade": "Actualizar a Enterprise",
   "enterprise.title": "Enterprise",
   "enterprise.license": "Licencia de Enterprise",
   "enterprise.description": "Introduzca la clave de licencia para desbloquear las funciones de Enterprise para todas las organizaciones de este servidor, incluidas las que se creen más adelante.",

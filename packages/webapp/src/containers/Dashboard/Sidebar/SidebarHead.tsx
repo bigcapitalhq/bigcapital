@@ -11,8 +11,10 @@ import styled, { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
+import { useHistory } from 'react-router-dom';
 import type { ComponentType } from 'react';
 import { Icon, IconProps, FormattedMessage as T } from '@/components';
+import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
 import { Features } from '@/constants/features';
@@ -22,7 +24,8 @@ import {
 } from '@/containers/Drawer/withDrawerActions';
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
-import { useCurrentOrganizationMetadata } from '@/hooks/query';
+import { useCurrentOrganizationMetadata, useDashboardMeta } from '@/hooks/query';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import {
   useAuthOrganizationId,
   useAuthActions,
@@ -127,6 +130,15 @@ function SidebarHeadJSX({
   openDrawer,
 }: SidebarHeadProps) {
   const metadata = useCurrentOrganizationMetadata();
+  const { data: dashboard } = useDashboardMeta();
+  const showUpgrade =
+    dashboard?.isBigcapitalCloud === false &&
+    dashboard.enterpriseLicenseActive === false;
+  const history = useHistory();
+  const canManageLicense = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
   const { featureCan } = useFeatureCan();
   const canUseWorkspaces = featureCan(Features.Workspaces);
   const { data: cachedWorkspaces } = useWorkspaces();
@@ -153,6 +165,11 @@ function SidebarHeadJSX({
     }
     switchOrganization(organizationId);
   };
+
+  /** Opens the license form for users who can manage preferences. */
+  function openEnterprisePreferences() {
+    history.push('/preferences/enterprise');
+  }
 
   const handleLogout = () => {
     setLogout();
@@ -328,6 +345,19 @@ function SidebarHeadJSX({
                     onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
                   />
                 </>
+              )}
+              {showUpgrade && (
+                <MenuItem
+                  icon="arrow-up"
+                  text={<T id="enterprise.upgrade" />}
+                  {...(canManageLicense
+                    ? { onClick: openEnterprisePreferences }
+                    : {
+                        href: 'https://license.bigcapital.app/',
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                      })}
+                />
               )}
               <MenuDivider />
               <MenuItem

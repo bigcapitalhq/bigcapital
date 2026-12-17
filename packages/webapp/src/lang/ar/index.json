@@ -379,6 +379,7 @@
   "currencies": "العملات",
   "accountant": "محاسب",
   "accounts": "الحسابات",
+  "enterprise.upgrade": "الترقية إلى Enterprise",
   "enterprise.title": "Enterprise",
   "enterprise.license": "ترخيص Enterprise",
   "enterprise.description": "أدخل مفتاح الترخيص لإتاحة ميزات Enterprise لجميع المؤسسات على هذا الخادم، بما فيها المؤسسات التي ستُنشأ لاحقًا.",
