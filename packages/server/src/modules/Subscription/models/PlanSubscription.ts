@@ -3,6 +3,7 @@ import * as moment from 'moment';
 import { SubscriptionPeriod } from '../SubscriptionPeriod';
 import { SystemModel } from '@/modules/System/models/SystemModel';
 import { SubscriptionPaymentStatus } from '@/interfaces/SubscriptionPlan';
+import { isCloudDeployment } from '@/utils/deployment';
 
 export class PlanSubscription extends mixin(SystemModel) {
   public readonly lemonSubscriptionId!: string;
@@ -53,7 +54,7 @@ export class PlanSubscription extends mixin(SystemModel) {
   static get modifiers() {
     return {
       /** Returns current billing fields and hides local plans on Cloud deployments. */
-      publicSubscriptions(builder, hostedOnCloud: boolean) {
+      publicSubscriptions(builder) {
         builder.select(
           'slug',
           'tenantId',
@@ -65,7 +66,7 @@ export class PlanSubscription extends mixin(SystemModel) {
           'stripeStatus',
           'cancelAtPeriodEnd',
         );
-        if (hostedOnCloud) {
+        if (isCloudDeployment()) {
           builder.where(
             /** Keeps both Stripe subscriptions and existing Lemon Squeezy plans. */
             (query) =>

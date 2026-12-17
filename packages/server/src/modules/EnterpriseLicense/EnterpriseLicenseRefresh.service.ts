@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { isCloudDeployment } from '@/utils/deployment';
 import { EnterpriseLicenseService } from './EnterpriseLicense.service';
 
 @Injectable()
@@ -17,7 +18,7 @@ export class EnterpriseLicenseRefreshService implements OnApplicationBootstrap {
   /** Checks the installation once per process, regardless of organization count. */
   @Cron(CronExpression.EVERY_HOUR, { timeZone: 'UTC' })
   async refresh(): Promise<void> {
-    if (this.licenses.isCloud || this.refreshing) return;
+    if (isCloudDeployment() || this.refreshing) return;
     this.refreshing = true;
     try {
       await this.licenses.revalidate();

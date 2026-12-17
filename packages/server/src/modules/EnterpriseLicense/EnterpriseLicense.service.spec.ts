@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EntityRepository } from '@/common/repository/EntityRepository';
 import { Features } from '@/common/types/Features';
 import { events } from '@/common/events/events';
+import { DeploymentMode } from '@/utils/deployment';
 import { SettingsStore } from '../Settings/SettingsStore';
 import { SaveSettingsService } from '../Settings/commands/SaveSettings.service';
 import { GetSettingsService } from '../Settings/queries/GetSettings.service';
@@ -19,6 +20,15 @@ import { FeaturesManager } from '../Features/FeaturesManager';
 const mockKey = 'BIGCAPITAL-ENTERPRISE-TEST';
 
 const legacySetting = { group: 'enterprise', key: 'license_key' };
+
+/** Start each installation in self-hosted mode independently of the developer's environment. */
+beforeEach(() => {
+  jest.replaceProperty(process, 'env', {
+    ...process.env,
+    DEPLOYMENT_MODE: DeploymentMode.SelfHosted,
+  });
+});
+afterEach(jest.restoreAllMocks);
 
 /** Simulates one shared credential with atomic updates across requests. */
 function keyStore() {
@@ -36,9 +46,8 @@ function keyStore() {
 }
 
 /** Builds an installation whose organizations share one license and separate settings. */
-function featureContext(hostedOnCloud = false, keys = keyStore()) {
+function featureContext(keys = keyStore()) {
   const config = new ConfigService({
-    cloud: { hostedOnCloud },
     jwt: { secret: 'test-only-jwt-secret' },
   });
   const emitter = new EventEmitter2();
@@ -206,7 +215,8 @@ describe('Enterprise feature access', () => {
 
   /** Cloud retains the feature catalog defaults and organization-specific switches. */
   it('keeps Cloud switches configurable without a self-hosted license', async () => {
-    const { license, features, store } = featureContext(true);
+    process.env.DEPLOYMENT_MODE = DeploymentMode.Cloud;
+    const { license, features, store } = featureContext();
     store.set({ ...legacySetting, value: 'active' });
     store.set({ group: 'features', key: Features.AUDIT_LOGS, value: false });
     expect((await features.getSnapshot()).enterpriseLicenseActive).toBe(false);
@@ -238,7 +248,7 @@ describe('Enterprise license revalidation', () => {
       organization,
       client,
       notify,
-    } = featureContext(false, first.keys);
+    } = featureContext(first.keys);
     const another = organization();
     store.set({ ...legacySetting, value: encryptedKey });
     store.set({ group: 'enterprise', key: 'license_status', value: 'active' });
@@ -288,7 +298,7 @@ describe('Enterprise license revalidation', () => {
   it('stays locked on a cold outage and preserves access after a successful check', async () => {
     const initial = featureContext();
     await initial.license.validateAndActivate(mockKey);
-    const { license, client, notify } = featureContext(false, initial.keys);
+    const { license, client, notify } = featureContext(initial.keys);
     jest
       .spyOn(client, 'validate')
       .mockRejectedValueOnce(new Error('offline'))
@@ -332,7 +342,7 @@ describe('Enterprise license revalidation', () => {
     await expect(license.validateAndActivate('other')).rejects.toThrow(
       ConflictException,
     );
-    const restarted = featureContext(false, keys);
+    const restarted = featureContext(keys);
     jest.spyOn(restarted.client, 'validate').mockResolvedValue(true);
     await expect(
       restarted.license.validateAndActivate('other'),
@@ -385,7 +395,8 @@ describe('Enterprise license revalidation', () => {
 
   /** Cloud never contacts the licensing service, even with an existing local record. */
   it('skips the credential store and licensing API on Cloud', async () => {
-    const { license, keys, client } = featureContext(true);
+    process.env.DEPLOYMENT_MODE = DeploymentMode.Cloud;
+    const { license, keys, client } = featureContext();
     const validate = jest.spyOn(client, 'validate');
     await license.revalidate();
     expect(keys.read).not.toHaveBeenCalled();

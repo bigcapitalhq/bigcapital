@@ -1,8 +1,10 @@
+const { isCloudDeployment } = require('../../../utils/deployment');
+
 /** Grants a free subscription to self-hosted tenants without one. */
 exports.seed = async (knex) => {
   // Cloud organizations subscribe through Stripe; never grant them the
   // self-hosted free plan, even before billing credentials are configured.
-  if (process.env.DEPLOYMENT_MODE?.trim().toUpperCase() === 'CLOUD') return;
+  if (isCloudDeployment()) return;
 
   const tenants = await knex('tenants');
   const freePlan = await knex('subscription_plans')

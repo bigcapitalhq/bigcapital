@@ -1,12 +1,12 @@
 import { ScheduleModule, SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
+import { DeploymentMode } from '@/utils/deployment';
 import type { EnterpriseLicenseService } from './EnterpriseLicense.service';
 import { EnterpriseLicenseRefreshService } from './EnterpriseLicenseRefresh.service';
 
 /** Provides an installation-wide check without any tenant or request context. */
-function refreshContext(isCloud = false) {
+function refreshContext() {
   const licenses = {
-    isCloud,
     revalidate: jest.fn().mockResolvedValue(undefined),
   };
   const service = new EnterpriseLicenseRefreshService(
@@ -17,6 +17,15 @@ function refreshContext(isCloud = false) {
 
 /** Covers one installation-wide check on startup and every hour. */
 describe('Enterprise license refresh', () => {
+  /** Run refreshes against a self-hosted installation unless the test selects Cloud. */
+  beforeEach(() => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      DEPLOYMENT_MODE: DeploymentMode.SelfHosted,
+    });
+  });
+  afterEach(jest.restoreAllMocks);
+
   /** Each server process checks its one credential regardless of the tenant count. */
   it('validates once at boot and schedules one hourly check', async () => {
     const { service, licenses } = refreshContext();
@@ -44,7 +53,8 @@ describe('Enterprise license refresh', () => {
 
   /** Cloud deployments do not read or verify self-hosted credentials. */
   it('skips both startup and hourly work on Cloud', async () => {
-    const { service, licenses } = refreshContext(true);
+    process.env.DEPLOYMENT_MODE = DeploymentMode.Cloud;
+    const { service, licenses } = refreshContext();
     await service.onApplicationBootstrap();
     await service.refresh();
     expect(licenses.revalidate).not.toHaveBeenCalled();

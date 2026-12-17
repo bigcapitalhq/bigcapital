@@ -1,23 +1,18 @@
 import { SubscriptionAccessService } from './SubscriptionAccess.service';
 import { ERRORS } from '../types';
 import { SubscriptionFeature } from '../SubscriptionFeatures';
+import { DeploymentMode } from '@/utils/deployment';
 
 interface ServiceOptions {
-  hostedOnCloud?: boolean;
   tenant?: Record<string, unknown> | null;
   subscription?: Record<string, unknown> | null;
 }
 
+/** Builds the subscription access service with a tenant and a mock subscription lookup. */
 function createService({
-  hostedOnCloud = true,
   tenant = { id: 1 },
   subscription = null,
 }: ServiceOptions = {}) {
-  const configService = {
-    get: jest.fn((key: string) =>
-      key === 'cloud.hostedOnCloud' ? hostedOnCloud : undefined,
-    ),
-  };
   const tenancyContext = {
     getTenant: jest.fn().mockResolvedValue(tenant),
   };
@@ -30,7 +25,6 @@ function createService({
   };
 
   const service = new SubscriptionAccessService(
-    configService as never,
     tenancyContext as never,
     planSubscriptionModel as never,
   );
@@ -64,9 +58,19 @@ const buildLegacySubscription = (
   });
 
 describe('SubscriptionAccessService', () => {
+  /** Exercise Cloud billing independently of the developer's deployment mode. */
+  beforeEach(() => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      DEPLOYMENT_MODE: DeploymentMode.Cloud,
+    });
+  });
+  afterEach(jest.restoreAllMocks);
+
   describe('assertCanWrite', () => {
     it('allows writes on self-hosted installations', async () => {
-      const { service } = createService({ hostedOnCloud: false });
+      process.env.DEPLOYMENT_MODE = DeploymentMode.SelfHosted;
+      const { service } = createService();
 
       await expect(service.assertCanWrite()).resolves.toBeUndefined();
     });
@@ -137,7 +141,8 @@ describe('SubscriptionAccessService', () => {
 
   describe('assertFeatureAccess', () => {
     it('allows self-hosted installations by default', async () => {
-      const { service } = createService({ hostedOnCloud: false });
+      process.env.DEPLOYMENT_MODE = DeploymentMode.SelfHosted;
+      const { service } = createService();
 
       await expect(
         service.assertFeatureAccess(SubscriptionFeature.SaleInvoices),

@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { hkdfSync } from 'node:crypto';
 import { compactDecrypt, CompactEncrypt } from 'jose';
+import { isCloudDeployment, isSelfHostedDeployment } from '@/utils/deployment';
 import { EnterpriseLicenseClient } from './EnterpriseLicenseClient';
 import { EnterpriseLicenseKeyStore } from './EnterpriseLicenseKeyStore';
 import { EnterpriseLicenseStatus } from './EnterpriseLicenseStatus';
@@ -24,17 +25,17 @@ export class EnterpriseLicenseService {
 
   /** Returns the server's in-memory status without reading tenant settings. */
   isActive(): boolean {
-    return !this.isCloud && this.status.isActive();
+    return isSelfHostedDeployment() && this.status.isActive();
   }
 
   /** Cloud plans and licensed installations can configure Enterprise features. */
   hasAccess(): boolean {
-    return this.isCloud || this.isActive();
+    return isCloudDeployment() || this.isActive();
   }
 
   /** Saves only an accepted encrypted key, then activates it for every organization. */
   async validateAndActivate(licenseKey: string): Promise<boolean> {
-    if (this.isCloud) {
+    if (isCloudDeployment()) {
       throw new ForbiddenException(
         'Licenses apply only to self-hosted installations.',
       );
@@ -70,7 +71,7 @@ export class EnterpriseLicenseService {
 
   /** Applies a fresh result only while the checked server key is still current. */
   async revalidate(): Promise<void> {
-    if (this.isCloud) return;
+    if (isCloudDeployment()) return;
     const encryptedKey = await this.keys.read();
     const key = encryptedKey && (await this.decrypt(encryptedKey));
     // Lost encryption keys require reactivation. Transport failures throw and
@@ -122,10 +123,5 @@ export class EnterpriseLicenseService {
       );
       return undefined;
     }
-  }
-
-  /** Identifies installations whose entitlements come from Cloud subscriptions. */
-  get isCloud(): boolean {
-    return this.config.get<boolean>('cloud.hostedOnCloud') === true;
   }
 }

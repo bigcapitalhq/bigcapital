@@ -1,20 +1,20 @@
 import { registerAs } from '@nestjs/config';
+import {
+  DeploymentMode,
+  isCloudDeployment,
+  isSelfHostedDeployment,
+} from '@/utils/deployment';
 
-export enum DeploymentMode {
-  SelfHosted = 'SELF_HOSTED',
-  Cloud = 'CLOUD',
-}
+export { DeploymentMode };
 
-/** Only an explicit Cloud deployment uses Bigcapital's hosted billing. */
+/** Exposes the deployment mode and its flags through the Nest configuration registry. */
 function cloudConfig() {
-  const deploymentMode =
-    process.env.DEPLOYMENT_MODE?.trim().toUpperCase() === DeploymentMode.Cloud
-      ? DeploymentMode.Cloud
-      : DeploymentMode.SelfHosted;
+  const isCloud = isCloudDeployment();
 
   return {
-    deploymentMode,
-    hostedOnCloud: deploymentMode === DeploymentMode.Cloud,
+    deploymentMode: isCloud ? DeploymentMode.Cloud : DeploymentMode.SelfHosted,
+    isCloud,
+    isSelfHosted: isSelfHostedDeployment(),
   };
 }
 

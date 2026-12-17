@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { isSelfHostedDeployment } from '@/utils/deployment';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
@@ -15,19 +15,11 @@ type SubscriptionWithPlan = PlanSubscription & { plan?: Plan };
 @Injectable()
 export class SubscriptionAccessService {
   constructor(
-    private readonly configService: ConfigService,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(PlanSubscription.name)
     private readonly planSubscriptionModel: typeof PlanSubscription,
   ) {}
-
-  /**
-   * Whether the current installation is Bigcapital Cloud.
-   */
-  public isCloud(): boolean {
-    return this.configService.get<boolean>('cloud.hostedOnCloud') === true;
-  }
 
   /**
    * Throws when the current organization cannot write data.
@@ -36,7 +28,7 @@ export class SubscriptionAccessService {
    * allowed. Cloud organizations need an active paid subscription.
    */
   public async assertCanWrite(): Promise<void> {
-    if (!this.isCloud()) return;
+    if (isSelfHostedDeployment()) return;
 
     const tenant = await this.getTenantSafe();
     if (!tenant) return;
@@ -59,7 +51,7 @@ export class SubscriptionAccessService {
   ): Promise<void> {
     // Subscription plans only exist on Bigcapital Cloud. Self-hosted
     // installations keep their existing feature-flag behavior.
-    if (!this.isCloud()) {
+    if (isSelfHostedDeployment()) {
       if (options.allowSelfHosted !== false) return;
       throw this.buildFeatureError(feature, options);
     }

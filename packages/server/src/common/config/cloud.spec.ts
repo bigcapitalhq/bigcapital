@@ -1,4 +1,5 @@
 import cloudConfig, { DeploymentMode } from './cloud';
+import { isCloudDeployment, isSelfHostedDeployment } from '@/utils/deployment';
 
 /** Verifies that deployment mode is independent of Stripe credentials. */
 describe('Cloud deployment configuration', () => {
@@ -17,9 +18,12 @@ describe('Cloud deployment configuration', () => {
     process.env.STRIPE_BILLING_SECRET_KEY = 'sk_test_123';
     process.env.STRIPE_BILLING_WEBHOOK_SECRET = 'whsec_123';
 
-    expect(cloudConfig()).toMatchObject({
+    expect(isCloudDeployment()).toBe(false);
+    expect(isSelfHostedDeployment()).toBe(true);
+    expect(cloudConfig()).toEqual({
       deploymentMode: DeploymentMode.SelfHosted,
-      hostedOnCloud: false,
+      isCloud: false,
+      isSelfHosted: true,
     });
   });
 
@@ -27,9 +31,12 @@ describe('Cloud deployment configuration', () => {
   it.each(['SELF_HOSTED', '', 'unknown'])('runs %j as self-hosted', (mode) => {
     process.env.DEPLOYMENT_MODE = mode;
 
-    expect(cloudConfig()).toMatchObject({
+    expect(isCloudDeployment()).toBe(false);
+    expect(isSelfHostedDeployment()).toBe(true);
+    expect(cloudConfig()).toEqual({
       deploymentMode: DeploymentMode.SelfHosted,
-      hostedOnCloud: false,
+      isCloud: false,
+      isSelfHosted: true,
     });
   });
 
@@ -37,9 +44,12 @@ describe('Cloud deployment configuration', () => {
   it.each(['CLOUD', ' cloud '])('runs %j as Cloud without Stripe', (mode) => {
     process.env.DEPLOYMENT_MODE = mode;
 
-    expect(cloudConfig()).toMatchObject({
+    expect(isCloudDeployment()).toBe(true);
+    expect(isSelfHostedDeployment()).toBe(false);
+    expect(cloudConfig()).toEqual({
       deploymentMode: DeploymentMode.Cloud,
-      hostedOnCloud: true,
+      isCloud: true,
+      isSelfHosted: false,
     });
   });
 });
