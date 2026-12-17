@@ -24,26 +24,27 @@ function FeatureSwitch({
   const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
   const field = `features.${name}`;
   const feature = camelToSnakeCase(name);
-  const label = <T id={`features.${feature}`} />;
+  const label = (
+    <>
+      <T id={`features.${feature}`} />
+      {isSelfHosted && enterprise && (
+        <Tag
+          minimal
+          intent={Intent.PRIMARY}
+          aria-hidden="true"
+          style={{ fontSize: 11, marginInlineStart: 6 }}
+        >
+          <T id="enterprise.title" />
+        </Tag>
+      )}
+    </>
+  );
 
   return (
     <FFormGroup
       name={field}
       inline
-      helperText={
-        <>
-          {isSelfHosted && enterprise && (
-            <Tag
-              minimal
-              intent={Intent.PRIMARY}
-              style={{ fontSize: 11, marginInlineEnd: 6 }}
-            >
-              <T id="enterprise.title" />
-            </Tag>
-          )}
-          <T id={`features.${feature}.helper_text`} />
-        </>
-      }
+      helperText={<T id={`features.${feature}.helper_text`} />}
     >
       {lockedFeatures.has(feature) ? (
         <Switch
