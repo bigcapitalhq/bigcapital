@@ -23,6 +23,11 @@ export class GetCurrentOrganizationService {
     const tenant = await this.tenancyContext
       .getTenant()
       .withGraphFetched('subscriptions')
+      .modifyGraph(
+        'subscriptions',
+        /** Use the same public billing data as the subscription endpoint. */
+        (query) => query.modify('publicSubscriptions'),
+      )
       .withGraphFetched('metadata');
 
     throwIfTenantNotExists(tenant);

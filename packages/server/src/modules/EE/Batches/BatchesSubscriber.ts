@@ -125,6 +125,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks access and availability for new receipt allocations. */
   @OnEvent(events.saleReceipt.onCreating, { suppressErrors: false })
   onSaleReceiptCreating({ saleReceiptDTO, trx }: ISaleReceiptCreatingPayload) {
     return this.validators.validateEntriesBatches(saleReceiptDTO.entries, {
@@ -134,6 +135,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks receipt allocations excluding the original stock movement. */
   @OnEvent(events.saleReceipt.onEditing, { suppressErrors: false })
   onSaleReceiptEditing({
     saleReceiptDTO,
@@ -161,6 +163,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks access and batch ownership for new credit notes. */
   @OnEvent(events.creditNote.onCreating, { suppressErrors: false })
   onCreditNoteCreating({ creditNoteDTO, trx }: ICreditNoteCreatingPayload) {
     return this.validators.validateEntriesBatches(creditNoteDTO.entries, {
@@ -168,6 +171,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks access and batch ownership for edited credit notes. */
   @OnEvent(events.creditNote.onEditing, { suppressErrors: false })
   onCreditNoteEditing({ creditNoteEditDTO, trx }: ICreditNoteEditingPayload) {
     return this.validators.validateEntriesBatches(creditNoteEditDTO.entries, {
@@ -182,6 +186,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks access and availability for new vendor credit allocations. */
   @OnEvent(events.vendorCredit.onCreating, { suppressErrors: false })
   onVendorCreditCreating({
     vendorCreditCreateDTO,
@@ -197,6 +202,7 @@ export class BatchesSubscriber {
     );
   }
 
+  /** Checks vendor credit allocations excluding the original stock movement. */
   @OnEvent(events.vendorCredit.onEditing, { suppressErrors: false })
   onVendorCreditEditing({
     vendorCreditDTO,
@@ -221,6 +227,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks access and availability for batches selected on a new transfer. */
   @OnEvent(events.warehouseTransfer.onCreate, { suppressErrors: false })
   onWarehouseTransferCreate({
     warehouseTransferDTO,
@@ -236,6 +243,7 @@ export class BatchesSubscriber {
     );
   }
 
+  /** Checks edited transfer allocations against the source warehouse. */
   @OnEvent(events.warehouseTransfer.onEdit, { suppressErrors: false })
   onWarehouseTransferEdit({
     editWarehouseDTO,
@@ -279,6 +287,7 @@ export class BatchesSubscriber {
     );
   }
 
+  /** Checks batch access and availability for a new adjustment. */
   @OnEvent(events.inventoryAdjustment.onQuickCreating, {
     suppressErrors: false,
   })
@@ -293,6 +302,7 @@ export class BatchesSubscriber {
     });
   }
 
+  /** Checks edited adjustment allocations excluding the original stock movement. */
   @OnEvent(events.inventoryAdjustment.onEditing, { suppressErrors: false })
   onInventoryAdjustmentEditing({
     quickAdjustmentDTO,

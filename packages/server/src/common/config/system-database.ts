@@ -1,4 +1,5 @@
 import { registerAs } from '@nestjs/config';
+import { join } from 'node:path';
 
 export default registerAs('systemDatabase', () => ({
   client: 'mysql',
@@ -9,5 +10,8 @@ export default registerAs('systemDatabase', () => ({
   databaseName: process.env.SYSTEM_DB_NAME || process.env.DB_NAME,
   migrationDir:
     process.env.SYSTEM_DB_MIGRATION_DIR || './src/database/system/migrations',
-  seedsDir: process.env.SYSTEM_DB_SEEDS_DIR || './src/database/system/seeds',
+  // Load seeds beside the running code so their imports resolve in both src and dist.
+  seedsDir:
+    process.env.SYSTEM_DB_SEEDS_DIR ||
+    join(__dirname, '../../database/system/seeds'),
 }));

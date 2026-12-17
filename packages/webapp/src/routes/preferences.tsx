@@ -41,6 +41,14 @@ export const getPreferenceRoutes = () => [
     exact: true,
   },
   {
+    path: `${BASE_URL}/enterprise`,
+    component: lazy(
+      /** Loads license management only when the page opens. */
+      () => import('@/containers/Preferences/Enterprise/EnterprisePage'),
+    ),
+    exact: true,
+  },
+  {
     path: `${BASE_URL}/users`,
     component: lazy(() =>
       import('../containers/Preferences/Users/Users').then((m) => ({

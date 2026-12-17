@@ -1,5 +1,10 @@
 import { registerAs } from '@nestjs/config';
 
-export default registerAs('app', () => ({
-  baseUrl: process.env.BASE_URL,
-}));
+/** Reads the application URL. */
+function appConfig() {
+  return {
+    baseUrl: process.env.BASE_URL,
+  };
+}
+
+export default registerAs('app', appConfig);

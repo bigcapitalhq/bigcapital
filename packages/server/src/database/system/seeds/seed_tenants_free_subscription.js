@@ -1,11 +1,10 @@
+const { isCloudDeployment } = require('../../../utils/deployment');
+
+/** Grants a free subscription to self-hosted tenants without one. */
 exports.seed = async (knex) => {
   // Cloud organizations subscribe through Stripe; never grant them the
-  // self-hosted free plan. Stripe Billing credentials mark a Cloud deployment.
-  const isCloudBillingConfigured = Boolean(
-    process.env.STRIPE_BILLING_SECRET_KEY?.trim() &&
-      process.env.STRIPE_BILLING_WEBHOOK_SECRET?.trim(),
-  );
-  if (isCloudBillingConfigured) return;
+  // self-hosted free plan, even before billing credentials are configured.
+  if (isCloudDeployment()) return;
 
   const tenants = await knex('tenants');
   const freePlan = await knex('subscription_plans')

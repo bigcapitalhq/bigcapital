@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { Features } from '@/common/types/Features';
 import { ManualJournalAction } from '@/modules/ManualJournals/types/ManualJournals.types';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
@@ -25,6 +26,7 @@ import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
+import { FeatureGuard } from '../FeatureGuard';
 import { BulkDeleteManualJournalTemplates } from './commands/BulkDeleteManualJournalTemplates.service';
 import { CreateManualJournalTemplate } from './commands/CreateManualJournalTemplate.service';
 import { DeleteManualJournalTemplate } from './commands/DeleteManualJournalTemplate.service';
@@ -41,7 +43,11 @@ import { GetManualJournalTemplates } from './queries/GetManualJournalTemplates.s
 @Controller('manual-journal-templates')
 @ApiTags('Manual Journal Templates')
 @ApiCommonHeaders()
-@UseGuards(AuthorizationGuard, PermissionGuard)
+@UseGuards(
+  AuthorizationGuard,
+  PermissionGuard,
+  FeatureGuard(Features.MANUAL_JOURNAL_TEMPLATES),
+)
 @RequireSubscriptionFeature(SubscriptionFeature.ManualJournals)
 export class ManualJournalTemplatesController {
   constructor(

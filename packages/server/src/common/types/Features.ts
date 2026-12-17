@@ -9,15 +9,20 @@ export enum Features {
   RECURRING_JOURNALS = 'recurring_journals',
   BATCH_TRACKING = 'batch_tracking',
   BUDGETING = 'budgeting',
+  AUDIT_LOGS = 'audit_logs',
+  MANUAL_JOURNAL_TEMPLATES = 'manual_journal_templates',
+  WORKSPACES = 'workspaces',
 }
 
 export interface IFeatureAllItem {
   name: string;
   isAccessible: boolean;
+  isLocked: boolean;
   defaultAccessible: boolean;
 }
 
 export interface IFeatureConfiugration {
   name: string;
   defaultValue?: boolean;
+  enterprise?: boolean;
 }

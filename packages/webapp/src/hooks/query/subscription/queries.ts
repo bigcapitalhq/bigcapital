@@ -100,11 +100,6 @@ export function useSubscription(slug = 'main') {
     isFetched,
     isSubscriptionActive: !!subscription?.active,
     isSubscriptionInactive: !!subscription?.inactive,
-    isSubscriptionOnTrial: !!subscription?.onTrial,
-    isTrialExpired:
-      !!subscription?.trialEndsAt &&
-      !subscription?.onTrial &&
-      !subscription?.stripeStatus,
   };
 }
 

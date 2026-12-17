@@ -15,6 +15,7 @@ import type { ComponentType } from 'react';
 import { Icon, IconProps, FormattedMessage as T } from '@/components';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
+import { Features } from '@/constants/features';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -22,7 +23,11 @@ import {
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
 import { useCurrentOrganizationMetadata } from '@/hooks/query';
-import { useAuthOrganizationId, useAuthActions } from '@/hooks/state';
+import {
+  useAuthOrganizationId,
+  useAuthActions,
+  useFeatureCan,
+} from '@/hooks/state';
 import { firstLettersArgs } from '@/utils';
 
 // Popover modifiers.
@@ -122,7 +127,10 @@ function SidebarHeadJSX({
   openDrawer,
 }: SidebarHeadProps) {
   const metadata = useCurrentOrganizationMetadata();
-  const { data: workspaces } = useWorkspaces();
+  const { featureCan } = useFeatureCan();
+  const canUseWorkspaces = featureCan(Features.Workspaces);
+  const { data: cachedWorkspaces } = useWorkspaces();
+  const workspaces = canUseWorkspaces ? cachedWorkspaces : undefined;
   const currentOrganizationId = useAuthOrganizationId();
   const switchOrganization = useSwitchOrganization();
   const { setLogout } = useAuthActions();
@@ -195,14 +203,17 @@ function SidebarHeadJSX({
                   {metadata?.name}
                 </x.div>
               </x.div>
-              <MenuDivider />
-
-              <MenuItem
-                icon={<SidebarIcon icon={'list'} size={16} />}
-                text={<T id={'workspaces.view_all_workspaces'} />}
-                onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
-              />
-              <MenuDivider />
+              {canUseWorkspaces && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<SidebarIcon icon={'list'} size={16} />}
+                    text={<T id={'workspaces.view_all_workspaces'} />}
+                    onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
+                  />
+                  <MenuDivider />
+                </>
+              )}
 
               {(workspaces?.length ?? 0) > WORKSPACES_SEARCH_MIN_COUNT && (
                 <x.div mb={'10px'} px={'2px'} flexShrink={0}>
@@ -292,26 +303,32 @@ function SidebarHeadJSX({
                   );
                 })}
 
-                {searchQuery && filteredWorkspaces.length === 0 && (
-                  <x.div
-                    py={'12px'}
-                    px={'10px'}
-                    fontSize={13}
-                    color="rgba(255, 255, 255, 0.5)"
-                  >
-                    {intl.get('workspaces.no_workspaces_found', {
-                      fallback: 'No workspaces found.',
-                    })}
-                  </x.div>
-                )}
+                {canUseWorkspaces &&
+                  searchQuery &&
+                  filteredWorkspaces.length === 0 && (
+                    <x.div
+                      py={'12px'}
+                      px={'10px'}
+                      fontSize={13}
+                      color="rgba(255, 255, 255, 0.5)"
+                    >
+                      {intl.get('workspaces.no_workspaces_found', {
+                        fallback: 'No workspaces found.',
+                      })}
+                    </x.div>
+                  )}
               </x.div>
 
-              <MenuDivider />
-              <MenuItem
-                icon={<SidebarIcon icon={'plus'} size={16} />}
-                text={<T id={'workspaces.create_workspace'} />}
-                onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
-              />
+              {canUseWorkspaces && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<SidebarIcon icon={'plus'} size={16} />}
+                    text={<T id={'workspaces.create_workspace'} />}
+                    onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
+                  />
+                </>
+              )}
               <MenuDivider />
               <MenuItem
                 icon={<SidebarIcon icon={'log-out'} size={16} />}

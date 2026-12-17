@@ -2,7 +2,7 @@ import { Transformer } from '@/modules/Transformer/Transformer';
 
 export class GetSubscriptionsTransformer extends Transformer {
   /**
-   * Include these attributes to sale invoice object.
+   * Includes display values for the subscription and its plan.
    * @returns {Array}
    */
   public includeAttributes = (): string[] => {
@@ -10,8 +10,6 @@ export class GetSubscriptionsTransformer extends Transformer {
       'canceledAtFormatted',
       'endsAtFormatted',
       'startsAtFormatted',
-      'trialStartsAtFormatted',
-      'trialEndsAtFormatted',
       'statusFormatted',
       'stripeStatus',
       'cancelAtPeriodEnd',
@@ -71,26 +69,6 @@ export class GetSubscriptionsTransformer extends Transformer {
   };
 
   /**
-   * Retrieves the trial starts at formatted date.
-   * @returns {string}
-   */
-  public trialStartsAtFormatted = (subscription) => {
-    return subscription.trialStartsAt
-      ? this.formatDate(subscription.trialStartsAt)
-      : null;
-  };
-
-  /**
-   * Retrieves the trial ends at formatted date.
-   * @returns {string}
-   */
-  public trialEndsAtFormatted = (subscription) => {
-    return subscription.trialEndsAt
-      ? this.formatDate(subscription.trialEndsAt)
-      : null;
-  };
-
-  /**
    * Retrieves the formatted subscription status.
    * @param subscription
    * @returns {string}
@@ -101,7 +79,6 @@ export class GetSubscriptionsTransformer extends Transformer {
       active: 'subscription.status.active',
       inactive: 'subscription.status.inactive',
       expired: 'subscription.status.expired',
-      on_trial: 'subscription.status.on_trial',
       past_due: 'subscription.status.past_due',
     };
     const translationKey = pairs[subscription.status];

@@ -393,5 +393,14 @@ export const SettingsOptions = {
     budgeting: {
       type: 'boolean',
     },
+    audit_logs: {
+      type: 'boolean',
+    },
+    manual_journal_templates: {
+      type: 'boolean',
+    },
+    workspaces: {
+      type: 'boolean',
+    },
   },
 };

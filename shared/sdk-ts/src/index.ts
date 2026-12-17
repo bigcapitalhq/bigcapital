@@ -33,6 +33,7 @@ export * from './dashboard';
 export * from './settings';
 export * from './organization';
 export * from './subscription';
+export * from './enterprise-license';
 export * from './currencies';
 export * from './tax-rates';
 export * from './attachments';

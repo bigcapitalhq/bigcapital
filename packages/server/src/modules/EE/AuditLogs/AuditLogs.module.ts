@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FeaturesModule } from '@/modules/Features/Features.module';
 import { AuditLogsController } from './AuditLogs.controller';
 import { AuditLogService } from './AuditLog.service';
 import { GetAuditLogsService } from './queries/GetAuditLogs.service';
@@ -11,7 +12,7 @@ import { AuditLog } from './models/AuditLog.model';
 
 const models = [RegisterTenancyModel(AuditLog)];
 @Module({
-  imports: [...models],
+  imports: [FeaturesModule, ...models],
   controllers: [AuditLogsController],
   providers: [
     AuditLogService,

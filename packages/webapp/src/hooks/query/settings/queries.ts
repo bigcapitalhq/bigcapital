@@ -25,6 +25,7 @@ import {
   editSettingSMSNotification,
   editSettings,
   snakeToCamelCase,
+  validateEnterpriseLicense,
 } from '@bigcapital/sdk-ts';
 import {
   useMutation,
@@ -37,6 +38,7 @@ import {
   QueryKey,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
+import { usersKeys } from '../users/query-keys';
 import { settingsGroupKeys, settingsKeys } from './query-keys';
 import type {
   AllSettings,
@@ -133,6 +135,28 @@ const applySettingsOptionsToCache = (
     );
   });
 };
+
+/** Refreshes feature access and saved preferences after license activation. */
+export function useValidateEnterpriseLicense() {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    gcTime: 0,
+    /** Sends the key for validation across the self-hosted server. */
+    mutationFn(licenseKey: string) {
+      return validateEnterpriseLicense(fetcher, { licenseKey });
+    },
+    /** Leaves feature access unchanged when the server rejects the key. */
+    async onSuccess({ valid }) {
+      if (!valid) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: usersKeys.dashboardMeta() }),
+        queryClient.invalidateQueries({ queryKey: settingsKeys.all() }),
+      ]);
+    },
+  });
+}
 
 export function useSaveSettings(
   props?: UseMutationOptions<

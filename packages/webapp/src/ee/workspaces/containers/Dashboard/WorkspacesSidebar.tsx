@@ -4,6 +4,7 @@ import * as FF from 'fp-ts/function';
 import React, { useState } from 'react';
 import type { Workspace } from '@bigcapital/sdk-ts';
 import { DRAWERS } from '@/constants/drawers';
+import { Features } from '@/constants/features';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -11,7 +12,7 @@ import {
 import { WorkspaceSwitchingOverlay } from '@/ee/workspaces/components/WorkspaceSwitchingOverlay';
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
-import { useAuthOrganizationId } from '@/hooks/state';
+import { useAuthOrganizationId, useFeatureCan } from '@/hooks/state';
 import { firstLettersArgs } from '@/utils';
 
 import '@/ee/workspaces/style/containers/Dashboard/WorkspacesSidebar.scss';
@@ -124,12 +125,15 @@ function AddWorkspaceButton({
  * Workspaces sidebar container.
  */
 function WorkspacesSidebarRoot({ openDrawer }: WithDrawerActionsProps) {
+  const { featureCan } = useFeatureCan();
   const { data: workspaces, isLoading } = useWorkspaces();
   const activeOrganizationId = useAuthOrganizationId();
   const switchOrganization = useSwitchOrganization();
   const [switchingWorkspaceName, setSwitchingWorkspaceName] = useState<
     string | null
   >(null);
+
+  if (!featureCan(Features.Workspaces)) return null;
 
   const handleSwitchWorkspace = (
     organizationId: string,

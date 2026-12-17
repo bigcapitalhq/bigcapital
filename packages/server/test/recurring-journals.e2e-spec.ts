@@ -1,5 +1,6 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { useEnterpriseLicense } from './_utils/enterprise';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -48,6 +49,8 @@ const requestRecurringJournalBody = (
   ],
   ...overrides,
 });
+
+useEnterpriseLicense();
 
 describe('Recurring Journals (e2e)', () => {
   beforeAll(async () => {

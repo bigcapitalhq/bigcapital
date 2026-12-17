@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiExtraModels,
@@ -17,7 +18,10 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ClsService } from 'nestjs-cls';
-import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
+import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { Features } from '@/common/types/Features';
+import { FeatureGuard } from '@/modules/EE/FeatureGuard';
+import { SkipSubscriptionCheck } from '@/modules/Subscription/decorators/SkipSubscriptionCheck.decorator';
 import { IgnoreUserVerifiedRoute } from '@/modules/Auth/guards/EnsureUserVerified.guard';
 import { IgnoreTenantInitializedRoute } from '@/modules/Tenancy/EnsureTenantIsInitialized.guard';
 import { IgnoreTenantSeededRoute } from '@/modules/Tenancy/EnsureTenantIsSeeded.guards';
@@ -41,6 +45,8 @@ import { WorkspacesError } from './Workspaces.constants';
 
 @ApiTags('Workspaces')
 @Controller('workspaces')
+@ApiCommonHeaders()
+@UseGuards(FeatureGuard(Features.WORKSPACES))
 @ApiExtraModels(
   WorkspaceDto,
   CreateWorkspaceResponseDto,
@@ -60,10 +66,9 @@ export class WorkspacesController {
 
   /**
    * Lists all organizations the authenticated user belongs to.
-   * No `organization-id` header required.
+   * The current organization determines access to workspaces.
    */
   @Get()
-  @TenantAgnosticRoute()
   @IgnoreUserVerifiedRoute()
   @ApiOperation({
     summary: 'List workspaces the authenticated user belongs to',
@@ -91,10 +96,11 @@ export class WorkspacesController {
   /**
    * Creates a new workspace (organization) for the authenticated user.
    * The organization database is built asynchronously via a background job.
-   * No `organization-id` header required.
+   * The current organization determines access to additional workspaces.
    */
   @Post()
-  @TenantAgnosticRoute()
+  // Each new workspace has its own subscription independent of the current one.
+  @SkipSubscriptionCheck()
   @IgnoreUserVerifiedRoute()
   @HttpCode(200)
   @ApiOperation({ summary: 'Create a new workspace' })
@@ -115,7 +121,7 @@ export class WorkspacesController {
   /**
    * Deletes a workspace. Only the workspace owner is permitted to delete it.
    * The deletion runs asynchronously via a background job.
-   * Requires `organization-id` header (must match the path param).
+   * The header identifies the current organization and the path identifies the target.
    */
   @Delete(':organizationId')
   @IgnoreTenantInitializedRoute()
@@ -154,7 +160,7 @@ export class WorkspacesController {
   /**
    * Inactivates a workspace. Only the workspace owner is permitted to inactivate it.
    * When inactivated, no one can sign in to the workspace until it's reactivated.
-   * Requires `organization-id` header (must match the path param).
+   * The header identifies the current organization and the path identifies the target.
    */
   @Put(':organizationId/inactivate')
   @IgnoreTenantInitializedRoute()
@@ -179,7 +185,7 @@ export class WorkspacesController {
   /**
    * Reactivates a workspace. Only the workspace owner is permitted to reactivate it.
    * Once reactivated, users can sign in again.
-   * Requires `organization-id` header (must match the path param).
+   * The header identifies the current organization and the path identifies the target.
    */
   @Put(':organizationId/activate')
   @IgnoreTenantInitializedRoute()
@@ -203,10 +209,9 @@ export class WorkspacesController {
 
   /**
    * Polls the build job status for a workspace being provisioned.
-   * No `organization-id` header required.
+   * The current organization determines access to workspaces.
    */
   @Get('build/:buildJobId')
-  @TenantAgnosticRoute()
   @ApiOperation({ summary: 'Get workspace build job status' })
   @ApiResponse({
     status: 200,
@@ -224,10 +229,11 @@ export class WorkspacesController {
 
   /**
    * Sets the given organization as the user's default workspace.
-   * No `organization-id` header required.
+   * The current organization determines access to workspaces.
    */
   @Put('default')
-  @TenantAgnosticRoute()
+  // The default workspace is a user preference independent of the current subscription.
+  @SkipSubscriptionCheck()
   @IgnoreUserVerifiedRoute()
   @HttpCode(200)
   @ApiOperation({ summary: 'Set default workspace' })

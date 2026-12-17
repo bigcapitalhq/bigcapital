@@ -1,4 +1,11 @@
-import { Button, Card, Classes, Intent, Text } from '@blueprintjs/core';
+import {
+  Button,
+  Callout,
+  Card,
+  Classes,
+  Intent,
+  Text,
+} from '@blueprintjs/core';
 import clsx from 'classnames';
 import { includes } from 'lodash';
 import {
@@ -18,21 +25,51 @@ import { useAlertActions } from '@/hooks/state';
 type MainSubscription = SubscriptionsListResponse['subscriptions'][number];
 
 /**
- * Current subscription summary and actions.
+ * Shows checkout for new Cloud organizations and billing actions for subscribers.
  */
 export function Subscription() {
-  const { mainSubscription } = useBillingPageBoot();
+  const { mainSubscription, subscriptions } = useBillingPageBoot();
   const { openAlert } = useAlertActions();
   const { mutateAsync: createPortalSession, isPending: isPortalPending } =
     useCreateStripePortalSession();
   const {
     upgrade: upgradeToGo,
     isPending: isUpgradeToGoPending,
-    canUpgrade: canUpgradeToGo,
+    monthlyPrice,
   } = useUpgradeToGoCheckout();
 
   if (!mainSubscription) {
-    return null;
+    if (!subscriptions || !monthlyPrice) {
+      return (
+        <Callout intent={Intent.WARNING}>
+          Billing information is unavailable. Please try again later.
+        </Callout>
+      );
+    }
+    return (
+      <Card>
+        <Stack align="flex-start" spacing={14}>
+          <Text>
+            Your organization has read-only access. An administrator can
+            subscribe to Go to enable changes.
+          </Text>
+          <Can I="manage" a="all">
+            <Group spacing={12} align="center">
+              <Button
+                intent={Intent.PRIMARY}
+                onClick={upgradeToGo}
+                loading={isUpgradeToGoPending}
+              >
+                Subscribe to Go
+              </Button>
+              <Text className={Classes.TEXT_MUTED}>
+                {monthlyPrice.amountFormatted} / month
+              </Text>
+            </Group>
+          </Can>
+        </Stack>
+      </Card>
+    );
   }
 
   const handleCancelSubBtnClick = () => {
@@ -57,14 +94,14 @@ export function Subscription() {
       });
   };
   // Only provider-backed (Stripe) subscriptions can be changed/canceled from
-  // this page. A local trial is active but has no Stripe subscription yet.
+  // this page. Other billing providers manage their own subscriptions.
   const isActive = !!mainSubscription.active && !!mainSubscription.stripeStatus;
   // `cancelAtPeriodEnd` is a DB boolean (0/1) at runtime, so coerce it to avoid
   // rendering the raw value in the JSX below.
   const isCancelScheduled = !!mainSubscription.cancelAtPeriodEnd;
   const hasStripeAccount = !!mainSubscription.stripeStatus;
   const isActiveGo = isActive && !!mainSubscription.planSlug?.startsWith('go');
-  const showUpgradeToGo = canUpgradeToGo && !isActiveGo;
+  const showUpgradeToGo = !!monthlyPrice && !isActiveGo;
 
   return (
     <Card className={styles.root}>
@@ -75,7 +112,7 @@ export function Subscription() {
           spacing={0}
           className={clsx(styles.period, {
             [Classes.INTENT_DANGER]: includes(
-              ['on_trial', 'inactive', 'past_due'],
+              ['inactive', 'past_due'],
               mainSubscription.status,
             ),
             [Classes.INTENT_SUCCESS]: includes(

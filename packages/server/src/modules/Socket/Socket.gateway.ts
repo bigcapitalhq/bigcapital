@@ -142,6 +142,12 @@ export class SocketGateway
     }
   }
 
+  /** Refreshes all connected organizations when the server license changes. */
+  @OnEvent(events.settings.enterpriseLicenseChanged)
+  emitEnterpriseLicenseChanged() {
+    this.server.emit('ENTERPRISE_LICENSE_CHANGED');
+  }
+
   // Method to emit SUBSCRIPTION_CHANGED event
   emitSubscriptionChanged() {
     this.server.emit('SUBSCRIPTION_CHANGED');

@@ -1,27 +1,62 @@
 # Stripe Billing (Bigcapital Cloud)
 
-Bigcapital Cloud uses Stripe Billing for organization subscriptions. Self-hosted
-installations remain free and never call Stripe.
+Bigcapital Cloud uses Stripe Billing for organization subscriptions. Set
+`DEPLOYMENT_MODE=CLOUD` on Bigcapital-operated servers and migration jobs,
+including existing Cloud installations before upgrading. Stripe credentials
+alone no longer select Cloud mode.
 
-A deployment is considered Bigcapital Cloud once the required Stripe Billing
-credentials (`STRIPE_BILLING_SECRET_KEY` and `STRIPE_BILLING_WEBHOOK_SECRET`)
-are configured. There is no separate Cloud deployment flag.
+The default is `SELF_HOSTED`. The Billing page is available only on Cloud.
 
-## How it works
+## Self-hosted Enterprise licenses
+
+One license covers every existing and future organization on the server.
+A user who can edit preferences can enter the key in **Preferences → Enterprise**
+from any organization. Each organization keeps its own feature switches in
+**Preferences → Features**. The server rejects attempts to replace an active
+license with a different key.
+
+The system migration creates an empty license table. The first successful
+activation stores the encrypted key under the unique slug `primary`.
+Run the system migrations before activation. Servers that ran the earlier
+single-row migration keep their encrypted key. If you used the earlier
+organization-scoped prototype, enter the server key once. The server ignores
+old organization keys and activation flags. Encryption uses a key derived
+from `APP_JWT_SECRET`. Rotating that secret requires re-entering the license.
+
+The server sends the trimmed key (1–256 characters) as `{ "licenseKey": "…" }`
+to `https://license.bigcapital.app/api/license/validate` over HTTPS. The
+endpoint is fixed in the server source. Environment variables cannot
+redirect license keys to another server. Bigcapital uses only the boolean
+`valid` result. Its own feature catalog and each organization's switches
+determine feature access independently of the returned `features` list.
+
+Each self-hosted server process keeps one validation result in memory.
+It starts with Enterprise locked, checks the saved key at startup, and checks
+again at the start of each hour (UTC). Cloud skips these checks.
+
+An inactive result locks Enterprise features while preserving the switches
+in **Preferences → Features**. The next successful check restores access
+after renewal. Timeouts, HTTP errors and malformed replies preserve the last
+confirmed result for the lifetime of the process. After a restart, Enterprise
+stays locked until the server can confirm the key.
+
+For local Playwright tests, build the server and start it from `packages/server`
+with `node --require ../../e2e/mock-licensing.cjs dist/main` against a test database.
+This simulates Bigcapital Licensing only in the test process.
+
+## How Cloud billing works
 
 - A Cloud organization gets a Stripe Customer lazily when it starts checkout.
-- Every new Cloud organization starts a full-access **15-day Go trial**. The
-  trial length is configurable with `FREE_TRIAL_DAYS`.
-- During the trial there are no document limits; all features are available.
-- When the trial ends, the organization keeps read-only access. Write
-  operations are blocked with `ORGANIZATION.SUBSCRIPTION.TRIAL_EXPIRED` until
-  a paid subscription is active. Auth, onboarding, billing, and webhook routes
-  are excluded.
+- New Cloud organizations and workspaces can complete onboarding, read their
+  data, and open **Preferences → Billing** to subscribe. Until a paid
+  subscription is active, protected writes return
+  `ORGANIZATION.SUBSCRIPTION.INACTIVE`. Authentication, onboarding, billing,
+  and webhook routes remain available.
 - Controllers can declare plan-level access with
   `@RequireSubscriptionFeature(SubscriptionFeature.X)`. The Go plan grants
-  every feature; legacy plan families are checked against the plan family
-  catalog. The guard also accepts options such as `allowTrial`,
-  `allowSelfHosted`, `writeOnly`, `allowInactive`, and `allowPlans`.
+  every feature. Legacy plans use the plan family catalog. The guard accepts
+  options such as `allowSelfHosted`, `writeOnly`, `allowInactive`, and
+  `allowPlans`.
 - The initial subscription uses **Stripe Checkout** (hosted).
 - Plan changes, cancellation, and resume are handled by the API.
 - Payment methods, billing details, and invoices are available through the
@@ -31,11 +66,10 @@ are configured. There is no separate Cloud deployment flag.
 
 ## Environment variables
 
-Setting both required billing credentials enables Cloud billing mode.
+Bigcapital Cloud requires both billing credentials for Stripe checkout and webhooks.
 
 ```dotenv
-# Full-access trial length for new Cloud organizations, in days.
-FREE_TRIAL_DAYS=15
+DEPLOYMENT_MODE=CLOUD
 
 # Starts with "sk_".
 STRIPE_BILLING_SECRET_KEY=sk_live_...
@@ -66,13 +100,8 @@ The migrations add:
 - Stripe product/price columns and plan metadata on `subscription_plans`
 - Stripe subscription state on `subscription_plan_subscriptions`
 - `stripe_webhook_events` for idempotent webhook handling
-- A full-access trial for existing Cloud organizations that never started a
-  paid subscription (based on the Stripe Billing credentials and
-  `FREE_TRIAL_DAYS`)
 
-When running the migration container, make sure the Stripe Billing credentials
-and `FREE_TRIAL_DAYS` are passed to it; the trial backfill is skipped when
-billing is not configured.
+Pass `DEPLOYMENT_MODE=CLOUD` to the Cloud migration container.
 
 ## Provisioning plans in Stripe
 
