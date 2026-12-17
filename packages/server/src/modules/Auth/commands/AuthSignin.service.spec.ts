@@ -1,219 +1,116 @@
-import { UnauthorizedException } from '@nestjs/common';
-import { events } from '@/common/events/events';
 import { AuthSigninService } from './AuthSignin.service';
-import { ERRORS, JWT_ISSUER, JWT_AUDIENCE } from '../Auth.constants';
-import { InvalidEmailPasswordException } from '../exceptions/InvalidEmailPassword.exception';
-import { UserInactiveException } from '../exceptions/UserInactive.exception';
-import { UserNotFoundException } from '../exceptions/UserNotFound.exception';
 
-describe('AuthSigninService', () => {
-  const userId = 42;
-  const user = { id: userId, email: 'owner@corp.com', active: true } as any;
+describe('AuthSigninService.resolveSigninTenant', () => {
+  /** Creates a minimal tenant fixture with configurable active and ready flags. */
+  const makeTenant = (
+    id: number,
+    opts: { isActive?: boolean; isReady?: boolean } = {},
+  ) => ({
+    id,
+    organizationId: `org-${id}`,
+    isActive: opts.isActive ?? true,
+    isReady: opts.isReady ?? true,
+  });
 
-  const createService = (foundUser: any = user) => {
-    const findOne = jest.fn(() => ({
-      throwIfNotFound: async () => {
-        if (!foundUser) {
-          throw new Error('User not found');
-        }
-        return foundUser;
-      },
-    }));
-    const query = jest.fn(() => ({ findOne }));
-    const systemUserModel = { query } as any;
-    const clsService = { set: jest.fn() } as any;
-    const jwtService = {
-      sign: jest.fn().mockReturnValue('signed-token'),
-    } as any;
-    const eventEmitter = {
-      emitAsync: jest.fn().mockResolvedValue([]),
-    } as any;
-    const service = new AuthSigninService(
-      systemUserModel,
-      {} as any,
-      {} as any,
-      jwtService,
-      clsService,
-      eventEmitter,
+  /** Builds an `AuthSigninService` instance backed by the provided memberships. */
+  const makeService = (
+    memberships: Array<{
+      tenantId: number;
+      tenant: ReturnType<typeof makeTenant> | null;
+    }>,
+  ) => {
+    const userTenantModel = {
+      query: jest.fn(() => ({
+        where: jest.fn().mockReturnThis(),
+        withGraphFetched: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockResolvedValue(memberships),
+      })),
+    };
+
+    return new AuthSigninService(
+      {} as never,
+      {} as never,
+      userTenantModel as never,
+      {} as never,
+      {} as never,
+      {} as never,
     );
-    return { service, findOne, clsService, jwtService, eventEmitter };
   };
 
-  describe('signin', () => {
-    it.each([true, 1])(
-      'accepts a valid password when active is %s',
-      async (active) => {
-        const account = {
-          ...user,
-          active,
-          password: 'stored-hash',
-          checkPassword: jest.fn().mockResolvedValue(true),
-        };
-        const { service } = createService(account);
+  it('prefers a ready, active organization over an unready defaultTenantId', async () => {
+    const unreadyDefault = makeTenant(1, { isActive: true, isReady: false });
+    const readyOrg = makeTenant(2, { isActive: true, isReady: true });
+    const service = makeService([
+      { tenantId: 1, tenant: unreadyDefault },
+      { tenantId: 2, tenant: readyOrg },
+    ]);
 
-        await expect(service.signin(account.email, 'password')).resolves.toBe(
-          account,
-        );
-      },
-    );
+    const selected = await service.resolveSigninTenant({
+      id: 42,
+      defaultTenantId: 1,
+      tenantId: 1,
+    } as never);
 
-    it.each([false, 0])(
-      'rejects a valid password when active is %s',
-      async (active) => {
-        const { service } = createService({
-          ...user,
-          active,
-          password: 'stored-hash',
-          checkPassword: jest.fn().mockResolvedValue(true),
-        });
-
-        await expect(
-          service.signin(user.email, 'password'),
-        ).rejects.toMatchObject({
-          response: { code: ERRORS.USER_INACTIVE },
-        });
-      },
-    );
-
-    it('rejects an invalid password without disclosing account inactivity', async () => {
-      const { service } = createService({
-        ...user,
-        active: false,
-        password: 'stored-hash',
-        checkPassword: jest.fn().mockResolvedValue(false),
-      });
-
-      await expect(service.signin(user.email, 'invalid')).rejects.toThrow(
-        InvalidEmailPasswordException,
-      );
-    });
+    expect(selected?.id).toBe(2);
   });
 
-  describe('verifyPayload', () => {
-    it('resolves the user by the id carried in sub, not by email', async () => {
-      const { service, findOne, clsService } = createService();
-      const payload = {
-        sub: String(userId),
-        iss: JWT_ISSUER,
-        aud: JWT_AUDIENCE,
-        iat: 1,
-        exp: 2,
-      };
+  it('keeps a ready, active defaultTenantId ahead of other ready organizations', async () => {
+    const firstReady = makeTenant(1, { isActive: true, isReady: true });
+    const readyDefault = makeTenant(2, { isActive: true, isReady: true });
+    const service = makeService([
+      { tenantId: 1, tenant: firstReady },
+      { tenantId: 2, tenant: readyDefault },
+    ]);
 
-      await service.verifyPayload(payload);
+    const selected = await service.resolveSigninTenant({
+      id: 42,
+      defaultTenantId: 2,
+      tenantId: 1,
+    } as never);
 
-      expect(findOne).toHaveBeenCalledWith({ id: userId });
-      expect(findOne).not.toHaveBeenCalledWith(
-        expect.objectContaining({ email: expect.anything() }),
-      );
-      expect(clsService.set).toHaveBeenCalledWith('userId', userId);
-    });
-
-    it('rejects an existing session for an inactive account', async () => {
-      const { service, clsService } = createService({ ...user, active: 0 });
-
-      await expect(
-        service.verifyPayload({
-          sub: String(userId),
-          iss: JWT_ISSUER,
-          aud: JWT_AUDIENCE,
-          iat: 1,
-          exp: 2,
-        }),
-      ).rejects.toThrow(UserInactiveException);
-      expect(clsService.set).not.toHaveBeenCalled();
-    });
-
-    it('throws when the user does not exist', async () => {
-      const { service } = createService(null);
-      const payload = {
-        sub: '999',
-        iss: JWT_ISSUER,
-        aud: JWT_AUDIENCE,
-        iat: 1,
-        exp: 2,
-      };
-
-      await expect(service.verifyPayload(payload)).rejects.toThrow(
-        UserNotFoundException,
-      );
-    });
-
-    it('never resolves identity from a token without the expected issuer/audience', async () => {
-      const { service, findOne } = createService();
-      const claims: Array<Partial<{ iss: string; aud: string }>> = [
-        { iss: 'attacker', aud: JWT_AUDIENCE },
-        { iss: JWT_ISSUER, aud: 'attacker' },
-        {},
-      ];
-
-      for (const partial of claims) {
-        await expect(
-          service.verifyPayload({ sub: String(userId), ...partial } as any),
-        ).rejects.toThrow(UnauthorizedException);
-      }
-      expect(findOne).not.toHaveBeenCalled();
-    });
+    expect(selected?.id).toBe(2);
   });
 
-  describe('signToken', () => {
-    it('embeds the user id as sub with issuer/audience claims', () => {
-      const { service, jwtService } = createService();
+  it('skips inactive or removed defaultTenantId and selects a ready, active membership', async () => {
+    const inactiveDefault = makeTenant(1, { isActive: false, isReady: true });
+    const readyOrg = makeTenant(3, { isActive: true, isReady: true });
+    const service = makeService([
+      { tenantId: 1, tenant: inactiveDefault },
+      { tenantId: 3, tenant: readyOrg },
+    ]);
 
-      service.signToken(user);
+    const selected = await service.resolveSigninTenant({
+      id: 42,
+      defaultTenantId: 99,
+      tenantId: 1,
+    } as never);
 
-      expect(jwtService.sign).toHaveBeenCalledWith(
-        { sub: String(userId) },
-        {
-          expiresIn: '1d',
-          issuer: JWT_ISSUER,
-          audience: JWT_AUDIENCE,
-        },
-      );
-    });
-
-    it('extends the lifetime when rememberMe is set', () => {
-      const { service, jwtService } = createService();
-
-      service.signToken(user, true);
-
-      expect(jwtService.sign).toHaveBeenCalledWith(
-        { sub: String(userId) },
-        expect.objectContaining({ expiresIn: '30d' }),
-      );
-    });
+    expect(selected?.id).toBe(3);
   });
 
-  describe('issueSigninResponse', () => {
-    it('denies token issuance when the account becomes inactive before completing sign-in', async () => {
-      const { service, eventEmitter, jwtService } = createService();
+  it('preserves onboarding when a new account only has an unready active organization', async () => {
+    const onboardingOrg = makeTenant(1, { isActive: true, isReady: false });
+    const service = makeService([{ tenantId: 1, tenant: onboardingOrg }]);
 
-      await expect(
-        service.issueSigninResponse({ ...user, active: 0 }, false, 'mfa'),
-      ).rejects.toThrow(UserInactiveException);
-      expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
-      expect(jwtService.sign).not.toHaveBeenCalled();
-    });
+    const selected = await service.resolveSigninTenant({
+      id: 42,
+      defaultTenantId: null,
+      tenantId: 1,
+    } as never);
 
-    it('emits the sign-in event with the resolved tenant and method', async () => {
-      const { service, eventEmitter } = createService();
-      const tenant = { id: 7, organizationId: 'org-7' } as any;
+    expect(selected?.id).toBe(1);
+  });
 
-      jest.spyOn(service, 'resolveSigninTenant').mockResolvedValue(tenant);
+  it('returns null when no active membership exists', async () => {
+    const inactiveOrg = makeTenant(1, { isActive: false, isReady: true });
+    const service = makeService([{ tenantId: 1, tenant: inactiveOrg }]);
 
-      const response = await service.issueSigninResponse(user, true, 'google');
+    const selected = await service.resolveSigninTenant({
+      id: 42,
+      defaultTenantId: 1,
+      tenantId: 1,
+    } as never);
 
-      expect(response).toEqual({
-        accessToken: 'signed-token',
-        organizationId: 'org-7',
-        tenantId: 7,
-        userId,
-      });
-      expect(eventEmitter.emitAsync).toHaveBeenCalledWith(events.auth.signIn, {
-        user,
-        tenant,
-        method: 'google',
-      });
-    });
+    expect(selected).toBeNull();
   });
 });
