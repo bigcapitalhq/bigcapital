@@ -353,7 +353,7 @@ function SidebarHeadJSX({
                 <>
                   <MenuDivider />
                   <MenuItem
-                    icon="star"
+                    icon="office"
                     text={<T id="enterprise.upgrade" />}
                     {...(canManageLicense
                       ? { onClick: openEnterprisePreferences }
