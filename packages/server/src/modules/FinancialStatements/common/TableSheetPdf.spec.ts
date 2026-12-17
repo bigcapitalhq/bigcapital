@@ -132,6 +132,89 @@ const renderPdfHtml = async (
 const readHeaderLabels = (html: string): string[] =>
   [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map((match) => match[1]);
 
+/**
+ * Builds a statement group and a ledger account whose negative amounts are repeated
+ * by a closing row, except for the group's previous amount.
+ */
+const closingRowsTable = (): ITableData => ({
+  columns: [
+    { key: 'name', label: 'Account name' },
+    { key: 'previous', label: 'Previous' },
+    { key: 'total', label: 'Total' },
+  ],
+  rows: [
+    {
+      rowTypes: ['AGGREGATE'],
+      id: 'ASSETS',
+      cells: [
+        { key: 'name', value: 'Assets' },
+        { key: 'previous', value: '-$10.00' },
+        { key: 'total', value: '-$30.00' },
+      ],
+      children: [
+        {
+          rowTypes: ['TOTAL'],
+          id: 'ASSETS',
+          cells: [
+            { key: 'name', value: 'Total Assets' },
+            { key: 'previous', value: '-$20.00' },
+            { key: 'total', value: '-$30.00' },
+          ],
+        },
+      ],
+    },
+    {
+      rowTypes: ['ACCOUNT'],
+      cells: [
+        { key: 'name', value: 'Bank' },
+        { key: 'previous', value: '' },
+        { key: 'total', value: '-$50.00' },
+      ],
+      children: [
+        {
+          rowTypes: ['CLOSING_BALANCE'],
+          cells: [
+            { key: 'name', value: 'Closing Bank' },
+            { key: 'previous', value: '' },
+            { key: 'total', value: '-$50.00' },
+          ],
+        },
+        {
+          rowTypes: ['CLOSING_BALANCE'],
+          cells: [
+            { key: 'name', value: 'With sub-accounts' },
+            { key: 'previous', value: '' },
+            { key: 'total', value: '-$90.00' },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+/**
+ * Returns the row classes and the cell values of each rendered body row, with
+ * the cells marked as negative amounts prefixed by "red:".
+ */
+const readBodyRows = (html: string): string[][] =>
+  [...html.matchAll(/<tr class="(row-[^"]*)"[^>]*>(.*?)<\/tr>/gs)].map(
+    ([, rowClass, cells]) => [
+      rowClass
+        .split(' ')
+        .filter((name) => name.startsWith('row-'))
+        .join(' '),
+      ...[
+        ...cells.matchAll(
+          /<td class="([^"]*)"[^>]*><span>(.*?)<\/span><\/td>/gs,
+        ),
+      ].map(
+        ([, cellClass, value]) =>
+          (cellClass.includes('is-negative-amount') ? 'red:' : '') +
+          value.replaceAll('<span style="padding-left: 15px;"></span>', '> '),
+      ),
+    ],
+  );
+
 describe('TableSheetPdf', () => {
   it('renders the report custom CSS verbatim in a <style> after the template styles', async () => {
     const html = await renderPdfHtml(HtmlTableCustomCss);
@@ -366,6 +449,47 @@ describe('TableSheetPdf', () => {
         await renderPdfHtml(HtmlTableCustomCss, undefined, negativeTable),
       );
       expect(off).not.toContain('is-negative-amount');
+    });
+  });
+
+  describe('parent amounts repeated by a closing row', () => {
+    /** Only the repeated amounts go; classes, order and labels stay. */
+    it('blanks them and keeps the row classes, cells and indentation', async () => {
+      const html = await renderPdfHtml(undefined, false, closingRowsTable());
+
+      expect(readBodyRows(html)).toEqual([
+        ['row-type--aggregate row-id--assets', 'Assets', '-$10.00', ''],
+        [
+          'row-type--total row-id--assets',
+          '> > Total Assets',
+          '-$20.00',
+          '-$30.00',
+        ],
+        ['row-type--account', 'Bank', '', ''],
+        ['row-type--closing-balance', '> > Closing Bank', '', '-$50.00'],
+        ['row-type--closing-balance', '> > With sub-accounts', '', '-$90.00'],
+      ]);
+    });
+
+    /** Blank cells are not marked, and the amounts that remain still are. */
+    it('marks only the remaining negative amounts in red', async () => {
+      const html = await renderPdfHtml(undefined, true, closingRowsTable());
+
+      expect(readBodyRows(html).map(([, , ...amounts]) => amounts)).toEqual([
+        ['red:-$10.00', ''],
+        ['red:-$20.00', 'red:-$30.00'],
+        ['', ''],
+        ['', 'red:-$50.00'],
+        ['', 'red:-$90.00'],
+      ]);
+    });
+
+    /** The on-screen JSON shares the table, so rendering must not change it. */
+    it('leaves the table unchanged', async () => {
+      const data = closingRowsTable();
+      await renderPdfHtml(undefined, true, data);
+
+      expect(data).toEqual(closingRowsTable());
     });
   });
 });
