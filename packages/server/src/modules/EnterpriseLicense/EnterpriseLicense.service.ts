@@ -40,10 +40,10 @@ export class EnterpriseLicenseService {
         'Licenses apply only to self-hosted installations.',
       );
     }
+    const previous = await this.keys.read();
     const key = licenseKey.trim();
     if (!key || !(await this.client.validate(key))) return false;
 
-    const previous = await this.keys.read();
     const savedKey = previous && (await this.decrypt(previous));
     if (savedKey !== key) {
       // A preferences editor in another organization cannot replace a working license.
@@ -65,7 +65,32 @@ export class EnterpriseLicenseService {
         }
       }
     }
+    if (savedKey === key && (await this.keys.read()) !== previous) {
+      throw new ConflictException(
+        'The server license changed during activation.',
+      );
+    }
     this.status.setActive(true);
+    return true;
+  }
+
+  /** Removes the local license without cancelling the portal subscription. */
+  async revoke(licenseKey: string): Promise<boolean> {
+    if (isCloudDeployment()) {
+      throw new ForbiddenException(
+        'Licenses apply only to self-hosted installations.',
+      );
+    }
+    const current = await this.keys.read();
+    if (!current || (await this.decrypt(current)) !== licenseKey.trim()) {
+      return false;
+    }
+    if (!(await this.keys.remove(current))) {
+      throw new ConflictException(
+        'The server license changed during revocation.',
+      );
+    }
+    this.status.setActive(false);
     return true;
   }
 

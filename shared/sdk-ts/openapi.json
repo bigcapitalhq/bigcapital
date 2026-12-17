@@ -2068,6 +2068,61 @@
         ]
       }
     },
+    "/api/enterprise-license/revoke": {
+      "post": {
+        "operationId": "EnterpriseLicenseController_revoke",
+        "summary": "Remove Enterprise access from this self-hosted server",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateEnterpriseLicenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateEnterpriseLicenseResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server license changed during revocation."
+          }
+        },
+        "tags": [
+          "Enterprise License"
+        ]
+      }
+    },
     "/api/inventory-adjustments/quick": {
       "post": {
         "operationId": "InventoryAdjustmentsController_createQuickInventoryAdjustment",
@@ -33893,7 +33948,7 @@
         "properties": {
           "valid": {
             "type": "boolean",
-            "description": "Whether the supplied key was accepted"
+            "description": "Whether the supplied key was accepted for this operation"
           }
         },
         "required": [

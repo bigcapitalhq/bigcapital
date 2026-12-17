@@ -25,6 +25,7 @@ import {
   editSettingSMSNotification,
   editSettings,
   snakeToCamelCase,
+  revokeEnterpriseLicense,
   validateEnterpriseLicense,
 } from '@bigcapital/sdk-ts';
 import {
@@ -136,16 +137,19 @@ const applySettingsOptionsToCache = (
   });
 };
 
-/** Refreshes feature access and saved preferences after license activation. */
-export function useValidateEnterpriseLicense() {
+/** Refreshes feature access and saved preferences after activation or revocation. */
+export function useUpdateEnterpriseLicense(revoke: boolean) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
 
   return useMutation({
     gcTime: 0,
-    /** Sends the key for validation across the self-hosted server. */
+    /** Verifies the supplied key for the requested operation. */
     mutationFn(licenseKey: string) {
-      return validateEnterpriseLicense(fetcher, { licenseKey });
+      const update = revoke
+        ? revokeEnterpriseLicense
+        : validateEnterpriseLicense;
+      return update(fetcher, { licenseKey });
     },
     /** Leaves feature access unchanged when the server rejects the key. */
     async onSuccess({ valid }) {

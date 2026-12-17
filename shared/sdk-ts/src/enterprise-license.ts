@@ -13,3 +13,16 @@ export async function validateEnterpriseLicense(
   const { data } = await post(body);
   return data;
 }
+
+const revokePath = "/api/enterprise-license/revoke";
+type RevokeLicense = OpForPath<typeof revokePath, "post">;
+
+/** Removes the matching Enterprise key from the self-hosted installation. */
+export async function revokeEnterpriseLicense(
+  fetcher: ApiFetcher,
+  body: OpRequestBody<RevokeLicense>,
+): Promise<OpResponseBody<RevokeLicense>> {
+  const post = fetcher.path(revokePath).method("post").create();
+  const { data } = await post(body);
+  return data;
+}

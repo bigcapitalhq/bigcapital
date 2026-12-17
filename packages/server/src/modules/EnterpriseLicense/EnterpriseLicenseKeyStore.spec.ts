@@ -71,6 +71,17 @@ describe('EnterpriseLicenseKeyStore', () => {
     await expect(store.replace(null, 'sealed')).rejects.toThrow('unavailable');
   });
 
+  /** Revocation cannot delete a replacement credential or a different slug. */
+  it('restricts deletion to the verified primary key', async () => {
+    const query = model.query().resolve(1);
+    jest.spyOn(model, 'query').mockReturnValueOnce(query);
+    await expect(store.remove('verified')).resolves.toBe(true);
+    const { sql, bindings } = query.toKnexQuery().toSQL();
+    expect(sql).toContain('delete from `ENTERPRISE_LICENSE`');
+    expect(sql).toContain('where `SLUG` = ? and `ENCRYPTED_KEY` = ?');
+    expect(bindings).toEqual(['primary', 'verified']);
+  });
+
   /** An intervening activation makes the conditional update affect zero rows. */
   it('compares the old key in the same update and reports a stale write', async () => {
     const query = model.query().resolve(0);

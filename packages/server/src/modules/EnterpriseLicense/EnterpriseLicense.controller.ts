@@ -32,7 +32,9 @@ export class ValidateEnterpriseLicenseDto {
 }
 
 class ValidateEnterpriseLicenseResponseDto {
-  @ApiProperty({ description: 'Whether the supplied key was accepted' })
+  @ApiProperty({
+    description: 'Whether the supplied key was accepted for this operation',
+  })
   valid: boolean;
 }
 
@@ -59,5 +61,23 @@ export class EnterpriseLicenseController {
     @Body() body: ValidateEnterpriseLicenseDto,
   ): Promise<ValidateEnterpriseLicenseResponseDto> {
     return { valid: await this.license.validateAndActivate(body.licenseKey) };
+  }
+
+  /** Removes the installation credential only after proving possession of the key. */
+  @Post('revoke')
+  @SkipSubscriptionCheck()
+  @HttpCode(200)
+  @RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
+  @ApiOperation({
+    summary: 'Remove Enterprise access from this self-hosted server',
+  })
+  @ApiOkResponse({ type: ValidateEnterpriseLicenseResponseDto })
+  @ApiConflictResponse({
+    description: 'The server license changed during revocation.',
+  })
+  async revoke(
+    @Body() body: ValidateEnterpriseLicenseDto,
+  ): Promise<ValidateEnterpriseLicenseResponseDto> {
+    return { valid: await this.license.revoke(body.licenseKey) };
   }
 }
