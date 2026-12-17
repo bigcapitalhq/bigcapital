@@ -138,10 +138,15 @@ jobs:
       - name: Run database migrations
         run: pnpm system:migrate:latest
 
-      - name: Start server in background
+      - name: Seed test user and organization
+        working-directory: packages/server
         run: |
-          cd packages/server && NODE_ENV=production node dist/main > /tmp/bigcapital-server.log 2>&1 &
-          echo $! > /tmp/bigcapital-server.pid
+          set -euo pipefail
+
+          # Stop the seed server and its queue workers before Jest starts its own.
+          NODE_ENV=production node dist/main > /tmp/bigcapital-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" || true' EXIT
 
           SERVER_READY=false
           for i in $(seq 1 60); do
@@ -157,10 +162,6 @@ jobs:
             tail -100 /tmp/bigcapital-server.log
             exit 1
           fi
-
-      - name: Seed test user and organization
-        run: |
-          set -euo pipefail
 
           API_URL=http://localhost:3000/api
 
@@ -219,12 +220,6 @@ jobs:
             tail -100 /tmp/bigcapital-server.log
             exit 1
           fi
-
-      - name: Stop server
-        run: |
-          kill "$(cat /tmp/bigcapital-server.pid)" 2>/dev/null || true
-          pkill -f 'packages/server/dist/main' 2>/dev/null || true
-          sleep 5
 
       - name: Run server tests
         run: |
