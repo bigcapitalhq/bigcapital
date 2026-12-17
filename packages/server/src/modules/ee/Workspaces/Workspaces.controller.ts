@@ -18,7 +18,6 @@ import {
 } from '@nestjs/swagger';
 import { ClsService } from 'nestjs-cls';
 import { TenantAgnosticRoute } from '@/modules/Tenancy/TenancyGlobal.guard';
-import { IgnoreUserVerifiedRoute } from '@/modules/Auth/guards/EnsureUserVerified.guard';
 import { IgnoreTenantInitializedRoute } from '@/modules/Tenancy/EnsureTenantIsInitialized.guard';
 import { IgnoreTenantSeededRoute } from '@/modules/Tenancy/EnsureTenantIsSeeded.guards';
 import { IgnoreTenantModelsInitialize } from '@/modules/Tenancy/TenancyInitializeModels.guard';
@@ -64,7 +63,6 @@ export class WorkspacesController {
    */
   @Get()
   @TenantAgnosticRoute()
-  @IgnoreUserVerifiedRoute()
   @ApiOperation({
     summary: 'List workspaces the authenticated user belongs to',
   })
@@ -95,7 +93,6 @@ export class WorkspacesController {
    */
   @Post()
   @TenantAgnosticRoute()
-  @IgnoreUserVerifiedRoute()
   @HttpCode(200)
   @ApiOperation({ summary: 'Create a new workspace' })
   @ApiResponse({
@@ -228,7 +225,6 @@ export class WorkspacesController {
    */
   @Put('default')
   @TenantAgnosticRoute()
-  @IgnoreUserVerifiedRoute()
   @HttpCode(200)
   @ApiOperation({ summary: 'Set default workspace' })
   @ApiResponse({

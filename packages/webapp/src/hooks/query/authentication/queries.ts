@@ -43,6 +43,7 @@ import {
 import {
   useMutation,
   useQuery,
+  useQueryClient,
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
@@ -55,6 +56,7 @@ import {
   useSetOrganizationId,
 } from '../../state';
 import { useAuthApiFetcher, useApiFetcher } from '../../useRequest';
+import { usersKeys } from '../users/query-keys';
 import { authenticationKeys } from './query-keys';
 
 /**
@@ -99,14 +101,17 @@ export function setAuthLoginCookies(
  * Stores a sign-in response (cookies and auth state): the user is signed in.
  */
 export function useApplyAuthLogin() {
+  const queryClient = useQueryClient();
   const setAuthToken = useSetAuthToken();
   const setOrganizationId = useSetOrganizationId();
   const setUserId = useSetAuthUserId();
 
   return useCallback(
+    /** Loads the signed-in account afresh before starting the private app. */
     (data: AuthSigninResponse, rememberMe = false) => {
       const auth = readAuthSignin(data);
 
+      queryClient.removeQueries({ queryKey: usersKeys.authenticatedAccount() });
       setAuthLoginCookies(data, rememberMe);
       batch(() => {
         setAuthToken(auth.accessToken ?? '');
@@ -114,7 +119,7 @@ export function useApplyAuthLogin() {
         setUserId(String(auth.userId ?? ''));
       });
     },
-    [setAuthToken, setOrganizationId, setUserId],
+    [queryClient, setAuthToken, setOrganizationId, setUserId],
   );
 }
 
@@ -377,14 +382,21 @@ export function useAuthSignUpVerifyResendMail(
   });
 }
 
+/** Confirms the email and refreshes the current account on the next route. */
 export function useAuthSignUpVerify(
   props?: UseMutationOptions<unknown, Error, AuthSignupVerifyBody>,
 ) {
   const fetcher = useAuthApiFetcher();
+  const queryClient = useQueryClient();
 
   return useMutation({
     ...props,
     mutationFn: (values: AuthSignupVerifyBody) =>
       signupConfirm(fetcher, values),
+    /** Discards the pending state without assuming the link belongs to this session. */
+    onSuccess: (...args) => {
+      queryClient.removeQueries({ queryKey: usersKeys.authenticatedAccount() });
+      return props?.onSuccess?.(...args);
+    },
   });
 }

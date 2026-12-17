@@ -1,6 +1,8 @@
 import React from 'react';
 import { Redirect } from 'react-router-dom';
-import { useAuthUserVerified } from '@/hooks/state';
+import BigcapitalLoading from '../Dashboard/BigcapitalLoading';
+import DashboardErrorBoundary from '../Dashboard/DashboardErrorBoundary';
+import { useAuthenticatedAccount } from '@/hooks/query/users';
 
 interface EnsureUserEmailNotVerifiedProps {
   children: React.ReactNode;
@@ -8,16 +10,20 @@ interface EnsureUserEmailNotVerifiedProps {
 }
 
 /**
- * Higher Order Component to ensure that the user's email is not verified.
- * If is verified, redirects to the inner setup page.
+ * Shows the pending verification page until the user's email is confirmed.
+ * Redirects to the application after verification, including in another tab.
  */
 export function EnsureUserEmailNotVerified({
   children,
   redirectTo = '/',
 }: EnsureUserEmailNotVerifiedProps) {
-  const isAuthVerified = useAuthUserVerified();
+  const { data: account, isPending } = useAuthenticatedAccount({
+    refetchOnWindowFocus: 'always',
+  });
 
-  if (isAuthVerified) {
+  if (isPending) return <BigcapitalLoading />;
+  if (account.verified == null) return <DashboardErrorBoundary />;
+  if (account.verified) {
     return <Redirect to={{ pathname: redirectTo }} />;
   }
   return <>{children}</>;

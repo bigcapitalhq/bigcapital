@@ -9,8 +9,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_ROUTE } from '../Auth.constants';
 
-export const IS_IGNORE_USER_VERIFIED = 'IS_IGNORE_USER_VERIFIED';
-export const IgnoreUserVerifiedRoute = () =>
+const IS_IGNORE_USER_VERIFIED = 'IS_IGNORE_USER_VERIFIED';
+
+/** Allows a single authenticated handler to support pending email verification. */
+export const IgnoreUserVerifiedRoute = (): MethodDecorator =>
   SetMetadata(IS_IGNORE_USER_VERIFIED, true);
 
 @Injectable()
@@ -21,20 +23,20 @@ export class EnsureUserVerifiedGuard implements CanActivate {
   ) {}
 
   /**
-   * Validate the authenticated user if verified and throws exception if not.
+   * Requires a verified account on protected routes outside the verification flow.
    * @param {ExecutionContext} context
    * @returns {Promise<boolean>}
    */
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isIgnoredUserVerified = this.reflector.getAllAndOverride<boolean>(
+    const isIgnoredUserVerified = this.reflector.get<boolean>(
       IS_IGNORE_USER_VERIFIED,
-      [context.getHandler(), context.getClass()],
+      context.getHandler(),
     );
     const isPublic = this.reflector.getAllAndOverride<boolean>(
       IS_PUBLIC_ROUTE,
       [context.getHandler(), context.getClass()],
     );
-    // Skip the guard early if the route marked as public or ignored.
+    // Skip verification only for public routes and explicitly marked handlers.
     if (isPublic || isIgnoredUserVerified) {
       return true;
     }
