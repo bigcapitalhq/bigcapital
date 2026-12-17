@@ -691,6 +691,7 @@
   "welcome_organization_account_has_been_created": "👋 مرحبًا ، تم إنشاء حساب للمنشأة ، قم بتسجيل الدخول الآن!",
   "the_phone_number_already_used_in_another_account": "رقم الهاتف مستخدم بالفعل في حساب آخر",
   "the_email_already_used_in_another_account": "البريد الإلكتروني مستخدم بالفعل في حساب آخر",
+  "disposable_email_not_allowed": "استخدم عنوان بريد إلكتروني خاصًا. لا يُسمح بصناديق البريد العامة أو المؤقتة.",
   "hide_filter": "إخفاء الترشيح",
   "show_filter": "عرض عامل التصفية",
   "new_role": "دور مستخدم جديد",

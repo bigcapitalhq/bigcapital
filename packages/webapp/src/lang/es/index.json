@@ -440,6 +440,8 @@
   "welcome_organization_account_has_been_created": "👋 Bienvenido, la cuenta de tu organización ha sido creada, ¡inicia sesión ahora!",
   "the_phone_number_already_used_in_another_account": "el número de teléfono ya está siendo usado en otra cuenta",
   "the_email_already_used_in_another_account": "El correo electrónico ya está siendo usado en otra cuenta",
+  "disposable_email_not_allowed": "Usa una dirección de correo privada. No se permiten buzones públicos ni temporales.",
+  "create_workspace.invite.invalid_email": "Introduce una dirección de correo válida.",
   "hide_filter": "Ocultar filtro",
   "show_filter": "Mostrar filtro",
   "new_role": "Nuevo rol",

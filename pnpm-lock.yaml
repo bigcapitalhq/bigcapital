@@ -195,6 +195,9 @@ importers:
       deepdash:
         specifier: ^5.3.9
         version: 5.3.9
+      disposable-email-domains-js:
+        specifier: 2.9.0
+        version: 2.9.0
       dotenv:
         specifier: ^16.4.5
         version: 16.4.5
@@ -8073,6 +8076,9 @@ packages:
   dir-glob@3.0.1:
     resolution: {integrity: sha512-WkrWp9GR4KXfKGYzOLmTuGVi1UWFfws377n9cc55/tb6DuqyF6pcQ5AbiHEshaDpY9v6oaSr2XCDidGmMwdzIA==}
     engines: {node: '>=8'}
+
+  disposable-email-domains-js@2.9.0:
+    resolution: {integrity: sha512-sU81IC1MsjdqF2ArYw3tnwYhhBP9xU1UEGdcZ9dvxau881lRaMj4NBT9EsxvSLqSEA8gi1BuA1SkagHmUXmzWQ==}
 
   dlv@1.1.3:
     resolution: {integrity: sha512-+HlytyjlPKnIG8XuRG8WvmBP8xs8P71y+SKKS6ZXWoEgLuePxtDoUEiH7WkdePWrQ5JBpE6aoVqfZfJUQkjXwA==}
@@ -24205,6 +24211,8 @@ snapshots:
   dir-glob@3.0.1:
     dependencies:
       path-type: 4.0.0
+
+  disposable-email-domains-js@2.9.0: {}
 
   dlv@1.1.3: {}
 

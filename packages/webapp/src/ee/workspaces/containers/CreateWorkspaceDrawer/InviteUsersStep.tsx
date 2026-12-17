@@ -12,6 +12,7 @@ import {
 import { WorkspaceStepFooter } from './WorkspaceStepFooter';
 import { DrawerBody, FormattedMessage as T } from '@/components';
 import { useBulkCreateInviteUsers, useRoles } from '@/hooks/query';
+import { getDisposableEmailError } from '@/utils/account-email-errors';
 
 interface InviteUsersStepProps {
   organizationId: string;
@@ -39,6 +40,7 @@ export default function InviteUsersStep({
     [defaultRoleId],
   );
 
+  /** Sends the invitations and keeps failed recipients available for correction. */
   const handleSubmit = (
     { invites }: InviteFormValues,
     { resetForm, setSubmitting }: FormikHelpers<InviteFormValues>,
@@ -61,9 +63,14 @@ export default function InviteUsersStep({
           }
 
           // Only failed invites should be submitted again, with their chosen roles.
-          const failed = new Set(
-            failedInvites.map(({ email }) => email.toLowerCase()),
-          );
+          const failed = new Map<string, string>();
+          for (const { email, error } of failedInvites) {
+            failed.set(
+              email.toLowerCase(),
+              getDisposableEmailError(error) ??
+                intl.get('create_workspace.invite.row_failed'),
+            );
+          }
           const remaining = invites.filter(({ email }) =>
             failed.has(email.trim().toLowerCase()),
           );
@@ -71,9 +78,12 @@ export default function InviteUsersStep({
             values: { invites: remaining },
             touched: { invites: remaining.map(() => ({ email: true })) },
             errors: {
-              invites: remaining.map(() => ({
-                email: intl.get('create_workspace.invite.row_failed'),
-              })),
+              invites: remaining.map(
+                /** Matches each retained row with its own rejection message. */
+                ({ email }) => ({
+                  email: failed.get(email.trim().toLowerCase()),
+                }),
+              ),
             },
           });
         },
