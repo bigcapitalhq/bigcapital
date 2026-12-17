@@ -350,17 +350,20 @@ function SidebarHeadJSX({
                 </>
               )}
               {showUpgrade && (
-                <MenuItem
-                  icon="arrow-up"
-                  text={<T id="enterprise.upgrade" />}
-                  {...(canManageLicense
-                    ? { onClick: openEnterprisePreferences }
-                    : {
-                        href: 'https://license.bigcapital.app/',
-                        target: '_blank',
-                        rel: 'noopener noreferrer',
-                      })}
-                />
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon="star"
+                    text={<T id="enterprise.upgrade" />}
+                    {...(canManageLicense
+                      ? { onClick: openEnterprisePreferences }
+                      : {
+                          href: 'https://license.bigcapital.app/',
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                        })}
+                  />
+                </>
               )}
               <MenuDivider />
               <MenuItem
