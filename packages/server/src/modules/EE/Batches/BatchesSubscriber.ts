@@ -48,7 +48,7 @@ export class BatchesSubscriber {
    */
   @OnEvent(events.bill.onCreating, { suppressErrors: false })
   public async onBillCreating({ billDTO, trx }: IBillCreatingPayload) {
-    await this.validators.validateSubmittedBatches(billDTO.entries, {
+    await this.validators.validateEntriesBatches(billDTO.entries, {
       trx,
       checkAvailability: false,
     });
@@ -59,7 +59,7 @@ export class BatchesSubscriber {
    */
   @OnEvent(events.bill.onEditing, { suppressErrors: false })
   public async onBillEditing({ billDTO, trx }: IBillEditingPayload) {
-    await this.validators.validateSubmittedBatches(billDTO.entries, {
+    await this.validators.validateEntriesBatches(billDTO.entries, {
       trx,
       checkAvailability: false,
     });
@@ -84,7 +84,7 @@ export class BatchesSubscriber {
     saleInvoiceDTO,
     trx,
   }: ISaleInvoiceCreatingPaylaod) {
-    await this.validators.validateSubmittedBatches(saleInvoiceDTO.entries, {
+    await this.validators.validateEntriesBatches(saleInvoiceDTO.entries, {
       trx,
       checkAvailability: true,
       warehouseId: saleInvoiceDTO.warehouseId,
@@ -101,7 +101,7 @@ export class BatchesSubscriber {
     trx,
     oldSaleInvoice,
   }: ISaleInvoiceEditingPayload) {
-    await this.validators.validateSubmittedBatches(saleInvoiceDTO.entries, {
+    await this.validators.validateEntriesBatches(saleInvoiceDTO.entries, {
       trx,
       checkAvailability: true,
       referenceType: 'SaleInvoice',
@@ -128,7 +128,7 @@ export class BatchesSubscriber {
   /** Checks access and availability for new receipt allocations. */
   @OnEvent(events.saleReceipt.onCreating, { suppressErrors: false })
   onSaleReceiptCreating({ saleReceiptDTO, trx }: ISaleReceiptCreatingPayload) {
-    return this.validators.validateSubmittedBatches(saleReceiptDTO.entries, {
+    return this.validators.validateEntriesBatches(saleReceiptDTO.entries, {
       trx,
       checkAvailability: true,
       warehouseId: saleReceiptDTO.warehouseId,
@@ -142,7 +142,7 @@ export class BatchesSubscriber {
     oldSaleReceipt,
     trx,
   }: ISaleReceiptEditingPayload) {
-    return this.validators.validateSubmittedBatches(saleReceiptDTO.entries, {
+    return this.validators.validateEntriesBatches(saleReceiptDTO.entries, {
       trx,
       checkAvailability: true,
       referenceType: 'SaleReceipt',
@@ -166,7 +166,7 @@ export class BatchesSubscriber {
   /** Checks access and batch ownership for new credit notes. */
   @OnEvent(events.creditNote.onCreating, { suppressErrors: false })
   onCreditNoteCreating({ creditNoteDTO, trx }: ICreditNoteCreatingPayload) {
-    return this.validators.validateSubmittedBatches(creditNoteDTO.entries, {
+    return this.validators.validateEntriesBatches(creditNoteDTO.entries, {
       trx,
     });
   }
@@ -174,7 +174,7 @@ export class BatchesSubscriber {
   /** Checks access and batch ownership for edited credit notes. */
   @OnEvent(events.creditNote.onEditing, { suppressErrors: false })
   onCreditNoteEditing({ creditNoteEditDTO, trx }: ICreditNoteEditingPayload) {
-    return this.validators.validateSubmittedBatches(creditNoteEditDTO.entries, {
+    return this.validators.validateEntriesBatches(creditNoteEditDTO.entries, {
       trx,
     });
   }
@@ -192,7 +192,7 @@ export class BatchesSubscriber {
     vendorCreditCreateDTO,
     trx,
   }: IVendorCreditCreatingPayload) {
-    return this.validators.validateSubmittedBatches(
+    return this.validators.validateEntriesBatches(
       vendorCreditCreateDTO.entries,
       {
         trx,
@@ -209,7 +209,7 @@ export class BatchesSubscriber {
     oldVendorCredit,
     trx,
   }: IVendorCreditEditingPayload) {
-    return this.validators.validateSubmittedBatches(vendorCreditDTO.entries, {
+    return this.validators.validateEntriesBatches(vendorCreditDTO.entries, {
       trx,
       checkAvailability: true,
       referenceType: 'VendorCredit',
@@ -233,7 +233,7 @@ export class BatchesSubscriber {
     warehouseTransferDTO,
     trx,
   }: IWarehouseTransferCreate) {
-    return this.validators.validateSubmittedBatches(
+    return this.validators.validateEntriesBatches(
       warehouseTransferDTO.entries,
       {
         trx,
@@ -250,7 +250,7 @@ export class BatchesSubscriber {
     oldWarehouseTransfer,
     trx,
   }: IWarehouseTransferEditPayload) {
-    return this.validators.validateSubmittedBatches(editWarehouseDTO.entries, {
+    return this.validators.validateEntriesBatches(editWarehouseDTO.entries, {
       trx,
       checkAvailability: true,
       referenceType: 'WarehouseTransfer',
@@ -295,7 +295,7 @@ export class BatchesSubscriber {
     quickAdjustmentDTO,
     trx,
   }: IInventoryAdjustmentCreatingPayload) {
-    return this.validators.validateSubmittedBatches([quickAdjustmentDTO], {
+    return this.validators.validateEntriesBatches([quickAdjustmentDTO], {
       trx,
       checkAvailability: quickAdjustmentDTO.type === 'decrement',
       warehouseId: quickAdjustmentDTO.warehouseId,
@@ -309,7 +309,7 @@ export class BatchesSubscriber {
     oldInventoryAdjustment,
     trx,
   }: IInventoryAdjustmentEditingPayload) {
-    return this.validators.validateSubmittedBatches([quickAdjustmentDTO], {
+    return this.validators.validateEntriesBatches([quickAdjustmentDTO], {
       trx,
       checkAvailability: quickAdjustmentDTO.type === 'decrement',
       referenceType: 'InventoryAdjustment',

@@ -2,7 +2,8 @@ import { SystemModel } from '@/modules/System/models/SystemModel';
 
 /** The encrypted credential shared by all organizations on one installation. */
 export class EnterpriseLicense extends SystemModel {
-  readonly encryptedKey!: string | null;
+  readonly slug!: string;
+  readonly encryptedKey!: string;
 
   /** Maps the installation credential to its system database table. */
   static get tableName() {

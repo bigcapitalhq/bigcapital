@@ -15,17 +15,18 @@ from any organization. Each organization keeps its own feature switches in
 **Preferences → Features**. The server rejects attempts to replace an active
 license with a different key.
 
-The system migration creates a single slot for the encrypted license key.
-Run the system migrations before activation. If you used the earlier
+The system migration creates an empty license table. The first successful
+activation stores the encrypted key under the unique slug `primary`.
+Run the system migrations before activation. Servers that ran the earlier
+single-row migration keep their encrypted key. If you used the earlier
 organization-scoped prototype, enter the server key once. The server ignores
 old organization keys and activation flags. Encryption uses a key derived
 from `APP_JWT_SECRET`. Rotating that secret requires re-entering the license.
 
-Set `LICENSE_SERVER_URL` to the full HTTPS validation endpoint. Bigcapital
-sends `POST` requests with `{"license_key":"…"}` and expects a successful
-response containing `{"valid":true}` or `{"valid":false}`. With no URL, the
-temporary local mock accepts only `BIGCAPITAL-ENTERPRISE-TEST` and makes no
-outbound requests.
+This build uses a temporary local validator that accepts only
+`BIGCAPITAL-ENTERPRISE-TEST` and makes no outbound requests. The validation
+endpoint is fixed in the server source. Environment variables cannot
+redirect license keys to another server.
 
 Each self-hosted server process keeps one validation result in memory.
 It starts with Enterprise locked, checks the saved key at startup, and checks

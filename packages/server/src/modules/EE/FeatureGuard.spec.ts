@@ -1,14 +1,22 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import { ServiceErrorFilter } from '@/common/filters/service-error.filter';
 import { Features } from '@/common/types/Features';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { WorkspacesController } from '@/modules/ee/Workspaces/Workspaces.controller';
 import { AuditLogsController } from './AuditLogs/AuditLogs.controller';
+import { BatchDetailsReportController } from './Batches/BatchDetailsReport.controller';
+import { BatchesController } from './Batches/Batches.controller';
+import { BillAllocateLandedCostController } from './BillLandedCosts/LandedCost.controller';
+import { BudgetVsActualController } from './BudgetVsActual/BudgetVsActual.controller';
+import { BudgetsController } from './Budgets/Budgets.controller';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates/ManualJournalTemplates.controller';
+import { RecurringJournalsController } from './RecurringJournals/RecurringJournals.controller';
 
-/** Exercises the feature checks on both controllers for an authorized user. */
+/** Exercises every Enterprise controller with an otherwise authorized user. */
 describe('Enterprise controller feature checks', () => {
   let app: INestApplication;
   const accessible = jest.fn();
@@ -17,7 +25,17 @@ describe('Enterprise controller feature checks', () => {
   beforeAll(async () => {
     const authorized = { canActivate: jest.fn().mockReturnValue(true) };
     const module = await Test.createTestingModule({
-      controllers: [AuditLogsController, ManualJournalTemplatesController],
+      controllers: [
+        AuditLogsController,
+        BatchDetailsReportController,
+        BatchesController,
+        BillAllocateLandedCostController,
+        BudgetVsActualController,
+        BudgetsController,
+        ManualJournalTemplatesController,
+        RecurringJournalsController,
+        WorkspacesController,
+      ],
       providers: [{ provide: FeaturesManager, useValue: { accessible } }],
     })
       .overrideGuard(AuthorizationGuard)
@@ -25,14 +43,17 @@ describe('Enterprise controller feature checks', () => {
       .overrideGuard(PermissionGuard)
       .useValue(authorized)
       .useMocker(
-        /** Supplies empty lists for the two query services. */
+        /** Supplies the current user and empty lists for the allowed routes. */
         () => ({
+          get: jest.fn().mockReturnValue(7),
+          getWorkspaces: jest.fn().mockResolvedValue([]),
           getAuditLogs: jest.fn().mockResolvedValue([]),
           list: jest.fn().mockResolvedValue([]),
         }),
       )
       .compile();
     app = module.createNestApplication();
+    app.useGlobalFilters(new ServiceErrorFilter());
     await app.init();
   });
 
@@ -42,6 +63,7 @@ describe('Enterprise controller feature checks', () => {
   it.each([
     ['/audit-logs', Features.AUDIT_LOGS],
     ['/manual-journal-templates', Features.MANUAL_JOURNAL_TEMPLATES],
+    ['/workspaces', Features.WORKSPACES],
   ])(
     'requires the current tenant to have access to %s',
     /** Verifies that the same route follows the feature manager on each request. */
@@ -51,6 +73,40 @@ describe('Enterprise controller feature checks', () => {
       expect(accessible).toHaveBeenLastCalledWith(feature);
       await request(app.getHttpServer()).get(path).expect(200, []);
       expect(accessible).toHaveBeenLastCalledWith(feature);
+    },
+  );
+
+  it.each([
+    ['/batches', Features.BATCH_TRACKING],
+    ['/reports/batch-details', Features.BATCH_TRACKING],
+    ['/landed-cost/transactions', Features.LANDED_COST],
+    ['/budgets', Features.BUDGETING],
+    ['/reports/budget-vs-actual', Features.BUDGETING],
+    ['/recurring-journals', Features.RECURRING_JOURNALS],
+  ])(
+    'preserves the feature-specific rejection for %s',
+    /** Verifies the existing domain guards use the matching organization feature. */
+    async (path, feature) => {
+      accessible.mockResolvedValueOnce(false);
+      await request(app.getHttpServer()).get(path).expect(400);
+      expect(accessible).toHaveBeenLastCalledWith(feature);
+    },
+  );
+
+  it.each([
+    ['post', '/workspaces'],
+    ['delete', '/workspaces/other'],
+    ['put', '/workspaces/other/inactivate'],
+    ['put', '/workspaces/other/activate'],
+    ['put', '/workspaces/default'],
+    ['get', '/workspaces/build/123'],
+  ] as const)(
+    'requires workspace access for %s %s',
+    /** A disabled workspace cannot be managed through a secondary endpoint. */
+    async (method, path) => {
+      accessible.mockResolvedValueOnce(false);
+      await request(app.getHttpServer())[method](path).expect(403);
+      expect(accessible).toHaveBeenLastCalledWith(Features.WORKSPACES);
     },
   );
 });

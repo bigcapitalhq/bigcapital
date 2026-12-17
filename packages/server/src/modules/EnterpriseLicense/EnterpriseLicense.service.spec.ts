@@ -43,7 +43,7 @@ function featureContext(hostedOnCloud = false, keys = keyStore()) {
   });
   const emitter = new EventEmitter2();
   const notify = jest.spyOn(emitter, 'emit');
-  const client = new EnterpriseLicenseClient(config);
+  const client = new EnterpriseLicenseClient();
   const status = new EnterpriseLicenseStatus(emitter);
   const license = new EnterpriseLicenseService(
     config,

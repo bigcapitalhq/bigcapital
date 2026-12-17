@@ -53,7 +53,7 @@ export class FeaturesSettingsDriver {
    */
   async accessible(feature: string) {
     const config = this.configure.getFeatureConfigure(feature);
-    if (!config) return false;
+    if (!config || this.isLocked(config)) return false;
 
     return this.resolve(config, await this.settings()).isAccessible;
   }

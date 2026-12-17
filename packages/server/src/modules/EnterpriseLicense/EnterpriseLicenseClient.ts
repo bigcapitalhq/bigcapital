@@ -1,21 +1,18 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { LICENSE_VALIDATION_URL } from './EnterpriseLicense.constants';
 
 // The temporary validator accepts only this development key.
 const MOCK_LICENSE_KEY = 'BIGCAPITAL-ENTERPRISE-TEST';
 
 @Injectable()
 export class EnterpriseLicenseClient {
-  constructor(private readonly config: ConfigService) {}
-
   /** Uses the same validation endpoint for activation and background checks. */
   async validate(licenseKey: string): Promise<boolean> {
-    const url = this.config.get<string>('app.licenseServerUrl');
-    // Keep the mock validator until a licensing server is configured.
-    if (!url) return licenseKey === MOCK_LICENSE_KEY;
+    // The mock never sends keys to an operator-supplied endpoint.
+    if (!LICENSE_VALIDATION_URL) return licenseKey === MOCK_LICENSE_KEY;
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(LICENSE_VALIDATION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ license_key: licenseKey }),

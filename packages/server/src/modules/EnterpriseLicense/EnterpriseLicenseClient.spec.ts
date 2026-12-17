@@ -1,30 +1,35 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { EnterpriseLicenseClient } from './EnterpriseLicenseClient';
+
+jest.mock(
+  './EnterpriseLicense.constants',
+  /** Substitutes a fixed endpoint in this suite to exercise the HTTP transport. */
+  () => ({ LICENSE_VALIDATION_URL: 'https://licenses.example.test/validate' }),
+);
 
 /** Checks the HTTP contract and separates a rejection from a transport error. */
 describe('EnterpriseLicenseClient', () => {
-  const licenseServerUrl = 'https://licenses.example.test/validate';
-  const client = new EnterpriseLicenseClient(
-    new ConfigService({ app: { licenseServerUrl } }),
-  );
+  const client = new EnterpriseLicenseClient();
   afterEach(jest.restoreAllMocks);
 
   /** The license travels in the request body only and never follows redirects. */
-  it('posts to the configured licensing server and respects both answers', async () => {
+  it('posts only to the fixed licensing server and respects both answers', async () => {
     const request = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(Response.json({ valid: true }))
       .mockResolvedValueOnce(Response.json({ valid: false }));
     await expect(client.validate('provided-key')).resolves.toBe(true);
     await expect(client.validate('provided-key')).resolves.toBe(false);
-    expect(request).toHaveBeenCalledWith(licenseServerUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ license_key: 'provided-key' }),
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(request).toHaveBeenCalledWith(
+      'https://licenses.example.test/validate',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ license_key: 'provided-key' }),
+        redirect: 'error',
+        signal: expect.any(AbortSignal),
+      },
+    );
   });
 
   /** Malformed or unreachable responses must never overwrite an activation. */

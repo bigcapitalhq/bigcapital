@@ -113,10 +113,9 @@ export class BatchesValidators {
     }
   }
 
-  /** Checks feature access for submitted allocations before validating the stock movement. */
-  public async validateSubmittedBatches(
+  /** Checks batch access for both incoming allocations and previously saved drafts. */
+  private async assertBatchTrackingAccess(
     entries: IEntryBatchReference[],
-    options: IValidateBatchesEntriesOptions = {},
   ): Promise<void> {
     const hasAllocations = entries.some(
       /** Accepts both single-batch identifiers and split allocations. */
@@ -131,7 +130,6 @@ export class BatchesValidators {
         'The batch tracking feature is not enabled.',
       );
     }
-    return this.validateEntriesBatches(entries, options);
   }
 
   /**
@@ -142,6 +140,8 @@ export class BatchesValidators {
     entries: IEntryBatchReference[],
     options: IValidateBatchesEntriesOptions = {},
   ): Promise<void> {
+    await this.assertBatchTrackingAccess(entries);
+
     const unassigned = entries
       .map((entry, position) => ({ entry, index: entry.index ?? position + 1 }))
       .filter(

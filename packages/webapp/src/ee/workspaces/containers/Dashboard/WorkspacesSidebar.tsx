@@ -133,6 +133,8 @@ function WorkspacesSidebarRoot({ openDrawer }: WithDrawerActionsProps) {
     string | null
   >(null);
 
+  if (!featureCan(Features.Workspaces)) return null;
+
   const handleSwitchWorkspace = (
     organizationId: string,
     workspaceName: string,
@@ -170,9 +172,7 @@ function WorkspacesSidebarRoot({ openDrawer }: WithDrawerActionsProps) {
         </div>
         <div className="workspaces-sidebar__footer">
           <OrganizationsListButton openDrawer={openDrawer} />
-          {featureCan(Features.Workspaces) && (
-            <AddWorkspaceButton openDrawer={openDrawer} />
-          )}
+          <AddWorkspaceButton openDrawer={openDrawer} />
         </div>
       </div>
       {switchingWorkspaceName && (

@@ -24,7 +24,7 @@ describe('required item batches', () => {
       }),
     }),
   }));
-  const accessible = jest.fn().mockResolvedValue(false);
+  const accessible = jest.fn().mockResolvedValue(true);
   const validator = new BatchesValidators(batches as any, items as any, null, {
     accessible,
   } as unknown as FeaturesManager);
@@ -32,6 +32,7 @@ describe('required item batches', () => {
 
   /** Both single and split allocations require batch access on document writes. */
   it('rejects allocations submitted on creation and edit when batch tracking is off', async () => {
+    accessible.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     await expect(
       subscriber.onBillCreating({
         billDTO: { entries: [{ itemId: 1, batchId: 5 }] },
@@ -51,10 +52,50 @@ describe('required item batches', () => {
     expect(accessible).toHaveBeenCalledWith(Features.BATCH_TRACKING);
   });
 
-  /** Ordinary entries and previously recorded allocations can still be validated. */
-  it('keeps ordinary writes and posting existing bills available when tracking is off', async () => {
+  it.each([
+    ['onBillOpening', 'oldBill'],
+    ['onSaleInvoiceDelivering', 'oldSaleInvoice'],
+    ['onSaleReceiptClosing', 'oldSaleReceipt'],
+    ['onCreditNoteOpening', 'oldCreditNote'],
+    ['onVendorCreditOpening', 'oldVendorCredit'],
+    ['onWarehouseTransferInitiate', 'oldWarehouseTransfer'],
+    ['onWarehouseTransferTransfer', 'oldWarehouseTransfer'],
+    ['onInventoryAdjustmentPublishing', 'oldInventoryAdjustment'],
+  ] as const)(
+    'checks current access to saved batch allocations on %s',
+    /** Prevents posting a draft whose allocations were saved before revocation. */
+    async (action, document) => {
+      accessible.mockResolvedValueOnce(false);
+      const entries = [{ itemId: 1, batchId: 5 }];
+      await expect(
+        subscriber[action]({ [document]: { entries } } as any),
+      ).rejects.toMatchObject({
+        errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+      });
+      expect(accessible).toHaveBeenLastCalledWith(Features.BATCH_TRACKING);
+    },
+  );
+
+  /** Split allocations may be stored without a single batch identifier. */
+  it('rechecks split allocations before opening a saved bill', async () => {
+    const oldBill = {
+      entries: [{ itemId: 1, batches: [{ batchId: 5, quantity: 1 }] }],
+    };
+    accessible.mockResolvedValueOnce(false);
+    await expect(
+      subscriber.onBillOpening({ oldBill } as any),
+    ).rejects.toMatchObject({
+      errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+    });
+    await expect(
+      subscriber.onBillOpening({ oldBill } as any),
+    ).resolves.toBeUndefined();
+  });
+
+  /** Ordinary entries can still be submitted and posted without checking the feature. */
+  it('keeps ordinary writes and posting untracked bills available', async () => {
     accessible.mockClear();
-    itemQuery.whereIn.mockResolvedValueOnce([]);
+    itemQuery.whereIn.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await expect(
       subscriber.onBillCreating({
         billDTO: { entries: [{ itemId: 2, batchId: null, batches: [] }] },
@@ -62,7 +103,7 @@ describe('required item batches', () => {
     ).resolves.toBeUndefined();
     await expect(
       subscriber.onBillOpening({
-        oldBill: { entries: [{ itemId: 1, batchId: 5 }] },
+        oldBill: { entries: [{ itemId: 2, batchId: null, batches: [] }] },
       } as any),
     ).resolves.toBeUndefined();
     expect(accessible).not.toHaveBeenCalled();
@@ -70,9 +111,8 @@ describe('required item batches', () => {
 
   /** Feature access never replaces batch ownership validation. */
   it('validates submitted allocations against the item when tracking is on', async () => {
-    accessible.mockResolvedValueOnce(true);
     await expect(
-      validator.validateSubmittedBatches([{ itemId: 2, batchId: 5 }]),
+      validator.validateEntriesBatches([{ itemId: 2, batchId: 5 }]),
     ).rejects.toMatchObject({ errorType: BATCHES_ERRORS.BATCH_ITEM_MISMATCH });
   });
 

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { UniqueViolationError } from 'objection';
+import { PRIMARY_LICENSE_SLUG } from './EnterpriseLicense.constants';
 import { EnterpriseLicense } from './models/EnterpriseLicense.model';
-
-const licenseId = 1;
 
 /** Stores only the server credential, independently of tenant databases and settings. */
 @Injectable()
@@ -16,18 +16,31 @@ export class EnterpriseLicenseKeyStore {
     const license = await this.licenseModel
       .query()
       .select('encryptedKey')
-      .findById(licenseId);
+      .findOne({ slug: PRIMARY_LICENSE_SLUG });
     return license?.encryptedKey ?? null;
   }
 
-  /** A simultaneous activation must not overwrite a key that another request just saved. */
+  /** Creates or replaces the primary credential only if no other activation won the race. */
   async replace(
     previous: string | null,
     encryptedKey: string,
   ): Promise<boolean> {
+    if (previous === null) {
+      try {
+        await this.licenseModel
+          .query()
+          .insert({ slug: PRIMARY_LICENSE_SLUG, encryptedKey });
+        return true;
+      } catch (error) {
+        // A competing first activation already inserted the unique primary slug.
+        if (error instanceof UniqueViolationError) return false;
+        throw error;
+      }
+    }
+
     const updated = await this.licenseModel
       .query()
-      .where({ id: licenseId, encryptedKey: previous })
+      .where({ slug: PRIMARY_LICENSE_SLUG, encryptedKey: previous })
       .patch({ encryptedKey });
     return updated === 1;
   }
