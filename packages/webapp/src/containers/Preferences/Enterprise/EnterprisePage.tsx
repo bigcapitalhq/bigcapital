@@ -1,17 +1,11 @@
-import {
-  Button,
-  Callout,
-  Classes,
-  FormGroup,
-  InputGroup,
-  Intent,
-} from '@blueprintjs/core';
-import { useEffect, useState } from 'react';
+import { Button, Callout, Classes, Intent } from '@blueprintjs/core';
+import { Form, Formik } from 'formik';
+import { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import { Link, Redirect } from 'react-router-dom';
 import { PreferencesPageLoader } from '../PreferencesPageLoader';
-import type { ChangeEvent, FormEvent } from 'react';
-import { Card, Stack } from '@/components';
+import type { FormikHelpers, FormikProps } from 'formik';
+import { Card, FFormGroup, FInputGroup, Stack } from '@/components';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { useDashboardMeta, useValidateEnterpriseLicense } from '@/hooks/query';
@@ -67,60 +61,83 @@ export default function EnterprisePage() {
   );
 }
 
+interface LicenseFormValues {
+  licenseKey: string;
+}
+
 /** Validates a key and keeps invalid keys editable for another attempt. */
 function LicenseForm() {
-  const [key, setKey] = useState('');
   const validation = useValidateEnterpriseLicense();
-  const error = validation.isError
-    ? intl.get('enterprise.validation_error')
-    : validation.data?.valid === false
-      ? intl.get('enterprise.invalid')
-      : null;
 
-  /** Clears feedback from a previous attempt when the license key changes. */
-  function editKey(event: ChangeEvent<HTMLInputElement>) {
-    setKey(event.currentTarget.value);
-    validation.reset();
+  /** Submits a nonempty key once and attaches validation failures to the field. */
+  async function activate(
+    { licenseKey }: LicenseFormValues,
+    { setFieldError }: FormikHelpers<LicenseFormValues>,
+  ) {
+    const key = licenseKey.trim();
+    if (!key || validation.isPending) return;
+
+    try {
+      const { valid } = await validation.mutateAsync(key);
+      if (!valid) setFieldError('licenseKey', intl.get('enterprise.invalid'));
+    } catch {
+      setFieldError('licenseKey', intl.get('enterprise.validation_error'));
+    } finally {
+      // Keep the submitted key out of the mutation cache after each attempt.
+      validation.reset();
+    }
   }
 
-  /** Submits a nonempty key once per validation attempt. */
-  function activate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (key.trim() && !validation.isPending) validation.mutate(key.trim());
+  /** Shows the bound password field and announces errors until the key changes. */
+  function renderForm({
+    values,
+    errors,
+    isSubmitting,
+  }: FormikProps<LicenseFormValues>) {
+    const error = errors.licenseKey;
+    return (
+      <Form>
+        <p className={Classes.TEXT_MUTED}>
+          {intl.get('enterprise.description')}
+        </p>
+        <FFormGroup
+          name="licenseKey"
+          label={intl.get('enterprise.key')}
+          labelFor="enterprise-license-key"
+          helperText={error && <span role="alert">{error}</span>}
+        >
+          <FInputGroup
+            name="licenseKey"
+            id="enterprise-license-key"
+            data-testId="enterprise-license-key"
+            type="password"
+            autoComplete="off"
+            maxLength={4096}
+            required
+            disabled={isSubmitting}
+            aria-invalid={!!error}
+          />
+        </FFormGroup>
+        <Button
+          data-testId="enterprise-license-activate"
+          type="submit"
+          intent={Intent.PRIMARY}
+          disabled={!values.licenseKey.trim()}
+          loading={isSubmitting}
+        >
+          {intl.get('enterprise.activate')}
+        </Button>
+      </Form>
+    );
   }
 
   return (
-    <form onSubmit={activate}>
-      <p className={Classes.TEXT_MUTED}>{intl.get('enterprise.description')}</p>
-      <FormGroup
-        label={intl.get('enterprise.key')}
-        labelFor="enterprise-license-key"
-        intent={error ? Intent.DANGER : Intent.NONE}
-        helperText={error && <span role="alert">{error}</span>}
-      >
-        <InputGroup
-          id="enterprise-license-key"
-          data-testId="enterprise-license-key"
-          type="password"
-          autoComplete="off"
-          maxLength={4096}
-          value={key}
-          onChange={editKey}
-          required
-          disabled={validation.isPending}
-          aria-invalid={!!error}
-          intent={error ? Intent.DANGER : Intent.NONE}
-        />
-      </FormGroup>
-      <Button
-        data-testId="enterprise-license-activate"
-        type="submit"
-        intent={Intent.PRIMARY}
-        disabled={!key.trim()}
-        loading={validation.isPending}
-      >
-        {intl.get('enterprise.activate')}
-      </Button>
-    </form>
+    <Formik
+      initialValues={{ licenseKey: '' }}
+      onSubmit={activate}
+      validateOnBlur={false}
+    >
+      {renderForm}
+    </Formik>
   );
 }

@@ -111,16 +111,21 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
     ).toBeVisible();
     const key = page.getByTestId("enterprise-license-key");
     const activate = page.getByTestId("enterprise-license-activate");
+    const error = page.locator("form").getByRole("alert");
+    await expect(key).toHaveAttribute("type", "password");
+    await expect(activate).toBeDisabled();
+    await key.fill("   ");
     await expect(activate).toBeDisabled();
     await key.fill("invalid");
     await activate.click();
-    await expect(page.locator("form").getByRole("alert")).toContainText(
-      "Invalid license key",
-    );
+    await expect(error).toContainText("Invalid license key");
+    await expect(key).toHaveValue("invalid");
+    await expect(key).toHaveAttribute("aria-invalid", "true");
     expect((await request.get(templates, { headers })).status()).toBe(403);
 
-    await key.fill("BIGCAPITAL-ENTERPRISE-TEST");
-    await activate.click();
+    await key.fill("  BIGCAPITAL-ENTERPRISE-TEST  ");
+    await expect(error).toHaveCount(0);
+    await key.press("Enter");
   }
   await expect(page.getByTestId("enterprise-license-active")).toContainText(
     "all organizations on this server",
