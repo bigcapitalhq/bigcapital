@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
+import { assertAccountEmailAllowed } from '@/modules/Auth/email.policy';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
 import { ITenantUserEditedPayload } from '../Users.types';
@@ -21,7 +22,7 @@ export class EditUserService {
   ) {}
 
   /**
-   * Creates a new user.
+   * Updates a tenant user while enforcing the email policy for pending invitations.
    * @param {number} userId - User id.
    * @param {IUserDTO} editUserDTO - Edit user DTO.
    * @return {Promise<ISystemUser>}
@@ -45,6 +46,9 @@ export class EditUserService {
       editUserDTO,
       authorizedUser,
     );
+    if (!oldTenantUser.inviteAcceptedAt && email !== oldTenantUser.email) {
+      assertAccountEmailAllowed(email);
+    }
     // Validate user email should be unique.
     await this.validateUserEmailUniquiness(email, userId);
 

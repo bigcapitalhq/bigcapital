@@ -128,6 +128,28 @@ describe('AcceptInviteUserService', () => {
       password: 'StrongPassword123!',
     };
 
+    it.each([
+      'invitee@mailinator.com',
+      'invitee@mailinator.com,other@example.org',
+    ])(
+      'rejects a legacy invitation to %s at both check and acceptance',
+      /** Prevents previously issued public-inbox tokens from granting membership. */
+      async (email) => {
+        const { service, userTenantQuery, eventEmitter } = buildService({
+          foundInvite: { ...invite, email },
+        });
+        const invalid = { errorType: ERRORS.INVITE_TOKEN_INVALID };
+        await expect(service.checkInvite(invite.token)).rejects.toMatchObject(
+          invalid,
+        );
+        await expect(
+          service.acceptInvite(invite.token, inviteUserDTO),
+        ).rejects.toMatchObject(invalid);
+        expect(userTenantQuery.insert).not.toHaveBeenCalled();
+        expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+      },
+    );
+
     it('locks the invite row and links the user to the tenant', async () => {
       const { service, inviteQuery, userTenantQuery, eventEmitter } =
         buildService();

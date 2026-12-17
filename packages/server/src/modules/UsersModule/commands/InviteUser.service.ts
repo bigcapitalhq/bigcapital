@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { isEmail } from 'class-validator';
 import * as crypto from 'crypto';
 import * as moment from 'moment';
 import {
@@ -6,6 +7,7 @@ import {
   IUserInviteResendEventPayload,
 } from '../Users.types';
 import { ERRORS } from '../Users.constants';
+import { assertAccountEmailAllowed } from '@/modules/Auth/email.policy';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
@@ -30,14 +32,15 @@ export class InviteTenantUserService {
   ) {}
 
   /**
-   * Sends invite mail to the given email from the given tenant and user.
-   * @param {string} email -
-   * @param {IUser} authorizedUser -
-   * @return {Promise<IUserInvite>}
+   * Creates a pending tenant user and sends an invitation to an eligible address.
+   * @param sendInviteDTO - Recipient email and role.
+   * @returns The invited tenant user.
    */
   public async sendInvite(sendInviteDTO: SendInviteUserDto): Promise<{
     invitedUser: TenantUser;
   }> {
+    assertAccountEmailAllowed(sendInviteDTO.email);
+
     // Get the given role or throw not found service error.
     const _role = await this.roleModel().query().findById(sendInviteDTO.roleId);
 
@@ -72,16 +75,24 @@ export class InviteTenantUserService {
   }
 
   /**
-   * Re-send user invite.
-   * @param {number} tenantId -
-   * @param {string} email -
-   * @return {Promise<{ invite: IUserInvite }>}
+   * Rechecks the stored recipient before issuing a replacement invitation.
+   * @param userId - Pending tenant user ID.
+   * @returns The pending tenant user.
    */
   public async resendInvite(
     userId: number,
   ): Promise<{ user: ModelObject<TenantUser> }> {
     // Retrieve the user by id or throw not found service error.
     const user = await this.getUserByIdOrThrowError(userId);
+
+    // Older invitations could contain a recipient list instead of a single address.
+    if (!isEmail(user.email)) {
+      throw new ServiceError(
+        ERRORS.INVITE_EMAIL_INVALID,
+        'Enter a single valid email address for this invitation.',
+      );
+    }
+    assertAccountEmailAllowed(user.email);
 
     // Validate the user is not invited recently.
     this.validateUserInviteThrottle(user);

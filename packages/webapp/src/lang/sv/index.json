@@ -429,6 +429,8 @@
   "welcome_organization_account_has_been_created": "👋 Välkommen, ditt organisationskonto har skapats, logga in nu!",
   "the_phone_number_already_used_in_another_account": "telefonnumret redan används i ett annat konto",
   "the_email_already_used_in_another_account": "E-postadressen används redan i ett annat konto",
+  "disposable_email_not_allowed": "Använd en privat e-postadress. Offentliga och tillfälliga inkorgar är inte tillåtna.",
+  "create_workspace.invite.invalid_email": "Ange en giltig e-postadress.",
   "hide_filter": "Dölj filter",
   "show_filter": "Visa filter",
   "new_role": "Ny roll",

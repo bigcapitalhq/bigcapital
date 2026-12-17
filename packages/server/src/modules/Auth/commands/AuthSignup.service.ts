@@ -15,6 +15,7 @@ import {
 } from '../Auth.interfaces';
 import { ERRORS } from '../Auth.constants';
 import { hashPassword } from '../Auth.utils';
+import { assertAccountEmailAllowed } from '../email.policy';
 import { ClsService } from 'nestjs-cls';
 
 @Injectable()
@@ -166,10 +167,11 @@ export class AuthSignupService {
   }
 
   /**
-   * Validate sign-up disable restrictions.
+   * Checks the account email and configured sign-up restrictions.
    * @param {string} email - Signup email address
    */
   public async validateSignupRestrictions(email: string) {
+    assertAccountEmailAllowed(email);
     const signupRestrictions = this.configService.get('signupRestrictions');
 
     // Can't continue if the signup is not disabled.
