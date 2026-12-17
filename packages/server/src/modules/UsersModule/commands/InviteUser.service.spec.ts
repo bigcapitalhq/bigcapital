@@ -1,6 +1,8 @@
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AccountEmailPolicy } from '@/modules/Auth/email.policy';
 import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { SendInviteUserDto } from '../dtos/InviteUser.dto';
 import { EditUserService } from './EditUser.service';
@@ -8,7 +10,10 @@ import { InviteTenantUserService } from './InviteUser.service';
 import { SendBulkInvitesService } from './SendBulkInvites.service';
 
 /** Creates invite services with in-memory query stubs and a real event emitter. */
-function createServices() {
+function createServices(blockDisposableEmails = true) {
+  const emailPolicy = new AccountEmailPolicy(
+    new ConfigService({ auth: { blockDisposableEmails } }),
+  );
   const eventEmitter = new EventEmitter2();
   const emit = jest.spyOn(eventEmitter, 'emitAsync');
   const tenancy = {
@@ -31,16 +36,35 @@ function createServices() {
     tenancy,
     userModel,
     roleModel,
+    emailPolicy,
   );
-  const edits = new EditUserService(userModel, eventEmitter, tenancy);
+  const edits = new EditUserService(
+    userModel,
+    eventEmitter,
+    tenancy,
+    emailPolicy,
+  );
   return { invites, edits, users, emit };
 }
 
-/** Verifies that every invitation path rejects public inboxes before sending mail. */
+/** Checks that invitation paths respect the opt-in domain restriction. */
 describe('Invitation email policy', () => {
   const blocked = { email: 'person@inbox.Mailinator.com', roleId: 2 };
   const recipientList = 'person@mailinator.com,other@example.org';
   const errorType = 'DISPOSABLE_EMAIL_NOT_ALLOWED';
+
+  /** Allows valid disposable addresses through both send and resend when disabled. */
+  it('sends and resends invitations to public inboxes when blocking is off', async () => {
+    const { invites, users, emit } = createServices(false);
+    const user = { ...blocked, id: 2, invitedAt: new Date(0) };
+    users.insertAndFetch.mockResolvedValue(user);
+    users.findById.mockResolvedValue(user);
+    await expect(invites.sendInvite(blocked)).resolves.toEqual({
+      invitedUser: user,
+    });
+    await expect(invites.resendInvite(user.id)).resolves.toEqual({ user });
+    expect(emit).toHaveBeenCalledTimes(2);
+  });
 
   /** Prevents multiple recipients from being treated as one mailbox. */
   it('rejects a recipient list in the email field', async () => {

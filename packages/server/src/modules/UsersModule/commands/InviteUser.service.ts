@@ -7,7 +7,7 @@ import {
   IUserInviteResendEventPayload,
 } from '../Users.types';
 import { ERRORS } from '../Users.constants';
-import { assertAccountEmailAllowed } from '@/modules/Auth/email.policy';
+import { AccountEmailPolicy } from '@/modules/Auth/email.policy';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
@@ -29,6 +29,7 @@ export class InviteTenantUserService {
 
     @Inject(Role.name)
     private readonly roleModel: TenantModelProxy<typeof Role>,
+    private readonly emailPolicy: AccountEmailPolicy,
   ) {}
 
   /**
@@ -39,7 +40,7 @@ export class InviteTenantUserService {
   public async sendInvite(sendInviteDTO: SendInviteUserDto): Promise<{
     invitedUser: TenantUser;
   }> {
-    assertAccountEmailAllowed(sendInviteDTO.email);
+    this.emailPolicy.assertAllowed(sendInviteDTO.email);
 
     // Get the given role or throw not found service error.
     const _role = await this.roleModel().query().findById(sendInviteDTO.roleId);
@@ -92,7 +93,7 @@ export class InviteTenantUserService {
         'Enter a single valid email address for this invitation.',
       );
     }
-    assertAccountEmailAllowed(user.email);
+    this.emailPolicy.assertAllowed(user.email);
 
     // Validate the user is not invited recently.
     this.validateUserInviteThrottle(user);

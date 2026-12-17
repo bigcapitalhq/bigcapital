@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
-import { assertAccountEmailAllowed } from '@/modules/Auth/email.policy';
+import { AccountEmailPolicy } from '@/modules/Auth/email.policy';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
 import { ITenantUserEditedPayload } from '../Users.types';
@@ -19,6 +19,7 @@ export class EditUserService {
     private readonly tenantUserModel: TenantModelProxy<typeof TenantUser>,
     private readonly eventEmitter: EventEmitter2,
     private readonly tenancyContext: TenancyContext,
+    private readonly emailPolicy: AccountEmailPolicy,
   ) {}
 
   /**
@@ -47,7 +48,7 @@ export class EditUserService {
       authorizedUser,
     );
     if (!oldTenantUser.inviteAcceptedAt && email !== oldTenantUser.email) {
-      assertAccountEmailAllowed(email);
+      this.emailPolicy.assertAllowed(email);
     }
     // Validate user email should be unique.
     await this.validateUserEmailUniquiness(email, userId);

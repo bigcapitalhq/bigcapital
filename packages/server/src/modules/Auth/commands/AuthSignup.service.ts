@@ -15,7 +15,7 @@ import {
 } from '../Auth.interfaces';
 import { ERRORS } from '../Auth.constants';
 import { hashPassword } from '../Auth.utils';
-import { assertAccountEmailAllowed } from '../email.policy';
+import { AccountEmailPolicy } from '../email.policy';
 import { ClsService } from 'nestjs-cls';
 
 @Injectable()
@@ -34,6 +34,7 @@ export class AuthSignupService {
 
     @Inject(SystemUser.name)
     private readonly systemUserModel: typeof SystemUser,
+    private readonly emailPolicy: AccountEmailPolicy,
   ) {}
 
   /**
@@ -171,7 +172,7 @@ export class AuthSignupService {
    * @param {string} email - Signup email address
    */
   public async validateSignupRestrictions(email: string) {
-    assertAccountEmailAllowed(email);
+    this.emailPolicy.assertAllowed(email);
     const signupRestrictions = this.configService.get('signupRestrictions');
 
     // Can't continue if the signup is not disabled.

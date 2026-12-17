@@ -8,6 +8,7 @@ import { AuthResetPasswordService } from './commands/AuthResetPassword.service';
 import { AuthSignupConfirmResendService } from './commands/AuthSignupConfirmResend.service';
 import { AuthSignupConfirmService } from './commands/AuthSignupConfirm.service';
 import { AuthSignupService } from './commands/AuthSignup.service';
+import { AccountEmailPolicy } from './email.policy';
 import { AuthSigninService } from './commands/AuthSignin.service';
 import { AuthSocketAuthorizationService } from './commands/AuthSocketAuthorization.service';
 import { PasswordReset } from './models/PasswordReset';
@@ -144,6 +145,7 @@ const models = [
     AuthResetPasswordService,
     AuthSignupConfirmResendService,
     AuthSignupConfirmService,
+    AccountEmailPolicy,
     AuthSignupService,
     AuthGoogleSigninService,
     AuthSigninService,

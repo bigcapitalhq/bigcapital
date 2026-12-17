@@ -42,7 +42,9 @@ Account resolution order:
    Any pending email confirmation is satisfied by Google.
 3. A new user is created with a new workspace, subject to the normal sign-up
    restrictions (`SIGNUP_DISABLED`, `SIGNUP_ALLOWED_DOMAINS`,
-   `SIGNUP_ALLOWED_EMAILS`).
+   `SIGNUP_ALLOWED_EMAILS`). Set `AUTH_BLOCK_DISPOSABLE_EMAILS=true` to also
+   block known disposable inboxes for new accounts and workspace invitations.
+   This check is off by default and does not affect existing sign-ins.
 
 Existing password accounts keep working. Google-created accounts do not have a
 password, so they must continue using Google until a password is set.
