@@ -24,7 +24,10 @@ import {
 } from '@/containers/Drawer/withDrawerActions';
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
-import { useCurrentOrganizationMetadata, useDashboardMeta } from '@/hooks/query';
+import {
+  useCurrentOrganizationMetadata,
+  useDashboardMeta,
+} from '@/hooks/query';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import {
   useAuthOrganizationId,
