@@ -205,10 +205,34 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'profit-loss');
   });
 
-  test('should render the Journal Sheet report.', async ({ page }) => {
+  test('Journal Sheet draws a bottom border only after the final row', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 840 });
     await page.goto('/financial-reports/journal-sheet');
     await waitForReportPage(page, 'Journal Sheet');
     await waitForReportRows(page, 'journal');
+
+    const entry = page.getByTestId('journal-row--ENTRY').first();
+    const total = page.getByTestId('journal-row--TOTAL').first();
+    const ghost = page.locator('#journal .bp6-table-cell-ghost').first();
+    await expect(ghost).toBeInViewport();
+    await expect(entry).toHaveCSS('height', '28px');
+    await expect(total).toHaveCSS('font-weight', '600');
+    for (const cell of [entry, total, ghost]) {
+      await expect(cell).toHaveCSS('border-bottom-width', '0px');
+      // Blueprint's default horizontal grid line is a 1px inset shadow.
+      await expect(cell).not.toHaveCSS('box-shadow', / 0px -1px /);
+    }
+
+    // Only the final spacer closes the table, even when rows are virtualized.
+    await page
+      .getByTestId('financial-sheet-accounting-basis')
+      .scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('journal-row--').last()).toHaveCSS(
+      'border-bottom-width',
+      '1px',
+    );
   });
 
   test('should customize the journal report accounting basis through the filter drawer.', async ({
