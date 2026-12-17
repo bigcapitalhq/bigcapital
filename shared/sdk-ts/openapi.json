@@ -33879,7 +33879,9 @@
           "licenseKey": {
             "type": "string",
             "description": "Self-hosted Enterprise license key",
-            "writeOnly": true
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 256
           }
         },
         "required": [

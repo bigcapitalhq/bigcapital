@@ -1,26 +1,26 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { LICENSE_VALIDATION_URL } from './EnterpriseLicense.constants';
 
-// The temporary validator accepts only this development key.
-const MOCK_LICENSE_KEY = 'BIGCAPITAL-ENTERPRISE-TEST';
+interface LicenseValidationResponse {
+  valid: boolean;
+  features: string[];
+}
 
 @Injectable()
 export class EnterpriseLicenseClient {
-  /** Uses the same validation endpoint for activation and background checks. */
+  /** Checks the key with Bigcapital Licensing for activation and background refreshes. */
   async validate(licenseKey: string): Promise<boolean> {
-    // The mock never sends keys to an operator-supplied endpoint.
-    if (!LICENSE_VALIDATION_URL) return licenseKey === MOCK_LICENSE_KEY;
-
     try {
       const response = await fetch(LICENSE_VALIDATION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ license_key: licenseKey }),
+        body: JSON.stringify({ licenseKey }),
         redirect: 'error',
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
-        const result = await response.json();
+        const result: LicenseValidationResponse = await response.json();
+        // Only validity comes from Licensing. Bigcapital manages feature access locally.
         if (typeof result?.valid === 'boolean') return result.valid;
       }
     } catch {

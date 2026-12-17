@@ -53,6 +53,10 @@ function featureContext(keys = keyStore()) {
   const emitter = new EventEmitter2();
   const notify = jest.spyOn(emitter, 'emit');
   const client = new EnterpriseLicenseClient();
+  jest.spyOn(client, 'validate').mockImplementation(
+    /** Only the test installation accepts this key without an HTTP request. */
+    async (key) => key === mockKey,
+  );
   const status = new EnterpriseLicenseStatus(emitter);
   const license = new EnterpriseLicenseService(
     config,

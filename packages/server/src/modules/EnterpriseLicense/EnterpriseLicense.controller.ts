@@ -6,8 +6,10 @@ import {
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsString, Length } from 'class-validator';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { trimText } from '@/utils/trim-text';
 import { AuthorizationGuard } from '../Roles/Authorization.guard';
 import { PermissionGuard } from '../Roles/Permission.guard';
 import { RequirePermission } from '../Roles/RequirePermission.decorator';
@@ -16,14 +18,16 @@ import { PreferencesAction } from '../Settings/Settings.types';
 import { SkipSubscriptionCheck } from '../Subscription/decorators/SkipSubscriptionCheck.decorator';
 import { EnterpriseLicenseService } from './EnterpriseLicense.service';
 
-class ValidateEnterpriseLicenseDto {
+export class ValidateEnterpriseLicenseDto {
   @ApiProperty({
     description: 'Self-hosted Enterprise license key',
     writeOnly: true,
+    minLength: 1,
+    maxLength: 256,
   })
+  @Transform(trimText)
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(4096)
+  @Length(1, 256)
   licenseKey: string;
 }
 

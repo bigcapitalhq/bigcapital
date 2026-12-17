@@ -113,6 +113,8 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
     const activate = page.getByTestId("enterprise-license-activate");
     const error = page.locator("form").getByRole("alert");
     await expect(key).toHaveAttribute("type", "password");
+    await expect(key).toHaveAttribute("minlength", "1");
+    await expect(key).toHaveAttribute("maxlength", "256");
     await expect(activate).toBeDisabled();
     await key.fill("   ");
     await expect(activate).toBeDisabled();

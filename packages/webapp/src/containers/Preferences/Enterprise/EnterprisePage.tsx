@@ -112,7 +112,8 @@ function LicenseForm() {
             data-testId="enterprise-license-key"
             type="password"
             autoComplete="off"
-            maxLength={4096}
+            minLength={1}
+            maxLength={256}
             required
             disabled={isSubmitting}
             aria-invalid={!!error}

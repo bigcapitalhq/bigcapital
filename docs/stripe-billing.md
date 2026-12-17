@@ -23,10 +23,12 @@ organization-scoped prototype, enter the server key once. The server ignores
 old organization keys and activation flags. Encryption uses a key derived
 from `APP_JWT_SECRET`. Rotating that secret requires re-entering the license.
 
-This build uses a temporary local validator that accepts only
-`BIGCAPITAL-ENTERPRISE-TEST` and makes no outbound requests. The validation
+The server sends the trimmed key (1–256 characters) as `{ "licenseKey": "…" }`
+to `https://license.bigcapital.app/api/license/validate` over HTTPS. The
 endpoint is fixed in the server source. Environment variables cannot
-redirect license keys to another server.
+redirect license keys to another server. Bigcapital uses only the boolean
+`valid` result. Its own feature catalog and each organization's switches
+determine feature access independently of the returned `features` list.
 
 Each self-hosted server process keeps one validation result in memory.
 It starts with Enterprise locked, checks the saved key at startup, and checks
@@ -37,6 +39,10 @@ in **Preferences → Features**. The next successful check restores access
 after renewal. Timeouts, HTTP errors and malformed replies preserve the last
 confirmed result for the lifetime of the process. After a restart, Enterprise
 stays locked until the server can confirm the key.
+
+For local Playwright tests, build the server and start it from `packages/server`
+with `node --require ../../e2e/mock-licensing.cjs dist/main` against a test database.
+This simulates Bigcapital Licensing only in the test process.
 
 ## How Cloud billing works
 

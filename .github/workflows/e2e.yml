@@ -8,6 +8,7 @@ on:
     paths:
       - '**.ts'
       - '**.tsx'
+      - 'e2e/mock-licensing.cjs'
       - '**/tsconfig.json'
       - '.nvmrc'
       - 'pnpm-lock.yaml'
@@ -16,6 +17,7 @@ on:
     paths:
       - '**.ts'
       - '**.tsx'
+      - 'e2e/mock-licensing.cjs'
       - '**/tsconfig.json'
       - '.nvmrc'
       - 'pnpm-lock.yaml'
@@ -141,7 +143,7 @@ jobs:
 
       - name: Start server in background
         run: |
-          cd packages/server && pnpm start &
+          cd packages/server && node --require ../../e2e/mock-licensing.cjs dist/main &
           sleep 10
         env:
           NODE_ENV: production
