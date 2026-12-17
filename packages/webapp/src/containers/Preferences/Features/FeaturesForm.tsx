@@ -1,5 +1,5 @@
 import { camelToSnakeCase } from '@bigcapital/sdk-ts';
-import { Button, Callout, Intent, Switch, Tag } from '@blueprintjs/core';
+import { Button, Callout, Intent, Switch } from '@blueprintjs/core';
 import { Form, useFormikContext } from 'formik';
 import { Link, useHistory } from 'react-router-dom';
 import { useFeaturesFormContext } from './FeaturesFormProvider';
@@ -16,29 +16,13 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 /** Shows locked features as off without changing the stored Formik value. */
 function FeatureSwitch({
   name,
-  enterprise = false,
 }: {
-  enterprise?: boolean;
   name: keyof FeaturesFormValues['features'];
 }) {
-  const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
+  const { lockedFeatures } = useFeaturesFormContext();
   const field = `features.${name}`;
   const feature = camelToSnakeCase(name);
-  const label = (
-    <>
-      <T id={`features.${feature}`} />
-      {isSelfHosted && enterprise && (
-        <Tag
-          minimal
-          intent={Intent.PRIMARY}
-          aria-hidden="true"
-          style={{ fontSize: 11, marginInlineStart: 6 }}
-        >
-          <T id="enterprise.title" />
-        </Tag>
-      )}
-    </>
-  );
+  const label = <T id={`features.${feature}`} />;
 
   return (
     <FFormGroup
@@ -93,7 +77,7 @@ export function FeaturesForm() {
       )}
 
       {/* ----------- Landed Cost ----------- */}
-      <FeatureSwitch name="landedCost" enterprise />
+      <FeatureSwitch name="landedCost" />
 
       {/* ----------- Sales Tax ----------- */}
       <FeatureSwitch name="salesTax" />
@@ -102,13 +86,13 @@ export function FeaturesForm() {
       <FeatureSwitch name="smsNotifications" />
 
       {/* ----------- Recurring Journals ----------- */}
-      <FeatureSwitch name="recurringJournals" enterprise />
+      <FeatureSwitch name="recurringJournals" />
 
       {/* ----------- Budgeting ----------- */}
-      <FeatureSwitch name="budgeting" enterprise />
+      <FeatureSwitch name="budgeting" />
 
       {/* ----------- Batch Tracking ----------- */}
-      <FeatureSwitch name="batchTracking" enterprise />
+      <FeatureSwitch name="batchTracking" />
 
       <CardFooterActions>
         <Button intent={Intent.PRIMARY} loading={isSubmitting} type="submit">
