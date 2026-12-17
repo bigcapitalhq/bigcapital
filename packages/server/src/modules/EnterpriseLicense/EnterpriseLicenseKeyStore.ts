@@ -44,4 +44,13 @@ export class EnterpriseLicenseKeyStore {
       .patch({ encryptedKey });
     return updated === 1;
   }
+
+  /** Deletes only the credential whose ownership was just verified. */
+  async remove(encryptedKey: string): Promise<boolean> {
+    const deleted = await this.licenseModel
+      .query()
+      .where({ slug: PRIMARY_LICENSE_SLUG, encryptedKey })
+      .delete();
+    return deleted === 1;
+  }
 }

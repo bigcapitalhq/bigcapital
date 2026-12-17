@@ -1,14 +1,15 @@
-import { Button, Callout, Classes, Intent } from '@blueprintjs/core';
+import { Button, Classes, Icon, Intent } from '@blueprintjs/core';
 import { Form, Formik } from 'formik';
-import { useEffect } from 'react';
+import styled from 'styled-components';
+import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Link, Redirect } from 'react-router-dom';
 import { PreferencesPageLoader } from '../PreferencesPageLoader';
 import type { FormikHelpers, FormikProps } from 'formik';
-import { Card, FFormGroup, FInputGroup, Stack } from '@/components';
+import { FFormGroup, FInputGroup } from '@/components';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
-import { CLASSES } from '@/constants/classes';
-import { useDashboardMeta, useValidateEnterpriseLicense } from '@/hooks/query';
+import { CLASSES, NS } from '@/constants/classes';
+import { useDashboardMeta, useUpdateEnterpriseLicense } from '@/hooks/query';
 import {
   useAuthOrganizationId,
   useChangePreferencesPageTitle,
@@ -36,28 +37,93 @@ export default function EnterprisePage() {
     return <Redirect to="/preferences/general" />;
   }
 
+  const active = meta.enterpriseLicenseActive;
   return (
     <div className={CLASSES.PREFERENCES_PAGE_INSIDE_CONTENT}>
-      <Card style={{ maxWidth: 600, padding: 24 }}>
-        <Stack spacing={16}>
-          <h3 className={Classes.HEADING}>{intl.get('enterprise.license')}</h3>
-          {meta.enterpriseLicenseActive ? (
-            <Callout
-              intent={Intent.SUCCESS}
+      <div style={{ padding: 25 }}>
+        <LicensePanel key={organizationId}>
+          <header>
+            <h3 className={Classes.HEADING}>
+              {intl.get('enterprise.license')}
+            </h3>
+            <span
               role="status"
-              data-testId="enterprise-license-active"
+              className={active ? 'status enabled' : 'status'}
             >
-              {intl.get('enterprise.active')}{' '}
-              <Link to="/preferences/features">
-                {intl.get('enterprise.manage_features')}
-              </Link>
-            </Callout>
+              <Icon icon={active ? 'tick-circle' : 'circle'} size={13} />
+              {intl.get(active ? 'enterprise.enabled' : 'enterprise.disabled')}
+            </span>
+          </header>
+          {active ? (
+            <ActiveLicense />
           ) : (
-            <LicenseForm key={organizationId} />
+            <section>
+              <p className={Classes.TEXT_MUTED}>
+                {intl.get('enterprise.description')}
+              </p>
+              <LicenseForm />
+            </section>
           )}
-        </Stack>
-      </Card>
+          <footer>
+            {!active && <>{intl.get('enterprise.get_license_prefix')} </>}
+            <a
+              className={`${Classes.BUTTON} ${Classes.SMALL} ${Classes.MINIMAL} ${Classes.INTENT_PRIMARY}`}
+              href="https://license.bigcapital.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className={Classes.BUTTON_TEXT}>
+                {intl.get('enterprise.portal')}
+              </span>
+              <Icon icon="arrow-top-right" size={12} aria-hidden="true" />
+            </a>
+          </footer>
+        </LicensePanel>
+      </div>
     </div>
+  );
+}
+
+/** Keeps server-wide revocation separate from organization feature settings. */
+function ActiveLicense() {
+  const [confirming, setConfirming] = useState(false);
+
+  /** Requires a second, explicit submission before removing the license. */
+  function startRevocation() {
+    setConfirming(true);
+  }
+
+  /** Discards the confirmation form and its key. */
+  function cancelRevocation() {
+    setConfirming(false);
+  }
+
+  return (
+    <section data-testId="enterprise-license-active">
+      <p className={Classes.TEXT_MUTED}>{intl.get('enterprise.active')}</p>
+      <div className="actions">
+        <Link
+          className={`${Classes.BUTTON} ${Classes.INTENT_PRIMARY}`}
+          to="/preferences/features"
+        >
+          {intl.get('enterprise.manage_features')}
+        </Link>
+        {!confirming && (
+          <Button minimal intent={Intent.DANGER} onClick={startRevocation}>
+            {intl.get('enterprise.revoke')}
+          </Button>
+        )}
+      </div>
+      {confirming && (
+        <div className="confirmation">
+          <h4 className={Classes.HEADING}>
+            {intl.get('enterprise.confirm_title')}
+          </h4>
+          <p>{intl.get('enterprise.confirm_description')}</p>
+          <LicenseForm onCancel={cancelRevocation} />
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -66,11 +132,12 @@ interface LicenseFormValues {
 }
 
 /** Validates a key and keeps invalid keys editable for another attempt. */
-function LicenseForm() {
-  const validation = useValidateEnterpriseLicense();
+function LicenseForm({ onCancel }: { onCancel?: () => void }) {
+  const revoke = !!onCancel;
+  const validation = useUpdateEnterpriseLicense(revoke);
 
   /** Submits a nonempty key once and attaches validation failures to the field. */
-  async function activate(
+  async function submitLicense(
     { licenseKey }: LicenseFormValues,
     { setFieldError }: FormikHelpers<LicenseFormValues>,
   ) {
@@ -79,9 +146,18 @@ function LicenseForm() {
 
     try {
       const { valid } = await validation.mutateAsync(key);
-      if (!valid) setFieldError('licenseKey', intl.get('enterprise.invalid'));
+      if (!valid)
+        setFieldError(
+          'licenseKey',
+          intl.get(revoke ? 'enterprise.mismatch' : 'enterprise.invalid'),
+        );
     } catch {
-      setFieldError('licenseKey', intl.get('enterprise.validation_error'));
+      setFieldError(
+        'licenseKey',
+        intl.get(
+          revoke ? 'enterprise.revoke_error' : 'enterprise.validation_error',
+        ),
+      );
     } finally {
       // Keep the submitted key out of the mutation cache after each attempt.
       validation.reset();
@@ -97,9 +173,6 @@ function LicenseForm() {
     const error = errors.licenseKey;
     return (
       <Form>
-        <p className={Classes.TEXT_MUTED}>
-          {intl.get('enterprise.description')}
-        </p>
         <FFormGroup
           name="licenseKey"
           label={intl.get('enterprise.key')}
@@ -111,7 +184,10 @@ function LicenseForm() {
             id="enterprise-license-key"
             data-testId="enterprise-license-key"
             type="password"
+            large
+            leftIcon="key"
             autoComplete="off"
+            autoFocus={revoke}
             minLength={1}
             maxLength={256}
             required
@@ -119,15 +195,26 @@ function LicenseForm() {
             aria-invalid={!!error}
           />
         </FFormGroup>
-        <Button
-          data-testId="enterprise-license-activate"
-          type="submit"
-          intent={Intent.PRIMARY}
-          disabled={!values.licenseKey.trim()}
-          loading={isSubmitting}
-        >
-          {intl.get('enterprise.activate')}
-        </Button>
+        <div className="actions">
+          <Button
+            data-testId={
+              revoke
+                ? 'enterprise-license-confirm'
+                : 'enterprise-license-activate'
+            }
+            type="submit"
+            intent={revoke ? Intent.DANGER : Intent.PRIMARY}
+            disabled={!values.licenseKey.trim()}
+            loading={isSubmitting}
+          >
+            {intl.get(revoke ? 'enterprise.revoke' : 'enterprise.activate')}
+          </Button>
+          {onCancel && (
+            <Button type="button" disabled={isSubmitting} onClick={onCancel}>
+              {intl.get('cancel')}
+            </Button>
+          )}
+        </div>
       </Form>
     );
   }
@@ -135,10 +222,76 @@ function LicenseForm() {
   return (
     <Formik
       initialValues={{ licenseKey: '' }}
-      onSubmit={activate}
+      onSubmit={submitLicense}
       validateOnBlur={false}
     >
       {renderForm}
     </Formik>
   );
 }
+
+const LicensePanel = styled.article`
+  --line: #dce3eb;
+  --success: #116b48;
+  --badge: #e0f5ea;
+
+  .${NS}-dark & {
+    --line: #ffffff26;
+    --success: #96eac2;
+    --badge: #174b40;
+  }
+
+  max-width: 640px;
+  border: 1px solid var(--line);
+  background: transparent;
+  box-shadow: 0 2px 5px #10294c08;
+  overflow: hidden;
+
+  header,
+  .actions,
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header {
+    padding: 22px 24px;
+    background: transparent;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    flex: 1 1 180px;
+    font-size: 18px;
+    margin: 0;
+  }
+  .status {
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 20px;
+    background: var(--line);
+  }
+  .enabled {
+    color: var(--success);
+    background: var(--badge);
+  }
+  section {
+    padding: 24px;
+  }
+  p {
+    line-height: 1.55;
+    margin: 0 0 20px;
+  }
+  .confirmation {
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+  }
+  footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+  }
+`;

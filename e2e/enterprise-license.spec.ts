@@ -179,3 +179,61 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
     timeout: 60_000,
   });
 });
+
+/** Exercises confirmation and cancellation without modifying the shared installation. */
+test("Enterprise revocation requires a matching key and returns to activation", async ({
+  page,
+}) => {
+  let active = true;
+  let attempts = 0;
+  await page.route(
+    "**/api/dashboard/boot",
+    /** Simulates a self-hosted server and its refreshed license status. */
+    async (route) => {
+      const response = await route.fetch();
+      const meta = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...meta,
+          is_bigcapital_cloud: false,
+          enterprise_license_active: active,
+        },
+      });
+    },
+  );
+  await page.route(
+    "**/api/enterprise-license/revoke",
+    /** Accepts only the simulated installation key. */
+    async (route) => {
+      attempts++;
+      const valid =
+        route.request().postDataJSON().license_key === "test-license";
+      if (valid) active = false;
+      await route.fulfill({ json: { valid } });
+    },
+  );
+  await page.goto("/preferences/enterprise");
+  const revoke = page.getByRole("button", { name: "Revoke license" });
+  const key = page.getByTestId("enterprise-license-key");
+  await revoke.click();
+  await expect(revoke).toBeDisabled();
+  await key.fill("discard");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect(attempts).toBe(0);
+  await revoke.click();
+  await expect(key).toHaveValue("");
+  await key.fill("wrong");
+  await revoke.click();
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "doesn’t match",
+  );
+  await key.fill("test-license");
+  await revoke.click();
+  await expect(page.getByTestId("enterprise-license-activate")).toBeDisabled();
+  await expect(key).toHaveValue("");
+  await expect(
+    page.getByRole("link", { name: "Bigcapital License Portal", exact: true }),
+  ).toHaveAttribute("href", "https://license.bigcapital.app/");
+  expect(attempts).toBe(2);
+});

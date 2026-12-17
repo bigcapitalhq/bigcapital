@@ -857,6 +857,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enterprise-license/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Enterprise access from this self-hosted server */
+        post: operations["EnterpriseLicenseController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory-adjustments/quick": {
         parameters: {
             query?: never;
@@ -7994,7 +8011,7 @@ export interface components {
             licenseKey: string;
         };
         ValidateEnterpriseLicenseResponseDto: {
-            /** @description Whether the supplied key was accepted */
+            /** @description Whether the supplied key was accepted for this operation */
             valid: boolean;
         };
         ItemLinkDto: {
@@ -23663,6 +23680,41 @@ export interface operations {
                 };
             };
             /** @description Another license is active or was saved during activation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseLicenseController_revoke: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateEnterpriseLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateEnterpriseLicenseResponseDto"];
+                };
+            };
+            /** @description The server license changed during revocation. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -36,6 +36,12 @@ function keyStore() {
   return {
     /** Reads only the shared encrypted credential. */
     read: jest.fn(async () => saved),
+    /** Removes only the matching encrypted credential. */
+    remove: jest.fn(async (expected: string) => {
+      if (saved !== expected) return false;
+      saved = null;
+      return true;
+    }),
     /** Accepts a write only if no competing activation has changed the key. */
     replace: jest.fn(async (previous: string | null, encrypted: string) => {
       if (saved !== previous) return false;
@@ -173,6 +179,27 @@ describe('Enterprise feature access', () => {
     ).resolves.toBe(false);
   });
 
+  /** A local revocation must survive refresh and leave organization settings intact. */
+  it('requires the current key to revoke access for every organization', async () => {
+    const { license, keys, organization, store, notify } = featureContext();
+    const other = organization();
+    await license.validateAndActivate(mockKey);
+    store.set({ group: 'features', key: Features.BUDGETING, value: false });
+    const before = store.all();
+    expect(await license.revoke('wrong')).toBe(false);
+    expect(keys.remove).not.toHaveBeenCalled();
+    keys.remove.mockResolvedValueOnce(false);
+    await expect(license.revoke(mockKey)).rejects.toThrow(ConflictException);
+    expect(license.isActive()).toBe(true);
+    expect(await license.revoke(mockKey)).toBe(true);
+    expect(await keys.read()).toBeNull();
+    await license.revalidate();
+    expect(await other.features.accessible(Features.BUDGETING)).toBe(false);
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(store.all()).toEqual(before);
+    expect(await license.validateAndActivate(mockKey)).toBe(true);
+  });
+
   /** Public settings must never allow users to forge a license or enable a locked feature. */
   it('rejects locked options before applying any settings in the same request', async () => {
     const { update, features, store, save } = featureContext();
@@ -229,6 +256,7 @@ describe('Enterprise feature access', () => {
     await expect(
       features.turnOn(Features.BATCH_TRACKING),
     ).resolves.toBeUndefined();
+    await expect(license.revoke(mockKey)).rejects.toThrow(ForbiddenException);
     await expect(license.validateAndActivate(mockKey)).rejects.toThrow(
       ForbiddenException,
     );
@@ -353,6 +381,20 @@ describe('Enterprise license revalidation', () => {
     ).rejects.toThrow(ConflictException);
     expect(keys.replace).toHaveBeenCalledTimes(1);
     expect(license.isActive()).toBe(true);
+  });
+
+  /** Slow validation cannot undo a more recent removal. */
+  it('rejects an activation that overlapped revocation', async () => {
+    const { license, client } = featureContext();
+    await license.validateAndActivate(mockKey);
+    jest.spyOn(client, 'validate').mockImplementationOnce(
+      /** Revoke the key while validation is in flight. */
+      async () => license.revoke(mockKey),
+    );
+    await expect(license.validateAndActivate(mockKey)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(license.isActive()).toBe(false);
   });
 
   /** Two activation requests for the same license converge on one stored key. */
