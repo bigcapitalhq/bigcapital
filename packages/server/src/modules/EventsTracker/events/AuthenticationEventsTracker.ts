@@ -81,7 +81,7 @@ export class AuthenticationEventsTracker {
   }
 
   /**
-   * Tracks a successful sign-in, whatever the authentication method.
+   * Tracks the authentication method and email verification status at sign-in.
    */
   @OnEvent(events.auth.signIn)
   public handleTrackSignInEvent({
@@ -97,6 +97,7 @@ export class AuthenticationEventsTracker {
         tenantId: tenant.id,
         organizationId: tenant.organizationId,
         method,
+        verified: Boolean(user.verified),
       },
     });
   }

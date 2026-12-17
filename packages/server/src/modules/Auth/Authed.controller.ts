@@ -18,7 +18,6 @@ import { AuthedAccountResponseDto } from './dtos/AuthedAccountResponse.dto';
 @ApiTags('Auth')
 @ApiExtraModels(AuthedAccountResponseDto)
 @TenantAgnosticRoute()
-@IgnoreUserVerifiedRoute()
 @AuthThrottle()
 export class AuthedController {
   constructor(
@@ -27,6 +26,7 @@ export class AuthedController {
   ) {}
 
   @Post('/signup/verify/resend')
+  @IgnoreUserVerifiedRoute()
   @ApiOperation({ summary: 'Resend the signup confirmation message' })
   @ApiBody({
     schema: {
@@ -47,6 +47,7 @@ export class AuthedController {
   }
 
   @Get('/account')
+  @IgnoreUserVerifiedRoute()
   @ApiOperation({ summary: 'Retrieve the authenticated account' })
   @ApiResponse({
     status: 200,

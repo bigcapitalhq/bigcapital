@@ -72,22 +72,37 @@ describe('AuthenticationEventsTracker', () => {
     );
   });
 
-  it('tracks a successful sign-in with the authentication method', () => {
-    const { tracker, posthog } = createTracker();
+  it.each([
+    { method: 'password', verified: false, expected: false },
+    { method: 'password', verified: 0, expected: false },
+    { method: 'password', verified: 1, expected: true },
+    { method: 'passkey', verified: 1, expected: true },
+    { method: 'google', verified: true, expected: true },
+  ] as const)(
+    'tracks $method sign-in with verified=$expected for a stored value of $verified',
+    /** Checks that both boolean and numeric verification flags reach PostHog as booleans. */
+    ({ method, verified, expected }) => {
+      const { tracker, posthog } = createTracker();
 
-    tracker.handleTrackSignInEvent({ user, tenant, method: 'passkey' });
+      tracker.handleTrackSignInEvent({
+        user: { ...user, verified },
+        tenant,
+        method,
+      });
 
-    expect(posthog.trackEventForIdentity).toHaveBeenCalledWith({
-      distinctId: 'tenant-22-user-11',
-      event: AUTH_SIGNED_IN,
-      properties: expect.objectContaining({
-        userId: 11,
-        tenantId: 22,
-        organizationId: 'org-1',
-        method: 'passkey',
-      }),
-    });
-  });
+      expect(posthog.trackEventForIdentity).toHaveBeenCalledWith({
+        distinctId: 'tenant-22-user-11',
+        event: AUTH_SIGNED_IN,
+        properties: expect.objectContaining({
+          userId: 11,
+          tenantId: 22,
+          organizationId: 'org-1',
+          method,
+          verified: expected,
+        }),
+      });
+    },
+  );
 
   it('tracks password reset requests and completions', () => {
     const { tracker, posthog } = createTracker();
