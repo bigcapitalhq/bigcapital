@@ -6,7 +6,7 @@ import { Features } from '@/common/types/Features';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
-import { WorkspacesController } from '@/modules/ee/Workspaces/Workspaces.controller';
+import { WorkspacesController } from '@/modules/EE/Workspaces/Workspaces.controller';
 import { AuditLogsController } from './AuditLogs/AuditLogs.controller';
 import { BatchDetailsReportController } from './Batches/BatchDetailsReport.controller';
 import { BatchesController } from './Batches/Batches.controller';
