@@ -48,7 +48,7 @@ export function useManualJournalsColumns() {
         column.accessor('description', {
           id: 'note',
           header: intl.get('note'),
-          size: 150,
+          size: 220,
           cell: ({ row }) => NoteAccessor(row.original),
           enableSorting: false,
         }),

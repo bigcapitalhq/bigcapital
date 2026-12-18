@@ -1,6 +1,7 @@
 import { universalSearchJournalBind } from '../Accounting/ManualJournalUniversalSearch';
 import { universalSearchAccountBind } from '../Accounts/AccountUniversalSearch';
 import { universalSearchCustomerBind } from '../Customers/CustomersUniversalSearch';
+import { universalSearchExpenseBind } from '../Expenses/ExpenseUniversalSearch';
 import { universalSearchItemBind } from '../Items/ItemsUniversalSearch';
 import { universalSearchBillBind } from '../Purchases/Bills/BillUniversalSearch';
 import { universalSearchVendorCreditBind } from '../Purchases/CreditNotes/VendorCreditIUniversalSearchBind';
@@ -23,6 +24,7 @@ export const universalSearchBinds = [
   universalSearchReceiptBind,
   universalSearchEstimateBind,
   universalSearchBillBind,
+  universalSearchExpenseBind,
   universalSearchPaymentReceiveBind,
   universalSearchPaymentMadeBind,
   universalSearchCustomerBind,

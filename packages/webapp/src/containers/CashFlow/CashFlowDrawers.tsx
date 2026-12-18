@@ -2,7 +2,6 @@ import { DRAWERS } from '@/constants/drawers';
 import { CategorizeTransactionDrawer } from '@/containers/CashFlow/CategorizeTransaction/drawers/CategorizeTransactionDrawer/CategorizeTransactionDrawer';
 import { index as AccountDrawer } from '@/containers/Drawers/AccountDrawer';
 import { index as CashflowTransactionDetailDrawer } from '@/containers/Drawers/CashflowTransactionDetailDrawer';
-import { index as ExpenseDrawer } from '@/containers/Drawers/ExpenseDrawer';
 import { index as InventoryAdjustmentDetailDrawer } from '@/containers/Drawers/InventoryAdjustmentDetailDrawer';
 import { index as ManualJournalDrawer } from '@/containers/Drawers/ManualJournalDrawer';
 import { index as PaymentMadeDetailDrawer } from '@/containers/Drawers/PaymentMadeDetailDrawer';
@@ -16,7 +15,6 @@ export function CashFlowDrawers() {
     <>
       <AccountDrawer name={DRAWERS.ACCOUNT_DETAILS} />
       <ManualJournalDrawer name={DRAWERS.JOURNAL_DETAILS} />
-      <ExpenseDrawer name={DRAWERS.EXPENSE_DETAILS} />
       <ReceiptDetailDrawer name={DRAWERS.RECEIPT_DETAILS} />
       <PaymentReceiveDetailDrawer name={DRAWERS.PAYMENT_RECEIVED_DETAILS} />
       <PaymentMadeDetailDrawer name={DRAWERS.PAYMENT_MADE_DETAILS} />
