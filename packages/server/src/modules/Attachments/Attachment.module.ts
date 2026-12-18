@@ -75,7 +75,13 @@ const models = [
             cb(null, { fieldName: file.fieldname });
           },
           key: function (req, file, cb) {
-            const organizationId = cls.get<string>('organizationId');
+            // multer runs inside busboy stream callbacks, where the request's
+            // async context can be lost; fall back to the header the CLS
+            // middleware reads the organization id from.
+            const header = req?.headers?.['organization-id'];
+            const organizationId =
+              cls.get<string>('organizationId') ||
+              (Array.isArray(header) ? header[0] : header);
             if (!organizationId) {
               return cb(
                 new Error('Tenant context required for upload.'),

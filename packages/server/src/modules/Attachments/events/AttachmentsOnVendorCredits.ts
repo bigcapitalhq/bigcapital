@@ -25,7 +25,7 @@ export class AttachmentsOnVendorCredits {
    * @param {IVendorCreditCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.vendorCredit.onCreating)
+  @OnEvent(events.vendorCredit.onCreating, { suppressErrors: false })
   async validateAttachmentsOnVendorCreditCreate({
     vendorCreditCreateDTO,
   }: IVendorCreditCreatingPayload): Promise<void> {
