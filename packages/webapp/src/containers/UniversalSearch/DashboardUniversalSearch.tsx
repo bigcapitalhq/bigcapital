@@ -5,6 +5,7 @@ import React from 'react';
 import { DashboardUniversalSearchItem } from './components';
 import { DashboardUniversalSearchHotkeys } from './DashboardUniversalSearchHotkeys';
 import { DashboardUniversalSearchItemActions } from './DashboardUniversalSearchItemActions';
+import { UniversalSearchDrawers } from './UniversalSearchDrawers';
 import { useGetUniversalSearchTypeOptions } from './utils';
 import { withUniversalSearch } from './withUniversalSearch';
 import { withUniversalSearchActions } from './withUniversalSearchActions';
@@ -129,6 +130,7 @@ function DashboardUniversalSearchInner({
       />
       <DashboardUniversalSearchItemActions />
       <DashboardUniversalSearchHotkeys />
+      <UniversalSearchDrawers />
     </div>
   );
 }

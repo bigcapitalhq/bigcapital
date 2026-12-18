@@ -12,11 +12,14 @@ import { index as BadDebtDialog } from '@/containers/Dialogs/BadDebtDialog';
 import { index as BranchActivateDialog } from '@/containers/Dialogs/BranchActivateDialog';
 import { index as BranchFormDialog } from '@/containers/Dialogs/BranchFormDialog';
 import { index as ContactDuplicateDialog } from '@/containers/Dialogs/ContactDuplicateDialog';
+import { index as CreditNotePdfPreviewDialog } from '@/containers/Dialogs/CreditNotePdfPreviewDialog';
 import { index as CurrencyFormDialog } from '@/containers/Dialogs/CurrencyFormDialog';
 import { index as CustomerOpeningBalanceDialog } from '@/containers/Dialogs/CustomerOpeningBalanceDialog';
+import { index as EstimatePdfPreviewDialog } from '@/containers/Dialogs/EstimatePdfPreviewDialog';
 import { ExportDialog } from '@/containers/Dialogs/ExportDialog';
 import { index as InventoryAdjustmentDialog } from '@/containers/Dialogs/InventoryAdjustmentFormDialog';
 import { index as InviteUserDialog } from '@/containers/Dialogs/InviteUserDialog';
+import { index as InvoicePdfPreviewDialog } from '@/containers/Dialogs/InvoicePdfPreviewDialog';
 import { index as ItemCategoryDialog } from '@/containers/Dialogs/ItemCategoryDialog';
 import { index as KeyboardShortcutsDialog } from '@/containers/Dialogs/keyboardShortcutsDialog';
 import { index as LockingTransactionsDialog } from '@/containers/Dialogs/LockingTransactionsDialog';
@@ -24,8 +27,10 @@ import { index as NotifyEstimateViaSMSDialog } from '@/containers/Dialogs/Notify
 import { index as NotifyInvoiceViaSMSDialog } from '@/containers/Dialogs/NotifyInvoiceViaSMSDialog';
 import { index as NotifyPaymentReceiveViaSMSDialog } from '@/containers/Dialogs/NotifyPaymentReceiveViaSMSDialog';
 import { index as NotifyReceiptViaSMSDialog } from '@/containers/Dialogs/NotifyReceiptViaSMSDialog';
+import { index as PaymentReceivePdfPreviewDialog } from '@/containers/Dialogs/PaymentReceivePdfPreviewDialog';
 import { index as QuickPaymentMadeFormDialog } from '@/containers/Dialogs/QuickPaymentMadeFormDialog';
 import { index as QuickPaymentReceiveFormDialog } from '@/containers/Dialogs/QuickPaymentReceiveFormDialog';
+import { index as ReceiptPdfPreviewDialog } from '@/containers/Dialogs/ReceiptPdfPreviewDialog';
 import { index as ReconcileCreditNoteDialog } from '@/containers/Dialogs/ReconcileCreditNoteDialog';
 import { index as ReconcileVendorCreditDialog } from '@/containers/Dialogs/ReconcileVendorCreditDialog';
 import { index as RefundCreditNoteDialog } from '@/containers/Dialogs/RefundCreditNoteDialog';
@@ -90,6 +95,15 @@ export default function DialogsContainer() {
       <NotifyPaymentReceiveViaSMSDialog
         dialogName={DialogsName.NotifyPaymentViaForm}
       />
+
+      {/* Sales document PDF previews, opened from the document drawers,
+          which open from any page (e.g. Quick find, report rows). */}
+      <InvoicePdfPreviewDialog dialogName={DialogsName.InvoicePdfForm} />
+      <EstimatePdfPreviewDialog dialogName={DialogsName.EstimatePdfForm} />
+      <ReceiptPdfPreviewDialog dialogName={DialogsName.ReceiptPdfForm} />
+      <PaymentReceivePdfPreviewDialog dialogName={DialogsName.PaymentPdfForm} />
+      <CreditNotePdfPreviewDialog dialogName={DialogsName.CreditNotePdfForm} />
+
       <BadDebtDialog dialogName={DialogsName.BadDebtForm} />
       <SMSMessageDialog dialogName={DialogsName.SMSMessageForm} />
       <RefundCreditNoteDialog dialogName={DialogsName.RefundCreditNote} />
