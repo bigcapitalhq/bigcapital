@@ -44,7 +44,8 @@ const createNewItemFromQuery = (query: string): AccountSelectModel => ({
   label: query,
   value: query,
   text: query,
-  id: 0,
+  // No id: the select treats an item without a value as the "Create" row.
+  id: undefined as unknown as number,
   name: query,
   code: query,
 });
