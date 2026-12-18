@@ -1,4 +1,4 @@
-import { get } from 'lodash';
+import { get, isEmpty } from 'lodash';
 import {
   IColumnMapperMeta,
   ITableCell,
@@ -18,6 +18,38 @@ export const mapFlatTableCells = (
     cells: row.cells.map((cell) => ({ ...cell, value: transform(cell) })),
   })),
 });
+
+/** Row types of the rows that close a group with its final amounts. */
+const CLOSING_ROW_TYPES = ['TOTAL', 'CLOSING_BALANCE', 'CLOSING_ENTRY'];
+
+/** Detects whether the row closes its parent group, such as a total row. */
+const isClosingRow = (row: ITableRow): boolean =>
+  !!row.rowTypes?.some((rowType) => CLOSING_ROW_TYPES.includes(rowType));
+
+/**
+ * Blanks the parent amounts that a closing row repeats in the same column, as
+ * the webapp hides them on expanded rows. Amounts that differ are kept, and the
+ * given rows are not modified.
+ */
+export const blankRepeatedParentAmounts = (rows: ITableRow[]): ITableRow[] =>
+  rows.map((row) => {
+    if (isEmpty(row.children)) return row;
+
+    const closingRows = row.children.filter(isClosingRow);
+
+    return {
+      ...row,
+      // The first cell is the row label. Cells are matched by position because
+      // comparison columns can share the same key.
+      cells: row.cells.map((cell, index) =>
+        index > 0 &&
+        closingRows.some(({ cells }) => cells[index]?.value === cell.value)
+          ? { ...cell, value: '' }
+          : cell,
+      ),
+      children: blankRepeatedParentAmounts(row.children),
+    };
+  });
 
 /** Keep text fields literal when a spreadsheet opens the CSV. */
 export const escapeCsvText = (value: string): string =>
