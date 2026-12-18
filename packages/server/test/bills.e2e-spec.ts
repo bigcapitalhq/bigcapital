@@ -69,6 +69,37 @@ describe('Bills (e2e)', () => {
       .expect(201);
   });
 
+  // undefined leaves the key out of the JSON body; null is sent as-is.
+  it.each([undefined, null, ''])(
+    '/bills (POST) creates two bills with bill number %p',
+    /** Checks that bills without a number are saved and never clash. */
+    async (billNumber) => {
+      for (let i = 0; i < 2; i++) {
+        const created = await post('/bills', {
+          ...createBillRequest(),
+          billNumber,
+        }).expect(201);
+        const bill = await request(app.getHttpServer())
+          .get(`/bills/${created.body.id}`)
+          .set(authHeaders())
+          .expect(200);
+        expect(bill.body.bill_number).toBeNull();
+      }
+    },
+  );
+
+  /** Checks that a bill number already used by another bill is rejected. */
+  it('/bills (POST) rejects a duplicate bill number', async () => {
+    const billNumber = faker.string.alphanumeric(10);
+    await post('/bills', { ...createBillRequest(), billNumber }).expect(201);
+
+    const response = await post('/bills', {
+      ...createBillRequest(),
+      billNumber,
+    }).expect(400);
+    expect(response.body.errors[0].type).toBe('BILL_NUMBER_EXISTS');
+  });
+
   // JSON serialization omits undefined but sends an explicit null.
   const invalidDueDates = [undefined, null, '', '2023-02-30'];
 
