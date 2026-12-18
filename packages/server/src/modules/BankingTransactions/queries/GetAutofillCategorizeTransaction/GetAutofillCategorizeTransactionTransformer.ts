@@ -1,5 +1,18 @@
 import { sumBy } from 'lodash';
 import { Transformer } from '@/modules/Transformer/Transformer';
+import { BankRuleAssignCategory } from '@/modules/BankRules/types';
+
+/**
+ * Bank rules store their category as `BankRuleAssignCategory`, while the
+ * categorize form switches on the cashflow transaction types.
+ */
+const RULE_CATEGORY_TO_TRANSACTION_TYPE: Record<string, string> = {
+  [BankRuleAssignCategory.Expense]: 'other_expense',
+  [BankRuleAssignCategory.OtherIncome]: 'other_income',
+  [BankRuleAssignCategory.InterestIncome]: 'other_income',
+  [BankRuleAssignCategory.Deposit]: 'other_income',
+  [BankRuleAssignCategory.OwnerDrawings]: 'owner_drawing',
+};
 
 export class GetAutofillCategorizeTransctionTransformer extends Transformer {
   /**
@@ -124,8 +137,12 @@ export class GetAutofillCategorizeTransctionTransformer extends Transformer {
       this.options.firstUncategorizedTransaction?.recognizedTransaction
         ?.assignedCategory;
 
+    const mappedCategory = assignedCategory
+      ? RULE_CATEGORY_TO_TRANSACTION_TYPE[assignedCategory] || assignedCategory
+      : null;
+
     return (
-      assignedCategory ||
+      mappedCategory ||
       (this.isDepositTransaction() ? 'other_income' : 'other_expense')
     );
   }
