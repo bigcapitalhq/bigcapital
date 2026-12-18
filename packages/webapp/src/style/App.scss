@@ -230,19 +230,23 @@ html[lang^='ar'] {
 
 .dialog--pdf-preview-dialog {
   width: 1000px;
-  max-height: 800px;
+  max-height: 812px;
   margin: 10px 0;
   overflow: hidden;
   align-self: flex-start;
   padding-bottom: 0;
   position: relative;
 
+  .#{$ns}-dialog-header {
+    min-height: 50px;
+  }
+
   .dialog__header-actions {
     position: absolute;
     right: 44px;
     top: 0;
     z-index: 9999999;
-    margin: 9px 6px 6px;
+    margin: 10px 6px;
     display: flex;
     gap: 10px;
   }
