@@ -1,6 +1,6 @@
 import React from 'react';
 import { useCashflowTransactionDrawerContext } from './CashflowTransactionDrawerProvider';
-import { T, FormatNumber } from '@/components';
+import { T, FormatMoney } from '@/components';
 
 export function CashflowTransactionDrawerTableFooter() {
   const { cashflowTransaction } = useCashflowTransactionDrawerContext();
@@ -14,10 +14,10 @@ export function CashflowTransactionDrawerTableFooter() {
             <T id={'manual_journal.details.subtotal'} />
           </div>
           <div className="debit">
-            <FormatNumber value={formattedAmount} noZero={false} />
+            <FormatMoney value={formattedAmount} noZero={false} />
           </div>
           <div className="credit">
-            <FormatNumber value={formattedAmount} noZero={false} />
+            <FormatMoney value={formattedAmount} noZero={false} />
           </div>
         </div>
         <div className="total-lines__line total-lines__line--total">

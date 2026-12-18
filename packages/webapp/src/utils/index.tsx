@@ -198,7 +198,11 @@ export const defaultExpanderReducer = (tableRows, level) => {
   return expended;
 };
 
-export function formattedAmount(cents, currencyCode = '', props = {}) {
+export function formattedAmount(
+  cents,
+  currencyCode = '',
+  props: { noZero?: boolean; precision?: number; [key: string]: unknown } = {},
+) {
   const currency = Currencies[currencyCode];
 
   const parsedCurrency = {
@@ -212,7 +216,9 @@ export function formattedAmount(cents, currencyCode = '', props = {}) {
   };
   const formatOptions = {
     symbol: parsedCurrency.symbol,
-    precision: parsedCurrency.decimal_digits,
+    // Callers can ask for a precision (money without a currency
+    // code would otherwise show 0 decimals).
+    precision: parsedProps.precision ?? parsedCurrency.decimal_digits,
     format: {
       pos: '%s%v',
       neg: '%s-%v',

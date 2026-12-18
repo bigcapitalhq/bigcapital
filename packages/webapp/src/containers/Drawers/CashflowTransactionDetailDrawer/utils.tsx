@@ -1,6 +1,6 @@
 import React from 'react';
 import intl from 'react-intl-universal';
-import { FormatNumberCell } from '@/components';
+import { FormatMoneyCell } from '@/components';
 
 /**
  * Retrieve cashflow transaction entries columns.
@@ -25,7 +25,7 @@ export const useCashflowTransactionColumns = () =>
       {
         Header: intl.get('credit'),
         accessor: 'credit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: 100,
         disableResizable: true,
         disableSortBy: true,
@@ -36,7 +36,7 @@ export const useCashflowTransactionColumns = () =>
       {
         Header: intl.get('debit'),
         accessor: 'debit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: 100,
         disableResizable: true,
         disableSortBy: true,
