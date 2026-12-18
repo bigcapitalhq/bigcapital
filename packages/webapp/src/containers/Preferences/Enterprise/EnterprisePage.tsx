@@ -1,9 +1,9 @@
 import { Button, Classes, Icon, Intent } from '@blueprintjs/core';
 import { Form, Formik } from 'formik';
+import styled from 'styled-components';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Link, Redirect } from 'react-router-dom';
-import styled from 'styled-components';
 import { PreferencesPageLoader } from '../PreferencesPageLoader';
 import type { FormikHelpers, FormikProps } from 'formik';
 import { FFormGroup, FInputGroup } from '@/components';
