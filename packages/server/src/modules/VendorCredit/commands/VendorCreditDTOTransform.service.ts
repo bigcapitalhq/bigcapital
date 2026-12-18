@@ -95,7 +95,7 @@ export class VendorCreditDTOTransformService {
   };
 
   /**
-   * Validate the credit note remaining amount.
+   * Requires a published vendor credit with enough remaining credit to apply.
    * @param {ICreditNote} creditNote
    * @param {number} amount
    */
@@ -103,6 +103,9 @@ export class VendorCreditDTOTransformService {
     vendorCredit: VendorCredit,
     amount: number,
   ) => {
+    if (!vendorCredit.isPublished) {
+      throw new ServiceError(ERRORS.VENDOR_CREDIT_NOT_PUBLISHED);
+    }
     if (vendorCredit.creditsRemaining < amount) {
       throw new ServiceError(ERRORS.VENDOR_CREDIT_HAS_NO_REMAINING_AMOUNT);
     }

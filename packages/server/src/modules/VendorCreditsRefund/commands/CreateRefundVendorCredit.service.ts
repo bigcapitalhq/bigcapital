@@ -169,7 +169,7 @@ export class CreateRefundVendorCredit {
   }
 
   /**
-   * Validate vendor credit has remaining credits.
+   * Requires a published vendor credit with enough remaining credit to refund.
    * @param {VendorCredit} vendorCredit
    * @param {number} amount
    */
@@ -177,6 +177,9 @@ export class CreateRefundVendorCredit {
     vendorCredit: VendorCredit,
     amount: number,
   ) {
+    if (!vendorCredit.isPublished) {
+      throw new ServiceError(ERRORS.VENDOR_CREDIT_NOT_PUBLISHED);
+    }
     if (vendorCredit.creditsRemaining < amount) {
       throw new ServiceError(ERRORS.VENDOR_CREDIT_HAS_NO_CREDITS_REMAINING);
     }

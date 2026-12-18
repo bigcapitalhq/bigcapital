@@ -1,6 +1,7 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
+import { authHeaders } from './_utils/gl';
 
 let vendorId;
 let itemId;
@@ -44,6 +45,35 @@ const createBillRequest = () => ({
   ],
 });
 
+/** Creates a vendor credit for the given line rate, optionally opened on save. */
+async function createVendorCredit(open: boolean, rate = 1000): Promise<number> {
+  const base = createVendorCreditRequest();
+  const res = await request(app.getHttpServer())
+    .post('/vendor-credits')
+    .set(authHeaders())
+    .send({
+      ...base,
+      open,
+      entries: [{ ...base.entries[0], rate }],
+    })
+    .expect(201);
+
+  return res.body.id;
+}
+
+/** Creates a bill for the full line amount and opens it so credit can be applied. */
+async function createOpenBill(): Promise<number> {
+  const api = request(app.getHttpServer());
+  const res = await api
+    .post('/bills')
+    .set(authHeaders())
+    .send(createBillRequest())
+    .expect(201);
+  await api.patch(`/bills/${res.body.id}/open`).set(authHeaders()).expect(200);
+
+  return res.body.id;
+}
+
 describe('Vendor Credits Apply Bills (e2e)', () => {
   beforeAll(async () => {
     await request(app.getHttpServer())
@@ -79,7 +109,7 @@ describe('Vendor Credits Apply Bills (e2e)', () => {
       .post('/vendor-credits')
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
-      .send(createVendorCreditRequest())
+      .send({ ...createVendorCreditRequest(), open: true })
       .expect(201);
     vendorCreditId = vendorCredit.body.id;
 
@@ -172,6 +202,94 @@ describe('Vendor Credits Apply Bills (e2e)', () => {
       .expect(200);
 
     expect(Number(bill.body.credited_amount)).toBe(0);
+    expect(Number(bill.body.due_amount)).toBe(1000);
+  });
+
+  /** Submits the same application before and after opening the vendor credit. */
+  it('only reduces the bill balance when a published vendor credit is applied', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(false)}`;
+    const targetBillId = await createOpenBill();
+
+    /** Applies a partial vendor credit to the opened bill. */
+    const applyCredit = () =>
+      api
+        .post(`${creditPath}/apply-to-bills`)
+        .set(authHeaders())
+        .send({ entries: [{ billId: targetBillId, amount: 400 }] });
+
+    /** Reads the saved bill totals after each application attempt. */
+    const getBill = () =>
+      api.get(`/bills/${targetBillId}`).set(authHeaders()).expect(200);
+
+    /** Reads the saved vendor credit totals after each application attempt. */
+    const getCredit = () => api.get(creditPath).set(authHeaders()).expect(200);
+
+    const rejected = await applyCredit().expect(400);
+    expect(rejected.body.errors[0].type).toBe('VENDOR_CREDIT_NOT_PUBLISHED');
+    await api
+      .get(`${creditPath}/applied-bills`)
+      .set(authHeaders())
+      .expect(200, []);
+    const unchangedCredit = await getCredit();
+    expect(Number(unchangedCredit.body.invoiced_amount)).toBe(0);
+    expect(Number(unchangedCredit.body.credits_remaining)).toBe(1000);
+    const unchangedBill = await getBill();
+    expect(Number(unchangedBill.body.credited_amount)).toBe(0);
+    expect(Number(unchangedBill.body.due_amount)).toBe(1000);
+
+    await api.put(`${creditPath}/open`).set(authHeaders()).expect(200);
+    await applyCredit().expect(201);
+    const credited = await getBill();
+    expect(Number(credited.body.credited_amount)).toBe(400);
+    expect(Number(credited.body.due_amount)).toBe(600);
+    const credit = await getCredit();
+    expect(Number(credit.body.invoiced_amount)).toBe(400);
+    expect(Number(credit.body.credits_remaining)).toBe(600);
+  });
+
+  /** Ensures the draft check wins even when the amount exceeds the remaining credit. */
+  it('rejects a draft vendor credit as not published when the amount exceeds its credit', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(false, 300)}`;
+    const targetBillId = await createOpenBill();
+
+    const rejected = await api
+      .post(`${creditPath}/apply-to-bills`)
+      .set(authHeaders())
+      .send({ entries: [{ billId: targetBillId, amount: 400 }] })
+      .expect(400);
+
+    expect(rejected.body.errors[0].type).toBe('VENDOR_CREDIT_NOT_PUBLISHED');
+    await api
+      .get(`${creditPath}/applied-bills`)
+      .set(authHeaders())
+      .expect(200, []);
+  });
+
+  /** Keeps the remaining-credit guard in place for published vendor credits. */
+  it('rejects applying more than the remaining credit of a published vendor credit', async () => {
+    const api = request(app.getHttpServer());
+    const creditPath = `/vendor-credits/${await createVendorCredit(true, 300)}`;
+    const openBillId = await createOpenBill();
+
+    const rejected = await api
+      .post(`${creditPath}/apply-to-bills`)
+      .set(authHeaders())
+      .send({ entries: [{ billId: openBillId, amount: 400 }] })
+      .expect(400);
+
+    expect(rejected.body.errors[0].type).toBe(
+      'VENDOR_CREDIT_HAS_NO_REMAINING_AMOUNT',
+    );
+    await api
+      .get(`${creditPath}/applied-bills`)
+      .set(authHeaders())
+      .expect(200, []);
+    const bill = await api
+      .get(`/bills/${openBillId}`)
+      .set(authHeaders())
+      .expect(200);
     expect(Number(bill.body.due_amount)).toBe(1000);
   });
 });
