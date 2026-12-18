@@ -39,11 +39,20 @@ describe('ItemEntry.calcAmount', () => {
 });
 
 describe('ItemEntry.taxAmount', () => {
+  /**
+   * Builds an item entry of quantity 1 taxed at 10%, overridden by the given attributes.
+   */
   const entry = (attrs: Partial<ItemEntry>) =>
     Object.assign(new ItemEntry(), { quantity: 1, taxRate: 10, ...attrs });
 
   it('taxes the full amount when there is no discount', () => {
     const e = entry({ rate: 1000, discount: 0 });
+    expect(e.taxAmount).toBeCloseTo(100);
+    expect(e.total).toBeCloseTo(1100);
+  });
+
+  it('treats an omitted discount as no discount', () => {
+    const e = entry({ rate: 1000, discountType: DiscountType.Percentage });
     expect(e.taxAmount).toBeCloseTo(100);
     expect(e.total).toBeCloseTo(1100);
   });

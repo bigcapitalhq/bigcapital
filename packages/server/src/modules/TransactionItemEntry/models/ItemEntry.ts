@@ -138,9 +138,11 @@ export class ItemEntry extends BaseModel {
    * @returns {number}
    */
   get discountAmount() {
+    const discount = this.discount ?? 0;
+
     return this.discountType === DiscountType.Percentage
-      ? this.amount * (this.discount / 100)
-      : this.discount;
+      ? this.amount * (discount / 100)
+      : discount;
   }
 
   /**

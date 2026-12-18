@@ -1,4 +1,7 @@
-import { transformEntriesToDocumentBatches } from './utils';
+import {
+  getEntryTaxAmountWithheld,
+  transformEntriesToDocumentBatches,
+} from './utils';
 
 describe('transformEntriesToDocumentBatches', () => {
   it('maps the entry batch allocations to document batches', () => {
@@ -121,5 +124,26 @@ describe('transformEntriesToDocumentBatches', () => {
     );
 
     expect(batches).toEqual([]);
+  });
+});
+
+describe('getEntryTaxAmountWithheld', () => {
+  const entries = [{ taxAmount: 90 }, { taxAmount: 30 }];
+
+  it('returns the entry tax when it matches the stored tax withheld', () => {
+    const document = { isInclusiveTax: false, taxAmountWithheld: 120, entries };
+    expect(getEntryTaxAmountWithheld(document, entries[0])).toBeCloseTo(90);
+  });
+
+  it('scales the entry tax to the stored tax withheld of an older document', () => {
+    // Saved before taxes followed line discounts: 160 withheld vs 120 now.
+    const document = { isInclusiveTax: false, taxAmountWithheld: 160, entries };
+    expect(getEntryTaxAmountWithheld(document, entries[0])).toBeCloseTo(120);
+    expect(getEntryTaxAmountWithheld(document, entries[1])).toBeCloseTo(40);
+  });
+
+  it('keeps the entry tax of tax inclusive documents', () => {
+    const document = { isInclusiveTax: true, taxAmountWithheld: 160, entries };
+    expect(getEntryTaxAmountWithheld(document, entries[0])).toBeCloseTo(90);
   });
 });
