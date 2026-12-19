@@ -67,6 +67,9 @@ export class PurchasesByItemsService {
         builder.modify('itemsTotals');
         builder.modify('INDirection');
 
+        // Count only bills, not adjustments, transfers or returns.
+        builder.where('transactionType', 'Bill');
+
         // Filter the inventory items only.
         builder.whereIn('itemId', inventoryItemsIds);
 
