@@ -101,7 +101,10 @@ const buildReportQuery = (itemsIds: number[] = []): string =>
   [
     `fromDate=${PERIOD_FROM}`,
     `toDate=${PERIOD_TO}`,
-    ...itemsIds.map((id, index) => `itemsIds[${index}]=${id}`),
+    ...itemsIds.map(
+      /** Encodes one item id in bracket notation. */
+      (id, index) => `itemsIds[${index}]=${id}`,
+    ),
   ].join('&');
 
 /**
@@ -124,7 +127,10 @@ const fetchReport = async (
  * Finds the report row of the given item, if any.
  */
 const findRow = (data: ReportData, itemId: number) =>
-  data.items.find((row) => row.id === itemId);
+  data.items.find(
+    /** Matches the report row of the given item. */
+    (row) => row.id === itemId,
+  );
 
 /**
  * Asserts the item contributes exactly the given quantity, amount and average, in its row and in the report total.
@@ -139,7 +145,10 @@ const expectContribution = async (
   const row = findRow(data, itemId);
 
   expect({
-    rows: data.items.map((item) => item.id),
+    rows: data.items.map(
+      /** Picks the item id of the report row. */
+      (item) => item.id,
+    ),
     row: row && {
       quantity: toNumber(row[shape.quantity]),
       amount: toNumber(row[shape.amount]),
@@ -193,12 +202,20 @@ const fetchMovements = async (itemId: number): Promise<string[]> => {
       `fromDate=${MOVEMENTS_FROM}&toDate=${MOVEMENTS_TO}&itemsIds[0]=${itemId}`,
     )
     .expect(200);
-  const itemNode = res.body.data.find((node) => node.id === itemId);
+  const itemNode = res.body.data.find(
+    /** Matches the report node of the given item. */
+    (node) => node.id === itemId,
+  );
 
   return (itemNode?.children || [])
-    .filter((node) => node.node_type === 'transaction')
-    .map((node) =>
-      `${node.direction} ${toNumber(node.quantity?.number)} ${node.transaction_type}`.toLowerCase(),
+    .filter(
+      /** Keeps only the transaction nodes of the item. */
+      (node) => node.node_type === 'transaction',
+    )
+    .map(
+      /** Formats the movement as a lower-cased `direction quantity type` string. */
+      (node) =>
+        `${node.direction} ${toNumber(node.quantity?.number)} ${node.transaction_type}`.toLowerCase(),
     );
 };
 
@@ -270,7 +287,10 @@ const postDocument = async (
  * Waits the given number of milliseconds.
  */
 const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
+  new Promise<void>(
+    /** Resolves the promise once the delay has passed. */
+    (resolve) => setTimeout(resolve, ms),
+  );
 
 /**
  * Creates an open bill for the given line on the given date.
@@ -448,8 +468,12 @@ describe('Sales and Purchases by Items report only real documents (e2e)', () => 
       }
 
       for (const kind of ['sales', 'purchases'] as ReportKind[]) {
-        const defaultIds = (await fetchReport(kind)).items.map((i) => i.id);
+        const defaultIds = (await fetchReport(kind)).items.map(
+          /** Picks the item id of the report row. */
+          (i) => i.id,
+        );
         const filteredIds = (await fetchReport(kind, [itemA])).items.map(
+          /** Picks the item id of the report row. */
           (i) => i.id,
         );
 
