@@ -138,9 +138,11 @@ export class ItemEntry extends BaseModel {
    * @returns {number}
    */
   get discountAmount() {
+    const discount = this.discount ?? 0;
+
     return this.discountType === DiscountType.Percentage
-      ? this.amount * (this.discount / 100)
-      : this.discount;
+      ? this.amount * (discount / 100)
+      : discount;
   }
 
   /**
@@ -152,13 +154,15 @@ export class ItemEntry extends BaseModel {
   }
 
   /**
-   * Tax amount withheld.
+   * Tax amount withheld, computed on the amount after the line discount.
    * @returns {number}
    */
   get taxAmount() {
+    const taxableAmount = this.amount - this.discountAmount;
+
     return this.isInclusiveTax
-      ? getInclusiveTaxAmount(this.amount, this.taxRate)
-      : getExlusiveTaxAmount(this.amount, this.taxRate);
+      ? getInclusiveTaxAmount(taxableAmount, this.taxRate)
+      : getExlusiveTaxAmount(taxableAmount, this.taxRate);
   }
 
   /**

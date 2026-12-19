@@ -8,6 +8,7 @@ import { Bill } from '@/modules/Bills/models/Bill';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { BillPayment } from '../models/BillPayment';
 import { BillPaymentEntry } from '../models/BillPaymentEntry';
+import { getEntryTaxAmountWithheld } from '@/modules/TransactionItemEntry/utils';
 
 /**
  * Records the cash basis journal entries of the bill payment.
@@ -169,7 +170,7 @@ export class BillPaymentCashGL {
       .filter((item) => item.taxAmount > 0)
       .map((item, index) => ({
         ...this.cashEntriesCommonEntry,
-        debit: item.taxAmount * billExchangeRate * ratio,
+        debit: getEntryTaxAmountWithheld(bill, item) * billExchangeRate * ratio,
         accountId: this.taxPayableAccountId,
         index: billEntries.length + index + 2,
         accountNormal: AccountNormal.CREDIT,
