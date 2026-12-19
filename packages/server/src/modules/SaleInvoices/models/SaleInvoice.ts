@@ -371,17 +371,11 @@ export class SaleInvoice extends TenantBaseModel {
   static get modifiers() {
     return {
       /**
-       * Filters the due invoices.
+       * Filters the due invoices, the ones with a due amount left on their
+       * total (after discount, adjustment and tax on top).
        */
       dueInvoices(query) {
-        query.where(
-          raw(`
-            COALESCE(BALANCE, 0) -
-            COALESCE(PAYMENT_AMOUNT, 0) -
-            COALESCE(WRITTENOFF_AMOUNT, 0) -
-            COALESCE(CREDITED_AMOUNT, 0) > 0
-        `),
-        );
+        query.whereRaw(`${SALE_INVOICE_DUE_AMOUNT_SQL} > 0`);
       },
       /**
        * Filters the invoices between the given date range.
