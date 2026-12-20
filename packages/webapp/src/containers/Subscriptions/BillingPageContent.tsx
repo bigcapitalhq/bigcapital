@@ -1,12 +1,12 @@
-import { Intent, Spinner, Text } from '@blueprintjs/core';
+import { Intent, Spinner } from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import { useBillingPageBoot } from './BillingPageBoot';
 import styles from './BillingPageContent.module.scss';
 import { Subscription } from './BillingSubscription';
-import { AppToaster, Box, Group } from '@/components';
-import { NS } from '@/constants/classes';
+import type { SubscriptionsListResponse } from '@bigcapital/sdk-ts';
+import { AppToaster } from '@/components';
 import {
   subscriptionKeys,
   useSyncStripeCheckoutSession,
@@ -18,9 +18,46 @@ export function BillingPageContent() {
   const location = useLocation();
   const history = useHistory();
   const queryClient = useQueryClient();
-  const { mutateAsync: syncCheckoutSession } = useSyncStripeCheckoutSession();
+  const { mutateAsync: syncCheckoutSession, isPending } =
+    useSyncStripeCheckoutSession();
 
-  useEffect(() => {
+  /** Process Stripe's return parameters on the first visit only. */
+  function handleCheckoutReturn() {
+    /** Refresh billing after returning from Stripe and verify activation before announcing it. */
+    async function confirmCheckout(sessionId: string | null) {
+      try {
+        if (sessionId) {
+          await syncCheckoutSession({ sessionId });
+        } else {
+          await queryClient.invalidateQueries({
+            queryKey: subscriptionKeys.all(),
+          });
+        }
+        const data = queryClient.getQueryData<SubscriptionsListResponse>(
+          subscriptionKeys.list(),
+        );
+        const active = data?.subscriptions.some(
+          /** Require an active main subscription before reporting success. */
+          (subscription) =>
+            subscription.slug === 'main' && subscription.status === 'active',
+        );
+        if (active) {
+          AppToaster.show({
+            message: 'The subscription has been activated.',
+            intent: Intent.SUCCESS,
+          });
+          return;
+        }
+      } catch {
+        // Stripe may still be processing the subscription when checkout returns.
+      }
+      AppToaster.show({
+        message:
+          'Your subscription is still processing. Please refresh in a moment.',
+        intent: Intent.WARNING,
+      });
+    }
+
     const params = new URLSearchParams(location.search);
     const checkout = params.get('checkout');
     if (!checkout) return;
@@ -33,34 +70,11 @@ export function BillingPageContent() {
         message: 'Checkout was canceled.',
         intent: Intent.NONE,
       });
-      return;
+    } else if (checkout === 'success') {
+      void confirmCheckout(params.get('session_id'));
     }
-
-    if (checkout === 'success') {
-      const sessionId = params.get('session_id');
-      const syncPromise = sessionId
-        ? syncCheckoutSession({ sessionId })
-        : Promise.resolve();
-
-      syncPromise
-        .then(() => {
-          queryClient.invalidateQueries({
-            queryKey: subscriptionKeys.all(),
-          });
-          AppToaster.show({
-            message: 'The subscription has been activated.',
-            intent: Intent.SUCCESS,
-          });
-        })
-        .catch(() => {
-          AppToaster.show({
-            message:
-              'Your subscription is still processing. Please refresh in a moment.',
-            intent: Intent.WARNING,
-          });
-        });
-    }
-  }, [
+  }
+  useEffect(handleCheckoutReturn, [
     location.search,
     location.pathname,
     history,
@@ -68,19 +82,9 @@ export function BillingPageContent() {
     syncCheckoutSession,
   ]);
 
-  if (isLoading) {
-    return <Spinner size={30} />;
-  }
-
   return (
-    <Box className={styles.root}>
-      <Text className={`${NS}-text-muted`} style={{ marginTop: '1rem' }}>
-        Only pay for what you really need. Go comes with 24/7 customer support.
-      </Text>
-
-      <Group style={{ marginTop: '2rem' }}>
-        <Subscription />
-      </Group>
-    </Box>
+    <div className={styles.root}>
+      {isLoading || isPending ? <Spinner size={30} /> : <Subscription />}
+    </div>
   );
 }

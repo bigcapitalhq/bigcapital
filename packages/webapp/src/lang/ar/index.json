@@ -1008,6 +1008,7 @@
   "subscription": "الاشتراك",
   "plan_slug": "سبيكة خطة",
   "billing": "الاشتراك",
+  "billing.upgrade_to_go": "الترقية إلى Go",
   "the_billing_has_been_created_successfully": "تم إنشاء الفواتير بنجاح.",
   "select_a_plan": "حدد الباقة",
   "choose_your_billing": "اختر مدة الدفع",

@@ -1,32 +1,28 @@
 import { Intent, Alert } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
-import intl from 'react-intl-universal';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { AppToaster } from '@/components';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { useCancelMainSubscription } from '@/hooks/query/subscription';
 
-/** Error shape rejected by the SDK fetcher on failed requests. */
-interface SubscriptionAlertError {
-  data: { errors: Array<{ type: string }> };
-}
-
+/** Supply the current subscription terms for the confirmation prompt. */
 interface CancelMainSubscriptionAlertProps extends WithAlertActionsProps {
   name: string;
   isOpen: boolean;
-  payload: { module?: string };
+  payload?: { endsAt?: string };
 }
 
 /**
- * Cancel Unlocking partial transactions alerts.
+ * Confirms cancellation at the end of the current paid period.
  */
 function CancelMainSubscriptionAlertInner({
   name,
 
   // #withAlertStoreConnect
   isOpen,
+  payload,
 
   // #withAlertActions
   closeAlert,
@@ -34,29 +30,33 @@ function CancelMainSubscriptionAlertInner({
   const { mutateAsync: cancelSubscription, isPending: isLoading } =
     useCancelMainSubscription();
 
-  // Handle cancel.
+  /** Handle cancel without changing the current subscription. */
   const handleCancel = () => {
     closeAlert(name);
   };
-  // Handle confirm.
-  const handleConfirm = () => {
-    cancelSubscription()
-      .then(() => {
-        AppToaster.show({
-          message: 'The subscription has been canceled.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(({ data: { errors } }: SubscriptionAlertError) => {})
-      .finally(() => {
-        closeAlert(name);
+
+  /** Handle confirmation and keep the dialog open if the request fails. */
+  async function handleConfirm() {
+    try {
+      await cancelSubscription();
+      AppToaster.show({
+        message: 'The subscription will end after the current billing period.',
+        intent: Intent.SUCCESS,
       });
-  };
+      closeAlert(name);
+    } catch {
+      // The SDK may reject with a network error instead of a structured provider response.
+      AppToaster.show({
+        message: 'Unable to cancel the subscription. Please try again.',
+        intent: Intent.DANGER,
+      });
+    }
+  }
 
   return (
     <Alert
-      cancelButtonText={intl.get('cancel')}
-      confirmButtonText={'Cancel Subscription'}
+      cancelButtonText="Keep subscription"
+      confirmButtonText="Cancel subscription"
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancel}
@@ -64,16 +64,13 @@ function CancelMainSubscriptionAlertInner({
       loading={isLoading}
     >
       <p>
-        <strong>
-          The subscription for this organization will end at the current billing
-          period.
-        </strong>
+        <strong>Cancel your subscription?</strong>
       </p>
-
       <p>
-        You can resume the subscription at any time before it expires. Once it
-        ends, write access to the organization will be blocked until you
-        subscribe again.
+        You can keep editing until{' '}
+        {payload?.endsAt || 'the end of this billing period'}. After that, this
+        organization becomes read-only. You can resume before the subscription
+        ends.
       </p>
     </Alert>
   );

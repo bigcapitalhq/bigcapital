@@ -28,12 +28,18 @@ interface BillingPageBootProps {
   children: React.ReactNode;
 }
 
+/** Loads pricing and refreshes the subscription on return from a Stripe tab. */
 export function BillingPageBoot({ children }: BillingPageBootProps) {
-  const subscriptionsQuery = useGetSubscriptions();
+  const subscriptionsQuery = useGetSubscriptions({
+    refetchOnWindowFocus: 'always',
+  });
   const plansQuery = useGetSubscriptionPlans();
 
   const subscriptions = subscriptionsQuery.data?.subscriptions;
-  const mainSubscription = subscriptions?.find((s) => s.slug === 'main');
+  const mainSubscription = subscriptions?.find(
+    /** Select the organization's main billing record. */
+    (s) => s.slug === 'main',
+  );
 
   const isSubscriptionsLoading = subscriptionsQuery.isLoading;
   const isPlansLoading = plansQuery.isLoading;
@@ -50,4 +56,5 @@ export function BillingPageBoot({ children }: BillingPageBootProps) {
   return <BillingBoot.Provider value={value}>{children}</BillingBoot.Provider>;
 }
 
+/** Returns the subscription and catalog for the current billing page. */
 export const useBillingPageBoot = () => React.useContext(BillingBoot);

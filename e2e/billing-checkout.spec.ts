@@ -1,0 +1,386 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+const monthly = {
+  slug: "go-monthly",
+  interval: "month",
+  interval_count: 1,
+  amount: 20,
+  amount_formatted: "$20",
+};
+const annual = {
+  slug: "go-annually",
+  interval: "year",
+  interval_count: 1,
+  amount: 180,
+  amount_formatted: "$180",
+};
+
+/** Builds the current plan as returned by the subscriptions API. */
+function activeGo(price: typeof monthly) {
+  return {
+    slug: "main",
+    active: true,
+    status: "active",
+    stripe_status: "active",
+    status_formatted: "Active",
+    cancel_at_period_end: 0,
+    plan_name: "Go",
+    plan_slug: price.slug,
+    plan_period: price.interval,
+    plan_price: price.amount,
+    plan_price_currency: "USD",
+    plan_price_formatted: price.amount_formatted,
+    ends_at_formatted:
+      price.interval === "year" ? "Dec 20, 2027" : "Jan 20, 2027",
+  };
+}
+
+interface BillingOptions {
+  prices?: (typeof monthly)[];
+  subscription?: ReturnType<typeof activeGo>;
+}
+
+/** Mocks Cloud billing on any deployment and blocks unexpected provider calls. */
+async function mockBilling(
+  page: Page,
+  { prices = [monthly, annual], subscription }: BillingOptions = {},
+) {
+  await page.route(
+    "**/api/dashboard/boot",
+    /** Enables the Cloud billing page on either deployment. */
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), is_bigcapital_cloud: true },
+      });
+    },
+  );
+  await page.route(
+    "**/api/subscription/**",
+    /** Prevents any unmocked action from reaching Stripe. */
+    (route) => route.abort(),
+  );
+  await page.route(
+    "**/api/subscription",
+    /** Simulates an organization with or without a subscription on each refetch. */
+    (route) =>
+      route.fulfill({
+        json: { subscriptions: subscription ? [subscription] : [] },
+      }),
+  );
+  await page.route(
+    "**/api/subscription/plans",
+    /** Offers the specified Go prices without a Stripe account. */
+    (route) =>
+      route.fulfill({
+        json: { plans: [{ slug: "go", name: "Go", features: [], prices }] },
+      }),
+  );
+}
+
+/** Open billing with a mocked subscription and plan catalog. */
+async function openBilling(page: Page, options?: BillingOptions) {
+  await mockBilling(page, options);
+  await Promise.all([
+    page.waitForResponse("**/api/subscription/plans"),
+    page.goto("/preferences/billing"),
+  ]);
+}
+
+/** Both account menus should offer a direct path to the Go plan after Logout. */
+test("Upgrade to Go opens billing from the account and organization menus", async ({
+  page,
+}) => {
+  await mockBilling(page);
+  for (const trigger of [
+    ".dashboard__topbar-user button",
+    ".sidebar__head-organization button.title",
+  ]) {
+    await page.goto("/");
+    await page.locator(trigger).click();
+    const upgrade = page.getByRole("menuitem", { name: "Upgrade to Go" });
+    await expect(upgrade).toBeVisible();
+    await expect(
+      page
+        .getByRole("menuitem")
+        .filter({ hasText: /^(Logout|Upgrade to Go)$/ }),
+    ).toHaveText(["Logout", "Upgrade to Go"]);
+    await upgrade.click();
+    await expect(page).toHaveURL(/\/preferences\/billing$/);
+    await expect(page.getByRole("region", { name: "Go plan" })).toBeVisible();
+  }
+});
+
+/** Subscribers should see plan management without another upgrade prompt. */
+test("active Go subscribers have no upgrade item in their profile", async ({
+  page,
+}) => {
+  await openBilling(page, { subscription: activeGo(annual) });
+  await page.locator(".preferences-topbar__user button").click();
+  await expect(page.getByRole("menuitem", { name: "Logout" })).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Upgrade to Go" }),
+  ).toHaveCount(0);
+});
+
+/** Locate the billing cycle radio group and its options, including the annual discount. */
+function billingCycleControls(page: Page) {
+  const group = page.getByRole("radiogroup", { name: "Billing cycle" });
+  return {
+    group,
+    annualOption: group.getByRole("radio", {
+      name: "Annual −25%",
+      exact: true,
+    }),
+    monthlyOption: group.getByRole("radio", { name: "Monthly" }),
+  };
+}
+
+for (const [cycle, price] of Object.entries({ annual, monthly })) {
+  /** Verifies the Go button shows progress until checkout can open directly. */
+  test(`Subscribe to Go waits for the ${cycle} checkout URL before opening a tab`, async ({
+    page,
+    context,
+  }) => {
+    await openBilling(page);
+    const checkout = Promise.withResolvers<Route>();
+    await page.route(
+      "**/api/subscription/stripe/checkout_session",
+      checkout.resolve,
+    );
+    const url = "https://checkout.example.test/session";
+    await context.route(
+      url,
+      /** Serves the checkout destination locally. */
+      (route) => route.fulfill({ body: "Checkout" }),
+    );
+
+    const { annualOption, monthlyOption } = billingCycleControls(page);
+    await expect(annualOption).toBeChecked();
+    await expect(monthlyOption).not.toBeChecked();
+    await expect(page.getByText("$20", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("$15", { exact: true })).toBeVisible();
+    await expect(page.getByText(/\$180 billed annually/i)).toBeVisible();
+    await expect(page.getByText(/Save \$60/i)).toBeVisible();
+    await expect(annualOption).toBeVisible();
+    await expect(page.getByText("$180 / year", { exact: true })).toBeVisible();
+    if (cycle === "monthly") {
+      await annualOption.press("ArrowLeft");
+      await expect(monthlyOption).toBeFocused();
+      await expect(monthlyOption).toBeChecked();
+      await expect(annualOption).not.toBeChecked();
+      await expect(annualOption).toBeVisible();
+      await expect(page.getByText("$20", { exact: true })).toBeVisible();
+      await expect(page.getByText(/Billed monthly/i)).toBeVisible();
+      await expect(page.getByText("$15", { exact: true })).toHaveCount(0);
+      await expect(page.getByText(/\$180/)).toHaveCount(0);
+      await expect(
+        page.getByText("$20 / month", { exact: true }),
+      ).toBeVisible();
+    }
+
+    const subscribe = page
+      .getByRole("button")
+      .filter({ hasText: "Subscribe to Go" });
+    await subscribe.click();
+    const route = await checkout.promise;
+    expect(route.request().postDataJSON()).toEqual({ plan_slug: price.slug });
+    await expect(monthlyOption).toBeDisabled();
+    await expect(annualOption).toBeDisabled();
+    await expect(subscribe).toBeDisabled();
+    await expect(subscribe.getByRole("progressbar")).toBeVisible();
+    expect(context.pages()).toHaveLength(1);
+
+    const popup = page.waitForEvent("popup");
+    await route.fulfill({ json: { url } });
+    await expect(await popup).toHaveURL(url);
+    await expect(page).toHaveURL(/\/preferences\/billing$/);
+    await expect(subscribe).toBeEnabled();
+    await expect(monthlyOption).toBeEnabled();
+    await expect(annualOption).toBeEnabled();
+  });
+}
+
+/** Offers only the available price and lets the subscriber retry after failure. */
+test("monthly-only checkout stays on Billing when session creation fails", async ({
+  page,
+  context,
+}) => {
+  await openBilling(page, { prices: [monthly] });
+  const checkout = Promise.withResolvers<Route>();
+  await page.route(
+    "**/api/subscription/stripe/checkout_session",
+    checkout.resolve,
+  );
+  const subscribe = page.getByRole("button", { name: "Subscribe to Go" });
+  await expect(subscribe).toBeEnabled();
+  await expect(page.getByText("$20", { exact: true })).toBeVisible();
+  await expect(billingCycleControls(page).group).toHaveCount(0);
+  await subscribe.click();
+  const route = await checkout.promise;
+  expect(route.request().postDataJSON()).toEqual({ plan_slug: monthly.slug });
+  await route.fulfill({ status: 400, json: { errors: [] } });
+  await expect(page.getByText(/Unable to start the checkout/i)).toBeVisible();
+  await expect(subscribe).toBeEnabled();
+  expect(context.pages()).toHaveLength(1);
+});
+
+/** Requires confirmation and refreshes the active subscription after a cycle change. */
+test("active Go subscribers can review and switch to annual billing", async ({
+  page,
+}) => {
+  const subscription = activeGo(monthly);
+  const changes: unknown[] = [];
+  await openBilling(page, { subscription });
+  await page.route(
+    "**/api/subscription/change",
+    /** Reflects the confirmed plan on the next subscription fetch. */
+    async (route) => {
+      changes.push(route.request().postDataJSON());
+      Object.assign(subscription, activeGo(annual));
+      await route.fulfill({ json: { message: "Plan changed" } });
+    },
+  );
+  const change = page.getByRole("button", { name: /Switch to annual/i });
+  await expect(change).toContainText("$60");
+  await change.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("$180");
+  await expect(dialog).toContainText(/prorat/i);
+  expect(changes).toHaveLength(0);
+  await dialog.getByRole("button", { name: "Switch to annual" }).click();
+  await expect(
+    page.getByRole("button", { name: /Switch to monthly/i }),
+  ).toBeVisible();
+  expect(changes).toEqual([{ plan_slug: annual.slug }]);
+  await expect(page.getByText(/Dec 20, 2027/)).toBeVisible();
+});
+
+/** Uses the customer's actual monthly rate when comparing annual costs. */
+test("a grandfathered $10 monthly plan does not claim annual savings", async ({
+  page,
+}) => {
+  await openBilling(page, {
+    subscription: activeGo({ ...monthly, amount: 10, amount_formatted: "$10" }),
+  });
+  const change = page.getByRole("button", { name: /Switch to annual/i });
+  await expect(change).toBeVisible();
+  await expect(change).not.toContainText(/save/i);
+  await change.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("$10 / month");
+  await expect(dialog).toContainText("$180 / year");
+  await expect(dialog).not.toContainText(/save/i);
+});
+
+/** Preserves the remaining paid period when cancellation has already been scheduled. */
+test("a scheduled cancellation offers resume instead of another subscription", async ({
+  page,
+}) => {
+  const subscription = { ...activeGo(annual), cancel_at_period_end: 1 };
+  await openBilling(page, { subscription });
+  await page.route(
+    "**/api/subscription/resume",
+    /** Keep the annual price when restoring renewal. */
+    (route) => {
+      subscription.cancel_at_period_end = 0;
+      return route.fulfill({ json: {} });
+    },
+  );
+  await page.route(
+    "**/api/subscription/cancel",
+    /** Leave access active until the end of the period. */
+    (route) => {
+      subscription.cancel_at_period_end = 1;
+      return route.fulfill({ json: {} });
+    },
+  );
+  await expect(
+    page.getByRole("button", { name: "Resume subscription" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", {
+      name: /Subscribe to Go|Switch to monthly|Cancel subscription/i,
+    }),
+  ).toHaveCount(0);
+  const dialog = page.getByRole("alertdialog");
+  await page.getByRole("button", { name: "Resume subscription" }).click();
+  await expect(dialog).toContainText("$180 per year");
+  await dialog.getByRole("button", { name: "Resume subscription" }).click();
+  await expect(page.getByText(/Renews on Dec 20, 2027/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel subscription" }).click();
+  await expect(dialog).toContainText("Dec 20, 2027");
+  await dialog.getByRole("button", { name: "Cancel subscription" }).click();
+  await expect(page.getByText(/Cancels on Dec 20, 2027/)).toBeVisible();
+});
+
+/** Delinquent subscriptions must resolve payment in Stripe instead of buying again. */
+test("unpaid accounts use the Stripe billing portal", async ({
+  page,
+  context,
+}) => {
+  await openBilling(page, {
+    subscription: {
+      ...activeGo(monthly),
+      status: "past_due",
+      stripe_status: "unpaid",
+      active: false,
+    },
+  });
+  const url = "https://billing.example.test/customer";
+  await context.route(
+    url,
+    /** Serve the mock portal without external traffic. */
+    (route) => route.fulfill({ body: "Billing portal" }),
+  );
+  const portal = Promise.withResolvers<Route>();
+  await page.route("**/api/subscription/stripe/portal_session", portal.resolve);
+  await page.getByRole("button", { name: "Update payment method" }).click();
+  const request = await portal.promise;
+  expect(context.pages()).toHaveLength(1);
+  await expect(
+    page.getByRole("button", { name: /Subscribe to Go|Switch to annual/i }),
+  ).toHaveCount(0);
+  const popup = page.waitForEvent("popup");
+  await request.fulfill({ json: { url } });
+  await expect(await popup).toHaveURL(url);
+});
+
+/** Keeps both prices and checkout reachable when switching cycles on a phone. */
+test("mobile billing switches the displayed price in both directions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBilling(page);
+  const { annualOption, monthlyOption } = billingCycleControls(page);
+  const subscribe = page.getByRole("button", { name: "Subscribe to Go" });
+  await expect(monthlyOption).toBeInViewport({ ratio: 1 });
+  await expect(annualOption).toBeInViewport({ ratio: 1 });
+  await monthlyOption.click();
+  await expect(monthlyOption).toBeChecked();
+  await expect(annualOption).not.toBeChecked();
+  await expect(annualOption).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("$20 / month", { exact: true })).toBeVisible();
+  await expect(subscribe).toBeInViewport({ ratio: 1 });
+  await annualOption.click();
+  await expect(annualOption).toBeChecked();
+  await expect(monthlyOption).not.toBeChecked();
+  await expect(page.getByText("$180 / year", { exact: true })).toBeVisible();
+  await expect(page.getByText("$20 / month", { exact: true })).toHaveCount(0);
+  await expect(subscribe).toBeInViewport({ ratio: 1 });
+});
+
+/** Verify that a narrow viewport keeps the only available checkout offer reachable. */
+test("annual-only billing fits the mobile preferences view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBilling(page, { prices: [annual] });
+  await expect(page.getByText(/\$180 billed annually/i)).toBeVisible();
+  await expect(billingCycleControls(page).group).toHaveCount(0);
+  await expect(page.getByText(/Save \$/i)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Subscribe to Go" }),
+  ).toBeInViewport({ ratio: 1 });
+});

@@ -932,6 +932,7 @@
   "subscription": "Prenumeration",
   "plan_slug": "Plan-slug",
   "billing": "Fakturering",
+  "billing.upgrade_to_go": "Uppgradera till Go",
   "the_billing_has_been_created_successfully": "Faktureringen har skapats.",
   "choose_your_billing": "Välj din fakturering",
   "payment_methods": "Betalningsmetoder",

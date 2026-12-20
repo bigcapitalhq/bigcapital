@@ -95,10 +95,8 @@ export async function ensureStripeProductAndPrice(
       {
         name: plan.name,
         description: plan.desc || undefined,
-        metadata: {
-          family_slug: familySlug,
-          plan_slug: plan.slug,
-        },
+        // All billing periods share the product key, so keep the plan slug on the price.
+        metadata: { family_slug: familySlug },
       },
       { idempotencyKey: `bigcapital-product-${familySlug}` },
     );

@@ -932,6 +932,7 @@
   "subscription": "Subscription",
   "plan_slug": "Plan slug",
   "billing": "Billing",
+  "billing.upgrade_to_go": "Upgrade to Go",
   "the_billing_has_been_created_successfully": "The billing has been created successfully.",
   "choose_your_billing": "Choose your billing",
   "payment_methods": "Payment methods",

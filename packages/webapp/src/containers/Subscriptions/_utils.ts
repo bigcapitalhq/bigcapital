@@ -1,53 +1,78 @@
+import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
 import type { SubscriptionsListResponse } from '@bigcapital/sdk-ts';
 
-type SubscriptionDetails = SubscriptionsListResponse['subscriptions'][number];
+export type SubscriptionDetails =
+  SubscriptionsListResponse['subscriptions'][number];
 
-/**
- * Opens a blank browser tab synchronously so the browser treats it as part of
- * the current user gesture. The tab can be navigated once the Stripe URL is
- * ready.
- */
-export function openPendingTab(): Window | null {
-  const tab = window.open('', '_blank');
-  if (tab) {
-    tab.opener = null;
-  }
-  return tab;
+/** Offer Go checkout when there is no active plan or overdue payment to manage. */
+export function shouldOfferGoCheckout(subscription?: SubscriptionDetails) {
+  return !subscription?.active && subscription?.status !== 'past_due';
 }
 
 /**
- * Navigates the pending tab to the given URL. Falls back to the current tab
- * when the popup was blocked or the tab was closed.
+ * Opens Stripe directly once the session URL is ready, keeping the loading
+ * state on the billing page instead of opening a blank tab during the request.
+ * Falls back to the current tab when the browser blocks the popup.
  */
-export function redirectPendingTab(tab: Window | null, url: string): void {
-  if (tab && !tab.closed) {
-    tab.location.replace(url);
-    return;
+export function openBillingUrl(url: string): void {
+  if (!url?.trim()) throw new Error('Missing billing URL');
+
+  const tab = window.open(url, '_blank');
+  if (tab) {
+    tab.opener = null;
+  } else {
+    window.location.assign(url);
   }
-  window.location.assign(url);
+}
+
+const usd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+/** Formats derived Go prices in the Cloud catalog's billing currency. */
+export function formatGoPrice(amount: number) {
+  return usd.format(amount);
+}
+
+/** Compare annual billing with twelve payments at the applicable monthly rate. */
+export function getAnnualSavings(
+  monthlyAmount: number | undefined,
+  annualPrice: SubscriptionPlanPrice | undefined,
+) {
+  if (!monthlyAmount || !annualPrice) return;
+  const fullYear = monthlyAmount * 12;
+  const difference = fullYear - annualPrice.amount;
+  if (difference <= 0) return;
+
+  return {
+    amount: formatGoPrice(difference),
+    percent: Math.round((difference / fullYear) * 100),
+  };
 }
 
 /** Describes the next renewal, cancellation, or payment action. */
-export const getSubscriptionStatusText = (
+export function getSubscriptionStatusText(
   subscription: SubscriptionDetails,
-): string => {
-  if (subscription.status === 'past_due') {
+): string {
+  const { endsAtFormatted, status } = subscription;
+  if (status === 'past_due') {
     return 'Payment failed. Please update your billing information.';
   }
-  if (subscription.status === 'active') {
+  if (status === 'active') {
     if (subscription.cancelAtPeriodEnd) {
-      return subscription.endsAtFormatted
-        ? `Cancels on ${subscription.endsAtFormatted}`
+      return endsAtFormatted
+        ? `Cancels on ${endsAtFormatted}`
         : 'Scheduled for cancellation';
     }
-    return subscription.endsAtFormatted
-      ? `Renews on ${subscription.endsAtFormatted}`
-      : 'Lifetime subscription';
+    return endsAtFormatted ? `Renews on ${endsAtFormatted}` : '';
   }
-  if (subscription.status === 'canceled') {
+  if (status === 'canceled' && endsAtFormatted) {
     return subscription.ended
-      ? `Expired on ${subscription.endsAtFormatted}`
-      : `Expires on ${subscription.endsAtFormatted}`;
+      ? `Expired on ${endsAtFormatted}`
+      : `Expires on ${endsAtFormatted}`;
   }
   return '';
-};
+}

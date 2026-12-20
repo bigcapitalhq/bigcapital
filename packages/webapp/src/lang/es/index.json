@@ -759,6 +759,7 @@
   "subscription": "Suscripción",
   "plan_slug": "Identificador del plan",
   "billing": "Facturación",
+  "billing.upgrade_to_go": "Actualizar a Go",
   "the_billing_has_been_created_successfully": "La facturación ha sido creada exitosamente.",
   "choose_your_billing": "Elige tu facturación",
   "payment_methods": "Métodos de pago",

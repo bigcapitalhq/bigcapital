@@ -1,32 +1,28 @@
 import { Intent, Alert } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
-import intl from 'react-intl-universal';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { AppToaster } from '@/components';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { useResumeMainSubscription } from '@/hooks/query/subscription';
 
-/** Error shape rejected by the SDK fetcher on failed requests. */
-interface SubscriptionAlertError {
-  data: { errors: Array<{ type: string }> };
-}
-
+/** Supply the current subscription terms for the confirmation prompt. */
 interface ResumeMainSubscriptionAlertProps extends WithAlertActionsProps {
   name: string;
   isOpen: boolean;
-  payload: { module?: string };
+  payload?: { endsAt?: string; rate?: string };
 }
 
 /**
- * Resume Unlocking partial transactions alerts.
+ * Confirms the renewal terms before resuming a subscription.
  */
 function ResumeMainSubscriptionAlertInner({
   name,
 
   // #withAlertStoreConnect
   isOpen,
+  payload,
 
   // #withAlertActions
   closeAlert,
@@ -34,41 +30,48 @@ function ResumeMainSubscriptionAlertInner({
   const { mutateAsync: resumeSubscription, isPending: isLoading } =
     useResumeMainSubscription();
 
-  // Handle cancel.
+  /** Handle cancel without changing the current subscription. */
   const handleCancel = () => {
     closeAlert(name);
   };
-  // Handle confirm.
-  const handleConfirm = () => {
-    resumeSubscription()
-      .then(() => {
-        AppToaster.show({
-          message: 'The subscription has been resumed.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(({ data: { errors } }: SubscriptionAlertError) => {})
-      .finally(() => {
-        closeAlert(name);
+
+  /** Handle confirmation and keep the dialog open if the request fails. */
+  async function handleConfirm() {
+    try {
+      await resumeSubscription();
+      AppToaster.show({
+        message: 'The subscription has been resumed.',
+        intent: Intent.SUCCESS,
       });
-  };
+      closeAlert(name);
+    } catch {
+      // The SDK may reject with a network error instead of a structured provider response.
+      AppToaster.show({
+        message: 'Unable to resume the subscription. Please try again.',
+        intent: Intent.DANGER,
+      });
+    }
+  }
 
   return (
     <Alert
-      cancelButtonText={intl.get('cancel')}
-      confirmButtonText={'Resume Subscription'}
-      intent={Intent.DANGER}
+      cancelButtonText="Back"
+      confirmButtonText="Resume subscription"
+      intent={Intent.PRIMARY}
       isOpen={isOpen}
       onCancel={handleCancel}
       onConfirm={handleConfirm}
       loading={isLoading}
     >
       <p>
-        <strong>The subscription for this organization will resume.</strong>
-
-        <p>
-          Are you sure want to resume the subscription of this organization?
-        </p>
+        <strong>Resume your subscription?</strong>
+      </p>
+      <p>
+        Your plan will renew{' '}
+        {payload?.endsAt
+          ? 'on ' + payload.endsAt
+          : 'at the end of this billing period'}
+        {payload?.rate && ' at ' + payload.rate}, before applicable taxes.
       </p>
     </Alert>
   );
