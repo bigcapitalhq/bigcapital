@@ -158,7 +158,7 @@ export function PaymentReceiveHeaderFields() {
         label={intl.get('deposit_to')}
         inline={true}
         labelInfo={<FieldRequiredHint />}
-        // @ts-expect-error shouldUpdate is forwarded to FastField at runtime; FormGroupProps type doesn't expose it
+        // Forward the account field update check to Formik’s FastField.
         shouldUpdate={accountsFieldShouldUpdate}
         fastField={true}
       >
@@ -217,7 +217,7 @@ function PaymentReceiveCustomerSelect() {
       labelInfo={<FieldRequiredHint />}
       name={'customerId'}
       fastField={true}
-      // @ts-expect-error shouldUpdate/shouldUpdateDeps are forwarded to FastField at runtime; FormGroupProps type doesn't expose them
+      // Refresh the group when the drawer adds a customer.
       shouldUpdate={customersFieldShouldUpdate}
       shouldUpdateDeps={{ items: customers }}
     >

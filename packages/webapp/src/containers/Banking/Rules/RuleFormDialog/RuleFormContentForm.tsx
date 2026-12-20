@@ -434,7 +434,7 @@ function RuleAssignCategoryAccountField() {
       labelInfo={<Tag minimal>Required</Tag>}
       style={{ maxWidth: 300 }}
       fastField
-      // @ts-expect-error shouldUpdateDeps is forwarded to FastField at runtime; FormGroupProps type doesn't expose it
+      // Pass the account filter to the underlying FastField.
       shouldUpdateDeps={{ accountRoot }}
     >
       <AccountsSelect

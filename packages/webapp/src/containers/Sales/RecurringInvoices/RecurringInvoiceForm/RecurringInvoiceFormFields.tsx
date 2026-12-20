@@ -20,6 +20,7 @@ import {
   Icon,
   Stack,
 } from '@/components';
+import { customerNameFieldShouldUpdate } from '@/containers/Sales/Invoices/InvoiceForm/utils';
 import { useDateInputFormatter } from '@/hooks';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
@@ -271,6 +272,8 @@ function RecurringInvoiceCustomerSelect() {
       labelInfo={<FieldRequiredHint />}
       inline
       fastField
+      shouldUpdate={customerNameFieldShouldUpdate}
+      shouldUpdateDeps={{ items: customers }}
     >
       <>
         <CustomersSelect
@@ -280,6 +283,8 @@ function RecurringInvoiceCustomerSelect() {
           onItemChange={handleItemChange}
           allowCreate={true}
           fastField={true}
+          shouldUpdate={customerNameFieldShouldUpdate}
+          shouldUpdateDeps={{ items: customers }}
           buttonProps={{ 'data-testId': 'recurring-invoice-customer-select' }}
         />
         {values.customerId && (

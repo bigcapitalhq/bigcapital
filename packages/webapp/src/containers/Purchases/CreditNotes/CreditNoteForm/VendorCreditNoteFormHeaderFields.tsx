@@ -186,6 +186,8 @@ function VendorCreditFormVendorSelect() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={vendorsFieldShouldUpdate}
+      shouldUpdateDeps={{ items: vendors }}
     >
       <>
         <VendorsSelect

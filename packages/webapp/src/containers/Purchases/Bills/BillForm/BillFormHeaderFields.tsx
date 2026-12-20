@@ -1,4 +1,4 @@
-import { Classes, Position } from '@blueprintjs/core';
+import { Position } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Theme } from '@xstyled/emotion';
@@ -43,12 +43,9 @@ const getBillFieldsStyle = (theme: Theme) => css`
 `;
 
 /**
- * Fill form header.
+ * Renders the bill form header.
  */
 function BillFormHeader() {
-  // Bill form context.
-  const { vendors } = useBillFormContext();
-
   const theme = useTheme();
   const billFieldsClassName = getBillFieldsStyle(theme);
   const dateInputFormatter = useDateInputFormatter();
@@ -132,6 +129,7 @@ type VendorOption = { id: number; currencyCode?: string };
  */
 function BillFormVendorField() {
   const { values, setFieldValue } = useFormikContext<BillFormValues>();
+  // The bill form context supplies the refreshed vendor list.
   const { vendors } = useBillFormContext();
 
   return (
@@ -141,6 +139,8 @@ function BillFormVendorField() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={vendorsFieldShouldUpdate}
+      shouldUpdateDeps={{ items: vendors }}
     >
       <>
         <VendorsSelect
@@ -155,6 +155,7 @@ function BillFormVendorField() {
           fastField={true}
           shouldUpdate={vendorsFieldShouldUpdate}
           shouldUpdateDeps={{ items: vendors }}
+          buttonProps={{ 'data-testId': 'bill-vendor-select' }}
         />
         {values.vendorId && (
           <VendorButtonLink vendorId={Number(values.vendorId)}>

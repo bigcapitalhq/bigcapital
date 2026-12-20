@@ -145,6 +145,8 @@ function InvoiceFormCustomerSelect() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={customerNameFieldShouldUpdate}
+      shouldUpdateDeps={{ items: customers }}
     >
       <>
         <CustomersSelect

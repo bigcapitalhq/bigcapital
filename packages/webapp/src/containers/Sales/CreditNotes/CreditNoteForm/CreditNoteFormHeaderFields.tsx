@@ -1,7 +1,7 @@
 import { Position } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
+import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -21,8 +21,6 @@ import {
   Stack,
   FDateInput,
 } from '@/components';
-import { DateInput } from '@/components/Forms/DateInput';
-import { CLASSES } from '@/constants/classes';
 import { useCustomerUpdateExRate } from '@/containers/Entries/withExRateItemEntriesPriceRecalc';
 import { useDateInputFormatter } from '@/hooks';
 
@@ -115,6 +113,8 @@ function CreditNoteCustomersSelect() {
       labelInfo={<FieldRequiredHint />}
       inline={true}
       fastField={true}
+      shouldUpdate={customerNameFieldShouldUpdate}
+      shouldUpdateDeps={{ items: customers }}
     >
       <>
         <CustomersSelect
