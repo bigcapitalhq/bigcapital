@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'node:crypto';
 import { ClsService } from 'nestjs-cls';
 import { Knex } from 'knex';
+import { events } from '@/common/events/events';
+import type {
+  IItemImagesAddingPayload,
+  IItemImagesAddedPayload,
+} from '@/interfaces/Item';
 import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { S3StorageService } from '../S3/S3Storage.service';
@@ -25,7 +31,9 @@ interface UploadedImageObject {
 
 @Injectable()
 export class AddItemImagesService {
+  /** Set up tenant storage, image processing and transactional upload events. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
     private readonly clsService: ClsService,
     private readonly uploader: S3StorageService,
@@ -171,7 +179,23 @@ export class AddItemImagesService {
       return await this.uow.withTransaction(
         /** Insert the whole batch and any immediate item links atomically. */
         async (trx: Knex.Transaction) => {
-          const images: ItemImage[] = [];
+          const payload: IItemImagesAddingPayload = {
+            itemId,
+            item,
+            type,
+            files: files.map(
+              /** Report detected file types without passing upload buffers to listeners. */
+              (file, index) => ({
+                originName: file.originalname,
+                mimeType: uploadedObjects[index].mimeType,
+                size: file.size,
+              }),
+            ),
+            trx,
+          };
+          await this.eventEmitter.emitAsync(events.itemImage.onAdding, payload);
+
+          const inserted: ItemImage[] = [];
           // Objection does not support batch inserts on MySQL/MariaDB.
           for (let index = 0; index < files.length; index++) {
             const file = files[index];
@@ -184,16 +208,32 @@ export class AddItemImagesService {
                 originName: file.originalname,
                 size: file.size,
               });
-            images.push(image);
+            inserted.push(image);
           }
-          if (!item) {
-            return images;
+          let images = inserted;
+          let addedImages = inserted;
+          if (item) {
+            const links = inserted.map(
+              /** Assign the direct upload's role to every picture in the batch. */
+              ({ id }) => ({ id, type }),
+            );
+            images = await this.imageLinks.apply(item, links, [], trx);
+            const addedIds = new Set(
+              links.map(
+                /** Identify the uploaded rows in the refreshed gallery. */
+                ({ id }) => id,
+              ),
+            );
+            addedImages = images.filter(
+              /** Exclude pre-existing pictures from the upload notification. */
+              (image) => addedIds.has(image.id),
+            );
           }
-          const links = images.map(
-            /** Assign the direct upload's role to every picture in the batch. */
-            ({ id }) => ({ id, type }),
-          );
-          return this.imageLinks.apply(item, links, [], trx);
+          await this.eventEmitter.emitAsync(events.itemImage.onAdded, {
+            ...payload,
+            images: addedImages,
+          } satisfies IItemImagesAddedPayload);
+          return images;
         },
       );
     } catch (error) {

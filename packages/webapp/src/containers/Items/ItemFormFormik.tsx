@@ -8,6 +8,7 @@ import { CreateItemFormSchema, EditItemFormSchema } from './ItemForm.schema';
 import { ItemFormContent } from './ItemFormContent';
 import { useItemFormContext } from './ItemFormProvider';
 import {
+  transformFormValuesToRequest,
   transformSubmitRequestErrors,
   useItemFormInitialValues,
 } from './utils';
@@ -67,31 +68,13 @@ export function ItemFormFormik({
     form: FormikHelpers<ItemFormValues>,
   ) => {
     const { setSubmitting, resetForm, setErrors } = form;
-    const { imageDraft, removedImageIds: removed, ...fields } = values;
 
     setSubmitting(true);
 
-    // Sync the pending image changes with the item so a failed link leaves the form intact.
-    const savedIds = new Set<number>();
-    if (!isNewMode) {
-      for (const image of item?.images ?? []) savedIds.add(image.id);
-    }
-    const imageOrder: number[] = [];
-    const removedImageIds = [...removed];
-    const imageLinks: NonNullable<CreateItemBody['imageLinks']> = [];
-    // Only send IDs and the generic API type. The first ID in imageOrder is the table thumbnail.
-    for (const { id, replaces } of imageDraft ?? []) {
-      imageOrder.push(id);
-      if (replaces) removedImageIds.push(replaces.id);
-      if (!savedIds.has(id)) imageLinks.push({ id, type: 'other' });
-    }
-    const formValues = {
-      ...fields,
-      ...(itemImagesEnabled && imageDraft && { imageOrder }),
-      ...(itemImagesEnabled && imageLinks.length > 0 && { imageLinks }),
-      ...(itemImagesEnabled &&
-        removedImageIds.length > 0 && { removedImageIds }),
-    };
+    const formValues = transformFormValuesToRequest(values, {
+      itemImagesEnabled,
+      savedImages: isNewMode ? [] : item?.images,
+    });
 
     /** Reset the form and notify the caller after a successful save. */
     const onSuccess = () => {

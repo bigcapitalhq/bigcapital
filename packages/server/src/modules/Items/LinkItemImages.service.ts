@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import { raw } from 'objection';
+import { events } from '@/common/events/events';
+import type {
+  IItemImagesLinkingPayload,
+  IItemImagesLinkedPayload,
+} from '@/interfaces/Item';
 import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import type { ItemImageLinkDto } from './dtos/ItemImage.dto';
 import { Item } from './models/Item';
@@ -10,8 +16,9 @@ import { ServiceError } from './ServiceError';
 
 @Injectable()
 export class LinkItemImagesService {
-  /** Use the active tenant's item and image tables for every operation. */
+  /** Use the active tenant's tables and event emitter for gallery changes. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     @Inject(Item.name)
     private readonly itemModel: TenantModelProxy<typeof Item>,
     @Inject(ItemImage.name)
@@ -86,7 +93,8 @@ export class LinkItemImagesService {
     const current = await this.itemImageModel()
       .query(trx)
       .where('itemId', item.id)
-      .forUpdate();
+      .forUpdate()
+      .modify('inDisplayOrder');
     const release = new Set(removedIds);
     const ownedIds = new Set<number>();
     const replacedPositions = new Map<ItemImageType, number>();
@@ -133,6 +141,20 @@ export class LinkItemImagesService {
       }
     }
 
+    const payload: IItemImagesLinkingPayload = {
+      itemId: item.id,
+      item,
+      oldImages: current,
+      links: links.map(
+        /** Keep the validated link commands independent of subscriber changes. */
+        ({ id, type }) => ({ id, type }),
+      ),
+      removedImageIds: [...release],
+      imageOrder: imageOrder?.slice(),
+      trx,
+    };
+    await this.eventEmitter.emitAsync(events.itemImage.onLinking, payload);
+
     // The conditional UPDATE locks and claims only unlinked rows. A stale
     // selection aborts the entire save, including earlier changes to the item.
     for (const [type, ids] of roles) {
@@ -172,6 +194,11 @@ export class LinkItemImagesService {
           sortOrder: raw(`FIELD(??, ${placeholders})`, 'id', ...imageOrder),
         });
     }
-    return this.syncItemPictureUri(item, trx);
+    const images = await this.syncItemPictureUri(item, trx);
+    await this.eventEmitter.emitAsync(events.itemImage.onLinked, {
+      ...payload,
+      images,
+    } satisfies IItemImagesLinkedPayload);
+    return images;
   }
 }
