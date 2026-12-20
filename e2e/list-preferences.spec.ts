@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-const lists = ['items', 'estimates', 'invoices', 'receipts', 'credit-notes'];
+const lists = [
+  ['items', 'Item'],
+  ['estimates', 'SaleEstimate'],
+  ['invoices', 'SaleInvoice'],
+  ['receipts', 'SaleReceipt'],
+  ['credit-notes', 'CreditNote'],
+] as const;
 
-for (const list of lists) {
+for (const [list, resource] of lists) {
   /** Check each toolbar menu before navigating to the list's preferences. */
   test(`${list} shows toolbar icons and opens preferences`, async ({
     page,
@@ -12,20 +18,22 @@ for (const list of lists) {
     const menu = page.locator('.bp6-popover').getByRole('menu');
     const options = menu.getByRole('menuitem');
 
-    await toolbar.getByRole('button', { name: 'Table Views' }).click();
+    const views = toolbar.getByRole('button', { name: 'Table Views' });
+    await views.click();
     await expect(options.first()).toBeVisible();
     await expect(options.locator('[data-icon]')).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    await views.click();
     await expect(menu).toBeHidden();
 
-    await toolbar.locator('[data-icon^="table-row-"]').click();
+    const rowHeight = toolbar.locator('[data-icon^="table-row-"]');
+    await rowHeight.click();
     await expect(
       options.locator('[data-icon="table-row-small"]'),
     ).toBeVisible();
     await expect(
       options.locator('[data-icon="table-row-medium"]'),
     ).toBeVisible();
-    await page.keyboard.press('Escape');
+    await rowHeight.click();
     await expect(menu).toBeHidden();
 
     const gear = toolbar.getByRole('button', { name: 'Preferences' });
@@ -53,5 +61,42 @@ for (const list of lists) {
         page.locator('textarea[name="termsConditions"]'),
       ).toBeVisible();
     }
+  });
+
+  /** Verify that removing preferences access preserves each sales template action. */
+  test(`${list} hides preferences for view-only users`, async ({ page }) => {
+    await page.route(
+      '**/api/dashboard/boot',
+      /** Limit the session to viewing this list without changing the user's role. */
+      async (route) => {
+        const response = await route.fetch();
+        const boot = await response.json();
+        await route.fulfill({
+          response,
+          json: { ...boot, abilities: [{ action: 'View', subject: resource }] },
+        });
+      },
+    );
+
+    await page.goto(`/${list}`);
+    const toolbar = page.locator('.dashboard__actions-bar');
+    await expect(toolbar).toBeVisible({ timeout: 30_000 });
+    if (list === 'items') {
+      await expect(toolbar.locator('[data-icon="cog-16"]')).toHaveCount(0);
+      return;
+    }
+
+    await toolbar.getByRole('button', { name: 'Customize Templates' }).click();
+    const menu = page.locator('.bp6-popover').getByRole('menu');
+    await expect(menu.getByRole('menuitem')).toHaveCount(1);
+    await expect(menu.getByRole('separator')).toHaveCount(0);
+    const request = page.waitForRequest('**/api/pdf-templates?*');
+    await menu.getByRole('menuitem', { name: 'Customize Templates' }).click();
+    expect(new URL((await request).url()).searchParams.get('resource')).toBe(
+      resource,
+    );
+    await expect(
+      page.getByText('Branding Templates', { exact: true }),
+    ).toBeVisible();
   });
 }

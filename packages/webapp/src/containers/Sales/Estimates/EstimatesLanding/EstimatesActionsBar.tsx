@@ -4,11 +4,14 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
+  MenuDivider,
+  MenuItem,
   Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useEstimatesListContext } from './EstimatesListProvider';
 import { useBulkDeleteEstimatesDialog } from './hooks/use-bulk-delete-estimates-dialog';
@@ -30,7 +33,11 @@ import {
   DashboardSearchButton,
   DashboardPreferencesButton,
 } from '@/components';
-import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleEstimateAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -38,6 +45,7 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useRefreshEstimates } from '@/hooks/query/estimates';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface EstimateActionsBarProps
   extends Pick<WithEstimatesProps, 'estimatesSelectedRows'>,
@@ -59,6 +67,10 @@ function EstimateActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
   const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
     useEstimatesListContext();
   const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
@@ -93,6 +105,11 @@ function EstimateActionsBar({
   };
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleEstimate' });
+  };
+
+  /** Opens estimate preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/estimates');
   };
 
   const { openBulkDeleteDialog, isValidatingBulkDeleteEstimates } =
@@ -189,9 +206,26 @@ function EstimateActionsBar({
           isLoading={isEstimatesFetching}
         />
         <DashboardPreferencesButton
-          path="/preferences/estimates"
-          onCustomizeTemplates={handleCustomizeBtnClick}
-        />
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

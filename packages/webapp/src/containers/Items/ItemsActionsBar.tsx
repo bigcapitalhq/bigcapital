@@ -4,12 +4,14 @@ import {
   Button,
   Classes,
   Intent,
+  MenuItem,
   Switch,
   Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteItemsDialog } from './hooks/use-bulk-delete-items-dialog';
 import { useItemsListContext } from './ItemsListProvider';
@@ -33,7 +35,11 @@ import {
   AdvancedFilterPopover,
   DashboardFilterButton,
 } from '@/components';
-import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  ItemAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useSaveSettings } from '@/hooks/query';
@@ -137,6 +143,11 @@ function ItemsActionsBarInner({
     downloadExportPdf({ resource: 'Item' });
   };
 
+  /** Opens item preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/items');
+  };
+
   if (!isEmpty(itemsSelectedRows)) {
     return (
       <DashboardActionsBar>
@@ -228,7 +239,15 @@ function ItemsActionsBarInner({
           onChange={(searchKeyword) => setItemsTableState({ searchKeyword })}
           isLoading={isItemsFetching}
         />
-        <DashboardPreferencesButton path="/preferences/items" />
+        <Can I={PreferencesAbility.Mutate} a={AbilitySubject.Preferences}>
+          <DashboardPreferencesButton aria-label={intl.get('preferences')}>
+            <MenuItem
+              icon={<Icon icon="settings-18" />}
+              text={<T id="preferences" />}
+              onClick={handlePreferencesClick}
+            />
+          </DashboardPreferencesButton>
+        </Can>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

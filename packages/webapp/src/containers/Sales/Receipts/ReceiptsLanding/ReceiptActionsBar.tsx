@@ -4,11 +4,14 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
+  MenuDivider,
+  MenuItem,
   Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteReceiptsDialog } from './hooks/use-bulk-delete-receipts-dialog';
 import { useReceiptsListContext } from './ReceiptsListProvider';
@@ -33,7 +36,11 @@ import {
   DashboardPreferencesButton,
   DashboardActionViewsList,
 } from '@/components';
-import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleReceiptAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -41,6 +48,7 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshReceipts } from '@/hooks/query/receipts';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface ReceiptActionsBarProps
   extends Pick<WithReceiptsProps, 'receiptSelectedRows'>,
@@ -72,6 +80,10 @@ function ReceiptActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
   // Sale receipts list context.
   const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
@@ -123,6 +135,11 @@ function ReceiptActionsBarInner({
   // Handle customize button click.
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleReceipt' });
+  };
+
+  /** Opens receipt preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/receipts');
   };
 
   const { openBulkDeleteDialog, isValidatingBulkDeleteReceipts } =
@@ -224,9 +241,26 @@ function ReceiptActionsBarInner({
           isLoading={isReceiptsFetching}
         />
         <DashboardPreferencesButton
-          path="/preferences/receipts"
-          onCustomizeTemplates={handleCustomizeBtnClick}
-        />
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

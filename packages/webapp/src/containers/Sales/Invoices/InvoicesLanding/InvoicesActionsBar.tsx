@@ -4,11 +4,14 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
+  MenuDivider,
+  MenuItem,
   Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteInvoicesDialog } from '../hooks/use-bulk-delete-accounts-dialog';
 import { useInvoicesListContext } from './InvoicesListProvider';
@@ -30,7 +33,11 @@ import {
   DashboardSearchButton,
   DashboardPreferencesButton,
 } from '@/components';
-import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleInvoiceAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -38,6 +45,7 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshInvoices } from '@/hooks/query/invoices';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface InvoiceActionsBarProps
   extends Pick<WithInvoicesProps, 'invoicesSelectedRows'>,
@@ -59,6 +67,10 @@ function InvoiceActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
   const { openBulkDeleteDialog, isValidatingBulkDeleteInvoices } =
     useBulkDeleteInvoicesDialog();
 
@@ -101,6 +113,11 @@ function InvoiceActionsBar({
 
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleInvoice' });
+  };
+
+  /** Opens invoice preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/invoices');
   };
 
   const handleBulkDelete = () => {
@@ -189,9 +206,26 @@ function InvoiceActionsBar({
           isLoading={isInvoicesFetching}
         />
         <DashboardPreferencesButton
-          path="/preferences/invoices"
-          onCustomizeTemplates={handleCustomizeBtnClick}
-        />
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
