@@ -704,6 +704,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/images/unlinked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List unlinked item pictures. */
+        get: operations["ItemsController_getUnlinkedItemImages"];
+        put?: never;
+        /** Upload pictures to the item image library. */
+        post: operations["ItemsController_uploadUnlinkedItemImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{id}/images": {
         parameters: {
             query?: never;
@@ -7853,6 +7871,15 @@ export interface components {
              */
             updatedAt: string;
         };
+        ItemImageLinkDto: {
+            /** @description The unlinked item image ID */
+            id: number;
+            /**
+             * @description The image role
+             * @enum {string}
+             */
+            type: "front" | "rear" | "other";
+        };
         EditItemDto: {
             /**
              * @description Item name
@@ -7966,6 +7993,12 @@ export interface components {
              *     ]
              */
             mediaIds?: number[];
+            /** @description Unlinked pictures to add when saving this item */
+            imageLinks?: components["schemas"]["ItemImageLinkDto"][];
+            /** @description Pictures to return from this item to the image library */
+            removedImageIds?: number[];
+            /** @description All image IDs after additions and removals, cover image first */
+            imageOrder?: number[];
         };
         BulkDeleteItemsDto: {
             /**
@@ -8096,6 +8129,12 @@ export interface components {
              *     ]
              */
             mediaIds?: number[];
+            /** @description Unlinked pictures to add when saving this item */
+            imageLinks?: components["schemas"]["ItemImageLinkDto"][];
+            /** @description Pictures to return from this item to the image library */
+            removedImageIds?: number[];
+            /** @description All image IDs after additions and removals, cover image first */
+            imageOrder?: number[];
         };
         ValidateEnterpriseLicenseDto: {
             /** @description Self-hosted Enterprise license key */
@@ -23483,6 +23522,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ItemsController_getUnlinkedItemImages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadItemImagesResponseDto"];
+                };
+            };
+        };
+    };
+    ItemsController_uploadUnlinkedItemImages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadItemImagesResponseDto"];
+                };
             };
         };
     };

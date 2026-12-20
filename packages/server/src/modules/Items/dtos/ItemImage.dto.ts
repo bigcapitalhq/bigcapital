@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, Min } from 'class-validator';
 import { ITEM_IMAGE_TYPES, ItemImageRole } from '../Items.constants';
 
 /**
@@ -13,6 +13,18 @@ export class UploadItemImagesDto {
     enum: [...ITEM_IMAGE_TYPES],
     example: 'front',
   })
+  type: ItemImageRole;
+}
+
+/** Identifies an unlinked library image and its intended role on the item. */
+export class ItemImageLinkDto {
+  @IsInt()
+  @Min(1)
+  @ApiProperty({ description: 'The unlinked item image ID', minimum: 1 })
+  id: number;
+
+  @IsIn([...ITEM_IMAGE_TYPES])
+  @ApiProperty({ description: 'The image role', enum: [...ITEM_IMAGE_TYPES] })
   type: ItemImageRole;
 }
 

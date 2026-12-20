@@ -53,6 +53,7 @@ import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { ItemAction } from '@/interfaces/Item';
 import { FilesInterceptor } from '@/common/interceptors/file.interceptor';
 import { uploadItemImagesMulterOptions } from './ItemImages.multer';
+import { ItemImageLibraryGuard } from './ItemImageLibrary.guard';
 import { ITEM_IMAGE_TYPES, MAX_ITEM_IMAGES } from './Items.constants';
 
 @Controller('/items')
@@ -197,6 +198,45 @@ export class ItemsController extends TenantController {
     const itemId = parseInt(id, 10);
     await this.itemsApplication.editItem(itemId, editItemDto);
     return { id: itemId, message: 'The item has been successfully updated.' };
+  }
+
+  /** List this organization's available item pictures, newest first. */
+  @Get('images/unlinked')
+  @UseGuards(ItemImageLibraryGuard)
+  @ApiOperation({ summary: 'List unlinked item pictures.' })
+  @ApiResponse({ status: 200, type: UploadItemImagesResponseDto })
+  async getUnlinkedItemImages(): Promise<UploadItemImagesResponseDto> {
+    return this.itemsApplication.getUnlinkedItemImages();
+  }
+
+  /** Store pictures for later selection without requiring an existing item. */
+  @Post('images/unlinked')
+  @HttpCode(200)
+  @UseGuards(ItemImageLibraryGuard)
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_ITEM_IMAGES, uploadItemImagesMulterOptions),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload pictures to the item image library.' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          minItems: 1,
+          maxItems: MAX_ITEM_IMAGES,
+        },
+      },
+      required: ['files'],
+    },
+  })
+  @ApiResponse({ status: 200, type: UploadItemImagesResponseDto })
+  async uploadUnlinkedItemImages(
+    @UploadedFiles() files: Express.Multer.File[],
+  ): Promise<UploadItemImagesResponseDto> {
+    return this.itemsApplication.uploadUnlinkedItemImages(files);
   }
 
   /**

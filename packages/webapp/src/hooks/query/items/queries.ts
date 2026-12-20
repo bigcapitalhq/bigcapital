@@ -14,8 +14,8 @@ import {
   activateItem,
   validateBulkDeleteItems,
   bulkDeleteItems,
-  uploadItemImages,
-  deleteItemImage,
+  fetchUnlinkedItemImages,
+  uploadUnlinkedItemImages,
 } from '@bigcapital/sdk-ts';
 import {
   useMutation,
@@ -24,6 +24,7 @@ import {
   UseMutationOptions,
   UseQueryOptions,
 } from '@tanstack/react-query';
+import { useAuthOrganizationId } from '../../state/authentication';
 import { useApiFetcher } from '../../useRequest';
 import { itemsCategoriesKeys } from '../items-categories/query-keys';
 import { itemsKeys } from './query-keys';
@@ -40,7 +41,7 @@ import type {
   ItemAssociatedEstimatesResponse,
   ItemAssociatedReceiptsResponse,
   ItemWarehousesResponse,
-  ItemImageRole,
+  ItemImage,
 } from '@bigcapital/sdk-ts';
 import type {
   GetInventoryItemsCostQuery,
@@ -304,58 +305,52 @@ export function useItemInventoryCost(
   });
 }
 
-export interface SyncItemImagesValues {
-  itemId: number;
-  front: File | null;
-  rear: File | null;
-  other: File[];
-  removedImageIds: number[];
+/**
+ * Load pictures that can be linked when the item form is saved.
+ */
+export function useUnlinkedItemImages() {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const organizationId = useAuthOrganizationId();
+
+  return useQuery({
+    queryKey: itemsKeys.unlinkedImages(organizationId),
+    /** Refresh available pictures whenever the picker opens. */
+    queryFn: () => fetchUnlinkedItemImages(fetcher),
+    gcTime: 0,
+    retry: false,
+  });
 }
 
-/**
- * Syncs the pending item image changes (deletions and uploads) on form save.
- */
-export function useSyncItemImages(
-  props?: UseMutationOptions<void, Error, SyncItemImagesValues>,
-) {
+/** Stage pictures in this organization's library, ready for selection. */
+export function useUploadUnlinkedItemImages() {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryKey = itemsKeys.unlinkedImages(useAuthOrganizationId());
 
   return useMutation({
-    ...props,
-    mutationFn: async ({
-      itemId,
-      front,
-      rear,
-      other,
-      removedImageIds,
-    }: SyncItemImagesValues) => {
-      // Delete first to free the total image slots before uploading.
-      for (const imageId of removedImageIds) {
-        await deleteItemImage(fetcher, itemId, imageId);
-      }
-      if (front) {
-        await uploadItemImages(fetcher, itemId, 'front' as ItemImageRole, [
-          front,
-        ]);
-      }
-      if (rear) {
-        await uploadItemImages(fetcher, itemId, 'rear' as ItemImageRole, [
-          rear,
-        ]);
-      }
-      if (other.length > 0) {
-        await uploadItemImages(
-          fetcher,
-          itemId,
-          'other' as ItemImageRole,
-          other,
-        );
-      }
-    },
-    onSuccess: (_data, { itemId }) => {
-      queryClient.invalidateQueries({ queryKey: itemsKeys.detail(itemId) });
-      commonInvalidateQueries(queryClient);
+    /** Send originals once and use the server's generated thumbnails for previews. */
+    mutationFn: (files: File[]) => uploadUnlinkedItemImages(fetcher, files),
+    /** Merge uploaded pictures into the library without duplicating a concurrent fetch. */
+    async onSuccess(images) {
+      await queryClient.cancelQueries({ queryKey });
+      const needsLibrary = !queryClient.getQueryData(queryKey);
+      queryClient.setQueryData<ItemImage[]>(
+        queryKey,
+        /** Keep newly uploaded files at the front of the gallery. */
+        (current = []) => {
+          const ids = new Set<number>();
+          for (const image of images) ids.add(image.id);
+          return [
+            ...images,
+            ...current.filter(
+              /** Keep only existing rows outside this upload. */
+              (image) => !ids.has(image.id),
+            ),
+          ];
+        },
+      );
+      // Dropping onto the plus tile can finish before the initial library request.
+      if (needsLibrary) void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

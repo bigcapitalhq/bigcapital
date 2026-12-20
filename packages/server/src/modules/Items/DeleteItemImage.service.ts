@@ -5,6 +5,7 @@ import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { S3StorageService } from '../S3/S3Storage.service';
 import { Item } from './models/Item';
 import { ItemImage } from './models/ItemImage';
+import { LinkItemImagesService } from './LinkItemImages.service';
 import { ServiceError } from './ServiceError';
 import { ERRORS } from './Items.constants';
 
@@ -13,6 +14,7 @@ export class DeleteItemImageService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly uploader: S3StorageService,
+    private readonly imageLinks: LinkItemImagesService,
 
     @Inject(Item.name)
     private readonly itemModel: TenantModelProxy<typeof Item>,
@@ -20,40 +22,6 @@ export class DeleteItemImageService {
     @Inject(ItemImage.name)
     private readonly itemImageModel: TenantModelProxy<typeof ItemImage>,
   ) {}
-
-  /**
-   * Resolves the thumbnail key of the primary item image.
-   * @param {ItemImage[]} images - The item images.
-   * @returns {string | null}
-   */
-  private resolvePrimaryThumbnailKey(images: ItemImage[]): string | null {
-    const primary =
-      images.find((image) => image.type === 'front') ??
-      images.find((image) => image.type === 'rear') ??
-      images[0];
-
-    return primary?.thumbnailKey ?? null;
-  }
-
-  /**
-   * Updates the item's primary thumbnail key.
-   * @param {number} itemId - The item id.
-   * @param {Knex.Transaction} trx - The transaction.
-   */
-  private async syncItemPictureUri(
-    itemId: number,
-    trx: Knex.Transaction,
-  ): Promise<void> {
-    const images = await this.itemImageModel()
-      .query(trx)
-      .where('itemId', itemId)
-      .orderBy('id', 'asc');
-
-    await this.itemModel()
-      .query(trx)
-      .findById(itemId)
-      .patch({ pictureUri: this.resolvePrimaryThumbnailKey(images) });
-  }
 
   /**
    * Deletes the given item image.
@@ -69,7 +37,7 @@ export class DeleteItemImageService {
 
     await this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Serializes image mutations for the same item.
-      await this.itemModel()
+      const item = await this.itemModel()
         .query(trx)
         .findById(itemId)
         .forUpdate()
@@ -89,7 +57,8 @@ export class DeleteItemImageService {
       deletedKeys = [foundImage.key, foundImage.thumbnailKey];
 
       await this.itemImageModel().query(trx).findById(imageId).delete();
-      await this.syncItemPictureUri(itemId, trx);
+      // Resolve and update the primary thumbnail from the remaining pictures in display order.
+      await this.imageLinks.syncItemPictureUri(item, trx);
     }, trx);
 
     await this.uploader.deleteObjects(deletedKeys);

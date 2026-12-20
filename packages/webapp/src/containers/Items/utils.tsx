@@ -52,11 +52,7 @@ const defaultInitialValues: ItemFormValues = {
   sellDescription: '',
   purchaseDescription: '',
   purchaseTaxRateId: '',
-  imageFiles: {
-    front: null,
-    rear: null,
-    other: [],
-  },
+  imageDraft: null,
   removedImageIds: [],
 };
 
@@ -285,11 +281,26 @@ export function transformItemsTableState(
 export const transformSubmitRequestErrors = (error: {
   data: { errors: ItemError[] };
 }): Record<string, string> => {
-  const {
-    data: { errors },
-  } = error;
+  const errors = error.data?.errors ?? [];
   const fields: Record<string, string> = {};
 
+  for (const { type } of errors) {
+    if (
+      type === 'ITEM_IMAGE_NOT_FOUND' ||
+      type === 'ITEM_IMAGE_INVALID_TYPE' ||
+      type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+    ) {
+      AppToaster.show({
+        message: intl.get(
+          type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+            ? 'item_image_limit_reached'
+            : 'item_images_link_failed',
+        ),
+        intent: Intent.DANGER,
+      });
+      break;
+    }
+  }
   if (errors.find((e) => e.type === ItemErrorType.ItemNameExists)) {
     fields.name = intl.get('the_name_used_before');
   }

@@ -35,7 +35,7 @@ export class GetItemService {
       .withGraphFetched('itemWarehouses.warehouse')
       .withGraphFetched('sellTaxRate')
       .withGraphFetched('purchaseTaxRate')
-      .withGraphFetched('images')
+      .withGraphFetched('images(inDisplayOrder)')
       .throwIfNotFound();
 
     const imageUrls = await this.s3StorageService.getPresignedUrls([

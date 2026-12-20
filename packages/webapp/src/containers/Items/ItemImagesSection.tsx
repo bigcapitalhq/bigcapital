@@ -1,491 +1,513 @@
-import { Button, Intent } from '@blueprintjs/core';
+import { Icon, Intent } from '@blueprintjs/core';
 import { useFormikContext } from 'formik';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import { useDropzone } from 'react-dropzone-esm';
 import intl from 'react-intl-universal';
+import { Sortable } from 'react-sortablejs';
 import styled from 'styled-components';
 import { useItemFormContext } from './ItemFormProvider';
-import { ItemFormSectionTitle } from './ItemFormSectionTitle';
+import {
+  ItemImagePickerDialog,
+  imageDropOptions,
+} from './ItemImagePickerDialog';
 import type { ItemFormValues } from './types';
-import type { ItemImage } from '@bigcapital/sdk-ts';
-import { AppToaster, Icon } from '@/components';
-import { Dropzone, DropzoneProps } from '@/components/Dropzone';
-import { MIME_TYPES } from '@/components/Dropzone/mine-types';
-
-type DropzoneWithChildrenProps = React.PropsWithChildren<DropzoneProps>;
-const DropzoneWithChildren =
-  Dropzone as unknown as React.ComponentType<DropzoneWithChildrenProps>;
+import type { ItemImage, ItemImageRole } from '@bigcapital/sdk-ts';
+import { AppToaster } from '@/components';
+import { useUploadUnlinkedItemImages } from '@/hooks/query/items';
 
 export const ITEM_IMAGES_MAX_COUNT = 15;
-export const ITEM_IMAGE_MAX_SIZE = 5 * 1024 * 1024;
-export const ITEM_IMAGES_ACCEPT: string[] = [
-  MIME_TYPES.png,
-  MIME_TYPES.jpeg,
-  MIME_TYPES.webp,
-];
 
-const IMAGE_TYPE_LABELS: Record<string, string> = {
+const IMAGE_TYPE_LABELS = {
   front: 'item_images_front',
   rear: 'item_images_rear',
   other: 'item_images_other',
 };
 
-/**
- * Renders a local file preview and revokes the object URL on cleanup.
- */
-function FilePreview({ file }: { file: File }) {
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return <PreviewImage src={url} alt="" />;
+const SINGLE_ROLES = ['front', 'rear'] as const;
+type SingleRole = (typeof SINGLE_ROLES)[number];
+
+interface PickerState {
+  replace?: SingleRole;
+  selection: ItemImage[];
+  preserveUntouchedName: boolean;
 }
 
-function ExistingImagePreview({ image }: { image: ItemImage }) {
-  return (
-    <PreviewImage
-      src={image.thumbnailUri ?? image.imageUri ?? ''}
-      alt={image.originName ?? ''}
-    />
-  );
-}
-
-function EmptyDropzone({
-  title,
-  onOpen,
-}: {
-  title: string;
-  onOpen: () => void;
-}) {
-  return (
-    <EmptyDropzoneContent>
-      <Icon icon="image" iconSize={24} />
-      <EmptyDropzoneTitle>{title}</EmptyDropzoneTitle>
-      <Button minimal outlined small onClick={onOpen}>
-        {intl.get('upload_image', { fallback: 'Upload image' })}
-      </Button>
-    </EmptyDropzoneContent>
-  );
-}
-
-interface SingleImageFieldProps {
-  label: string;
-  file: File | null;
-  existing?: ItemImage;
-  onSelect: (file: File | null) => void;
-  onRemoveExisting: (imageId: number) => void;
+/** Keep the active form field focused when opening the picker with the mouse. */
+function keepFieldFocus(event: MouseEvent<HTMLButtonElement>) {
+  event.preventDefault();
 }
 
 /**
  * Single-image dropzone used for the front and rear roles.
  */
-function SingleImageField({
+function ReplaceImage({
   label,
-  file,
-  existing,
-  onSelect,
-  onRemoveExisting,
-}: SingleImageFieldProps) {
-  const openRef = useRef<() => void>(null);
+  onOpen,
+}: {
+  label: string;
+  onOpen: (files?: File[]) => void;
+}) {
+  /** Open the library for replacement without uploading a file. */
+  function openPicker() {
+    onOpen();
+  }
 
-  const handleRemove = () => {
-    if (file) {
-      onSelect(null);
-      return;
-    }
-    if (existing) {
-      onRemoveExisting(existing.id);
-    }
-  };
+  const { getRootProps, isDragActive } = useDropzone({
+    ...imageDropOptions,
+    multiple: false,
+    onDropAccepted: onOpen,
+  });
 
   return (
-    <FieldRoot>
-      <FieldLabel>{label}</FieldLabel>
-      <DropzoneWithChildren
-        onDrop={(files) => onSelect(files[0] ?? null)}
-        onReject={() => {
-          AppToaster.show({
-            message: intl.get('item_image_invalid_file', {
-              fallback: 'The selected file is not a valid image.',
-            }),
-            intent: Intent.DANGER,
-          });
-        }}
-        accept={ITEM_IMAGES_ACCEPT}
-        maxSize={ITEM_IMAGE_MAX_SIZE}
-        multiple={false}
-        activateOnClick={false}
-        openRef={openRef as React.MutableRefObject<(() => void) | null>}
+    <ReplacementTarget {...getRootProps()} data-dragging={isDragActive}>
+      <ActionButton
+        type="button"
+        title={label}
+        aria-label={label}
+        onClick={openPicker}
       >
-        {file ? (
-          <ImageTile>
-            <FilePreview file={file} />
-            <ImageActions>
-              <Button
-                minimal
-                small
-                intent={Intent.DANGER}
-                icon="trash"
-                onClick={handleRemove}
-              />
-            </ImageActions>
-          </ImageTile>
-        ) : existing ? (
-          <ImageTile>
-            <ExistingImagePreview image={existing} />
-            <ImageActions>
-              <Button
-                minimal
-                small
-                icon="exchange"
-                onClick={() => openRef.current?.()}
-              />
-              <Button
-                minimal
-                small
-                intent={Intent.DANGER}
-                icon="trash"
-                onClick={handleRemove}
-              />
-            </ImageActions>
-          </ImageTile>
-        ) : (
-          <EmptyDropzone
-            title={intl.get('no_image_uploaded', {
-              fallback: 'No image uploaded',
-            })}
-            onOpen={() => openRef.current?.()}
-          />
-        )}
-      </DropzoneWithChildren>
-    </FieldRoot>
+        <Icon icon="exchange" size={14} />
+      </ActionButton>
+    </ReplacementTarget>
   );
 }
 
 /**
- * Item images form section.
+ * Display a row of thumbnails above the basic details heading inside the card.
  */
 export function ItemImagesSection() {
-  const { item, itemImagesEnabled } = useItemFormContext();
-  const { values, setFieldValue } = useFormikContext<ItemFormValues>();
-  const [isDraggingOther, setIsDraggingOther] = useState(false);
-
-  if (!itemImagesEnabled) {
-    return null;
-  }
-
-  const existingImages = item?.images ?? [];
-  const removedImageIds = values.removedImageIds ?? [];
-  const imageFiles = values.imageFiles;
-
-  const activeExistingImages = existingImages.filter(
-    (image) => !removedImageIds.includes(image.id),
+  const { item, isNewMode } = useItemFormContext();
+  const { values, touched, setFieldValue, setFieldTouched, isSubmitting } =
+    useFormikContext<ItemFormValues>();
+  const { imageDraft, removedImageIds } = values;
+  const saved = isNewMode ? [] : (item?.images ?? []);
+  const thumbnails = imageDraft ?? saved;
+  const availableRoles = SINGLE_ROLES.filter(
+    /** A thumbnail's role stays with the image when the order changes. */
+    (role) =>
+      !thumbnails.some(
+        /** Check whether this role is already filled. */
+        (image) => image.type === role,
+      ),
   );
-  const frontExisting = activeExistingImages.find(
-    (image) => image.type === 'front',
+  const remaining = ITEM_IMAGES_MAX_COUNT - thumbnails.length;
+  const [picker, setPicker] = useState<PickerState | null>(null);
+  const upload = useUploadUnlinkedItemImages();
+  const rowRef = useRef<HTMLElement>(null);
+  const sortable = thumbnails.length > 1 && !isSubmitting;
+
+  /** Move a saved or pending image without changing its role or file. */
+  const moveImage = useCallback(
+    /** Insert the moved thumbnail at the requested position in the form draft. */
+    (from: number, to: number) => {
+      if (from === to || to < 0 || to >= thumbnails.length) return;
+      const next = [...thumbnails];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      setFieldValue('imageDraft', next, false);
+    },
+    [thumbnails, setFieldValue],
   );
-  const rearExisting = activeExistingImages.find(
-    (image) => image.type === 'rear',
+
+  useEffect(
+    /** Keep local sorting separate from the dropzones that accept external files. */
+    () => {
+      const row = rowRef.current;
+      if (!row || !sortable) return;
+      const sorter = Sortable.create(row, {
+        draggable: '[data-image-id]',
+        filter: 'button, select, input, option',
+        preventOnFilter: false,
+        forceFallback: true,
+        fallbackOnBody: true,
+        fallbackTolerance: 4,
+        delayOnTouchOnly: true,
+        delay: 150,
+        animation: 150,
+        /** Restore the DOM before React reconciles the new order by image ID. */
+        onEnd({ item, oldDraggableIndex: from, newDraggableIndex: to }) {
+          if (from == null || to == null) return;
+          item.remove();
+          row.insertBefore(item, row.children[from] ?? null);
+          moveImage(from, to);
+        },
+      });
+      /** Detach pointer listeners when the gallery changes or unmounts. */
+      return () => sorter.destroy();
+    },
+    [sortable, moveImage],
   );
 
-  const replacedCount =
-    (imageFiles.front && frontExisting ? 1 : 0) +
-    (imageFiles.rear && rearExisting ? 1 : 0);
-
-  const usedCount =
-    activeExistingImages.length -
-    replacedCount +
-    (imageFiles.front ? 1 : 0) +
-    (imageFiles.rear ? 1 : 0) +
-    imageFiles.other.length;
-
-  const remainingSlots = Math.max(ITEM_IMAGES_MAX_COUNT - usedCount, 0);
-
-  const removeExistingImage = (imageId: number) => {
-    if (!removedImageIds.includes(imageId)) {
-      setFieldValue('removedImageIds', [...removedImageIds, imageId]);
-    }
-  };
-
-  // Selecting a new front/rear clears a previous explicit removal of the same
-  // role since the server replaces the role during upload.
-  const handleSelectRoleImage = (role: 'front' | 'rear', file: File | null) => {
-    setFieldValue(`imageFiles.${role}`, file);
-    const existing = role === 'front' ? frontExisting : rearExisting;
-    if (file && existing && removedImageIds.includes(existing.id)) {
-      setFieldValue(
-        'removedImageIds',
-        removedImageIds.filter((id) => id !== existing.id),
-      );
-    }
-  };
-
-  const handleAddOtherImages = (files: File[]) => {
-    const acceptedFiles: File[] = [];
-
-    for (const file of files) {
-      if (file.size > ITEM_IMAGE_MAX_SIZE) {
-        AppToaster.show({
-          message: intl.get('item_image_too_large', {
-            fallback: 'Each image must not exceed 5 MB.',
-          }),
-          intent: Intent.DANGER,
-        });
-        continue;
-      }
-      if (!ITEM_IMAGES_ACCEPT.includes(file.type)) {
-        AppToaster.show({
-          message: intl.get('item_image_invalid_type', {
-            fallback: 'Only PNG, JPG, and WEBP images are supported.',
-          }),
-          intent: Intent.DANGER,
-        });
-        continue;
-      }
-      acceptedFiles.push(file);
-    }
-
-    const slots = remainingSlots;
-    const allowedFiles = acceptedFiles.slice(0, slots);
-
-    if (acceptedFiles.length > slots) {
+  /** Stage dropped or chosen files and preselect the newly uploaded pictures. */
+  function uploadImages(files: File[], state = picker) {
+    if (!state || upload.isPending) return;
+    const single = !!state.replace || remaining === 1;
+    const slots = single ? 1 : remaining - state.selection.length;
+    if (files.length > slots) {
       AppToaster.show({
-        message: intl.get('item_image_limit_reached', {
-          fallback: 'An item can have up to 15 images.',
-        }),
+        message: intl.get('item_image_limit_reached'),
         intent: Intent.WARNING,
       });
     }
-    setFieldValue('imageFiles.other', [...imageFiles.other, ...allowedFiles]);
-  };
+    if (slots <= 0) return;
+    upload.mutate(files.slice(0, slots), {
+      /** Keep the existing selection unless replacing a single thumbnail. */
+      onSuccess(images) {
+        setPicker({
+          ...state,
+          selection: single ? images : [...state.selection, ...images],
+        });
+      },
+      /** Keep the library open so a failed upload can be retried. */
+      onError() {
+        AppToaster.show({
+          message: intl.get('item_images_upload_failed'),
+          intent: Intent.DANGER,
+        });
+      },
+    });
+  }
 
-  const removeOtherImage = (index: number) => {
-    setFieldValue(
-      'imageFiles.other',
-      imageFiles.other.filter((_file, fileIndex) => fileIndex !== index),
+  /** Open the library for additions or for replacing one existing role. */
+  function openPicker(replace?: SingleRole, files?: File[]) {
+    const state = {
+      replace,
+      selection: [],
+      preserveUntouchedName: isNewMode && !values.name && !touched.name,
+    };
+    setPicker(state);
+    if (files) uploadImages(files, state);
+  }
+
+  /** Discard the dialog selection while retaining uploaded pictures in the library. */
+  function closePicker() {
+    // Opening the dialog blurs the automatically focused name before the user types.
+    if (picker?.preserveUntouchedName) setFieldTouched('name', false, false);
+    setPicker(null);
+  }
+
+  /** Change only the tentative selection until the user confirms. */
+  function selectImages(selection: ItemImage[]) {
+    if (picker) setPicker({ ...picker, selection });
+  }
+
+  /** Fill available front and rear slots before adding the remaining photos. */
+  function confirmImages() {
+    if (!picker) return;
+    const { replace, selection } = picker;
+    const next = [...thumbnails];
+    if (replace) {
+      const index = next.findIndex(
+        /** Replace the photo in its current position, including after a drag. */
+        (image) => image.type === replace,
+      );
+      next[index] = { ...selection[0], type: replace };
+    } else {
+      for (const [index, image] of selection.entries()) {
+        next.push({ ...image, type: availableRoles[index] ?? 'other' });
+      }
+    }
+    setFieldValue('imageDraft', next, false);
+    closePicker();
+  }
+
+  /** Open the library to select additional item images. */
+  function addImages() {
+    openPicker();
+  }
+
+  const { getRootProps, isDragAccept, isDragReject } = useDropzone({
+    ...imageDropOptions,
+    /** Let a drop onto the plus tile start an upload in the same picker. */
+    onDropAccepted: (files) => openPicker(undefined, files),
+    disabled: remaining <= 0,
+  });
+
+  /** Render image controls over the thumbnail on hover and keyboard focus. */
+  function renderThumbnail(image: ItemImage, index: number) {
+    const { id, type: role, originName } = image;
+    const label = intl.get(IMAGE_TYPE_LABELS[role]);
+    const name = originName || label;
+    const removeLabel = intl.get('item_image_remove', { name });
+    const pending = !saved.some(
+      /** Only new selections need to be linked when saving the item. */
+      (entry) => entry.id === id,
     );
-  };
+    const replaced =
+      pending &&
+      role !== 'other' &&
+      saved.find(
+        /** Restore a replaced image if the user discards its pending replacement. */
+        (entry) => entry.type === role && !removedImageIds.includes(entry.id),
+      );
+    const canChangeRole =
+      pending && !replaced && (role !== 'other' || availableRoles.length > 0);
+
+    /** Discard a pending selection or unlink a saved image on save. */
+    function removeImage() {
+      const next = [...thumbnails];
+      if (replaced) next[index] = replaced;
+      else next.splice(index, 1);
+      setFieldValue('imageDraft', next, false);
+      if (!pending) {
+        setFieldValue('removedImageIds', [...removedImageIds, id], false);
+      }
+    }
+
+    /** Replace a front or rear image in place. */
+    function replaceImage(files?: File[]) {
+      if (role !== 'other') openPicker(role, files);
+    }
+
+    /** Reassign the selected image to an available role. */
+    function changeRole(event: ChangeEvent<HTMLSelectElement>) {
+      const type = event.target.value as ItemImageRole;
+      const next = [...thumbnails];
+      next[index] = { ...image, type };
+      setFieldValue('imageDraft', next, false);
+    }
+
+    /** Move a focused thumbnail with the arrow keys without intercepting its controls. */
+    function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+      if (!sortable || event.target !== event.currentTarget) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+      const forward = (event.key === 'ArrowRight') !== rtl;
+      moveImage(index, index + (forward ? 1 : -1));
+    }
+
+    return (
+      <ImageTile
+        key={id}
+        data-image-id={id}
+        title={label}
+        tabIndex={sortable ? 0 : undefined}
+        role="group"
+        aria-label={sortable ? intl.get('item_image_reorder', { name }) : label}
+        aria-keyshortcuts={sortable ? 'ArrowLeft ArrowRight' : undefined}
+        onKeyDown={moveWithKeyboard}
+      >
+        <img
+          src={image.thumbnailUri ?? image.imageUri ?? undefined}
+          alt={name}
+          draggable={false}
+        />
+        {role !== 'other' && (
+          <ReplaceImage
+            label={intl.get('item_image_replace', { name })}
+            onOpen={replaceImage}
+          />
+        )}
+        <RemoveButton
+          type="button"
+          title={removeLabel}
+          aria-label={removeLabel}
+          onClick={removeImage}
+        >
+          <Icon icon="cross" size={16} />
+        </RemoveButton>
+        {canChangeRole && (
+          <RoleSelect value={role} onChange={changeRole} aria-label={label}>
+            {(role === 'front' || availableRoles.includes('front')) && (
+              <option value="front">{intl.get('item_image_role_front')}</option>
+            )}
+            {(role === 'rear' || availableRoles.includes('rear')) && (
+              <option value="rear">{intl.get('item_image_role_rear')}</option>
+            )}
+            <option value="other">{intl.get('other')}</option>
+          </RoleSelect>
+        )}
+      </ImageTile>
+    );
+  }
 
   return (
-    <SectionRoot data-section-id="images">
-      <ItemFormSectionTitle>
-        {intl.get('item_images', { fallback: 'Images' })}
-      </ItemFormSectionTitle>
-
-      <SectionHint>
-        {intl.get('item_images_upload_hint', {
-          fallback:
-            'Upload up to 15 images (front, rear, and other). Each image must not exceed 5 MB. Supported formats: PNG, JPG, WEBP.',
-        })}
-      </SectionHint>
-
-      <RolesGrid>
-        <SingleImageField
-          label={intl.get('item_images_front', { fallback: 'Front image' })}
-          file={imageFiles.front}
-          existing={frontExisting}
-          onSelect={(file) => handleSelectRoleImage('front', file)}
-          onRemoveExisting={removeExistingImage}
-        />
-        <SingleImageField
-          label={intl.get('item_images_rear', { fallback: 'Rear image' })}
-          file={imageFiles.rear}
-          existing={rearExisting}
-          onSelect={(file) => handleSelectRoleImage('rear', file)}
-          onRemoveExisting={removeExistingImage}
-        />
-      </RolesGrid>
-
-      <OtherHeader>
-        <strong>
-          {intl.get('item_images_other', { fallback: 'Other images' })}
-        </strong>
-        <CountHint>
-          {usedCount} / {ITEM_IMAGES_MAX_COUNT}
-        </CountHint>
-      </OtherHeader>
-
-      <OtherDropzoneWrapper>
-        <DropzoneWithChildren
-          onDrop={(files) => handleAddOtherImages(files as File[])}
-          onDragEnter={() => setIsDraggingOther(true)}
-          onDragLeave={() => setIsDraggingOther(false)}
-          onReject={() => {
-            AppToaster.show({
-              message: intl.get('item_image_invalid_file', {
-                fallback: 'The selected file is not a valid image.',
-              }),
-              intent: Intent.DANGER,
-            });
-          }}
-          accept={ITEM_IMAGES_ACCEPT}
-          maxSize={ITEM_IMAGE_MAX_SIZE}
-          multiple
-          disabled={remainingSlots === 0}
+    <SectionRoot
+      ref={rowRef}
+      data-section-id="images"
+      aria-label={intl.get('item_images')}
+    >
+      {thumbnails.map(renderThumbnail)}
+      {remaining > 0 && (
+        <AddTile
+          {...getRootProps()}
+          data-accept={isDragAccept}
+          data-reject={isDragReject}
         >
-          <OtherDropzoneContent $isDragging={isDraggingOther}>
-            <Icon icon="cloud-upload" iconSize={20} />
-            <span>
-              {remainingSlots === 0
-                ? intl.get('item_image_limit_reached', {
-                    fallback: 'An item can have up to 15 images.',
-                  })
-                : intl.get('drag_images_here_or_click_to_upload', {
-                    fallback: 'Drag images here or click to upload',
-                  })}
-            </span>
-          </OtherDropzoneContent>
-        </DropzoneWithChildren>
-      </OtherDropzoneWrapper>
-
-      {activeExistingImages.filter((image) => image.type === 'other').length >
-        0 || imageFiles.other.length > 0 ? (
-        <ImagesGrid>
-          {activeExistingImages
-            .filter((image) => image.type === 'other')
-            .map((image) => (
-              <ImageTile key={image.id}>
-                <ExistingImagePreview image={image} />
-                <ImageActions>
-                  <Button
-                    minimal
-                    small
-                    intent={Intent.DANGER}
-                    icon="trash"
-                    onClick={() => removeExistingImage(image.id)}
-                  />
-                </ImageActions>
-                <ImageTypeLabel>
-                  {intl.get(IMAGE_TYPE_LABELS[image.type] ?? 'other', {
-                    fallback: 'Other',
-                  })}
-                </ImageTypeLabel>
-              </ImageTile>
-            ))}
-          {imageFiles.other.map((file, index) => (
-            <ImageTile key={`${file.name}-${index}`}>
-              <FilePreview file={file} />
-              <ImageActions>
-                <Button
-                  minimal
-                  small
-                  intent={Intent.DANGER}
-                  icon="trash"
-                  onClick={() => removeOtherImage(index)}
-                />
-              </ImageActions>
-            </ImageTile>
-          ))}
-        </ImagesGrid>
-      ) : null}
+          <button
+            type="button"
+            aria-label={intl.get('upload_image')}
+            aria-haspopup="dialog"
+            title={intl.get('item_images_upload_hint')}
+            onMouseDown={keepFieldFocus}
+            onClick={addImages}
+          >
+            <Icon icon="plus" size={16} />
+          </button>
+        </AddTile>
+      )}
+      {picker && (
+        <ItemImagePickerDialog
+          excluded={thumbnails}
+          selection={picker.selection}
+          limit={picker.replace ? 1 : remaining}
+          uploading={upload.isPending}
+          onUpload={uploadImages}
+          onChange={selectImages}
+          onClose={closePicker}
+          onConfirm={confirmImages}
+        />
+      )}
     </SectionRoot>
   );
 }
 
-const SectionRoot = styled.div`
-  padding-bottom: 20px;
-`;
-
-const SectionHint = styled.p`
-  margin: -10px 0 16px;
-  color: #8f99a8;
-  font-size: 12px;
-  max-width: 520px;
-`;
-
-const RolesGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-`;
-
-const FieldRoot = styled.div`
-  min-width: 0;
-`;
-
-const FieldLabel = styled.div`
-  font-weight: 600;
-  margin-bottom: 6px;
-`;
-
-const OtherHeader = styled.div`
+const SectionRoot = styled.section`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 18px 0 8px;
+  flex-wrap: wrap;
+  contain: inline-size;
+  gap: 10px;
+  margin-bottom: 18px;
 `;
 
-const CountHint = styled.span`
-  color: #8f99a8;
-  font-size: 12px;
-`;
-
-const PreviewImage = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-`;
-
-const ImageTile = styled.div`
+const Tile = styled.div`
   position: relative;
-  overflow: hidden;
-  border-radius: 6px;
-  border: 1px solid #d3d8de;
-  aspect-ratio: 4 / 3;
-  background: rgba(128, 128, 128, 0.12);
+  width: 88px;
+  height: 88px;
+  border-radius: 15px;
 `;
 
-const ImageActions = styled.div`
+const AddTile = styled(Tile)`
+  /* Keep the upload button last while Sortable moves a thumbnail to the end. */
+  order: 1;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    border: none;
+    color: var(--color-dashboard-navbar-item-text);
+    background: rgba(143, 153, 168, 0.12);
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+
+  button:hover {
+    background: rgba(143, 153, 168, 0.22);
+  }
+
+  &[data-accept='true'] button {
+    background: rgba(45, 114, 210, 0.15);
+    outline: 2px solid var(--color-primary);
+  }
+
+  &[data-reject='true'] button {
+    outline: 2px solid var(--color-red-300);
+  }
+`;
+
+const ActionButton = styled.button`
   position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 4px;
-`;
-
-const ImageTypeLabel = styled.span`
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 11px;
-`;
-
-const EmptyDropzoneContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 150px;
-  color: #5c7080;
-`;
-
-const EmptyDropzoneTitle = styled.span`
-  font-size: 12px;
-  color: #8f99a8;
-`;
-
-const OtherDropzoneWrapper = styled.div`
-  margin-bottom: 12px;
-`;
-
-const OtherDropzoneContent = styled.div<{ $isDragging: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 74px;
-  color: ${(props) => (props.$isDragging ? '#2d72d2' : '#5c7080')};
-  font-size: 13px;
-`;
-
-const ImagesGrid = styled.div`
+  top: 5px;
+  inset-inline-start: 5px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
+  place-items: center;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.85);
+  }
+`;
+
+const RemoveButton = styled(ActionButton)`
+  inset-inline-start: auto;
+  inset-inline-end: 5px;
+`;
+
+const RoleSelect = styled.select`
+  position: absolute;
+  inset-inline: 5px;
+  bottom: 5px;
+  width: calc(100% - 10px);
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  cursor: pointer;
+`;
+
+const ReplacementTarget = styled.div`
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+
+  &[data-dragging='true'] {
+    outline: 2px solid var(--color-primary);
+  }
+`;
+
+const ImageTile = styled(Tile)`
+  border: 2px solid var(--color-card-background);
+  background: var(--color-card-background);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.14);
+
+  &[tabindex='0'] {
+    cursor: grab;
+    user-select: none;
+  }
+
+  &.sortable-ghost {
+    opacity: 0.35;
+    outline: 2px solid var(--color-primary);
+  }
+
+  &.sortable-fallback {
+    cursor: grabbing;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.24);
+  }
+
+  &.sortable-chosen,
+  &.sortable-fallback {
+    button,
+    select {
+      opacity: 0;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 13px;
+  }
+
+  @media (hover: hover) {
+    &:not(:hover):not(:focus-within) {
+      button,
+      select {
+        opacity: 0;
+      }
+    }
+  }
 `;

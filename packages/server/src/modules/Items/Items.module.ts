@@ -24,6 +24,7 @@ import { S3Module } from '../S3/S3.module';
 import { ItemImageProcessor } from './ItemImageProcessor';
 import { AddItemImagesService } from './AddItemImages.service';
 import { DeleteItemImageService } from './DeleteItemImage.service';
+import { LinkItemImagesService } from './LinkItemImages.service';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { DeleteItemImageService } from './DeleteItemImage.service';
     ItemImageProcessor,
     AddItemImagesService,
     DeleteItemImageService,
+    LinkItemImagesService,
   ],
   exports: [ItemsEntriesService, ItemsExportable, ItemsImportable],
 })

@@ -50,7 +50,6 @@ export class S3StorageService {
         Key: upload.key,
         Body: upload.body,
         ContentType: upload.contentType,
-        ACL: 'public-read',
       }),
     );
   }

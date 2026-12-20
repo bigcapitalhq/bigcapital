@@ -8,6 +8,7 @@ import { S3StorageService } from '../S3/S3Storage.service';
 import { Item } from './models/Item';
 import { ItemImage, ItemImageType } from './models/ItemImage';
 import { ItemImageProcessor } from './ItemImageProcessor';
+import { LinkItemImagesService } from './LinkItemImages.service';
 import { ServiceError } from './ServiceError';
 import {
   ERRORS,
@@ -29,6 +30,7 @@ export class AddItemImagesService {
     private readonly clsService: ClsService,
     private readonly uploader: S3StorageService,
     private readonly processor: ItemImageProcessor,
+    private readonly imageLinks: LinkItemImagesService,
 
     @Inject(Item.name)
     private readonly itemModel: TenantModelProxy<typeof Item>,
@@ -68,58 +70,38 @@ export class AddItemImagesService {
         'Only one image can be uploaded for the front or rear role.',
       );
     }
-    files.forEach((file) => {
+    if (files.length > MAX_ITEM_IMAGES) {
+      throw new ServiceError(
+        ERRORS.ITEM_IMAGES_LIMIT_EXCEEDED,
+        `A single upload can include up to ${MAX_ITEM_IMAGES} images.`,
+      );
+    }
+    for (const file of files) {
       if (file.size > MAX_ITEM_IMAGE_SIZE) {
         throw new ServiceError(
           ERRORS.ITEM_IMAGE_UPLOAD_FAILED,
           'The uploaded image exceeds the maximum allowed size.',
         );
       }
-    });
+    }
   }
 
-  /**
-   * Resolves the thumbnail key of the primary item image.
-   * @param {ItemImage[]} images - The item images.
-   * @returns {string | null}
-   */
-  private resolvePrimaryThumbnailKey(images: ItemImage[]): string | null {
-    const primary =
-      images.find((image) => image.type === 'front') ??
-      images.find((image) => image.type === 'rear') ??
-      images[0];
-
-    return primary?.thumbnailKey ?? null;
-  }
-
-  /**
-   * Updates the item's primary thumbnail key.
-   * @param {number} itemId - The item id.
-   * @param {Knex.Transaction} trx - The transaction.
-   */
-  private async syncItemPictureUri(
-    itemId: number,
-    trx: Knex.Transaction,
-  ): Promise<void> {
-    const images = await this.itemImageModel()
-      .query(trx)
-      .where('itemId', itemId)
-      .orderBy('id', 'asc');
-
-    await this.itemModel()
-      .query(trx)
-      .findById(itemId)
-      .patch({ pictureUri: this.resolvePrimaryThumbnailKey(images) });
+  /** Only list images that no item in this tenant owns. */
+  public async getUnlinkedItemImages(): Promise<ItemImage[]> {
+    return this.itemImageModel()
+      .query()
+      .whereNull('itemId')
+      .orderBy('id', 'desc');
   }
 
   /**
    * Uploads the given file and its thumbnail to S3.
-   * @param {number} itemId - The item id.
+   * @param {number | null} itemId - The item id, or null for a library upload.
    * @param {Express.Multer.File} file - The uploaded file.
    * @returns {Promise<UploadedImageObject>}
    */
   private async uploadFile(
-    itemId: number,
+    itemId: number | null,
     file: Express.Multer.File,
   ): Promise<UploadedImageObject> {
     const organizationId = this.clsService.get<string>('organizationId');
@@ -130,33 +112,41 @@ export class AddItemImagesService {
       );
     }
     const processed = await this.processor.process(file.buffer);
-    const baseKey = `${organizationId}/items/${itemId}/${randomUUID()}`;
+    const baseKey = `${organizationId}/items/${itemId ?? 'library'}/${randomUUID()}`;
     const key = `${baseKey}.${processed.extension}`;
     const thumbnailKey = `${baseKey}-thumb.jpg`;
 
-    await this.uploader.uploadObject({
-      key,
-      body: file.buffer,
-      contentType: processed.mimeType,
-    });
-    await this.uploader.uploadObject({
-      key: thumbnailKey,
-      body: processed.thumbnail,
-      contentType: 'image/jpeg',
-    });
+    try {
+      await this.uploader.uploadObject({
+        key,
+        body: file.buffer,
+        contentType: processed.mimeType,
+      });
+      await this.uploader.uploadObject({
+        key: thumbnailKey,
+        body: processed.thumbnail,
+        contentType: 'image/jpeg',
+      });
+    } catch {
+      await this.uploader.deleteObjects([key, thumbnailKey]);
+      throw new ServiceError(
+        ERRORS.ITEM_IMAGE_UPLOAD_FAILED,
+        'The item image could not be uploaded.',
+      );
+    }
 
     return { key, thumbnailKey, mimeType: processed.mimeType };
   }
 
   /**
-   * Uploads item images and replaces the existing front/rear image.
-   * @param {number} itemId - The item id.
+   * Uploads pictures in selection order and optionally links them to an item.
+   * @param {number | null} itemId - The item id, or null for a library upload.
    * @param {Express.Multer.File[]} files - The uploaded files.
    * @param {string} type - The image role.
    * @returns {Promise<ItemImage[]>}
    */
   public async addItemImages(
-    itemId: number,
+    itemId: number | null,
     files: Express.Multer.File[],
     type: string,
   ): Promise<ItemImage[]> {
@@ -164,10 +154,12 @@ export class AddItemImagesService {
     this.validateFiles(files, type);
 
     // Validate the item before uploading anything to S3.
-    await this.itemModel().query().findById(itemId).throwIfNotFound();
+    const item =
+      itemId === null
+        ? null
+        : await this.itemModel().query().findById(itemId).throwIfNotFound();
 
     const uploadedObjects: UploadedImageObject[] = [];
-    const replacedKeys: string[] = [];
 
     try {
       // Process sequentially to keep memory usage predictable for large images.
@@ -176,79 +168,43 @@ export class AddItemImagesService {
         uploadedObjects.push(object);
       }
 
-      await this.uow.withTransaction(async (trx: Knex.Transaction) => {
-        // Serializes image mutations for the same item.
-        await this.itemModel()
-          .query(trx)
-          .findById(itemId)
-          .forUpdate()
-          .throwIfNotFound();
-
-        const existingImages = await this.itemImageModel()
-          .query(trx)
-          .where('itemId', itemId);
-
-        const replacedImages =
-          type === 'front' || type === 'rear'
-            ? existingImages.filter((image) => image.type === type)
-            : [];
-
-        const allowedCount =
-          MAX_ITEM_IMAGES - existingImages.length + replacedImages.length;
-
-        if (files.length > allowedCount) {
-          throw new ServiceError(
-            ERRORS.ITEM_IMAGES_LIMIT_EXCEEDED,
-            `An item can have up to ${MAX_ITEM_IMAGES} images.`,
+      return await this.uow.withTransaction(
+        /** Insert the whole batch and any immediate item links atomically. */
+        async (trx: Knex.Transaction) => {
+          const images: ItemImage[] = [];
+          // Objection does not support batch inserts on MySQL/MariaDB.
+          for (let index = 0; index < files.length; index++) {
+            const file = files[index];
+            const image = await this.itemImageModel()
+              .query(trx)
+              .insert({
+                ...uploadedObjects[index],
+                itemId: null,
+                type: 'other',
+                originName: file.originalname,
+                size: file.size,
+              });
+            images.push(image);
+          }
+          if (!item) {
+            return images;
+          }
+          const links = images.map(
+            /** Assign the direct upload's role to every picture in the batch. */
+            ({ id }) => ({ id, type }),
           );
-        }
-        if (replacedImages.length > 0) {
-          await this.itemImageModel()
-            .query(trx)
-            .whereIn(
-              'id',
-              replacedImages.map((image) => image.id),
-            )
-            .delete();
-
-          replacedKeys.push(
-            ...replacedImages.flatMap((image) => [
-              image.key,
-              image.thumbnailKey,
-            ]),
-          );
-        }
-
-        // Objection does not support batch inserts on MySQL/MariaDB.
-        for (let index = 0; index < files.length; index++) {
-          const file = files[index];
-          await this.itemImageModel().query(trx).insert({
-            itemId,
-            key: uploadedObjects[index].key,
-            thumbnailKey: uploadedObjects[index].thumbnailKey,
-            type,
-            originName: file.originalname,
-            mimeType: uploadedObjects[index].mimeType,
-            size: file.size,
-          });
-        }
-
-        await this.syncItemPictureUri(itemId, trx);
-      });
+          return this.imageLinks.apply(item, links, [], trx);
+        },
+      );
     } catch (error) {
       await this.uploader.deleteObjects(
-        uploadedObjects.flatMap((object) => [object.key, object.thumbnailKey]),
+        uploadedObjects.flatMap(
+          /** Collect both keys for rollback cleanup. */
+          (object) => [object.key, object.thumbnailKey],
+        ),
       );
       throw error;
     }
-
-    // The replaced objects are no longer referenced by the storage.
-    await this.uploader.deleteObjects(replacedKeys);
-
-    return this.itemImageModel()
-      .query()
-      .where('itemId', itemId)
-      .orderBy('id', 'asc');
   }
 
   /**

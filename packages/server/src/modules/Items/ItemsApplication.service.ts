@@ -15,6 +15,7 @@ import { ValidateBulkDeleteItemsService } from './ValidateBulkDeleteItems.servic
 import { AddItemImagesService } from './AddItemImages.service';
 import { DeleteItemImageService } from './DeleteItemImage.service';
 import { toItemImageResponse } from './ItemImages.utils';
+import type { ItemImage } from './models/ItemImage';
 import type { ItemImageResponseDto } from './dtos/ItemImage.dto';
 
 @Injectable()
@@ -168,6 +169,30 @@ export class ItemsApplicationService {
     return this.bulkDeleteItemsService.bulkDeleteItems(itemIds, options);
   }
 
+  /** Return only public image metadata and tenant-authorized preview URLs. */
+  private async imageResponse(images: ItemImage[]) {
+    const imagesWithUrls =
+      await this.addItemImagesService.withPresignedUrls(images);
+    return { images: imagesWithUrls.map(toItemImageResponse) };
+  }
+
+  /** Retrieve the unlinked pictures available for selection. */
+  async getUnlinkedItemImages() {
+    return this.imageResponse(
+      await this.addItemImagesService.getUnlinkedItemImages(),
+    );
+  }
+
+  /** Upload pictures without linking them until the item is saved. */
+  async uploadUnlinkedItemImages(files: Express.Multer.File[]) {
+    const images = await this.addItemImagesService.addItemImages(
+      null,
+      files,
+      'other',
+    );
+    return this.imageResponse(images);
+  }
+
   /**
    * Uploads item images for the given item.
    * @param {number} itemId - The item id.
@@ -185,10 +210,7 @@ export class ItemsApplicationService {
       files,
       type,
     );
-    const imagesWithUrls =
-      await this.addItemImagesService.withPresignedUrls(images);
-
-    return { images: imagesWithUrls.map(toItemImageResponse) };
+    return this.imageResponse(images);
   }
 
   /**

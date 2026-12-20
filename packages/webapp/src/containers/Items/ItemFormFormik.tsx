@@ -15,7 +15,6 @@ import type { ItemFormValues, ItemFormSubmitPayload } from './types';
 import type { CreateItemBody, EditItemBody } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { CLASSES, NS } from '@/constants/classes';
-import { useSyncItemImages } from '@/hooks/query';
 import { safeInvoke } from '@/utils';
 
 type SubmitSuccessHandler = (
@@ -59,54 +58,40 @@ export function ItemFormFormik({
     itemImagesEnabled,
   } = useItemFormContext();
 
-  // Syncs the pending image uploads/deletions after the item is saved.
-  const { mutateAsync: syncItemImagesMutate } = useSyncItemImages();
-
   // Initial values in create and edit mode.
   const initialValues = useItemFormInitialValues(item, initialValuesComponent);
 
-  // Handles the form submit.
+  /** Save the item and its pending picture links in one request. */
   const handleFormSubmit = async (
     values: ItemFormValues,
     form: FormikHelpers<ItemFormValues>,
   ) => {
     const { setSubmitting, resetForm, setErrors } = form;
-    const { imageFiles, removedImageIds, ...formValues } = values;
+    const { imageDraft, removedImageIds, ...fields } = values;
 
     setSubmitting(true);
 
-    // Syncs the pending item image changes.
-    const syncItemImages = async (savedItemId: number) => {
-      if (!itemImagesEnabled) {
-        return;
-      }
-      const hasNewImages =
-        Boolean(imageFiles.front) ||
-        Boolean(imageFiles.rear) ||
-        imageFiles.other.length > 0;
-
-      if (!hasNewImages && removedImageIds.length === 0) {
-        return;
-      }
-      try {
-        await syncItemImagesMutate({
-          itemId: savedItemId,
-          front: imageFiles.front,
-          rear: imageFiles.rear,
-          other: imageFiles.other,
-          removedImageIds,
-        });
-      } catch (error) {
-        // The item itself was saved; surface the image failure without
-        // discarding the item save.
-        AppToaster.show({
-          message: intl.get('item_images_upload_failed'),
-          intent: Intent.WARNING,
-        });
-      }
+    // Sync the pending image changes with the item so a failed link leaves the form intact.
+    const savedIds = new Set<number>();
+    if (!isNewMode) {
+      for (const image of item?.images ?? []) savedIds.add(image.id);
+    }
+    const imageOrder: number[] = [];
+    const imageLinks: NonNullable<CreateItemBody['imageLinks']> = [];
+    // Only send the image identity and role, never temporary preview URLs.
+    for (const { id, type } of imageDraft ?? []) {
+      imageOrder.push(id);
+      if (!savedIds.has(id)) imageLinks.push({ id, type });
+    }
+    const formValues = {
+      ...fields,
+      ...(itemImagesEnabled && imageDraft && { imageOrder }),
+      ...(itemImagesEnabled && imageLinks.length > 0 && { imageLinks }),
+      ...(itemImagesEnabled &&
+        removedImageIds.length > 0 && { removedImageIds }),
     };
 
-    // Handle response succes.
+    /** Reset the form and notify the caller after a successful save. */
     const onSuccess = () => {
       AppToaster.show({
         message: intl.get(
@@ -124,7 +109,7 @@ export function ItemFormFormik({
 
       safeInvoke(onSubmitSuccess, values, form, submitPayload, undefined);
     };
-    // Handle response error.
+    /** Surface image and field errors without discarding the pending selection. */
     const onError = (errors: unknown) => {
       setSubmitting(false);
 
@@ -138,19 +123,10 @@ export function ItemFormFormik({
     };
 
     try {
-      let savedItemId: number | undefined;
-
       if (isNewMode) {
-        const response = await createItemMutate(
-          formValues as unknown as CreateItemBody,
-        );
-        savedItemId = response?.id;
+        await createItemMutate(formValues as unknown as CreateItemBody);
       } else {
         await editItemMutate([itemId!, formValues as unknown as EditItemBody]);
-        savedItemId = itemId;
-      }
-      if (savedItemId) {
-        await syncItemImages(savedItemId);
       }
       onSuccess();
     } catch (error) {

@@ -15,6 +15,7 @@ export const ITEMS_ROUTES = {
   ESTIMATES: '/api/items/{id}/estimates',
   RECEIPTS: '/api/items/{id}/receipts',
   WAREHOUSES: '/api/items/{id}/warehouses',
+  UNLINKED_IMAGES: '/api/items/images/unlinked',
   IMAGES: '/api/items/{id}/images',
   IMAGE: '/api/items/{id}/images/{imageId}',
 } as const satisfies Record<string, keyof paths>;
@@ -146,6 +147,27 @@ export async function fetchItemWarehouses(
   const get = fetcher.path(ITEMS_ROUTES.WAREHOUSES).method('get').create();
   const { data } = await get({ id });
   return data;
+}
+
+/** List the organization's uploaded pictures that are available to link to an item. */
+export async function fetchUnlinkedItemImages(fetcher: ApiFetcher): Promise<ItemImage[]> {
+  const get = fetcher.path(ITEMS_ROUTES.UNLINKED_IMAGES).method('get').create();
+  const { data } = await get({});
+  return data.images;
+}
+
+/** Upload pictures to the item library without linking them to an item yet. */
+export async function uploadUnlinkedItemImages(
+  fetcher: ApiFetcher,
+  files: File[],
+): Promise<ItemImage[]> {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  const post = fetcher.path(ITEMS_ROUTES.UNLINKED_IMAGES).method('post').create();
+  const { data } = await post({} as never, withFormData(formData));
+  return data.images;
 }
 
 /**

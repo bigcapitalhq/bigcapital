@@ -225,7 +225,7 @@ function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
       <span
         style={{
           ...thumbnailStyle,
-          display: 'inline-flex',
+          display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           color: '#8f99a8',
@@ -244,6 +244,7 @@ const imageColumn = column.display({
   id: 'image',
   header: '',
   size: 52,
+  meta: { bodyCellClassName: 'item-thumbnail-cell' },
   /** Show the item's thumbnail or a placeholder when no image is available. */
   cell: ({ row }) => <ItemImageCell pictureUri={row.original.pictureUri} />,
   enableSorting: false,

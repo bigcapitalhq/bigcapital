@@ -1608,6 +1608,112 @@
         ]
       }
     },
+    "/api/items/images/unlinked": {
+      "get": {
+        "operationId": "ItemsController_getUnlinkedItemImages",
+        "summary": "List unlinked item pictures.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItemImagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      },
+      "post": {
+        "operationId": "ItemsController_uploadUnlinkedItemImages",
+        "summary": "Upload pictures to the item image library.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "minItems": 1,
+                    "maxItems": 15
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItemImagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      }
+    },
     "/api/items/{id}/images": {
       "post": {
         "operationId": "ItemsController_uploadItemImages",
@@ -33840,6 +33946,29 @@
           "updatedAt"
         ]
       },
+      "ItemImageLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The unlinked item image ID",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "The image role",
+            "enum": [
+              "front",
+              "rear",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
       "EditItemDto": {
         "type": "object",
         "properties": {
@@ -33990,6 +34119,32 @@
             "items": {
               "type": "number"
             }
+          },
+          "imageLinks": {
+            "description": "Unlinked pictures to add when saving this item",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageLinkDto"
+            }
+          },
+          "removedImageIds": {
+            "description": "Pictures to return from this item to the image library",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "imageOrder": {
+            "type": "array",
+            "description": "All image IDs after additions and removals, cover image first",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxItems": 15,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -34172,6 +34327,32 @@
             "items": {
               "type": "number"
             }
+          },
+          "imageLinks": {
+            "description": "Unlinked pictures to add when saving this item",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageLinkDto"
+            }
+          },
+          "removedImageIds": {
+            "description": "Pictures to return from this item to the image library",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "imageOrder": {
+            "type": "array",
+            "description": "All image IDs after additions and removals, cover image first",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxItems": 15,
+            "uniqueItems": true
           }
         },
         "required": [

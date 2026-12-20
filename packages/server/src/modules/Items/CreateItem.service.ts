@@ -10,6 +10,7 @@ import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { CreateItemDto } from './dtos/Item.dto';
 import { DEFAULT_ITEM_UNIT } from './Items.constants';
+import { LinkItemImagesService } from './LinkItemImages.service';
 
 @Injectable({ scope: Scope.REQUEST })
 export class CreateItemService {
@@ -24,6 +25,7 @@ export class CreateItemService {
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
     private readonly validators: ItemsValidators,
+    private readonly imageLinksService: LinkItemImagesService,
 
     @Inject(Item.name)
     private readonly itemModel: TenantModelProxy<typeof Item>,
@@ -112,7 +114,8 @@ export class CreateItemService {
 
     // Creates a new item with associated transactions under unit-of-work envirement.
     return this.uow.withTransaction<number>(async (trx: Knex.Transaction) => {
-      const itemInsert = this.transformNewItemDTOToModel(itemDTO);
+      const { imageLinks, removedImageIds, imageOrder, ...fields } = itemDTO;
+      const itemInsert = this.transformNewItemDTOToModel(fields);
 
       // Inserts a new item and fetch the created item.
       const item = await this.itemModel()
@@ -120,6 +123,15 @@ export class CreateItemService {
         .insertAndFetch({
           ...itemInsert,
         });
+      if (imageLinks?.length || removedImageIds?.length || imageOrder) {
+        await this.imageLinksService.apply(
+          item,
+          imageLinks ?? [],
+          removedImageIds ?? [],
+          trx,
+          imageOrder,
+        );
+      }
       // Triggers `onItemCreated` event.
       await this.eventEmitter.emitAsync(events.item.onCreated, {
         item,

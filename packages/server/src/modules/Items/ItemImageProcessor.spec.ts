@@ -27,4 +27,11 @@ describe('ItemImageProcessor', () => {
       processor.process(Buffer.from('not an image')),
     ).rejects.toBeInstanceOf(ServiceError);
   });
+
+  /** A recognizable header alone is insufficient to store a picture. */
+  it('reports a corrupt PNG as an invalid image', async () => {
+    await expect(
+      processor.process(ONE_PIXEL_PNG.subarray(0, 22)),
+    ).rejects.toMatchObject({ errorType: 'ITEM_IMAGE_INVALID_FORMAT' });
+  });
 });

@@ -23,13 +23,23 @@ export interface ProcessedItemImage {
  */
 @Injectable()
 export class ItemImageProcessor {
+  /** Convert format detection and thumbnail decoding failures into a validation error. */
+  private static invalidImage(): never {
+    throw new ServiceError(
+      ERRORS.ITEM_IMAGE_INVALID_FORMAT,
+      'The image file is corrupt or incomplete.',
+    );
+  }
+
   /**
    * Validates the image bytes and generates a resized thumbnail.
    * @param {Buffer} buffer - The uploaded file buffer.
    * @returns {Promise<ProcessedItemImage>}
    */
   public async process(buffer: Buffer): Promise<ProcessedItemImage> {
-    const detectedType = await fileTypeFromBuffer(buffer);
+    const detectedType = await fileTypeFromBuffer(buffer).catch(
+      ItemImageProcessor.invalidImage,
+    );
     const isSupported =
       detectedType &&
       ITEM_IMAGE_MIME_TYPES.includes(
@@ -49,7 +59,8 @@ export class ItemImageProcessor {
         withoutEnlargement: true,
       })
       .jpeg({ quality: ITEM_IMAGE_THUMBNAIL_QUALITY })
-      .toBuffer();
+      .toBuffer()
+      .catch(ItemImageProcessor.invalidImage);
 
     return {
       mimeType: detectedType.mime,

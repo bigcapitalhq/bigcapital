@@ -1,17 +1,9 @@
+import type { ItemImage } from '@bigcapital/sdk-ts';
+
 /**
  * Shared form values shape for the Item form.
  * Field names mirror the SDK `CreateItemBody` / `EditItemBody` (camelCase).
  */
-/**
- * Pending image files selected in the item form.
- * Existing item images are loaded from the item query.
- */
-export interface ItemImageFiles {
-  front: File | null;
-  rear: File | null;
-  other: File[];
-}
-
 export interface ItemFormValues {
   active: boolean;
   name: string;
@@ -32,7 +24,8 @@ export interface ItemFormValues {
   sellDescription: string;
   purchaseDescription: string;
   purchaseTaxRateId: number | string;
-  imageFiles: ItemImageFiles;
+  /** Ordered saved and newly selected photos, or null until the user edits the gallery. */
+  imageDraft: ItemImage[] | null;
   removedImageIds: number[];
 }
 

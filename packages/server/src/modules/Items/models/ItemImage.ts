@@ -1,14 +1,16 @@
-import { Model } from 'objection';
+import { Model, type QueryBuilder } from 'objection';
+import { ITEM_IMAGE_TYPES } from '../Items.constants';
 import { TenantBaseModel } from '@/modules/System/models/TenantBaseModel';
 
 export type ItemImageType = 'front' | 'rear' | 'other';
 
 export class ItemImage extends TenantBaseModel {
   public readonly id: number;
-  public readonly itemId: number;
+  public readonly itemId: number | null;
   public readonly key: string;
   public readonly thumbnailKey: string;
   public readonly type: ItemImageType;
+  public readonly sortOrder: number | null;
   public readonly originName: string | null;
   public readonly mimeType: string | null;
   public readonly size: number | null;
@@ -22,6 +24,20 @@ export class ItemImage extends TenantBaseModel {
    */
   get timestamps() {
     return ['createdAt', 'updatedAt'];
+  }
+
+  /** Share the same order between the gallery, direct uploads and cover updates. */
+  static get modifiers() {
+    return {
+      /** Prefer explicit positions, then front, rear and other pictures by ID. */
+      inDisplayOrder(query: QueryBuilder<ItemImage>) {
+        query
+          .orderByRaw('?? IS NULL', ['sortOrder'])
+          .orderBy('sortOrder')
+          .orderByRaw('FIELD(??, ?, ?, ?)', ['type', ...ITEM_IMAGE_TYPES])
+          .orderBy('id');
+      },
+    };
   }
 
   /**
