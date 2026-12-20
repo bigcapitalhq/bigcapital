@@ -1,13 +1,19 @@
 import {
   Button,
-  Dialog,
   DialogBody,
   DialogFooter,
   Icon,
   Intent,
 } from '@blueprintjs/core';
 import { useState } from 'react';
-import { getAnnualSavings } from './_utils';
+import intl from 'react-intl-universal';
+import {
+  formatGoPrice,
+  formatRecurringPrice,
+  formatSubscriptionPrice,
+  getAnnualSavings,
+} from './_utils';
+import { BillingDialog } from './BillingDialog';
 import styles from './BillingSubscription.module.scss';
 import type { SubscriptionDetails } from './_utils';
 import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
@@ -28,8 +34,10 @@ export function BillingCycleChange({
   const { mutateAsync: changePlan, isPending } = useChangeSubscriptionPlan();
   const annual = price.interval === 'year';
   const label = isGo
-    ? `Switch to ${annual ? 'annual' : 'monthly'}`
-    : 'Switch to Go';
+    ? annual
+      ? intl.get('billing.change.switch_annual')
+      : intl.get('billing.change.switch_monthly')
+    : intl.get('billing.change.switch_go');
   const savings =
     annual && isGo && subscription.planPriceCurrency === 'USD'
       ? getAnnualSavings(Number(subscription.planPrice), price)
@@ -52,12 +60,12 @@ export function BillingCycleChange({
       await changePlan({ planSlug: price.slug });
       setReviewing(false);
       AppToaster.show({
-        message: 'The subscription has been updated.',
+        message: intl.get('billing.change.success'),
         intent: Intent.SUCCESS,
       });
     } catch {
       AppToaster.show({
-        message: 'Unable to change the plan. Please try again.',
+        message: intl.get('billing.change.error'),
         intent: Intent.DANGER,
       });
     }
@@ -66,12 +74,19 @@ export function BillingCycleChange({
   return (
     <>
       <button type="button" className={styles.link} onClick={review}>
-        {label}
-        {savings && ` · Save ${savings.amount}`}{' '}
+        {savings
+          ? intl.get('billing.change.switch_annual_savings', {
+              amount: savings.amount,
+            })
+          : label}{' '}
         <Icon icon="arrow-right" size={14} />
       </button>
-      <Dialog
-        title={isGo ? 'Change billing cycle?' : 'Switch to Bigcapital Go?'}
+      <BillingDialog
+        title={
+          isGo
+            ? intl.get('billing.change.cycle_title')
+            : intl.get('billing.change.go_title')
+        }
         isOpen={reviewing}
         onClose={close}
         className={styles.dialog}
@@ -79,34 +94,36 @@ export function BillingCycleChange({
         <DialogBody>
           <dl className={styles.review}>
             <div>
-              <dt>Current price</dt>
+              <dt>{intl.get('billing.change.current_price')}</dt>
               <dd>
-                {subscription.planPriceFormatted} / {subscription.planPeriod}
+                {formatRecurringPrice(
+                  formatSubscriptionPrice(subscription),
+                  subscription.planPeriod,
+                )}
               </dd>
             </div>
             <div>
-              <dt>New recurring price</dt>
+              <dt>{intl.get('billing.change.new_price')}</dt>
               <dd>
-                {price.amountFormatted} / {price.interval}
+                {formatRecurringPrice(
+                  formatGoPrice(price.amount),
+                  price.interval,
+                )}
               </dd>
             </div>
           </dl>
           {savings && (
             <p>
-              Annual billing saves {savings.amount} per year at your current
-              monthly rate.
+              {intl.get('billing.change.savings', { amount: savings.amount })}
             </p>
           )}
-          <p>
-            Stripe prorates the change based on the time left in your billing
-            period. Your next charge and renewal date may change.
-          </p>
+          <p>{intl.get('billing.change.proration')}</p>
         </DialogBody>
         <DialogFooter
           actions={
             <>
               <Button disabled={isPending} onClick={close}>
-                Back
+                {intl.get('billing.back')}
               </Button>
               <Button
                 intent={Intent.PRIMARY}
@@ -118,7 +135,7 @@ export function BillingCycleChange({
             </>
           }
         />
-      </Dialog>
+      </BillingDialog>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Intent, Spinner } from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import intl from 'react-intl-universal';
 import { useHistory, useLocation } from 'react-router-dom';
 import { useBillingPageBoot } from './BillingPageBoot';
 import styles from './BillingPageContent.module.scss';
@@ -43,7 +44,7 @@ export function BillingPageContent() {
         );
         if (active) {
           AppToaster.show({
-            message: 'The subscription has been activated.',
+            message: intl.get('billing.checkout.activated'),
             intent: Intent.SUCCESS,
           });
           return;
@@ -52,8 +53,7 @@ export function BillingPageContent() {
         // Stripe may still be processing the subscription when checkout returns.
       }
       AppToaster.show({
-        message:
-          'Your subscription is still processing. Please refresh in a moment.',
+        message: intl.get('billing.checkout.processing'),
         intent: Intent.WARNING,
       });
     }
@@ -67,7 +67,7 @@ export function BillingPageContent() {
 
     if (checkout === 'cancel') {
       AppToaster.show({
-        message: 'Checkout was canceled.',
+        message: intl.get('billing.checkout.canceled'),
         intent: Intent.NONE,
       });
     } else if (checkout === 'success') {
@@ -84,7 +84,11 @@ export function BillingPageContent() {
 
   return (
     <div className={styles.root}>
-      {isLoading || isPending ? <Spinner size={30} /> : <Subscription />}
+      {isLoading || isPending ? (
+        <Spinner size={30} aria-label={intl.get('billing.checkout.loading')} />
+      ) : (
+        <Subscription />
+      )}
     </div>
   );
 }

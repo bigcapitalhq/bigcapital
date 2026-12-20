@@ -1,4 +1,5 @@
 import { Intent } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
 import { openBillingUrl } from './_utils';
 import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
 import { AppToaster } from '@/components';
@@ -21,7 +22,7 @@ export function useUpgradeToGoCheckout(price?: SubscriptionPlanPrice) {
       openBillingUrl(url);
     } catch {
       AppToaster.show({
-        message: 'Unable to start the checkout. Please try again.',
+        message: intl.get('billing.checkout.error'),
         intent: Intent.DANGER,
       });
     }

@@ -30,6 +30,10 @@ function activeGo(price: typeof monthly) {
     plan_price: price.amount,
     plan_price_currency: "USD",
     plan_price_formatted: price.amount_formatted,
+    ends_at:
+      price.interval === "year"
+        ? "2027-12-20T00:00:00Z"
+        : "2027-01-20T00:00:00Z",
     ends_at_formatted:
       price.interval === "year" ? "Dec 20, 2027" : "Jan 20, 2027",
   };
@@ -37,13 +41,18 @@ function activeGo(price: typeof monthly) {
 
 interface BillingOptions {
   prices?: (typeof monthly)[];
+  features?: { text: string }[];
   subscription?: ReturnType<typeof activeGo>;
 }
 
 /** Mocks Cloud billing on any deployment and blocks unexpected provider calls. */
 async function mockBilling(
   page: Page,
-  { prices = [monthly, annual], subscription }: BillingOptions = {},
+  {
+    prices = [monthly, annual],
+    features = [],
+    subscription,
+  }: BillingOptions = {},
 ) {
   await page.route(
     "**/api/dashboard/boot",
@@ -74,7 +83,7 @@ async function mockBilling(
     /** Offers the specified Go prices without a Stripe account. */
     (route) =>
       route.fulfill({
-        json: { plans: [{ slug: "go", name: "Go", features: [], prices }] },
+        json: { plans: [{ slug: "go", name: "Go", features, prices }] },
       }),
   );
 }
@@ -201,6 +210,61 @@ for (const [cycle, price] of Object.entries({ annual, monthly })) {
     await expect(annualOption).toBeEnabled();
   });
 }
+
+/** Check the Arabic checkout labels, benefit hint, and recurring price in both cycles. */
+test("Arabic Go checkout updates the billing summary in right-to-left mode", async ({
+  page,
+}) => {
+  await mockBilling(page);
+  await page.goto("/preferences/billing?lang=ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+  const cycle = page.getByRole("radiogroup", { name: "دورة الفوترة" });
+  const summary = page.locator('[aria-live="polite"] strong');
+  await expect(cycle.getByRole("radio", { name: /سنوي/ })).toBeChecked();
+  await expect(summary).toContainText(/سنة|عام|سنوي/);
+  await expect(page.getByText("لكل مؤسسة", { exact: true })).toBeVisible();
+  const hint = page.getByRole("button", { name: "حول المؤسسات" });
+  await hint.hover();
+  await expect(page.getByRole("tooltip")).toContainText("عدد غير محدود");
+  await expect(hint).toHaveAccessibleDescription(/عدد غير محدود/);
+
+  const monthlyOption = cycle.getByRole("radio", { name: "شهري" });
+  await monthlyOption.click();
+  await expect(monthlyOption).toBeChecked();
+  await expect(summary).toContainText("شهر");
+  await expect(
+    page.getByRole("button", { name: "الاشتراك في Go" }),
+  ).toBeEnabled();
+});
+
+/** Use the client locale for subscription terms and preserve custom catalog text. */
+test("Arabic plan details translate renewal dates, plan features and cycle changes", async ({
+  page,
+}) => {
+  await mockBilling(page, {
+    subscription: activeGo(monthly),
+    features: [{ text: "Unlimited Bills" }, { text: "Custom add-on" }],
+  });
+  await page.goto("/preferences/billing?lang=ar");
+  await expect(page.getByText(/يتجدد الاشتراك في.*يناير/)).toBeVisible();
+  await expect(page.getByText("نشط", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "تفاصيل الخطة" }).click();
+  const details = page.getByRole("dialog", { name: /Bigcapital Go/ });
+  await expect(details.getByRole("listitem")).toHaveText([
+    "فواتير شراء غير محدودة",
+    "Custom add-on",
+  ]);
+  await details.getByRole("button", { name: "اغلاق" }).click();
+  await page
+    .getByRole("button", { name: /التبديل إلى الفوترة السنوية/ })
+    .click();
+  const change = page.getByRole("dialog", { name: /تغيير دورة الفوترة/ });
+  await expect(change.getByRole("definition")).toHaveText([/شهر/, /سنة/]);
+  await change.getByRole("button", { name: "رجوع" }).click();
+  await expect(change).toBeHidden();
+});
 
 /** Offers only the available price and lets the subscriber retry after failure. */
 test("monthly-only checkout stays on Billing when session creation fails", async ({

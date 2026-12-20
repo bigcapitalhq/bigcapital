@@ -1,3 +1,4 @@
+import intl from 'react-intl-universal';
 import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
 import type { SubscriptionsListResponse } from '@bigcapital/sdk-ts';
 
@@ -25,16 +26,47 @@ export function openBillingUrl(url: string): void {
   }
 }
 
-const usd = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+/** Display the actual billing currency using the active application's locale. */
+function formatPrice(amount: number, currency: string) {
+  return new Intl.NumberFormat(intl.getInitOptions().currentLocale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
 
-/** Formats derived Go prices in the Cloud catalog's billing currency. */
+/** Format Go prices and savings in the Cloud catalog's billing currency. */
 export function formatGoPrice(amount: number) {
-  return usd.format(amount);
+  return formatPrice(amount, 'USD');
+}
+
+/** Keep legacy subscribers' own currency and fall back to the provider's display price. */
+export function formatSubscriptionPrice(subscription: SubscriptionDetails) {
+  const { planPrice, planPriceCurrency, planPriceFormatted } = subscription;
+  if (planPrice == null || !planPriceCurrency) return planPriceFormatted;
+  return formatPrice(planPrice, planPriceCurrency);
+}
+
+/** Localize the entire recurring price so each language controls the unit and order. */
+export function formatRecurringPrice(amount: string, period: string) {
+  if (period === 'year') return intl.get('billing.price_year', { amount });
+  if (period === 'month') return intl.get('billing.price_month', { amount });
+  return amount;
+}
+
+/** Format the billing date without shifting midnight timestamps to the previous day. */
+export function formatSubscriptionEndDate(subscription: SubscriptionDetails) {
+  const { endsAt, endsAtFormatted } = subscription;
+  if (!endsAt) return endsAtFormatted;
+  const date = new Date(endsAt);
+  if (Number.isNaN(date.getTime())) return endsAtFormatted;
+  return new Intl.DateTimeFormat(intl.getInitOptions().currentLocale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 /** Compare annual billing with twelve payments at the applicable monthly rate. */
@@ -57,22 +89,23 @@ export function getAnnualSavings(
 export function getSubscriptionStatusText(
   subscription: SubscriptionDetails,
 ): string {
-  const { endsAtFormatted, status } = subscription;
+  const { status } = subscription;
+  const date = formatSubscriptionEndDate(subscription);
   if (status === 'past_due') {
-    return 'Payment failed. Please update your billing information.';
+    return intl.get('billing.payment_failed');
   }
   if (status === 'active') {
     if (subscription.cancelAtPeriodEnd) {
-      return endsAtFormatted
-        ? `Cancels on ${endsAtFormatted}`
-        : 'Scheduled for cancellation';
+      return date
+        ? intl.get('billing.cancels_on', { date })
+        : intl.get('billing.cancellation_scheduled');
     }
-    return endsAtFormatted ? `Renews on ${endsAtFormatted}` : '';
+    return date ? intl.get('billing.renews_on', { date }) : '';
   }
-  if (status === 'canceled' && endsAtFormatted) {
+  if (status === 'canceled' && date) {
     return subscription.ended
-      ? `Expired on ${endsAtFormatted}`
-      : `Expires on ${endsAtFormatted}`;
+      ? intl.get('billing.expired_on', { date })
+      : intl.get('billing.expires_on', { date });
   }
   return '';
 }

@@ -1,6 +1,7 @@
 import { Intent, Alert } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { AppToaster } from '@/components';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
@@ -27,6 +28,7 @@ function CancelMainSubscriptionAlertInner({
   // #withAlertActions
   closeAlert,
 }: CancelMainSubscriptionAlertProps): React.ReactElement {
+  const titleId = React.useId();
   const { mutateAsync: cancelSubscription, isPending: isLoading } =
     useCancelMainSubscription();
 
@@ -40,14 +42,14 @@ function CancelMainSubscriptionAlertInner({
     try {
       await cancelSubscription();
       AppToaster.show({
-        message: 'The subscription will end after the current billing period.',
+        message: intl.get('billing.cancel.success'),
         intent: Intent.SUCCESS,
       });
       closeAlert(name);
     } catch {
       // The SDK may reject with a network error instead of a structured provider response.
       AppToaster.show({
-        message: 'Unable to cancel the subscription. Please try again.',
+        message: intl.get('billing.cancel.error'),
         intent: Intent.DANGER,
       });
     }
@@ -55,8 +57,10 @@ function CancelMainSubscriptionAlertInner({
 
   return (
     <Alert
-      cancelButtonText="Keep subscription"
-      confirmButtonText="Cancel subscription"
+      aria-labelledby={titleId}
+      aria-describedby={`${titleId}-description`}
+      cancelButtonText={intl.get('billing.cancel.keep')}
+      confirmButtonText={intl.get('billing.cancel_subscription')}
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancel}
@@ -64,13 +68,13 @@ function CancelMainSubscriptionAlertInner({
       loading={isLoading}
     >
       <p>
-        <strong>Cancel your subscription?</strong>
+        <strong id={titleId}>{intl.get('billing.cancel.title')}</strong>
       </p>
-      <p>
-        You can keep editing until{' '}
-        {payload?.endsAt || 'the end of this billing period'}. After that, this
-        organization becomes read-only. You can resume before the subscription
-        ends.
+      <p id={`${titleId}-description`}>
+        {intl.get('billing.cancel.description', {
+          when: payload?.endsAt ? 'date' : 'period_end',
+          date: payload?.endsAt ?? '',
+        })}
       </p>
     </Alert>
   );

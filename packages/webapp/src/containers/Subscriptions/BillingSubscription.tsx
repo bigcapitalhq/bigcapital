@@ -6,8 +6,12 @@ import {
   SegmentedControl,
 } from '@blueprintjs/core';
 import { useState } from 'react';
+import intl from 'react-intl-universal';
 import {
   formatGoPrice,
+  formatRecurringPrice,
+  formatSubscriptionEndDate,
+  formatSubscriptionPrice,
   getAnnualSavings,
   getSubscriptionStatusText,
   openBillingUrl,
@@ -40,23 +44,26 @@ function SubscriptionHeader({
   checkout: boolean;
   canManage: boolean;
 }) {
-  const name = useCurrentOrganizationName() || 'your organization';
+  const name = useCurrentOrganizationName();
 
   if (checkout) {
     return (
       <div className={Classes.TEXT_MUTED}>
-        You have read-only access.{' '}
         {canManage
-          ? 'Subscribe to create and edit transactions.'
-          : 'Ask an administrator to subscribe to enable editing.'}
+          ? intl.get('billing.read_only_admin')
+          : intl.get('billing.read_only_member')}
       </div>
     );
   }
 
   return (
     <header className={styles.header}>
-      <h2>Bigcapital {subscription?.planName}</h2>
-      <p>Subscription for {name}</p>
+      <h2>{intl.get('billing.plan_name', { plan: subscription?.planName })}</h2>
+      <p>
+        {name
+          ? intl.get('billing.subscription_for', { name })
+          : intl.get('billing.organization_subscription')}
+      </p>
     </header>
   );
 }
@@ -76,48 +83,57 @@ function GoCheckoutCard({
   const price = cycle === 'year' ? (annual ?? monthly) : (monthly ?? annual);
   const { upgrade, isPending } = useUpgradeToGoCheckout(price);
   const savings = getAnnualSavings(monthly?.amount, annual);
-  const annualLabel =
-    savings && savings.percent > 0 ? `Annual −${savings.percent}%` : 'Annual';
 
   if (!price) return null;
 
   const isAnnual = price.interval === 'year';
+  const amount = formatGoPrice(price.amount);
+  const annualLabel =
+    savings && savings.percent > 0
+      ? intl.get('billing.annual_discount', { discount: savings.percent / 100 })
+      : intl.get('billing.annual');
   return (
     <>
-      <section className={styles.offer} aria-label="Go plan">
+      <section
+        className={styles.offer}
+        aria-label={intl.get('billing.go_plan')}
+      >
         <div className={styles.offerPrice}>
-          <strong>Bigcapital Go</strong>
+          <strong>{intl.get('billing.go_name')}</strong>
           <div className={styles.price}>
             <strong>
-              {isAnnual
-                ? formatGoPrice(price.amount / 12)
-                : price.amountFormatted}
+              {isAnnual ? formatGoPrice(price.amount / 12) : amount}
             </strong>
-            <span>/mo</span>
+            <span>{intl.get('billing.per_month_short')}</span>
           </div>
           <span>
             {isAnnual
-              ? `${price.amountFormatted} billed annually`
-              : 'Billed monthly'}
+              ? intl.get('billing.billed_annually', { amount })
+              : intl.get('billing.billed_monthly')}
           </span>
         </div>
         {monthly && annual && (
           <div className={styles.cycle}>
             <SegmentedControl
               inline
-              aria-label="Billing cycle"
+              aria-label={intl.get('billing.cycle')}
               value={price.interval}
               onValueChange={setCycle}
               disabled={isPending}
               options={[
-                { label: 'Monthly', value: monthly.interval },
+                { label: intl.get('billing.monthly'), value: monthly.interval },
                 { label: annualLabel, value: annual.interval },
               ]}
             />
             {savings && (
               <span className={styles.savings}>
-                Save {savings.amount}{' '}
-                {isAnnual ? 'a year' : 'with annual billing'}
+                {isAnnual
+                  ? intl.get('billing.annual_savings', {
+                      amount: savings.amount,
+                    })
+                  : intl.get('billing.annual_offer', {
+                      amount: savings.amount,
+                    })}
               </span>
             )}
           </div>
@@ -126,10 +142,8 @@ function GoCheckoutCard({
       <GoBenefits />
       <div className={styles.checkout}>
         <div className={styles.summary} aria-live="polite" aria-atomic="true">
-          <strong>
-            {price.amountFormatted} / {price.interval}
-          </strong>
-          <span>USD, before applicable taxes</span>
+          <strong>{formatRecurringPrice(amount, price.interval)}</strong>
+          <span>{intl.get('billing.before_tax')}</span>
         </div>
         {canManage && (
           <Button
@@ -139,7 +153,7 @@ function GoCheckoutCard({
             onClick={upgrade}
             loading={isPending}
           >
-            Subscribe to Go
+            {intl.get('billing.subscribe_go')}
           </Button>
         )}
       </div>
@@ -165,6 +179,7 @@ function CurrentPlanCard({
   const isGo =
     subscription.planSlug?.startsWith('go-') || subscription.planSlug === 'go';
   const annualPlan = subscription.planPeriod === 'year';
+  const amount = formatSubscriptionPrice(subscription);
   const pastDue = subscription.status === 'past_due';
   // Only provider-backed (Stripe) subscriptions can be changed/canceled from
   // this page. Other billing providers manage their own subscriptions.
@@ -179,8 +194,10 @@ function CurrentPlanCard({
   /** Ask for confirmation before restoring auto-renewal. */
   function resume() {
     openAlert('resume-main-subscription', {
-      endsAt: subscription.endsAtFormatted,
-      rate: `${subscription.planPriceFormatted} per ${subscription.planPeriod}`,
+      endsAt: formatSubscriptionEndDate(subscription),
+      rate: annualPlan
+        ? intl.get('billing.annual_rate', { amount })
+        : intl.get('billing.monthly_rate', { amount }),
     });
   }
 
@@ -188,28 +205,32 @@ function CurrentPlanCard({
     <section className={styles.current}>
       <div className={styles.currentTerms}>
         <div className={styles.currentHeading}>
-          <strong>{annualPlan ? 'Annual' : 'Monthly'} plan</strong>
+          <strong>
+            {annualPlan
+              ? intl.get('billing.annual_plan')
+              : intl.get('billing.monthly_plan')}
+          </strong>
           <span
             className={styles.status}
             data-tone={pastDue ? 'danger' : ending ? 'warning' : 'success'}
           >
-            {pastDue
-              ? 'Past due'
-              : ending
-                ? 'Ends soon'
-                : subscription.statusFormatted}
+            {ending && !pastDue
+              ? intl.get('billing.ends_soon')
+              : intl.get(`billing.status.${subscription.status}`)}
           </span>
         </div>
         <div className={styles.price}>
-          <strong>{subscription.planPriceFormatted}</strong>
-          {subscription.planPeriod && <span>/ {subscription.planPeriod}</span>}
+          <strong>{amount}</strong>
+          {subscription.planPeriod && (
+            <span>
+              {annualPlan
+                ? intl.get('billing.per_year')
+                : intl.get('billing.per_month')}
+            </span>
+          )}
         </div>
         <div>{getSubscriptionStatusText(subscription)}</div>
-        {ending && (
-          <div>
-            This organization becomes read-only at the end of the paid period.
-          </div>
-        )}
+        {ending && <div>{intl.get('billing.read_only_after_expiry')}</div>}
       </div>
       {canManage && subscription.stripeStatus && (
         <div className={styles.actions}>
@@ -229,7 +250,9 @@ function CurrentPlanCard({
             onClick={openPortal}
             loading={pending}
           >
-            {pastDue ? 'Update payment method' : 'Manage billing'}
+            {pastDue
+              ? intl.get('billing.update_payment')
+              : intl.get('billing.manage')}
           </Button>
           {canChange && ending && (
             <Button
@@ -237,7 +260,7 @@ function CurrentPlanCard({
               intent={Intent.PRIMARY}
               onClick={resume}
             >
-              Resume subscription
+              {intl.get('billing.resume_subscription')}
             </Button>
           )}
         </div>
@@ -276,7 +299,7 @@ export function Subscription() {
       openBillingUrl(url);
     } catch {
       AppToaster.show({
-        message: 'Unable to open the billing portal. Please try again.',
+        message: intl.get('billing.portal_error'),
         intent: Intent.DANGER,
       });
     }
@@ -285,7 +308,7 @@ export function Subscription() {
   /** Confirm cancellation separately from other billing actions. */
   function cancel() {
     openAlert('cancel-main-subscription', {
-      endsAt: mainSubscription?.endsAtFormatted,
+      endsAt: mainSubscription && formatSubscriptionEndDate(mainSubscription),
     });
   }
 
@@ -299,7 +322,7 @@ export function Subscription() {
   if (!subscriptions || (checkout && !monthly && !annual && !hasPortal)) {
     return (
       <Callout intent={Intent.WARNING}>
-        Billing information is unavailable. Please try again later.
+        {intl.get('billing.unavailable')}
       </Callout>
     );
   }
@@ -339,11 +362,15 @@ export function Subscription() {
               ? goPlan
               : undefined
           }
-          label={checkout ? 'All features' : 'Plan details'}
+          label={
+            checkout
+              ? intl.get('billing.all_features')
+              : intl.get('billing.plan_details')
+          }
         />
         {canCancel && (
           <button type="button" className={styles.link} onClick={cancel}>
-            Cancel subscription
+            {intl.get('billing.cancel_subscription')}
           </button>
         )}
       </footer>
