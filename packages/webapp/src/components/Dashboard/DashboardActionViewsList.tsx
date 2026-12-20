@@ -9,11 +9,11 @@ import {
   Divider,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import React, { useMemo, useState } from 'react';
-import { FormattedMessage as T } from '@/components';
-import { Icon } from '@/components';
+import React from 'react';
+import { FormattedMessage as T, Icon } from '@/components';
 
 export interface DashboardViewItem {
+  slug: string;
   name?: React.ReactNode;
   [key: string]: unknown;
 }
@@ -39,7 +39,11 @@ export function DashboardActionViewsList({
   };
 
   const viewsMenuItems = (views as DashboardViewItem[]).map((view) => (
-    <MenuItem onClick={() => handleClickViewItem(view)} text={view.name} />
+    <MenuItem
+      key={view.slug}
+      onClick={() => handleClickViewItem(view)}
+      text={view.name}
+    />
   ));
 
   const handleAllTabClick = () => {

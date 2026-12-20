@@ -496,6 +496,7 @@
   "expenses": "Expenses",
   "new_expenses": "New Expenses",
   "preferences": "Preferences",
+  "customize_templates": "Customize Templates",
   "auditing_system": "Auditing System",
   "audit_log.no_access": "You do not have permission to view the audit log.",
   "audit_log.empty": "No audit entries yet.",
