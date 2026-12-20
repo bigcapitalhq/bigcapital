@@ -1,10 +1,6 @@
-import * as async from 'async';
 import { Knex } from 'knex';
-import {
-  ILedger,
-  ILedgerEntry,
-  ISaleContactsBalanceQueuePayload,
-} from './types/Ledger.types';
+import { sortBy } from 'lodash';
+import { ILedger, ILedgerEntry } from './types/Ledger.types';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Contact } from '../Contacts/models/Contact';
@@ -39,30 +35,10 @@ export class LedgerContactsBalanceStorage {
     // the stored balances mutation since the balances are accrual based.
     const balanceLedger = ledger.filter(isEntryAffectingBalance);
 
-    // Save contact balance queue.
-    const saveContactsBalanceQueue = async.queue(
-      this.saveContactBalanceTask,
-      10,
-    );
-    const effectedContactsIds = balanceLedger.getContactsIds();
-
-    effectedContactsIds.forEach((contactId: number) => {
-      saveContactsBalanceQueue.push({ contactId, ledger: balanceLedger, trx });
-    });
-    if (effectedContactsIds.length > 0) await saveContactsBalanceQueue.drain();
-  };
-
-  /**
-   * Saves the contact balance.
-   * @param {ISaleContactsBalanceQueuePayload} task
-   * @returns {Promise<void>}
-   */
-  private saveContactBalanceTask = async (
-    task: ISaleContactsBalanceQueuePayload,
-  ) => {
-    const { contactId, ledger, trx } = task;
-
-    await this.saveContactBalance(ledger, contactId, trx);
+    // Save contact balances in a consistent lock order and stop on failure.
+    for (const contactId of sortBy(balanceLedger.getContactsIds())) {
+      await this.saveContactBalance(balanceLedger, contactId, trx);
+    }
   };
 
   /**
@@ -88,7 +64,7 @@ export class LedgerContactsBalanceStorage {
   };
 
   /**
-   *
+   * Saves the contact balance from the ledger's receivable and payable entries.
    * @param {ILedger} ledger
    * @param {number} contactId
    * @returns {Promise<void>}

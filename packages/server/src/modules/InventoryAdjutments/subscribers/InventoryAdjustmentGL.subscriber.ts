@@ -18,8 +18,8 @@ export class InventoryAdjustmentsGLSubscriber {
    * Handles writing increment inventory adjustment GL entries.
    * @param {IInventoryAdjustmentEventCreatedPayload} payload -
    */
-  @OnEvent(events.inventoryAdjustment.onQuickCreated)
-  @OnEvent(events.inventoryAdjustment.onPublished)
+  @OnEvent(events.inventoryAdjustment.onQuickCreated, { suppressErrors: false })
+  @OnEvent(events.inventoryAdjustment.onPublished, { suppressErrors: false })
   async handleGLEntriesOnceIncrementAdjustmentCreated({
     inventoryAdjustmentId,
     inventoryAdjustment,
@@ -43,7 +43,7 @@ export class InventoryAdjustmentsGLSubscriber {
    * Rewrites the inventory adjustment GL entries once the transaction edited.
    * @param {IInventoryAdjustmentEditedPayload} payload -
    */
-  @OnEvent(events.inventoryAdjustment.onEdited)
+  @OnEvent(events.inventoryAdjustment.onEdited, { suppressErrors: false })
   async rewriteAdjustmentGLEntriesOnceEdited({
     inventoryAdjustmentId,
     inventoryAdjustment,
@@ -75,7 +75,7 @@ export class InventoryAdjustmentsGLSubscriber {
    * Reverts the inventory adjustment GL entries once the transaction deleted.
    * @param {IInventoryAdjustmentDeletingPayload} payload -
    */
-  @OnEvent(events.inventoryAdjustment.onDeleting)
+  @OnEvent(events.inventoryAdjustment.onDeleting, { suppressErrors: false })
   async revertAdjustmentGLEntriesOnceDeleted({
     inventoryAdjustment,
     trx,

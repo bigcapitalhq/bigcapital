@@ -1,10 +1,6 @@
-import * as async from 'async';
 import { Knex } from 'knex';
-import { uniq } from 'lodash';
-import {
-  ILedger,
-  ISaveAccountsBalanceQueuePayload,
-} from './types/Ledger.types';
+import { sortBy, uniq } from 'lodash';
+import { ILedger } from './types/Ledger.types';
 import { Inject, Injectable } from '@nestjs/common';
 import { Account } from '../Accounts/models/Account.model';
 import { AccountRepository } from '../Accounts/repositories/Account.repository';
@@ -62,8 +58,7 @@ export class LedegrAccountsStorage {
   };
 
   /**
-   * Atomic mutation for accounts balances.
-   * @param {number} tenantId
+   * Applies account balance changes in lock order, stopping at the first failure.
    * @param {ILedger} ledger
    * @param {Knex.Transaction} trx -
    * @returns {Promise<void>}
@@ -76,40 +71,19 @@ export class LedegrAccountsStorage {
     // the stored balances mutation since the balances are accrual based.
     const balanceLedger = ledger.filter(isEntryAffectingBalance);
 
-    // Initiate a new queue for accounts balance mutation.
-    const saveAccountsBalanceQueue = async.queue(
-      this.saveAccountBalanceTask,
-      10,
-    );
-    const effectedAccountsIds = balanceLedger.getAccountsIds();
-    const dependAccountsIds = await this.findDependantsAccountsIds(
-      effectedAccountsIds,
+    const accountIds = await this.findDependantsAccountsIds(
+      balanceLedger.getAccountsIds(),
       trx,
     );
-    dependAccountsIds.forEach((accountId: number) => {
-      saveAccountsBalanceQueue.push({ ledger: balanceLedger, accountId, trx });
-    });
-    if (dependAccountsIds.length > 0) {
-      await saveAccountsBalanceQueue.drain();
+
+    // Acquire account locks in the same order even when journals list them differently.
+    for (const accountId of sortBy(accountIds)) {
+      await this.saveAccountBalanceFromLedger(balanceLedger, accountId, trx);
     }
   };
 
   /**
-   * Async task mutates the given account balance.
-   * @param   {ISaveAccountsBalanceQueuePayload} task
-   * @returns {Promise<void>}
-   */
-  private saveAccountBalanceTask = async (
-    task: ISaveAccountsBalanceQueuePayload,
-  ): Promise<void> => {
-    const { ledger, accountId, trx } = task;
-
-    await this.saveAccountBalanceFromLedger(ledger, accountId, trx);
-  };
-
-  /**
-   * Saves specific account balance from the given ledger.
-   * @param   {number} tenantId
+   * Applies one account's balance change from the given ledger.
    * @param   {ILedger} ledger
    * @param   {number} accountId
    * @param   {Knex.Transaction} trx -
