@@ -1,7 +1,10 @@
 import request = require('supertest');
+import { DeploymentMode } from '@/utils/deployment';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
 describe('Subscriptions (e2e)', () => {
+  afterEach(jest.restoreAllMocks);
+
   it('/subscription (GET)', () => {
     return request(app.getHttpServer())
       .get('/subscription')
@@ -44,7 +47,13 @@ describe('Subscriptions (e2e)', () => {
     );
   });
 
+  /** Tests the self-hosted guard even when the developer has Cloud billing configured. */
   it('/subscription/stripe/checkout_session (POST) is Cloud-only', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      DEPLOYMENT_MODE: DeploymentMode.SelfHosted,
+    });
+
     return request(app.getHttpServer())
       .post('/subscription/stripe/checkout_session')
       .set('organization-id', orgainzationId)
