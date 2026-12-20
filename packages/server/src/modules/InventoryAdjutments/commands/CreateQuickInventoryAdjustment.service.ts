@@ -110,15 +110,6 @@ export class CreateQuickInventoryAdjustmentService {
       .findById(quickAdjustmentDTO.adjustmentAccountId)
       .throwIfNotFound();
 
-    // Retrieve the item model or throw not found service error.
-    const item = await this.itemModel()
-      .query()
-      .findById(quickAdjustmentDTO.itemId)
-      .throwIfNotFound();
-
-    // Validate item inventory type.
-    this.validateItemInventoryType(item);
-
     // Transform the DTO to inventory adjustment model.
     const invAdjustmentObject =
       await this.transformQuickAdjToModel(quickAdjustmentDTO);
@@ -126,6 +117,17 @@ export class CreateQuickInventoryAdjustmentService {
     // Writes inventory adjustment transaction with associated transactions
     // under unit-of-work envirment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Lock the item before inserting its entries so the quantity update
+      // doesn't need to upgrade a shared foreign-key lock.
+      const item = await this.itemModel()
+        .query(trx)
+        .findById(quickAdjustmentDTO.itemId)
+        .forUpdate()
+        .throwIfNotFound();
+
+      // Validate item inventory type.
+      this.validateItemInventoryType(item);
+
       // Triggers `onInventoryAdjustmentCreating` event.
       await this.eventEmitter.emitAsync(
         events.inventoryAdjustment.onQuickCreating,
@@ -134,6 +136,24 @@ export class CreateQuickInventoryAdjustmentService {
           trx,
         } as IInventoryAdjustmentCreatingPayload,
       );
+
+      // Lock both posting accounts in ledger order before the inserts take
+      // shared foreign-key locks that concurrent increments would have to upgrade.
+      if (
+        quickAdjustmentDTO.publish &&
+        quickAdjustmentDTO.type === 'increment'
+      ) {
+        await this.accountModel()
+          .query(trx)
+          .select('id')
+          .whereIn('id', [
+            quickAdjustmentDTO.adjustmentAccountId,
+            item.inventoryAccountId,
+          ])
+          .orderBy('id')
+          .forUpdate();
+      }
+
       // Saves the inventory adjustment with associated entries to the storage.
       const inventoryAdjustment = await this.inventoryAdjustmentModel()
         .query(trx)

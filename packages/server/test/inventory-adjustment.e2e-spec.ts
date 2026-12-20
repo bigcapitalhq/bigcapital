@@ -1,7 +1,16 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { Account } from '@/modules/Accounts/models/Account.model';
+import { InventoryItemsQuantitySyncService } from '@/modules/InventoryCost/commands/InventoryItemsQuantitySync.service';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
-import { expectBalanced, fetchLegs, sumCredits, sumDebits } from './_utils/gl';
+import {
+  authHeaders,
+  expectBalanced,
+  fetchLegs,
+  sumCredits,
+  sumDebits,
+} from './_utils/gl';
+import { getTenantDb, post } from './_utils/reconciliation';
 
 export const createInventoryAdjustment = ({ itemId }) => ({
   date: '2020-01-01',
@@ -26,6 +35,85 @@ const makeItemRequest = () => ({
 });
 
 describe('Inventory Adjustments (e2e)', () => {
+  it.each(['one item', 'two items'])(
+    'persists concurrent increments for %s sharing the same accounts',
+    /** Exercises contention on the item row and on the two posting accounts. */
+    async (scenario) => {
+      const first = await post('/items', makeItemRequest()).expect(201);
+      const second =
+        scenario === 'one item'
+          ? first
+          : await post('/items', makeItemRequest()).expect(201);
+
+      /** Posts a separate published adjustment for the given item. */
+      const increment = (itemId: number) =>
+        post(
+          '/inventory-adjustments/quick',
+          createInventoryAdjustment({ itemId }),
+        ).expect(201);
+      const adjustments = await Promise.all([
+        increment(first.body.id),
+        increment(second.body.id),
+      ]);
+
+      expect(adjustments[0].body.id).not.toEqual(adjustments[1].body.id);
+      for (const { body } of adjustments) {
+        await request(app.getHttpServer())
+          .get(`/inventory-adjustments/${body.id}`)
+          .set(authHeaders())
+          .expect(200);
+      }
+    },
+  );
+
+  it.each(['account balance', 'item quantity'])(
+    'rolls back a quick adjustment when the %s cannot be saved',
+    /** Fails the first update and checks that none of the adjustment survives. */
+    async (field) => {
+      const item = await post('/items', makeItemRequest()).expect(201);
+      const itemId = item.body.id;
+      const adjustment = {
+        ...createInventoryAdjustment({ itemId }),
+        quantity: 1,
+        cost: 5,
+      };
+      const update =
+        field === 'account balance'
+          ? jest.spyOn(Account.prototype, '$beforeUpdate')
+          : jest.spyOn(
+              InventoryItemsQuantitySyncService.prototype,
+              'changeItemsQuantity',
+            );
+      update.mockRejectedValueOnce(
+        new Error(`Deadlock while updating ${field}`),
+      );
+
+      try {
+        await post('/inventory-adjustments/quick', adjustment).expect(500);
+        expect(update).toHaveBeenCalledTimes(1);
+      } finally {
+        update.mockRestore();
+      }
+
+      const db = await getTenantDb();
+      const { referenceNo } = adjustment;
+      expect(
+        await db('inventory_adjustments').where({ referenceNo }),
+      ).toHaveLength(0);
+      expect(
+        await db('inventory_adjustments_entries').where({ itemId }),
+      ).toHaveLength(0);
+      expect(await db('inventory_transactions').where({ itemId })).toHaveLength(
+        0,
+      );
+      expect(
+        await db('accounts_transactions').where({
+          referenceNumber: referenceNo,
+        }),
+      ).toHaveLength(0);
+    },
+  );
+
   it('/inventory-adjustments/quick (POST)', async () => {
     const itemResponse = await request(app.getHttpServer())
       .post('/items')

@@ -1,4 +1,3 @@
-import { Knex } from 'knex';
 import * as moment from 'moment';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 
@@ -85,24 +84,4 @@ export interface ILedgerEntry {
    * The accounting basis flag; NULL means general.
    */
   basis?: AccountingBasis | null;
-}
-
-export interface ISaveLedgerEntryQueuePayload {
-  tenantId: number;
-  entry: ILedgerEntry;
-  trx?: Knex.Transaction;
-}
-
-export interface ISaveAccountsBalanceQueuePayload {
-  ledger: ILedger;
-  tenantId: number;
-  accountId: number;
-  trx?: Knex.Transaction;
-}
-
-export interface ISaleContactsBalanceQueuePayload {
-  ledger: ILedger;
-  tenantId: number;
-  contactId: number;
-  trx?: Knex.Transaction;
 }

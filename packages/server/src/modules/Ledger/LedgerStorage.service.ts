@@ -49,23 +49,24 @@ export class LedgerStorageService {
     ledger: ILedger,
     trx?: Knex.Transaction,
   ): Promise<void> => {
-    const tasks = [
-      // Saves the ledger entries.
-      this.ledgerEntriesService.saveEntries(ledger, trx),
-
-      // Mutates the associated accounts balances.
-      this.ledgerAccountsBalance.saveAccountsBalance(ledger, trx),
-
-      // Mutates the associated contacts balances.
-      this.ledgerContactsBalance.saveContactsBalance(ledger, trx),
-    ];
-    await Promise.all(tasks);
+    // Save the ledger entries before mutating account and contact balances.
+    await this.ledgerEntriesService.saveEntries(ledger, trx);
+    await this.saveBalances(ledger, trx);
 
     runAfterTransaction(trx, () =>
       this.ledgerClickHouseSink.onLedgerCommitted(ledger),
     );
     this.notifyLedgerChanged(trx);
   };
+
+  /** Applies balances sequentially so no pending writes outlive a deadlock rollback. */
+  private async saveBalances(ledger: ILedger, trx?: Knex.Transaction) {
+    // Mutate the associated account balances first.
+    await this.ledgerAccountsBalance.saveAccountsBalance(ledger, trx);
+
+    // Mutate the associated contact balances only after the accounts succeed.
+    await this.ledgerContactsBalance.saveContactsBalance(ledger, trx);
+  }
 
   /** Locks the current postings before reading the links that protect them. */
   public async getReconciledReferenceEntries(
@@ -145,17 +146,9 @@ export class LedgerStorageService {
 
     await this.validateEntriesNotReconciled(deletedEntryIds, trx);
 
-    const tasks = [
-      // Deletes the ledger entries.
-      this.ledgerEntriesService.deleteEntries(ledger, trx),
-
-      // Mutates the associated accounts balances.
-      this.ledgerAccountsBalance.saveAccountsBalance(ledger, trx),
-
-      // Mutates the associated contacts balances.
-      this.ledgerContactsBalance.saveContactsBalance(ledger, trx),
-    ];
-    await Promise.all(tasks);
+    // Delete the ledger entries before reversing account and contact balances.
+    await this.ledgerEntriesService.deleteEntries(ledger, trx);
+    await this.saveBalances(ledger, trx);
 
     // A later failure in the same batch can still roll back the deletion.
     if (trx) {

@@ -1,12 +1,7 @@
 import { Knex } from 'knex';
-import * as async from 'async';
 import { Inject, Injectable } from '@nestjs/common';
 import { transformLedgerEntryToTransaction } from './utils';
-import {
-  ILedgerEntry,
-  ISaveLedgerEntryQueuePayload,
-} from './types/Ledger.types';
-import { ILedger } from './types/Ledger.types';
+import { ILedger, ILedgerEntry } from './types/Ledger.types';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { AccountTransactionTrackingCategory } from '../TrackingCategories/models/AccountTransactionTrackingCategory';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
@@ -39,13 +34,11 @@ export class LedgerEntriesStorageService {
    * @returns {Promise<void>}
    */
   public saveEntries = async (ledger: ILedger, trx?: Knex.Transaction) => {
-    const saveEntryQueue = async.queue(this.saveEntryTask.bind(this), 10);
     const entries = ledger.filter(filterBlankEntry).getEntries();
 
-    entries.forEach((entry) => {
-      saveEntryQueue.push({ entry, trx });
-    });
-    if (entries.length > 0) await saveEntryQueue.drain();
+    for (const entry of entries) {
+      await this.saveEntry(entry, trx);
+    }
   };
 
   /**
@@ -66,7 +59,7 @@ export class LedgerEntriesStorageService {
   };
 
   /**
-   * Saves the ledger entry to the account transactions repository.
+   * Saves one ledger entry and its tracking categories in the same transaction.
    * @param {ILedgerEntry} entry - Ledger entry.
    * @param {Knex.Transaction} trx
    * @returns {Promise<void>}
@@ -92,18 +85,5 @@ export class LedgerEntriesStorageService {
           })),
         );
     }
-  };
-
-  /**
-   * Save the ledger entry to the transactions repository async task.
-   * @param {ISaveLedgerEntryQueuePayload} task - Task payload.
-   * @returns {Promise<void>}
-   */
-  private saveEntryTask = async (
-    task: ISaveLedgerEntryQueuePayload,
-  ): Promise<void> => {
-    const { entry, trx } = task;
-
-    await this.saveEntry(entry, trx);
   };
 }
