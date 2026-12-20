@@ -1,12 +1,6 @@
 import intl from 'react-intl-universal';
 import { useItemDetailDrawerContext } from './ItemDetailDrawerProvider';
 
-const IMAGE_TYPE_LABELS: Record<string, string> = {
-  front: 'item_images_front',
-  rear: 'item_images_rear',
-  other: 'item_images_other',
-};
-
 /**
  * Show the item's images as read-only thumbnails in the detail drawer.
  */
@@ -24,16 +18,18 @@ export function ItemDetailImages() {
       aria-label={intl.get('item_images')}
     >
       {images.map(
-        /** Keep the image role available on hover and as a fallback description. */
+        /** Use the file name or a localized image name for each thumbnail. */
         (image) => {
-          const role = intl.get(IMAGE_TYPE_LABELS[image.type] ?? 'other');
+          const name =
+            image.originName ||
+            intl.get('item_image_unnamed', { id: image.id });
           return (
             <img
               key={image.id}
               className="item-drawer__images-thumb"
               src={image.thumbnailUri ?? image.imageUri ?? undefined}
-              alt={image.originName || role}
-              title={role}
+              alt={name}
+              title={name}
               loading="lazy"
             />
           );

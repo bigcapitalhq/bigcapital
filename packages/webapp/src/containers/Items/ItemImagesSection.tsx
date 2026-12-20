@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type ChangeEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
@@ -18,24 +17,15 @@ import {
   ItemImagePickerDialog,
   imageDropOptions,
 } from './ItemImagePickerDialog';
-import type { ItemFormValues } from './types';
-import type { ItemImage, ItemImageRole } from '@bigcapital/sdk-ts';
+import type { ItemFormValues, ItemImageDraft } from './types';
+import type { ItemImage } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { useUploadUnlinkedItemImages } from '@/hooks/query/items';
 
 export const ITEM_IMAGES_MAX_COUNT = 15;
 
-const IMAGE_TYPE_LABELS = {
-  front: 'item_images_front',
-  rear: 'item_images_rear',
-  other: 'item_images_other',
-};
-
-const SINGLE_ROLES = ['front', 'rear'] as const;
-type SingleRole = (typeof SINGLE_ROLES)[number];
-
 interface PickerState {
-  replace?: SingleRole;
+  replaceId?: number;
   selection: ItemImage[];
   preserveUntouchedName: boolean;
 }
@@ -46,7 +36,7 @@ function keepFieldFocus(event: MouseEvent<HTMLButtonElement>) {
 }
 
 /**
- * Single-image dropzone used for the front and rear roles.
+ * Drop a single image or open the picker to replace a thumbnail in place.
  */
 function ReplaceImage({
   label,
@@ -89,22 +79,14 @@ export function ItemImagesSection() {
     useFormikContext<ItemFormValues>();
   const { imageDraft, removedImageIds } = values;
   const saved = isNewMode ? [] : (item?.images ?? []);
-  const thumbnails = imageDraft ?? saved;
-  const availableRoles = SINGLE_ROLES.filter(
-    /** A thumbnail's role stays with the image when the order changes. */
-    (role) =>
-      !thumbnails.some(
-        /** Check whether this role is already filled. */
-        (image) => image.type === role,
-      ),
-  );
+  const thumbnails: ItemImageDraft[] = imageDraft ?? saved;
   const remaining = ITEM_IMAGES_MAX_COUNT - thumbnails.length;
   const [picker, setPicker] = useState<PickerState | null>(null);
   const upload = useUploadUnlinkedItemImages();
   const rowRef = useRef<HTMLElement>(null);
   const sortable = thumbnails.length > 1 && !isSubmitting;
 
-  /** Move a saved or pending image without changing its role or file. */
+  /** Move a saved or pending image to change its position in the items gallery. */
   const moveImage = useCallback(
     /** Insert the moved thumbnail at the requested position in the form draft. */
     (from: number, to: number) => {
@@ -124,7 +106,7 @@ export function ItemImagesSection() {
       if (!row || !sortable) return;
       const sorter = Sortable.create(row, {
         draggable: '[data-image-id]',
-        filter: 'button, select, input, option',
+        filter: 'button, input',
         preventOnFilter: false,
         forceFallback: true,
         fallbackOnBody: true,
@@ -149,7 +131,7 @@ export function ItemImagesSection() {
   /** Stage dropped or chosen files and preselect the newly uploaded pictures. */
   function uploadImages(files: File[], state = picker) {
     if (!state || upload.isPending) return;
-    const single = !!state.replace || remaining === 1;
+    const single = state.replaceId != null || remaining === 1;
     const slots = single ? 1 : remaining - state.selection.length;
     if (files.length > slots) {
       AppToaster.show({
@@ -176,10 +158,10 @@ export function ItemImagesSection() {
     });
   }
 
-  /** Open the library for additions or for replacing one existing role. */
-  function openPicker(replace?: SingleRole, files?: File[]) {
+  /** Open the library to add images or replace a specific thumbnail. */
+  function openPicker(replaceId?: number, files?: File[]) {
     const state = {
-      replace,
+      replaceId,
       selection: [],
       preserveUntouchedName: isNewMode && !values.name && !touched.name,
     };
@@ -199,21 +181,26 @@ export function ItemImagesSection() {
     if (picker) setPicker({ ...picker, selection });
   }
 
-  /** Fill available front and rear slots before adding the remaining photos. */
+  /** Append images in selection order or keep the position of a replaced photo. */
   function confirmImages() {
     if (!picker) return;
-    const { replace, selection } = picker;
+    const { replaceId, selection } = picker;
     const next = [...thumbnails];
-    if (replace) {
+    if (replaceId != null) {
       const index = next.findIndex(
         /** Replace the photo in its current position, including after a drag. */
-        (image) => image.type === replace,
+        (image) => image.id === replaceId,
       );
-      next[index] = { ...selection[0], type: replace };
+      if (index < 0) return closePicker();
+      const replaces =
+        next[index].replaces ??
+        saved.find(
+          /** Keep the original saved photo through repeated replacements. */
+          (image) => image.id === replaceId,
+        );
+      next[index] = { ...selection[0], replaces };
     } else {
-      for (const [index, image] of selection.entries()) {
-        next.push({ ...image, type: availableRoles[index] ?? 'other' });
-      }
+      next.push(...selection);
     }
     setFieldValue('imageDraft', next, false);
     closePicker();
@@ -232,47 +219,29 @@ export function ItemImagesSection() {
   });
 
   /** Render image controls over the thumbnail on hover and keyboard focus. */
-  function renderThumbnail(image: ItemImage, index: number) {
-    const { id, type: role, originName } = image;
-    const label = intl.get(IMAGE_TYPE_LABELS[role]);
-    const name = originName || label;
+  function renderThumbnail(image: ItemImageDraft, index: number) {
+    const { id, originName, replaces } = image;
+    const name = originName || intl.get('item_image_unnamed', { id });
     const removeLabel = intl.get('item_image_remove', { name });
-    const pending = !saved.some(
-      /** Only new selections need to be linked when saving the item. */
-      (entry) => entry.id === id,
-    );
-    const replaced =
-      pending &&
-      role !== 'other' &&
-      saved.find(
-        /** Restore a replaced image if the user discards its pending replacement. */
-        (entry) => entry.type === role && !removedImageIds.includes(entry.id),
-      );
-    const canChangeRole =
-      pending && !replaced && (role !== 'other' || availableRoles.length > 0);
 
-    /** Discard a pending selection or unlink a saved image on save. */
+    /** Restore the original after a replacement or remove the selected thumbnail. */
     function removeImage() {
       const next = [...thumbnails];
-      if (replaced) next[index] = replaced;
+      if (replaces) next[index] = replaces;
       else next.splice(index, 1);
       setFieldValue('imageDraft', next, false);
-      if (!pending) {
+      const isSaved = saved.some(
+        /** Only saved pictures need to be unlinked on submit. */
+        (entry) => entry.id === id,
+      );
+      if (isSaved) {
         setFieldValue('removedImageIds', [...removedImageIds, id], false);
       }
     }
 
-    /** Replace a front or rear image in place. */
+    /** Replace any thumbnail without changing the order of its neighbors. */
     function replaceImage(files?: File[]) {
-      if (role !== 'other') openPicker(role, files);
-    }
-
-    /** Reassign the selected image to an available role. */
-    function changeRole(event: ChangeEvent<HTMLSelectElement>) {
-      const type = event.target.value as ItemImageRole;
-      const next = [...thumbnails];
-      next[index] = { ...image, type };
-      setFieldValue('imageDraft', next, false);
+      openPicker(id, files);
     }
 
     /** Move a focused thumbnail with the arrow keys without intercepting its controls. */
@@ -289,10 +258,10 @@ export function ItemImagesSection() {
       <ImageTile
         key={id}
         data-image-id={id}
-        title={label}
+        title={name}
         tabIndex={sortable ? 0 : undefined}
         role="group"
-        aria-label={sortable ? intl.get('item_image_reorder', { name }) : label}
+        aria-label={sortable ? intl.get('item_image_reorder', { name }) : name}
         aria-keyshortcuts={sortable ? 'ArrowLeft ArrowRight' : undefined}
         onKeyDown={moveWithKeyboard}
       >
@@ -301,12 +270,10 @@ export function ItemImagesSection() {
           alt={name}
           draggable={false}
         />
-        {role !== 'other' && (
-          <ReplaceImage
-            label={intl.get('item_image_replace', { name })}
-            onOpen={replaceImage}
-          />
-        )}
+        <ReplaceImage
+          label={intl.get('item_image_replace', { name })}
+          onOpen={replaceImage}
+        />
         <RemoveButton
           type="button"
           title={removeLabel}
@@ -315,17 +282,6 @@ export function ItemImagesSection() {
         >
           <Icon icon="cross" size={16} />
         </RemoveButton>
-        {canChangeRole && (
-          <RoleSelect value={role} onChange={changeRole} aria-label={label}>
-            {(role === 'front' || availableRoles.includes('front')) && (
-              <option value="front">{intl.get('item_image_role_front')}</option>
-            )}
-            {(role === 'rear' || availableRoles.includes('rear')) && (
-              <option value="rear">{intl.get('item_image_role_rear')}</option>
-            )}
-            <option value="other">{intl.get('other')}</option>
-          </RoleSelect>
-        )}
       </ImageTile>
     );
   }
@@ -359,7 +315,7 @@ export function ItemImagesSection() {
         <ItemImagePickerDialog
           excluded={thumbnails}
           selection={picker.selection}
-          limit={picker.replace ? 1 : remaining}
+          limit={picker.replaceId != null ? 1 : remaining}
           uploading={upload.isPending}
           onUpload={uploadImages}
           onChange={selectImages}
@@ -442,20 +398,6 @@ const RemoveButton = styled(ActionButton)`
   inset-inline-end: 5px;
 `;
 
-const RoleSelect = styled.select`
-  position: absolute;
-  inset-inline: 5px;
-  bottom: 5px;
-  width: calc(100% - 10px);
-  padding: 4px;
-  border: 0;
-  border-radius: 9px;
-  font-size: 11px;
-  background: rgba(0, 0, 0, 0.65);
-  color: white;
-  cursor: pointer;
-`;
-
 const ReplacementTarget = styled.div`
   position: absolute;
   inset: 0;
@@ -488,8 +430,7 @@ const ImageTile = styled(Tile)`
 
   &.sortable-chosen,
   &.sortable-fallback {
-    button,
-    select {
+    button {
       opacity: 0;
     }
   }
@@ -504,8 +445,7 @@ const ImageTile = styled(Tile)`
 
   @media (hover: hover) {
     &:not(:hover):not(:focus-within) {
-      button,
-      select {
+      button {
         opacity: 0;
       }
     }

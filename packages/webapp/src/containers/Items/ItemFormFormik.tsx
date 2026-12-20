@@ -67,7 +67,7 @@ export function ItemFormFormik({
     form: FormikHelpers<ItemFormValues>,
   ) => {
     const { setSubmitting, resetForm, setErrors } = form;
-    const { imageDraft, removedImageIds, ...fields } = values;
+    const { imageDraft, removedImageIds: removed, ...fields } = values;
 
     setSubmitting(true);
 
@@ -77,11 +77,13 @@ export function ItemFormFormik({
       for (const image of item?.images ?? []) savedIds.add(image.id);
     }
     const imageOrder: number[] = [];
+    const removedImageIds = [...removed];
     const imageLinks: NonNullable<CreateItemBody['imageLinks']> = [];
-    // Only send the image identity and role, never temporary preview URLs.
-    for (const { id, type } of imageDraft ?? []) {
+    // Only send IDs and the generic API type. The first ID in imageOrder is the table thumbnail.
+    for (const { id, replaces } of imageDraft ?? []) {
       imageOrder.push(id);
-      if (!savedIds.has(id)) imageLinks.push({ id, type });
+      if (replaces) removedImageIds.push(replaces.id);
+      if (!savedIds.has(id)) imageLinks.push({ id, type: 'other' });
     }
     const formValues = {
       ...fields,

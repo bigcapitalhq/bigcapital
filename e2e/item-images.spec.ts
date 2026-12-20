@@ -124,7 +124,7 @@ test('keeps cancelled uploads available for later selection', async ({
   await expect(images.getByAltText('cover.png')).toBeVisible();
 });
 
-/** Exercise the image picker and role controls on the new item form. */
+/** Exercise the ordered gallery without front or rear selectors on the new item form. */
 test('manages thumbnails above the item details', async ({ page }) => {
   const { images, add, dialog } = await openItemForm(page);
   await expect(page.getByRole('tab', { name: 'Images' })).toHaveCount(0);
@@ -144,12 +144,11 @@ test('manages thumbnails above the item details', async ({ page }) => {
   const done = dialog.getByRole('button', { name: 'Done' });
   await done.click();
   await expect(images.getByRole('img')).toHaveCount(3);
-  await expect(
-    images.getByRole('combobox', { name: 'Front image' }),
-  ).toHaveValue('front');
-  await expect(
-    images.getByRole('combobox', { name: 'Rear image' }),
-  ).toHaveValue('rear');
+  await expect(images.getByRole('combobox')).toHaveCount(0);
+  await expect(images.getByRole('img').first()).toHaveAttribute(
+    'alt',
+    'front.png',
+  );
   await images.getByRole('button', { name: 'Replace front.png' }).click();
   await uploadCover(dialog);
   await expect(
@@ -159,13 +158,19 @@ test('manages thumbnails above the item details', async ({ page }) => {
   await expect(images.getByAltText('cover.png')).toBeVisible();
   await expect(images.getByAltText('front.png')).toHaveCount(0);
   await images.getByRole('button', { name: 'Remove rear.png' }).click();
-  await images
-    .getByRole('combobox', { name: 'Other images' })
-    .selectOption('rear');
   await expect(
     images.getByRole('button', { name: 'Replace extra.png' }),
   ).toHaveCount(1);
   await expect(images.getByRole('img')).toHaveCount(2);
+  await expect(images.getByRole('img').first()).toHaveAttribute(
+    'alt',
+    'cover.png',
+  );
+  await images.getByRole('button', { name: 'Remove cover.png' }).click();
+  await expect(images.getByRole('img').first()).toHaveAttribute(
+    'alt',
+    'extra.png',
+  );
 });
 
 /** Open an editable item with saved front, rear and additional images. */
@@ -206,7 +211,7 @@ async function saveItemEdit(page: Page) {
   return request.postDataJSON();
 }
 
-/** Verify that saving an edit sends the new image roles and explicit removals together. */
+/** Verify that replacing the first photo sends its new ID first and unlinks both old pictures. */
 test('saves image links and removals without resending previews', async ({
   page,
 }) => {
@@ -216,22 +221,40 @@ test('saves image links and removals without resending previews', async ({
   await dialog.getByRole('button', { name: 'front.png' }).click();
   await dialog.getByRole('button', { name: 'Done' }).click();
   const body = await saveItemEdit(page);
-  expect(body.image_links).toEqual([{ id: 3, type: 'front' }]);
-  expect(body.removed_image_ids).toEqual([6]);
+  expect(body.image_links).toEqual([{ id: 3, type: 'other' }]);
+  expect(body.removed_image_ids).toEqual([6, 5]);
   expect(body.image_order).toEqual([3, 7]);
   expect(body).not.toHaveProperty('image_draft');
   expect(body).not.toHaveProperty('images');
 });
 
-/** Reorder just the saved pictures without changing the links or the front role. */
+/** Restore a replaced picture, then promote it by removing the thumbnails before it. */
+test('keeps the first remaining image as the list thumbnail', async ({
+  page,
+}) => {
+  const { images, dialog } = await openSavedItem(page);
+  await images.getByRole('button', { name: 'Replace side.png' }).click();
+  await dialog.getByRole('button', { name: 'rear.png' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await images.getByRole('button', { name: 'Remove rear.png' }).click();
+  await images.getByRole('button', { name: 'Remove original.png' }).click();
+  await images.getByRole('button', { name: 'Remove back.png' }).click();
+  await expect(images.getByRole('img')).toHaveAttribute('alt', 'side.png');
+  const body = await saveItemEdit(page);
+  expect(body.image_order).toEqual([6]);
+  expect(body.removed_image_ids).toEqual([5, 7]);
+  expect(body).not.toHaveProperty('image_links');
+});
+
+/** Reorder just the saved pictures without relinking them. */
 test('moves a focused thumbnail with the arrow keys', async ({ page }) => {
   const { images } = await openSavedItem(page);
-  const front = images.getByRole('group', { name: /original\.png/ });
-  await front.focus();
+  const original = images.getByRole('group', { name: /original\.png/ });
+  await original.focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(front).toBeFocused();
-  await expect(front).toHaveAttribute('title', 'Front image');
+  await expect(original).toBeFocused();
+  await expect(original).toHaveAttribute('title', 'original.png');
   await expect(images.getByRole('img').last()).toHaveAttribute(
     'alt',
     'original.png',
@@ -289,7 +312,7 @@ test('saves the dragged order of new and saved thumbnails', async ({
   }
   const body = await saveItemEdit(page);
   expect(body.image_order).toEqual([4, 5, 7, 6]);
-  expect(body.image_links).toEqual([expect.objectContaining({ id: 4 })]);
+  expect(body.image_links).toEqual([{ id: 4, type: 'other' }]);
   expect(body.removed_image_ids ?? []).toEqual([]);
   expect(uploads).toBe(1);
 });

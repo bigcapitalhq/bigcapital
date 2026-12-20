@@ -141,7 +141,7 @@ export function ItemImagePickerDialog({
       (entry) => entry.id === image.id,
     );
 
-    /** Preserve selection order so the first selected image can become the front. */
+    /** Preserve selection order when appending pictures to the item. */
     function toggle() {
       if (selected) {
         onChange(
