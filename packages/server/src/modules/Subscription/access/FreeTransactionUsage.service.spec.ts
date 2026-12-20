@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import subscriptionConfig from '@/common/config/subscription';
 import { SYSTEM_DATABASE_SCHEMA } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { DeploymentMode } from '@/utils/deployment';
@@ -95,6 +96,7 @@ function setup(used = 0, existing: string[] = [], free = true) {
     access as never,
     usageModel as never,
     recordModel as never,
+    subscriptionConfig(),
   );
   return {
     service,
@@ -118,8 +120,52 @@ describe('FreeTransactionUsageService', () => {
       ...process.env,
       DEPLOYMENT_MODE: DeploymentMode.Cloud,
     });
+    delete process.env.SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT;
   });
   afterEach(jest.restoreAllMocks);
+
+  /** An increased allowance makes the next slot available without resetting prior usage. */
+  it('reports and enforces a limit above the default', async () => {
+    process.env.SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT = '16';
+    const { service, transaction, totals } = setup(15);
+    await expect(service.getUsage(9)).resolves.toEqual({ used: 15, limit: 16 });
+    await service.track(transaction as never, 'Bill', 1);
+    expect(totals.patch).toHaveBeenCalledWith({ used: 16 });
+  });
+
+  it.each([0, 3])(
+    'rejects the next posting at the configured limit of %i',
+    /** Billing and the limit error must both reflect the configured allowance. */
+    async (limit) => {
+      process.env.SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT = String(limit);
+      const { service, transaction, totals } = setup(limit);
+      await expect(service.getUsage(9)).resolves.toEqual({
+        used: limit,
+        limit,
+      });
+      await expect(
+        service.track(transaction as never, 'Bill', 1),
+      ).rejects.toMatchObject({
+        response: {
+          errors: [
+            {
+              type: ERRORS.TRANSACTION_LIMIT_REACHED,
+              payload: { used: limit, limit, requested: 1 },
+            },
+          ],
+        },
+      });
+      expect(totals.patch).not.toHaveBeenCalled();
+    },
+  );
+
+  /** Lowering the cap must not discard recorded usage above the new limit. */
+  it('decrements the stored total when deleting above a reduced limit', async () => {
+    process.env.SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT = '5';
+    const { service, transaction, totals } = setup(12, ['Bill:1']);
+    await service.trackDelete(transaction as never, 'Bill', 1);
+    expect(totals.patch).toHaveBeenCalledWith({ used: 11 });
+  });
 
   /** A duplicate event or an edit for an existing transaction never spends another slot. */
   it('counts distinct saved documents across a nested operation', async () => {

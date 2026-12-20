@@ -53,9 +53,10 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
       headers,
     });
     expect(subscriptions.ok()).toBeTruthy();
-    expect(await subscriptions.json()).toMatchObject({
+    const billing = await subscriptions.json();
+    expect(billing).toMatchObject({
       subscriptions: [],
-      free_transactions: { used: 0, limit: 15 },
+      free_transactions: { used: 0, limit: expect.any(Number) },
     });
     const write = await request.put(`${apiBase}/api/settings`, {
       headers,
@@ -64,7 +65,9 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
     expect(write.ok()).toBeTruthy();
     await menu.getByText("Billing", { exact: true }).click();
     await expect(
-      page.getByText(/0 of 15 free transactions used/),
+      page.getByText(
+        `0 of ${billing.free_transactions.limit} free transactions used`,
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Subscribe to Go" }),

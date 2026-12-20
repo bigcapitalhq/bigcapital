@@ -27,21 +27,17 @@ function headersFor(session: Pick<ApiAuth, "accessToken" | "organizationId">) {
   };
 }
 
-/** Checks the rejected posting reports its full cost and the unchanged usage. */
-async function expectLimit(
-  response: APIResponse,
-  used: number,
-  requested: number,
-) {
+/** Checks a rejected single posting reports the exhausted allowance. */
+async function expectLimit(response: APIResponse, limit: number) {
   expect(response.status()).toBe(400);
   expect((await response.json()).errors[0]).toMatchObject({
     type: "ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED",
-    payload: { used, requested, limit: 15 },
+    payload: { used: limit, requested: 1, limit },
   });
 }
 
 /** Exercises the free allowance through ordinary posting, deletion and billing endpoints. */
-test("Cloud organizations can reuse slots after deleting counted transactions at the 15-transaction limit", async ({
+test("Cloud organizations enforce the configured allowance and restore slots after deletion", async ({
   request,
 }) => {
   test.setTimeout(300_000);
@@ -85,15 +81,21 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
   }
 
   /** Reads committed usage independently of the posting response. */
-  async function expectUsage(used: number, organizationHeaders = headers) {
+  async function readUsage(organizationHeaders = headers) {
     const response = await request.get(`${apiBase}/api/subscription`, {
       headers: organizationHeaders,
     });
     await expect(response).toBeOK();
-    expect((await response.json()).free_transactions).toMatchObject({
-      used,
-      limit: 15,
-    });
+    return (await response.json()).free_transactions;
+  }
+
+  const { limit } = await readUsage();
+  expect(Number.isInteger(limit)).toBe(true);
+  expect(limit).toBeGreaterThanOrEqual(0);
+
+  /** Confirms every organization reports the same limit and its own usage. */
+  async function expectUsage(used: number, organizationHeaders = headers) {
+    expect(await readUsage(organizationHeaders)).toMatchObject({ used, limit });
   }
 
   for (const operation of ["link-token", "exchange-token"]) {
@@ -123,6 +125,34 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
   const itemId =
     item?.id ?? (await findItemIdByName(apiBase, auth, "Consulting"));
   await expectUsage(0);
+  // The full scenario needs four documents before the race and reads one page of journals.
+  // Use a smaller posting and deletion check outside that range.
+  if (limit < 5 || limit > 30) {
+    const count = limit > 30 ? 1 : limit;
+    const ids: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const saved = await request.post(journals, {
+        headers,
+        data: journal(`MJ-${i}`, 2),
+      });
+      await expect(saved).toBeOK();
+      ids.push((await saved.json()).id);
+    }
+    if (count === limit) {
+      await expectLimit(
+        await request.post(journals, { headers, data: journal("MJ-OVER", 2) }),
+        limit,
+      );
+    }
+    await expectUsage(count);
+    for (const id of ids) {
+      await expect(
+        await request.delete(`${journals}/${id}`, { headers }),
+      ).toBeOK();
+    }
+    await expectUsage(0);
+    return;
+  }
   await createDeliveredInvoiceViaApi(apiBase, auth, {
     customerId:
       customer?.id ?? (await findCustomerIdByName(apiBase, auth, "Customer")),
@@ -164,12 +194,12 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
   });
   await expectUsage(4);
 
-  for (let i = 5; i <= 14; i++) {
+  for (let i = 5; i < limit; i++) {
     await expect(
       await request.post(journals, { headers, data: journal(`MJ-${i}`, 3) }),
     ).toBeOK();
   }
-  await expectUsage(14);
+  await expectUsage(limit - 1);
 
   // Only one of the two concurrent postings can claim the final slot.
   const [left, right] = await Promise.all([
@@ -177,11 +207,11 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
     request.post(journals, { headers, data: journal("MJ-RIGHT", 2) }),
   ]);
   await expect(left.ok() ? left : right).toBeOK();
-  await expectLimit(left.ok() ? right : left, 15, 1);
-  await expectUsage(15);
+  await expectLimit(left.ok() ? right : left, limit);
+  await expectUsage(limit);
 
   await expect(await resize(5)).toBeOK();
-  await expectUsage(15);
+  await expectUsage(limit);
 
   // A deletion preview runs the delete listeners but rolls back its transaction.
   const preview = await request.post(`${journals}/validate-bulk-delete`, {
@@ -190,7 +220,7 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
   });
   await expect(preview).toBeOK();
   expect((await preview.json()).deletable_ids).toEqual([journalId]);
-  await expectUsage(15);
+  await expectUsage(limit);
 
   const other = await createOnboardedUser(apiBase);
   await expectUsage(0, headersFor(other));
@@ -202,13 +232,13 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
   await expect(otherJournal).toBeOK();
   expect((await otherJournal.json()).id).toBe(journalId);
   await expectUsage(1, headersFor(other));
-  await expectUsage(15);
+  await expectUsage(limit);
 
   await expect(await request.delete(journalUrl, { headers })).toBeOK();
-  await expectUsage(14);
+  await expectUsage(limit - 1);
   await expectUsage(1, headersFor(other));
   expect((await request.delete(journalUrl, { headers })).status()).toBe(404);
-  await expectUsage(14);
+  await expectUsage(limit - 1);
 
   // A manually entered bank transaction can use the same slot and return it.
   const bankTransactions = `${apiBase}/api/banking/transactions`;
@@ -225,13 +255,13 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
     },
   });
   await expect(cashflow).toBeOK();
-  await expectUsage(15);
+  await expectUsage(limit);
   await expect(
     await request.delete(`${bankTransactions}/${(await cashflow.json()).id}`, {
       headers,
     }),
   ).toBeOK();
-  await expectUsage(14);
+  await expectUsage(limit - 1);
 
   await expect(
     await request.post(journals, {
@@ -239,14 +269,14 @@ test("Cloud organizations can reuse slots after deleting counted transactions at
       data: journal("MJ-REPLACEMENT", 2),
     }),
   ).toBeOK();
-  await expectUsage(15);
+  await expectUsage(limit);
   await expectLimit(
     await request.post(journals, { headers, data: journal("MJ-OVER", 2) }),
-    15,
-    1,
+    limit,
   );
-  await expectUsage(15);
+  await expectUsage(limit);
   const list = await request.get(`${journals}?page_size=30`, { headers });
   await expect(list).toBeOK();
-  expect((await list.json()).data).toHaveLength(12);
+  // The invoice, bill and expense account for the three non-journal slots.
+  expect((await list.json()).data).toHaveLength(limit - 3);
 });
