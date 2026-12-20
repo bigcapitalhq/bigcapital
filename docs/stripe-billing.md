@@ -47,7 +47,7 @@ This simulates Bigcapital Licensing only in the test process.
 ## How Cloud billing works
 
 - A Cloud organization gets a Stripe Customer lazily when it starts checkout.
-- Cloud organizations can keep **15 free transactions** across all members.
+- Cloud organizations share **15 free transactions by default** across all members.
   The allowance has no time limit. **Preferences → Billing** shows how many
   transactions are used and how many remain. Signup does not start a charge.
 - A paid subscription removes the transaction cap. When a paid plan lapses,
@@ -98,6 +98,9 @@ Bigcapital Cloud requires both billing credentials for Stripe checkout and webho
 ```dotenv
 DEPLOYMENT_MODE=CLOUD
 
+# Free transactions per eligible organization. Set to 0 to require payment from the first transaction.
+SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT=15
+
 # Starts with "sk_".
 STRIPE_BILLING_SECRET_KEY=sk_live_...
 
@@ -111,6 +114,13 @@ STRIPE_BILLING_PORTAL_CONFIGURATION_ID=
 # STRIPE_BILLING_SUCCESS_URL=
 # STRIPE_BILLING_CANCEL_URL=
 ```
+
+Set `SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT` to a whole number from 0 to
+4,294,967,295. Missing, blank or invalid values default to 15. Use the same
+value on every API server and worker, then restart them. Changing the limit
+requires no migration and preserves recorded usage. If you lower it below
+current usage, users can still edit and delete transactions. They can add
+new ones once usage falls below the new limit.
 
 ## Database
 
@@ -132,7 +142,7 @@ The system database holds the following billing data.
 - `tenant_transaction_usage_records` for individual references, keyed by
   `tenant_id` and `usage_key`. Generated payments and cashflows have zero units.
 
-New and existing eligible Cloud organizations start at **0 of 15**.
+New and existing eligible Cloud organizations start with **zero transactions used**.
 The system creates the counter on the first new transaction, bank
 categorization or match. Historical records consume no slots, even when
 edited or deleted. Rerunning migrations preserves recorded usage. Paid

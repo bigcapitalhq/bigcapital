@@ -4,7 +4,9 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import type { Transaction } from 'objection';
+import subscriptionConfig from '@/common/config/subscription';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { SYSTEM_DATABASE_SCHEMA } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { isCloudDeployment } from '@/utils/deployment';
@@ -12,8 +14,6 @@ import { TenantTransactionUsage } from '../models/TenantTransactionUsage';
 import { TenantTransactionUsageRecord } from '../models/TenantTransactionUsageRecord';
 import { ERRORS } from '../types';
 import { SubscriptionAccessService } from './SubscriptionAccess.service';
-
-const LIMIT = 15;
 
 type PendingUsage = Map<string, 'document' | 'feed' | 'delete'>;
 
@@ -56,6 +56,8 @@ export class FreeTransactionUsageService {
     private readonly usageModel: typeof TenantTransactionUsage,
     @Inject(TenantTransactionUsageRecord.name)
     private readonly recordModel: typeof TenantTransactionUsageRecord,
+    @Inject(subscriptionConfig.KEY)
+    private readonly config: ConfigType<typeof subscriptionConfig>,
   ) {}
 
   /** Reports zero until the first metered action, regardless of the organization's history. */
@@ -65,7 +67,8 @@ export class FreeTransactionUsageService {
       async (trx) =>
         this.usageModel.query(trx).findById(tenantId).forShare().select('used'),
     );
-    return { used: Math.min(total?.used ?? 0, LIMIT), limit: LIMIT };
+    const limit = this.config.freeTransactionsLimit;
+    return { used: Math.min(total?.used ?? 0, limit), limit };
   }
 
   /** Starts collecting related documents for an import, match or categorization. */
@@ -286,7 +289,8 @@ export class FreeTransactionUsageService {
     }
     const { used } = total;
     const next = Math.max(0, used - released) + requested;
-    if (requested && next > LIMIT) {
+    const limit = this.config.freeTransactionsLimit;
+    if (requested && next > limit) {
       const message = 'This action exceeds the free transaction allowance.';
       throw new BadRequestException({
         statusCode: 400,
@@ -295,7 +299,7 @@ export class FreeTransactionUsageService {
           {
             type: ERRORS.TRANSACTION_LIMIT_REACHED,
             message,
-            payload: { used: Math.min(used, LIMIT), limit: LIMIT, requested },
+            payload: { used: Math.min(used, limit), limit, requested },
           },
         ],
       });
