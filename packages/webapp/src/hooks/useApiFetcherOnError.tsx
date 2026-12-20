@@ -1,6 +1,8 @@
 import { Intent } from '@blueprintjs/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import intl from 'react-intl-universal';
+import { subscriptionKeys } from './query/subscription/query-keys';
 import { useAuthActions } from './state/authentication';
 import { useSetGlobalErrors } from './state/globalErrors';
 import type { ApiError } from 'openapi-typescript-fetch';
@@ -31,10 +33,12 @@ interface ApiErrorEntry {
  * `error.response.data`).
  */
 export function useApiFetcherOnError() {
+  const queryClient = useQueryClient();
   const setGlobalErrors = useSetGlobalErrors();
   const { setLogout } = useAuthActions();
 
   return useCallback(
+    /** Report API failures and refresh organization usage when a posting exceeds the limit. */
     (error: unknown) => {
       const { status, data } = (error as ApiError) ?? {};
       if (typeof status !== 'number') return;
@@ -98,6 +102,37 @@ export function useApiFetcherOnError() {
         ) {
           setGlobalErrors({ subscriptionInactive: true });
         }
+        const billingError = errors.find(
+          /** Distinguish exhausted transaction allowances from paid-only bank connections. */
+          (entry) =>
+            entry.type ===
+              'ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED' ||
+            entry.type === 'ORGANIZATION.SUBSCRIPTION.PAID_REQUIRED',
+        );
+        if (billingError) {
+          void queryClient.invalidateQueries({
+            queryKey: subscriptionKeys.list(),
+            exact: true,
+          });
+          const { used, limit } = billingError.payload ?? {};
+          AppToaster.show({
+            message:
+              billingError.type === 'ORGANIZATION.SUBSCRIPTION.PAID_REQUIRED'
+                ? intl.get('billing.bank_connection_requires_subscription')
+                : intl.get('billing.free_transaction_limit_warning', {
+                    remaining: Math.max(0, limit - used),
+                    limit,
+                  }),
+            intent: Intent.WARNING,
+            timeout: 10000,
+            // Keep the unsaved transaction open while the user reviews billing.
+            action: {
+              text: intl.get('billing'),
+              href: '/preferences/billing',
+              target: '_blank',
+            },
+          });
+        }
         if (errors.find((e) => e.type === 'USER_INACTIVE')) {
           setGlobalErrors({ userInactive: true });
           setLogout();
@@ -146,6 +181,6 @@ export function useApiFetcherOnError() {
         }
       }
     },
-    [setGlobalErrors, setLogout],
+    [queryClient, setGlobalErrors, setLogout],
   );
 }

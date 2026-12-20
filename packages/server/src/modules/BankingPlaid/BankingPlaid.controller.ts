@@ -7,16 +7,21 @@ import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures
 
 @Controller('banking/plaid')
 @ApiTags('Banking Plaid')
-@RequireSubscriptionFeature(SubscriptionFeature.BankFeeds)
+@RequireSubscriptionFeature(SubscriptionFeature.BankFeeds, {
+  requirePaid: true,
+})
 export class BankingPlaidController {
+  /** Connects bank accounts through Plaid without affecting existing feed webhooks. */
   constructor(private readonly plaidApplication: PlaidApplication) {}
 
+  /** Starts Plaid Link for an eligible organization. */
   @Post('link-token')
   @ApiOperation({ summary: 'Get Plaid link token' })
   getLinkToken() {
     return this.plaidApplication.getLinkToken();
   }
 
+  /** Checks eligibility again before saving a new bank connection. */
   @Post('exchange-token')
   @ApiOperation({ summary: 'Exchange Plaid access token' })
   exchangeToken(@Body() itemDTO: PlaidItemDto) {

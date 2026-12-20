@@ -25,7 +25,7 @@ export class SubscriptionApplication {
   ) {}
 
   /**
-   * Retrieves all subscriptions of the current tenant.
+   * Retrieves the organization’s subscriptions and any free transaction usage.
    */
   public getSubscriptions() {
     return this.getSubscriptionsService.getSubscriptions();

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { fillNewExpenseForm, waitForExpensesPage } from "./_expenses";
 
 const monthly = {
   slug: "go-monthly",
@@ -43,6 +44,7 @@ interface BillingOptions {
   prices?: (typeof monthly)[];
   features?: { text: string }[];
   subscription?: ReturnType<typeof activeGo>;
+  freeTransactions?: { used: number; limit: number };
 }
 
 /** Mocks Cloud billing on any deployment and blocks unexpected provider calls. */
@@ -52,6 +54,7 @@ async function mockBilling(
     prices = [monthly, annual],
     features = [],
     subscription,
+    freeTransactions,
   }: BillingOptions = {},
 ) {
   await page.route(
@@ -75,7 +78,10 @@ async function mockBilling(
     /** Simulates an organization with or without a subscription on each refetch. */
     (route) =>
       route.fulfill({
-        json: { subscriptions: subscription ? [subscription] : [] },
+        json: {
+          subscriptions: subscription ? [subscription] : [],
+          free_transactions: freeTransactions,
+        },
       }),
   );
   await page.route(
@@ -97,11 +103,46 @@ async function openBilling(page: Page, options?: BillingOptions) {
   ]);
 }
 
-/** Both account menus should offer a direct path to the Go plan after Logout. */
+/** Locate the allowance bar independently of any checkout loading indicators. */
+function transactionUsageBar(page: Page) {
+  return page.getByRole("progressbar", { name: "Free transactions" });
+}
+
+/** Check that the visible transaction counts agree with the accessible progress bar. */
+async function expectTransactionUsage(
+  page: Page,
+  { used, limit }: NonNullable<BillingOptions["freeTransactions"]>,
+) {
+  const usage = `${used} of ${limit} free transactions used`;
+  const remaining = `${limit - used} remaining`;
+  const bar = transactionUsageBar(page);
+  await expect(page.getByText(usage, { exact: true })).toBeVisible();
+  await expect(page.getByText(remaining, { exact: true })).toBeVisible();
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute(
+    "aria-valuenow",
+    String(Math.round((used / limit) * 100)),
+  );
+  await expect(bar).toHaveAttribute("aria-valuetext", `${usage}, ${remaining}`);
+}
+
+/** Show the entire allowance on a phone before the first transaction. */
+test("free organizations start with an empty transaction bar on mobile", async ({
+  page,
+}) => {
+  const freeTransactions = { used: 0, limit: 15 };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBilling(page, { freeTransactions });
+  await expectTransactionUsage(page, freeTransactions);
+  await expect(transactionUsageBar(page)).toBeInViewport({ ratio: 1 });
+});
+
+/** Both account menus should open Billing with the latest transaction usage. */
 test("Upgrade to Go opens billing from the account and organization menus", async ({
   page,
 }) => {
-  await mockBilling(page);
+  const freeTransactions = { used: 0, limit: 15 };
+  await mockBilling(page, { freeTransactions });
   for (const trigger of [
     ".dashboard__topbar-user button",
     ".sidebar__head-organization button.title",
@@ -115,10 +156,93 @@ test("Upgrade to Go opens billing from the account and organization menus", asyn
         .getByRole("menuitem")
         .filter({ hasText: /^(Logout|Upgrade to Go)$/ }),
     ).toHaveText(["Logout", "Upgrade to Go"]);
+    // Another posting can consume a slot while the dashboard query is cached.
+    freeTransactions.used += 1;
     await upgrade.click();
     await expect(page).toHaveURL(/\/preferences\/billing$/);
     await expect(page.getByRole("region", { name: "Go plan" })).toBeVisible();
+    await expectTransactionUsage(page, freeTransactions);
+    await expect(
+      page.getByText(
+        "Each transaction counts once. Deleting a counted transaction frees one slot.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText(/read-only access/)).toHaveCount(0);
   }
+});
+
+/** Explain why the entire posting failed and preserve the form while reviewing Billing. */
+test("an expense over the transaction limit keeps the unsaved form open", async ({
+  page,
+}) => {
+  const freeTransactions = { used: 14, limit: 15 };
+  await mockBilling(page, { freeTransactions });
+  await page.goto("/expenses");
+  await waitForExpensesPage(page);
+  await fillNewExpenseForm(page, {
+    referenceNo: "TRANSACTION-LIMIT",
+    amount: 14,
+  });
+  await page.route(
+    "**/api/expenses",
+    /** Simulate another user using the final slot just before this transaction posts. */
+    (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      freeTransactions.used = 15;
+      return route.fulfill({
+        status: 400,
+        json: {
+          errors: [
+            {
+              type: "ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED",
+              payload: { ...freeTransactions, requested: 1 },
+            },
+          ],
+        },
+      });
+    },
+  );
+  const refreshed = page.waitForResponse("**/api/subscription");
+  await page.getByRole("button", { name: "Save and Publish" }).click();
+  await expect(page.getByText(/0 of 15 free transactions left/)).toBeVisible();
+  await expect(
+    page.locator('a[href="/preferences/billing"][target="_blank"]'),
+  ).toHaveText("Billing");
+  await expect(page.getByTestId("expense-reference-no-input")).toHaveValue(
+    "TRANSACTION-LIMIT",
+  );
+  const usage = await (await refreshed).json();
+  expect(usage.free_transactions.used).toBe(15);
+});
+
+/** Keep the full allowance visible even if the price catalog is unavailable. */
+test("free organizations can see their usage without a Go price", async ({
+  page,
+}) => {
+  const freeTransactions = { used: 15, limit: 15 };
+  await openBilling(page, { freeTransactions, prices: [] });
+  await expectTransactionUsage(page, freeTransactions);
+  await expect(page.getByText(/Upgrade to Go for unlimited/)).toBeVisible();
+  await expect(
+    page.getByText(/Billing information is unavailable/),
+  ).toBeVisible();
+});
+
+/** Preserve read-only messaging when a previously paid subscription has ended. */
+test("expired Go subscriptions do not get a fresh transaction allowance", async ({
+  page,
+}) => {
+  await openBilling(page, {
+    subscription: {
+      ...activeGo(monthly),
+      active: false,
+      status: "canceled",
+      stripe_status: "canceled",
+    },
+  });
+  await expect(page.getByText(/read-only access/)).toBeVisible();
+  await expect(page.getByText(/free transactions used/)).toHaveCount(0);
+  await expect(transactionUsageBar(page)).toHaveCount(0);
 });
 
 /** Subscribers should see plan management without another upgrade prompt. */
@@ -308,6 +432,7 @@ test("active Go subscribers can review and switch to annual billing", async ({
   );
   const change = page.getByRole("button", { name: /Switch to annual/i });
   await expect(change).toContainText("$60");
+  await expect(transactionUsageBar(page)).toHaveCount(0);
   await change.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("$180");

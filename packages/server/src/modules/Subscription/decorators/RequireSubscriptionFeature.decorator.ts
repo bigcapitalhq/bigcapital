@@ -28,6 +28,9 @@ export interface RequireSubscriptionFeatureOptions {
    */
   allowInactive?: boolean;
 
+  /** Require an active provider subscription even during the free Cloud allowance. */
+  requirePaid?: boolean;
+
   /**
    * Additional plan slugs or family slugs that always grant access.
    */

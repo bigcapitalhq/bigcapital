@@ -1,5 +1,78 @@
 import { expect, test } from "@playwright/test";
 
+for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
+  /** Keeps manual accounts available while checking who can start Plaid Link. */
+  test(`bank connections on ${deployment}`, async ({ page }) => {
+    await page.route(
+      "**/api/dashboard/boot",
+      /** Enable bank syncing without configuring a live Plaid account. */
+      async (route) => {
+        const response = await route.fetch();
+        const boot = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...boot,
+            is_bigcapital_cloud: deployment !== "self-hosted",
+            features: [
+              ...boot.features,
+              { name: "BankSyncing", is_accessible: true },
+            ],
+          },
+        });
+      },
+    );
+    await page.route(
+      "**/api/subscription",
+      /** Supply the organization's current subscription status. */
+      (route) =>
+        route.fulfill({
+          json: {
+            subscriptions:
+              deployment === "paid Cloud"
+                ? [{ slug: "main", active: true, status: "active" }]
+                : [],
+          },
+        }),
+    );
+    let linkRequests = 0;
+    await page.route(
+      "**/api/banking/plaid/link-token",
+      /** Record requests without obtaining a real link token. */
+      (route) => {
+        linkRequests++;
+        return route.abort();
+      },
+    );
+
+    await page.goto("/bank-accounts");
+    await expect(
+      page.getByRole("button", { name: "Add Bank account" }),
+    ).toBeEnabled();
+    const connect = page.getByRole("button", {
+      name: "Connect Bank/Credit Card",
+    });
+    if (deployment === "free Cloud") {
+      await expect(connect.locator('[data-icon="lock"]')).toBeVisible();
+      await connect.hover();
+      await expect(
+        page.getByText(
+          "Subscribe to Go to connect a bank account or credit card.",
+        ),
+      ).toBeVisible();
+      await connect.click();
+      await expect(page).toHaveURL("/preferences/billing");
+      expect(linkRequests).toBe(0);
+    } else {
+      await Promise.all([
+        page.waitForRequest("**/api/banking/plaid/link-token"),
+        connect.click(),
+      ]);
+      await expect(page).toHaveURL("/bank-accounts");
+    }
+  });
+}
+
 test("redirects old bank account bookmarks and preserves transaction filters", async ({
   page,
 }) => {

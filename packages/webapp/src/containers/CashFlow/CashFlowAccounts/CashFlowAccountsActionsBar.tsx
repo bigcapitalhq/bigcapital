@@ -5,9 +5,11 @@ import {
   NavbarDivider,
   Alignment,
   Switch,
+  Tooltip,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { withCashflowAccountsTableActions } from '../AccountTransactions/withCashflowAccountsTableActions';
 import { useCashFlowAccountsContext } from './CashFlowAccountsProvider';
 import type { WithCashflowAccountsTableActionsProps } from '../AccountTransactions/withCashflowAccountsTableActions';
@@ -25,7 +27,11 @@ import { CashflowAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { AccountDialogAction } from '@/containers/Dialogs/AccountDialog/utils';
-import { useRefreshCashflowAccounts } from '@/hooks/query';
+import {
+  useDashboardMeta,
+  useRefreshCashflowAccounts,
+  useSubscription,
+} from '@/hooks/query';
 import { useOpenPlaidConnect } from '@/hooks/utils/useOpenPlaidConnect';
 import { CreditCard2Icon } from '@/icons/CreditCard2';
 
@@ -51,6 +57,11 @@ function CashFlowAccountsActionsBarInner({
 }: CashFlowAccountsActionsBarInnerProps) {
   const { refresh } = useRefreshCashflowAccounts();
   const { isCashFlowAccountsFetching } = useCashFlowAccountsContext();
+  const history = useHistory();
+  const { data: dashboard } = useDashboardMeta();
+  const { isSubscriptionActive, isSuccess, isLoading } = useSubscription();
+  const isCloud = dashboard?.isBigcapitalCloud === true;
+  const requiresSubscription = isCloud && isSuccess && !isSubscriptionActive;
 
   // Opens the Plaid popup.
   const { openPlaidAsync, isPlaidLoading } = useOpenPlaidConnect();
@@ -80,9 +91,13 @@ function CashFlowAccountsActionsBarInner({
     const checked = event.target.checked;
     setCashflowAccountsTableState({ inactiveMode: checked });
   };
-  // Handle connect button click.
+  /** Handles the connect button click by routing unpaid Cloud users to Billing. */
   const handleConnectToBank = () => {
-    openPlaidAsync();
+    if (requiresSubscription) {
+      history.push('/preferences/billing');
+      return;
+    }
+    void openPlaidAsync();
   };
 
   return (
@@ -113,13 +128,18 @@ function CashFlowAccountsActionsBarInner({
 
       <NavbarGroup align={Alignment.RIGHT}>
         <FeatureCan feature={Features.BankSyncing}>
-          <Button
-            className={Classes.MINIMAL}
-            text={'Connect Bank/Credit Card'}
-            icon={<CreditCard2Icon />}
-            onClick={handleConnectToBank}
-            disabled={isPlaidLoading}
-          />
+          <Tooltip
+            disabled={!requiresSubscription}
+            content={<T id="billing.bank_connection_requires_subscription" />}
+          >
+            <Button
+              className={Classes.MINIMAL}
+              text={<T id="banking.label.connect_bank" />}
+              icon={<CreditCard2Icon />}
+              onClick={handleConnectToBank}
+              disabled={isPlaidLoading || (isCloud && isLoading)}
+            />
+          </Tooltip>
           <NavbarDivider />
         </FeatureCan>
         <DashboardSearchButton

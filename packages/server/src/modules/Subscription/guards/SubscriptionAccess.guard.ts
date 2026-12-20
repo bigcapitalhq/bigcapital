@@ -14,8 +14,8 @@ const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 /**
  * Enforces subscription access on Cloud installations.
  *
- * - Unannotated routes keep the previous read-only behavior: reads are
- *   allowed and writes are blocked without an active subscription.
+ * - Unannotated routes allow free Cloud writes and preserve read-only
+ *   access for lapsed subscribers. Transaction events enforce free usage.
  * - Routes annotated with `@RequireSubscriptionFeature()` additionally check
  *   that the current plan includes the requested feature.
  * - The Go plan is allowed to access every feature.
@@ -28,6 +28,7 @@ export class SubscriptionAccessGuard implements CanActivate {
     private readonly subscriptionAccess: SubscriptionAccessService,
   ) {}
 
+  /** Checks the plan and request method before calling the controller. */
   public async canActivate(context: ExecutionContext): Promise<boolean> {
     // Subscription access only applies to HTTP routes.
     if (context.getType() !== 'http') {

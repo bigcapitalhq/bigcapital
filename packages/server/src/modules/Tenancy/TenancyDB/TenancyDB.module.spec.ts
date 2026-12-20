@@ -1,11 +1,17 @@
+import { TenantTransactionUsage } from '@/modules/Subscription/models/TenantTransactionUsage';
+import { TenantTransactionUsageRecord } from '@/modules/Subscription/models/TenantTransactionUsageRecord';
+import { SYSTEM_DATABASE_SCHEMA } from './TenancyDB.constants';
 import { tenancyDatabaseConnectionFactory } from './TenancyDB.module';
 
+/** Exercises tenant connection naming and cross-database model queries. */
 describe('tenancyDatabaseConnectionFactory', () => {
+  /** Builds a tenant connection without opening a database session. */
   const createConnection = async (
     dbNamePrefix: string,
     organizationId: string,
   ) => {
     const config: Record<string, unknown> = {
+      'systemDatabase.databaseName': 'Bigcapital_Billing',
       'tenantDatabase.client': 'mysql',
       'tenantDatabase.host': 'localhost',
       'tenantDatabase.port': 3306,
@@ -22,6 +28,44 @@ describe('tenancyDatabaseConnectionFactory', () => {
     );
     return getConnection();
   };
+
+  /** Preserves the system database's case while mapping the usage models and their keys. */
+  it('qualifies system model queries inside a tenant transaction', async () => {
+    const connection = await createConnection('bigcapital_tenant_', 'usage');
+    try {
+      const totals = TenantTransactionUsage.query(connection).withSchema(
+        SYSTEM_DATABASE_SCHEMA,
+      );
+      const records = TenantTransactionUsageRecord.query(connection).withSchema(
+        SYSTEM_DATABASE_SCHEMA,
+      );
+      const total = totals
+        .clone()
+        .findById(9)
+        .select('used')
+        .forUpdate()
+        .toKnexQuery()
+        .toSQL();
+      const record = records
+        .clone()
+        .findById([9, 'Bill:7'])
+        .select('units')
+        .toKnexQuery()
+        .toSQL();
+      expect(total.sql).toContain(
+        '`Bigcapital_Billing`.`TENANT_TRANSACTION_USAGE`',
+      );
+      expect(total.sql).toContain('`TENANT_ID` = ?');
+      expect(total.sql).toContain('for update');
+      expect(record.sql).toContain(
+        '`Bigcapital_Billing`.`TENANT_TRANSACTION_USAGE_RECORDS`',
+      );
+      expect(record.sql).toContain('`USAGE_KEY` = ?');
+      expect(record.bindings).toEqual([9, 'Bill:7']);
+    } finally {
+      await connection.destroy();
+    }
+  });
 
   it('connects to the tenant database named with the configured prefix', async () => {
     const connection = await createConnection(

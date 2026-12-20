@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { difference, isEmpty, round, sumBy } from 'lodash';
 import { ERRORS } from '../constants';
 import { ServiceError } from '@/modules/Items/ServiceError';
@@ -53,17 +54,22 @@ export class CommandManualJournalValidators {
     }
   }
 
-  /**
-   * Validate manual entries accounts existance on the storage.
-   */
-  public async validateAccountsExistance(manualJournalDTO: {
-    entries: Pick<ManualJournalEntryDto, 'accountId'>[];
-  }) {
-    const manualAccountsIds = manualJournalDTO.entries.map((e) => e.accountId);
-    const accounts = await this.accountModel()
-      .query()
+  /** Validates the entry accounts and locks them in ID order when creating a journal. */
+  public async validateAccountsExistance(
+    manualJournalDTO: { entries: Pick<ManualJournalEntryDto, 'accountId'>[] },
+    trx?: Knex.Transaction,
+  ) {
+    const manualAccountsIds = manualJournalDTO.entries.map(
+      /** Identifies every account referenced by this journal. */
+      (entry) => entry.accountId,
+    );
+    const query = this.accountModel()
+      .query(trx)
+      .select('id')
       .whereIn('id', manualAccountsIds);
+    if (trx) query.orderBy('id').forUpdate();
 
+    const accounts = await query;
     const storedAccountsIds = accounts.map((account) => account.id);
 
     if (difference(manualAccountsIds, storedAccountsIds).length > 0) {
