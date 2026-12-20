@@ -56,6 +56,12 @@ Always place a short, descriptive TSDoc comment (`/** ... */`) directly above ev
 
 Do not remove existing code comments. You may correct inaccuracies or expand comments to clarify the code's behavior or intent.
 
+## Database access
+
+Always use Objection.js ORM models for reads and writes in both the system and tenant databases. Do not use raw SQL or direct Knex table queries. If a model is missing, create it. Pass the active transaction to `Model.query(trx)` when applicable.
+
+Use the Knex schema builder for schema changes in migrations.
+
 ## Key gotchas
 
 - **Build before migrate**: `pnpm run build:server` is required before running any migration CLI commands. The server CLI entry (`src/cli.ts`) is compiled separately via `nest-cli.json` projects config.

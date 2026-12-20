@@ -53,17 +53,19 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
       headers,
     });
     expect(subscriptions.ok()).toBeTruthy();
-    expect((await subscriptions.json()).subscriptions).toEqual([]);
+    expect(await subscriptions.json()).toMatchObject({
+      subscriptions: [],
+      free_transactions: { used: 0, limit: 15 },
+    });
     const write = await request.put(`${apiBase}/api/settings`, {
       headers,
       data: { options: [{ group: "features", key: "budgeting", value: true }] },
     });
-    expect(write.status()).toBe(400);
-    expect((await write.json()).errors).toContainEqual(
-      expect.objectContaining({ type: "ORGANIZATION.SUBSCRIPTION.INACTIVE" }),
-    );
+    expect(write.ok()).toBeTruthy();
     await menu.getByText("Billing", { exact: true }).click();
-    await expect(page.getByText(/read-only access/)).toBeVisible();
+    await expect(
+      page.getByText(/0 of 15 free transactions used/),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Subscribe to Go" }),
     ).toBeEnabled();

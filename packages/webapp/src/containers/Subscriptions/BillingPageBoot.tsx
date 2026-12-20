@@ -16,6 +16,7 @@ interface BillingBootContextValues {
   isPlansLoading: boolean;
   isLoading: boolean;
   subscriptions?: Subscription[];
+  freeTransactions?: SubscriptionsListResponse['freeTransactions'];
   plans: PlanGroup[];
   mainSubscription?: Subscription;
 }
@@ -28,9 +29,10 @@ interface BillingPageBootProps {
   children: React.ReactNode;
 }
 
-/** Loads pricing and refreshes the subscription on return from a Stripe tab. */
+/** Refreshes usage on each billing visit and the subscription on return from Stripe. */
 export function BillingPageBoot({ children }: BillingPageBootProps) {
   const subscriptionsQuery = useGetSubscriptions({
+    refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
   const plansQuery = useGetSubscriptionPlans();
@@ -50,6 +52,7 @@ export function BillingPageBoot({ children }: BillingPageBootProps) {
     isPlansLoading,
     isLoading,
     subscriptions,
+    freeTransactions: subscriptionsQuery.data?.freeTransactions,
     plans: plansQuery.data?.plans || [],
     mainSubscription,
   };

@@ -10071,8 +10071,21 @@ export interface components {
             /** @example month */
             planPeriod: string;
         };
+        FreeTransactionsDto: {
+            /**
+             * @description Distinct free transactions used.
+             * @example 12
+             */
+            used: number;
+            /**
+             * @description Maximum number of free transactions an organization can keep at a time.
+             * @example 15
+             */
+            limit: number;
+        };
         SubscriptionsListResponseDto: {
             subscriptions: components["schemas"]["SubscriptionResponseDto"][];
+            freeTransactions?: components["schemas"]["FreeTransactionsDto"];
         };
         SubscriptionPlanFeatureResponseDto: {
             /** @example Unlimited Sale Invoices */

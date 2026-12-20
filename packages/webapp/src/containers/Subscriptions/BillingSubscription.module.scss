@@ -48,6 +48,25 @@
   }
 }
 
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.root .usage > [role='progressbar'] {
+  background-color: var(--bp-palette-dark-gray-4);
+}
+
+.usageCounts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .offer {
   display: flex;
   align-items: center;

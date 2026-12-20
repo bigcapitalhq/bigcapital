@@ -3,6 +3,7 @@ import {
   Callout,
   Classes,
   Intent,
+  ProgressBar,
   SegmentedControl,
 } from '@blueprintjs/core';
 import { useState } from 'react';
@@ -36,15 +37,50 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /** Display the organization's access independently from the selected offer. */
 function SubscriptionHeader({
-  subscription,
   checkout,
   canManage,
 }: {
-  subscription?: SubscriptionDetails;
   checkout: boolean;
   canManage: boolean;
 }) {
   const name = useCurrentOrganizationName();
+  const { mainSubscription: subscription, freeTransactions } =
+    useBillingPageBoot();
+
+  if (checkout && freeTransactions) {
+    const { used, limit } = freeTransactions;
+    const remaining = Math.max(0, limit - used);
+    const usageLabel = intl.get(
+      'billing.free_transaction_usage',
+      freeTransactions,
+    );
+    const remainingLabel = intl.get('billing.free_transaction_remaining', {
+      remaining,
+    });
+
+    return (
+      <header className={styles.usage}>
+        <div className={styles.usageCounts}>
+          <strong>{usageLabel}</strong>
+          <span>{remainingLabel}</span>
+        </div>
+        <ProgressBar
+          aria-label={intl.get('billing.free_transactions')}
+          aria-valuetext={`${usageLabel}, ${remainingLabel}`}
+          value={limit > 0 ? used / limit : 0}
+          intent={remaining === 0 ? Intent.WARNING : Intent.PRIMARY}
+          animate={false}
+          stripes={false}
+        />
+        <div className={Classes.TEXT_MUTED}>
+          {intl.get('billing.free_transaction_terms')}{' '}
+          {canManage
+            ? intl.get('billing.free_transaction_admin')
+            : intl.get('billing.free_transaction_member')}
+        </div>
+      </header>
+    );
+  }
 
   if (checkout) {
     return (
@@ -273,7 +309,8 @@ function CurrentPlanCard({
  * Shows checkout for new Cloud organizations and billing actions for subscribers.
  */
 export function Subscription() {
-  const { mainSubscription, subscriptions, plans } = useBillingPageBoot();
+  const { mainSubscription, subscriptions, plans, freeTransactions } =
+    useBillingPageBoot();
   const { openAlert } = useAlertActions();
   const canManage = useAbilityContext().can('manage', 'all');
   const { mutateAsync: createPortalSession, isPending } =
@@ -319,21 +356,24 @@ export function Subscription() {
     mainSubscription.stripeStatus === 'active' &&
     !mainSubscription.cancelAtPeriodEnd;
 
+  const header = (
+    <SubscriptionHeader checkout={checkout} canManage={canManage} />
+  );
+
   if (!subscriptions || (checkout && !monthly && !annual && !hasPortal)) {
     return (
-      <Callout intent={Intent.WARNING}>
-        {intl.get('billing.unavailable')}
-      </Callout>
+      <div className={styles.root}>
+        {freeTransactions && header}
+        <Callout intent={Intent.WARNING}>
+          {intl.get('billing.unavailable')}
+        </Callout>
+      </div>
     );
   }
 
   return (
     <div className={styles.root}>
-      <SubscriptionHeader
-        subscription={mainSubscription}
-        checkout={checkout}
-        canManage={canManage}
-      />
+      {header}
       {checkout ? (
         <GoCheckoutCard
           monthly={monthly}

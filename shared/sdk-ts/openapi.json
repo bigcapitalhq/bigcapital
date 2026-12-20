@@ -37192,6 +37192,25 @@
           "planPeriod"
         ]
       },
+      "FreeTransactionsDto": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number",
+            "example": 12,
+            "description": "Distinct free transactions used."
+          },
+          "limit": {
+            "type": "number",
+            "example": 15,
+            "description": "Maximum number of free transactions an organization can keep at a time."
+          }
+        },
+        "required": [
+          "used",
+          "limit"
+        ]
+      },
       "SubscriptionsListResponseDto": {
         "type": "object",
         "properties": {
@@ -37200,6 +37219,9 @@
             "items": {
               "$ref": "#/components/schemas/SubscriptionResponseDto"
             }
+          },
+          "freeTransactions": {
+            "$ref": "#/components/schemas/FreeTransactionsDto"
           }
         },
         "required": [

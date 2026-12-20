@@ -5,7 +5,10 @@ import { knexSnakeCaseMappers } from 'objection';
 import { ClsModule, ClsService } from 'nestjs-cls';
 import { ConfigService } from '@nestjs/config';
 import { DATE_ONLY_COLUMNS_OPTIONS } from '@/common/constants/database.constants';
-import { TENANCY_DB_CONNECTION } from './TenancyDB.constants';
+import {
+  SYSTEM_DATABASE_SCHEMA,
+  TENANCY_DB_CONNECTION,
+} from './TenancyDB.constants';
 import { UnitOfWork } from './UnitOfWork.service';
 
 const lruCache = new LRUCache();
@@ -24,6 +27,10 @@ export const tenancyDatabaseConnectionFactory =
     if (cachedInstance) {
       return cachedInstance;
     }
+    const systemDatabase = configService.get<string>(
+      'systemDatabase.databaseName',
+    );
+    const mappers = knexSnakeCaseMappers({ upperCase: true });
     const knexInstance = knex({
       client: configService.get('tenantDatabase.client'),
       connection: {
@@ -43,7 +50,13 @@ export const tenancyDatabaseConnectionFactory =
         directory: configService.get('tenantDatabase.seedsDir'),
       },
       pool: { min: 0, max: 7 },
-      ...knexSnakeCaseMappers({ upperCase: true }),
+      ...mappers,
+      /** Preserve the configured database name's case when qualifying a system model. */
+      wrapIdentifier(identifier, wrap) {
+        return identifier === SYSTEM_DATABASE_SCHEMA
+          ? wrap(systemDatabase)
+          : mappers.wrapIdentifier(identifier, wrap);
+      },
     });
     lruCache.set(database, knexInstance);
 

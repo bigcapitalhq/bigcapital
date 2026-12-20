@@ -767,6 +767,8 @@ export const events = {
 
   // Import files.
   import: {
+    onProcessing: 'onImportFileProcessing',
+    onProcessed: 'onImportFileProcessed',
     onImportCommitted: 'onImportFileCommitted',
   },
 
