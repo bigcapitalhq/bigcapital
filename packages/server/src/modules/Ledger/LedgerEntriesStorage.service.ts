@@ -39,13 +39,18 @@ export class LedgerEntriesStorageService {
    * @returns {Promise<void>}
    */
   public saveEntries = async (ledger: ILedger, trx?: Knex.Transaction) => {
-    const saveEntryQueue = async.queue(this.saveEntryTask.bind(this), 10);
     const entries = ledger.filter(filterBlankEntry).getEntries();
 
-    entries.forEach((entry) => {
-      saveEntryQueue.push({ entry, trx });
-    });
-    if (entries.length > 0) await saveEntryQueue.drain();
+    // Saves the entries 10 at a time and rejects on the first failure,
+    // so a failed save can't be reported as a success.
+    await async.eachLimit(
+      entries.map(
+        /** Builds the save task of the given entry. */
+        (entry) => ({ entry, trx }),
+      ),
+      10,
+      this.saveEntryTask.bind(this),
+    );
   };
 
   /**

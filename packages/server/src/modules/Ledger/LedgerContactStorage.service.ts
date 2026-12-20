@@ -39,17 +39,18 @@ export class LedgerContactsBalanceStorage {
     // the stored balances mutation since the balances are accrual based.
     const balanceLedger = ledger.filter(isEntryAffectingBalance);
 
-    // Save contact balance queue.
-    const saveContactsBalanceQueue = async.queue(
-      this.saveContactBalanceTask,
-      10,
-    );
     const effectedContactsIds = balanceLedger.getContactsIds();
 
-    effectedContactsIds.forEach((contactId: number) => {
-      saveContactsBalanceQueue.push({ contactId, ledger: balanceLedger, trx });
-    });
-    if (effectedContactsIds.length > 0) await saveContactsBalanceQueue.drain();
+    // Save contacts balances 10 at a time and reject on the first failure,
+    // so a failed save can't be reported as a success.
+    await async.eachLimit(
+      effectedContactsIds.map(
+        /** Builds the balance mutation task of the given contact. */
+        (contactId: number) => ({ contactId, ledger: balanceLedger, trx }),
+      ),
+      10,
+      this.saveContactBalanceTask,
+    );
   };
 
   /**

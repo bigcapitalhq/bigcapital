@@ -76,22 +76,21 @@ export class LedegrAccountsStorage {
     // the stored balances mutation since the balances are accrual based.
     const balanceLedger = ledger.filter(isEntryAffectingBalance);
 
-    // Initiate a new queue for accounts balance mutation.
-    const saveAccountsBalanceQueue = async.queue(
-      this.saveAccountBalanceTask,
-      10,
-    );
     const effectedAccountsIds = balanceLedger.getAccountsIds();
     const dependAccountsIds = await this.findDependantsAccountsIds(
       effectedAccountsIds,
       trx,
     );
-    dependAccountsIds.forEach((accountId: number) => {
-      saveAccountsBalanceQueue.push({ ledger: balanceLedger, accountId, trx });
-    });
-    if (dependAccountsIds.length > 0) {
-      await saveAccountsBalanceQueue.drain();
-    }
+    // Mutates the accounts balances 10 at a time and rejects on the first
+    // failure, so a failed save can't be reported as a success.
+    await async.eachLimit(
+      dependAccountsIds.map(
+        /** Builds the balance mutation task of the given account. */
+        (accountId: number) => ({ ledger: balanceLedger, accountId, trx }),
+      ),
+      10,
+      this.saveAccountBalanceTask,
+    );
   };
 
   /**
