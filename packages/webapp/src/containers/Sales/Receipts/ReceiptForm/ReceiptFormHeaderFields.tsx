@@ -2,7 +2,7 @@ import { Position } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { ReceiptExchangeRateInputField } from './components';
@@ -125,6 +125,7 @@ export function ReceiptFormHeader() {
 function ReceiptFormCustomerSelect() {
   const { setFieldValue, values } = useFormikContext<ReceiptFormValues>();
   const { customers } = useReceiptFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
@@ -153,7 +154,7 @@ function ReceiptFormCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customersFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.customerId && (
           <CustomerButtonLink customerId={values.customerId}>

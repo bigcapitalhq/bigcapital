@@ -158,7 +158,7 @@ export function PaymentReceiveHeaderFields() {
         label={intl.get('deposit_to')}
         inline={true}
         labelInfo={<FieldRequiredHint />}
-        // @ts-expect-error shouldUpdate is forwarded to FastField at runtime; FormGroupProps type doesn't expose it
+        // Forward the account field update check to Formik’s FastField.
         shouldUpdate={accountsFieldShouldUpdate}
         fastField={true}
       >
@@ -206,6 +206,7 @@ type CustomerOption = {
  */
 function PaymentReceiveCustomerSelect() {
   const { customers, isNewMode } = usePaymentReceiveFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const { values, setFieldValue } =
     useFormikContext<PaymentReceiveFormValues>();
@@ -217,9 +218,9 @@ function PaymentReceiveCustomerSelect() {
       labelInfo={<FieldRequiredHint />}
       name={'customerId'}
       fastField={true}
-      // @ts-expect-error shouldUpdate/shouldUpdateDeps are forwarded to FastField at runtime; FormGroupProps type doesn't expose them
+      // Refresh the group when the drawer adds a customer.
       shouldUpdate={customersFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -236,7 +237,7 @@ function PaymentReceiveCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customersFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.customerId && (
           <CustomerButtonLink customerId={values.customerId}>

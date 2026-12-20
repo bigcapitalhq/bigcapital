@@ -36,7 +36,6 @@ import {
 } from '@/components';
 import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 import { useDateInputFormatter } from '@/hooks';
-import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { safeSumBy } from '@/utils';
 
 type VendorContact = {
@@ -65,8 +64,6 @@ const getFieldsStyle = (theme: Theme) => css`
  * Payment made form header fields.
  */
 function PaymentMadeFormHeaderFieldsInner() {
-  const baseCurrency = useCurrentOrganizationBaseCurrency();
-
   const {
     values: { entries, currencyCode },
     setFieldValue,
@@ -172,7 +169,7 @@ function PaymentMadeFormHeaderFieldsInner() {
         name={'paymentAccountId'}
         label={intl.get('payment_account')}
         labelInfo={<FieldRequiredHint />}
-        // @ts-expect-error shouldUpdate is forwarded to FastField at runtime; FormGroupProps type doesn't expose it
+        // Forward the account field update check to Formik’s FastField.
         shouldUpdate={accountsFieldShouldUpdate}
         inline={true}
         fastField={true}
@@ -214,6 +211,7 @@ function PaymentFormVendorSelect() {
 
   const { vendors, isNewMode, setPaymentVendorId } =
     usePaymentMadeFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
@@ -222,9 +220,9 @@ function PaymentFormVendorSelect() {
       labelInfo={<FieldRequiredHint />}
       inline={true}
       fastField={true}
-      // @ts-expect-error shouldUpdate/shouldUpdateDeps are forwarded to FastField at runtime; FormGroupProps type doesn't expose them
+      // Refresh the group when the drawer adds a vendor.
       shouldUpdate={vendorsFieldShouldUpdate}
-      shouldUpdateDeps={{ items: vendors }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <VendorsSelect
@@ -240,7 +238,7 @@ function PaymentFormVendorSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={vendorsFieldShouldUpdate}
-          shouldUpdateDeps={{ items: vendors }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.vendorId && (
           <VendorButtonLink vendorId={Number(values.vendorId)}>

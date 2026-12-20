@@ -2,9 +2,9 @@ import * as FF from 'fp-ts/function';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import type { VendorFormValues } from '@/containers/Vendors/VendorForm/utils';
+import type { Vendor } from '@bigcapital/sdk-ts';
 import type { FormikHelpers } from 'formik';
-import { Card, DrawerLoading } from '@/components';
-import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { DrawerLoading } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
@@ -46,29 +46,24 @@ function QuickVendorFormDrawerInner({
   vendorId,
   autofillRef,
 }: QuickVendorFormDrawerProps) {
-  const { payload: _payload } = useDrawerContext();
   const addAutofillRef = useAddAutofillRef();
 
-  // Handle the form submit request success.
-  // `responseData` is typed as `unknown` because `VendorFormFormik` forwards
-  // the mutate result opaquely; the SDK's `createVendor` returns void so the
-  // created id is unavailable here. To preserve the previous runtime behavior
-  // we fall back to `vendorId` when `responseData.id` is missing.
+  /** Autofills the originating select with the created ID or the existing vendor ID on edit. */
   const handleSubmitSuccess = (
     values: VendorFormValues,
     _form: FormikHelpers<VendorFormValues>,
     submitPayload: VendorFormSubmitPayload,
-    responseData?: unknown,
+    createdVendor?: Vendor,
   ) => {
     if (!submitPayload.noRedirect) {
       closeDrawer(DRAWERS.QUICK_WRITE_VENDOR);
     }
-    if (autofillRef) {
-      const responseId =
-        (responseData as { id?: number } | undefined)?.id ?? vendorId;
+    const savedId = createdVendor?.id ?? vendorId;
+    if (autofillRef && savedId != null) {
       addAutofillRef(autofillRef, {
-        displayName: values.displayName,
-        vendorId: responseId,
+        id: savedId,
+        displayName: createdVendor?.displayName ?? values.displayName,
+        currencyCode: createdVendor?.currencyCode ?? values.currencyCode,
       });
     }
   };
