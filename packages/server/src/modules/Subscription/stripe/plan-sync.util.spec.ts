@@ -41,6 +41,35 @@ describe('ensureStripeProductAndPrice', () => {
     recurring: { interval: 'month', interval_count: 1 },
   };
 
+  /** Checks that both billing periods send the same product parameters for the shared key. */
+  it('provisions monthly and annual Go prices on one product', async () => {
+    const stripe = buildStripe();
+    stripe.products.create.mockResolvedValue({ id: goPrice.product });
+    stripe.prices.list.mockResolvedValue({ data: [] });
+    stripe.prices.create.mockResolvedValue({ id: 'price_new' });
+
+    await ensureStripeProductAndPrice(stripe as never, goMonthly);
+    await ensureStripeProductAndPrice(stripe as never, {
+      ...goMonthly,
+      slug: 'go-annually',
+      invoiceInterval: 'year',
+      price: 180,
+    });
+
+    const productRequest = [
+      {
+        name: goMonthly.name,
+        description: goMonthly.desc,
+        metadata: { family_slug: 'go' },
+      },
+      { idempotencyKey: 'bigcapital-product-go' },
+    ];
+    expect(stripe.products.create.mock.calls).toEqual([
+      productRequest,
+      productRequest,
+    ]);
+  });
+
   it.each([
     {
       slug: 'go-monthly',
@@ -86,6 +115,7 @@ describe('ensureStripeProductAndPrice', () => {
           unit_amount: cents,
           currency: 'usd',
           recurring,
+          metadata: { family_slug: 'go', plan_slug: slug },
           lookup_key: `bigcapital_${slug}_${cents}`,
         }),
         { idempotencyKey: `bigcapital-price-${slug}-${cents}` },

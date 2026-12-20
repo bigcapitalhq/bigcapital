@@ -24,7 +24,7 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
     },
   },
   {
-    text: 'Billing',
+    text: <T id="billing" />,
     href: '/preferences/billing',
     cloudOnly: true,
   },

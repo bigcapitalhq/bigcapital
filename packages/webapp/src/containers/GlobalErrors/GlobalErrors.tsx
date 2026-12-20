@@ -86,11 +86,10 @@ function GlobalErrorsInner({
   }
   if (globalErrors.subscriptionInactive) {
     AppToaster.show({
-      message:
-        'Your organization needs an active subscription to make changes. You can still view your data.',
+      message: intl.get('billing.inactive_warning'),
       intent: Intent.WARNING,
       action: {
-        text: 'Billing',
+        text: intl.get('billing'),
         /** Opens the Cloud billing page for subscription management. */
         onClick: () => window.location.assign('/preferences/billing'),
       },

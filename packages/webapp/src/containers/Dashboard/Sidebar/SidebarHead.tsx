@@ -14,6 +14,7 @@ import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import type { ComponentType } from 'react';
 import { Icon, IconProps, FormattedMessage as T } from '@/components';
+import { UpgradeToGoMenuItem } from '@/components/Dashboard/UpgradeToGoMenuItem';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -371,6 +372,7 @@ function SidebarHeadJSX({
                 text={<T id={'logout'} />}
                 onClick={handleLogout}
               />
+              <UpgradeToGoMenuItem />
             </DashboardOrganizationMenu>
           }
           position={Position.BOTTOM}
