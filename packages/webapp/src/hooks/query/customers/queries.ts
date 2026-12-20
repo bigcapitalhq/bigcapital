@@ -37,6 +37,7 @@ export function useCustomers(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: customersKeys.list(query),
     queryFn: () => fetchCustomers(fetcher, query),

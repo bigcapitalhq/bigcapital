@@ -4,6 +4,7 @@ import {
   editBankRule,
   fetchBankRule,
   fetchBankRules,
+  reorderBankRules,
 } from '@bigcapital/sdk-ts';
 import {
   UseMutationOptions,
@@ -22,6 +23,7 @@ import type {
   CreateBankRuleBody,
   CreateBankRuleResponse,
   EditBankRuleBody,
+  ReorderBankRulesBody,
 } from '@bigcapital/sdk-ts';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -81,6 +83,25 @@ export function useDeleteBankRule(
       queryClient.invalidateQueries({
         queryKey: bankingKeys.recognizedTransactionsInfinity().slice(0, 1),
       });
+    },
+  });
+}
+
+export function useReorderBankRules(): UseMutationResult<
+  void,
+  Error,
+  ReorderBankRulesBody
+> {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher();
+
+  return useMutation({
+    mutationFn: (body: ReorderBankRulesBody) => reorderBankRules(fetcher, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: bankingKeys.recognizedTransactionsInfinity().slice(0, 1),
+      });
+      return queryClient.invalidateQueries({ queryKey: bankingKeys.rules() });
     },
   });
 }

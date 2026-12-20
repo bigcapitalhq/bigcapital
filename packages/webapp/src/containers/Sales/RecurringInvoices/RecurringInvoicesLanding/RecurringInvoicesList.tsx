@@ -52,6 +52,7 @@ function RecurringInvoicesListInner({
       tableStateChanged={recurringInvoicesTableStateChanged}
     >
       <RecurringInvoicesActionsBar
+        searchKeyword={recurringInvoicesTableState.searchKeyword}
         recurringInvoicesFilterRoles={
           recurringInvoicesTableState?.filterRoles || []
         }

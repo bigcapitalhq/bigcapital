@@ -10,15 +10,25 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
 import { BankRulesApplication } from './BankRulesApplication';
-import { CreateBankRuleDto } from './dtos/BankRule.dto';
-import { EditBankRuleDto } from './dtos/BankRule.dto';
+import {
+  CreateBankRuleDto,
+  EditBankRuleDto,
+  ReorderBankRulesDto,
+} from './dtos/BankRule.dto';
 import { BankRuleResponseDto } from './dtos/BankRuleResponse.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 
 @Controller('banking/rules')
 @ApiTags('Bank Rules')
@@ -40,6 +50,17 @@ export class BankRulesController {
     @Body() createRuleDTO: CreateBankRuleDto,
   ): Promise<BankRuleResponseDto> {
     return this.bankRulesApplication.createBankRule(createRuleDTO);
+  }
+
+  @Put('order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.BankRule)
+  @ApiOperation({ summary: 'Updates the matching priority of bank rules.' })
+  @ApiResponse({ status: 204, description: 'The bank rule order was saved.' })
+  @ApiResponse({ status: 409, description: 'The list of bank rules changed.' })
+  async reorderBankRules(@Body() body: ReorderBankRulesDto): Promise<void> {
+    return this.bankRulesApplication.reorderBankRules(body.ruleIds);
   }
 
   @Put(':id')

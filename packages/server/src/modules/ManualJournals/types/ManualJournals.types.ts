@@ -67,8 +67,13 @@ export interface IManualJournalDeletingPayload {
   trx: Knex.Transaction;
 }
 
+export interface RetainedJournalEntry {
+  journalEntryId: number;
+  accountTransactionId: number;
+}
+
 export interface IManualJournalEventEditedPayload {
-  // tenantId: number;
+  retained: RetainedJournalEntry[];
   manualJournal: ManualJournal;
   oldManualJournal: ManualJournal;
   manualJournalDTO: IManualJournalDTO;

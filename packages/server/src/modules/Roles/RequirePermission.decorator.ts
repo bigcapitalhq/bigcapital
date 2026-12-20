@@ -9,6 +9,12 @@ export interface RequiredPermission {
 }
 
 /**
+ * Requires every listed permission.
+ */
+export const RequirePermissions = (...permissions: RequiredPermission[]) =>
+  SetMetadata(REQUIRED_PERMISSION_KEY, permissions);
+
+/**
  * Decorator to specify required ability and subject for a route handler or controller.
  * @param ability - The ability/action required (e.g., 'Create', 'View', 'Edit', 'Delete')
  * @param subject - The subject/entity the ability applies to (e.g., AbilitySubject.Item, AbilitySubject.SaleInvoice)
@@ -26,4 +32,4 @@ export interface RequiredPermission {
 export const RequirePermission = (
   ability: string,
   subject: AbilitySubject | string,
-) => SetMetadata(REQUIRED_PERMISSION_KEY, { ability, subject });
+) => RequirePermissions({ ability, subject });

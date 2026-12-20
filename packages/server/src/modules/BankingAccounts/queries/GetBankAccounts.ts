@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { CashflowAccountTransformer } from '@/modules/BankingTransactions/queries/BankAccountTransformer';
@@ -7,6 +7,12 @@ import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectab
 import { DynamicListService } from '@/modules/DynamicListing/DynamicList.service';
 import { BankAccountsQueryDto } from '../dtos/BankAccountsQuery.dto';
 import { IDynamicListFilter } from '@/modules/DynamicListing/DynamicFilter/DynamicFilter.types';
+
+const cashflowAccountTypes = [
+  ACCOUNT_TYPE.BANK,
+  ACCOUNT_TYPE.CASH,
+  ACCOUNT_TYPE.CREDIT_CARD,
+];
 
 @Injectable()
 export class GetBankAccountsService {
@@ -48,11 +54,7 @@ export class GetBankAccountsService {
       .onBuild((builder) => {
         dynamicList.buildQuery()(builder);
 
-        builder.whereIn('account_type', [
-          ACCOUNT_TYPE.BANK,
-          ACCOUNT_TYPE.CASH,
-          ACCOUNT_TYPE.CREDIT_CARD,
-        ]);
+        builder.whereIn('account_type', cashflowAccountTypes);
         builder.modify('inactiveMode', filter.inactiveMode);
       });
     // Retrieves the transformed accounts.
@@ -62,5 +64,22 @@ export class GetBankAccountsService {
     );
 
     return transformed;
+  }
+
+  async getCashflowAccount(bankAccountId: number) {
+    const account = await this.accountModel()
+      .query()
+      .findById(bankAccountId)
+      .whereIn('account_type', cashflowAccountTypes)
+      .withGraphFetched('plaidItem');
+
+    if (!account) {
+      throw new NotFoundException('Bank account not found.');
+    }
+
+    return this.transformer.transform(
+      account,
+      new CashflowAccountTransformer(),
+    );
   }
 }

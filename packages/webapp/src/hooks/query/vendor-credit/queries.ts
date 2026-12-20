@@ -46,6 +46,7 @@ import type {
   VendorCreditsListResponse,
   VendorCredit,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -178,6 +179,7 @@ export function useVendorCredits(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: vendorCreditsKeys.list(query),
     queryFn: () => fetchVendorCredits(fetcher, query),
@@ -218,11 +220,14 @@ export function useCreateRefundVendorCredit(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    ([id, values]: [number, CreateRefundVendorCreditBody], idempotencyKey) =>
+      createRefundVendorCredit(fetcher, id, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: ([id, values]: [number, CreateRefundVendorCreditBody]) =>
-      createRefundVendorCredit(fetcher, id, values),
+    mutationFn,
     onSuccess: (_data, [id]) => {
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: vendorCreditsKeys.detail(id) });
@@ -286,11 +291,14 @@ export function useCreateReconcileVendorCredit(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    ([id, values]: [number, ApplyVendorCreditToBillsBody], idempotencyKey) =>
+      applyVendorCreditToBills(fetcher, id, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: ([id, values]: [number, ApplyVendorCreditToBillsBody]) =>
-      applyVendorCreditToBills(fetcher, id, values),
+    mutationFn,
     onSuccess: (_data, [id]) => {
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: vendorCreditsKeys.detail(id) });

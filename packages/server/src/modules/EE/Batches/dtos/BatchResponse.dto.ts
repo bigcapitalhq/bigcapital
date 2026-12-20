@@ -34,20 +34,19 @@ export class BatchResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true })
   expiryDate?: string | null;
 
-  @ApiProperty()
-  quantity: number;
+  @ApiProperty({
+    description:
+      'Manual opening stock, or null if no opening stock was entered.',
+    type: Number,
+    nullable: true,
+  })
+  quantity: number | null;
 
   @ApiProperty()
   quantityOnHand: number;
 
   @ApiProperty({ enum: BatchStatus })
   status: BatchStatus;
-
-  @ApiPropertyOptional({ type: String, nullable: true })
-  sourceTransactionType?: string | null;
-
-  @ApiPropertyOptional({ type: Number, nullable: true })
-  sourceTransactionId?: number | null;
 
   @ApiPropertyOptional({ type: String })
   createdAt?: string;

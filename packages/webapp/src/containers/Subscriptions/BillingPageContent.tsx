@@ -5,15 +5,16 @@ import { useHistory, useLocation } from 'react-router-dom';
 import { useBillingPageBoot } from './BillingPageBoot';
 import styles from './BillingPageContent.module.scss';
 import { Subscription } from './BillingSubscription';
-import { TrialStatus } from './TrialStatus';
 import { AppToaster, Box, Group } from '@/components';
+import { NS } from '@/constants/classes';
 import {
   subscriptionKeys,
   useSyncStripeCheckoutSession,
 } from '@/hooks/query/subscription';
 
+/** Shows the organization's current subscription or the option to subscribe. */
 export function BillingPageContent() {
-  const { isLoading, mainSubscription } = useBillingPageBoot();
+  const { isLoading } = useBillingPageBoot();
   const location = useLocation();
   const history = useHistory();
   const queryClient = useQueryClient();
@@ -73,17 +74,13 @@ export function BillingPageContent() {
 
   return (
     <Box className={styles.root}>
-      <Text className="bp4-text-muted" style={{ marginTop: '1rem' }}>
+      <Text className={`${NS}-text-muted`} style={{ marginTop: '1rem' }}>
         Only pay for what you really need. Go comes with 24/7 customer support.
       </Text>
 
-      {mainSubscription && (
-        <Group style={{ marginTop: '2rem' }}>
-          <Subscription />
-        </Group>
-      )}
-
-      <TrialStatus />
+      <Group style={{ marginTop: '2rem' }}>
+        <Subscription />
+      </Group>
     </Box>
   );
 }

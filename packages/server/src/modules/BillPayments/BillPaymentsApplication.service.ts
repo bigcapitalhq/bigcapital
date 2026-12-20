@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { CreateBillPaymentService } from './commands/CreateBillPayment.service';
 import { DeleteBillPayment } from './commands/DeleteBillPayment.service';
@@ -35,8 +36,11 @@ export class BillPaymentsApplication {
    * @param {IBillPaymentDTO} billPaymentDTO - Create bill payment dto.
    * @returns {Promise<IBillPayment>}
    */
-  public createBillPayment(billPaymentDTO: CreateBillPaymentDto) {
-    return this.createBillPaymentService.createBillPayment(billPaymentDTO);
+  public createBillPayment(
+    billPaymentDTO: CreateBillPaymentDto,
+    trx?: Knex.Transaction,
+  ) {
+    return this.createBillPaymentService.createBillPayment(billPaymentDTO, trx);
   }
 
   /**

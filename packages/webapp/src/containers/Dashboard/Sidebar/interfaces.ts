@@ -11,7 +11,7 @@ export enum ISidebarMenuItemType {
 
 export interface ISidebarMenuItemCommon {
   ability?: ISidebarMenuItemPermission | ISidebarMenuItemPermission[];
-  permission?: ISidebarMenuItemPermission;
+  permission?: ISidebarMenuItemPermission | ISidebarMenuItemPermission[];
   feature?: string;
   aiAssistant?: boolean;
   disabled?: boolean;

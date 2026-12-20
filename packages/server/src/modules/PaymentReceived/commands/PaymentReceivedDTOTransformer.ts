@@ -1,5 +1,6 @@
 import * as R from 'ramda';
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { omit, sumBy } from 'lodash';
 import * as composeAsync from 'async/compose';
 import {
@@ -40,13 +41,15 @@ export class PaymentReceiveDTOTransformer {
     customer: Customer,
     paymentReceiveDTO: IPaymentReceivedCreateDTO | IPaymentReceivedEditDTO,
     oldPaymentReceive?: PaymentReceived,
+    trx?: Knex.Transaction,
   ): Promise<PaymentReceived> {
     const amount =
       paymentReceiveDTO.amount ??
       sumBy(paymentReceiveDTO.entries, 'paymentAmount');
 
     // Retreive the next invoice number.
-    const autoNextNumber = await this.increments.getNextPaymentReceiveNumber();
+    const autoNextNumber =
+      await this.increments.getNextPaymentReceiveNumber(trx);
 
     // Retrieve the next payment receive number.
     const paymentReceiveNo =

@@ -25,17 +25,21 @@ import {
   editSettingSMSNotification,
   editSettings,
   snakeToCamelCase,
+  revokeEnterpriseLicense,
+  validateEnterpriseLicense,
 } from '@bigcapital/sdk-ts';
 import {
   useMutation,
   useQuery,
   useQueryClient,
+  useSuspenseQuery,
   UseMutationOptions,
   UseQueryOptions,
   QueryClient,
   QueryKey,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
+import { usersKeys } from '../users/query-keys';
 import { settingsGroupKeys, settingsKeys } from './query-keys';
 import type {
   AllSettings,
@@ -132,6 +136,31 @@ const applySettingsOptionsToCache = (
     );
   });
 };
+
+/** Refreshes feature access and saved preferences after activation or revocation. */
+export function useUpdateEnterpriseLicense(revoke: boolean) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    gcTime: 0,
+    /** Verifies the supplied key for the requested operation. */
+    mutationFn(licenseKey: string) {
+      const update = revoke
+        ? revokeEnterpriseLicense
+        : validateEnterpriseLicense;
+      return update(fetcher, { licenseKey });
+    },
+    /** Leaves feature access unchanged when the server rejects the key. */
+    async onSuccess({ valid }) {
+      if (!valid) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: usersKeys.dashboardMeta() }),
+        queryClient.invalidateQueries({ queryKey: settingsKeys.all() }),
+      ]);
+    },
+  });
+}
 
 export function useSaveSettings(
   props?: UseMutationOptions<
@@ -310,23 +339,37 @@ export function useSettingsBillPayments(props?: GroupQueryOptions) {
   });
 }
 
-export function useSettingsOrganization(props?: GroupQueryOptions) {
+function useOrganizationSettingsQueryOptions() {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
-  return useQuery({
-    ...props,
+  return {
     queryKey: settingsKeys.organization(),
     queryFn: () => fetchSettingsOrganization(fetcher),
-  });
+  };
+}
+
+export function useSettingsOrganization(props?: GroupQueryOptions) {
+  return useQuery({ ...props, ...useOrganizationSettingsQueryOptions() });
 }
 
 export type AccountingBasis = 'accrual' | 'cash';
+
+function getOrganizationAccountingBasis(
+  settings?: SettingsGroup,
+): AccountingBasis {
+  return settings?.accountingBasis === 'cash' ? 'cash' : 'accrual';
+}
+
+export function useSuspenseOrganizationAccountingBasis(): AccountingBasis {
+  const { data } = useSuspenseQuery(useOrganizationSettingsQueryOptions());
+  return getOrganizationAccountingBasis(data);
+}
 
 /**
  * The current organization's accounting basis (defaults to accrual).
  */
 export function useCurrentOrganizationAccountingBasis(): AccountingBasis {
   const { data } = useSettingsOrganization();
-  return data?.accountingBasis === 'cash' ? 'cash' : 'accrual';
+  return getOrganizationAccountingBasis(data);
 }
 
 export function useSettingsExpenses(props?: GroupQueryOptions) {

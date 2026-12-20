@@ -8,6 +8,7 @@ import {
   IsArray,
   ValidateNested,
   ArrayMinSize,
+  ArrayUnique,
   IsNotEmpty,
 } from 'class-validator';
 import { BankRuleComparator } from '../types';
@@ -45,15 +46,16 @@ export class CommandBankRuleDto {
   })
   name: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @ToNumber()
   @IsInt()
   @Min(0)
   @ApiProperty({
+    required: false,
     description: 'The order of the bank rule',
     example: 1,
   })
-  order: number;
+  order?: number;
 
   @IsOptional()
   @ToNumber()
@@ -130,3 +132,16 @@ export class CommandBankRuleDto {
 
 export class CreateBankRuleDto extends CommandBankRuleDto {}
 export class EditBankRuleDto extends CommandBankRuleDto {}
+
+export class ReorderBankRulesDto {
+  @ApiProperty({
+    type: [Number],
+    description: 'All bank rule IDs in descending priority.',
+    example: [3, 1, 2],
+  })
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  ruleIds: number[];
+}

@@ -1,5 +1,4 @@
-import { Features } from '@/common/types/Features';
-import { IFeatureConfiugration } from '@/common/types/Features';
+import { Features, IFeatureConfiugration } from '@/common/types/Features';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -8,10 +7,9 @@ export class FeaturesConfigure {
   constructor(private readonly configService: ConfigService) {}
 
   /**
-   * Get the feature configure.
+   * Lists the default switch values and license requirements for all features.
    * @returns {IFeatureConfiugration[]}
    */
-
   getConfigure(): IFeatureConfiugration[] {
     return [
       {
@@ -28,6 +26,7 @@ export class FeaturesConfigure {
       },
       {
         name: Features.LANDED_COST,
+        enterprise: true,
         defaultValue: false,
       },
       {
@@ -44,11 +43,33 @@ export class FeaturesConfigure {
       },
       {
         name: Features.RECURRING_JOURNALS,
+        enterprise: true,
         defaultValue: false,
       },
       {
         name: Features.BATCH_TRACKING,
+        enterprise: true,
         defaultValue: false,
+      },
+      {
+        name: Features.BUDGETING,
+        enterprise: true,
+        defaultValue: true,
+      },
+      {
+        name: Features.AUDIT_LOGS,
+        enterprise: true,
+        defaultValue: true,
+      },
+      {
+        name: Features.MANUAL_JOURNAL_TEMPLATES,
+        enterprise: true,
+        defaultValue: true,
+      },
+      {
+        name: Features.WORKSPACES,
+        enterprise: true,
+        defaultValue: true,
       },
     ];
   }

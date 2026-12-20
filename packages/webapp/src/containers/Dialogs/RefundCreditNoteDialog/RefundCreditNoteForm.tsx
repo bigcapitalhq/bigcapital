@@ -56,22 +56,12 @@ function RefundCreditNoteFormInner({
       });
       closeDialog(dialogName);
     };
-    // Handle request response errors.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
-    }) => {
-      // errors read but unused (preserved from original).
-      void errors;
-      setSubmitting(false);
-    };
     // FIXME: latent bug — `creditNote` may be undefined before the query
     // resolves; original code accessed `creditNote.id` directly.
     // @ts-expect-error — `creditNote` may be undefined at runtime.
     createRefundCreditNoteMutate([creditNote.id, form])
       .then(onSaved)
-      .catch(onError);
+      .catch(() => setSubmitting(false));
   };
 
   return (

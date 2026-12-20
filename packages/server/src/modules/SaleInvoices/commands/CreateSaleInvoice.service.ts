@@ -64,7 +64,7 @@ export class CreateSaleInvoice {
     saleInvoiceDTO: CreateSaleInvoiceDto,
     trx?: Knex.Transaction,
   ): Promise<SaleInvoice> => {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Validate customer existance.
@@ -91,16 +91,23 @@ export class CreateSaleInvoice {
     await this.itemsEntriesService.validateNonSellableEntriesItems(
       saleInvoiceDTO.entries,
     );
+    // Validate entries have an item or a description with a sell account.
+    await this.itemsEntriesService.validateEntriesItemOrAccount(
+      saleInvoiceDTO.entries,
+      'sellAccountId',
+    );
     // Transform DTO object to model object.
     const saleInvoiceObj = await this.transformCreateDTOToModel(
       customer,
       saleInvoiceDTO,
-      // authorizedUser,
+      trx,
     );
     // Validate sale invoice number uniquiness.
     if (saleInvoiceObj.invoiceNo) {
       await this.validators.validateInvoiceNumberUnique(
         saleInvoiceObj.invoiceNo,
+        undefined,
+        trx,
       );
     }
     // Creates a new sale invoice and associated transactions under unit of work env.
@@ -147,7 +154,13 @@ export class CreateSaleInvoice {
   private transformCreateDTOToModel = async (
     customer: Customer,
     saleInvoiceDTO: CreateSaleInvoiceDto,
+    trx?: Knex.Transaction,
   ) => {
-    return this.transformerDTO.transformDTOToModel(customer, saleInvoiceDTO);
+    return this.transformerDTO.transformDTOToModel(
+      customer,
+      saleInvoiceDTO,
+      undefined,
+      trx,
+    );
   };
 }

@@ -12,6 +12,7 @@ import { Request } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
+import type Stripe from 'stripe';
 import { StripePaymentService } from './StripePaymentService';
 import { events } from '@/common/events/events';
 import {
@@ -63,7 +64,7 @@ export class StripePaymentWebhooksController {
           HttpStatus.BAD_REQUEST,
         );
       }
-      let event;
+      let event: Stripe.Event;
 
       // Verify webhook signature and extract the event.
       // See https://stripe.com/docs/webhooks#verify-events for more information.
@@ -87,7 +88,7 @@ export class StripePaymentWebhooksController {
             events.stripeWebhooks.onCheckoutSessionCompleted,
             {
               event,
-            } as StripeCheckoutSessionCompletedEventPayload,
+            } satisfies StripeCheckoutSessionCompletedEventPayload,
           );
           break;
         case 'account.updated':

@@ -21,11 +21,11 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
 } from '@/components';
 import {
-  If,
   Can,
   Icon,
   DashboardActionViewsList,
@@ -43,6 +43,7 @@ interface ItemsActionsBarInnerProps
   extends Pick<WithItemsProps, 'itemsSelectedRows'>,
     WithItemsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   itemsFilterRoles: IFilterRole[];
   itemsInactiveMode: boolean | undefined;
 }
@@ -51,6 +52,7 @@ interface ItemsActionsBarInnerProps
  * Items actions bar.
  */
 function ItemsActionsBarInner({
+  searchKeyword = '',
   // #withItems
   itemsSelectedRows,
   itemsFilterRoles,
@@ -74,7 +76,8 @@ function ItemsActionsBarInner({
   ).isValidatingBulkDeleteItems;
 
   // Items list context.
-  const { itemsSettings, itemsViews, fields } = useItemsListContext();
+  const { itemsSettings, itemsViews, fields, isItemsFetching } =
+    useItemsListContext();
   const itemsTableSize = itemsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -98,7 +101,7 @@ function ItemsActionsBarInner({
 
   // Handle cancel/confirm items bulk.
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(itemsSelectedRows as number[]);
+    openBulkDeleteDialog(itemsSelectedRows);
   };
 
   // Handle inactive switch changing.
@@ -218,6 +221,12 @@ function ItemsActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setItemsTableState({ searchKeyword })}
+          isLoading={isItemsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -235,6 +244,7 @@ export const ItemsActionsBar = FF.pipe(
   withItems(({ itemsSelectedRows, itemsTableState }) => ({
     itemsSelectedRows,
     itemsInactiveMode: itemsTableState.inactiveMode,
+    searchKeyword: itemsTableState.searchKeyword,
     itemsFilterRoles: itemsTableState.filterRoles,
   })),
 );

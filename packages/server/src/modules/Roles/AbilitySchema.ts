@@ -29,6 +29,8 @@ import { PreferencesAction } from '../Settings/Settings.types';
 import { AuditLogAction } from '../EE/AuditLogs/types/AuditLogs.types';
 import { AttachmentAction } from '../Attachments/Attachments.types';
 import { WarehouseTransferAction } from '../Warehouses/Warehouse.types';
+import { BudgetAction } from '../EE/Budgets/types/Budgets.types';
+import { Features } from '@/common/types/Features';
 
 export const AbilitySchema: ISubjectAbilitiesSchema[] = [
   {
@@ -58,12 +60,30 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
     ],
   },
   {
+    subject: AbilitySubject.Budget,
+    subjectLabel: 'ability.budgets',
+    feature: Features.BUDGETING,
+    abilities: [
+      { key: BudgetAction.View, label: 'ability.view', default: true },
+      { key: BudgetAction.Create, label: 'ability.create', default: true },
+      { key: BudgetAction.Edit, label: 'ability.edit', default: true },
+      { key: BudgetAction.Delete, label: 'ability.delete' },
+    ],
+  },
+  {
     subject: AbilitySubject.Cashflow,
     subjectLabel: 'ability.cashflow',
     abilities: [
       { key: CashflowAction.View, label: 'ability.view' },
       { key: CashflowAction.Create, label: 'ability.create' },
       { key: CashflowAction.Delete, label: 'ability.delete' },
+    ],
+    extraAbilities: [
+      { key: CashflowAction.Reconcile, label: 'ability.reconcile' },
+      {
+        key: CashflowAction.UndoReconciliation,
+        label: 'ability.undo_reconciliation',
+      },
     ],
   },
   {
@@ -146,7 +166,9 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
       { key: SaleInvoiceAction.Edit, label: 'ability.edit', default: true },
       { key: SaleInvoiceAction.Delete, label: 'ability.delete', default: true },
     ],
-    extraAbilities: [{ key: 'bad-debt', label: 'Due amount to bad debit' }],
+    extraAbilities: [
+      { key: SaleInvoiceAction.Writeoff, label: 'Due amount to bad debit' },
+    ],
   },
   {
     subject: AbilitySubject.RecurringInvoice,
@@ -321,6 +343,10 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
         key: ReportsAction.READ_GENERAL_LEDGET,
         label: 'ability.general_ledger',
       },
+      {
+        key: ReportsAction.READ_RECONCILIATION_STATUS,
+        label: 'ability.reconciliation_status',
+      },
       { key: ReportsAction.READ_CASHFLOW, label: 'ability.cashflow_report' },
       {
         key: ReportsAction.READ_AR_AGING_SUMMARY,
@@ -333,6 +359,10 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
       {
         key: ReportsAction.READ_PURCHASES_BY_ITEMS,
         label: 'ability.purchases_by_items',
+      },
+      {
+        key: ReportsAction.READ_EXPENSE_DETAILS,
+        label: 'ability.expense_details',
       },
       {
         key: ReportsAction.READ_SALES_BY_ITEMS,
@@ -378,6 +408,11 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
         key: ReportsAction.READ_SALES_TAX_LIABILITY_SUMMARY,
         label: 'ability.sales_tax_liability_summary_report',
       },
+      {
+        key: ReportsAction.READ_BUDGET_VS_ACTUAL,
+        label: 'ability.budget_vs_actual_report',
+        feature: Features.BUDGETING,
+      },
     ],
   },
   {
@@ -392,6 +427,7 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
   },
   {
     subject: AbilitySubject.AuditLog,
+    feature: Features.AUDIT_LOGS,
     subjectLabel: 'ability.audit_log',
     abilities: [{ key: AuditLogAction.View, label: 'ability.view' }],
   },

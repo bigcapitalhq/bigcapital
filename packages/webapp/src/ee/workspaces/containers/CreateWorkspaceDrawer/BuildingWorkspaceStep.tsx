@@ -3,6 +3,7 @@ import { css } from '@emotion/css';
 import { x } from '@xstyled/emotion';
 import React, { useEffect } from 'react';
 import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 import { useJob } from '@/hooks/query';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
@@ -17,13 +18,11 @@ export default function BuildingWorkspaceStep({
 }: BuildingWorkspaceStepProps) {
   const isDarkMode = useIsDarkMode();
 
-  const { data: jobState, isFetching: isJobFetching } = useJob(jobId, {
+  const { data: jobState } = useJob(jobId, {
     refetchInterval: 2000,
     enabled: !!jobId,
   });
 
-  const isRunning = jobState?.isRunning;
-  const isWaiting = jobState?.isWaiting;
   const isFailed = jobState?.isFailed;
   const isCompleted = jobState?.isCompleted;
 
@@ -34,7 +33,7 @@ export default function BuildingWorkspaceStep({
   }, [isCompleted, onComplete]);
 
   const progressBarStyles = css`
-    .bp4-progress-bar {
+    .${NS}-progress-bar {
       border-radius: 40px;
       display: block;
       height: 6px;
@@ -43,7 +42,7 @@ export default function BuildingWorkspaceStep({
       width: 80%;
       margin: 0 auto;
 
-      .bp4-progress-meter {
+      .${NS}-progress-meter {
         background-color: #809cb3;
       }
     }

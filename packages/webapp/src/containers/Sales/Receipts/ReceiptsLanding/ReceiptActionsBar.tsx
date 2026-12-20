@@ -34,6 +34,7 @@ import {
   Can,
   If,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardActionViewsList,
 } from '@/components';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
@@ -50,6 +51,7 @@ interface ReceiptActionsBarProps
     WithReceiptsActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   receiptsFilterConditions: any[];
 }
 
@@ -57,6 +59,7 @@ interface ReceiptActionsBarProps
  * Receipts actions bar.
  */
 function ReceiptActionsBarInner({
+  searchKeyword = '',
   // #withReceiptsActions
   setReceiptsTableState,
 
@@ -75,7 +78,8 @@ function ReceiptActionsBarInner({
   const history = useHistory();
 
   // Sale receipts list context.
-  const { receiptsViews, fields, receiptSettings } = useReceiptsListContext();
+  const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
+    useReceiptsListContext();
   const receiptsTableSize = receiptSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -130,7 +134,7 @@ function ReceiptActionsBarInner({
 
   if (!isEmpty(receiptSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(receiptSelectedRows as number[]);
+      openBulkDeleteDialog(receiptSelectedRows);
     };
     return (
       <DashboardActionsBar>
@@ -217,12 +221,17 @@ function ReceiptActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>
@@ -251,6 +260,7 @@ export const ReceiptActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
+    searchKeyword: receiptTableState.searchKeyword,
     receiptsFilterConditions: receiptTableState.filterRoles,
     receiptSelectedRows,
   })),

@@ -22,6 +22,7 @@ export class GetSubscriptionsService {
     const subscriptions = await this.planSubscriptionModel
       .query()
       .where('tenant_id', tenant.id)
+      .modify('publicSubscriptions')
       .withGraphFetched('plan');
 
     return this.transformer.transform(

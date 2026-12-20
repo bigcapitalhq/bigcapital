@@ -10,6 +10,7 @@ export interface FinancialReport {
   ability: string;
   subject: string;
   feature?: string;
+  additionalPermissions?: Array<{ ability: string; subject: string }>;
 }
 
 export interface FinancialSection {
@@ -28,7 +29,14 @@ export function useFilterFinancialReports(
       const reports = section.reports.filter((report) => {
         const isFeatureCan = !report.feature || featureCan(report.feature);
 
-        return isFeatureCan && ability.can(report.ability, report.subject);
+        return (
+          isFeatureCan &&
+          ability.can(report.ability, report.subject) &&
+          (report.additionalPermissions?.every(({ ability: action, subject }) =>
+            ability.can(action, subject),
+          ) ??
+            true)
+        );
       });
 
       return {

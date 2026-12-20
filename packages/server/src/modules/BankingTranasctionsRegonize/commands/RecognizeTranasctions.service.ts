@@ -100,9 +100,7 @@ export class RecognizeTranasctionsService {
         }
         q.withGraphFetched('conditions');
 
-        // Order by the 'order' field to ensure higher priority rules (lower order values)
-        // are matched first.
-        q.orderBy('order', 'asc');
+        q.modify('inPriorityOrder');
       });
 
     // Try to recognize the transaction.

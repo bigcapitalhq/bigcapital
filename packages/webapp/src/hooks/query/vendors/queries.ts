@@ -38,6 +38,7 @@ export function useVendors(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: vendorsKeys.list(query),
     queryFn: () => fetchVendors(fetcher, query),

@@ -36,6 +36,7 @@ export const BATCHES_ERRORS = {
   BATCH_QUANTITY_INVALID: 'BATCH_QUANTITY_INVALID',
   BATCH_ALLOCATION_QUANTITY_MISMATCH: 'BATCH_ALLOCATION_QUANTITY_MISMATCH',
   BATCH_ALLOCATION_INVALID_QUANTITY: 'BATCH_ALLOCATION_INVALID_QUANTITY',
+  BATCH_ALLOCATIONS_REQUIRED: 'BATCH_ALLOCATIONS_REQUIRED',
   BATCH_ALLOCATION_DUPLICATE: 'BATCH_ALLOCATION_DUPLICATE',
 };
 
@@ -52,9 +53,8 @@ export interface IBatchWithBalance {
   batchRef?: string | null;
   manufacturedDate?: string | Date | null;
   expiryDate?: string | Date | null;
-  quantity: number;
+  quantity: number | null;
   quantityOnHand: number;
-  sourceTransactionType?: string | null;
   status: BatchStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -77,6 +77,7 @@ export interface IGetBatchesFilter {
   toDate?: string;
   page?: number;
   pageSize?: number;
+  warehouseId?: number;
   sort?: string;
 }
 

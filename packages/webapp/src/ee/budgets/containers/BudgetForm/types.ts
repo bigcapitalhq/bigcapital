@@ -1,0 +1,51 @@
+import type {
+  Budget,
+  BudgetAccountsResponse,
+  BudgetType,
+  CreateBudgetBody,
+  EditBudgetBody,
+} from '@bigcapital/sdk-ts';
+
+export interface BudgetPeriod {
+  /**
+   * The month key in `YYYY-MM` format.
+   */
+  key: string;
+  /**
+   * The human readable month label.
+   */
+  label: string;
+  /**
+   * The first day of the month in `YYYY-MM-DD` format.
+   */
+  date: string;
+}
+
+export interface BudgetFormValues {
+  name: string;
+  description: string;
+  fromDate: Date | null;
+  toDate: Date | null;
+  budgetType: BudgetType | null;
+  /**
+   * Flat map of entry amounts keyed by `${accountId}_${periodKey}`.
+   */
+  entries: Record<string, string>;
+}
+
+export interface BudgetFormSubmitPayload {
+  redirect?: boolean;
+}
+
+export interface BudgetFormContextValue {
+  budgetId?: number;
+  budget: Budget | undefined;
+  accountTrees: BudgetAccountsResponse | undefined;
+  fiscalYear?: string;
+  isNewMode: boolean;
+  isFormLoading: boolean;
+  setSubmitPayload: (payload: BudgetFormSubmitPayload) => void;
+  getSubmitPayload: () => BudgetFormSubmitPayload;
+  createBudgetMutate: (values: CreateBudgetBody) => Promise<unknown>;
+  editBudgetMutate: (args: [number, EditBudgetBody]) => Promise<unknown>;
+}

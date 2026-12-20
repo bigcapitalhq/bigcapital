@@ -1,6 +1,7 @@
 import { Intent } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
+import { getDisposableEmailError } from '@/utils/account-email-errors';
 
 export const LOGIN_ERRORS = {
   INVALID_DETAILS: 'INVALID_DETAILS',
@@ -77,8 +78,8 @@ export const LoginSchema = Yup.object().shape({
 });
 
 export const RegisterSchema = Yup.object().shape({
-  firstName: Yup.string().required().label(intl.get('first_name_')),
-  lastName: Yup.string().required().label(intl.get('last_name_')),
+  firstName: Yup.string().trim().required().label(intl.get('first_name_')),
+  lastName: Yup.string().trim().required().label(intl.get('last_name_')),
   email: Yup.string().email().required().label(intl.get('email')),
   password: validPassword(),
 });
@@ -98,8 +99,8 @@ export const SendResetPasswordSchema = Yup.object().shape({
 });
 
 export const InviteAcceptSchema = Yup.object().shape({
-  firstName: Yup.string().required().label(intl.get('first_name_')),
-  lastName: Yup.string().required().label(intl.get('last_name_')),
+  firstName: Yup.string().trim().required().label(intl.get('first_name_')),
+  lastName: Yup.string().trim().required().label(intl.get('last_name_')),
   password: validPassword(),
 });
 
@@ -136,11 +137,16 @@ export const transformLoginErrorsToToasts = (
   return toastBuilders;
 };
 
+/** Maps signup errors to the fields that need correction. */
 export const transformRegisterErrorsToForm = (
   errors: Array<{ type?: string }>,
 ): Record<string, string> => {
-  const formErrors: Record<string, string> = {};
+  const emailError = getDisposableEmailError(errors);
+  if (emailError) {
+    return { email: emailError };
+  }
 
+  const formErrors: Record<string, string> = {};
   if (errors.some((e) => e.type === REGISTER_ERRORS.EMAIL_EXISTS)) {
     formErrors.email = intl.get('the_email_already_used_in_another_account');
   }

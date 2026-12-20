@@ -52,6 +52,7 @@ function RecurringJournalsListInner({
       tableStateChanged={recurringJournalsTableStateChanged}
     >
       <RecurringJournalsActionsBar
+        searchKeyword={recurringJournalsTableState.searchKeyword}
         recurringJournalsFilterRoles={
           recurringJournalsTableState?.filterRoles || []
         }

@@ -73,9 +73,7 @@ export class BulkSaveBatchesService {
               batchRef: batchDto.batchRef ?? undefined,
               manufacturedDate: batchDto.manufacturedDate ?? undefined,
               expiryDate: batchDto.expiryDate ?? undefined,
-              quantity: batchDto.quantity ?? 0,
-              sourceTransactionType: batchDto.sourceTransactionType,
-              sourceTransactionId: batchDto.sourceTransactionId,
+              quantity: batchDto.quantity,
             },
             trx,
           );

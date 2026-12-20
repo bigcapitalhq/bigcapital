@@ -31,6 +31,7 @@ import { TaxRatesAlerts } from '@/containers/TaxRates/alerts';
 import { TransactionsLockingAlerts } from '@/containers/TransactionsLocking/TransactionsLockingAlerts';
 import { VendorsAlerts } from '@/containers/Vendors/VendorsAlerts';
 import { WarehousesTransfersAlerts } from '@/containers/WarehouseTransfers/WarehousesTransfersAlerts';
+import { BudgetsAlerts } from '@/ee/budgets/containers/alerts';
 import WorkspacesAlerts from '@/ee/workspaces/containers/Alerts/WorkspacesAlerts';
 
 export interface RegisteredAlert {
@@ -74,6 +75,7 @@ export const registered: RegisteredEntry[] = [
   ...BranchesAlerts,
   ...TrackingCategoriesAlerts,
   ...TaxRatesAlerts,
+  ...BudgetsAlerts,
   ...CashflowAlerts,
   ...BankRulesAlerts,
   ...SubscriptionAlerts,

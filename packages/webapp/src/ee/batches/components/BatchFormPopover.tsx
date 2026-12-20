@@ -1,5 +1,10 @@
-import { Button, ButtonProps, Intent, Position } from '@blueprintjs/core';
-import { Popover2 } from '@blueprintjs/popover2';
+import {
+  Button,
+  ButtonProps,
+  Intent,
+  Position,
+  Popover,
+} from '@blueprintjs/core';
 import { ErrorMessage, Form, Formik, useFormikContext } from 'formik';
 import moment from 'moment';
 import React from 'react';
@@ -26,12 +31,12 @@ interface BatchFormValues {
 }
 
 interface BatchFormProps {
+  openingWarehouseId?: number;
   itemId: number;
   batch?: Batch | null;
   defaultQuantity?: number | string;
   onSaved?: (batch: Batch) => void;
   onCancel?: () => void;
-  sourceTransactionType?: string;
 }
 
 const getBatchFormSchema = () =>
@@ -53,6 +58,7 @@ const getBatchFormSchema = () =>
   });
 
 type BatchFormContentProps = Pick<BatchFormProps, 'batch'> & {
+  canSetOpeningQuantity: boolean;
   onClose: () => void;
 };
 
@@ -109,7 +115,11 @@ function BatchFormFooter({ onClose }: { onClose: () => void }) {
 /**
  * Form rendered inside the batch popover.
  */
-function BatchFormContent({ batch, onClose }: BatchFormContentProps) {
+function BatchFormContent({
+  batch,
+  canSetOpeningQuantity,
+  onClose,
+}: BatchFormContentProps) {
   const dateInputFormatter = useDateInputFormatter();
 
   return (
@@ -139,9 +149,11 @@ function BatchFormContent({ batch, onClose }: BatchFormContentProps) {
               <th className="batch-form-table__col-date">
                 {intl.get('batch.form.expiry_date')}
               </th>
-              <th className="batch-form-table__col-quantity">
-                {intl.get('batch.form.quantity')}
-              </th>
+              {canSetOpeningQuantity && (
+                <th className="batch-form-table__col-quantity">
+                  {intl.get('batch.form.quantity')}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -193,22 +205,26 @@ function BatchFormContent({ batch, onClose }: BatchFormContentProps) {
                   className={'batch-form__cell-error'}
                 />
               </td>
-              <td>
-                <FNumericInput
-                  name={'quantity'}
-                  min={0}
-                  fill={true}
-                  fastField={true}
-                />
-              </td>
+              {canSetOpeningQuantity && (
+                <td>
+                  <FNumericInput
+                    name={'quantity'}
+                    min={0}
+                    fill={true}
+                    fastField={true}
+                  />
+                </td>
+              )}
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p className={'batch-form__hint'}>
-        <T id={'batch.form.quantity_hint'} />
-      </p>
+      {canSetOpeningQuantity && (
+        <p className={'batch-form__hint'}>
+          <T id={'batch.form.quantity_hint'} />
+        </p>
+      )}
 
       <BatchFormFooter onClose={onClose} />
     </Form>
@@ -228,11 +244,11 @@ interface BatchFormPopoverProps extends BatchFormProps {
  * Popover containing the create/edit batch form.
  */
 export function BatchFormPopover({
+  openingWarehouseId,
   itemId,
   batch,
   defaultQuantity,
   onSaved,
-  sourceTransactionType,
   buttonProps,
   buttonText,
   placement = 'bottom-start',
@@ -246,6 +262,7 @@ export function BatchFormPopover({
   const { mutateAsync: createBatch } = useCreateBatch();
   const { mutateAsync: editBatch } = useEditBatch();
   const batchFormSchema = React.useMemo(() => getBatchFormSchema(), []);
+  const canSetOpeningQuantity = batch?.quantity !== null;
 
   const initialValues = React.useMemo(
     () => buildInitialValues(batch, defaultQuantity),
@@ -278,20 +295,25 @@ export function BatchFormPopover({
     const expiryDate = values.expiryDate
       ? moment(values.expiryDate).format('YYYY-MM-DD')
       : null;
+    const quantity = Number(values.quantity) || 0;
     const payload = {
       batchNumber: values.batchNumber.trim(),
       batchRef: values.batchRef?.trim() ?? '',
       manufacturedDate,
       expiryDate,
-      quantity: Number(values.quantity) || 0,
-      sourceTransactionType,
     };
     try {
       const savedBatch = batch
-        ? await editBatch({ id: batch.id, ...payload })
+        ? await editBatch({
+            id: batch.id,
+            ...payload,
+            ...(canSetOpeningQuantity ? { quantity } : {}),
+          })
         : await createBatch({
+            openingWarehouseId,
             itemId,
             ...payload,
+            quantity,
             batchRef: payload.batchRef || undefined,
             manufacturedDate: payload.manufacturedDate ?? undefined,
             expiryDate: payload.expiryDate ?? undefined,
@@ -333,7 +355,7 @@ export function BatchFormPopover({
       validationSchema={batchFormSchema}
       onSubmit={handleSubmit}
     >
-      <Popover2
+      <Popover
         isOpen={isOpen}
         // The popover is closed only through its Close button. Ignoring the
         // close interaction avoids accidental dismissal when clicking outside.
@@ -354,7 +376,11 @@ export function BatchFormPopover({
             className={'batch-form-popover'}
             onClick={(event) => event.stopPropagation()}
           >
-            <BatchFormContent batch={batch} onClose={handleClose} />
+            <BatchFormContent
+              batch={batch}
+              canSetOpeningQuantity={canSetOpeningQuantity}
+              onClose={handleClose}
+            />
           </div>
         }
       >
@@ -372,7 +398,7 @@ export function BatchFormPopover({
         >
           {buttonText ?? (batch ? batch.batchNumber : intl.get('batch.add'))}
         </Button>
-      </Popover2>
+      </Popover>
     </Formik>
   );
 }

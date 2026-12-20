@@ -50,6 +50,11 @@ export const ITEM_EVENT_DELETED = 'Item deleted';
 export const ITEM_EVENT_VIEWED = 'Item viewed';
 
 export const AUTH_SIGNED_UP = 'Auth Signed-up';
+export const AUTH_SIGNED_IN = 'Auth Signed-in';
+export const AUTH_SIGNUP_CONFIRMED = 'Auth signup confirmed';
+export const AUTH_SIGNUP_CONFIRMATION_RESENT =
+  'Auth signup confirmation resent';
+export const AUTH_RESET_PASSWORD_REQUESTED = 'Auth reset password requested';
 export const AUTH_RESET_PASSWORD = 'Auth reset password';
 
 export const SUBSCRIPTION_CANCELLED = 'Subscription cancelled';
@@ -128,3 +133,8 @@ export const CUSTOMER_TRANSACTIONS_VIEWED = 'Customer transactions viewed';
 export const VENDOR_TRANSACTIONS_VIEWED = 'Vendor transactions viewed';
 export const SALES_BY_ITEM_VIEWED = 'Sales by item viewed';
 export const PURCHASES_BY_ITEM_VIEWED = 'Purchases by item viewed';
+
+// # Organization setup
+export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
+export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
+export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';

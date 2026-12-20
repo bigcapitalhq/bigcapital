@@ -1,9 +1,10 @@
 import * as xlsx from 'xlsx';
 import { ITableData } from '../types/Table.types';
 import { FinancialTableStructure } from './FinancialTableStructure';
+import { flattenTableColumns } from '../utils/Table.utils';
 
 interface ITableSheet {
-  convertToXLSX(): xlsx.WorkBook;
+  convertToXLSX(sheetName?: string): xlsx.WorkBook;
   convertToCSV(): string;
   convertToBuffer(workbook: xlsx.WorkBook, fileType: string): Buffer;
 }
@@ -16,11 +17,19 @@ export class TableSheet implements ITableSheet {
   }
 
   /**
+   * Retrieves the flattened columns of the table.
+   * @returns {IFlatTableColumn[]}
+   */
+  private get flatColumns() {
+    return flattenTableColumns(this.table.columns);
+  }
+
+  /**
    * Retrieves the columns labels.
    * @returns {string[]}
    */
   private get columns() {
-    return this.table.columns.map((col) => col.label);
+    return this.flatColumns.map((col) => col.label);
   }
 
   /**
@@ -28,7 +37,7 @@ export class TableSheet implements ITableSheet {
    * @returns {string[]}
    */
   private get columnsAccessors() {
-    return this.table.columns.map((col, index) => {
+    return this.flatColumns.map((_col, index) => {
       return `${index}`;
     });
   }
@@ -74,7 +83,7 @@ export class TableSheet implements ITableSheet {
    * Convert the array of objects to an XLSX file with styled headers
    * @returns {xlsx.WorkBook}
    */
-  public convertToXLSX(): xlsx.WorkBook {
+  public convertToXLSX(sheetName = 'Sheet1'): xlsx.WorkBook {
     // Create a new workbook and a worksheet
     const workbook = xlsx.utils.book_new();
     const worksheet = xlsx.utils.json_to_sheet(this.rows, {
@@ -88,7 +97,7 @@ export class TableSheet implements ITableSheet {
     worksheet['!cols'] = this.computeXlsxColumnsWidths(this.rows);
 
     // Append the worksheet to the workbook
-    xlsx.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+    xlsx.utils.book_append_sheet(workbook, worksheet, sheetName);
 
     return workbook;
   }

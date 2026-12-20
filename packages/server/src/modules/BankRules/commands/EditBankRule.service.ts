@@ -27,8 +27,10 @@ export class EditBankRuleService {
    * @returns
    */
   private transformDTO(editDTO: EditBankRuleDto): ModelObject<BankRule> {
+    const { order, ...fields } = editDTO;
     return {
-      ...editDTO,
+      ...fields,
+      ...(order != null ? { order } : {}),
     } as ModelObject<BankRule>;
   }
 

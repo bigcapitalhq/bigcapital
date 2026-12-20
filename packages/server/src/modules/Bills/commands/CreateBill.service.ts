@@ -50,7 +50,7 @@ export class CreateBill {
     billDTO: CreateBillDto,
     trx?: Knex.Transaction,
   ): Promise<Bill> {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Retrieves the given bill vendor or throw not found error.
@@ -68,6 +68,11 @@ export class CreateBill {
     // Validate non-purchasable items.
     await this.itemsEntriesService.validateNonPurchasableEntriesItems(
       billDTO.entries,
+    );
+    // Validate entries have an item or a description with a cost account.
+    await this.itemsEntriesService.validateEntriesItemOrAccount(
+      billDTO.entries,
+      'costAccountId',
     );
     // Validates the cost entries should be with inventory items.
     await this.validators.validateCostEntriesShouldBeInventoryItems(

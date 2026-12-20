@@ -80,24 +80,12 @@ function ReconcileVendorCreditFormInner({
       closeDialog(dialogName);
     };
 
-    // Handle the request error.
-    // FIXME: latent bug — original code had `transformErrors(errors, { setErrors })`
-    // call commented out. Preserved as-is.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
-    }) => {
-      void errors;
-      setSubmitting(false);
-    };
-
     // FIXME: latent bug — `vendorCredit` may be undefined when the query hasn't
     // resolved; original code reads `vendorCredit.id` directly.
     // @ts-expect-error — `vendorCredit` may be undefined at runtime.
     createReconcileVendorCreditMutate([vendorCredit.id, form])
       .then(onSuccess)
-      .catch(onError);
+      .catch(() => setSubmitting(false));
   };
 
   return (

@@ -1,22 +1,18 @@
 import * as FF from 'fp-ts/function';
 import React from 'react';
-import withBreadcrumbs from 'react-router-breadcrumbs-hoc';
 import { useHistory } from 'react-router-dom';
-import type { DashboardBreadcrumbItem } from './DashboardBreadcrumbs';
+import { useDashboardBreadcrumbs } from './useDashboardBreadcrumbs';
 import { If, Icon } from '@/components';
 import { FormattedMessage as T } from '@/components';
 import { withDashboard } from '@/containers/Dashboard/withDashboard';
 
 interface DashboardBackLinkProps {
   dashboardBackLink: boolean | string;
-  breadcrumbs: DashboardBreadcrumbItem[];
 }
 
-function DashboardBackLink({
-  dashboardBackLink,
-  breadcrumbs,
-}: DashboardBackLinkProps) {
+function DashboardBackLink({ dashboardBackLink }: DashboardBackLinkProps) {
   const history = useHistory();
+  const breadcrumbs = useDashboardBreadcrumbs();
   const crumb = breadcrumbs[breadcrumbs.length - 2];
 
   const handleClick = (event: React.MouseEvent) => {
@@ -46,7 +42,4 @@ export default FF.pipe(
   withDashboard(({ dashboardBackLink }) => ({
     dashboardBackLink,
   })),
-  withBreadcrumbs([]) as (
-    Component: React.ComponentType<any>,
-  ) => React.ComponentType<any>,
 );

@@ -56,6 +56,14 @@ export const SettingsOptions = {
       type: 'string',
     },
   },
+  homepage: {
+    primary_bank_account_id: {
+      type: 'number',
+    },
+    secondary_bank_account_id: {
+      type: 'number',
+    },
+  },
   manual_journals: {
     next_number: {
       type: 'string',
@@ -79,6 +87,11 @@ export const SettingsOptions = {
     },
   },
   bills: {
+    table_size: {
+      type: 'string',
+    },
+  },
+  budgets: {
     table_size: {
       type: 'string',
     },
@@ -378,6 +391,18 @@ export const SettingsOptions = {
       type: 'boolean',
     },
     batch_tracking: {
+      type: 'boolean',
+    },
+    budgeting: {
+      type: 'boolean',
+    },
+    audit_logs: {
+      type: 'boolean',
+    },
+    manual_journal_templates: {
+      type: 'boolean',
+    },
+    workspaces: {
       type: 'boolean',
     },
   },

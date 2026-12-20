@@ -1,5 +1,5 @@
 import type { ApiFetcher, PdfDocument } from "./fetch-utils";
-import { toPdfDocument } from "./fetch-utils";
+import { toPdfDocument, withIdempotencyKey } from "./fetch-utils";
 import { paths } from "./schema";
 import {
   OpForPath,
@@ -91,9 +91,10 @@ export async function fetchSaleInvoice(
 export async function createSaleInvoice(
   fetcher: ApiFetcher,
   values: CreateSaleInvoiceBody,
+  idempotencyKey?: string,
 ): Promise<void> {
   const post = fetcher.path(SALE_INVOICES_ROUTES.LIST).method("post").create();
-  await post(values);
+  await post(values, withIdempotencyKey(idempotencyKey));
 }
 
 export async function editSaleInvoice(

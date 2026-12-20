@@ -31,16 +31,19 @@ function CashflowTransactionDrawerProvider({
   // Fetch the specific cashflow transaction details.
   const {
     data: cashflowTransaction,
+    isError,
     isLoading: isCashflowTransactionLoading,
     isFetching: isCashflowTransactionFetching,
   } = useCashflowTransaction(referenceId, {
     enabled: !!referenceId,
+    // A match or a completed reconciliation can change which action is safe.
+    staleTime: 0,
   });
 
   // Provider.
   const provider: CashflowTransactionDrawerContextValue = {
     referenceId: referenceId ?? undefined,
-    cashflowTransaction,
+    cashflowTransaction: isError ? undefined : cashflowTransaction,
 
     isCashflowTransactionFetching,
     isCashflowTransactionLoading,

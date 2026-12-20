@@ -1,0 +1,62 @@
+.incrementFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+
+  > * {
+    flex: 1 1 170px;
+  }
+}
+
+.preview {
+  overflow-x: auto;
+  border: 1px solid var(--bp-surface-border-color-default);
+  border-radius: 6px;
+}
+
+.previewTable {
+  width: 100%;
+  border-collapse: collapse;
+
+  caption {
+    padding: 10px 12px;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  th,
+  td {
+    padding: 8px 12px;
+    border-block-start: 1px solid var(--bp-surface-border-color-default);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  th + th,
+  td + td {
+    border-inline-start: 1px solid var(--bp-surface-border-color-default);
+  }
+
+  th {
+    background-color: var(--bp-surface-layer-color-primary);
+    color: var(--bp-typography-color-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  td {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.validationMessage {
+  color: var(--bp-typography-color-danger-rest);
+}
+
+.replaceHint {
+  margin: 10px 0 0;
+  color: var(--bp-typography-color-muted);
+  font-size: 12px;
+}

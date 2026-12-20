@@ -1,33 +1,23 @@
 import { Intent } from '@blueprintjs/core';
-import clsx from 'classnames';
 import * as FF from 'fp-ts/function';
-import React from 'react';
 import { withBanking } from '../../withBanking';
 import { withBankingActions } from '../../withBankingActions';
-import { useAccountTransactionsContext } from '../AccountTransactionsProvider';
 import { useAccountUncategorizedTransactionsContext } from '../AllTransactionsUncategorizedBoot';
-import { BankAccountDataTable } from '../components/BankAccountDataTable';
-import styles from './AccountTransactionsUncategorizedTable.module.scss';
+import { BankFeedTable } from '../components/BankFeedTable';
+import { useBankFeedSelection } from '../components/useBankFeedSelection';
 import { ActionsMenu } from './components';
 import { useAccountUncategorizedTransactionsColumns } from './hooks';
 import type { UncategorizedTransactionRow } from './hooks';
 import type { WithBankingProps } from '../../withBanking';
 import type { WithBankingActionsProps } from '../../withBankingActions';
-import {
-  TableFastCell,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-  AppToaster,
-} from '@/components';
-import { TABLES } from '@/constants/tables';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { AppToaster } from '@/components';
+import { getRowId } from '@/components/Datatable/blueprintTable';
 import { useExcludeUncategorizedTransaction } from '@/hooks/query/banking';
 
 interface AccountTransactionsDataTableProps
   extends Pick<
       WithBankingProps,
-      'openMatchingTransactionAside' | 'enableMultipleCategorization'
+      'uncategorizedTransationsIdsSelected' | 'enableMultipleCategorization'
     >,
     Pick<
       WithBankingActionsProps,
@@ -36,125 +26,92 @@ interface AccountTransactionsDataTableProps
       | 'setTransactionsToCategorizeSelected'
     > {}
 
-/**
- * Account transactions data table.
- */
+/** Renders the uncategorized bank feed with independent exclusion and categorization selections. */
 function AccountTransactionsDataTable({
   // #withBanking
   enableMultipleCategorization,
+  uncategorizedTransationsIdsSelected: selectedIds,
 
   // #withBankingActions
   setUncategorizedTransactionsSelected,
   addTransactionsToCategorizeSelected,
   setTransactionsToCategorizeSelected,
 }: AccountTransactionsDataTableProps) {
-  // Retrieve table columns.
+  // Keep column widths stable when the categorization panel opens.
   const columns = useAccountUncategorizedTransactionsColumns();
-  const { scrollableRef, cashflowTransactionsSettings } =
-    useAccountTransactionsContext();
-  const cashflowTansactionsTableSize =
-    cashflowTransactionsSettings?.tableSize as string | undefined;
 
   // Retrieve list context.
   const {
-    uncategorizedTransactions,
-    isUncategorizedTransactionsLoading,
-    isUncategorizedTransactionFetching,
+    uncategorizedTransactions: data,
+    isUncategorizedTransactionsLoading: loading,
+    isUncategorizedTransactionFetching: fetching,
   } = useAccountUncategorizedTransactionsContext();
 
   const { mutateAsync: excludeTransaction } =
     useExcludeUncategorizedTransaction();
 
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.UNCATEGORIZED_BANK_TRANSACTION);
+  // Handle table selection changes separately from the categorization checkboxes.
+  const selection = useBankFeedSelection(
+    data,
+    selectedIds,
+    setUncategorizedTransactionsSelected,
+  );
 
-  // Handle cell click.
-  const handleCellClick = (cell: {
-    row: { original: UncategorizedTransactionRow };
-  }) => {
-    const id = cell.row.original.id;
-    if (id == null) return;
-    if (enableMultipleCategorization) {
-      addTransactionsToCategorizeSelected(id);
-    } else {
-      setTransactionsToCategorizeSelected([id]);
-    }
-  };
-  // Handles categorize button click.
-  const handleCategorizeBtnClick = (
-    transaction: UncategorizedTransactionRow,
-  ) => {
-    if (transaction.id == null) return;
+  /** Handles the Categorize menu action for a single transaction. */
+  const handleCategorize = (transaction: UncategorizedTransactionRow) => {
     setTransactionsToCategorizeSelected([transaction.id]);
   };
-  // handles table selected rows change.
-  const handleSelectedRowsChange = React.useCallback(
-    (selected: Array<{ original: UncategorizedTransactionRow }>) => {
-      const transactionIds =
-        selected
-          ?.map((r) => r.original.id)
-          .filter((id): id is number => id != null) ?? [];
-      setUncategorizedTransactionsSelected(transactionIds);
-    },
-    [setUncategorizedTransactionsSelected],
-  );
-  // Handle exclude transaction.
-  const handleExcludeTransaction = (
-    transaction: UncategorizedTransactionRow,
-  ) => {
-    if (transaction.id == null) return;
-    excludeTransaction(transaction.id)
-      .then(() => {
-        AppToaster.show({
-          intent: Intent.SUCCESS,
-          message: 'The bank transaction has been excluded successfully.',
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          intent: Intent.DANGER,
-          message: 'Something went wrong.',
-        });
-      });
+
+  /** Adds the clicked row to multi-select or opens its single transaction form. */
+  const handleTransactionClick = (transaction: UncategorizedTransactionRow) => {
+    if (enableMultipleCategorization) {
+      addTransactionsToCategorizeSelected(transaction.id);
+    } else {
+      handleCategorize(transaction);
+    }
   };
 
+  /** Excludes a transaction and reports the result to the user. */
+  const handleExcludeTransaction = async (
+    transaction: UncategorizedTransactionRow,
+  ) => {
+    try {
+      await excludeTransaction(transaction.id);
+      AppToaster.show({
+        intent: Intent.SUCCESS,
+        message: 'The bank transaction has been excluded successfully.',
+      });
+    } catch {
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: 'Something went wrong.',
+      });
+    }
+  };
+
+  const actions = {
+    onExclude: handleExcludeTransaction,
+    onCategorize: handleCategorize,
+  };
+
+  /** Provides the actions for the right-clicked transaction. */
+  const renderMenu = (row: { original: UncategorizedTransactionRow }) => (
+    <ActionsMenu row={row} payload={actions} />
+  );
+
   return (
-    <BankAccountDataTable
-      noInitialFetch={true}
+    <BankFeedTable<UncategorizedTransactionRow>
+      feed="uncategorized"
       columns={columns}
-      data={uncategorizedTransactions || []}
-      sticky={true}
-      selectionColumn={true}
-      loading={isUncategorizedTransactionsLoading}
-      headerLoading={isUncategorizedTransactionsLoading}
-      progressBarLoading={isUncategorizedTransactionFetching}
-      expandColumnSpace={1}
-      expandToggleColumn={2}
-      selectionColumnWidth={45}
-      TableCellRenderer={TableFastCell}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      ContextMenu={ActionsMenu}
-      onCellClick={handleCellClick}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={cashflowTansactionsTableSize === 'small' ? 34 : 40}
-      vListOverscanRowCount={0}
-      initialColumnsWidths={initialColumnsWidths}
-      onColumnResizing={handleColumnResizing}
-      noResults={
-        'There is no uncategorized transactions in the current account.'
-      }
-      payload={{
-        onExclude: handleExcludeTransaction,
-        onCategorize: handleCategorizeBtnClick,
-      }}
-      onSelectedRowsChange={handleSelectedRowsChange}
-      windowScrollerProps={{ scrollElement: scrollableRef }}
-      className={clsx(styles.table, {
-        [styles.showCategorizeColumn]: enableMultipleCategorization,
-      })}
+      data={data}
+      getRowId={getRowId}
+      loading={loading}
+      fetching={fetching}
+      columnVisibility={{ categorize_include: enableMultipleCategorization }}
+      {...selection}
+      onTransactionClick={handleTransactionClick}
+      renderMenu={renderMenu}
+      noResults="There are no uncategorized transactions in the current account."
     />
   );
 }
@@ -162,8 +119,12 @@ function AccountTransactionsDataTable({
 export const AccountTransactionsUncategorizedTable = FF.pipe(
   AccountTransactionsDataTable,
   withBanking(
-    ({ openMatchingTransactionAside, enableMultipleCategorization }) => ({
-      openMatchingTransactionAside,
+    /** Reads the two independent selection modes for this table. */
+    ({
+      uncategorizedTransationsIdsSelected,
+      enableMultipleCategorization,
+    }) => ({
+      uncategorizedTransationsIdsSelected,
       enableMultipleCategorization,
     }),
   ),

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ClsService } from 'nestjs-cls';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { POSTHOG_PROVIDER } from './PostHog.constants';
 
@@ -20,16 +21,48 @@ export interface EventMessage extends IdentifyMessage {
 export class EventTrackerService {
   constructor(
     private readonly tenancyContext: TenancyContext,
+    private readonly cls: ClsService,
     @Inject(POSTHOG_PROVIDER) private readonly posthog: any,
   ) {}
 
   /**
-   * Track tenant an event.
-   * @param event - The event to track.
+   * Retrieves the distinct id of the given tenant and user.
+   * @param {number} tenantId - Tenant id.
+   * @param {number} userId - System user id.
+   * @returns {string}
    */
-  public async trackEvent(event: Omit<EventMessage, 'distinctId'>) {
+  public getDistinctId(
+    tenantId: number | undefined | null,
+    userId: number,
+  ): string {
+    return tenantId ? `tenant-${tenantId}-user-${userId}` : `user-${userId}`;
+  }
+
+  /**
+   * Tracks an event for an explicit identity without relying on the request
+   * tenancy context. Useful for authentication/onboarding events that happen
+   * before the tenant database is initialized.
+   * @param {EventMessage} event - The event to track.
+   */
+  public trackEventForIdentity(event: EventMessage): void {
     // Cannot continue if the Posthog not configured.
     if (!this.posthog) return;
+
+    try {
+      this.posthog.capture(event);
+    } catch (_error) {
+      // Tracking must never break the business flow.
+    }
+  }
+
+  /**
+   * Tracks activity for the current workspace user. Skips database lookups
+   * and event capture when tracking is disabled or a system job has no user.
+   *
+   * @param event - Event details to enrich with the workspace and user IDs.
+   */
+  public async trackEvent(event: Omit<EventMessage, 'distinctId'>) {
+    if (!this.posthog || this.cls.get<number>('userId') == null) return;
 
     const tenant = await this.tenancyContext.getTenant();
     const authorizedUser = await this.tenancyContext.getSystemUser();
@@ -37,15 +70,14 @@ export class EventTrackerService {
     if (!tenant || !authorizedUser) {
       throw new Error('Tenant or authorized user not found');
     }
-    const distinctId = `tenant-${tenant.id}-user-${authorizedUser.id}`;
     const properties = {
       ...event.properties,
       tenantId: tenant.id,
       userId: authorizedUser.id,
     };
-    this.posthog.capture({
+    this.trackEventForIdentity({
       ...event,
-      distinctId,
+      distinctId: this.getDistinctId(tenant.id, authorizedUser.id),
       properties,
     });
   }

@@ -4,6 +4,7 @@ export interface FeaturesFormValues {
     smsNotifications: boolean;
     salesTax: boolean;
     recurringJournals: boolean;
+    budgeting: boolean;
     batchTracking: boolean;
   };
 }

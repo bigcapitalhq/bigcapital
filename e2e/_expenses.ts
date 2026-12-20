@@ -32,40 +32,13 @@ export async function waitForExpenseFormPage(page: Page, title: string) {
 
 /**
  * Selects the given payment account inside the expense form.
- *
- * The payment account Select popover cannot be opened reliably with a plain
- * mouse click, so it is retried the same way the account type select does:
- * focus the trigger, press Enter to open the popover, then immediately click
- * the matching menu item before the popover collapses.
  */
 export async function selectPaymentAccount(page: Page, name: string) {
   const button = page.getByTestId('expense-payment-account-select');
 
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await button.focus();
-    await page.keyboard.press('Enter');
-
-    const clicked = await page.evaluate((accountName) => {
-      const items = Array.from(
-        document.querySelectorAll('[role="menuitem"]'),
-      );
-      const item = items.find((el) =>
-        (el as HTMLElement).innerText.includes(accountName),
-      );
-      if (item) {
-        (item as HTMLElement).click();
-        return true;
-      }
-      return false;
-    }, name);
-
-    if (clicked) {
-      await expect(button).toContainText(name, { timeout: 5_000 });
-      return;
-    }
-    await page.keyboard.press('Escape');
-  }
-  throw new Error(`Failed to select the ${name} payment account.`);
+  await button.click();
+  await page.getByRole('menuitem', { name: name }).first().click();
+  await expect(button).toContainText(name);
 }
 
 /**
@@ -91,23 +64,21 @@ export async function fillEntryAmount(page: Page, amount: number) {
   await input.press('Tab');
 }
 
-/**
- * Creates an expense through the UI and expects the success toast alongside
- * the redirect back to the expenses list page.
- */
-export async function createExpense(
+interface ExpenseFormValues {
+  referenceNo: string;
+  amount: number;
+  paymentAccount?: string;
+  expenseAccount?: string;
+}
+
+export async function fillNewExpenseForm(
   page: Page,
   {
     referenceNo,
     amount,
     paymentAccount = PAYMENT_ACCOUNT,
     expenseAccount = EXPENSE_ACCOUNT,
-  }: {
-    referenceNo: string;
-    amount: number;
-    paymentAccount?: string;
-    expenseAccount?: string;
-  },
+  }: ExpenseFormValues,
 ) {
   await page.getByRole('button', { name: 'New Expense' }).first().click();
   await waitForExpenseFormPage(page, 'New Expense');
@@ -116,6 +87,14 @@ export async function createExpense(
   await page.getByTestId('expense-reference-no-input').fill(referenceNo);
   await selectEntryAccount(page, expenseAccount);
   await fillEntryAmount(page, amount);
+}
+
+/**
+ * Creates an expense through the UI and expects the success toast alongside
+ * the redirect back to the expenses list page.
+ */
+export async function createExpense(page: Page, values: ExpenseFormValues) {
+  await fillNewExpenseForm(page, values);
 
   await page.getByRole('button', { name: 'Save and Publish' }).click();
 

@@ -1,23 +1,18 @@
 import { SubscriptionAccessService } from './SubscriptionAccess.service';
 import { ERRORS } from '../types';
 import { SubscriptionFeature } from '../SubscriptionFeatures';
+import { DeploymentMode } from '@/utils/deployment';
 
 interface ServiceOptions {
-  hostedOnCloud?: boolean;
   tenant?: Record<string, unknown> | null;
   subscription?: Record<string, unknown> | null;
 }
 
+/** Builds the subscription access service with a tenant and a mock subscription lookup. */
 function createService({
-  hostedOnCloud = true,
   tenant = { id: 1 },
   subscription = null,
 }: ServiceOptions = {}) {
-  const configService = {
-    get: jest.fn((key: string) =>
-      key === 'cloud.hostedOnCloud' ? hostedOnCloud : undefined,
-    ),
-  };
   const tenancyContext = {
     getTenant: jest.fn().mockResolvedValue(tenant),
   };
@@ -30,7 +25,6 @@ function createService({
   };
 
   const service = new SubscriptionAccessService(
-    configService as never,
     tenancyContext as never,
     planSubscriptionModel as never,
   );
@@ -40,9 +34,7 @@ function createService({
 
 const buildSubscription = (overrides: Record<string, unknown> = {}) => ({
   active: () => true,
-  onTrial: () => false,
-  trialExpired: () => false,
-  stripeSubscriptionId: null,
+  stripeSubscriptionId: 'sub_123',
   lemonSubscriptionId: null,
   plan: {
     slug: 'go-monthly',
@@ -66,9 +58,19 @@ const buildLegacySubscription = (
   });
 
 describe('SubscriptionAccessService', () => {
+  /** Exercise Cloud billing independently of the developer's deployment mode. */
+  beforeEach(() => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      DEPLOYMENT_MODE: DeploymentMode.Cloud,
+    });
+  });
+  afterEach(jest.restoreAllMocks);
+
   describe('assertCanWrite', () => {
     it('allows writes on self-hosted installations', async () => {
-      const { service } = createService({ hostedOnCloud: false });
+      process.env.DEPLOYMENT_MODE = DeploymentMode.SelfHosted;
+      const { service } = createService();
 
       await expect(service.assertCanWrite()).resolves.toBeUndefined();
     });
@@ -79,15 +81,15 @@ describe('SubscriptionAccessService', () => {
       await expect(service.assertCanWrite()).resolves.toBeUndefined();
     });
 
-    it('allows writes for an active local trial', async () => {
+    /** Legacy local rows must never grant paid Cloud access. */
+    it('blocks writes for a local Go record even with an open period', async () => {
       const { service } = createService({
-        subscription: buildSubscription({
-          active: () => true,
-          onTrial: () => true,
-        }),
+        subscription: buildSubscription({ stripeSubscriptionId: null }),
       });
 
-      await expect(service.assertCanWrite()).resolves.toBeUndefined();
+      await expect(service.assertCanWrite()).rejects.toMatchObject({
+        response: { errors: [{ type: ERRORS.SUBSCRIPTION_INACTIVE }] },
+      });
     });
 
     it('allows writes for an active provider-backed subscription', async () => {
@@ -100,19 +102,15 @@ describe('SubscriptionAccessService', () => {
       await expect(service.assertCanWrite()).resolves.toBeUndefined();
     });
 
-    it('blocks writes when the provider-less trial has expired', async () => {
+    /** Preserves existing Lemon Squeezy subscriptions through their paid period. */
+    it('allows writes for an active legacy provider subscription', async () => {
       const { service } = createService({
         subscription: buildSubscription({
-          active: () => false,
-          trialExpired: () => true,
+          stripeSubscriptionId: null,
+          lemonSubscriptionId: 'legacy-1',
         }),
       });
-
-      await expect(service.assertCanWrite()).rejects.toMatchObject({
-        response: {
-          errors: [{ type: ERRORS.TRIAL_EXPIRED }],
-        },
-      });
+      await expect(service.assertCanWrite()).resolves.toBeUndefined();
     });
 
     it('blocks writes when the Cloud organization has no subscription', async () => {
@@ -143,7 +141,8 @@ describe('SubscriptionAccessService', () => {
 
   describe('assertFeatureAccess', () => {
     it('allows self-hosted installations by default', async () => {
-      const { service } = createService({ hostedOnCloud: false });
+      process.env.DEPLOYMENT_MODE = DeploymentMode.SelfHosted;
+      const { service } = createService();
 
       await expect(
         service.assertFeatureAccess(SubscriptionFeature.SaleInvoices),
@@ -168,33 +167,18 @@ describe('SubscriptionAccessService', () => {
       ).resolves.toBeUndefined();
     });
 
-    it('allows every feature during a trial by default', async () => {
+    /** A plan label alone cannot grant access through a feature-specific route. */
+    it('keeps local Go records read-only on Cloud', async () => {
       const { service } = createService({
-        subscription: buildSubscription({
-          onTrial: () => true,
-        }),
+        subscription: buildSubscription({ stripeSubscriptionId: null }),
       });
-
+      await expect(
+        service.assertFeatureAccess(SubscriptionFeature.Warehouses, {}, false),
+      ).resolves.toBeUndefined();
       await expect(
         service.assertFeatureAccess(SubscriptionFeature.Warehouses),
-      ).resolves.toBeUndefined();
-    });
-
-    it('rejects trials when allowTrial is disabled', async () => {
-      const { service } = createService({
-        subscription: buildSubscription({
-          onTrial: () => true,
-        }),
-      });
-
-      await expect(
-        service.assertFeatureAccess(SubscriptionFeature.Warehouses, {
-          allowTrial: false,
-        }),
       ).rejects.toMatchObject({
-        response: {
-          errors: [{ type: ERRORS.FEATURE_NOT_AVAILABLE }],
-        },
+        response: { errors: [{ type: ERRORS.SUBSCRIPTION_INACTIVE }] },
       });
     });
 
@@ -240,7 +224,6 @@ describe('SubscriptionAccessService', () => {
       const { service } = createService({
         subscription: buildSubscription({
           active: () => false,
-          trialExpired: () => true,
         }),
       });
 
@@ -257,7 +240,6 @@ describe('SubscriptionAccessService', () => {
       const { service } = createService({
         subscription: buildSubscription({
           active: () => false,
-          trialExpired: () => true,
         }),
       });
 
@@ -265,7 +247,7 @@ describe('SubscriptionAccessService', () => {
         service.assertFeatureAccess(SubscriptionFeature.SaleInvoices, {}, true),
       ).rejects.toMatchObject({
         response: {
-          errors: [{ type: ERRORS.TRIAL_EXPIRED }],
+          errors: [{ type: ERRORS.SUBSCRIPTION_INACTIVE }],
         },
       });
     });

@@ -25,6 +25,13 @@ export class ItemCategory extends TenantBaseModel {
     return 'items_categories';
   }
 
+  static get searchRoles() {
+    return [
+      { fieldKey: 'name', comparator: 'contains' },
+      { condition: 'or', fieldKey: 'description', comparator: 'contains' },
+    ];
+  }
+
   /**
    * Timestamps columns.
    */

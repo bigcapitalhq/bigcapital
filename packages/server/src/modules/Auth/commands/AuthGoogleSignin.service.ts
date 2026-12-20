@@ -2,7 +2,7 @@ import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Profile } from 'passport-google-oauth20';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { AuthSignupService } from './AuthSignup.service';
-import { ERRORS } from '../Auth.constants';
+import { UserInactiveException } from '../exceptions/UserInactive.exception';
 
 /**
  * Resolves a Google OAuth profile to a system user.
@@ -85,11 +85,8 @@ export class AuthGoogleSigninService {
    * @param {SystemUser} user
    */
   private assertUserIsActive(user: SystemUser): void {
-    if (user.active === false) {
-      throw new UnauthorizedException({
-        message: 'The user account is inactive.',
-        errors: [{ type: ERRORS.USER_INACTIVE }],
-      });
+    if (!user.active) {
+      throw new UserInactiveException();
     }
   }
 }

@@ -92,15 +92,11 @@ function useFilterSidebarItemAbilityPredicater() {
   const ability = useAbilityContext();
 
   return {
-    // Retruns false if the item has `permission` prop and that permission has no ability.
     predicate: (item: ISidebarMenuItem) => {
-      if (
-        item.permission &&
-        !ability.can(item.permission.ability, item.permission.subject)
-      ) {
-        return false;
-      }
-      return true;
+      const permissions = _.castArray(item.permission ?? []);
+      return permissions.every(({ ability: action, subject }) =>
+        ability.can(action, subject),
+      );
     },
   };
 }

@@ -38,6 +38,7 @@ export interface MfaVerifyInput {
   method: MfaMethodId;
   code?: string;
   recoveryCode?: string;
+  credentialJson?: string;
 }
 
 export interface MfaSetupConfirmResult {

@@ -67,8 +67,6 @@ describe('BulkSaveBatchesService', () => {
         },
         {
           batchNumber: 'C',
-          quantity: 5,
-          sourceTransactionType: 'Bill',
         },
       ],
     });
@@ -82,8 +80,7 @@ describe('BulkSaveBatchesService', () => {
       expect.objectContaining({
         itemId: 1,
         batchNumber: 'C',
-        quantity: 5,
-        sourceTransactionType: 'Bill',
+        quantity: undefined,
       }),
       trx,
     );

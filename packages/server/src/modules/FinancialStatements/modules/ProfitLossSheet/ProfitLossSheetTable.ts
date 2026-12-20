@@ -3,12 +3,9 @@ import { ifElse, unless, when } from '@/common/fp';
 import { isEmpty } from 'lodash';
 import {
   IProfitLossSheetQuery,
-  IProfitLossSheetAccountsNode,
   ProfitLossNodeType,
   ProfitLossSheetRowType,
   IProfitLossSheetNode,
-  IProfitLossSheetEquationNode,
-  IProfitLossSheetAccountNode,
 } from './ProfitLossSheet.types';
 import {
   ITableColumn,
@@ -24,10 +21,19 @@ import { ProfitLossSheetTableDatePeriods } from './ProfitLossSheetTableDatePerio
 import { I18nService } from 'nestjs-i18n';
 import { FinancialSheetStructure } from '../../common/FinancialSheetStructure';
 import { FinancialTable } from '../../common/FinancialTable';
-import { tableRowMapper } from '../../utils/Table.utils';
+import { statementNodeRowMapper } from '../../utils/Table.utils';
 import { PROFIT_LOSS_COLUMN_KEYS } from '../../common/constants/tableColumnKeys';
 import { GConstructor } from '@/common/types/Constructor';
 import { FinancialSheet } from '../../common/FinancialSheet';
+
+const rowTypes: Record<
+  IProfitLossSheetNode['nodeType'],
+  ProfitLossSheetRowType
+> = {
+  [ProfitLossNodeType.ACCOUNTS]: ProfitLossSheetRowType.ACCOUNTS,
+  [ProfitLossNodeType.ACCOUNT]: ProfitLossSheetRowType.ACCOUNT,
+  [ProfitLossNodeType.EQUATION]: ProfitLossSheetRowType.TOTAL,
+};
 
 export class ProfitLossSheetTable extends flow(
   ProfitLossTablePreviousPeriod,
@@ -117,94 +123,20 @@ export class ProfitLossSheetTable extends flow(
     )([]);
   };
 
-  /**
-   *
-   * @param   {IProfitLossSheetAccountNode} node
-   * @returns {ITableRow}
-   */
-  private accountNodeToTableRow = (
-    node: IProfitLossSheetAccountNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-    const meta = {
-      rowTypes: [ProfitLossSheetRowType.ACCOUNT],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   *
-   * @param   {IProfitLossSheetAccountsNode} node
-   * @returns {ITableRow}
-   */
-  private accountsNodeToTableRow = (
-    node: IProfitLossSheetAccountsNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-    const meta = {
-      rowTypes: [ProfitLossSheetRowType.ACCOUNTS],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   *
-   * @param   {IProfitLossSheetEquationNode} node
-   * @returns {ITableRow}
-   */
-  private equationNodeToTableRow = (
-    node: IProfitLossSheetEquationNode,
-  ): ITableRow => {
-    const columns = this.commonColumnsAccessors();
-
-    const meta = {
-      rowTypes: [ProfitLossSheetRowType.TOTAL],
-      id: node.id,
-    };
-    return tableRowMapper(node, columns, meta);
-  };
-
-  /**
-   *
-   * @param   {IProfitLossSheetNode} node
-   * @returns {ITableRow}
-   */
-  private nodeToTableRowCompose = (node: IProfitLossSheetNode): ITableRow => {
-    if (this.isNodeType(ProfitLossNodeType.ACCOUNTS)(node)) {
-      return this.accountsNodeToTableRow(node as IProfitLossSheetAccountsNode);
-    }
-    if (this.isNodeType(ProfitLossNodeType.EQUATION)(node)) {
-      return this.equationNodeToTableRow(node as IProfitLossSheetEquationNode);
-    }
-    if (this.isNodeType(ProfitLossNodeType.ACCOUNT)(node)) {
-      return this.accountNodeToTableRow(node as IProfitLossSheetAccountNode);
-    }
-    return undefined;
-  };
-
-  /**
-   *
-   * @param   {IProfitLossSheetNode[]} nodes
-   * @returns {ITableRow}
-   */
-  private nodesToTableRowsCompose = (
-    nodes: IProfitLossSheetNode[],
-  ): ITableRow[] => {
-    return this.mapNodesDeep(nodes, this.nodeToTableRowCompose);
-  };
+  /** Maps the account, section or equation node to its table row. */
+  private nodeToTableRowCompose = (node: IProfitLossSheetNode): ITableRow =>
+    statementNodeRowMapper(
+      node,
+      this.commonColumnsAccessors(),
+      rowTypes[node.nodeType],
+    );
 
   /**
    * Retrieves the table rows.
    * @returns {ITableRow[]}
    */
-  public tableRows = (): ITableRow[] => {
-    return flow(
-      this.nodesToTableRowsCompose,
-      this.addTotalRows,
-    )(this.reportData);
-  };
+  public tableRows = (): ITableRow[] =>
+    this.mapStatementRows(this.reportData, this.nodeToTableRowCompose);
 
   // ----------------------------------
   // # Columns.

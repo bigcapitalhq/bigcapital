@@ -8,13 +8,17 @@ import { PaymentReceivedEntry } from '../models/PaymentReceivedEntry';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { EditPaymentReceivedDto } from '../dtos/PaymentReceived.dto';
 
 @Injectable()
 export class PaymentReceivedValidators {
+  /** Provides tenant models and ledger checks for customer payments. */
   constructor(
+    private readonly ledgerStorage: LedgerStorageService,
+
     @Inject(PaymentReceived.name)
     private readonly paymentReceiveModel: TenantModelProxy<
       typeof PaymentReceived
@@ -31,6 +35,18 @@ export class PaymentReceivedValidators {
     @Inject(Account.name)
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
+
+  /** Rejects changes that would replace a reconciled customer payment. */
+  public validatePaymentNotReconciled(
+    paymentReceiveId: number,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    return this.ledgerStorage.validateReferenceNotReconciled(
+      paymentReceiveId,
+      'PaymentReceive',
+      trx,
+    );
+  }
 
   /**
    * Validates the payment existance.
@@ -50,9 +66,10 @@ export class PaymentReceivedValidators {
   public async validatePaymentReceiveNoExistance(
     paymentReceiveNo: string,
     notPaymentReceiveId?: number,
+    trx?: Knex.Transaction,
   ): Promise<void> {
     const paymentReceive = await this.paymentReceiveModel()
-      .query()
+      .query(trx)
       .findOne('payment_receive_no', paymentReceiveNo)
       .onBuild((builder) => {
         if (notPaymentReceiveId) {
@@ -267,9 +284,10 @@ export class PaymentReceivedValidators {
    */
   async getDepositAccountOrThrowError(
     depositAccountId: number,
+    trx?: Knex.Transaction,
   ): Promise<Account> {
     const depositAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(depositAccountId);
 
     if (!depositAccount) {

@@ -29,6 +29,7 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { AccountAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -61,7 +62,14 @@ function AccountsActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { resourceViews, fields, accountsSettings } = useAccountsChartContext();
+  const {
+    resourceViews,
+    fields,
+    accountsSettings,
+    isAccountsFetching,
+    searchKeyword,
+    setSearchKeyword,
+  } = useAccountsChartContext();
   const accountsTableSize = accountsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -226,6 +234,12 @@ function AccountsActionsBarInner({
         </Can>
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={setSearchKeyword}
+          isLoading={isAccountsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}

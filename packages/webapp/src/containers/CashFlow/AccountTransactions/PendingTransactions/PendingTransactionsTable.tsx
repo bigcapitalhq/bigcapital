@@ -1,25 +1,13 @@
-import React from 'react';
-import { useAccountTransactionsContext } from '../AccountTransactionsProvider';
-import { BankAccountDataTable } from '../components/BankAccountDataTable';
+import { BankFeedTable } from '../components/BankFeedTable';
 import { usePendingTransactionsTableColumns } from './_hooks';
 import { usePendingTransactionsContext } from './PendingTransactionsTableBoot';
-import {
-  TableFastCell,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-} from '@/components';
+import type { PendingTransactionRow } from './PendingTransactionsTableBoot';
+import { getRowId } from '@/components/Datatable/blueprintTable';
 
-/**
- * Account transactions data table.
- */
-function PendingTransactionsDataTableRoot() {
+/** Displays the read-only pending transactions in the shared virtualized bank feed. */
+export function PendingTransactionsDataTable() {
   // Retrieve table columns.
   const columns = usePendingTransactionsTableColumns();
-  const { scrollableRef, cashflowTransactionsSettings } =
-    useAccountTransactionsContext();
-  const cashflowTansactionsTableSize =
-    cashflowTransactionsSettings?.tableSize as string | undefined;
 
   // Retrieve list context.
   const {
@@ -29,25 +17,14 @@ function PendingTransactionsDataTableRoot() {
   } = usePendingTransactionsContext();
 
   return (
-    <BankAccountDataTable
-      noInitialFetch={true}
+    <BankFeedTable<PendingTransactionRow>
+      feed="pending"
       columns={columns}
-      data={pendingTransactions || []}
-      sticky={true}
+      data={pendingTransactions}
+      getRowId={getRowId}
       loading={isPendingTransactionsLoading}
-      headerLoading={isPendingTransactionsLoading}
-      progressBarLoading={isPendingTransactionFetching}
-      TableCellRenderer={TableFastCell}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={cashflowTansactionsTableSize === 'small' ? 32 : 40}
-      vListOverscanRowCount={0}
-      noResults={'There is no pending transactions in the current account.'}
-      windowScrollerProps={{ scrollElement: scrollableRef }}
+      fetching={isPendingTransactionFetching}
+      noResults="There are no pending transactions in the current account."
     />
   );
 }
-
-export const PendingTransactionsDataTable = PendingTransactionsDataTableRoot;

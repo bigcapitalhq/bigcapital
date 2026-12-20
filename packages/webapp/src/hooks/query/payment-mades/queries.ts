@@ -28,6 +28,7 @@ import type {
   BillPaymentEditPageResponse,
   BillPaymentNewPageEntriesResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (client: ReturnType<typeof useQueryClient>) => {
   client.invalidateQueries({ queryKey: paymentMadesKeys.all() });
@@ -46,6 +47,7 @@ export function usePaymentMades(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: paymentMadesKeys.list(query),
     queryFn: () => fetchBillPayments(fetcher, query),
@@ -57,11 +59,14 @@ export function useCreatePaymentMade(
 ) {
   const client = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateBillPaymentBody, idempotencyKey) =>
+      createBillPayment(fetcher, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: (values: CreateBillPaymentBody) =>
-      createBillPayment(fetcher, values),
+    mutationFn,
     onSuccess: () => commonInvalidateQueries(client),
   });
 }

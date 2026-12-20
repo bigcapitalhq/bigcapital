@@ -27,6 +27,7 @@ import {
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
+import { mailDraftQueryOptions } from '../base';
 import { itemsKeys } from '../items/query-keys';
 import { settingsKeys } from '../settings/query-keys';
 import { estimatesKeys } from './query-keys';
@@ -125,6 +126,7 @@ export function useEstimates(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: estimatesKeys.list(query),
     queryFn: () => fetchSaleEstimates(fetcher, query),
@@ -288,12 +290,14 @@ export function useSendSaleEstimateMail(
   });
 }
 
+/** Loads sender options and defaults for each new estimate email draft. */
 export function useSaleEstimateMailState(
   estimateId: number,
   props?: UseQueryOptions<SaleEstimateMailStateResponse, Error>,
 ): UseQueryResult<SaleEstimateMailStateResponse, Error> {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: estimatesKeys.mailOptions(estimateId),
     queryFn: () => fetchSaleEstimateMail(fetcher, estimateId),

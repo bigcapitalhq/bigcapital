@@ -25,10 +25,12 @@ export enum ReportsAction {
   READ_PROFIT_LOSS = 'read-profit-loss',
   READ_JOURNAL = 'read-journal',
   READ_GENERAL_LEDGET = 'read-general-ledger',
+  READ_RECONCILIATION_STATUS = 'read-reconciliation-status',
   READ_CASHFLOW = 'read-cashflow',
   READ_AR_AGING_SUMMARY = 'read-ar-aging-summary',
   READ_AP_AGING_SUMMARY = 'read-ap-aging-summary',
   READ_PURCHASES_BY_ITEMS = 'read-purchases-by-items',
+  READ_EXPENSE_DETAILS = 'read-expense-details',
   READ_SALES_BY_ITEMS = 'read-sales-by-items',
   READ_CUSTOMERS_TRANSACTIONS = 'read-customers-transactions',
   READ_VENDORS_TRANSACTIONS = 'read-vendors-transactions',
@@ -40,6 +42,7 @@ export enum ReportsAction {
   READ_BATCH_DETAILS = 'read-batch-details',
   READ_CASHFLOW_ACCOUNT_TRANSACTION = 'read-cashflow-account-transactions',
   READ_SALES_TAX_LIABILITY_SUMMARY = 'read-sales-tax-liability-summary',
+  READ_BUDGET_VS_ACTUAL = 'read-budget-vs-actual',
 }
 
 export interface IFinancialSheetBranchesQuery {

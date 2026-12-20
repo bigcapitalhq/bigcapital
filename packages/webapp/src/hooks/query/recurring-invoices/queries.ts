@@ -46,6 +46,7 @@ export function useRecurringInvoices(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: recurringInvoicesKeys.list(query),
     queryFn: () => fetchRecurringInvoices(fetcher, query),

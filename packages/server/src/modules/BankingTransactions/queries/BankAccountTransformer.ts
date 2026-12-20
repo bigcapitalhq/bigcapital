@@ -1,5 +1,6 @@
 import { Account } from '../../Accounts/models/Account.model';
 import { Transformer } from '../../Transformer/Transformer';
+import { getReconciliationSupport } from '../../BankingReconciliation/getReconciliationSupport';
 
 export class CashflowAccountTransformer extends Transformer {
   /**
@@ -9,6 +10,8 @@ export class CashflowAccountTransformer extends Transformer {
   public includeAttributes = (): string[] => {
     return [
       'formattedAmount',
+      'isReconciliationSupported',
+      'isFeedsPaused',
       'lastFeedsUpdatedAt',
       'lastFeedsUpdatedAtFormatted',
       'lastFeedsUpdatedFromNow',
@@ -17,6 +20,17 @@ export class CashflowAccountTransformer extends Transformer {
       'plaidInstitutionLogo',
     ];
   };
+
+  protected isReconciliationSupported(account: Account): boolean {
+    return getReconciliationSupport(
+      account,
+      this.context?.organization?.baseCurrency,
+    ).isSupported;
+  }
+
+  protected isFeedsPaused(account: Account): boolean {
+    return account.plaidItem?.isPaused ?? false;
+  }
 
   /**
    * Exclude these attributes to sale invoice object.
@@ -42,7 +56,7 @@ export class CashflowAccountTransformer extends Transformer {
    * @returns {string}
    */
   protected formattedAmount = (account: Account): string => {
-    return this.formatNumber(account.amount, {
+    return this.formatMoney(account.amount, {
       currencyCode: account.currencyCode,
     });
   };

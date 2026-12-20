@@ -38,7 +38,7 @@ import { SendPaymentReceiveMailNotification } from './commands/PaymentReceivedMa
 import { GetPaymentsReceivedService } from './queries/GetPaymentsReceived.service';
 import { MailNotificationModule } from '../MailNotification/MailNotification.module';
 import { DynamicListModule } from '../DynamicListing/DynamicList.module';
-import { MailModule } from '../Mail/Mail.module';
+import { MailTenancyModule } from '../MailTenancy/MailTenancy.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
 import { SendPaymentReceivedMailProcessor } from './processors/PaymentReceivedMailNotification.processor';
@@ -111,7 +111,7 @@ const models = [RegisterTenancyModel(InventoryCostLotTracker)];
     AccountsModule,
     MailNotificationModule,
     DynamicListModule,
-    MailModule,
+    MailTenancyModule,
     SMSModule,
     FeaturesModule,
     BullModule.registerQueue({ name: SMS_QUEUE }),

@@ -27,7 +27,6 @@ export class SyncTenantUserMutateSubscriber {
         firstName: tenantUser.firstName,
         lastName: tenantUser.lastName,
         email: tenantUser.email,
-        active: tenantUser.active,
       });
   }
 

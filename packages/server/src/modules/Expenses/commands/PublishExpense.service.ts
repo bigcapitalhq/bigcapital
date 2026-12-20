@@ -69,13 +69,7 @@ export class PublishExpense {
     });
   }
 
-  /**
-   * Validates the publish expense operation against the locked expense row:
-   * existence and not already published.
-   * @param {number} expenseId - Expense id.
-   * @param {Knex.Transaction} trx - Locks the expense row (FOR UPDATE).
-   * @returns {Promise<Expense>} The locked expense.
-   */
+  /** Checks that publishing the draft can safely replace any existing postings. */
   async validate(expenseId: number, trx: Knex.Transaction): Promise<Expense> {
     // Re-read the expense with a row lock to validate against current state.
     const oldExpense = await this.expenseModel()
@@ -86,6 +80,7 @@ export class PublishExpense {
 
     // Validate the expense whether is published before against the locked row.
     this.validator.validateExpenseIsNotPublished(oldExpense);
+    await this.validator.validateExpenseNotReconciled(expenseId, trx);
     return oldExpense;
   }
 }

@@ -2,7 +2,7 @@ import * as FF from 'fp-ts/function';
 import React, { useEffect } from 'react';
 import '@/style/pages/CashFlow/CashFlowAccounts/List.scss';
 import { CashFlowAccountsActionsBar } from './CashFlowAccountsActionsBar';
-import { CashflowAccountsGrid } from './CashflowAccountsGrid';
+import { CashFlowAccountsDataTable } from './CashFlowAccountsDataTable';
 import { CashflowAccountsLoadingBar } from './CashFlowAccountsLoadingBar';
 import { CashflowAccountsPlaidLink } from './CashflowAccountsPlaidLink';
 import { CashFlowAccountsProvider } from './CashFlowAccountsProvider';
@@ -41,11 +41,13 @@ function CashFlowAccountsListInner({
   return (
     <CashFlowAccountsProvider tableState={cashflowAccountsTableState}>
       <CashFlowDrawers />
-      <CashFlowAccountsActionsBar />
+      <CashFlowAccountsActionsBar
+        searchKeyword={cashflowAccountsTableState.searchKeyword}
+      />
       <CashflowAccountsLoadingBar />
 
       <DashboardPageContent>
-        <CashflowAccountsGrid />
+        <CashFlowAccountsDataTable />
       </DashboardPageContent>
 
       <CashflowAccountsPlaidLink />

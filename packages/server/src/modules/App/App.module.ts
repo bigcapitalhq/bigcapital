@@ -69,6 +69,7 @@ import { BankingTransactionsExcludeModule } from '../BankingTransactionsExclude/
 import { BankingTransactionsRegonizeModule } from '../BankingTranasctionsRegonize/BankingTransactionsRegonize.module';
 import { BankingMatchingModule } from '../BankingMatching/BankingMatching.module';
 import { BankingTransactionsModule } from '../BankingTransactions/BankingTransactions.module';
+import { BankingReconciliationModule } from '../BankingReconciliation/BankingReconciliation.module';
 import { TransactionsLockingModule } from '../TransactionsLocking/TransactionsLocking.module';
 import { SettingsModule } from '../Settings/Settings.module';
 import { InventoryAdjustmentsModule } from '../InventoryAdjutments/InventoryAdjustments.module';
@@ -85,7 +86,7 @@ import { PaymentLinksModule } from '../PaymentLinks/PaymentLinks.module';
 import { RolesModule } from '../Roles/Roles.module';
 import { SubscriptionModule } from '../Subscription/Subscription.module';
 import { OrganizationModule } from '../Organization/Organization.module';
-import { WorkspacesModule } from '../ee/Workspaces/Workspaces.module';
+import { WorkspacesModule } from '../EE/Workspaces/Workspaces.module';
 import { TenantDBManagerModule } from '../TenantDBManager/TenantDBManager.module';
 import { PaymentServicesModule } from '../PaymentServices/PaymentServices.module';
 import { AuthModule } from '../Auth/Auth.module';
@@ -114,6 +115,9 @@ import { AnalyticsModule } from '../Analytics/Analytics.module';
 import { AiAssistantModule } from '../AiAssistant/AiAssistant.module';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AppThrottleModule } from './AppThrottle.module';
+import { IdempotencyInterceptor } from '../Idempotency/Idempotency.interceptor';
+import { IdempotencyService } from '../Idempotency/Idempotency.service';
+import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.module';
 
 @Module({
   imports: [
@@ -197,6 +201,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       inject: [ConfigService],
     }),
     ScheduleModule.forRoot(),
+    IdempotencyRetentionModule,
     TenancyDatabaseModule,
     TenancyModelsModule,
     TenantModelsInitializeModule,
@@ -239,6 +244,7 @@ import { AppThrottleModule } from './AppThrottle.module';
     BankingTransactionsRegonizeModule,
     BankingTransactionsModule,
     BankingMatchingModule,
+    BankingReconciliationModule,
     BankingPlaidModule,
     BankingCategorizeModule,
     TransactionsLockingModule,
@@ -289,6 +295,10 @@ import { AppThrottleModule } from './AppThrottle.module';
     },
     {
       provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
       useClass: SerializeInterceptor,
     },
     {
@@ -311,6 +321,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       provide: APP_FILTER,
       useClass: ModelHasRelationsFilter,
     },
+    IdempotencyService,
     AppService,
   ],
 })

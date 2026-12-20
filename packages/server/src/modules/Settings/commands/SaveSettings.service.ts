@@ -1,5 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { pick } from 'lodash';
+import { events } from '@/common/events/events';
+import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { SettingsStore } from '../SettingsStore';
 import { IOptionDTO, ISettingsDTO, SETTINGS_PROVIDER } from '../Settings.types';
 
@@ -8,6 +11,8 @@ export class SaveSettingsService {
   constructor(
     @Inject(SETTINGS_PROVIDER)
     private readonly settingsStore: () => SettingsStore,
+    private readonly eventEmitter: EventEmitter2,
+    private readonly features: FeaturesManager,
   ) {}
 
   /**
@@ -16,8 +21,9 @@ export class SaveSettingsService {
    */
   public async saveSettings(settingsDTO: ISettingsDTO) {
     const settingsStore = await this.settingsStore();
-    const notDefinedOptions = await this.validateNotDefinedSettings(
+    const notDefinedOptions = this.validateNotDefinedSettings(
       settingsDTO.options,
+      settingsStore,
     );
     const errorReasons: { type: string; code: number; keys: any[] }[] = [];
     if (notDefinedOptions.length) {
@@ -34,18 +40,33 @@ export class SaveSettingsService {
       settingsStore.set({ ...option });
     });
     await settingsStore.save();
+    if (
+      settingsDTO.options.some(
+        ({ group, key }) =>
+          group === 'organization' && key === 'accounting_basis',
+      )
+    ) {
+      await this.eventEmitter.emitAsync(events.settings.accountingBasisUpdated);
+    }
   }
 
   /**
-   * Validates the given options is defined or either not.
-   * @param {Array} options
-   * @return {Boolean}
+   * Validates public settings and rejects locked feature changes before any write.
    */
-  private async validateNotDefinedSettings(options) {
-    const notDefined = [];
-    const settingStore = await this.settingsStore();
-
-    options.forEach((option) => {
+  private validateNotDefinedSettings(
+    options: IOptionDTO[],
+    settingStore: SettingsStore,
+  ) {
+    const notDefined: IOptionDTO[] = [];
+    for (const option of options) {
+      if (option.group === 'enterprise') {
+        throw new ForbiddenException(
+          'Activate Enterprise through license validation.',
+        );
+      }
+      if (option.group === 'features') {
+        this.features.assertConfigurable(option.key);
+      }
       const setting = settingStore.config.getMetaConfig(
         option.key,
         option.group,
@@ -53,7 +74,7 @@ export class SaveSettingsService {
       if (!setting) {
         notDefined.push(option);
       }
-    });
+    }
     return notDefined;
   }
 }

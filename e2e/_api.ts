@@ -34,6 +34,7 @@ export interface ItemSeedInput {
   type: 'service' | 'non-inventory' | 'inventory';
   sellPrice?: number;
   costPrice?: number;
+  reorderPoint?: number;
 }
 
 export interface InvoiceSeedInput {
@@ -124,6 +125,20 @@ async function send(
     );
   }
   return body;
+}
+
+/** Activates the self-hosted test server once for all organizations that need Enterprise. */
+export async function enableEnterpriseForTests() {
+  const base = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
+  const auth = readApiAuth();
+  const meta = await send(base, auth, '/api/dashboard/boot', { method: 'GET' });
+  if (meta.is_bigcapital_cloud || meta.enterprise_license_active) return;
+
+  const result = await send(base, auth, '/api/enterprise-license/validate', {
+    method: 'POST',
+    body: JSON.stringify({ license_key: 'BIGCAPITAL-ENTERPRISE-TEST' }),
+  });
+  if (!result.valid) throw new Error('Enterprise test license was rejected');
 }
 
 /**
@@ -332,7 +347,10 @@ export async function createItemViaApi(
       sellAccountId: sellAccount.id,
       costAccountId: costAccount.id,
       ...(input.type === 'inventory'
-        ? { inventoryAccountId: inventoryAccount.id }
+        ? {
+            inventoryAccountId: inventoryAccount.id,
+            reorderPoint: input.reorderPoint,
+          }
         : {}),
     }),
   });

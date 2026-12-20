@@ -75,6 +75,17 @@ export class MfaVerifyDto {
   @IsNotEmpty()
   @MaxLength(32)
   recoveryCode?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized WebAuthn AuthenticationResponseJSON, when method is `webauthn`.',
+    required: false,
+  })
+  @ValidateIf((dto) => dto.method === 'webauthn')
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32768)
+  credentialJson?: string;
 }
 
 export class MfaPrepareDto {
@@ -97,6 +108,13 @@ export class MfaPrepareResponseDto {
 
   @ApiProperty({ description: 'The method is ready for its credential.' })
   ready: boolean;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized WebAuthn PublicKeyCredentialRequestOptionsJSON, when method is `webauthn`.',
+    required: false,
+  })
+  optionsJson?: string;
 }
 
 export class MfaSetupStartDto {
@@ -114,13 +132,60 @@ export class MfaSetupStartDto {
   method?: MfaMethodId;
 }
 
+export class MfaSetupStartResponseDto {
+  @ApiProperty({ enum: MFA_METHOD_IDS, required: false })
+  method?: MfaMethodId;
+
+  @ApiProperty({
+    description: 'The new TOTP secret, base32.',
+    required: false,
+  })
+  secret?: string;
+
+  @ApiProperty({
+    description: 'otpauth:// URI for TOTP QR code.',
+    required: false,
+  })
+  otpauthUrl?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized WebAuthn PublicKeyCredentialCreationOptionsJSON, when method is `webauthn`.',
+    required: false,
+  })
+  optionsJson?: string;
+}
+
 export class MfaSetupConfirmDto extends MfaSetupStartDto {
   @ApiProperty({
     description: '6-digit code from the authenticator app.',
     example: '123456',
+    required: false,
   })
+  @ValidateIf((dto) => !dto.method || dto.method === 'totp')
   @IsString()
   @IsNotEmpty()
   @MaxLength(16)
-  code: string;
+  code?: string;
+
+  @ApiProperty({
+    description:
+      'JSON-serialized WebAuthn RegistrationResponseJSON, when method is `webauthn`.',
+    required: false,
+  })
+  @ValidateIf((dto) => dto.method === 'webauthn')
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32768)
+  credentialJson?: string;
+
+  @ApiProperty({
+    description: 'Friendly label for the new security key or passkey.',
+    example: 'YubiKey 5C',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
 }

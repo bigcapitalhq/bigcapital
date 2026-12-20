@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import {
   ApiExtraModels,
   ApiOperation,
@@ -48,6 +53,7 @@ export class InventoryAdjustmentsController {
   ) {}
 
   @Post('quick')
+  @Idempotent()
   @RequirePermission(
     InventoryAdjustmentAction.CREATE,
     AbilitySubject.InventoryAdjustment,
@@ -59,9 +65,11 @@ export class InventoryAdjustmentsController {
   })
   public async createQuickInventoryAdjustment(
     @Body() quickAdjustmentDTO: CreateQuickInventoryAdjustmentDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
   ): Promise<InventoryAdjustment> {
     return this.inventoryAdjustmentsApplicationService.createQuickInventoryAdjustment(
       quickAdjustmentDTO,
+      trx,
     );
   }
 

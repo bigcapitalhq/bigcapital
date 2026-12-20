@@ -20,8 +20,8 @@ import {
   SendCreditNoteMailJob,
   SendCreditNoteMailQueue,
 } from '../types/CreditNotes.types';
-import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import type { IMailAttachment } from '@/modules/Mail/Mail.types';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetCreditNoteMailTemplateService } from '../queries/GetCreditNoteMailTemplate.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -34,7 +34,7 @@ export class SendCreditNoteMail {
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {GetCreditNoteMailTemplateService} getCreditNoteMailTemplate - Credit note mail template service.
    * @param {EventEmitter2} eventPublisher - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {MailTenancy} mailTenancy - Organization mail delivery service.
    * @param {TenancyContext} tenancyContext - Tenancy context service.
    * @param {typeof CreditNote} creditNoteModel - Credit note model.
    */
@@ -44,7 +44,7 @@ export class SendCreditNoteMail {
     private readonly contactMailNotification: ContactMailNotification,
     private readonly getCreditNoteMailTemplate: GetCreditNoteMailTemplateService,
     private readonly eventPublisher: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly mailTenancy: MailTenancy,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(CreditNote.name)
@@ -193,12 +193,7 @@ export class SendCreditNoteMail {
       creditNoteId,
       messageOptions,
     );
-    const mail = new Mail()
-      .setSubject(formattedOptions.subject)
-      .setTo(formattedOptions.to)
-      .setCC(formattedOptions.cc)
-      .setBCC(formattedOptions.bcc)
-      .setContent(formattedOptions.message);
+    const attachments: IMailAttachment[] = [];
 
     // Attaches the credit note pdf to the mail.
     if (formattedOptions.attachPdf) {
@@ -206,12 +201,10 @@ export class SendCreditNoteMail {
       const [creditNotePdfBuffer, creditNoteFilename] =
         await this.creditNotePdf.getCreditNotePdf(creditNoteId);
 
-      mail.setAttachments([
-        {
-          filename: `${creditNoteFilename}.pdf`,
-          content: creditNotePdfBuffer,
-        },
-      ]);
+      attachments.push({
+        filename: `${creditNoteFilename}.pdf`,
+        content: creditNotePdfBuffer,
+      });
     }
     const eventPayload = {
       creditNoteId,
@@ -223,7 +216,7 @@ export class SendCreditNoteMail {
       events.creditNote.onMailSend,
       eventPayload as ICreditNoteMailPresendEvent,
     );
-    await this.mailTransporter.send(mail);
+    await this.mailTenancy.send(formattedOptions, attachments);
 
     // Triggers `onCreditNoteMailSent` event.
     await this.eventPublisher.emitAsync(

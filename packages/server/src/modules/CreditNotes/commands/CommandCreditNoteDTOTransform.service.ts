@@ -50,16 +50,19 @@ export class CommandCreditNoteDTOTransform {
     const amount = this.itemsEntriesService.getTotalItemsEntries(
       creditNoteDTO.entries,
     );
+    const entriesWithDefaults =
+      await this.itemsEntriesService.setItemsEntriesDefaultAccounts(
+        creditNoteDTO.entries.map((entry: CreditNoteEntryDto) => ({
+          ...entry,
+          referenceType: 'CreditNote',
+          batches: entry.batches ?? [],
+          batchId: entry.batchId ?? null,
+        })),
+      );
     const entries = R.compose(
       // Associate the default index to each item entry.
       assocItemEntriesDefaultIndex,
-
-      // Associate the reference type to credit note entries.
-      R.map((entry: CreditNoteEntryDto) => ({
-        ...entry,
-        referenceType: 'CreditNote',
-      })),
-    )(creditNoteDTO.entries);
+    )(entriesWithDefaults);
 
     // Retrieves the next credit note number.
     const autoNextNumber = this.creditNoteAutoIncrement.getNextCreditNumber();
@@ -102,15 +105,14 @@ export class CommandCreditNoteDTOTransform {
     return asyncDto;
   };
 
-  /**
-   * Validate the credit note remaining amount.
-   * @param {ICreditNote} creditNote
-   * @param {number} amount
-   */
+  /** Requires a published credit note with enough credit for the application or refund. */
   public validateCreditRemainingAmount = (
     creditNote: CreditNote,
     amount: number,
   ) => {
+    if (!creditNote.isPublished) {
+      throw new ServiceError(ERRORS.CREDIT_NOTE_NOT_PUBLISHED);
+    }
     if (creditNote.creditsRemaining < amount) {
       throw new ServiceError(ERRORS.CREDIT_NOTE_HAS_NO_REMAINING_AMOUNT);
     }

@@ -19,8 +19,8 @@ import type { WithBalanceSheetActionsProps } from './withBalanceSheetActions';
 import type { FormikHelpers } from 'formik';
 import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
+import { NS } from '@/constants/classes';
 import { useFeatureCan } from '@/hooks/state';
-import { transformToForm } from '@/utils';
 
 type BalanceSheetFormValues = Omit<
   ReturnType<typeof getDefaultBalanceSheetQuery>,
@@ -45,18 +45,12 @@ function BalanceSheetHeaderInner({
   balanceSheetDrawerFilter,
   toggleBalanceSheetFilterDrawer: toggleFilterDrawer,
 }: BalanceSheetHeaderProps) {
-  const defaultValues = getDefaultBalanceSheetQuery();
-
   // Filter form initial values.
-  const initialValues = transformToForm(
-    {
-      ...defaultValues,
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  ) as BalanceSheetFormValues;
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
   // Validation schema.
   const validationSchema = getBalanceSheetHeaderValidationSchema();
 
@@ -137,7 +131,7 @@ export const BalanceSheetHeader = FF.pipe(
 );
 
 const BalanceSheetFinancialHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 520px;
   }
 `;

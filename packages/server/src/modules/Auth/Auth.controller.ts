@@ -38,21 +38,32 @@ import {
   MfaPrepareResponseDto,
   MfaSetupConfirmDto,
   MfaSetupStartDto,
+  MfaSetupStartResponseDto,
   MfaVerifyDto,
 } from './dtos/MfaSignin.dto';
 import { LocalAuthGuard } from './guards/Local.guard';
 import { GoogleAuthGuard } from './guards/Google.guard';
+import {
+  GOOGLE_OAUTH_REAUTH_COOKIE,
+  readRawCookie,
+} from './strategies/GoogleOAuthState.store';
 import { AuthSigninService } from './commands/AuthSignin.service';
 import { buildUrlWithQuery } from './Auth.utils';
 import { SystemUser } from '../System/models/SystemUser';
 import { NoActiveWorkspaceException } from './exceptions/NoActiveWorkspace.exception';
 import { TwoFactorSigninService } from './two-factor/TwoFactorSignin.service';
+import { WebAuthnService } from './two-factor/WebAuthn.service';
 import {
   TwoFactorSigninDto,
   TwoFactorSigninSetupConfirmDto,
   TwoFactorSigninSetupDto,
 } from './two-factor/dtos/TwoFactorSignin.dto';
 import { TwoFactorSetupResponseDto } from './two-factor/dtos/TwoFactor.dto';
+import {
+  PasskeySigninOptionsDto,
+  PasskeySigninVerifyDto,
+  WebAuthnOptionsResponseDto,
+} from './two-factor/dtos/WebAuthn.dto';
 import { AuthThrottle } from '../App/AppThrottle.throttlers';
 
 @Controller('/auth')
@@ -65,6 +76,8 @@ import { AuthThrottle } from '../App/AppThrottle.throttlers';
   MfaChallengeDto,
   MfaMethodDescriptorDto,
   MfaPrepareResponseDto,
+  MfaSetupStartResponseDto,
+  WebAuthnOptionsResponseDto,
 )
 @PublicRoute()
 @AuthThrottle()
@@ -73,6 +86,7 @@ export class AuthController {
     private readonly authApp: AuthenticationApplication,
     private readonly authSignin: AuthSigninService,
     private readonly twoFactorSignin: TwoFactorSigninService,
+    private readonly webAuthnService: WebAuthnService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -104,7 +118,11 @@ export class AuthController {
     if (challenge) {
       return challenge;
     }
-    return this.authSignin.issueSigninResponse(user, signinDto?.rememberMe);
+    return this.authSignin.issueSigninResponse(
+      user,
+      signinDto?.rememberMe,
+      'password',
+    );
   }
 
   @Post('/signin/2fa')
@@ -126,7 +144,7 @@ export class AuthController {
       body.code,
       body.recoveryCode,
     );
-    return this.authSignin.issueSigninResponse(user, rememberMe);
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'two_factor');
   }
 
   @Post('/signin/mfa/verify')
@@ -146,9 +164,13 @@ export class AuthController {
     const { user, rememberMe } = await this.twoFactorSignin.completeWithMethod(
       body.challengeToken,
       body.method,
-      { code: body.code, recoveryCode: body.recoveryCode },
+      {
+        code: body.code,
+        recoveryCode: body.recoveryCode,
+        credentialJson: body.credentialJson,
+      },
     );
-    return this.authSignin.issueSigninResponse(user, rememberMe);
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'mfa');
   }
 
   @Post('/signin/mfa/prepare')
@@ -175,16 +197,16 @@ export class AuthController {
   @ApiBody({ type: MfaSetupStartDto })
   @ApiResponse({
     status: 200,
-    schema: { $ref: getSchemaPath(TwoFactorSetupResponseDto) },
+    schema: { $ref: getSchemaPath(MfaSetupStartResponseDto) },
   })
   async signinMfaSetupStart(
     @Body() body: MfaSetupStartDto,
-  ): Promise<TwoFactorSetupResponseDto> {
+  ): Promise<MfaSetupStartResponseDto> {
     const setup = await this.twoFactorSignin.startSetup(
       body.challengeToken,
       body.method ?? 'totp',
     );
-    return setup as TwoFactorSetupResponseDto;
+    return setup as MfaSetupStartResponseDto;
   }
 
   @Post('/signin/mfa/setup/confirm')
@@ -204,14 +226,56 @@ export class AuthController {
     const { user, rememberMe, recoveryCodes } =
       await this.twoFactorSignin.confirmSetup(
         body.challengeToken,
-        body.code,
+        body.code ?? '',
         body.method ?? 'totp',
+        {
+          credentialJson: body.credentialJson,
+          name: body.name,
+        },
       );
     const response = await this.authSignin.issueSigninResponse(
       user,
       rememberMe,
+      'mfa_setup',
     );
     return { ...response, recoveryCodes };
+  }
+
+  @Post('/signin/passkey/options')
+  @ApiOperation({
+    summary:
+      'Start passwordless passkey sign-in: returns WebAuthn authentication options',
+  })
+  @ApiBody({ type: PasskeySigninOptionsDto, required: false })
+  @ApiResponse({
+    status: 200,
+    schema: { $ref: getSchemaPath(WebAuthnOptionsResponseDto) },
+  })
+  signinPasskeyOptions(
+    @Body() body?: PasskeySigninOptionsDto,
+  ): Promise<WebAuthnOptionsResponseDto> {
+    return this.webAuthnService.startPasskeySignin(Boolean(body?.rememberMe));
+  }
+
+  @Post('/signin/passkey/verify')
+  @ApiOperation({
+    summary:
+      'Verify a discoverable passkey assertion and sign in without a password',
+  })
+  @ApiBody({ type: PasskeySigninVerifyDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Sign-in successful. Returns access token and workspace IDs.',
+    schema: { $ref: getSchemaPath(AuthSigninResponseDto) },
+  })
+  async signinPasskeyVerify(
+    @Body() body: PasskeySigninVerifyDto,
+  ): Promise<AuthSigninResponseDto> {
+    const { user, rememberMe } = await this.webAuthnService.verifyPasskeySignin(
+      body.challengeToken,
+      body.credentialJson,
+    );
+    return this.authSignin.issueSigninResponse(user, rememberMe, 'passkey');
   }
 
   @Post('/signin/2fa/setup')
@@ -257,6 +321,7 @@ export class AuthController {
     const response = await this.authSignin.issueSigninResponse(
       user,
       rememberMe,
+      'two_factor_setup',
     );
     return { ...response, recoveryCodes };
   }
@@ -346,28 +411,69 @@ export class AuthController {
       return;
     }
     const { user } = req;
-    const tenant = await this.authSignin.resolveSigninTenant(user);
+    const reauthProofToken: string | undefined = (req as any)
+      .googleReauthProofToken;
+    const reauthCookie = readRawCookie(req, GOOGLE_OAUTH_REAUTH_COOKIE);
+    if (reauthProofToken || reauthCookie) {
+      res.clearCookie?.(GOOGLE_OAUTH_REAUTH_COOKIE, {
+        path: '/api/auth/google',
+      });
+      const baseRedirect =
+        this.configService.get<string>('google.successRedirectUrl') ||
+        this.configService.get<string>('google.failureRedirectUrl') ||
+        '/';
+      const securityUrl = new URL(
+        '/preferences/security',
+        baseRedirect,
+      ).toString();
+      if (!reauthProofToken) {
+        res.redirect(
+          buildUrlWithQuery(securityUrl, {
+            webauthn_reauth_error: 'reauth_account_mismatch',
+          }),
+        );
+        return;
+      }
+      res.redirect(
+        buildUrlWithQuery(securityUrl, {
+          webauthn_reauth: reauthProofToken,
+        }),
+      );
+      return;
+    }
+
     const failureRedirectUrl = this.configService.get<string>(
       'google.failureRedirectUrl',
     );
 
-    if (!tenant) {
-      res.redirect(
-        buildUrlWithQuery(failureRedirectUrl, {
-          error: 'no_active_workspace',
-        }),
+    let signinResponse: AuthSigninResponseDto;
+
+    try {
+      signinResponse = await this.authSignin.issueSigninResponse(
+        user,
+        false,
+        'google',
       );
-      return;
+    } catch (error) {
+      if (error instanceof NoActiveWorkspaceException) {
+        res.redirect(
+          buildUrlWithQuery(failureRedirectUrl, {
+            error: 'no_active_workspace',
+          }),
+        );
+        return;
+      }
+      throw error;
     }
     const successRedirectUrl = this.configService.get<string>(
       'google.successRedirectUrl',
     );
     res.redirect(
       buildUrlWithQuery(successRedirectUrl, {
-        token: this.authSignin.signToken(user),
-        user_id: user.id,
-        tenant_id: tenant.id,
-        organization_id: tenant.organizationId,
+        token: signinResponse.accessToken,
+        user_id: signinResponse.userId,
+        tenant_id: signinResponse.tenantId,
+        organization_id: signinResponse.organizationId,
       }),
     );
   }

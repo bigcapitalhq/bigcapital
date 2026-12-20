@@ -75,11 +75,10 @@ export class CommandBillDto {
   @ApiProperty({
     description: 'Date the bill is due',
     example: '2024-04-15',
-    required: false,
   })
-  @IsOptional()
-  @IsDateString()
-  dueDate?: Date;
+  @IsNotEmpty()
+  @IsDateString({ strict: true })
+  dueDate: Date;
 
   @ApiProperty({
     description: 'Vendor identifier',

@@ -1,21 +1,33 @@
-import { Button, Intent, MenuItem, NumericInput, Tag } from '@blueprintjs/core';
-import { Popover2, Tooltip2 } from '@blueprintjs/popover2';
-import { Select2 } from '@blueprintjs/select';
+import {
+  Button,
+  Intent,
+  MenuItem,
+  NumericInput,
+  Tag,
+  Popover,
+  Tooltip,
+} from '@blueprintjs/core';
+import { Select } from '@blueprintjs/select';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { BatchStatusTag } from './BatchStatusTag';
+import type { BatchAvailabilityAdjustment } from '@/containers/Entries/ItemEntriesTableProvider';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { ItemRenderer } from '@blueprintjs/select';
 import { FormattedMessage as T } from '@/components';
-import { useItemBatches } from '@/ee/batches/hooks/query';
+import { useBatches } from '@/ee/batches/hooks/query';
 
 interface SaleBatchAllocationsPopoverProps {
   itemId: number;
+  warehouseId?: number | string;
+  rowIndex: number;
+  batchAvailabilityAdjustment?: BatchAvailabilityAdjustment;
   entryQuantity: number | string;
   allocations?: ItemEntryBatchAllocation[];
   onApply: (allocations: ItemEntryBatchAllocation[]) => void;
   disabled?: boolean;
+  isReturn?: boolean;
 }
 
 interface BatchOption {
@@ -116,19 +128,26 @@ const renderBatchOption: ItemRenderer<BatchOption> = (
  */
 export function SaleBatchAllocationsPopover({
   itemId,
+  warehouseId,
+  rowIndex,
+  batchAvailabilityAdjustment,
   entryQuantity,
   allocations,
   onApply,
   disabled,
+  isReturn = false,
 }: SaleBatchAllocationsPopoverProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [rows, setRows] = React.useState<AllocationRow[]>([]);
   const hasDraftRef = React.useRef(false);
   const prevItemIdRef = React.useRef(itemId);
   const rowCounter = React.useRef(0);
-  const { data: batchesData, isLoading } = useItemBatches(itemId, {
-    enabled: isOpen && !!itemId,
-  });
+  const { data: batchesData, isLoading } = useBatches(
+    { itemId, ...(warehouseId ? { warehouseId: Number(warehouseId) } : {}) },
+    {
+      enabled: isOpen && !!itemId,
+    },
+  );
 
   const requiredQuantity = toNumber(entryQuantity);
   const allocatedByBatch = React.useMemo(() => {
@@ -157,15 +176,14 @@ export function SaleBatchAllocationsPopover({
       map.set(batch.id, batch);
     });
     (allocations ?? []).forEach((allocation) => {
-      if (allocation.batch && !map.has(allocation.batchId)) {
+      if (!batchesData && allocation.batch && !map.has(allocation.batchId)) {
         map.set(allocation.batchId, allocation.batch);
       }
     });
     return map;
   }, [batchesData, allocations]);
 
-  // The available quantity of a batch takes into account the quantity that is
-  // already allocated to this line, since the allocation is replaced on save.
+  // Credit posted quantities in this warehouse and reserve the other draft lines.
   const batchOptionsById = React.useMemo(() => {
     const options = new Map<number, BatchOption>();
 
@@ -174,20 +192,31 @@ export function SaleBatchAllocationsPopover({
       const isSelectableStatus =
         batch.status === 'active' || batch.status === 'expiring_soon';
       const onHand = toNumber(batch.quantityOnHand);
+      const available =
+        onHand +
+        (batchAvailabilityAdjustment?.(batchId, rowIndex, warehouseId) ?? 0);
 
       if (
-        (!isSelectableStatus && !isAllocated) ||
-        (onHand <= 0 && !isAllocated)
+        !isReturn &&
+        ((!isSelectableStatus && batch.status !== 'depleted' && !isAllocated) ||
+          (available <= 0 && !isAllocated))
       ) {
         return;
       }
       options.set(batchId, {
         batch,
-        available: Math.max(onHand + toNumber(allocatedByBatch[batchId]), 0),
+        available: isReturn ? onHand : Math.max(available, 0),
       });
     });
     return options;
-  }, [batchById, allocatedByBatch]);
+  }, [
+    batchById,
+    allocatedByBatch,
+    batchAvailabilityAdjustment,
+    rowIndex,
+    warehouseId,
+    isReturn,
+  ]);
 
   const batchOptions = React.useMemo(
     () => Array.from(batchOptionsById.values()).sort(sortBatchOptions),
@@ -258,7 +287,8 @@ export function SaleBatchAllocationsPopover({
     );
     const hasUnselectedBatch = batchOptions.some(
       (option) =>
-        option.available > EPSILON && !selectedBatchIds.has(option.batch.id),
+        (isReturn || option.available > EPSILON) &&
+        !selectedBatchIds.has(option.batch.id),
     );
     return hasUnselectedBatch ? [...nextRows, createEmptyRow()] : nextRows;
   };
@@ -292,7 +322,9 @@ export function SaleBatchAllocationsPopover({
         currentRows.filter((row) => row.key !== rowKey),
       );
       const remaining = Math.max(requiredQuantity - otherRowsTotal, 0);
-      const quantity = Math.min(option.available, remaining);
+      const quantity = isReturn
+        ? remaining
+        : Math.min(option.available, remaining);
 
       const nextRows = currentRows.map((row) =>
         row.key === rowKey ? { ...row, batchId: batch.id, quantity } : row,
@@ -343,16 +375,19 @@ export function SaleBatchAllocationsPopover({
 
   const allocatedTotal = getRowsTotal(rows);
   const isBalanced = Math.abs(allocatedTotal - requiredQuantity) <= EPSILON;
-  const hasExceededAvailable = rows.some((row) => {
-    if (row.batchId === null) return false;
+  const hasExceededAvailable =
+    !isReturn &&
+    rows.some((row) => {
+      if (row.batchId === null) return false;
 
-    const option = batchOptionsById.get(row.batchId);
-    return option ? row.quantity > option.available + EPSILON : false;
-  });
+      const option = batchOptionsById.get(row.batchId);
+      return option ? row.quantity > option.available + EPSILON : true;
+    });
   const hasIncompleteRow = rows.some(
     (row) => row.batchId !== null && toNumber(row.quantity) <= 0,
   );
   const canApply =
+    !!batchesData &&
     requiredQuantity > 0 &&
     allocatedTotal > 0 &&
     isBalanced &&
@@ -367,7 +402,8 @@ export function SaleBatchAllocationsPopover({
   );
   const hasUnselectedAvailableBatch = batchOptions.some(
     (option) =>
-      option.available > EPSILON && !selectedBatchIds.has(option.batch.id),
+      (isReturn || option.available > EPSILON) &&
+      !selectedBatchIds.has(option.batch.id),
   );
   const canAddRow =
     !hasBlankRow &&
@@ -399,7 +435,7 @@ export function SaleBatchAllocationsPopover({
   };
 
   return (
-    <Popover2
+    <Popover
       isOpen={isOpen}
       // The popover is closed only through its Close button. Ignoring the
       // close interaction avoids accidental dismissal when clicking outside.
@@ -466,7 +502,11 @@ export function SaleBatchAllocationsPopover({
                         {intl.get('batch.select.available')}
                       </th>
                       <th className={'batch-form-table__col-quantity'}>
-                        {intl.get('batch.select.quantity_out')}
+                        {intl.get(
+                          isReturn
+                            ? 'batch.column.quantity_in'
+                            : 'batch.select.quantity_out',
+                        )}
                       </th>
                       <th className={'batch-form-table__col-actions'} />
                     </tr>
@@ -480,9 +520,10 @@ export function SaleBatchAllocationsPopover({
                       const selectedBatch = selectedOption?.batch ?? null;
                       const available = selectedOption?.available ?? 0;
                       const quantity = toNumber(row.quantity);
-                      const exceeded = selectedBatch
-                        ? quantity > available + EPSILON
-                        : false;
+                      const exceeded =
+                        !isReturn && selectedBatch
+                          ? quantity > available + EPSILON
+                          : false;
 
                       const otherSelectedBatchIds = new Set(
                         rows
@@ -509,7 +550,7 @@ export function SaleBatchAllocationsPopover({
                       return (
                         <tr key={row.key}>
                           <td>
-                            <Select2<BatchOption>
+                            <Select<BatchOption>
                               items={rowOptions}
                               itemRenderer={renderBatchOption}
                               itemPredicate={filterBatchOption}
@@ -553,7 +594,7 @@ export function SaleBatchAllocationsPopover({
                                   intl.get('batch.select.placeholder')
                                 }
                               />
-                            </Select2>
+                            </Select>
                           </td>
                           <td className={'batch-form-table__col-status'}>
                             {selectedBatch?.status ? (
@@ -579,7 +620,11 @@ export function SaleBatchAllocationsPopover({
                             <NumericInput
                               value={quantity || ''}
                               min={0}
-                              max={selectedBatch ? available : undefined}
+                              max={
+                                selectedBatch && !isReturn
+                                  ? available
+                                  : undefined
+                              }
                               disabled={!selectedBatch}
                               buttonPosition={'none'}
                               fill={true}
@@ -651,7 +696,7 @@ export function SaleBatchAllocationsPopover({
         </div>
       }
     >
-      <Tooltip2 content={intl.get('batch.select.tooltip')} placement={'top'}>
+      <Tooltip content={intl.get('batch.select.tooltip')} placement={'top'}>
         <Button
           small={true}
           minimal={true}
@@ -659,7 +704,7 @@ export function SaleBatchAllocationsPopover({
           intent={allocations?.length ? Intent.SUCCESS : Intent.NONE}
           aria-label={intl.get('batch.select.tooltip')}
         />
-      </Tooltip2>
-    </Popover2>
+      </Tooltip>
+    </Popover>
   );
 }

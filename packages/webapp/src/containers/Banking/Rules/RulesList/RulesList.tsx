@@ -14,9 +14,7 @@ export function RulesList() {
       <RulesListActionsBar />
 
       <DashboardPageContent>
-        <RulesListBoot>
-          <BankRulesTable />
-        </RulesListBoot>
+        <BankRulesTable />
       </DashboardPageContent>
     </RulesListBoot>
   );

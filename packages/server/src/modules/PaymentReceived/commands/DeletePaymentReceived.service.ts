@@ -5,6 +5,7 @@ import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { events } from '@/common/events/events';
 import { PaymentReceived } from '../models/PaymentReceived';
 import { PaymentReceivedEntry } from '../models/PaymentReceivedEntry';
+import { PaymentReceivedValidators } from './PaymentReceivedValidators.service';
 import {
   IPaymentReceivedDeletingPayload,
   IPaymentReceivedDeletedPayload,
@@ -13,15 +14,11 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeletePaymentReceivedService {
-  /**
-   * @param {EventEmitter2} eventPublisher - Event emitter.
-   * @param {UnitOfWork} uow - Unit of work.
-   * @param {typeof PaymentReceived} paymentReceiveModel - Payment received model.
-   * @param {typeof PaymentReceivedEntry} paymentReceiveEntryModel - Payment received entry model.
-   */
+  /** Provides the payment models, transaction and validation services. */
   constructor(
     private eventPublisher: EventEmitter2,
     private uow: UnitOfWork,
+    private readonly validators: PaymentReceivedValidators,
 
     @Inject(PaymentReceived.name)
     private paymentReceiveModel: TenantModelProxy<typeof PaymentReceived>,
@@ -49,15 +46,18 @@ export class DeletePaymentReceivedService {
     paymentReceiveId: number,
     trx?: Knex.Transaction,
   ) {
-    // Retreive payment receive or throw not found service error.
-    const oldPaymentReceive = await this.paymentReceiveModel()
-      .query()
-      .withGraphFetched('entries')
-      .findById(paymentReceiveId)
-      .throwIfNotFound();
-
     // Delete payment receive transaction and associate transactions under UOW env.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Lock the payment row so a concurrent delete waits and then fails as not found.
+      const oldPaymentReceive = await this.paymentReceiveModel()
+        .query(trx)
+        .withGraphFetched('entries')
+        .findById(paymentReceiveId)
+        .forUpdate()
+        .throwIfNotFound();
+
+      await this.validators.validatePaymentNotReconciled(paymentReceiveId, trx);
+
       // Triggers `onPaymentReceiveDeleting` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onDeleting, {
         oldPaymentReceive,

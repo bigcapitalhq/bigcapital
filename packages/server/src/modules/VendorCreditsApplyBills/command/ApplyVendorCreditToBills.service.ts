@@ -50,6 +50,7 @@ export class ApplyVendorCreditToBillsService {
   public applyVendorCreditToBills = async (
     vendorCreditId: number,
     applyCreditToBillsDTO: IVendorCreditApplyToInvoicesDTO,
+    trx?: Knex.Transaction,
   ): Promise<void> => {
     // Saves vendor credit applied to bills under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
@@ -74,7 +75,7 @@ export class ApplyVendorCreditToBillsService {
           vendorCreditAppliedBills,
         } as IVendorCreditApplyToBillsCreatedPayload,
       );
-    });
+    }, trx);
   };
 
   /**

@@ -24,9 +24,6 @@ import { ResumeStripeSubscriptionService } from './stripe/ResumeStripeSubscripti
 import { SyncStripeSubscriptionService } from './stripe/SyncStripeSubscription.service';
 import { StripeBillingWebhooksService } from './stripe/StripeBillingWebhooks.service';
 import { StripeBillingWebhooksController } from './stripe/StripeBillingWebhooks.controller';
-import { StartTrialSubscriptionService } from './commands/StartTrialSubscription.service';
-import { StartTrialOnSignupCloud } from './subscribers/StartTrialOnSignupCloud';
-import { StartTrialOnWorkspaceCreatedCloud } from './subscribers/StartTrialOnWorkspaceCreatedCloud';
 import { SubscriptionAccessService } from './access/SubscriptionAccess.service';
 import { SubscriptionAccessGuard } from './guards/SubscriptionAccess.guard';
 import { APP_GUARD } from '@nestjs/core';
@@ -43,7 +40,6 @@ const models = [
     ...models,
     PlanSubscriptionRepository,
     NewSubscriptionService,
-    StartTrialSubscriptionService,
     GetSubscriptionsService,
     GetPlansService,
     StripeBillingService,
@@ -57,8 +53,6 @@ const models = [
     SyncStripeSubscriptionService,
     StripeBillingWebhooksService,
     SubscribeFreeOnSignupCommunity,
-    StartTrialOnSignupCloud,
-    StartTrialOnWorkspaceCreatedCloud,
     TriggerInvalidateCacheOnSubscriptionChange,
     SubscriptionApplication,
     SubscriptionAccessService,

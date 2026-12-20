@@ -111,6 +111,8 @@ export interface ICashflowTransactionUncategorizedPayload {
 export enum CashflowAction {
   Create = 'Create',
   Delete = 'Delete',
+  Reconcile = 'Reconcile',
+  UndoReconciliation = 'UndoReconciliation',
   View = 'View',
 }
 
@@ -163,6 +165,7 @@ export interface ICashflowAccountTransaction {
 
   status: string;
   formattedStatus: string;
+  isReconciled: boolean;
 
   uncategorizedTransactionId: number;
 }

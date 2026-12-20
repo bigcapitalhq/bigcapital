@@ -97,14 +97,14 @@ function PaymentsReceivedActionsBar({
             onClick={handleEditPaymentReceive}
           />
           <NavbarDivider />
-        </Can>
-        <Can I={PaymentReceiveAction.View} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleMailPaymentReceive}
           />
+        </Can>
+        <Can I={PaymentReceiveAction.View} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}

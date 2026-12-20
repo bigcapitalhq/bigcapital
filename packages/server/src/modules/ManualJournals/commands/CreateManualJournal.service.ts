@@ -103,6 +103,7 @@ export class CreateManualJournalService {
 
     // Validate entries accounts existance.
     await this.validator.validateAccountsExistance(manualJournalDTO);
+    await this.validator.validateEntryDimensions(manualJournalDTO.entries);
 
     // Validate manual journal number require when auto-increment not enabled.
     this.validator.validateJournalNoRequireWhenAutoNotEnabled(

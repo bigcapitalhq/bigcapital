@@ -64,14 +64,14 @@ export class GetPaymentMethodsStateService {
   }
 
   /**
-   * Determines if Stripe payment is configured.
+   * Reports whether Stripe is configured without returning a credential.
    * @returns {boolean}
    */
-  private isStripePaymentConfigured() {
-    return (
-      this.configService.get('stripePayment.secretKey') &&
-      this.configService.get('stripePayment.publishableKey') &&
-      this.configService.get('stripePayment.webhooksSecret')
+  private isStripePaymentConfigured(): boolean {
+    return Boolean(
+      this.configService.get<string>('stripePayment.secretKey') &&
+        this.configService.get<string>('stripePayment.publishableKey') &&
+        this.configService.get<string>('stripePayment.webhooksSecret'),
     );
   }
 }

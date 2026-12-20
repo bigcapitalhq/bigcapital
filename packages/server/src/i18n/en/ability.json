@@ -1,6 +1,7 @@
 {
   "accounts": "Chart of accounts",
   "manual_journal": "Manual journals",
+  "budgets": "Budgets",
   "cashflow": "Cash flow",
   "inventory_adjustment": "Inventory adjustments",
   "customers": "Customers",
@@ -23,6 +24,8 @@
   "create": "Create",
   "edit": "Edit",
   "delete": "Delete",
+  "reconcile": "Reconcile bank accounts",
+  "undo_reconciliation": "Undo bank reconciliations",
   "transactions_locking": "Ability to transactions locking.",
 
   "balance_sheet_report": "Balance sheet.",
@@ -30,10 +33,12 @@
   "profit_loss_sheet": "Profit/loss sheet",
   "journal": "Journal",
   "general_ledger": "General ledger",
+  "reconciliation_status": "Reconciliation Status",
   "cashflow_report": "Cashflow",
   "AR_aging_summary_report": "A/R aging summary",
   "AP_aging_summary_report": "A/P aging summary",
   "purchases_by_items": "Purchases by items",
+  "expense_details": "Expense Details",
   "sales_by_items_report": "Sales by items",
   "customers_transactions_report": "Customers transactions",
   "vendors_transactions_report": "Vendors transactions",
@@ -44,5 +49,6 @@
   "inventory_items_details": "Inventory items details",
   "batch_details": "Batch details",
   "cashflow_account_transactions": "Cashflow account transactions",
-  "sales_tax_liability_summary_report": "Sales tax liability summary"
+  "sales_tax_liability_summary_report": "Sales tax liability summary",
+  "budget_vs_actual_report": "Budget vs actual report"
 }

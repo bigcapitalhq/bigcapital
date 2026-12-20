@@ -107,14 +107,14 @@ describe('SubscriptionAccessGuard', () => {
     const { guard, subscriptionAccess } = buildGuard({
       metadata: {
         feature: SubscriptionFeature.SaleInvoices,
-        options: { allowTrial: true },
+        options: { allowPlans: ['go'] },
       },
     });
 
     await expect(guard.canActivate(buildContext())).resolves.toBe(true);
     expect(subscriptionAccess.assertFeatureAccess).toHaveBeenCalledWith(
       SubscriptionFeature.SaleInvoices,
-      { allowTrial: true },
+      { allowPlans: ['go'] },
       true,
     );
     expect(subscriptionAccess.assertCanWrite).not.toHaveBeenCalled();

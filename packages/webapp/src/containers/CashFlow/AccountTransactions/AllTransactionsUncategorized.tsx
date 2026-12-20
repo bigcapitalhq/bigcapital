@@ -1,12 +1,11 @@
 import * as FF from 'fp-ts/function';
 import { useEffect, lazy } from 'react';
 import styled from 'styled-components';
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBankingActions } from '../withBankingActions';
+import { useAccountTransactionTab } from './AccountTransactionsProvider';
 import { AccountTransactionsUncategorizeFilter } from './AccountTransactionsUncategorizeFilter';
 import type { WithBankingActionsProps } from '../withBankingActions';
 import type { ComponentType } from 'react';
-import { useAppQueryString } from '@/hooks';
 
 const Box = styled.div`
   margin: 30px 15px;
@@ -15,10 +14,15 @@ const Box = styled.div`
 interface AllTransactionsUncategorizedProps
   extends Pick<WithBankingActionsProps, 'closeMatchingTransactionAside'> {}
 
+/** Keeps the filter buttons and the displayed bank feed in sync with navigation. */
 function AllTransactionsUncategorizedRoot({
   // #withBankingActions
   closeMatchingTransactionAside,
 }: AllTransactionsUncategorizedProps) {
+  const [activeFilter, handleFilterChange] = useAccountTransactionTab(
+    'uncategorizedFilter',
+  );
+
   // Close the match aside once leaving the page.
   useEffect(
     () => () => {
@@ -29,8 +33,11 @@ function AllTransactionsUncategorizedRoot({
 
   return (
     <Box>
-      <AccountTransactionsUncategorizeFilter />
-      <AccountTransactionsSwitcher />
+      <AccountTransactionsUncategorizeFilter
+        activeFilter={activeFilter}
+        onChange={handleFilterChange}
+      />
+      <AccountTransactionsSwitcher activeFilter={activeFilter} />
     </Box>
   );
 }
@@ -62,14 +69,17 @@ const PendingTransactions = lazy(
     })) as Promise<{ default: ComponentType }>,
 );
 
+interface AccountTransactionsSwitcherProps {
+  activeFilter: string;
+}
+
 /**
  * Switches between the account transactions tables.
  */
-function AccountTransactionsSwitcher() {
-  const [locationQuery] = useAppQueryString();
-  const uncategorizedTab = locationQuery?.uncategorizedFilter;
-
-  switch (uncategorizedTab) {
+function AccountTransactionsSwitcher({
+  activeFilter,
+}: AccountTransactionsSwitcherProps) {
+  switch (activeFilter) {
     case 'excluded':
       return <AccountExcludedTransactins />;
     case 'recognized':

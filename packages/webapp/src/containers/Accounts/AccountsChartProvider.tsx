@@ -26,6 +26,9 @@ type AccountsChartContextValue = {
   isResourceMetaLoading: boolean;
   isViewsLoading: boolean;
   accountsSettings: SettingsGroup | undefined;
+  searchKeyword: string;
+  setSearchKeyword: (keyword: string) => void;
+  isFiltered: boolean;
 };
 
 const AccountsChartContext = createContext<
@@ -34,18 +37,21 @@ const AccountsChartContext = createContext<
 
 type AccountsChartProviderProps = {
   query?: GetAccountsQuery;
-  tableStateChanged?: boolean;
+  hasFilters?: boolean;
   children?: React.ReactNode;
 };
 
 /**
- * Accounts chart data provider.
+ * Loads the chart for the current filters and Quick find keyword. Only mark
+ * results as filtered once the new query has replaced the previous rows.
  */
 function AccountsChartProvider({
   query,
-  tableStateChanged,
+  hasFilters,
   ...props
 }: AccountsChartProviderProps) {
+  const [searchKeyword, setSearchKeyword] = React.useState('');
+
   // Fetch accounts resource views and fields.
   const { data: resourceViews, isLoading: isViewsLoading } =
     useResourceViews('accounts');
@@ -65,7 +71,11 @@ function AccountsChartProvider({
     data: accounts,
     isFetching: isAccountsFetching,
     isLoading: isAccountsLoading,
-  } = useAccounts(query);
+    isPlaceholderData,
+  } = useAccounts(
+    { ...query, searchKeyword: searchKeyword || undefined },
+    { placeholderData: (previousData) => previousData },
+  );
 
   // Provider payload.
   const provider: AccountsChartContextValue = {
@@ -83,6 +93,9 @@ function AccountsChartProvider({
     isViewsLoading,
 
     accountsSettings,
+    searchKeyword,
+    setSearchKeyword,
+    isFiltered: Boolean(searchKeyword || hasFilters) && !isPlaceholderData,
   };
 
   return (
@@ -95,6 +108,7 @@ function AccountsChartProvider({
   );
 }
 
+/** Returns the current chart results, filter state and search controls. */
 const useAccountsChartContext = (): AccountsChartContextValue => {
   const ctx = React.useContext(AccountsChartContext);
   if (!ctx) {

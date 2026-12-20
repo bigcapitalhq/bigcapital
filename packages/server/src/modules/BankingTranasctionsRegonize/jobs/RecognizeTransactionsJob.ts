@@ -2,6 +2,8 @@ import { Job } from 'bullmq';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Scope } from '@nestjs/common';
 import { ClsService, UseCls } from 'nestjs-cls';
+import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
+import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import { RecognizeTranasctionsService } from '../commands/RecognizeTranasctions.service';
 import { RevertRecognizedTransactionsService } from '../commands/RevertRecognizedTransactions.service';
 import {
@@ -23,36 +25,49 @@ export class RegonizeTransactionsPrcessor extends WorkerHost {
     private readonly recognizeTranasctionsService: RecognizeTranasctionsService,
     private readonly revertRecognizedTransactionsService: RevertRecognizedTransactionsService,
     private readonly clsService: ClsService,
+    private readonly uow: UnitOfWork,
   ) {
     super();
   }
 
   /**
-   * Triggers sending invoice mail.
+   * Applies bank rules in a fresh context for the job's workspace. Rule edits
+   * retain the initiating user ID. Plaid imports run as the system.
+   * With `shouldRevert`, the worker reverses prior matches and reapplies
+   * the rules in one transaction.
+   *
+   * @param job - Workspace, optional user, and criteria for selecting rules and transactions.
    */
-  @UseCls()
+  @UseCls({ runOptions: { ifNested: 'override' } })
   async process(job: Job<RecognizeUncategorizedTransactionsJobPayload>) {
     const { ruleId, transactionsCriteria, shouldRevert } = job.data;
 
     this.clsService.set('organizationId', job.data.organizationId);
-    this.clsService.set('userId', job.data.userId);
-
-    try {
-      // If shouldRevert is true, first revert recognized transactions before re-recognizing.
-      // This is used when a bank rule is edited to ensure transactions previously recognized
-      // by lower-priority rules are re-evaluated against the updated rule.
-      if (shouldRevert) {
-        await this.revertRecognizedTransactionsService.revertRecognizedTransactions(
-          ruleId,
-          transactionsCriteria,
-        );
-      }
-      await this.recognizeTranasctionsService.recognizeTransactions(
-        ruleId,
-        transactionsCriteria,
-      );
-    } catch (error) {
-      console.log(error);
+    if (job.data.userId != null) {
+      this.clsService.set('userId', job.data.userId);
     }
+
+    if (shouldRevert) {
+      return this.uow.withTransaction(
+        async (trx) => {
+          await this.revertRecognizedTransactionsService.revertRecognizedTransactions(
+            ruleId,
+            transactionsCriteria,
+            trx,
+          );
+          await this.recognizeTranasctionsService.recognizeTransactions(
+            ruleId,
+            transactionsCriteria,
+            trx,
+          );
+        },
+        undefined,
+        IsolationLevel.READ_COMMITTED,
+      );
+    }
+    return this.recognizeTranasctionsService.recognizeTransactions(
+      ruleId,
+      transactionsCriteria,
+    );
   }
 }

@@ -7,6 +7,7 @@ import intl from 'react-intl-universal';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
 import type {
   ManualJournal,
+  ManualJournalTemplate,
   CreateManualJournalBody,
 } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
@@ -26,7 +27,6 @@ import {
   ensureEntriesHasEmptyLine,
   formattedAmount,
   safeSumBy,
-  orderingLinesIndexes,
 } from '@/utils';
 
 const ERROR = {
@@ -52,6 +52,8 @@ export type MakeJournalTrackingCategoryAssignment = {
 };
 
 export type MakeJournalEntry = {
+  index?: number;
+  projectId?: number;
   accountId: string | number;
   credit: string | number;
   debit: string | number;
@@ -114,13 +116,15 @@ export const defaultManualJournal: MakeJournalFormValues = {
   attachments: [],
 };
 
-// Transform to edit form.
+/** Keeps each posted line's ledger index and dimensions when loading the editor. */
 export function transformToEditForm(
   manualJournal: ManualJournal,
 ): MakeJournalFormValues {
   const initialEntries: MakeJournalEntry[] = [
     ...manualJournal.entries.map((entry) => ({
       ...transformToForm(entry, defaultEntry),
+      index: entry.index,
+      projectId: entry.projectId,
       trackingCategories: (entry.trackingCategories ?? []).map(
         (assignment) => ({
           categoryId: assignment.categoryId,
@@ -153,8 +157,40 @@ export function transformToEditForm(
 }
 
 /**
- * Transform form values to the create/edit request body.
+ * Transform a journal template into the initial values of a new journal.
  */
+export function transformTemplateToForm(
+  template: ManualJournalTemplate,
+): Pick<
+  MakeJournalFormValues,
+  'description' | 'reference' | 'basis' | 'currencyCode' | 'entries'
+> {
+  const entries: MakeJournalEntry[] = template.entries.map((entry) => ({
+    ...defaultEntry,
+    accountId: entry.accountId,
+    debit:
+      template.enterAmount && entry.side === 'debit'
+        ? (entry.amount ?? '')
+        : '',
+    credit:
+      template.enterAmount && entry.side === 'credit'
+        ? (entry.amount ?? '')
+        : '',
+    note: entry.note ?? '',
+  }));
+
+  return {
+    description: template.description,
+    reference: template.reference ?? '',
+    basis: template.basis ?? '',
+    currencyCode: template.currencyCode,
+    entries: entries.length
+      ? ensureEntriesHasEmptyLine(MIN_LINES_NUMBER, defaultEntry)(entries)
+      : repeatValue(defaultEntry, DEFAULT_LINES_NUMBER),
+  };
+}
+
+/** Preserves existing ledger indices and assigns fresh indices to new journal lines. */
 export function transformFormValuesToRequest(
   values: MakeJournalFormValues,
   publish: boolean,
@@ -162,20 +198,29 @@ export function transformFormValuesToRequest(
   const nonZeroEntries = values.entries.filter(
     (entry) => entry.debit || entry.credit,
   );
-  const entries = orderingLinesIndexes(nonZeroEntries).map(
-    (entry: MakeJournalEntry) => ({
-      ...entry,
-      trackingCategories: (entry.trackingCategories ?? [])
-        .filter(
-          (assignment: MakeJournalTrackingCategoryAssignment) =>
-            assignment.categoryId && assignment.optionId,
-        )
-        .map((assignment: MakeJournalTrackingCategoryAssignment) => ({
-          categoryId: Number(assignment.categoryId),
-          optionId: Number(assignment.optionId),
-        })),
-    }),
+  // Removing an earlier line must never renumber a reconciled bank posting.
+  let lastIndex = Math.max(
+    0,
+    ...nonZeroEntries.map((entry) => entry.index ?? 0),
   );
+  const entries = nonZeroEntries.map((entry) => ({
+    ...entry,
+    index: entry.index ?? ++lastIndex,
+    accountId: Number(entry.accountId),
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    contactId: entry.contactId ? Number(entry.contactId) : undefined,
+    branchId: entry.branchId ? Number(entry.branchId) : undefined,
+    trackingCategories: (entry.trackingCategories ?? [])
+      .filter(
+        (assignment: MakeJournalTrackingCategoryAssignment) =>
+          assignment.categoryId && assignment.optionId,
+      )
+      .map((assignment: MakeJournalTrackingCategoryAssignment) => ({
+        categoryId: Number(assignment.categoryId),
+        optionId: Number(assignment.optionId),
+      })),
+  }));
   const attachments = transformAttachmentsToRequest(values);
 
   return {
@@ -183,7 +228,7 @@ export function transformFormValuesToRequest(
     ...(values.journalNumberManually && {
       journalNumber: values.journalNumber,
     }),
-    branchId: values.branchId === '' ? undefined : Number(values.branchId),
+    branchId: values.branchId ? Number(values.branchId) : undefined,
     // The general basis is stored as `null` on the server.
     basis: values.basis || null,
     publish,
@@ -236,17 +281,17 @@ export const updateAdjustEntries =
     return newRows;
   };
 
-/**
- * Transform API errors in toasts messages.
- */
+/** Maps validation errors to the submitted line positions and shows journal messages. */
 export const transformErrors = (
   resErrors: MakeJournalErrorResponse[],
   {
     setErrors,
     errors,
+    entries,
   }: {
     setErrors: (errors: FormikErrors<MakeJournalFormValues>) => void;
     errors?: FormikErrors<MakeJournalFormValues>;
+    entries: CreateManualJournalBody['entries'];
   },
 ): void => {
   const getError = (errorType: string) =>
@@ -258,9 +303,11 @@ export const transformErrors = (
     entries: [],
   };
 
+  /** Matches persisted indices to form positions after line removals. */
   const setEntriesErrors = (indexes: number[], prop: string, message: string) =>
     indexes.forEach((i) => {
-      const index = Math.max(i - 1, 0);
+      const index = entries.findIndex((entry) => entry.index === i);
+      if (index < 0) return;
       newErrors = setWith(newErrors, `entries.[${index}].${prop}`, message);
     });
 

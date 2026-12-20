@@ -5,6 +5,8 @@ import {
   ReportsAction,
   AbilitySubject,
   AuditLogAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 
@@ -61,6 +63,13 @@ export const financialReportMenus: FinancialSection[] = [
         ability: ReportsAction.READ_GENERAL_LEDGET,
       },
       {
+        title: <T id="report.reconciliation_status.title" />,
+        desc: <T id="report.reconciliation_status.description" />,
+        link: '/financial-reports/reconciliation-status',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_RECONCILIATION_STATUS,
+      },
+      {
         title: <T id={'receivable_aging_summary'} />,
         desc: (
           <T id={'summarize_total_unpaid_balances_of_customers_invoices'} />
@@ -90,6 +99,14 @@ export const financialReportMenus: FinancialSection[] = [
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_PROFIT_LOSS,
       },
+      {
+        title: <T id={'budget_vs_actual_report'} />,
+        desc: <T id={'budget_vs_actual_report_desc'} />,
+        link: '/financial-reports/budget-vs-actual',
+        ...BUDGET_VS_ACTUAL_PERMISSION,
+        additionalPermissions: [BUDGET_VIEW_PERMISSION],
+        feature: Features.Budgeting,
+      },
     ],
   },
   {
@@ -107,6 +124,13 @@ export const financialReportMenus: FinancialSection[] = [
         link: '/financial-reports/purchases-by-items',
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+      },
+      {
+        title: <T id="report.expense_details.title" />,
+        desc: <T id="report.expense_details.description" />,
+        link: '/financial-reports/expense-details',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_EXPENSE_DETAILS,
       },
       {
         title: <T id={'sales_by_items'} />,
@@ -222,6 +246,7 @@ export const financialReportMenus: FinancialSection[] = [
         link: '/financial-reports/audit-log',
         subject: AbilitySubject.AuditLog,
         ability: AuditLogAction.View,
+        feature: Features.AuditLogs,
       },
     ],
   },

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { HomepageContent } from './HomepageContent';
+import { HomepageContent } from './HomepageContent.js';
+import { HomepageProvider } from './HomepageProvider';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import { DashboardInsider } from '@/components/Dashboard';
 import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
@@ -22,7 +23,9 @@ function DashboardHomepage({
 
   return (
     <DashboardInsider name="homepage">
-      <HomepageContent />
+      <HomepageProvider>
+        <HomepageContent />
+      </HomepageProvider>
     </DashboardInsider>
   );
 }

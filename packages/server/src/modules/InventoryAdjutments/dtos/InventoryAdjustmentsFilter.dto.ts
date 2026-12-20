@@ -1,6 +1,6 @@
 import { IsOptional, ToNumber } from '@/common/decorators/Validators';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt } from 'class-validator';
+import { IsInt, IsString } from 'class-validator';
 
 export class InventoryAdjustmentsFilterDto {
   @ApiPropertyOptional({ example: 1 })
@@ -14,4 +14,9 @@ export class InventoryAdjustmentsFilterDto {
   @ToNumber()
   @IsOptional()
   pageSize?: number;
+
+  @ApiPropertyOptional({ description: 'Search keyword', type: String })
+  @IsString()
+  @IsOptional()
+  searchKeyword?: string;
 }

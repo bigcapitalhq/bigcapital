@@ -105,6 +105,15 @@ describe('ManualJournalGL', () => {
     },
   );
 
+  it('carries the line project into the ledger', () => {
+    const journal = buildManualJournal();
+    Object.assign(journal.entries[0], { projectId: 6 });
+
+    const [entry] = buildLedger(journal).getEntries();
+
+    expect(entry).toMatchObject({ projectId: 6 });
+  });
+
   it('propagates the tracking category assignments to the ledger entries', () => {
     const ledger = buildLedger(
       buildManualJournal({

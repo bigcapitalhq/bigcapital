@@ -40,9 +40,18 @@ export const events = {
     build: 'onOrganizationBuild',
     built: 'onOrganizationBuilt',
 
+    setupStarted: 'onOrganizationSetupStarted',
+    setupFailed: 'onOrganizationSetupFailed',
+
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',
+    metadataUpdated: 'onOrganizationMetadataUpdated',
+  },
+
+  settings: {
+    accountingBasisUpdated: 'onAccountingBasisUpdated',
+    enterpriseLicenseChanged: 'onEnterpriseLicenseChanged',
   },
 
   /**
@@ -103,6 +112,10 @@ export const events = {
     onBulkActivated: 'onAccountBulkActivated',
 
     onActivated: 'onAccountActivated',
+  },
+
+  ledger: {
+    onChanged: 'onLedgerChanged',
   },
 
   /**
@@ -465,6 +478,17 @@ export const events = {
   },
 
   /**
+   * Bank reconciliation service events.
+   */
+  bankReconciliation: {
+    onCreated: 'onBankReconciliationCreated',
+    onUpdated: 'onBankReconciliationUpdated',
+    onFinished: 'onBankReconciliationFinished',
+    onUndone: 'onBankReconciliationUndone',
+    onDeleted: 'onBankReconciliationDeleted',
+  },
+
+  /**
    * Roles service events.
    */
   roles: {
@@ -692,6 +716,7 @@ export const events = {
 
     onEditing: 'onBankRuleEditing',
     onEdited: 'onBankRuleEdited',
+    onReordered: 'onBankRulesReordered',
 
     onDeleting: 'onBankRuleDeleting',
     onDeleted: 'onBankRuleDeleted',

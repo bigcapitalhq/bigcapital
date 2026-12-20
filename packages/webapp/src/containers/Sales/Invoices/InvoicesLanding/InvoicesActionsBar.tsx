@@ -24,14 +24,16 @@ import type { WithInvoicesProps } from './withInvoices';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
+  Can,
+  DashboardActionViewsList,
   Icon,
   FormattedMessage as T,
   AdvancedFilterPopover,
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
-import { Can, If, DashboardActionViewsList } from '@/components';
 import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
@@ -46,10 +48,12 @@ interface InvoiceActionsBarProps
     WithInvoiceActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   invoicesFilterRoles: any[];
 }
 
 function InvoiceActionsBar({
+  searchKeyword = '',
   setInvoicesTableState,
   invoicesFilterRoles,
   invoicesSelectedRows = [],
@@ -62,7 +66,7 @@ function InvoiceActionsBar({
   const { openBulkDeleteDialog, isValidatingBulkDeleteInvoices } =
     useBulkDeleteInvoicesDialog();
 
-  const { invoicesViews, invoicesFields, invoiceSettings } =
+  const { invoicesViews, invoicesFields, invoiceSettings, isInvoicesFetching } =
     useInvoicesListContext();
   const invoicesTableSize = invoiceSettings?.tableSize as string | undefined;
 
@@ -104,7 +108,7 @@ function InvoiceActionsBar({
   };
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(invoicesSelectedRows as number[]);
+    openBulkDeleteDialog(invoicesSelectedRows);
   };
 
   if (!isEmpty(invoicesSelectedRows)) {
@@ -182,12 +186,17 @@ function InvoiceActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setInvoicesTableState({ searchKeyword })}
+          isLoading={isInvoicesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>
@@ -216,6 +225,7 @@ export const InvoicesActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withInvoices(({ invoicesTableState, invoicesSelectedRows }) => ({
+    searchKeyword: invoicesTableState.searchKeyword,
     invoicesFilterRoles: invoicesTableState.filterRoles,
     invoicesSelectedRows,
   })),

@@ -22,6 +22,8 @@ import {
   CashflowAction,
   PreferencesAbility,
   TaxRateAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import {
@@ -44,7 +46,7 @@ export interface SidebarMenuItem {
   dialogName?: DialogsName;
   divider?: boolean;
   feature?: string;
-  permission?: SidebarMenuItemPermission;
+  permission?: SidebarMenuItemPermission | SidebarMenuItemPermission[];
   aiAssistant?: boolean;
   children?: SidebarMenuItem[];
 }
@@ -441,6 +443,13 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 },
               },
               {
+                text: <T id={'sidebar.budgets'} />,
+                href: '/budgets',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.Budgeting,
+                permission: BUDGET_VIEW_PERMISSION,
+              },
+              {
                 text: <T id={'sidebar.recurring_journals'} />,
                 href: '/recurring-journals',
                 type: ISidebarMenuItemType.Link,
@@ -500,11 +509,20 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.bank_accounts'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.Cashflow,
               ability: CashflowAction.View,
+            },
+          },
+          {
+            text: <T id={'sidebar.reconcile'} />,
+            href: '/reconcile',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Cashflow,
+              ability: CashflowAction.Reconcile,
             },
           },
           {
@@ -521,7 +539,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.add_money_in'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyInForm,
             permission: {
@@ -531,7 +549,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_money_out'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyOutForm,
             permission: {
@@ -541,7 +559,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_cash_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -551,7 +569,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_bank_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -667,6 +685,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
             },
           },
           {
+            text: <T id="report.reconciliation_status.title" />,
+            href: '/financial-reports/reconciliation-status',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.READ_RECONCILIATION_STATUS,
+            },
+          },
+          {
             text: <T id={'sidebar.profit_loss_sheet'} />,
             href: '/financial-reports/profit-loss-sheet',
             type: ISidebarMenuItemType.Link,
@@ -703,6 +730,19 @@ export const SidebarMenu: SidebarMenuItem[] = [
             },
           },
           {
+            text: <T id={'sidebar.budget_vs_actual'} />,
+            href: '/financial-reports/budget-vs-actual',
+            type: ISidebarMenuItemType.Link,
+            feature: Features.Budgeting,
+            permission: [BUDGET_VIEW_PERMISSION, BUDGET_VS_ACTUAL_PERMISSION],
+          },
+        ],
+      },
+      {
+        text: <T id={'sidebar.sales_purchases'} />,
+        type: ISidebarMenuItemType.Group,
+        children: [
+          {
             text: <T id={'sidebar.sales_purchases'} />,
             type: ISidebarMenuItemType.Group,
             children: [
@@ -713,6 +753,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 permission: {
                   subject: AbilitySubject.Report,
                   ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+                },
+              },
+              {
+                text: <T id="report.expense_details.title" />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/expense-details',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_EXPENSE_DETAILS,
                 },
               },
               {

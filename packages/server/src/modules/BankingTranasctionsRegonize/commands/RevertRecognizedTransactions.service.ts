@@ -40,7 +40,7 @@ export class RevertRecognizedTransactionsService {
     transactionsCriteria?: RevertRecognizedTransactionsCriteria,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const rulesIds = castArray(ruleId);
+    const rulesIds = ruleId == null ? [] : castArray(ruleId);
 
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Retrieves all the recognized transactions of the banbk rule.
@@ -50,6 +50,10 @@ export class RevertRecognizedTransactionsService {
           .onBuild((q) => {
             q.withGraphJoined('recognizedTransaction');
             q.whereNotNull('recognizedTransaction.id');
+
+            if (transactionsCriteria?.onlyUncategorized) {
+              q.modify('notCategorized').forUpdate();
+            }
 
             if (rulesIds.length > 0) {
               q.whereIn('recognizedTransaction.bankRuleId', rulesIds);

@@ -5,16 +5,17 @@ import {
   withBankingActions,
 } from '../../withBankingActions';
 import { AccountUncategorizedTransactionsBoot } from '../AllTransactionsUncategorizedBoot';
-import { AccountTransactionsCard } from './AccountTransactionsCard';
 import { AccountTransactionsUncategorizedTable } from './AccountTransactionsUncategorizedTable';
 
 interface AccountUncategorizedTransactionsAllRootProps
   extends WithBankingActionsProps {}
 
+/** Displays the full uncategorized feed in a card that fills the remaining page. */
 function AccountUncategorizedTransactionsAllRoot({
   resetUncategorizedTransactionsSelected,
 }: AccountUncategorizedTransactionsAllRootProps) {
   useEffect(
+    /** Clears the selection when the user leaves this feed. */
     () => () => {
       resetUncategorizedTransactionsSelected();
     },
@@ -23,9 +24,7 @@ function AccountUncategorizedTransactionsAllRoot({
 
   return (
     <AccountUncategorizedTransactionsBoot>
-      <AccountTransactionsCard>
-        <AccountTransactionsUncategorizedTable />
-      </AccountTransactionsCard>
+      <AccountTransactionsUncategorizedTable />
     </AccountUncategorizedTransactionsBoot>
   );
 }

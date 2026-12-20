@@ -1,7 +1,7 @@
 <p align="center">
   <p align="center">
     <a href="https://bigcapital.app" target="_blank">
-      <img src="https://raw.githubusercontent.com/abouolia/blog/main/public/bigcapital.svg" alt="Bigcapital" width="280" height="75">
+      <img src="packages/webapp/public/bigcapital.svg" alt="Bigcapital" width="280">
     </a>
   </p>
   <p align="center">
@@ -30,7 +30,7 @@
   </p>
 
   <p align="center">
-    <a href="https://my.bigcapital.app">Bigcapital Cloud</a>
+    <a href="https://app.bigcapital.app">Bigcapital Cloud</a>
   </p>
 </p>
 
@@ -50,7 +50,7 @@ We've got serveral options on dev and prod depending on your need to get started
 
 ## Self-hosted 
 
-Bigcapital is available open-source under AGPL license. You can host it on your own servers using Docker.
+You can self-host Bigcapital with Docker. The open-source edition uses the [GNU AGPL v3](LICENSE). Enterprise Edition features require a separate [Bigcapital Enterprise License](LICENSE.enterprise).
 
 ### Docker
 
@@ -67,6 +67,7 @@ To get started locally, we have a [guide to help you](https://github.com/bigcapi
 Optional integrations are documented under [`docs/`](docs/):
 
 - [Google Sign-In](docs/google-auth.md) — configure the "Continue with Google" button.
+- [Security keys and passkeys](docs/webauthn.md) — configure WebAuthn and set up your account.
 
 ### Gitpod
 

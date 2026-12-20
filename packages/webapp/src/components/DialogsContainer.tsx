@@ -129,8 +129,12 @@ export default function DialogsContainer() {
         dialogName={DialogsName.SelectPaymentMethod}
       />
       <ApiKeysGenerateDialog dialogName={DialogsName.ApiKeysGenerate} />
-      <WorkspaceDeleteDialog dialogName={DialogsName.WorkspaceDelete} />
-      <WorkspaceInactivateDialog dialogName={DialogsName.WorkspaceInactivate} />
+      <FeatureCan feature={Features.Workspaces}>
+        <WorkspaceDeleteDialog dialogName={DialogsName.WorkspaceDelete} />
+        <WorkspaceInactivateDialog
+          dialogName={DialogsName.WorkspaceInactivate}
+        />
+      </FeatureCan>
     </div>
   );
 }
