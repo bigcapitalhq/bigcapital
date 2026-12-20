@@ -1,5 +1,6 @@
 import { ensureStripeProductAndPrice } from './plan-sync.util';
 
+/** Mocks the Stripe catalog operations used during checkout. */
 const buildStripe = () => ({
   products: {
     create: jest.fn(),
@@ -11,6 +12,7 @@ const buildStripe = () => ({
   },
 });
 
+/** Builds a plan with optional billing terms and local Stripe identifiers. */
 const buildPlan = (overrides: Record<string, unknown> = {}) => ({
   slug: 'capital-basic-monthly',
   name: 'Capital Basic',
@@ -24,6 +26,104 @@ const buildPlan = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('ensureStripeProductAndPrice', () => {
+  const goMonthly = buildPlan({
+    slug: 'go-monthly',
+    familySlug: 'go',
+    name: 'Go',
+    price: 20,
+  });
+  const goPrice = {
+    id: 'price_20',
+    product: 'prod_go',
+    active: true,
+    unit_amount: 2000,
+    currency: 'usd',
+    recurring: { interval: 'month', interval_count: 1 },
+  };
+
+  it.each([
+    {
+      slug: 'go-monthly',
+      interval: 'month',
+      oldCents: 1000,
+      price: 20,
+      cents: 2000,
+    },
+    {
+      slug: 'go-annually',
+      interval: 'year',
+      oldCents: 9000,
+      price: 180,
+      cents: 18000,
+    },
+  ])(
+    'creates the current $slug price on the existing Go product',
+    /** Verifies that a stored legacy price cannot override the current offer. */
+    async ({ slug, interval, oldCents, price, cents }) => {
+      const stripe = buildStripe();
+      const recurring = { interval, interval_count: 1 };
+      stripe.prices.retrieve.mockResolvedValue({
+        ...goPrice,
+        id: 'price_old',
+        unit_amount: oldCents,
+        recurring,
+      });
+      stripe.prices.list.mockResolvedValue({ data: [] });
+      stripe.prices.create.mockResolvedValue({ id: 'price_new' });
+
+      const result = await ensureStripeProductAndPrice(stripe as never, {
+        ...goMonthly,
+        slug,
+        invoiceInterval: interval,
+        price,
+        stripePriceId: 'price_old',
+      });
+
+      expect(stripe.products.create).not.toHaveBeenCalled();
+      expect(stripe.prices.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          product: goPrice.product,
+          unit_amount: cents,
+          currency: 'usd',
+          recurring,
+          lookup_key: `bigcapital_${slug}_${cents}`,
+        }),
+        { idempotencyKey: `bigcapital-price-${slug}-${cents}` },
+      );
+      expect(result.priceId).toBe('price_new');
+    },
+  );
+
+  /** Verifies that a new database can reuse the current Stripe price. */
+  it('recovers both IDs from the $20 lookup key', async () => {
+    const stripe = buildStripe();
+    stripe.prices.list.mockResolvedValue({ data: [goPrice] });
+
+    const result = await ensureStripeProductAndPrice(
+      stripe as never,
+      goMonthly,
+    );
+
+    expect(stripe.prices.list).toHaveBeenCalledWith(
+      expect.objectContaining({ lookup_keys: ['bigcapital_go-monthly_2000'] }),
+    );
+    expect(result).toEqual({ productId: goPrice.product, priceId: goPrice.id });
+    expect(stripe.products.create).not.toHaveBeenCalled();
+    expect(stripe.prices.create).not.toHaveBeenCalled();
+  });
+
+  /** Prevents checkout from using a misconfigured Stripe lookup key. */
+  it('rejects a $10 price returned under the $20 key', async () => {
+    const stripe = buildStripe();
+    stripe.prices.list.mockResolvedValue({
+      data: [{ ...goPrice, unit_amount: 1000 }],
+    });
+
+    await expect(
+      ensureStripeProductAndPrice(stripe as never, goMonthly),
+    ).rejects.toThrow('does not match the plan');
+  });
+
   it('creates a product and a price when the plan has no Stripe ids', async () => {
     const stripe = buildStripe();
     stripe.products.create.mockResolvedValue({ id: 'prod_123' });

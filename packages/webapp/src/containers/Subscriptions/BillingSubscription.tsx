@@ -171,7 +171,7 @@ export function Subscription() {
                 onClick={upgradeToGo}
                 loading={isUpgradeToGoPending}
               >
-                Upgrade to Go
+                Upgrade to Go for {monthlyPrice.amountFormatted} per month
               </Button>
             )}
 
