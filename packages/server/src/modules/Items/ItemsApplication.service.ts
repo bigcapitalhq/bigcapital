@@ -12,6 +12,11 @@ import { EditItemDto, CreateItemDto } from './dtos/Item.dto';
 import { GetItemsQueryDto } from './dtos/GetItemsQuery.dto';
 import { BulkDeleteItemsService } from './BulkDeleteItems.service';
 import { ValidateBulkDeleteItemsService } from './ValidateBulkDeleteItems.service';
+import { AddItemImagesService } from './AddItemImages.service';
+import { DeleteItemImageService } from './DeleteItemImage.service';
+import { toItemImageResponse } from './ItemImages.utils';
+import type { ItemImage } from './models/ItemImage';
+import type { ItemImageResponseDto } from './dtos/ItemImage.dto';
 
 @Injectable()
 export class ItemsApplicationService {
@@ -26,6 +31,8 @@ export class ItemsApplicationService {
     private readonly itemTransactionsService: ItemTransactionsService,
     private readonly bulkDeleteItemsService: BulkDeleteItemsService,
     private readonly validateBulkDeleteItemsService: ValidateBulkDeleteItemsService,
+    private readonly addItemImagesService: AddItemImagesService,
+    private readonly deleteItemImageService: DeleteItemImageService,
   ) {}
 
   /**
@@ -160,5 +167,59 @@ export class ItemsApplicationService {
     options?: { skipUndeletable?: boolean },
   ): Promise<void> {
     return this.bulkDeleteItemsService.bulkDeleteItems(itemIds, options);
+  }
+
+  /** Return only public image metadata and tenant-authorized preview URLs. */
+  private async imageResponse(images: ItemImage[]) {
+    const imagesWithUrls =
+      await this.addItemImagesService.withPresignedUrls(images);
+    return { images: imagesWithUrls.map(toItemImageResponse) };
+  }
+
+  /** Retrieve the unlinked pictures available for selection. */
+  async getUnlinkedItemImages() {
+    return this.imageResponse(
+      await this.addItemImagesService.getUnlinkedItemImages(),
+    );
+  }
+
+  /** Upload pictures without linking them until the item is saved. */
+  async uploadUnlinkedItemImages(files: Express.Multer.File[]) {
+    const images = await this.addItemImagesService.addItemImages(
+      null,
+      files,
+      'other',
+    );
+    return this.imageResponse(images);
+  }
+
+  /**
+   * Uploads item images for the given item.
+   * @param {number} itemId - The item id.
+   * @param {Express.Multer.File[]} files - The uploaded files.
+   * @param {string} type - The image role.
+   * @returns {Promise<{ images: ItemImageResponseDto[] }>}
+   */
+  async addItemImages(
+    itemId: number,
+    files: Express.Multer.File[],
+    type: string,
+  ): Promise<{ images: ItemImageResponseDto[] }> {
+    const images = await this.addItemImagesService.addItemImages(
+      itemId,
+      files,
+      type,
+    );
+    return this.imageResponse(images);
+  }
+
+  /**
+   * Deletes the given item image.
+   * @param {number} itemId - The item id.
+   * @param {number} imageId - The item image id.
+   * @returns {Promise<void>}
+   */
+  async deleteItemImage(itemId: number, imageId: number): Promise<void> {
+    return this.deleteItemImageService.deleteItemImage(itemId, imageId);
   }
 }

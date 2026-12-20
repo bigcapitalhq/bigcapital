@@ -48,6 +48,11 @@ export const ITEM_EVENT_CREATED = 'Item created';
 export const ITEM_EVENT_EDITED = 'Item edited';
 export const ITEM_EVENT_DELETED = 'Item deleted';
 export const ITEM_EVENT_VIEWED = 'Item viewed';
+export const ITEM_IMAGES_ADDED = 'Item images added';
+export const ITEM_IMAGES_LINKED = 'Item images linked';
+export const ITEM_IMAGES_UNLINKED = 'Item images unlinked';
+export const ITEM_IMAGES_REORDERED = 'Item images reordered';
+export const ITEM_IMAGE_DELETED = 'Item image deleted';
 
 export const AUTH_SIGNED_UP = 'Auth Signed-up';
 export const AUTH_SIGNED_IN = 'Auth Signed-in';

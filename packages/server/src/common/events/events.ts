@@ -405,6 +405,18 @@ export const events = {
     onInactivated: 'onItemInactivated',
   },
 
+  /** Item image batches, gallery changes and individual deletions. */
+  itemImage: {
+    onAdding: 'onItemImagesAdding',
+    onAdded: 'onItemImagesAdded',
+
+    onLinking: 'onItemImagesLinking',
+    onLinked: 'onItemImagesLinked',
+
+    onDeleting: 'onItemImageDeleting',
+    onDeleted: 'onItemImageDeleted',
+  },
+
   /**
    * Item category service.
    */

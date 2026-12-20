@@ -8,6 +8,7 @@ import { Item } from './models/Item';
 import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { EditItemDto } from './dtos/Item.dto';
+import { LinkItemImagesService } from './LinkItemImages.service';
 
 @Injectable()
 export class EditItemService {
@@ -22,6 +23,7 @@ export class EditItemService {
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
     private readonly validators: ItemsValidators,
+    private readonly imageLinksService: LinkItemImagesService,
 
     @Inject(Item.name)
     private readonly itemModel: TenantModelProxy<typeof Item>,
@@ -161,7 +163,8 @@ export class EditItemService {
     await this.authorize(itemDTO, oldItem);
 
     // Transform the edit item DTO to model.
-    const itemModel = this.transformEditItemDTOToModel(itemDTO, oldItem);
+    const { imageLinks, removedImageIds, imageOrder, ...fields } = itemDTO;
+    const itemModel = this.transformEditItemDTOToModel(fields, oldItem);
 
     // Edits the item with associated transactions under unit-of-work environment.
     return this.uow.withTransaction<number>(async (trx: Knex.Transaction) => {
@@ -169,6 +172,15 @@ export class EditItemService {
       const newItem = await this.itemModel()
         .query(trx)
         .patchAndFetchById(itemId, itemModel);
+      if (imageLinks?.length || removedImageIds?.length || imageOrder) {
+        await this.imageLinksService.apply(
+          newItem,
+          imageLinks ?? [],
+          removedImageIds ?? [],
+          trx,
+          imageOrder,
+        );
+      }
 
       // Edit event payload.
       const eventPayload: IItemEventEditedPayload = {

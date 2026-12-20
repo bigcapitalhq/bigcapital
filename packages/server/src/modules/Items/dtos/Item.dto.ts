@@ -5,17 +5,23 @@ import {
   IsNumber,
   IsInt,
   IsArray,
+  ArrayMaxSize,
+  ArrayUnique,
+  ValidateNested,
   ValidateIf,
   MaxLength,
   Min,
   IsNotEmpty,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ItemImageLinkDto } from './ItemImage.dto';
 import { IsOptional, ToNumber } from '@/common/decorators/Validators';
 import {
   ITEM_UNITS,
   ItemUnit,
   INVENTORY_TRACKING,
+  MAX_ITEM_IMAGES,
   type InventoryTracking,
 } from '../Items.constants';
 
@@ -249,6 +255,55 @@ export class CommandItemDto {
     example: [1, 2, 3],
   })
   mediaIds?: number[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ITEM_IMAGES)
+  @ValidateNested({ each: true })
+  @Type(
+    /** Transform each selected picture into a validated image link. */
+    () => ItemImageLinkDto,
+  )
+  @ApiProperty({
+    description: 'Unlinked pictures to add when saving this item',
+    required: false,
+    type: [ItemImageLinkDto],
+    maxItems: MAX_ITEM_IMAGES,
+  })
+  imageLinks?: ItemImageLinkDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ITEM_IMAGES)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @ApiProperty({
+    description: 'Pictures to return from this item to the image library',
+    required: false,
+    type: [Number],
+    maxItems: MAX_ITEM_IMAGES,
+  })
+  removedImageIds?: number[];
+
+  @ValidateIf(
+    /** Omitted order preserves existing positions, while an empty array means no images. */
+    (_item, value) => value !== undefined,
+  )
+  @IsArray()
+  @ArrayMaxSize(MAX_ITEM_IMAGES)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @ApiProperty({
+    description:
+      'All image IDs after additions and removals, cover image first',
+    required: false,
+    type: 'array',
+    items: { type: 'integer', minimum: 1 },
+    maxItems: MAX_ITEM_IMAGES,
+    uniqueItems: true,
+  })
+  imageOrder?: number[];
 }
 
 export class CreateItemDto extends CommandItemDto {}

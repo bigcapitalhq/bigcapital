@@ -207,12 +207,62 @@ export const ItemsActionsTableCell = (props: ActionsMenuProps) => {
   );
 };
 
+/**
+ * Resized item image thumbnail cell.
+ */
+function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
+  const thumbnailStyle: React.CSSProperties = {
+    width: 32,
+    height: 32,
+    objectFit: 'cover',
+    borderRadius: 4,
+    display: 'block',
+    background: 'rgba(128, 128, 128, 0.12)',
+  };
+
+  if (!pictureUri) {
+    return (
+      <span
+        style={{
+          ...thumbnailStyle,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#8f99a8',
+        }}
+      >
+        <Icon icon="media" iconSize={16} />
+      </span>
+    );
+  }
+  return <img src={pictureUri} alt="" style={thumbnailStyle} loading="lazy" />;
+}
+
 const column = createColumnHelper<BP_TableFeatures, ItemTableRow>();
 
-export function useItemsTableColumns() {
+const imageColumn = column.display({
+  id: 'image',
+  header: '',
+  size: 52,
+  meta: { bodyCellClassName: 'item-thumbnail-cell' },
+  /** Show the item's thumbnail or a placeholder when no image is available. */
+  cell: ({ row }) => <ItemImageCell pictureUri={row.original.pictureUri} />,
+  enableSorting: false,
+  enableResizing: false,
+});
+
+/**
+ * Retrieve all items table columns, including thumbnails when enabled.
+ */
+export function useItemsTableColumns(options?: {
+  itemImagesEnabled?: boolean;
+}) {
+  const itemImagesEnabled = Boolean(options?.itemImagesEnabled);
+
   return React.useMemo(
     () =>
       column.columns([
+        ...(itemImagesEnabled ? [imageColumn] : []),
         column.accessor('name', {
           id: 'name',
           header: intl.get('item_name'),
@@ -256,6 +306,6 @@ export function useItemsTableColumns() {
           meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
         }),
       ]),
-    [],
+    [itemImagesEnabled],
   );
 }
