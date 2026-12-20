@@ -26,8 +26,8 @@ const benefits = [
     path: 'M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM2 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1m1-15a3.2 3.2 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1',
   },
   {
-    label: 'Per Organization',
-    value: 'Unlimited',
+    label: 'Organizations',
+    value: 'Per Organization',
     description: 'Each organization can have unlimited users and transactions.',
     path: 'M3 21h18M5 21V3h10v18m0-13h5v13M8.5 7h.3m3 0h.3m-3.6 4h.3m3 0h.3m-3.6 4h.3m3 0h.3',
   },
