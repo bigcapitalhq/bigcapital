@@ -2,7 +2,7 @@ import { Position } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { CreditNoteExchangeRateInputField } from './components';
@@ -95,6 +95,7 @@ function CreditNoteCustomersSelect() {
   // Credit note form context.
   const { setFieldValue, values } = useFormikContext<CreditNoteFormValues>();
   const { customers } = useCreditNoteFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
@@ -114,7 +115,7 @@ function CreditNoteCustomersSelect() {
       inline={true}
       fastField={true}
       shouldUpdate={customerNameFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -126,7 +127,7 @@ function CreditNoteCustomersSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customerNameFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.customerId && (
           <CustomerButtonLink customerId={values.customerId}>

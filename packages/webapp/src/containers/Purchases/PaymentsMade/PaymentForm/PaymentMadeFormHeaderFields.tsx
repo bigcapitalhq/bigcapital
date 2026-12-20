@@ -211,6 +211,7 @@ function PaymentFormVendorSelect() {
 
   const { vendors, isNewMode, setPaymentVendorId } =
     usePaymentMadeFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
@@ -221,7 +222,7 @@ function PaymentFormVendorSelect() {
       fastField={true}
       // Refresh the group when the drawer adds a vendor.
       shouldUpdate={vendorsFieldShouldUpdate}
-      shouldUpdateDeps={{ items: vendors }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <VendorsSelect
@@ -237,7 +238,7 @@ function PaymentFormVendorSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={vendorsFieldShouldUpdate}
-          shouldUpdateDeps={{ items: vendors }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.vendorId && (
           <VendorButtonLink vendorId={Number(values.vendorId)}>

@@ -206,6 +206,7 @@ type CustomerOption = {
  */
 function PaymentReceiveCustomerSelect() {
   const { customers, isNewMode } = usePaymentReceiveFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const { values, setFieldValue } =
     useFormikContext<PaymentReceiveFormValues>();
@@ -219,7 +220,7 @@ function PaymentReceiveCustomerSelect() {
       fastField={true}
       // Refresh the group when the drawer adds a customer.
       shouldUpdate={customersFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -236,7 +237,7 @@ function PaymentReceiveCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customersFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.customerId && (
           <CustomerButtonLink customerId={values.customerId}>

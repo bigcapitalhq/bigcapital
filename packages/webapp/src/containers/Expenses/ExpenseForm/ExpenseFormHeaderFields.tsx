@@ -3,7 +3,7 @@ import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import classNames from 'classnames';
 import { FastField, ErrorMessage } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { ExpensesExchangeRateInputField } from './components';
 import { SUPPORTED_EXPENSE_PAYMENT_ACCOUNT_TYPES } from './constants';
@@ -156,6 +156,8 @@ type ExpenseFormCustomerSelectProps = {
 function ExpenseFormCustomerSelect({
   customers,
 }: ExpenseFormCustomerSelectProps) {
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
+
   return (
     <FFormGroup
       label={intl.get('customer')}
@@ -164,7 +166,7 @@ function ExpenseFormCustomerSelect({
       // Bind the group to the payee and the refreshed customer options.
       name={'payeeId'}
       fastField={true}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
       shouldUpdate={customersFieldShouldUpdate}
     >
       <CustomersSelect
@@ -174,7 +176,7 @@ function ExpenseFormCustomerSelect({
         allowCreate={true}
         popoverFill={true}
         fastField={true}
-        shouldUpdateDeps={{ items: customers }}
+        shouldUpdateDeps={shouldUpdateDeps}
         shouldUpdate={customersFieldShouldUpdate}
       />
     </FFormGroup>

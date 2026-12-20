@@ -2,7 +2,7 @@ import { Position } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useRecurringInvoiceFormContext } from './RecurringInvoiceFormProvider';
@@ -257,6 +257,7 @@ function RecurringInvoiceCustomerSelect() {
   const { values, setFieldValue } =
     useFormikContext<RecurringInvoiceFormValues>();
   const { customers } = useRecurringInvoiceFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const handleItemChange = (customer: { id: number; currencyCode: string }) => {
     if (values.customerId !== customer.id) {
@@ -273,7 +274,7 @@ function RecurringInvoiceCustomerSelect() {
       inline
       fastField
       shouldUpdate={customerNameFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -284,7 +285,7 @@ function RecurringInvoiceCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customerNameFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
           buttonProps={{ 'data-testId': 'recurring-invoice-customer-select' }}
         />
         {values.customerId && (

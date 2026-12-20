@@ -5,7 +5,7 @@ import { Theme } from '@xstyled/emotion';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useBillFormContext } from './BillFormProvider';
@@ -131,6 +131,7 @@ function BillFormVendorField() {
   const { values, setFieldValue } = useFormikContext<BillFormValues>();
   // The bill form context supplies the refreshed vendor list.
   const { vendors } = useBillFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
@@ -140,7 +141,7 @@ function BillFormVendorField() {
       labelInfo={<FieldRequiredHint />}
       fastField={true}
       shouldUpdate={vendorsFieldShouldUpdate}
-      shouldUpdateDeps={{ items: vendors }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <VendorsSelect
@@ -154,7 +155,7 @@ function BillFormVendorField() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={vendorsFieldShouldUpdate}
-          shouldUpdateDeps={{ items: vendors }}
+          shouldUpdateDeps={shouldUpdateDeps}
           buttonProps={{ 'data-testId': 'bill-vendor-select' }}
         />
         {values.vendorId && (
