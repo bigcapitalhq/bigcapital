@@ -21,6 +21,7 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   DashboardActionsBar,
+  DashboardPreferencesButton,
   DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
@@ -38,6 +39,12 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshItems } from '@/hooks/query/items';
+
+const ITEM_VIEW_ICONS = {
+  services: 'case-16',
+  inventory: 'warehouse-16',
+  'non-inventory': 'tag-16',
+};
 
 interface ItemsActionsBarInnerProps
   extends Pick<WithItemsProps, 'itemsSelectedRows'>,
@@ -161,6 +168,7 @@ function ItemsActionsBarInner({
           allMenuItem={true}
           allMenuItemText={<T id={'all_items'} />}
           views={itemsViews}
+          viewIcons={ITEM_VIEW_ICONS}
           onChange={handleTabChange}
         />
         <NavbarDivider />
@@ -207,6 +215,7 @@ function ItemsActionsBarInner({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={itemsTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -226,6 +235,7 @@ function ItemsActionsBarInner({
           onChange={(searchKeyword) => setItemsTableState({ searchKeyword })}
           isLoading={isItemsFetching}
         />
+        <DashboardPreferencesButton path="/preferences/items" />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

@@ -496,6 +496,7 @@
   "expenses": "Utgifter",
   "new_expenses": "Nya utgifter",
   "preferences": "Inställningar",
+  "customize_templates": "Anpassa mallar",
   "auditing_system": "Revisionssystem",
   "audit_log.no_access": "Du saknar behörighet att visa granskningsloggen.",
   "audit_log.empty": "Inga loggposter ännu.",

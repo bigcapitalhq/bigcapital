@@ -5,11 +5,6 @@ import {
   NavbarGroup,
   Alignment,
   Intent,
-  Menu,
-  MenuItem,
-  Popover,
-  PopoverInteractionKind,
-  Position,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
@@ -32,10 +27,12 @@ import {
   DashboardRowsHeightButton,
   DashboardActionsBar,
   DashboardSearchButton,
+  DashboardPreferencesButton,
 } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
+import { SALES_VIEW_ICONS } from '@/constants/tables';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
@@ -131,6 +128,7 @@ function CreditNotesActionsBarInner({
     <DashboardActionsBar>
       <NavbarGroup>
         <DashboardActionViewsList
+          viewIcons={SALES_VIEW_ICONS}
           allMenuItem={true}
           resourceName={'credit_notes'}
           views={CreditNotesView}
@@ -180,6 +178,7 @@ function CreditNotesActionsBarInner({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={creditNoteTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -193,24 +192,10 @@ function CreditNotesActionsBarInner({
           }
           isLoading={isCreditNotesFetching}
         />
-        <Popover
-          minimal={true}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_RIGHT}
-          modifiers={{
-            offset: { options: { offset: [0, 4] } },
-          }}
-          content={
-            <Menu>
-              <MenuItem
-                onClick={handleCustomizeBtnClick}
-                text={'Customize Templates'}
-              />
-            </Menu>
-          }
-        >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
-        </Popover>
+        <DashboardPreferencesButton
+          path="/preferences/credit-notes"
+          onCustomizeTemplates={handleCustomizeBtnClick}
+        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

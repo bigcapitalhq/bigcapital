@@ -145,7 +145,6 @@ export function ItemForm(): React.ReactElement {
         <FSwitch
           name={'reorderPointNotifications'}
           labelElement={<T id={'reorder_point_notifications'} />}
-          large={true}
         />
       </ItemFormGroup>
 
@@ -170,7 +169,6 @@ export function ItemForm(): React.ReactElement {
         <FSwitch
           name={'itemImagesEnabled'}
           labelElement={<T id={'item_images_enabled'} />}
-          large={true}
         />
       </ItemFormGroup>
 

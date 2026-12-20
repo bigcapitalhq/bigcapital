@@ -9,11 +9,11 @@ import {
   Divider,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import React, { useMemo, useState } from 'react';
-import { FormattedMessage as T } from '@/components';
-import { Icon } from '@/components';
+import React from 'react';
+import { FormattedMessage as T, Icon } from '@/components';
 
 export interface DashboardViewItem {
+  slug: string;
   name?: React.ReactNode;
   [key: string]: unknown;
 }
@@ -26,12 +26,14 @@ export function DashboardActionViewsList({
   allMenuItem = false,
   allMenuItemText,
   views = [],
+  viewIcons,
   onChange,
 }: {
   resourceName: string;
   allMenuItem?: boolean;
   allMenuItemText?: React.ReactNode;
   views: any;
+  viewIcons?: Record<string, string>;
   onChange?: (view: any) => void;
 }) {
   const handleClickViewItem = (view: any) => {
@@ -39,7 +41,12 @@ export function DashboardActionViewsList({
   };
 
   const viewsMenuItems = (views as DashboardViewItem[]).map((view) => (
-    <MenuItem onClick={() => handleClickViewItem(view)} text={view.name} />
+    <MenuItem
+      key={view.slug}
+      icon={viewIcons && <Icon icon={viewIcons[view.slug] ?? 'filter-16'} />}
+      onClick={() => handleClickViewItem(view)}
+      text={view.name}
+    />
   ));
 
   const handleAllTabClick = () => {
@@ -51,6 +58,7 @@ export function DashboardActionViewsList({
       {allMenuItem && (
         <>
           <MenuItem
+            icon={viewIcons && <Icon icon="table-16" />}
             onClick={handleAllTabClick}
             text={allMenuItemText || 'All'}
           />
