@@ -36,7 +36,6 @@ import {
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
-import { SALES_VIEW_ICONS } from '@/constants/tables';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
@@ -153,7 +152,6 @@ function ReceiptActionsBarInner({
     <DashboardActionsBar>
       <NavbarGroup>
         <DashboardActionViewsList
-          viewIcons={SALES_VIEW_ICONS}
           resourceName={'receipts'}
           allMenuItem={true}
           allMenuItemText={<T id={'all'} />}

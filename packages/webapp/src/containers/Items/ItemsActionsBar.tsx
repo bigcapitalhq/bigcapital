@@ -40,12 +40,6 @@ import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshItems } from '@/hooks/query/items';
 
-const ITEM_VIEW_ICONS = {
-  services: 'case-16',
-  inventory: 'warehouse-16',
-  'non-inventory': 'tag-16',
-};
-
 interface ItemsActionsBarInnerProps
   extends Pick<WithItemsProps, 'itemsSelectedRows'>,
     WithItemsActionsProps,
@@ -168,7 +162,6 @@ function ItemsActionsBarInner({
           allMenuItem={true}
           allMenuItemText={<T id={'all_items'} />}
           views={itemsViews}
-          viewIcons={ITEM_VIEW_ICONS}
           onChange={handleTabChange}
         />
         <NavbarDivider />

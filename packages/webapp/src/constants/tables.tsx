@@ -27,21 +27,6 @@ export const TABLES = {
   PENDING_BANK_TRANSACTIONS: 'PENDING_BANK_TRANSACTIONS',
 } as const;
 
-export const SALES_VIEW_ICONS = {
-  draft: 'pen-18',
-  delivered: 'send',
-  approved: 'thumbs-up',
-  rejected: 'thumbs-down',
-  invoiced: 'receipt-24',
-  expired: 'time-24',
-  unpaid: 'time-24',
-  'partially-paid': 'payments',
-  paid: 'checkmark-16',
-  published: 'checkmark-16',
-  open: 'file-alt',
-  closed: 'lock',
-} as const;
-
 export const TABLE_SIZE = {
   COMPACT: 'compact',
   SMALL: 'small',

@@ -11,18 +11,22 @@ for (const list of lists) {
     const toolbar = page.locator('.dashboard__actions-bar');
     const menu = page.locator('.bp6-popover').getByRole('menu');
     const options = menu.getByRole('menuitem');
-    for (const trigger of [
-      toolbar.getByRole('button', { name: 'Table Views' }),
-      toolbar.locator('[data-icon^="table-row-"]'),
-    ]) {
-      await trigger.click();
-      await expect(options.first()).toBeVisible();
-      for (const option of await options.all()) {
-        await expect(option.locator('[data-icon]')).toBeVisible();
-      }
-      await page.keyboard.press('Escape');
-      await expect(menu).toBeHidden();
-    }
+
+    await toolbar.getByRole('button', { name: 'Table Views' }).click();
+    await expect(options.first()).toBeVisible();
+    await expect(options.locator('[data-icon]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    await toolbar.locator('[data-icon^="table-row-"]').click();
+    await expect(
+      options.locator('[data-icon="table-row-small"]'),
+    ).toBeVisible();
+    await expect(
+      options.locator('[data-icon="table-row-medium"]'),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
 
     const gear = toolbar.getByRole('button', { name: 'Preferences' });
     await expect(gear.locator('[data-icon="cog-16"]')).toBeVisible();

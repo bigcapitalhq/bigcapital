@@ -32,7 +32,6 @@ import {
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
-import { SALES_VIEW_ICONS } from '@/constants/tables';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
@@ -128,7 +127,6 @@ function CreditNotesActionsBarInner({
     <DashboardActionsBar>
       <NavbarGroup>
         <DashboardActionViewsList
-          viewIcons={SALES_VIEW_ICONS}
           allMenuItem={true}
           resourceName={'credit_notes'}
           views={CreditNotesView}

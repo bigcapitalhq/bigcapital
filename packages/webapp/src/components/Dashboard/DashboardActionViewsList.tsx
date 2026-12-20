@@ -26,14 +26,12 @@ export function DashboardActionViewsList({
   allMenuItem = false,
   allMenuItemText,
   views = [],
-  viewIcons,
   onChange,
 }: {
   resourceName: string;
   allMenuItem?: boolean;
   allMenuItemText?: React.ReactNode;
   views: any;
-  viewIcons?: Record<string, string>;
   onChange?: (view: any) => void;
 }) {
   const handleClickViewItem = (view: any) => {
@@ -43,7 +41,6 @@ export function DashboardActionViewsList({
   const viewsMenuItems = (views as DashboardViewItem[]).map((view) => (
     <MenuItem
       key={view.slug}
-      icon={viewIcons && <Icon icon={viewIcons[view.slug] ?? 'filter-16'} />}
       onClick={() => handleClickViewItem(view)}
       text={view.name}
     />
@@ -58,7 +55,6 @@ export function DashboardActionViewsList({
       {allMenuItem && (
         <>
           <MenuItem
-            icon={viewIcons && <Icon icon="table-16" />}
             onClick={handleAllTabClick}
             text={allMenuItemText || 'All'}
           />
