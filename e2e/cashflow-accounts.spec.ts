@@ -114,9 +114,9 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
   await page
     .getByRole("button", { name: "Actions for Operating 0078" })
     .click();
-  await expect(
-    page.getByText("Reconcile account", { exact: true }),
-  ).toBeVisible();
+  const reconcile = page.getByRole("menuitem", { name: "Reconcile account" });
+  await expect(reconcile).toBeVisible();
+  await expect(reconcile.locator('[data-icon="form"]')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("menuitem", { name: "View Details" }),

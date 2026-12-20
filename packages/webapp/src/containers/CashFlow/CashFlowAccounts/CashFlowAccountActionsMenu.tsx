@@ -43,7 +43,7 @@ export function CashFlowAccountActionsMenu({
       {account.accountType === ACCOUNT_TYPE.BANK && (
         <Can I={CashflowAction.Reconcile} a={AbilitySubject.Cashflow}>
           <MenuItem
-            icon={<Icon icon="tick-circle" />}
+            icon={<Icon icon="form" />}
             text={intl.get('banking.reconciliation.action')}
             onClick={() => history.push(`/reconcile?accountId=${accountId}`)}
           />
