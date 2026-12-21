@@ -1,10 +1,16 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { pick } from 'lodash';
+import { has, pick } from 'lodash';
 import { events } from '@/common/events/events';
+import { SettingsOptions } from '@/constants/metable-options';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { SettingsStore } from '../SettingsStore';
-import { IOptionDTO, ISettingsDTO, SETTINGS_PROVIDER } from '../Settings.types';
+import {
+  type IOptionDTO,
+  type ISettingsDTO,
+  type PreferenceChange,
+  SETTINGS_PROVIDER,
+} from '../Settings.types';
 
 @Injectable()
 export class SaveSettingsService {
@@ -16,7 +22,7 @@ export class SaveSettingsService {
   ) {}
 
   /**
-   * Saves the given settings.
+   * Saves the given settings and publishes only the changes that persisted.
    * @param {ISettingsDTO} settingsDTO
    */
   public async saveSettings(settingsDTO: ISettingsDTO) {
@@ -36,9 +42,13 @@ export class SaveSettingsService {
     if (errorReasons.length) {
       throw new Error(JSON.stringify(errorReasons));
     }
-    settingsDTO.options.forEach((option: IOptionDTO) => {
+    const changes = this.getPreferenceChanges(
+      settingsDTO.options,
+      settingsStore,
+    );
+    for (const option of settingsDTO.options) {
       settingsStore.set({ ...option });
-    });
+    }
     await settingsStore.save();
     if (
       settingsDTO.options.some(
@@ -48,6 +58,57 @@ export class SaveSettingsService {
     ) {
       await this.eventEmitter.emitAsync(events.settings.accountingBasisUpdated);
     }
+    if (changes.length) {
+      await this.eventEmitter.emitAsync(events.settings.preferencesChanged, {
+        changes,
+      });
+    }
+  }
+
+  /** Compare each field's final value with the one the store would load before the edit. */
+  private getPreferenceChanges(
+    options: IOptionDTO[],
+    store: SettingsStore,
+  ): PreferenceChange[] {
+    const finalOptions = new Map<string, IOptionDTO>();
+    for (const option of options) {
+      const { group, key } = option;
+      // Only literal keys in the settings schema are safe to publish.
+      if (
+        typeof group === 'string' &&
+        typeof key === 'string' &&
+        has(SettingsOptions, [group, key])
+      ) {
+        finalOptions.set(`${group}.${key}`, option);
+      }
+    }
+    const changes: PreferenceChange[] = [];
+    for (const { group, key, value } of finalOptions.values()) {
+      const type = store.config.getMetaType(key, group);
+      const previous =
+        store.get({ group, key }) ?? this.getPreferenceDefault(group, key);
+      const before = SettingsStore.parseMetaValue(String(previous), type);
+      const after = SettingsStore.parseMetaValue(String(value ?? ''), type);
+      if (!Object.is(before, after)) {
+        changes.push({
+          group,
+          key,
+          ...(typeof after === 'boolean' && { enabled: after }),
+        });
+      }
+    }
+    return changes;
+  }
+
+  /** Match the defaults shown on a form before its first save. */
+  private getPreferenceDefault(group: string, key: string): string | boolean {
+    if (group === 'features') return this.features.getDefaultValue(key);
+    if (group === 'organization' && key === 'accounting_basis') {
+      return 'accrual';
+    }
+    if (key === 'account_code_unique') return true;
+    if (key === 'table_size') return 'small';
+    return '';
   }
 
   /**

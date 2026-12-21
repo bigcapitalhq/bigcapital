@@ -49,7 +49,7 @@ export class ActivateWarehousesService {
       const primaryWarehouse =
         await this.createInitialWarehouse.createInitialWarehouse();
 
-      this.settings.markMutliwarehoussAsActivated();
+      await this.settings.markMutliwarehoussAsActivated();
 
       await this.eventEmitter.emitAsync(events.warehouse.onActivated, {
         primaryWarehouse,

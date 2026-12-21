@@ -58,6 +58,11 @@ export class FeaturesSettingsDriver {
     return this.resolve(config, await this.settings()).isAccessible;
   }
 
+  /** Returns the configured switch value before a workspace saves its first choice. */
+  getDefaultValue(feature: string): boolean {
+    return this.configure.getFeatureConfigure(feature)?.defaultValue ?? false;
+  }
+
   /** Rejects attempts to change a feature that the organization cannot configure. */
   assertConfigurable(feature: string): void {
     const config = this.configure.getFeatureConfigure(feature);

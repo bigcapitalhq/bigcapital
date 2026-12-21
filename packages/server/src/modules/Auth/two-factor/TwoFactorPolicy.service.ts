@@ -1,4 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { TenantMetadata } from '@/modules/System/models/TenantMetadataModel';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { UserTenant } from '@/modules/System/models/UserTenant.model';
@@ -17,12 +19,15 @@ const CACHE_TTL_MS = 30 * 1000;
 export class TwoFactorPolicyService {
   private readonly cache = new Map<string, { value: boolean; at: number }>();
 
+  /** Resolve the policy models and publish changes to the organization requirement. */
   constructor(
     @Inject(TenantMetadata.name)
     private readonly tenantMetadataModel: typeof TenantMetadata,
 
     @Inject(TenantModel.name)
     private readonly tenantModel: typeof TenantModel,
+
+    private readonly eventEmitter: EventEmitter2,
 
     @Optional()
     @Inject(UserTenant.name)
@@ -100,18 +105,24 @@ export class TwoFactorPolicyService {
   }
 
   /**
-   * Turns the requirement on or off for the organization.
+   * Updates the organization requirement and reports a change without revealing its state.
    */
   public async setRequired(
     tenantId: number,
     organizationId: string,
     required: boolean,
   ): Promise<void> {
-    await this.tenantMetadataModel
+    const changed = await this.tenantMetadataModel
       .query()
       .patch({ requireTwoFactor: !!required })
-      .where('tenantId', tenantId);
+      .where('tenantId', tenantId)
+      .whereNot('requireTwoFactor', !!required);
 
     this.cache.delete(organizationId);
+    if (changed) {
+      await this.eventEmitter.emitAsync(events.settings.preferencesChanged, {
+        changes: [{ group: 'organization', key: 'require_two_factor' }],
+      });
+    }
   }
 }
