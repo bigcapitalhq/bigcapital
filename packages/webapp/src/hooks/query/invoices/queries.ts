@@ -31,6 +31,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { estimatesKeys } from '../estimates/query-keys';
@@ -40,6 +41,7 @@ import { organizationKeys } from '../organization/query-keys';
 import { settingsKeys } from '../settings/query-keys';
 import { invoicesKeys } from './query-keys';
 import type {
+  components,
   SaleInvoicesListResponse,
   SaleInvoice,
   CreateSaleInvoiceBody,
@@ -51,6 +53,7 @@ import type {
   SaleInvoiceHtmlContentResponse,
   SaleInvoiceSmsDetailsResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 function commonInvalidateQueries(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -80,10 +83,13 @@ export function useCreateInvoice(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateSaleInvoiceBody, idempotencyKey) =>
+      createSaleInvoice(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateSaleInvoiceBody) =>
-      createSaleInvoice(fetcher, values),
+    mutationFn,
     onSuccess: (_data, values) => {
       const customerId = values.customerId as unknown as number;
       queryClient.invalidateQueries({
@@ -355,6 +361,7 @@ export interface SendSaleInvoiceMailValues {
   values: {
     subject: string;
     message: string;
+    from?: string[];
     to: Array<string>;
     cc?: Array<string>;
     bcc?: Array<string>;
@@ -405,6 +412,7 @@ export interface GetSaleInvoiceDefaultOptionsResponse {
   }>;
   formatArgs: Record<string, string>;
   from: string[];
+  fromOptions: components['schemas']['AddressItemDto'][];
   to: string[];
   invoiceDate: string;
   invoiceDateFormatted: string;
@@ -426,6 +434,7 @@ export interface GetSaleInvoiceDefaultOptionsResponse {
   primaryColor: string;
 }
 
+/** Loads sender options and defaults for each new invoice email draft. */
 export function useSaleInvoiceMailState(
   invoiceId: number,
   options?: UseQueryOptions<GetSaleInvoiceDefaultOptionsResponse, Error>,
@@ -433,6 +442,7 @@ export function useSaleInvoiceMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...options,
     queryKey: invoicesKeys.defaultOptions(invoiceId),
     queryFn: () =>

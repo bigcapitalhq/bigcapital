@@ -6,7 +6,7 @@ import { useHistory } from 'react-router-dom';
 import { DEFAULT_ITEM_UNIT } from './constants';
 import { transformItemFormData } from './ItemForm.schema';
 import type { ItemFormValues } from './types';
-import type { Item } from '@bigcapital/sdk-ts';
+import type { CreateItemBody, Item } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { useSettingsItems } from '@/hooks/query';
 import { useWatch } from '@/hooks/utils';
@@ -52,6 +52,8 @@ const defaultInitialValues: ItemFormValues = {
   sellDescription: '',
   purchaseDescription: '',
   purchaseTaxRateId: '',
+  imageDraft: null,
+  removedImageIds: [],
 };
 
 type ItemsSettings = {
@@ -94,6 +96,43 @@ export const useItemFormInitialValues = (
     [item, itemsSettings, initialValues],
   );
 };
+
+type ItemFormRequestOptions = {
+  itemImagesEnabled: boolean;
+  savedImages?: Item['images'];
+};
+
+/** Build the item save request without sending draft images or preview URLs. */
+export function transformFormValuesToRequest(
+  values: ItemFormValues,
+  { itemImagesEnabled, savedImages }: ItemFormRequestOptions,
+) {
+  const { imageDraft, removedImageIds: removed, ...fields } = values;
+  if (!itemImagesEnabled || (imageDraft === null && removed.length === 0)) {
+    return fields;
+  }
+
+  // Sync the pending image changes with the item so a failed link leaves the form intact.
+  const savedIds = new Set<number>();
+  for (const image of savedImages ?? []) savedIds.add(image.id);
+
+  const imageOrder: number[] = [];
+  const removedImageIds = [...removed];
+  const imageLinks: NonNullable<CreateItemBody['imageLinks']> = [];
+  // Only send IDs and the generic API type. The first ID in imageOrder is the table thumbnail.
+  for (const { id, replaces } of imageDraft ?? []) {
+    imageOrder.push(id);
+    if (replaces) removedImageIds.push(replaces.id);
+    if (!savedIds.has(id)) imageLinks.push({ id, type: 'other' });
+  }
+
+  return {
+    ...fields,
+    ...(imageDraft && { imageOrder }),
+    ...(imageLinks.length > 0 && { imageLinks }),
+    ...(removedImageIds.length > 0 && { removedImageIds }),
+  };
+}
 
 export const transitionItemTypeKeyToLabel = (itemTypeKey: string): string => {
   const table: Record<string, string> = {
@@ -279,11 +318,26 @@ export function transformItemsTableState(
 export const transformSubmitRequestErrors = (error: {
   data: { errors: ItemError[] };
 }): Record<string, string> => {
-  const {
-    data: { errors },
-  } = error;
+  const errors = error.data?.errors ?? [];
   const fields: Record<string, string> = {};
 
+  for (const { type } of errors) {
+    if (
+      type === 'ITEM_IMAGE_NOT_FOUND' ||
+      type === 'ITEM_IMAGE_INVALID_TYPE' ||
+      type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+    ) {
+      AppToaster.show({
+        message: intl.get(
+          type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+            ? 'item_image_limit_reached'
+            : 'item_images_link_failed',
+        ),
+        intent: Intent.DANGER,
+      });
+      break;
+    }
+  }
   if (errors.find((e) => e.type === ItemErrorType.ItemNameExists)) {
     fields.name = intl.get('the_name_used_before');
   }

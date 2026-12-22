@@ -23,8 +23,14 @@ export interface MfaCredential {
   code?: string;
   /** One of the single-use recovery codes. */
   recoveryCode?: string;
-  /** WebAuthn assertion, when that method is implemented. */
+  /** WebAuthn assertion object (legacy/generic). */
   credential?: Record<string, unknown>;
+  /** JSON-serialized WebAuthn assertion or attestation response. */
+  credentialJson?: string;
+  /** Parent MFA challenge token, used by stateful methods such as WebAuthn. */
+  challengeToken?: string;
+  /** Optional friendly name during WebAuthn setup. */
+  name?: string;
 }
 
 /**
@@ -39,7 +45,11 @@ export interface MfaMethodProvider {
   isEnrolled(userId: number): Promise<boolean>;
 
   /** Checks the credential of this method. */
-  verify(userId: number, credential: MfaCredential): Promise<boolean>;
+  verify(
+    userId: number,
+    credential: MfaCredential,
+    challengeToken?: string,
+  ): Promise<boolean>;
 
   /**
    * Optional server-side preparation before the user enters a credential,
@@ -51,18 +61,27 @@ export interface MfaMethodProvider {
   ): Promise<Record<string, unknown> | null>;
 
   /** Setup hooks, only for methods that can be enrolled during sign-in. */
-  startSetup?(userId: number): Promise<MfaSetupStartResult>;
-  confirmSetup?(userId: number, code: string): Promise<string[] | null>;
+  startSetup?(
+    userId: number,
+    challengeToken?: string,
+  ): Promise<MfaSetupStartResult>;
+  confirmSetup?(
+    userId: number,
+    code: string,
+    credential?: MfaCredential,
+  ): Promise<string[] | null>;
 }
 
 /**
  * A method-specific setup payload. TOTP returns a secret and its otpauth URI;
- * other methods will return their own fields.
+ * WebAuthn returns serialized PublicKeyCredentialCreationOptions.
  */
 export interface MfaSetupStartResult {
   method: MfaMethodId;
-  /** TOTP setup fields; other methods will add their own. */
+  /** TOTP setup fields. */
   secret?: string;
   otpauthUrl?: string;
+  /** WebAuthn registration options serialized as JSON. */
+  optionsJson?: string;
   [key: string]: unknown;
 }

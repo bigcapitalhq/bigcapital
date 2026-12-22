@@ -13,6 +13,7 @@ export const VENDORS_BALANCE_SUMMARY = 'VENDORS_BALANCE_SUMMARY';
 export const CUSTOMERS_BALANCE_SUMMARY = 'CUSTOMERS_BALANCE_SUMMARY';
 export const SALES_BY_ITEMS = 'SALES_BY_ITEMS';
 export const PURCHASES_BY_ITEMS = 'PURCHASES_BY_ITEMS';
+export const EXPENSE_DETAILS = 'EXPENSE_DETAILS';
 export const INVENTORY_VALUATION = 'INVENTORY_VALUATION';
 export const INVENTORY_SUMMARY = 'INVENTORY_SUMMARY';
 export const CASH_FLOW_STATEMENT = 'CASH_FLOW_STATEMENT';
@@ -21,7 +22,6 @@ export const TRANSACTIONS_BY_REFERENCE = 'TRANSACTIONS_BY_REFERENCE';
 export const REALIZED_GAIN_OR_LOSS = 'REALIZED_GAIN_OR_LOSS';
 export const UNREALIZED_GAIN_OR_LOSS = 'UNREALIZED_GAIN_OR_LOSS';
 export const SALES_TAX_LIABILITY_SUMMARY = 'SALES_TAX_LIABILITY_SUMMARY';
-export const BUDGET_VS_ACTUAL = 'BUDGET_VS_ACTUAL';
 
 // Query key factory
 export const financialReportsKeys = {
@@ -56,6 +56,8 @@ export const financialReportsKeys = {
     [FINANCIAL_REPORT, SALES_BY_ITEMS, query] as const,
   purchasesByItems: (query?: Record<string, unknown>) =>
     [FINANCIAL_REPORT, PURCHASES_BY_ITEMS, query] as const,
+  expenseDetails: (query?: Record<string, unknown>) =>
+    [FINANCIAL_REPORT, EXPENSE_DETAILS, query] as const,
   inventoryValuation: (query?: Record<string, unknown>) =>
     [FINANCIAL_REPORT, INVENTORY_VALUATION, query] as const,
   inventorySummary: (query?: Record<string, unknown>) =>
@@ -72,8 +74,6 @@ export const financialReportsKeys = {
     [FINANCIAL_REPORT, UNREALIZED_GAIN_OR_LOSS, query] as const,
   salesTaxLiability: (query?: Record<string, unknown>) =>
     [FINANCIAL_REPORT, SALES_TAX_LIABILITY_SUMMARY, query] as const,
-  budgetVsActual: (query?: Record<string, unknown>) =>
-    [FINANCIAL_REPORT, BUDGET_VS_ACTUAL, query] as const,
 };
 
 // Grouped object for use in components/hooks
@@ -93,6 +93,7 @@ export const FinancialReportsQueryKeys = {
   CUSTOMERS_BALANCE_SUMMARY,
   SALES_BY_ITEMS,
   PURCHASES_BY_ITEMS,
+  EXPENSE_DETAILS,
   INVENTORY_VALUATION,
   INVENTORY_SUMMARY,
   CASH_FLOW_STATEMENT,
@@ -101,5 +102,4 @@ export const FinancialReportsQueryKeys = {
   REALIZED_GAIN_OR_LOSS,
   UNREALIZED_GAIN_OR_LOSS,
   SALES_TAX_LIABILITY_SUMMARY,
-  BUDGET_VS_ACTUAL,
 } as const;

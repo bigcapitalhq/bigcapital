@@ -1,8 +1,9 @@
 import * as FF from 'fp-ts/function';
 import type { CustomerFormValues } from '@/containers/Customers/CustomerForm/utils';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { Customer } from '@bigcapital/sdk-ts';
 import type { FormikHelpers } from 'formik';
-import { Card, DrawerLoading } from '@/components';
+import { DrawerLoading } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { CustomerFormFormik } from '@/containers/Customers/CustomerForm/CustomerFormFormik';
 import {
@@ -44,23 +45,19 @@ function QuickCustomerFormDrawerInner({
 }: QuickCustomerFormDrawerProps) {
   const addAutofillRef = useAddAutofillRef();
 
-  // Handle the form submit request success.
-  // `responseData` is typed as `unknown` because `CustomerFormFormik` forwards
-  // the mutate result opaquely; the SDK's `createCustomer` returns void so the
-  // created id is unavailable here. To preserve the previous runtime behavior
-  // we fall back to `customerId` when `responseData.id` is missing.
+  /** Autofills the originating select with the created ID or the existing customer ID on edit. */
   const handleSubmitSuccess = (
     values: CustomerFormValues,
     _formArgs: FormikHelpers<CustomerFormValues>,
     _submitPayload: CustomerFormSubmitPayload,
-    responseData?: unknown,
+    createdCustomer?: Customer,
   ) => {
-    if (autofillRef) {
-      const responseId =
-        (responseData as { id?: number } | undefined)?.id ?? customerId;
+    const savedId = createdCustomer?.id ?? customerId;
+    if (autofillRef && savedId != null) {
       addAutofillRef(autofillRef, {
-        displayName: values.displayName,
-        customerId: responseId,
+        id: savedId,
+        displayName: createdCustomer?.displayName ?? values.displayName,
+        currencyCode: createdCustomer?.currencyCode ?? values.currencyCode,
       });
     }
     closeDrawer(DRAWERS.QUICK_CREATE_CUSTOMER);

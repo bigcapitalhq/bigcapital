@@ -75,7 +75,9 @@ function ItemsDataTableInner({
   } = useItemsListContext();
 
   // Datatable columns.
-  const columns = useItemsTableColumns();
+  const columns = useItemsTableColumns({
+    itemImagesEnabled: Boolean(itemsSettings?.itemImagesEnabled),
+  });
 
   // History context.
   const history = useHistory();

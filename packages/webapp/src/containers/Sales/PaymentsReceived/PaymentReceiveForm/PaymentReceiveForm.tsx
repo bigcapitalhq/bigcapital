@@ -149,15 +149,14 @@ function PaymentReceiveFormRoot({ openDialog }: PaymentReceiveFormRootProps) {
         resetFormState({ resetForm, initialValues, values });
       }
     };
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors?: PaymentReceiveErrorResponse[] };
+    const onError = (error: {
+      data?: { errors?: PaymentReceiveErrorResponse[] };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setFieldError });
       }
-      setSubmitting(false);
     };
 
     if (paymentReceiveId) {

@@ -8,6 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useRecurringInvoicesListContext } from './RecurringInvoicesListProvider';
 import { withRecurringInvoicesActions } from './withRecurringInvoicesActions';
@@ -98,7 +99,8 @@ function RecurringInvoicesActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'refresh'} />}
+          icon={<Icon icon="refresh-16" iconSize={14} />}
+          aria-label={intl.get('refresh')}
           onClick={() =>
             queryClient.invalidateQueries({
               queryKey: recurringInvoicesKeys.all(),

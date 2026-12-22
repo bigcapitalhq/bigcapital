@@ -1,4 +1,5 @@
 import type { ApiFetcher } from './fetch-utils';
+import { withIdempotencyKey } from './fetch-utils';
 import { paths } from './schema';
 import {
   OpForPath,
@@ -152,10 +153,14 @@ export async function fetchVendorCreditRefunds(
 export async function createRefundVendorCredit(
   fetcher: ApiFetcher,
   vendorCreditId: number,
-  values: CreateRefundVendorCreditBody
+  values: CreateRefundVendorCreditBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const post = fetcher.path(VENDOR_CREDITS_ROUTES.REFUND).method('post').create();
-  await post({ vendorCreditId: String(vendorCreditId), ...values });
+  await post(
+    { vendorCreditId: String(vendorCreditId), ...values },
+    withIdempotencyKey(idempotencyKey)
+  );
 }
 
 export async function fetchRefundVendorCreditTransaction(
@@ -197,13 +202,14 @@ export async function fetchVendorCreditToApplyBills(
 export async function applyVendorCreditToBills(
   fetcher: ApiFetcher,
   vendorCreditId: number,
-  body: ApplyVendorCreditToBillsBody
+  body: ApplyVendorCreditToBillsBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const post = fetcher
     .path(VENDOR_CREDITS_ROUTES.APPLY_TO_BILLS)
     .method('post')
     .create();
-  await post({ vendorCreditId, ...body });
+  await post({ vendorCreditId, ...body }, withIdempotencyKey(idempotencyKey));
 }
 
 export async function fetchAppliedBillsToVendorCredit(

@@ -15,21 +15,20 @@ import { withAccounts } from '@/containers/Accounts/withAccounts';
 
 interface AccountsChartInnerProps {
   accountsTableState: WithAccountsProps['accountsTableState'];
-  accountsTableStateChanged: WithAccountsProps['accountsTableStateChanged'];
   resetAccountsTableState: WithAccountsTableActionsProps['resetAccountsTableState'];
   resetAccountsSelectedRows: WithAccountsTableActionsProps['resetAccountsSelectedRows'];
 }
 
 /**
- * Accounts chart list.
+ * Supplies the current chart query and identifies active filters before
+ * the table state is serialized for the API.
  */
 function AccountsChartInner({
   accountsTableState,
-  accountsTableStateChanged,
-
   resetAccountsTableState,
   resetAccountsSelectedRows,
 }: AccountsChartInnerProps) {
+  const { filterRoles, viewSlug, inactiveMode } = accountsTableState;
   // Resets the accounts table state and selected rows once the page unmount.
   useEffect(
     () => () => {
@@ -42,7 +41,7 @@ function AccountsChartInner({
   return (
     <AccountsChartProvider
       query={transformAccountsStateToQuery(accountsTableState)}
-      tableStateChanged={accountsTableStateChanged}
+      hasFilters={Boolean(filterRoles?.length || viewSlug || inactiveMode)}
     >
       <AccountsActionsBar />
       <AccountsChartDrawers />
@@ -60,8 +59,7 @@ function AccountsChartInner({
 export const AccountsChart = FF.pipe(
   AccountsChartInner,
   withAccountsTableActions,
-  withAccounts(({ accountsTableState, accountsTableStateChanged }) => ({
+  withAccounts(({ accountsTableState }) => ({
     accountsTableState,
-    accountsTableStateChanged,
   })),
 );

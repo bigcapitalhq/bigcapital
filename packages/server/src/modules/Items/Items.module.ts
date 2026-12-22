@@ -20,6 +20,11 @@ import { ItemsExportable } from './ItemsExportable.service';
 import { ItemsImportable } from './ItemsImportable.service';
 import { BulkDeleteItemsService } from './BulkDeleteItems.service';
 import { ValidateBulkDeleteItemsService } from './ValidateBulkDeleteItems.service';
+import { S3Module } from '../S3/S3.module';
+import { ItemImageProcessor } from './ItemImageProcessor';
+import { AddItemImagesService } from './AddItemImages.service';
+import { DeleteItemImageService } from './DeleteItemImage.service';
+import { LinkItemImagesService } from './LinkItemImages.service';
 
 @Module({
   imports: [
@@ -28,6 +33,7 @@ import { ValidateBulkDeleteItemsService } from './ValidateBulkDeleteItems.servic
     TenancyDatabaseModule,
     DynamicListModule,
     InventoryAdjustmentsModule,
+    S3Module,
   ],
   controllers: [ItemsController],
   providers: [
@@ -46,6 +52,10 @@ import { ValidateBulkDeleteItemsService } from './ValidateBulkDeleteItems.servic
     ItemsImportable,
     BulkDeleteItemsService,
     ValidateBulkDeleteItemsService,
+    ItemImageProcessor,
+    AddItemImagesService,
+    DeleteItemImageService,
+    LinkItemImagesService,
   ],
   exports: [ItemsEntriesService, ItemsExportable, ItemsImportable],
 })

@@ -1,7 +1,6 @@
 import * as FF from 'fp-ts/function';
 import { useEffect } from 'react';
 import styled from 'styled-components';
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBankingActions } from '../withBankingActions';
 import { AccountTransactionsAllProvider } from './AccountTransactionsAllBoot';
 import { AccountTransactionsDataTable } from './AccountTransactionsDataTable';
@@ -11,24 +10,18 @@ const Box = styled.div`
   margin: 30px 15px;
 `;
 
-const CashflowTransactionsTableCard = styled.div`
-  background: var(--color-bank-transactions-content-background);
-  border: 2px solid var(--color-bank-transactions-content-border);
-  border-radius: 10px;
-  padding: 30px 18px;
-  flex: 0 1;
-`;
-
 interface AccountTransactionsAllProps
   extends Pick<
     WithBankingActionsProps,
     'resetCategorizedTransactionsSelected'
   > {}
 
+/** Displays the account register and clears its bulk selection when leaving the tab. */
 function AccountTransactionsAllRoot({
   resetCategorizedTransactionsSelected,
 }: AccountTransactionsAllProps) {
   useEffect(
+    /** Clears the toolbar selection when the register unmounts. */
     () => () => {
       resetCategorizedTransactionsSelected();
     },
@@ -36,13 +29,11 @@ function AccountTransactionsAllRoot({
   );
 
   return (
-    <AccountTransactionsAllProvider>
-      <Box>
-        <CashflowTransactionsTableCard>
-          <AccountTransactionsDataTable />
-        </CashflowTransactionsTableCard>
-      </Box>
-    </AccountTransactionsAllProvider>
+    <Box>
+      <AccountTransactionsAllProvider>
+        <AccountTransactionsDataTable />
+      </AccountTransactionsAllProvider>
+    </Box>
   );
 }
 

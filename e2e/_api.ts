@@ -127,6 +127,20 @@ async function send(
   return body;
 }
 
+/** Activates the self-hosted test server once for all organizations that need Enterprise. */
+export async function enableEnterpriseForTests() {
+  const base = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
+  const auth = readApiAuth();
+  const meta = await send(base, auth, '/api/dashboard/boot', { method: 'GET' });
+  if (meta.is_bigcapital_cloud || meta.enterprise_license_active) return;
+
+  const result = await send(base, auth, '/api/enterprise-license/validate', {
+    method: 'POST',
+    body: JSON.stringify({ license_key: 'BIGCAPITAL-ENTERPRISE-TEST' }),
+  });
+  if (!result.valid) throw new Error('Enterprise test license was rejected');
+}
+
 /**
  * Retrieves the tenant accounts chart.
  */

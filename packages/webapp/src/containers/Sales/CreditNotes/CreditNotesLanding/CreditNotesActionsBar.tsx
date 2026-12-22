@@ -5,14 +5,12 @@ import {
   NavbarGroup,
   Alignment,
   Intent,
-  Menu,
+  MenuDivider,
   MenuItem,
-  Popover,
-  PopoverInteractionKind,
-  Position,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useCreditNoteListContext } from './CreditNotesListProvider';
 import { useBulkDeleteCreditNotesDialog } from './hooks/use-bulk-delete-credit-notes-dialog';
@@ -32,14 +30,20 @@ import {
   DashboardRowsHeightButton,
   DashboardActionsBar,
   DashboardSearchButton,
+  DashboardPreferencesButton,
 } from '@/components';
-import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  CreditNoteAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface CreditNotesActionsBarProps
   extends Pick<WithCreditNotesProps, 'creditNotesSelectedRows'>,
@@ -61,6 +65,10 @@ function CreditNotesActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
   const {
     CreditNotesView,
@@ -102,6 +110,11 @@ function CreditNotesActionsBarInner({
   };
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'CreditNote' });
+  };
+
+  /** Opens credit note preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/credit-notes');
   };
 
   const { openBulkDeleteDialog, isValidatingBulkDeleteCreditNotes } =
@@ -180,6 +193,7 @@ function CreditNotesActionsBarInner({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={creditNoteTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -193,24 +207,27 @@ function CreditNotesActionsBarInner({
           }
           isLoading={isCreditNotesFetching}
         />
-        <Popover
-          minimal={true}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_RIGHT}
-          modifiers={{
-            offset: { options: { offset: [0, 4] } },
-          }}
-          content={
-            <Menu>
-              <MenuItem
-                onClick={handleCustomizeBtnClick}
-                text={'Customize Templates'}
-              />
-            </Menu>
-          }
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
-        </Popover>
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

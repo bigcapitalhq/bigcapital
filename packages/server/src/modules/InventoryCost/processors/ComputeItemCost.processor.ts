@@ -4,15 +4,14 @@ import { Scope } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { ClsService, UseCls } from 'nestjs-cls';
 import * as moment from 'moment';
-import { TenantJobPayload } from '@/interfaces/Tenant';
 import { InventoryComputeCostService } from '../commands/InventoryComputeCost.service';
 import { events } from '@/common/events/events';
-import { ComputeItemCostQueue } from '../types/InventoryCost.types';
+import {
+  ComputeItemCostJobPayload,
+  ComputeItemCostQueue,
+  IComputeItemCostJobCompletedPayload,
+} from '../types/InventoryCost.types';
 
-interface ComputeItemCostJobPayload extends TenantJobPayload {
-  itemId: number;
-  startingDate: Date | string;
-}
 @Processor({
   name: ComputeItemCostQueue,
   scope: Scope.REQUEST,
@@ -32,10 +31,10 @@ export class ComputeItemCostProcessor extends WorkerHost {
   }
 
   /**
-   * Process the compute item cost job.
+   * Runs the calculation and announces completion in the job's own workspace.
    * @param {Job<ComputeItemCostJobPayload>} job - The job to process
    */
-  @UseCls()
+  @UseCls({ runOptions: { ifNested: 'override' } })
   async process(job: Job<ComputeItemCostJobPayload>) {
     const { itemId, startingDate, organizationId, userId } = job.data;
 
@@ -57,7 +56,12 @@ export class ComputeItemCostProcessor extends WorkerHost {
       // Emit job completed event
       await this.eventEmitter.emitAsync(
         events.inventory.onComputeItemCostJobCompleted,
-        { startingDate: startingDateObj, itemId, organizationId, userId },
+        {
+          startingDate: startingDateObj,
+          itemId,
+          organizationId,
+          userId,
+        } satisfies IComputeItemCostJobCompletedPayload,
       );
       console.log(
         `[info] Compute item cost for item ${itemId} completed successfully`,

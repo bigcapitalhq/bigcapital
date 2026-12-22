@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Knex } from 'knex';
 import { Batch } from '../models/Batch';
+import { BatchesQuantitySyncService } from '../BatchesQuantitySync.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { batchEvents } from '../Batches.events';
@@ -27,6 +28,8 @@ export class EditBatchService {
 
     @Inject(Batch.name)
     private readonly batchModel: TenantModelProxy<typeof Batch>,
+
+    private readonly quantitySync: BatchesQuantitySyncService,
 
     private readonly validators: BatchesValidators,
   ) {}
@@ -67,37 +70,48 @@ export class EditBatchService {
       } as IBatchEditingPayload);
 
       const quantity =
-        dto.quantity !== undefined ? toBatchQuantity(dto.quantity) : undefined;
+        dto.quantity == null || oldBatch.quantity == null
+          ? undefined
+          : toBatchQuantity(dto.quantity);
 
-      // Only manually created batches use the entered quantity as opening
-      // stock. Transaction-backed batches are driven by their inventory
-      // transactions, so editing the quantity does not alter the balance.
+      const delta =
+        quantity === undefined
+          ? undefined
+          : toBatchQuantity(quantity - toBatchQuantity(oldBatch.quantity));
       const quantityOnHand =
-        quantity !== undefined && oldBatch.sourceTransactionType == null
-          ? toBatchQuantity(
-              toBatchQuantity(oldBatch.quantityOnHand) +
-                toBatchQuantity(quantity - toBatchQuantity(oldBatch.quantity)),
-            )
-          : undefined;
+        delta === undefined
+          ? undefined
+          : toBatchQuantity(toBatchQuantity(oldBatch.quantityOnHand) + delta);
 
-      const batch = await this.batchModel()
-        .query(transaction)
-        .patchAndFetchById(id, {
-          ...(dto.batchNumber !== undefined
-            ? { batchNumber: batchNumber }
-            : {}),
-          ...(dto.batchRef !== undefined
-            ? { batchRef: dto.batchRef?.trim() || null }
-            : {}),
-          ...(dto.manufacturedDate !== undefined
-            ? { manufacturedDate: formatBatchDate(dto.manufacturedDate) }
-            : {}),
-          ...(dto.expiryDate !== undefined
-            ? { expiryDate: formatBatchDate(dto.expiryDate) }
-            : {}),
-          ...(quantity !== undefined ? { quantity } : {}),
-          ...(quantityOnHand !== undefined ? { quantityOnHand } : {}),
-        });
+      const patch = {
+        ...(dto.batchNumber !== undefined ? { batchNumber } : {}),
+        ...(dto.batchRef !== undefined
+          ? { batchRef: dto.batchRef?.trim() || null }
+          : {}),
+        ...(dto.manufacturedDate !== undefined
+          ? { manufacturedDate: formatBatchDate(dto.manufacturedDate) }
+          : {}),
+        ...(dto.expiryDate !== undefined
+          ? { expiryDate: formatBatchDate(dto.expiryDate) }
+          : {}),
+        ...(quantity !== undefined ? { quantity } : {}),
+        ...(quantityOnHand !== undefined ? { quantityOnHand } : {}),
+      };
+      const batch =
+        Object.keys(patch).length > 0
+          ? await this.batchModel()
+              .query(transaction)
+              .patchAndFetchById(id, patch)
+          : oldBatch;
+
+      if (delta !== undefined) {
+        await this.quantitySync.changeWarehouseBalance(
+          id,
+          delta,
+          oldBatch.openingWarehouseId,
+          transaction,
+        );
+      }
 
       // Triggers `onBatchEdited` event.
       await this.eventEmitter.emitAsync(batchEvents.onEdited, {

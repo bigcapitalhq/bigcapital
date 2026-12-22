@@ -50,7 +50,7 @@ export class CreateBill {
     billDTO: CreateBillDto,
     trx?: Knex.Transaction,
   ): Promise<Bill> {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Retrieves the given bill vendor or throw not found error.
@@ -59,8 +59,11 @@ export class CreateBill {
       .findById(billDTO.vendorId)
       .throwIfNotFound();
 
-    // Validate the bill number uniqiness on the storage.
-    await this.validators.validateBillNumberExists(billDTO.billNumber);
+    // Validate the bill number uniqiness on the storage. Bills without a
+    // number are skipped, as their number is optional.
+    if (billDTO.billNumber) {
+      await this.validators.validateBillNumberExists(billDTO.billNumber);
+    }
 
     // Validate items IDs existance.
     await this.itemsEntriesService.validateItemsIdsExistance(billDTO.entries);

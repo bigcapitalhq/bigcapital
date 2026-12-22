@@ -3,6 +3,8 @@ import { ClsService } from 'nestjs-cls';
 import { Knex } from 'knex';
 import * as moment from 'moment';
 import '@/utils/moment-mysql';
+import { Features } from '@/common/types/Features';
+import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { AuditLog } from './models/AuditLog.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
@@ -22,6 +24,7 @@ export interface RecordAuditLogParams {
 export class AuditLogService {
   constructor(
     private readonly cls: ClsService,
+    private readonly features: FeaturesManager,
     @Inject(AuditLog.name)
     private readonly auditLogModel: TenantModelProxy<typeof AuditLog>,
     @Inject(TENANCY_DB_CONNECTION)
@@ -29,11 +32,13 @@ export class AuditLogService {
   ) {}
 
   /**
-   * Persists one audit row. Prefer always passing `trx` from domain event payloads so the
+   * Persists one audit row when audit logging is enabled. Pass `trx` from domain event payloads so the
    * audit row rolls back with failed business transactions. If `trx` is omitted, the insert
    * runs on a separate connection/transaction (only use after the business change committed).
    */
   async record(params: RecordAuditLogParams): Promise<void> {
+    if (!(await this.features.accessible(Features.AUDIT_LOGS))) return;
+
     const userId = this.cls.get<number>('userId') ?? null;
     const ip = (this.cls.get<string>('ip') as string) ?? null;
     const executor =
@@ -68,6 +73,7 @@ export class AuditLogService {
     return Number.isInteger(value) ? value : null;
   }
 
+  /** Limits the stored metadata to a serializable audit summary. */
   private normalizeMetadata(
     metadata: Record<string, unknown> | null | undefined,
   ): Record<string, unknown> | null {

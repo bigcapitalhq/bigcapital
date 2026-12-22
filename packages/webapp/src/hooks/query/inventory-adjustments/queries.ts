@@ -22,6 +22,7 @@ import type {
   EditQuickInventoryAdjustmentBody,
   GetInventoryAdjustmentsQuery,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -34,10 +35,13 @@ export function useCreateInventoryAdjustment(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateQuickInventoryAdjustmentBody, idempotencyKey) =>
+      createQuickInventoryAdjustment(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateQuickInventoryAdjustmentBody) =>
-      createQuickInventoryAdjustment(fetcher, values),
+    mutationFn,
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
     },

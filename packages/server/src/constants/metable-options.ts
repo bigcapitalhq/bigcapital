@@ -56,6 +56,14 @@ export const SettingsOptions = {
       type: 'string',
     },
   },
+  homepage: {
+    primary_bank_account_id: {
+      type: 'number',
+    },
+    secondary_bank_account_id: {
+      type: 'number',
+    },
+  },
   manual_journals: {
     next_number: {
       type: 'string',
@@ -188,6 +196,9 @@ export const SettingsOptions = {
       type: 'string',
     },
     prevent_stock_from_going_below_zero: {
+      type: 'boolean',
+    },
+    item_images_enabled: {
       type: 'boolean',
     },
     table_size: {
@@ -383,6 +394,15 @@ export const SettingsOptions = {
       type: 'boolean',
     },
     budgeting: {
+      type: 'boolean',
+    },
+    audit_logs: {
+      type: 'boolean',
+    },
+    manual_journal_templates: {
+      type: 'boolean',
+    },
+    workspaces: {
       type: 'boolean',
     },
   },

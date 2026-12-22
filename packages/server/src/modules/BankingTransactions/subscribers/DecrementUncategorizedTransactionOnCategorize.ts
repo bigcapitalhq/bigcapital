@@ -1,4 +1,4 @@
-import PromisePool from '@supercharge/promise-pool';
+import { Knex } from 'knex';
 import {
   ICashflowTransactionCategorizedPayload,
   ICashflowTransactionUncategorizedPayload,
@@ -12,59 +12,49 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DecrementUncategorizedTransactionOnCategorizeSubscriber {
+  /** Provides the tenant accounts whose feed counts change. */
   constructor(
     @Inject(Account.name)
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /**
-   * Decrement the uncategoirzed transactions on the account once categorizing.
-   * @param {ICashflowTransactionCategorizedPayload}
-   */
-  @OnEvent(events.cashflow.onTransactionCategorized)
+  /** Updates each account once and lets any failed update abort the posting. */
+  private async adjustCounts(
+    rows: UncategorizedBankTransaction[],
+    change: 1 | -1,
+    trx: Knex.Transaction,
+  ) {
+    const changes = new Map<number, number>();
+    for (const row of rows) {
+      if (row.isPending) continue;
+      changes.set(row.accountId, (changes.get(row.accountId) ?? 0) + change);
+    }
+    for (const [accountId, delta] of changes) {
+      await this.accountModel()
+        .query(trx)
+        .findById(accountId)
+        .increment('uncategorizedTransactions', delta);
+    }
+  }
+
+  /** Removes categorized rows from the outstanding feed count. */
+  @OnEvent(events.cashflow.onTransactionCategorized, { suppressErrors: false })
   public async decrementUnCategorizedTransactionsOnCategorized({
     uncategorizedTransactions,
     trx,
   }: ICashflowTransactionCategorizedPayload) {
-    await PromisePool.withConcurrency(1)
-      .for(uncategorizedTransactions)
-      .process(
-        async (uncategorizedTransaction: UncategorizedBankTransaction) => {
-          // Cannot continue if the transaction is still pending.
-          if (uncategorizedTransaction.isPending) {
-            return;
-          }
-          await this.accountModel()
-            .query(trx)
-            .findById(uncategorizedTransaction.accountId)
-            .decrement('uncategorizedTransactions', 1);
-        },
-      );
+    await this.adjustCounts(uncategorizedTransactions, -1, trx);
   }
 
-  /**
-   * Increment the uncategorized transaction on the given account on uncategorizing.
-   * @param {IManualJournalDeletingPayload}
-   */
-  @OnEvent(events.cashflow.onTransactionUncategorized)
+  /** Counts every feed row restored by reversing the posting. */
+  @OnEvent(events.cashflow.onTransactionUncategorized, {
+    suppressErrors: false,
+  })
   public async incrementUnCategorizedTransactionsOnUncategorized({
     uncategorizedTransactions,
     trx,
   }: ICashflowTransactionUncategorizedPayload) {
-    await PromisePool.withConcurrency(1)
-      .for(uncategorizedTransactions)
-      .process(
-        async (uncategorizedTransaction: UncategorizedBankTransaction) => {
-          // Cannot continue if the transaction is still pending.
-          if (uncategorizedTransaction.isPending) {
-            return;
-          }
-          await this.accountModel()
-            .query(trx)
-            .findById(uncategorizedTransaction.accountId)
-            .increment('uncategorizedTransactions', 1);
-        },
-      );
+    await this.adjustCounts(uncategorizedTransactions, 1, trx);
   }
 
   /**

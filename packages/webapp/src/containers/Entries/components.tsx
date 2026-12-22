@@ -11,6 +11,7 @@ import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
 import { ItemStockTooltip } from './ItemStockTooltip';
 import styles from './QuantityCell.module.scss';
+import type { BatchAvailabilityAdjustment } from './ItemEntriesTableProvider';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { Item } from '@bigcapital/sdk-ts';
@@ -141,6 +142,7 @@ interface BatchEntryCellProps {
   row: {
     index: number;
     original: {
+      warehouseId?: number | string;
       itemId?: number | string;
       batchId?: number | null;
       batch?: Batch | null;
@@ -151,6 +153,8 @@ interface BatchEntryCellProps {
   payload: {
     items?: Array<{ id: number; type?: string; name?: string }>;
     batchMode?: 'purchase' | 'sale' | 'return';
+    batchAvailabilityAdjustment?: BatchAvailabilityAdjustment;
+    warehouseId?: number | string;
     updateRow: (rowIndex: number, patch: Record<string, unknown>) => void;
   };
 }
@@ -185,6 +189,10 @@ export function BatchEntryCell({ row, payload }: BatchEntryCellProps) {
       <SaleBatchAllocationsPopover
         isReturn={payload.batchMode === 'return'}
         itemId={Number(original.itemId)}
+        rowIndex={index}
+        batchAvailabilityAdjustment={payload.batchAvailabilityAdjustment}
+        key={original.warehouseId || payload.warehouseId}
+        warehouseId={original.warehouseId || payload.warehouseId}
         entryQuantity={original.quantity ?? 0}
         allocations={allocations}
         onApply={(nextAllocations) => {

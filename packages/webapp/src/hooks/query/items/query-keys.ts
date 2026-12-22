@@ -14,6 +14,9 @@ export const ITEM_INVENTORY_COST = 'ITEM_INVENTORY_COST';
 export const itemsKeys = {
   all: () => [ITEMS] as const,
   list: (query?: Record<string, unknown>) => [ITEMS, query] as const,
+  /** Scope the unlinked gallery to the active organization and invalidate it on item saves. */
+  unlinkedImages: (organizationId: string | null | undefined) =>
+    [ITEMS, 'unlinked-images', organizationId] as const,
   detail: (id: number | null | undefined) => [ITEM, id] as const,
   categories: () => [ITEMS_CATEGORIES] as const,
   category: (id: number | null | undefined) => [ITEM_CATEGORY, id] as const,

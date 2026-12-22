@@ -40,9 +40,18 @@ export const events = {
     build: 'onOrganizationBuild',
     built: 'onOrganizationBuilt',
 
+    setupStarted: 'onOrganizationSetupStarted',
+    setupFailed: 'onOrganizationSetupFailed',
+
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',
+    metadataUpdated: 'onOrganizationMetadataUpdated',
+  },
+
+  settings: {
+    accountingBasisUpdated: 'onAccountingBasisUpdated',
+    enterpriseLicenseChanged: 'onEnterpriseLicenseChanged',
   },
 
   /**
@@ -105,6 +114,10 @@ export const events = {
     onActivated: 'onAccountActivated',
   },
 
+  ledger: {
+    onChanged: 'onLedgerChanged',
+  },
+
   /**
    * Contacts service.
    */
@@ -128,20 +141,6 @@ export const events = {
 
     onPublished: 'onManualJournalPublished',
     onPublishing: 'onManualJournalPublishing',
-  },
-
-  /**
-   * Budgets service.
-   */
-  budgets: {
-    onCreating: 'onBudgetCreating',
-    onCreated: 'onBudgetCreated',
-
-    onEditing: 'onBudgetEditing',
-    onEdited: 'onBudgetEdited',
-
-    onDeleting: 'onBudgetDeleting',
-    onDeleted: 'onBudgetDeleted',
   },
 
   /**
@@ -404,6 +403,18 @@ export const events = {
 
     onInactivating: 'onInactivating',
     onInactivated: 'onItemInactivated',
+  },
+
+  /** Item image batches, gallery changes and individual deletions. */
+  itemImage: {
+    onAdding: 'onItemImagesAdding',
+    onAdded: 'onItemImagesAdded',
+
+    onLinking: 'onItemImagesLinking',
+    onLinked: 'onItemImagesLinked',
+
+    onDeleting: 'onItemImageDeleting',
+    onDeleted: 'onItemImageDeleted',
   },
 
   /**
@@ -756,6 +767,8 @@ export const events = {
 
   // Import files.
   import: {
+    onProcessing: 'onImportFileProcessing',
+    onProcessed: 'onImportFileProcessed',
     onImportCommitted: 'onImportFileCommitted',
   },
 
@@ -822,6 +835,5 @@ export const events = {
     onVendorTransactionsViewed: 'onVendorTransactionsViewed',
     onSalesByItemViewed: 'onSalesByItemViewed',
     onPurchasesByItemViewed: 'onPurchasesByItemViewed',
-    onBudgetVsActualViewed: 'onBudgetVsActualViewed',
   },
 };

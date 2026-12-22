@@ -30,7 +30,7 @@ import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { AccountDialogAction } from '@/containers/Dialogs/AccountDialog/utils';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { useFilteredRowExpansion, useMemorizedColumnsWidths } from '@/hooks';
 
 interface AccountsDataTableProps
   extends WithAlertActionsProps,
@@ -42,11 +42,12 @@ interface AccountsDataTableProps
 type AccountsTableProps = BP_TableProps<AccountTableRow>;
 
 const EMPTY_ACCOUNTS: AccountTableRow[] = [];
+/** Supplies the children returned for each branch of the chart. */
 const getSubRows = (account: AccountTableRow) => account.children;
 const rowExpanderButtonProps = { onClick: stopExpanderPropagation };
 
 /**
- * Accounts data-table.
+ * Renders the account hierarchy with row selection and account actions.
  */
 function AccountsDataTableInner({
   // #withAlertsDialog
@@ -64,12 +65,19 @@ function AccountsDataTableInner({
   // #withAccounts
   accountsSelectedRows,
 }: AccountsDataTableProps) {
-  const { isAccountsLoading, isAccountsFetching, accounts, accountsSettings } =
-    useAccountsChartContext();
+  const {
+    isAccountsLoading,
+    isAccountsFetching,
+    accounts,
+    accountsSettings,
+    isFiltered,
+  } = useAccountsChartContext();
   const data = accounts ?? EMPTY_ACCOUNTS;
   const isEmpty = !isAccountsLoading && data.length === 0;
   const isSmall = isSmallTableSize(accountsSettings?.tableSize);
   const loadingOptions = isAccountsLoading ? TABLE_LOADING_OPTIONS : undefined;
+
+  const expansion = useFilteredRowExpansion(data, isFiltered);
 
   const columns = useAccountsTableColumns();
   const [columnSizing, setColumnSizing] = useMemorizedColumnsWidths(
@@ -81,22 +89,22 @@ function AccountsDataTableInner({
     setAccountsSelectedRows,
   );
 
-  // Handle delete action account.
+  /** Opens the deletion confirmation for the selected account. */
   const handleDeleteAccount = (account: AccountTableRow) => {
     openAlert('account-delete', { accountId: account.id });
   };
 
-  // Handle activate action account.
+  /** Opens the activation confirmation for an inactive account. */
   const handleActivateAccount = (account: AccountTableRow) => {
     openAlert('account-activate', { accountId: account.id });
   };
 
-  // Handle inactivate action account.
+  /** Opens the deactivation confirmation for an active account. */
   const handleInactivateAccount = (account: AccountTableRow) => {
     openAlert('account-inactivate', { accountId: account.id });
   };
 
-  // Handle edit account action.
+  /** Opens the account form with the selected account's details. */
   const handleEditAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.Edit,
@@ -104,12 +112,12 @@ function AccountsDataTableInner({
     });
   };
 
-  // Handle view detail account.
+  /** Opens the details drawer for the clicked account. */
   const handleViewDetailAccount = ({ id }: AccountTableRow) => {
     openDrawer(DRAWERS.ACCOUNT_DETAILS, { accountId: id });
   };
 
-  // Handle new child button click.
+  /** Prefills a new sub-account with its parent's ID and account type. */
   const handleNewChildAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.NewChild,
@@ -126,6 +134,7 @@ function AccountsDataTableInner({
     onViewDetails: handleViewDetailAccount,
   };
 
+  /** Identifies account cells and opens the correct row at any depth. */
   const getCellProps: AccountsTableProps['getCellProps'] = ({
     row,
     column,
@@ -136,6 +145,7 @@ function AccountsDataTableInner({
     onClick: onCellDetailClick(() => handleViewDetailAccount(row.original)),
   });
 
+  /** Builds the context menu for the account under the pointer. */
   const bodyContextMenuRenderer: AccountsTableProps['bodyContextMenuRenderer'] =
     (context) => {
       const row = context.getTargetRow();
@@ -151,6 +161,7 @@ function AccountsDataTableInner({
         getRowId={getRowId}
         getSubRows={getSubRows}
         autoResetExpanded={false}
+        {...expansion}
         rowExpanderButtonProps={rowExpanderButtonProps}
         enableRowHeader={false}
         enableRowVirtualization

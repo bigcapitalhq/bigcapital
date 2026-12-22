@@ -13,12 +13,18 @@ export const TABLE_LOADING_OPTIONS = [
 
 export const getRowId = (record: { id: number }) => String(record.id);
 
+export const DASHBOARD_ROW_EXPANDER_ICON_PROPS = {
+  size: 16,
+  color: 'var(--color-gray3)',
+};
+
 export const getDashboardTableProps = (compact: boolean) => ({
   rowHeight: compact ? 40 : 48,
   rowSelectionColumnWidth: 42,
   enableCopyOnSelect: true,
   enableRowHover: true,
   enableCellHover: true,
+  rowExpanderIconProps: DASHBOARD_ROW_EXPANDER_ICON_PROPS,
 });
 
 export const onCellDetailClick =

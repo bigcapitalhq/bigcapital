@@ -176,9 +176,8 @@ export function PurchaseBatchAllocationsPopover({
     setIsSaving(true);
 
     try {
-      // Existing rows carry their `batchId` and are updated by the bulk
-      // endpoint; rows without it are created. Both happen in one request and
-      // one database transaction.
+      // Save the batch details now. The allocations provide the stock
+      // quantities when the bill posts.
       const savedBatches = await bulkSaveBatches({
         itemId,
         batches: rows.map((row) => ({
@@ -191,12 +190,6 @@ export function PurchaseBatchAllocationsPopover({
           expiryDate: row.expiryDate
             ? moment(row.expiryDate).format('YYYY-MM-DD')
             : null,
-          ...(!row.batchId
-            ? {
-                quantity: toNumber(row.quantity),
-                sourceTransactionType: 'Bill',
-              }
-            : {}),
         })),
       });
 

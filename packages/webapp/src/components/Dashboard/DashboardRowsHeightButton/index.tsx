@@ -18,6 +18,7 @@ import { DEFAULT_TABLE_SIZE, getTableSize } from '@/constants/tables';
 interface DashboardRowsHeightButtonProps {
   initialValue?: any;
   value?: any;
+  showMenuIcons?: boolean;
   onChange?: (size: any, event?: React.SyntheticEvent) => void;
 }
 
@@ -27,6 +28,7 @@ interface DashboardRowsHeightButtonProps {
 export function DashboardRowsHeightButton({
   initialValue = DEFAULT_TABLE_SIZE,
   value,
+  showMenuIcons = false,
   onChange,
 }: DashboardRowsHeightButtonProps) {
   const [localSize, setLocalSize] = React.useState(
@@ -53,10 +55,12 @@ export function DashboardRowsHeightButton({
         <Menu className={Style.menu}>
           <MenuDivider title={<T id={'dashboard.rows_height'} />} />
           <MenuItem
+            icon={showMenuIcons ? <Icon icon="table-row-small" /> : undefined}
             onClick={handleItemClick('small')}
             text={<T id={'dashboard.row_small'} />}
           />
           <MenuItem
+            icon={showMenuIcons ? <Icon icon="table-row-medium" /> : undefined}
             onClick={handleItemClick('medium')}
             text={<T id={'dashboard.row_medium'} />}
           />

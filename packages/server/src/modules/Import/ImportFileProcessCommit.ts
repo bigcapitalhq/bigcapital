@@ -1,14 +1,21 @@
-import { Knex } from 'knex';
+import type { Knex } from 'knex';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import {
+import type {
   IImportFileCommitedEventPayload,
   ImportFilePreviewPOJO,
 } from './interfaces';
 import { ImportFileProcess } from './ImportFileProcess';
 import { ImportAls } from './ImportALS';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { events } from '@/common/events/events';
-import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
+import { UnitOfWork } from '../Tenancy/TenancyDB/UnitOfWork.service';
+
+interface ImportCommitResult {
+  importId: string;
+  result: string | null;
+}
+
+const IMPORT_COMMIT_RESULTS = 'import_commit_results';
 
 @Injectable()
 export class ImportFileProcessCommit {
@@ -16,42 +23,51 @@ export class ImportFileProcessCommit {
     private readonly importFile: ImportFileProcess,
     private readonly importAls: ImportAls,
     private readonly eventEmitter: EventEmitter2,
-
-    @Inject(TENANCY_DB_CONNECTION)
-    private readonly tenantKnex: () => Knex,
+    private readonly uow: UnitOfWork,
   ) {}
 
-  /**
-   * Commits the imported file under ALS.
-   * @param {string} importId - The import ID.
-   * @returns {Promise<ImportFilePreviewPOJO>}
-   */
+  /** Publishes the import parameters only after a new import has committed. */
   public commit(importId: string): Promise<ImportFilePreviewPOJO> {
-    return this.importAls.runCommit<Promise<ImportFilePreviewPOJO>>(() =>
-      this.commitAlsRun(importId),
-    );
+    return this.importAls.runCommit(async () => {
+      const { meta, event } = await this.uow.withTransaction((trx) =>
+        this.commitOnce(importId, trx),
+      );
+
+      if (event) {
+        await this.eventEmitter.emitAsync(
+          events.import.onImportCommitted,
+          event,
+        );
+      }
+      return meta;
+    });
   }
 
-  /**
-   * Commits the imported file.
-   * @param {number} importId - The import ID.
-   * @returns {Promise<ImportFilePreviewPOJO>}
-   */
-  public async commitAlsRun(importId: string): Promise<ImportFilePreviewPOJO> {
-    const trx = await this.tenantKnex().transaction({
-      isolationLevel: 'read uncommitted',
-    });
-    const meta = await this.importFile.import(importId, trx);
+  /** Stores the summary once and skips downstream work when replaying it. */
+  private async commitOnce(
+    importId: string,
+    trx: Knex.Transaction,
+  ): Promise<{
+    meta: ImportFilePreviewPOJO;
+    event?: IImportFileCommitedEventPayload;
+  }> {
+    // The upsert locks this import ID until both the rows and summary commit.
+    await trx<ImportCommitResult>(IMPORT_COMMIT_RESULTS)
+      .insert({ importId })
+      .onConflict('importId')
+      .merge(['importId']);
 
-    // Commit the successed transaction.
-    await trx.commit();
+    const record = await trx<ImportCommitResult>(IMPORT_COMMIT_RESULTS)
+      .where({ importId })
+      .first('result');
+    if (record?.result != null) {
+      return { meta: JSON.parse(record.result) };
+    }
 
-    // Triggers `onImportFileCommitted` event.
-    await this.eventEmitter.emitAsync(events.import.onImportCommitted, {
-      meta,
-      importId,
-    } as IImportFileCommitedEventPayload);
-
-    return meta;
+    const { meta, params } = await this.importFile.import(importId, trx);
+    await trx<ImportCommitResult>(IMPORT_COMMIT_RESULTS)
+      .where({ importId })
+      .update({ result: JSON.stringify(meta) });
+    return { meta, event: { importId, meta, params } };
   }
 }

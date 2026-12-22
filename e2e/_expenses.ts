@@ -64,23 +64,21 @@ export async function fillEntryAmount(page: Page, amount: number) {
   await input.press('Tab');
 }
 
-/**
- * Creates an expense through the UI and expects the success toast alongside
- * the redirect back to the expenses list page.
- */
-export async function createExpense(
+interface ExpenseFormValues {
+  referenceNo: string;
+  amount: number;
+  paymentAccount?: string;
+  expenseAccount?: string;
+}
+
+export async function fillNewExpenseForm(
   page: Page,
   {
     referenceNo,
     amount,
     paymentAccount = PAYMENT_ACCOUNT,
     expenseAccount = EXPENSE_ACCOUNT,
-  }: {
-    referenceNo: string;
-    amount: number;
-    paymentAccount?: string;
-    expenseAccount?: string;
-  },
+  }: ExpenseFormValues,
 ) {
   await page.getByRole('button', { name: 'New Expense' }).first().click();
   await waitForExpenseFormPage(page, 'New Expense');
@@ -89,6 +87,14 @@ export async function createExpense(
   await page.getByTestId('expense-reference-no-input').fill(referenceNo);
   await selectEntryAccount(page, expenseAccount);
   await fillEntryAmount(page, amount);
+}
+
+/**
+ * Creates an expense through the UI and expects the success toast alongside
+ * the redirect back to the expenses list page.
+ */
+export async function createExpense(page: Page, values: ExpenseFormValues) {
+  await fillNewExpenseForm(page, values);
 
   await page.getByRole('button', { name: 'Save and Publish' }).click();
 

@@ -17,6 +17,7 @@ import {
 import { SubscriptionApplication } from './SubscriptionApplication';
 import { IgnoreTenantInitializedRoute } from '../Tenancy/EnsureTenantIsInitialized.guard';
 import { IgnoreTenantSeededRoute } from '../Tenancy/EnsureTenantIsSeeded.guards';
+import { IgnoreTenantModelsInitialize } from '../Tenancy/TenancyInitializeModels.guard';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { AuthorizationGuard } from '../Roles/Authorization.guard';
 import { PermissionGuard } from '../Roles/Permission.guard';
@@ -48,12 +49,14 @@ import {
 )
 @IgnoreTenantInitializedRoute()
 @IgnoreTenantSeededRoute()
+@IgnoreTenantModelsInitialize()
 @SkipSubscriptionCheck()
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class SubscriptionsController {
   constructor(private readonly subscriptionApp: SubscriptionApplication) {}
 
+  /** Lists subscriptions and any free transaction allowance for this organization. */
   @Get()
   @ApiOperation({ summary: 'Get all subscriptions for the current tenant' })
   @ApiResponse({
@@ -63,9 +66,7 @@ export class SubscriptionsController {
   })
   @HttpCode(200)
   async getSubscriptions() {
-    const subscriptions = await this.subscriptionApp.getSubscriptions();
-
-    return { subscriptions };
+    return this.subscriptionApp.getSubscriptions();
   }
 
   @Get('plans')

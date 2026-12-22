@@ -76,7 +76,12 @@ export const ImportDateFormats = [
   'dd/MMM/yyyy',
 ];
 
-export interface IImportFileCommitedEventPayload {
-  importId: string;
+export interface ImportFileProcessResult {
   meta: ImportFilePreviewPOJO;
+  params: Record<string, unknown>;
+}
+
+export interface IImportFileCommitedEventPayload
+  extends ImportFileProcessResult {
+  importId: string;
 }

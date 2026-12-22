@@ -20,8 +20,8 @@ import {
   SendSaleEstimateMailQueue,
 } from '../types/SaleEstimates.types';
 import { SaleEstimateMailOptions } from '../types/SaleEstimates.types';
-import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import type { IMailAttachment } from '@/modules/Mail/Mail.types';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetSaleEstimateMailTemplateService } from '../queries/GetSaleEstimateMailTemplate.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -33,7 +33,7 @@ export class SendSaleEstimateMail {
    * @param {GetSaleEstimate} getSaleEstimateService - Get sale estimate service.
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {EventEmitter2} eventPublisher - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {MailTenancy} mailTenancy - Organization mail delivery service.
    * @param {typeof SaleEstimate} saleEstimateModel - Sale estimate model.
    */
   constructor(
@@ -42,7 +42,7 @@ export class SendSaleEstimateMail {
     private readonly contactMailNotification: ContactMailNotification,
     private readonly getEstimateMailTemplate: GetSaleEstimateMailTemplateService,
     private readonly eventPublisher: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly mailTenancy: MailTenancy,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(SaleEstimate.name)
@@ -190,12 +190,7 @@ export class SendSaleEstimateMail {
       saleEstimateId,
       messageOptions,
     );
-    const mail = new Mail()
-      .setSubject(formattedOptions.subject)
-      .setTo(formattedOptions.to)
-      .setCC(formattedOptions.cc)
-      .setBCC(formattedOptions.bcc)
-      .setContent(formattedOptions.message);
+    const attachments: IMailAttachment[] = [];
 
     // Attaches the estimate pdf to the mail.
     if (formattedOptions.attachEstimate) {
@@ -203,12 +198,10 @@ export class SendSaleEstimateMail {
       const [estimatePdfBuffer, estimateFilename] =
         await this.estimatePdf.getSaleEstimatePdf(saleEstimateId);
 
-      mail.setAttachments([
-        {
-          filename: `${estimateFilename}.pdf`,
-          content: estimatePdfBuffer,
-        },
-      ]);
+      attachments.push({
+        filename: `${estimateFilename}.pdf`,
+        content: estimatePdfBuffer,
+      });
     }
     const eventPayload = {
       saleEstimateId,
@@ -220,7 +213,7 @@ export class SendSaleEstimateMail {
       events.saleEstimate.onMailSend,
       eventPayload as ISaleEstimateMailPresendEvent,
     );
-    await this.mailTransporter.send(mail);
+    await this.mailTenancy.send(formattedOptions, attachments);
 
     // Triggers `onSaleEstimateMailSent` event.
     await this.eventPublisher.emitAsync(

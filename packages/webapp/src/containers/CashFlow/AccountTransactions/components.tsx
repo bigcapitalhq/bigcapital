@@ -1,14 +1,28 @@
-import { Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
+import {
+  Classes,
+  Intent,
+  Menu,
+  MenuItem,
+  Tag,
+  Tooltip,
+} from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { bankFeedReferenceColumn } from './components/bankFeedColumns';
 import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
+import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
+import { Group, Icon } from '@/components';
 import { FinancialLoadingBar } from '@/containers/FinancialStatements/FinancialLoadingBar';
 import { safeCallback } from '@/utils';
 
-export type AccountTransactionRow = BankingTransactionResponse;
+// Manual ledger entries have no feed ID even though the SDK declares a number.
+export type AccountTransactionRow = Omit<
+  BankingTransactionResponse,
+  'uncategorizedTransactionId'
+> & {
+  uncategorizedTransactionId: number | null;
+};
 
 interface ActionsMenuPayload {
   onUncategorize: (row: AccountTransactionRow) => void;
@@ -20,6 +34,7 @@ interface ActionsMenuProps {
   payload: ActionsMenuPayload;
 }
 
+/** Shows account-level loading progress above the register. */
 export function AccountTransactionsLoadingBar() {
   const {
     isBankAccountMetaSummaryFetching,
@@ -38,6 +53,7 @@ export function AccountTransactionsLoadingBar() {
   return null;
 }
 
+/** Offers the action that reverses the current bank feed link. */
 export function ActionsMenu({
   payload: { onUncategorize, onUnmatch },
   row: { original },
@@ -47,13 +63,13 @@ export function ActionsMenu({
       {original.status === 'categorized' && (
         <MenuItem
           icon={<Icon icon="reader-18" />}
-          text={'Uncategorize'}
+          text={intl.get('cash_flow_transaction.uncategorize')}
           onClick={safeCallback(onUncategorize, original)}
         />
       )}
       {original.status === 'matched' && (
         <MenuItem
-          text={'Unmatch'}
+          text={intl.get('cash_flow_transaction.unmatch')}
           icon={<Icon icon="unlink" iconSize={16} />}
           onClick={safeCallback(onUnmatch, original)}
         />
@@ -62,102 +78,97 @@ export function ActionsMenu({
   );
 }
 
-const allTransactionsStatusAccessor = (transaction: AccountTransactionRow) => {
-  return (
-    <Tag
-      intent={
-        transaction.status === 'categorized'
-          ? Intent.SUCCESS
-          : transaction.status === 'matched'
-            ? Intent.SUCCESS
-            : Intent.NONE
-      }
-      minimal={transaction.status === 'manual'}
-    >
-      {transaction.formattedStatus}
-    </Tag>
+/** Shows the ledger line's reconciliation tag before the bank feed status. */
+function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
+  const { isReconciled, status } = transaction;
+  const linked = status === 'categorized' || status === 'matched';
+  const label = intl.get(
+    isReconciled
+      ? 'report.reconciliation_status.reconciled'
+      : 'report.reconciliation_status.unreconciled',
   );
-};
 
-/**
- * Retrieve account transctions table columns.
- */
-export function useAccountTransactionsColumns(): DataTableColumn<AccountTransactionRow>[] {
-  return React.useMemo(
+  return (
+    <Group spacing={6} noWrap>
+      <Tooltip content={label}>
+        <Tag
+          minimal
+          intent={isReconciled ? Intent.SUCCESS : Intent.WARNING}
+          aria-label={label}
+        >
+          {isReconciled ? 'R' : 'U'}
+        </Tag>
+      </Tooltip>
+      <Tag
+        intent={linked ? Intent.SUCCESS : Intent.NONE}
+        minimal={status === 'categorized' || status === 'manual'}
+      >
+        {transaction.formattedStatus}
+      </Tag>
+    </Group>
+  );
+}
+
+/** Retrieves the account transactions table columns. */
+export function useAccountTransactionsColumns() {
+  return React.useMemo<BP_TableProps<AccountTransactionRow>['columns']>(
+    /** Sorts the register by raw dates and amounts while displaying the server's formatting. */
     () => [
       {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: 'formattedDate',
-        width: 110,
-        className: 'date',
-        clickable: true,
-        textOverview: true,
+        accessorKey: 'date',
+        header: intl.get('date'),
+        size: 120,
+        /** Displays the configured transaction date format. */
+        cell: ({ row }) => row.original.formattedDate,
       },
       {
         id: 'type',
-        Header: intl.get('type'),
-        accessor: 'formattedTransactionType',
-        className: 'type',
-        width: 140,
-        textOverview: true,
-        clickable: true,
+        accessorKey: 'formattedTransactionType',
+        header: intl.get('type'),
+        size: 140,
       },
       {
         id: 'transaction_number',
-        Header: 'Transaction #',
-        accessor: 'transactionNumber',
-        width: 160,
-        className: 'transaction_number',
-        clickable: true,
-        textOverview: true,
+        accessorKey: 'transactionNumber',
+        header: 'Transaction #',
+        size: 150,
+        meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
       },
       {
-        id: 'reference_number',
-        Header: 'Ref.#',
-        accessor: 'referenceNumber',
-        width: 160,
-        className: 'reference_number',
-        clickable: true,
-        textOverview: true,
+        ...bankFeedReferenceColumn,
+        accessorKey: 'referenceNumber',
       },
       {
-        id: 'status',
-        Header: 'Status',
-        accessor: allTransactionsStatusAccessor,
+        accessorKey: 'status',
+        header: intl.get('status'),
+        size: 150,
+        /** Keeps both tags separate from the sortable feed status. */
+        cell: ({ row }) => allTransactionsStatusAccessor(row.original),
       },
       {
-        id: 'deposit',
-        Header: intl.get('banking.label.deposit'),
-        accessor: 'formattedDeposit',
-        width: 110,
-        className: 'deposit',
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
+        accessorKey: 'deposit',
+        header: intl.get('banking.label.deposit'),
+        size: 140,
+        meta: { textAlign: 'right', tabularNums: true },
+        /** Shows the formatted deposit or a blank for withdrawals. */
+        cell: ({ row }) => row.original.formattedDeposit,
       },
       {
-        id: 'withdrawal',
-        Header: intl.get('banking.label.withdrawal'),
-        accessor: 'formattedWithdrawal',
-        className: 'withdrawal',
-        width: 150,
-        textOverview: true,
-        align: 'right',
-        clickable: true,
-        money: true,
+        accessorKey: 'withdrawal',
+        header: intl.get('banking.label.withdrawal'),
+        size: 150,
+        meta: { textAlign: 'right', tabularNums: true },
+        /** Shows the formatted withdrawal or a blank for deposits. */
+        cell: ({ row }) => row.original.formattedWithdrawal,
       },
       {
         id: 'running_balance',
-        Header: intl.get('banking.label.running_balance'),
-        accessor: 'formattedRunningBalance',
-        className: 'running_balance',
-        align: 'right',
-        width: 150,
-        textOverview: true,
-        clickable: true,
-        money: true,
+        accessorKey: 'runningBalance',
+        header: intl.get('banking.label.running_balance'),
+        size: 185,
+        meta: { textAlign: 'right', tabularNums: true },
+        /** Preserves the balance calculated for this posting in ledger order. */
+        cell: ({ row }) => row.original.formattedRunningBalance,
       },
     ],
     [],

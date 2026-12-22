@@ -5,9 +5,21 @@ import React from 'react';
 import { CreateWorkspaceDrawerContent } from './CreateWorkspaceDrawerContent';
 import { Drawer, DrawerSuspense } from '@/components';
 import { NS } from '@/constants/classes';
+import { Features } from '@/constants/features';
 import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
+import { useFeatureCan } from '@/hooks/state/feature';
 
 const CreateWorkspaceDrawerContainer = styled(Drawer)`
+  max-height: 100dvh;
+
+  @media (max-width: 520px) {
+    --workspace-drawer-height: 100dvh;
+  }
+
+  .${NS}-drawer-header {
+    padding-inline: 20px 5px;
+  }
+
   &.${NS}-drawer.${NS}-dark, .${NS}-dark &.${NS}-drawer {
     background-color: var(--color-dark-gray1);
   }
@@ -22,11 +34,14 @@ function CreateWorkspaceDrawerRoot({
   isOpen,
   payload,
 }: WithDrawersProps & { name: string }) {
+  const { featureCan } = useFeatureCan();
+  if (!featureCan(Features.Workspaces)) return null;
+
   return (
     <CreateWorkspaceDrawerContainer
       isOpen={isOpen}
       name={name}
-      size={'700px'}
+      size="var(--workspace-drawer-height, 700px)"
       position={Position.TOP}
       payload={payload}
     >

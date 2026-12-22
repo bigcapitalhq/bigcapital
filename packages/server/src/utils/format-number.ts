@@ -8,6 +8,8 @@ const getNegativeFormat = (formatName) => {
       return '(%s%v)';
     case 'mines':
       return '-%s%v';
+    case 'signAfterSymbol':
+      return '%s-%v';
   }
 };
 

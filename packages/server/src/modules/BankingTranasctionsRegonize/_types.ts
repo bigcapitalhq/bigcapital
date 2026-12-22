@@ -1,5 +1,4 @@
 import { Knex } from 'knex';
-import { TenantJobPayload } from '@/interfaces/Tenant';
 
 export interface RevertRecognizedTransactionsCriteria {
   batch?: string;
@@ -17,8 +16,11 @@ export const RecognizeUncategorizedTransactionsJob =
 export const RecognizeUncategorizedTransactionsQueue =
   'recognize-uncategorized-transactions-queue';
 
-export interface RecognizeUncategorizedTransactionsJobPayload
-  extends TenantJobPayload {
+/** Identifies the workspace and scope of a bank rule recognition job. */
+export interface RecognizeUncategorizedTransactionsJobPayload {
+  organizationId: string;
+  /** Bank rule edits have an actor. Automatic Plaid imports run as the system. */
+  userId?: number;
   ruleId?: number;
   transactionsCriteria?: RevertRecognizedTransactionsCriteria;
   /**

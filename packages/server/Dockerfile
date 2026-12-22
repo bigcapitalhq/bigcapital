@@ -71,6 +71,8 @@ COPY --from=builder --chown=nodejs:nodejs /app/shared ./shared
 
 # Set runtime environment variables (these should be provided at runtime via docker-compose or k8s)
 ENV NODE_ENV=production
+# New Relic is configured via NEW_RELIC_* environment variables only
+# (see .env.example); no newrelic.js is shipped in the image.
 ENV NEW_RELIC_NO_CONFIG_FILE=true
 ENV PORT=3000
 

@@ -4,6 +4,7 @@ import { raw } from 'objection';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { Batch } from './models/Batch';
+import { BatchWarehouseBalance } from './models/BatchWarehouseBalance';
 import {
   calcBatchBalance,
   getBatchStatus,
@@ -31,6 +32,11 @@ export class BatchesBalanceService {
     private readonly inventoryTransactionModel: TenantModelProxy<
       typeof InventoryTransaction
     >,
+
+    @Inject(BatchWarehouseBalance.name)
+    private readonly batchWarehouseBalanceModel: TenantModelProxy<
+      typeof BatchWarehouseBalance
+    >,
   ) {}
 
   /**
@@ -48,7 +54,11 @@ export class BatchesBalanceService {
    */
   private async sumTransactionsTotals(
     batchesIds: number[],
-    filter?: IExcludeTransaction,
+    filter?: {
+      transactionType: string;
+      transactionId: number;
+      warehouseId?: number;
+    },
     trx?: Knex.Transaction,
   ): Promise<Map<number, IBatchTransactionsTotals>> {
     if (batchesIds.length === 0) {
@@ -75,6 +85,9 @@ export class BatchesBalanceService {
         transactionType: filter.transactionType,
         transactionId: filter.transactionId,
       });
+      if (filter.warehouseId !== undefined) {
+        query.where('warehouseId', filter.warehouseId);
+      }
     }
     const totals = await query;
 
@@ -96,9 +109,34 @@ export class BatchesBalanceService {
       quantityOnHand: number;
       expiryDate?: Date | string | null;
     },
-  >(batches: T[]): Promise<Array<T & IBatchWithBalance>> {
+  >(
+    batches: T[],
+    warehouseId?: number,
+    trx?: Knex.Transaction,
+  ): Promise<Array<T & IBatchWithBalance>> {
+    const warehouseBalances = warehouseId
+      ? await this.batchWarehouseBalanceModel()
+          .query(trx)
+          .modify((query) => {
+            if (trx) query.forUpdate();
+          })
+          .where('warehouseId', warehouseId)
+          .whereIn(
+            'batchId',
+            batches.map((batch) => batch.id),
+          )
+      : [];
+    const balanceByBatch = new Map(
+      warehouseBalances.map((balance) => [
+        Number(balance.batchId),
+        toBatchQuantity(balance.quantityOnHand),
+      ]),
+    );
+
     return batches.map((batch) => {
-      const quantityOnHand = toBatchQuantity(batch.quantityOnHand);
+      const quantityOnHand = warehouseId
+        ? (balanceByBatch.get(batch.id) ?? 0)
+        : toBatchQuantity(batch.quantityOnHand);
 
       return {
         ...batch,
@@ -121,12 +159,8 @@ export class BatchesBalanceService {
 
     return batches.map((batch) => {
       const batchTotals = totals.get(batch.id);
-      const openingQuantity =
-        batch.sourceTransactionType == null
-          ? toBatchQuantity(batch.quantity)
-          : 0;
       const balance = calcBatchBalance(
-        openingQuantity,
+        toBatchQuantity(batch.quantity),
         batchTotals?.quantityIn ?? 0,
         batchTotals?.quantityOut ?? 0,
       );
@@ -147,10 +181,12 @@ export class BatchesBalanceService {
   public async getAvailableQuantities(
     batches: Batch[],
     excludeTransaction?: IExcludeTransaction,
+    warehouseId?: number,
     trx?: Knex.Transaction,
   ): Promise<Map<number, number>> {
+    const withBalance = await this.attachBalance(batches, warehouseId, trx);
     const quantities = new Map<number, number>(
-      batches.map((batch) => [batch.id, toBatchQuantity(batch.quantityOnHand)]),
+      withBalance.map((batch) => [batch.id, batch.quantityOnHand]),
     );
 
     if (!excludeTransaction || batches.length === 0) {
@@ -158,7 +194,7 @@ export class BatchesBalanceService {
     }
     const totals = await this.sumTransactionsTotals(
       batches.map((batch) => batch.id),
-      excludeTransaction,
+      { ...excludeTransaction, warehouseId },
       trx,
     );
 

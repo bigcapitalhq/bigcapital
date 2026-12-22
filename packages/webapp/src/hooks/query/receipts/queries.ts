@@ -26,6 +26,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { itemsKeys } from '../items/query-keys';
@@ -256,6 +257,7 @@ export function useSendSaleReceiptMail(
   });
 }
 
+/** Loads sender options and defaults for each new sales receipt email draft. */
 export function useSaleReceiptMailState(
   receiptId: number,
   props?: UseQueryOptions<SaleReceiptMailResponse, Error>,
@@ -263,6 +265,7 @@ export function useSaleReceiptMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: receiptsKeys.mailOptions(receiptId),
     queryFn: () => fetchSaleReceiptMail(fetcher, receiptId),

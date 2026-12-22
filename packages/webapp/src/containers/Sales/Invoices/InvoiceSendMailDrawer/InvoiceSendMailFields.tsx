@@ -1,20 +1,27 @@
 import { Button, Intent } from '@blueprintjs/core';
 import { useFormikContext } from 'formik';
+import { SendMailViewFromAddressField } from '../../Estimates/SendMailViewDrawer/SendMailViewFromAddressField';
 import { SendMailViewMessageField } from '../../Estimates/SendMailViewDrawer/SendMailViewMessageField';
 import { SendMailViewToAddressField } from '../../Estimates/SendMailViewDrawer/SendMailViewToAddressField';
 import { useInvoiceMailItems, useSendInvoiceFormatArgsOptions } from './_hooks';
+import { useInvoiceSendMailBoot } from './InvoiceSendMailContentBoot';
 import { FCheckbox, FFormGroup, FInputGroup, Group, Stack } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
+/** Renders the invoice email fields with the organization's available senders. */
 export function InvoiceSendMailFields() {
+  const { invoiceMailState } = useInvoiceSendMailBoot();
   const items = useInvoiceMailItems();
   const argsOptions = useSendInvoiceFormatArgsOptions();
 
   return (
     <Stack flex={1}>
       <Stack spacing={0} overflow="auto" flex="1" p={'30px'}>
+        <SendMailViewFromAddressField
+          fromOptions={invoiceMailState?.fromOptions}
+        />
         <SendMailViewToAddressField
           toMultiSelectProps={{ items }}
           ccMultiSelectProps={{ items }}

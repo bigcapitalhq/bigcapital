@@ -1,27 +1,64 @@
 # Stripe Billing (Bigcapital Cloud)
 
-Bigcapital Cloud uses Stripe Billing for organization subscriptions. Self-hosted
-installations remain free and never call Stripe.
+Bigcapital Cloud uses Stripe Billing for organization subscriptions. Set
+`DEPLOYMENT_MODE=CLOUD` on Bigcapital-operated servers and migration jobs,
+including existing Cloud installations before upgrading. Stripe credentials
+alone no longer select Cloud mode.
 
-A deployment is considered Bigcapital Cloud once the required Stripe Billing
-credentials (`STRIPE_BILLING_SECRET_KEY` and `STRIPE_BILLING_WEBHOOK_SECRET`)
-are configured. There is no separate Cloud deployment flag.
+The default is `SELF_HOSTED`. The Billing page is available only on Cloud.
 
-## How it works
+## Self-hosted Enterprise licenses
+
+One license covers every existing and future organization on the server.
+A user who can edit preferences can enter the key in **Preferences → Enterprise**
+from any organization. Each organization keeps its own feature switches in
+**Preferences → Features**. The server rejects attempts to replace an active
+license with a different key.
+
+The system migration creates an empty license table. The first successful
+activation stores the encrypted key under the unique slug `primary`.
+Run the system migrations before activation. Servers that ran the earlier
+single-row migration keep their encrypted key. If you used the earlier
+organization-scoped prototype, enter the server key once. The server ignores
+old organization keys and activation flags. Encryption uses a key derived
+from `APP_JWT_SECRET`. Rotating that secret requires re-entering the license.
+
+The server sends the trimmed key (1–256 characters) as `{ "licenseKey": "…" }`
+to `https://license.bigcapital.app/api/license/validate` over HTTPS. The
+endpoint is fixed in the server source. Environment variables cannot
+redirect license keys to another server. Bigcapital uses only the boolean
+`valid` result. Its own feature catalog and each organization's switches
+determine feature access independently of the returned `features` list.
+
+Each self-hosted server process keeps one validation result in memory.
+It starts with Enterprise locked, checks the saved key at startup, and checks
+again at the start of each hour (UTC). Cloud skips these checks.
+
+An inactive result locks Enterprise features while preserving the switches
+in **Preferences → Features**. The next successful check restores access
+after renewal. Timeouts, HTTP errors and malformed replies preserve the last
+confirmed result for the lifetime of the process. After a restart, Enterprise
+stays locked until the server can confirm the key.
+
+For local Playwright tests, build the server and start it from `packages/server`
+with `node --require ../../e2e/mock-licensing.cjs dist/main` against a test database.
+This simulates Bigcapital Licensing only in the test process.
+
+## How Cloud billing works
 
 - A Cloud organization gets a Stripe Customer lazily when it starts checkout.
-- Every new Cloud organization starts a full-access **15-day Go trial**. The
-  trial length is configurable with `FREE_TRIAL_DAYS`.
-- During the trial there are no document limits; all features are available.
-- When the trial ends, the organization keeps read-only access. Write
-  operations are blocked with `ORGANIZATION.SUBSCRIPTION.TRIAL_EXPIRED` until
-  a paid subscription is active. Auth, onboarding, billing, and webhook routes
-  are excluded.
+- Cloud organizations share **15 free transactions by default** across all members.
+  The allowance has no time limit. **Preferences → Billing** shows how many
+  transactions are used and how many remain. Signup does not start a charge.
+- A paid subscription removes the transaction cap. When a paid plan lapses,
+  the organization retains read access and protected writes return
+  `ORGANIZATION.SUBSCRIPTION.INACTIVE`. Authentication, onboarding, billing,
+  and webhook routes remain available.
 - Controllers can declare plan-level access with
   `@RequireSubscriptionFeature(SubscriptionFeature.X)`. The Go plan grants
-  every feature; legacy plan families are checked against the plan family
-  catalog. The guard also accepts options such as `allowTrial`,
-  `allowSelfHosted`, `writeOnly`, `allowInactive`, and `allowPlans`.
+  every feature. Legacy plans use the plan family catalog. The guard accepts
+  options such as `allowSelfHosted`, `writeOnly`, `allowInactive`, and
+  `allowPlans`.
 - The initial subscription uses **Stripe Checkout** (hosted).
 - Plan changes, cancellation, and resume are handled by the API.
 - Payment methods, billing details, and invoices are available through the
@@ -29,13 +66,40 @@ are configured. There is no separate Cloud deployment flag.
 - Stripe webhooks are the source of truth and sync into the existing
   `subscription_plans` / `subscription_plan_subscriptions` system tables.
 
+### What counts toward the free allowance
+
+Each invoice, estimate, sales receipt, bill, payment, expense, credit note,
+vendor credit, refund, manual journal, inventory adjustment, warehouse transfer
+or manual cashflow counts once when first saved, including drafts. Adding lines,
+editing or publishing a saved transaction uses no extra slots. Deleting a
+counted transaction frees its slot once the deletion commits. Deleting an
+uncounted record, previewing a deletion or retrying a completed deletion
+does not free a slot. Customers, vendors, items and settings are free.
+
+Imported and synced bank rows count only on categorization or matching.
+Each distinct feed row counts once, even in a batch. Cashflows and payments
+generated by that operation are included. A feed row frees its slot when
+it has no remaining match or categorization. Posting it again uses one slot.
+Deleting a generated document cannot free a second slot. Connecting a bank
+or card through Plaid requires a paid subscription at both link and token exchange.
+Manual bank accounts and statement imports remain available.
+
+The subscription API returns `free_transactions` with `used` and `limit`
+for eligible organizations. A transaction that exceeds the remaining
+allowance fails with `ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED`.
+The server checks usage before the accounting transaction commits. Failed
+saves and import previews consume no slots. An oversized batch rolls back
+in full. At the limit, users can still view, edit and delete saved records.
+
 ## Environment variables
 
-Setting both required billing credentials enables Cloud billing mode.
+Bigcapital Cloud requires both billing credentials for Stripe checkout and webhooks.
 
 ```dotenv
-# Full-access trial length for new Cloud organizations, in days.
-FREE_TRIAL_DAYS=15
+DEPLOYMENT_MODE=CLOUD
+
+# Free transactions per eligible organization. Set to 0 to require payment from the first transaction.
+SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT=15
 
 # Starts with "sk_".
 STRIPE_BILLING_SECRET_KEY=sk_live_...
@@ -51,28 +115,46 @@ STRIPE_BILLING_PORTAL_CONFIGURATION_ID=
 # STRIPE_BILLING_CANCEL_URL=
 ```
 
+Set `SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT` to a whole number from 0 to
+4,294,967,295. Missing, blank or invalid values default to 15. Use the same
+value on every API server and worker, then restart them. Changing the limit
+requires no migration and preserves recorded usage. If you lower it below
+current usage, users can still edit and delete transactions. They can add
+new ones once usage falls below the new limit.
+
 ## Database
 
-Run the system migrations:
+Build the server and run the system migrations before serving Cloud traffic.
+The free allowance requires no tenant migrations.
 
 ```bash
 pnpm run build:server
 pnpm run system:migrate:latest
 ```
 
-The migrations add:
+The system database holds the following billing data.
 
 - `tenants.stripe_customer_id`
 - Stripe product/price columns and plan metadata on `subscription_plans`
 - Stripe subscription state on `subscription_plan_subscriptions`
 - `stripe_webhook_events` for idempotent webhook handling
-- A full-access trial for existing Cloud organizations that never started a
-  paid subscription (based on the Stripe Billing credentials and
-  `FREE_TRIAL_DAYS`)
+- `tenant_transaction_usage` for the current total, keyed by `tenant_id`
+- `tenant_transaction_usage_records` for individual references, keyed by
+  `tenant_id` and `usage_key`. Generated payments and cashflows have zero units.
 
-When running the migration container, make sure the Stripe Billing credentials
-and `FREE_TRIAL_DAYS` are passed to it; the trial backfill is skipped when
-billing is not configured.
+New and existing eligible Cloud organizations start with **zero transactions used**.
+The system creates the counter on the first new transaction, bank
+categorization or match. Historical records consume no slots, even when
+edited or deleted. Rerunning migrations preserves recorded usage. Paid
+organizations and self-hosted deployments bypass the counter.
+
+When both connections use the same MariaDB host, port and user, one transaction
+updates the tenant's accounting data and both system tables atomically. With
+separate connections the server locks the system counter until the tenant
+commit succeeds, then commits usage. A failure between those two commits can
+leave a saved transaction uncounted or a deleted one counted. Check the
+organization's references against its saved records before correcting the total
+in that case.
 
 ## Provisioning plans in Stripe
 

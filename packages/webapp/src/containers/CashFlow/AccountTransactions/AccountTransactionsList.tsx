@@ -2,7 +2,6 @@ import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React, { Suspense, lazy } from 'react';
 import { Redirect } from 'react-router-dom';
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
 import { withBanking } from '../withBanking';
 import { AccountTransactionsActionsBar } from './AccountTransactionsActionsBar';
 import { AccountTransactionsAside } from './AccountTransactionsAside';
@@ -13,6 +12,7 @@ import {
   useAccountTransactionsContext,
 } from './AccountTransactionsProvider';
 import { AccountTransactionsLoadingBar } from './components';
+import { BankFeedBulkActionsProvider } from './components/BankFeedBulkAction';
 import type { WithBankingProps } from '../withBanking';
 import { DashboardPageContent } from '@/components';
 import { AppContentShell } from '@/components/AppShell';
@@ -33,20 +33,19 @@ function AccountTransactionsListRoot({
       <CashFlowDrawers />
 
       <AppContentShell hideAside={!openMatchingTransactionAside}>
-        <AccountTransactionsMain />
+        <BankFeedBulkActionsProvider>
+          <AccountTransactionsMain />
+        </BankFeedBulkActionsProvider>
         <AccountTransactionsAside />
       </AppContentShell>
     </AccountTransactionsProvider>
   );
 }
 
+/** Hosts the account toolbar and the active table in the same scrolling pane. */
 function AccountTransactionsMain() {
-  const { setScrollableRef } = useAccountTransactionsContext();
-
   return (
-    <AppContentShell.Main
-      ref={(e: HTMLDivElement | null) => setScrollableRef(e)}
-    >
+    <AppContentShell.Main>
       <AccountTransactionsActionsBar />
       <AccountTransactionsLoadingBar />
       <AccountTransactionsDetailsBar />
@@ -83,15 +82,16 @@ const AccountsTransactionsUncategorized = lazy(() =>
   })),
 );
 
+/** Starts a fresh feed and selection when switching bank accounts. */
 function AccountTransactionsContent() {
   const { accountId, filterTab } = useAccountTransactionsContext();
 
   if (filterTab === 'reconciliation') {
-    return <Redirect to={`/cashflow-accounts/${accountId}/reconciliations`} />;
+    return <Redirect to={`/bank-accounts/${accountId}/reconciliations`} />;
   }
   return filterTab === 'uncategorized' ? (
-    <AccountsTransactionsUncategorized />
+    <AccountsTransactionsUncategorized key={accountId} />
   ) : (
-    <AccountsTransactionsAll />
+    <AccountsTransactionsAll key={accountId} />
   );
 }

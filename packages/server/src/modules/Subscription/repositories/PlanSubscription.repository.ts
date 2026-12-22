@@ -1,25 +1,24 @@
 import { TenantRepository } from '@/common/repository/TenantRepository';
+import type { SubscriptionPayload } from '@/interfaces/SubscriptionPlan';
 import { SubscriptionPeriod } from '../SubscriptionPeriod';
 import { PlanSubscription } from '../models/PlanSubscription';
 import { Inject, Injectable } from '@nestjs/common';
-import { SystemKnexConnection } from '@/modules/System/SystemDB/SystemDB.constants';
-import { Knex } from 'knex';
 import { PartialModelObject } from 'objection';
 
 @Injectable()
 export class PlanSubscriptionRepository extends TenantRepository {
   constructor(
-    @Inject(SystemKnexConnection)
-    private readonly tenantDBKnex: Knex,
+    @Inject(PlanSubscription.name)
+    private readonly planSubscriptionModel: typeof PlanSubscription,
   ) {
     super();
   }
 
   /**
-   * Gets the repository's model.
+   * Uses the system model registered by the subscription module.
    */
   get model(): typeof PlanSubscription {
-    return PlanSubscription.bindKnex(this.tenantDBKnex);
+    return this.planSubscriptionModel;
   }
 
   /**
@@ -31,11 +30,7 @@ export class PlanSubscriptionRepository extends TenantRepository {
     invoiceInterval: 'month' | 'year',
     invoicePeriod: number,
     subscriptionSlug: string,
-    payload?: {
-      stripeSubscriptionId?: string;
-      trialEndsAt?: Date | null;
-      endsAt?: Date | null;
-    },
+    payload?: SubscriptionPayload,
   ) {
     const period = new SubscriptionPeriod(invoiceInterval, invoicePeriod);
     const model: PartialModelObject<PlanSubscription> = {
@@ -43,8 +38,7 @@ export class PlanSubscriptionRepository extends TenantRepository {
       slug: subscriptionSlug,
       planId,
       startsAt: period.getStartDate(),
-      endsAt: payload?.endsAt ?? period.getEndDate(),
-      trialEndsAt: payload?.trialEndsAt ?? null,
+      endsAt: period.getEndDate(),
       stripeSubscriptionId: payload?.stripeSubscriptionId || null,
     };
     return this.model.query().insert({ ...model });

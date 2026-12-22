@@ -168,6 +168,7 @@ export function RecurringJournalFormFields() {
         inline
       >
         <SegmentedControl
+          inline
           size="small"
           aria-label={intl.get('accounting_basis_')}
           value={form.values.basis || 'general'}

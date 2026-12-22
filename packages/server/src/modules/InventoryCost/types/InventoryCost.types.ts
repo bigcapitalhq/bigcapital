@@ -128,7 +128,15 @@ export interface IComputeItemCostJobStartedPayload {
   startingDate: Date | string;
   itemId: number;
 }
-export interface IComputeItemCostJobCompletedPayload {
-  startingDate: Date | string;
-  itemId: number;
+
+/** Identifies the workspace and optional initiating user for an item cost job. */
+export interface ComputeItemCostJobPayload
+  extends IInventoryItemCostScheduledPayload {
+  organizationId: string;
+  userId?: number | null;
+}
+
+export interface IComputeItemCostJobCompletedPayload
+  extends ComputeItemCostJobPayload {
+  startingDate: Date;
 }

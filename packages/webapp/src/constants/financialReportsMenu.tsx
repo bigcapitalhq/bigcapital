@@ -126,6 +126,13 @@ export const financialReportMenus: FinancialSection[] = [
         ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
       },
       {
+        title: <T id="report.expense_details.title" />,
+        desc: <T id="report.expense_details.description" />,
+        link: '/financial-reports/expense-details',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_EXPENSE_DETAILS,
+      },
+      {
         title: <T id={'sales_by_items'} />,
         desc: (
           <T
@@ -239,6 +246,7 @@ export const financialReportMenus: FinancialSection[] = [
         link: '/financial-reports/audit-log',
         subject: AbilitySubject.AuditLog,
         ability: AuditLogAction.View,
+        feature: Features.AuditLogs,
       },
     ],
   },

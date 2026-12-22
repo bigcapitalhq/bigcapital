@@ -21,8 +21,7 @@ import {
 import { PaymentReceiveMailOpts } from '../types/PaymentReceived.types';
 import { PaymentReceiveMailPresendEvent } from '../types/PaymentReceived.types';
 import { SendInvoiceMailDTO } from '@/modules/SaleInvoices/SaleInvoice.types';
-import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { GetPaymentReceivedMailTemplate } from '../queries/GetPaymentReceivedMailTemplate.service';
@@ -33,7 +32,7 @@ export class SendPaymentReceiveMailNotification {
     private readonly getPaymentService: GetPaymentReceivedService,
     private readonly contactMailNotification: ContactMailNotification,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransport: MailTransporter,
+    private readonly mailTenancy: MailTenancy,
     private readonly tenancyContext: TenancyContext,
     private readonly paymentMailTemplate: GetPaymentReceivedMailTemplate,
 
@@ -200,12 +199,6 @@ export class SendPaymentReceiveMailNotification {
       paymentReceiveId,
       messageDTO,
     );
-    const mail = new Mail()
-      .setSubject(formattedMessageOptions.subject)
-      .setTo(formattedMessageOptions.to)
-      .setCC(formattedMessageOptions.cc)
-      .setBCC(formattedMessageOptions.bcc)
-      .setContent(formattedMessageOptions.message);
 
     const eventPayload = {
       paymentReceiveId,
@@ -216,7 +209,7 @@ export class SendPaymentReceiveMailNotification {
       events.paymentReceive.onMailSend,
       eventPayload,
     );
-    await this.mailTransport.send(mail);
+    await this.mailTenancy.send(formattedMessageOptions);
 
     // Triggers `onPaymentReceiveMailSent` event.
     await this.eventEmitter.emitAsync(

@@ -5,7 +5,7 @@ export interface StripePaymentLinkCreatedEventPayload {
 }
 
 export interface StripeCheckoutSessionCompletedEventPayload {
-  event: any;
+  event: Stripe.CheckoutSessionCompletedEvent;
 }
 
 export interface StripeInvoiceCheckoutSessionPOJO {
@@ -17,3 +17,4 @@ export interface StripeInvoiceCheckoutSessionPOJO {
 export interface StripeWebhookEventPayload {
   event: any;
 }
+import type Stripe from 'stripe';

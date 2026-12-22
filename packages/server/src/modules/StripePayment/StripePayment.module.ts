@@ -14,6 +14,7 @@ import { CreatePaymentReceiveStripePayment } from './CreatePaymentReceivedStripe
 import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
+import { StripeInvoicePaymentReceiptRepository } from './repositories/StripeInvoicePaymentReceipt.repository';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { TenancyModule } from '../Tenancy/Tenancy.module';
     StripePaymentApplication,
     ExchangeStripeOAuthTokenService,
     CreatePaymentReceiveStripePayment,
+    StripeInvoicePaymentReceiptRepository,
     SeedStripeAccountsOnOAuthGrantedSubscriber,
     StripeWebhooksSubscriber,
   ],

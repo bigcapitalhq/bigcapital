@@ -33,6 +33,7 @@ import type {
   BulkDeleteExpensesBody,
   ValidateBulkDeleteExpensesResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -72,9 +73,13 @@ export function useCreateExpense(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateExpenseBody, idempotencyKey) =>
+      createExpense(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateExpenseBody) => createExpense(fetcher, values),
+    mutationFn,
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
     },

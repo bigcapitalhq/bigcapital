@@ -3,9 +3,11 @@ import { lazy } from 'react';
 import intl from 'react-intl-universal';
 import {
   AbilitySubject,
+  AuditLogAction,
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
+  ManualJournalAction,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
@@ -58,6 +60,76 @@ const buildDashboardRoutes = () => [
     defaultSearchResource: RESOURCES_TYPES.MANUAL_JOURNAL,
   },
   {
+    path: '/manual-journals/templates/new',
+    feature: Features.ManualJournalTemplates,
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.new'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Create,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates/:id/edit',
+    feature: Features.ManualJournalTemplates,
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
+        (m) => ({
+          default: m.JournalTemplateFormPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.edit'),
+    backLink: '/manual-journals/templates',
+    sidebarExpand: false,
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+      {
+        ability: ManualJournalAction.Edit,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
+    path: '/manual-journals/templates',
+    feature: Features.ManualJournalTemplates,
+    component: lazy(() =>
+      import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
+        (m) => ({
+          default: m.JournalTemplatesPage,
+        }),
+      ),
+    ),
+    pageTitle: intl.get('journal_template.title'),
+    backLink: '/manual-journals',
+    exact: true,
+    permissions: [
+      {
+        ability: ManualJournalAction.View,
+        subject: AbilitySubject.ManualJournal,
+      },
+    ],
+  },
+  {
     path: `/manual-journals/:id/edit`,
     component: lazy(() =>
       import('@/containers/Accounting/MakeJournal/MakeJournalEntriesPage').then(
@@ -98,7 +170,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id/edit`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -116,7 +188,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/new`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -134,7 +206,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+      import('@/ee/budgets/containers/BudgetDetails/BudgetDetailsPage').then(
         (m) => ({
           default: m.BudgetDetailsPage,
         }),
@@ -151,9 +223,11 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetsLanding/BudgetsList').then((m) => ({
-        default: m.BudgetsList,
-      })),
+      import('@/ee/budgets/containers/BudgetsLanding/BudgetsList').then(
+        (m) => ({
+          default: m.BudgetsList,
+        }),
+      ),
     ),
     breadcrumb: intl.get('budgets'),
     pageTitle: intl.get('budgets'),
@@ -415,6 +489,18 @@ const buildDashboardRoutes = () => [
     sidebarExpand: false,
   },
   {
+    path: '/financial-reports/expense-details',
+    component: lazy(() =>
+      import(
+        '@/containers/FinancialStatements/ExpenseDetails/ExpenseDetails'
+      ).then((m) => ({ default: m.ExpenseDetails })),
+    ),
+    breadcrumb: intl.get('report.expense_details.title'),
+    pageTitle: intl.get('report.expense_details.title'),
+    backLink: true,
+    sidebarExpand: false,
+  },
+  {
     path: `/financial-reports/sales-by-items`,
     component: lazy(() =>
       import('@/containers/FinancialStatements/SalesByItems/SalesByItems').then(
@@ -599,13 +685,17 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('audit_log_report'),
     backLink: true,
     sidebarExpand: false,
+    feature: Features.AuditLogs,
+    permissions: [
+      { ability: AuditLogAction.View, subject: AbilitySubject.AuditLog },
+    ],
   },
   {
     path: `/financial-reports/budget-vs-actual`,
     component: lazy(() =>
-      import(
-        '@/containers/FinancialStatements/BudgetVsActual/BudgetVsActual'
-      ).then((m) => ({ default: m.BudgetVsActual })),
+      import('@/ee/budgets/containers/BudgetVsActual/BudgetVsActual').then(
+        (m) => ({ default: m.BudgetVsActual }),
+      ),
     ),
     breadcrumb: intl.get('budget_vs_actual_report'),
     pageTitle: intl.get('budget_vs_actual_report'),
@@ -1385,7 +1475,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.page_title'),
   },
   {
-    path: `/cashflow-accounts/:accountId/reconciliations/:reconciliationId`,
+    path: `/bank-accounts/:accountId/reconciliations/:reconciliationId`,
     component: lazy(() =>
       import(
         '@/containers/Banking/Reconciliation/ReconciliationDetailPage'
@@ -1397,7 +1487,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.detail_title'),
   },
   {
-    path: `/cashflow-accounts/:accountId/reconciliations`,
+    path: `/bank-accounts/:accountId/reconciliations`,
     component: lazy(() =>
       import(
         '@/containers/Banking/Reconciliation/ReconciliationsListPage'
@@ -1409,7 +1499,7 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('banking.reconciliation.title'),
   },
   {
-    path: `/cashflow-accounts/:id/transactions`,
+    path: `/bank-accounts/:id/transactions`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/AccountTransactions/AccountTransactionsList'
@@ -1421,7 +1511,7 @@ const buildDashboardRoutes = () => [
     defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
   },
   {
-    path: `/cashflow-accounts/:id/import`,
+    path: `/bank-accounts/:id/import`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/ImportIUncategorizedTransactions/ImportUncategorizedTransactionsPage'
@@ -1433,7 +1523,7 @@ const buildDashboardRoutes = () => [
     defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
   },
   {
-    path: `/cashflow-accounts`,
+    path: `/bank-accounts`,
     component: lazy(() =>
       import(
         '@/containers/CashFlow/CashFlowAccounts/CashFlowAccountsList'

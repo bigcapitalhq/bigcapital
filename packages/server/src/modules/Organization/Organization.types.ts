@@ -1,5 +1,6 @@
 import { TenantJobPayload } from '@/interfaces/Tenant';
 import { SystemUser } from '../System/models/SystemUser';
+import { TenantModel } from '../System/models/TenantModel';
 import { BuildOrganizationDto } from './dtos/Organization.dto';
 
 export interface IOrganizationSetupDTO {
@@ -48,14 +49,30 @@ export interface IOrganizationBuildEventPayload {
   systemUser: SystemUser;
 }
 
+export interface IOrganizationSetupStartedEventPayload {
+  tenant: TenantModel;
+  systemUser: SystemUser;
+  buildDTO: BuildOrganizationDto;
+}
+
 export interface IOrganizationBuiltEventPayload {
   tenantId: number;
+  tenant: TenantModel;
+  systemUser: SystemUser;
+}
+
+export interface IOrganizationSetupFailedEventPayload {
+  tenantId: number;
+  organizationId: string;
+  userId: number;
+  errorName: string;
 }
 
 export const OrganizationBuildQueue = 'OrganizationBuildQueue';
 export const OrganizationBuildQueueJob = 'OrganizationBuildQueueJob';
 
 export interface OrganizationBuildQueueJobPayload extends TenantJobPayload {
+  tenantId: number;
   buildDto: BuildOrganizationDto;
 }
 

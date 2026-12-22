@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { difference, isEmpty, round, sumBy } from 'lodash';
 import { ERRORS } from '../constants';
 import { ServiceError } from '@/modules/Items/ServiceError';
@@ -11,6 +12,7 @@ import {
   EditManualJournalDto,
   ManualJournalEntryDto,
 } from '../dtos/ManualJournal.dto';
+import { ManualJournalProject } from '../models/ManualJournalProject';
 
 @Injectable()
 export class CommandManualJournalValidators {
@@ -23,15 +25,19 @@ export class CommandManualJournalValidators {
 
     @Inject(Contact.name)
     private readonly contactModel: TenantModelProxy<typeof Contact>,
+
+    @Inject(ManualJournalProject.name)
+    private readonly projectModel: TenantModelProxy<
+      typeof ManualJournalProject
+    >,
   ) {}
 
   /**
    * Validate manual journal credit and debit should be equal.
-   * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO
    */
-  public valdiateCreditDebitTotalEquals(
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
-  ) {
+  public valdiateCreditDebitTotalEquals(manualJournalDTO: {
+    entries: Pick<ManualJournalEntryDto, 'debit' | 'credit'>[];
+  }) {
     const totalCredit = round(
       sumBy(manualJournalDTO.entries, (entry) => entry.credit || 0),
       2,
@@ -48,23 +54,56 @@ export class CommandManualJournalValidators {
     }
   }
 
-  /**
-   * Validate manual entries accounts existance on the storage.
-   * @param {number} tenantId -
-   * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO -
-   */
+  /** Validates the entry accounts and locks them in ID order when creating a journal. */
   public async validateAccountsExistance(
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
+    manualJournalDTO: { entries: Pick<ManualJournalEntryDto, 'accountId'>[] },
+    trx?: Knex.Transaction,
   ) {
-    const manualAccountsIds = manualJournalDTO.entries.map((e) => e.accountId);
-    const accounts = await this.accountModel()
-      .query()
+    const manualAccountsIds = manualJournalDTO.entries.map(
+      /** Identifies every account referenced by this journal. */
+      (entry) => entry.accountId,
+    );
+    const query = this.accountModel()
+      .query(trx)
+      .select('id')
       .whereIn('id', manualAccountsIds);
+    if (trx) query.orderBy('id').forUpdate();
 
+    const accounts = await query;
     const storedAccountsIds = accounts.map((account) => account.id);
 
     if (difference(manualAccountsIds, storedAccountsIds).length > 0) {
       throw new ServiceError(ERRORS.ACCOUNTS_IDS_NOT_FOUND);
+    }
+  }
+
+  public async validateEntryDimensions(
+    entries: Pick<ManualJournalEntryDto, 'projectId'>[],
+  ): Promise<void> {
+    await this.validateProjects(entries);
+  }
+
+  private async validateProjects(
+    entries: Pick<ManualJournalEntryDto, 'projectId'>[],
+  ): Promise<void> {
+    const projectIds = [
+      ...new Set(
+        entries.flatMap(({ projectId }) =>
+          projectId == null ? [] : [projectId],
+        ),
+      ),
+    ];
+    if (projectIds.length === 0) return;
+
+    const projects = await this.projectModel()
+      .query()
+      .findByIds(projectIds)
+      .select('id');
+    if (projects.length !== projectIds.length) {
+      throw new ServiceError(
+        'MANUAL_JOURNAL_PROJECT_NOT_FOUND',
+        'Select a project that exists in this organization.',
+      );
     }
   }
 
@@ -278,7 +317,10 @@ export class CommandManualJournalValidators {
    * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO
    */
   public validateJournalCurrencyWithAccountsCurrency = async (
-    manualJournalDTO: CreateManualJournalDto | EditManualJournalDto,
+    manualJournalDTO: {
+      entries: Pick<ManualJournalEntryDto, 'accountId'>[];
+      currencyCode?: string;
+    },
     baseCurrency: string,
   ) => {
     const accountsIds = manualJournalDTO.entries.map((e) => e.accountId);

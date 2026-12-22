@@ -24,10 +24,6 @@
 .#{$ns}-button:not([class*='#{$ns}-intent-']):not(.#{$ns}-minimal) {
   color: var(--color-button-color);
   box-shadow: 0 0 0 transparent;
-
-  &.#{$ns}-small {
-    font-size: 13px;
-  }
 }
 
 .#{$ns}-button-group.#{$ns}-minimal .#{$ns}-button {

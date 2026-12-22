@@ -8,6 +8,7 @@ import { AppToaster, FormattedHTMLMessage } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
+import { showBankTransactionError } from '@/containers/CashFlow/transactionActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useDeleteCashflowTransaction } from '@/hooks/query';
 
@@ -23,10 +24,6 @@ interface AccountDeleteTransactionAlertProps
   payload: AccountDeleteTransactionAlertPayload;
 }
 
-interface CashflowTransactionError {
-  type: string;
-}
-
 /**
  * Account delete transaction alert.
  */
@@ -40,51 +37,25 @@ function AccountDeleteTransactionAlertInner({
   const { mutateAsync: deleteTransactionMutate, isPending: isLoading } =
     useDeleteCashflowTransaction();
 
+  /** Dismisses the confirmation without changing the transaction. */
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
 
-  const handleConfirmTransactioneDelete = () => {
-    deleteTransactionMutate(referenceId)
-      .then(() => {
-        AppToaster.show({
-          message: intl.get('cash_flow_transaction.delete.alert_message'),
-          intent: Intent.SUCCESS,
-        });
-        closeDrawer(DRAWERS.CASHFLOW_TRNASACTION_DETAILS);
-      })
-      .catch(
-        ({
-          data: { errors },
-        }: {
-          data: { errors: CashflowTransactionError[] };
-        }) => {
-          if (
-            errors.find(
-              (e) =>
-                e.type ===
-                'CANNOT_DELETE_TRANSACTION_CONVERTED_FROM_UNCATEGORIZED',
-            )
-          ) {
-            AppToaster.show({
-              message:
-                'Cannot delete transaction converted from uncategorized transaction but you uncategorize it.',
-              intent: Intent.DANGER,
-            });
-          } else if (
-            errors.find((e) => e.type === 'CANNOT_DELETE_TRANSACTION_MATCHED')
-          ) {
-            AppToaster.show({
-              message:
-                'Cannot delete a transaction matched to the bank transaction',
-              intent: Intent.DANGER,
-            });
-          }
-        },
-      )
-      .finally(() => {
-        closeAlert(name);
+  /** Closes the drawer only when the server confirms the deletion. */
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteTransactionMutate(referenceId);
+      AppToaster.show({
+        message: intl.get('cash_flow_transaction.delete.alert_message'),
+        intent: Intent.SUCCESS,
       });
+      closeDrawer(DRAWERS.CASHFLOW_TRNASACTION_DETAILS);
+    } catch (error) {
+      showBankTransactionError(error);
+    } finally {
+      closeAlert(name);
+    }
   };
 
   return (
@@ -95,7 +66,7 @@ function AccountDeleteTransactionAlertInner({
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelDeleteAlert}
-      onConfirm={handleConfirmTransactioneDelete}
+      onConfirm={handleConfirmDelete}
       loading={isLoading}
     >
       <p>

@@ -1,4 +1,5 @@
 import { Button, InputGroup, Popover, Spinner } from '@blueprintjs/core';
+import { SearchIcon } from '@blueprintjs/icons';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { Box } from '../Layout/Box/Box';
@@ -57,7 +58,7 @@ export function DashboardSearchButton({
     >
       <Button
         minimal
-        icon="search"
+        icon={<SearchIcon />}
         aria-label={intl.get('search')}
         active={value.length > 0}
       />

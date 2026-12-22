@@ -86,12 +86,17 @@ export class LedegrAccountsStorage {
       effectedAccountsIds,
       trx,
     );
-    dependAccountsIds.forEach((accountId: number) => {
-      saveAccountsBalanceQueue.push({ ledger: balanceLedger, accountId, trx });
-    });
-    if (dependAccountsIds.length > 0) {
-      await saveAccountsBalanceQueue.drain();
-    }
+    await Promise.all(
+      dependAccountsIds.map(
+        /** Propagates balance errors so a rolled-back posting cannot consume an allowance slot. */
+        (accountId) =>
+          saveAccountsBalanceQueue.pushAsync({
+            ledger: balanceLedger,
+            accountId,
+            trx,
+          }),
+      ),
+    );
   };
 
   /**

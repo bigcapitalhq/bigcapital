@@ -1,0 +1,10 @@
+.popover {
+  inline-size: max-content;
+  min-inline-size: 180px;
+}
+
+.anchor {
+  display: block;
+  inline-size: 1px;
+  block-size: 1px;
+}

@@ -11,6 +11,7 @@ export class CashflowAccountTransformer extends Transformer {
     return [
       'formattedAmount',
       'isReconciliationSupported',
+      'isFeedsPaused',
       'lastFeedsUpdatedAt',
       'lastFeedsUpdatedAtFormatted',
       'lastFeedsUpdatedFromNow',
@@ -25,6 +26,10 @@ export class CashflowAccountTransformer extends Transformer {
       account,
       this.context?.organization?.baseCurrency,
     ).isSupported;
+  }
+
+  protected isFeedsPaused(account: Account): boolean {
+    return account.plaidItem?.isPaused ?? false;
   }
 
   /**

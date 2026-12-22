@@ -57,8 +57,12 @@ export class BillDTOTransformer {
     // Retrieve the authorized user.
     const authorizedUser = await this.tenancyContext.getSystemUser();
 
-    // Bill number from DTO or frprom auto-increment.
-    const billNumber = billDTO.billNumber || oldBill?.billNumber;
+    // Bill number from the DTO. Bills are not auto-numbered, so an omitted
+    // number keeps the old bill number and an empty number clears it.
+    const billNumber =
+      billDTO.billNumber === undefined
+        ? oldBill?.billNumber
+        : billDTO.billNumber || null;
 
     const initialEntries = billDTO.entries.map((entry) => ({
       referenceType: 'Bill',

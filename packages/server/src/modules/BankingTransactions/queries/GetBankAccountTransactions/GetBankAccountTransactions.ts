@@ -1,13 +1,14 @@
 import * as R from 'ramda';
 
-import { first, isEmpty } from 'lodash';
 import {
   ICashflowAccountTransaction,
   ICashflowAccountTransactionsQuery,
 } from '../../types/BankingTransactions.types';
-import { BankTransactionStatus } from './_constants';
 import { FinancialSheet } from '@/modules/FinancialStatements/common/FinancialSheet';
-import { formatBankTransactionsStatus } from './_utils';
+import {
+  formatBankTransactionsStatus,
+  getBankTransactionFeedLink,
+} from './_utils';
 import { GetBankAccountTransactionsRepository } from './GetBankAccountTransactionsRepo.service';
 import { runningBalance } from '@/utils/running-balance';
 import { I18nService } from 'nestjs-i18n';
@@ -41,62 +42,14 @@ export class GetBankAccountTransactions extends FinancialSheet {
     this.runningBalance = runningBalance(this.repo.openingBalance);
   }
 
-  /**
-   * Retrieves the transaction status.
-   * @param {} transaction
-   * @returns {BankTransactionStatus}
-   */
-  private getTransactionStatus(transaction: any): BankTransactionStatus {
-    const categorizedTrans = this.repo.uncategorizedTransactionsMapByRef.get(
-      `${transaction.referenceType}-${transaction.referenceId}`,
-    );
-    const matchedTrans = this.repo.matchedBankTransactionsMapByRef.get(
-      `${transaction.referenceType}-${transaction.referenceId}`,
-    );
-    if (!isEmpty(categorizedTrans)) {
-      return BankTransactionStatus.Categorized;
-    } else if (!isEmpty(matchedTrans)) {
-      return BankTransactionStatus.Matched;
-    } else {
-      return BankTransactionStatus.Manual;
-    }
-  }
-
-  /**
-   * Retrieves the uncategoized transaction id from the given transaction.
-   * @param transaction
-   * @returns {number|null}
-   */
-  private getUncategorizedTransId(transaction: any): number {
-    // The given transaction would be categorized, matched or not, so we'd take a look at
-    // the categorized transaction first to get the id if not exist, then should look at the matched
-    // transaction if not exist too, so the given transaction has no uncategorized transaction id.
-    const categorizedTrans = this.repo.uncategorizedTransactionsMapByRef.get(
-      `${transaction.referenceType}-${transaction.referenceId}`,
-    );
-    const matchedTrans = this.repo.matchedBankTransactionsMapByRef.get(
-      `${transaction.referenceType}-${transaction.referenceId}`,
-    );
-    // Relation between the transaction and matching always been one-to-one.
-    const firstCategorizedTrans = first(categorizedTrans);
-    const firstMatchedTrans = first(matchedTrans);
-
-    return (
-      firstCategorizedTrans?.id ||
-      firstMatchedTrans?.uncategorizedTransactionId ||
-      null
-    );
-  }
-
-  /**
-   *Transformes the account transaction to to cashflow transaction node.
-   * @param {IAccountTransaction} transaction
-   * @returns {ICashflowAccountTransaction}
-   */
+  /** Formats a ledger row with its reconciliation status and the underlying transaction's feed action. */
   private transactionNode = (transaction: any): ICashflowAccountTransaction => {
-    const status = this.getTransactionStatus(transaction);
-    const uncategorizedTransactionId =
-      this.getUncategorizedTransId(transaction);
+    const ref = `${transaction.referenceType}-${transaction.referenceId}`;
+    const { status, uncategorizedTransactionId } = getBankTransactionFeedLink(
+      this.repo.uncategorizedTransactionsMapByRef.get(ref)?.[0]?.id,
+      this.repo.matchedBankTransactionsMapByRef.get(ref)?.[0]
+        ?.uncategorizedTransactionId,
+    );
 
     return {
       date: transaction.date,
@@ -123,6 +76,7 @@ export class GetBankAccountTransactions extends FinancialSheet {
       formattedBalance: '',
       status,
       formattedStatus: formatBankTransactionsStatus(status),
+      isReconciled: transaction.reconciledLineId != null,
       uncategorizedTransactionId,
     };
   };

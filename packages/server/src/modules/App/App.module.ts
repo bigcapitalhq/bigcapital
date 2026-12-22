@@ -55,7 +55,6 @@ import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { RecurringInvoicesModule } from '../RecurringInvoices/RecurringInvoices.module';
 import { SaleReceiptsModule } from '../SaleReceipts/SaleReceipts.module';
 import { ManualJournalsModule } from '../ManualJournals/ManualJournals.module';
-import { BudgetsModule } from '../Budgets/Budgets.module';
 import { CreditNotesModule } from '../CreditNotes/CreditNotes.module';
 import { VendorCreditsModule } from '../VendorCredit/VendorCredits.module';
 import { VendorCreditApplyBillsModule } from '../VendorCreditsApplyBills/VendorCreditApplyBills.module';
@@ -87,7 +86,7 @@ import { PaymentLinksModule } from '../PaymentLinks/PaymentLinks.module';
 import { RolesModule } from '../Roles/Roles.module';
 import { SubscriptionModule } from '../Subscription/Subscription.module';
 import { OrganizationModule } from '../Organization/Organization.module';
-import { WorkspacesModule } from '../ee/Workspaces/Workspaces.module';
+import { WorkspacesModule } from '../EE/Workspaces/Workspaces.module';
 import { TenantDBManagerModule } from '../TenantDBManager/TenantDBManager.module';
 import { PaymentServicesModule } from '../PaymentServices/PaymentServices.module';
 import { AuthModule } from '../Auth/Auth.module';
@@ -116,6 +115,9 @@ import { AnalyticsModule } from '../Analytics/Analytics.module';
 import { AiAssistantModule } from '../AiAssistant/AiAssistant.module';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AppThrottleModule } from './AppThrottle.module';
+import { IdempotencyInterceptor } from '../Idempotency/Idempotency.interceptor';
+import { IdempotencyService } from '../Idempotency/Idempotency.service';
+import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.module';
 
 @Module({
   imports: [
@@ -199,6 +201,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       inject: [ConfigService],
     }),
     ScheduleModule.forRoot(),
+    IdempotencyRetentionModule,
     TenancyDatabaseModule,
     TenancyModelsModule,
     TenantModelsInitializeModule,
@@ -226,7 +229,6 @@ import { AppThrottleModule } from './AppThrottle.module';
     SaleReceiptsModule,
     BillsModule,
     ManualJournalsModule,
-    BudgetsModule,
     CreditNotesModule,
     VendorCreditsModule,
     VendorCreditApplyBillsModule,
@@ -293,6 +295,10 @@ import { AppThrottleModule } from './AppThrottle.module';
     },
     {
       provide: APP_INTERCEPTOR,
+      useClass: IdempotencyInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
       useClass: SerializeInterceptor,
     },
     {
@@ -315,6 +321,7 @@ import { AppThrottleModule } from './AppThrottle.module';
       provide: APP_FILTER,
       useClass: ModelHasRelationsFilter,
     },
+    IdempotencyService,
     AppService,
   ],
 })

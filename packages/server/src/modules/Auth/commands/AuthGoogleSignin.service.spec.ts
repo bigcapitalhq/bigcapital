@@ -75,20 +75,27 @@ describe('AuthGoogleSigninService', () => {
     expect(signUpWithGoogle).not.toHaveBeenCalled();
   });
 
-  it('creates a new account through the signup service', async () => {
-    const createdUser = { id: 3, active: true };
-    const { service, signUpWithGoogle } = createService({ createdUser });
+  it.each([
+    { name: { givenName: 'Jane', familyName: 'Doe' }, lastName: 'Doe' },
+    { name: { givenName: 'Jane' }, lastName: '' },
+  ])(
+    'creates a new Google account for $name',
+    /** Google signup accepts profiles with or without a family name. */
+    async ({ name, lastName }) => {
+      const createdUser = { id: 3, active: true };
+      const { service, signUpWithGoogle } = createService({ createdUser });
 
-    await expect(service.validateGoogleProfile(profile)).resolves.toBe(
-      createdUser,
-    );
-    expect(signUpWithGoogle).toHaveBeenCalledWith({
-      googleId: profile.id,
-      email: 'user@example.com',
-      firstName: 'Jane',
-      lastName: 'Doe',
-    });
-  });
+      await expect(
+        service.validateGoogleProfile({ ...profile, name }),
+      ).resolves.toBe(createdUser);
+      expect(signUpWithGoogle).toHaveBeenCalledWith({
+        googleId: profile.id,
+        email: 'user@example.com',
+        firstName: 'Jane',
+        lastName,
+      });
+    },
+  );
 
   it('rejects profiles without a verified email address', async () => {
     const { service, findOne } = createService({});
@@ -102,13 +109,16 @@ describe('AuthGoogleSigninService', () => {
     expect(findOne).not.toHaveBeenCalled();
   });
 
-  it('rejects inactive accounts', async () => {
-    const { service } = createService({
-      linkedUser: { id: 4, active: false, googleId: profile.id },
-    });
+  it.each([false, 0])(
+    'rejects inactive accounts (active = %s)',
+    async (active) => {
+      const { service } = createService({
+        linkedUser: { id: 4, active, googleId: profile.id },
+      });
 
-    await expect(service.validateGoogleProfile(profile)).rejects.toThrow(
-      UnauthorizedException,
-    );
-  });
+      await expect(service.validateGoogleProfile(profile)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    },
+  );
 });

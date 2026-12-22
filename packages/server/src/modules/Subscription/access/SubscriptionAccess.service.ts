@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { isSelfHostedDeployment } from '@/utils/deployment';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
@@ -14,52 +14,44 @@ type SubscriptionWithPlan = PlanSubscription & { plan?: Plan };
 
 @Injectable()
 export class SubscriptionAccessService {
+  /** Uses the current tenant and system subscriptions to resolve Cloud access. */
   constructor(
-    private readonly configService: ConfigService,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(PlanSubscription.name)
     private readonly planSubscriptionModel: typeof PlanSubscription,
   ) {}
 
-  /**
-   * Whether the current installation is Bigcapital Cloud.
-   */
-  public isCloud(): boolean {
-    return this.configService.get<boolean>('cloud.hostedOnCloud') === true;
+  /** Enforces lapsed plans for background jobs and identifies writes subject to the free limit. */
+  public async requiresTransactionLimit(tenantId: number): Promise<boolean> {
+    if (isSelfHostedDeployment()) return false;
+
+    const subscription = await this.getProviderSubscription(tenantId);
+    if (subscription && !subscription.active()) {
+      throw this.buildSubscriptionError();
+    }
+    return !subscription;
   }
 
   /**
    * Throws when the current organization cannot write data.
    *
    * Self-hosted installations and contexts without a tenant are always
-   * allowed. Cloud organizations may write while their paid subscription or
-   * local trial is active.
+   * allowed. Free Cloud organizations are limited when financial transactions are saved.
    */
   public async assertCanWrite(): Promise<void> {
-    if (!this.isCloud()) return;
+    if (isSelfHostedDeployment()) return;
 
     const tenant = await this.getTenantSafe();
     if (!tenant) return;
 
-    const subscription = await this.getMainSubscription(tenant.id);
-
-    if (subscription?.active()) {
-      const hasBillingProvider = !!(
-        subscription.stripeSubscriptionId || subscription.lemonSubscriptionId
-      );
-      if (hasBillingProvider || subscription.onTrial()) {
-        return;
-      }
-    }
-
-    throw this.buildSubscriptionError(subscription);
+    await this.requiresTransactionLimit(tenant.id);
   }
 
   /**
    * Throws when the current organization's plan does not include the feature.
    *
-   * Reads remain available after the subscription/trial lapses so users can
+   * Reads remain available after the subscription lapses so users can
    * still access their data. The Go plan is allowed every feature.
    */
   public async assertFeatureAccess(
@@ -69,33 +61,39 @@ export class SubscriptionAccessService {
   ): Promise<void> {
     // Subscription plans only exist on Bigcapital Cloud. Self-hosted
     // installations keep their existing feature-flag behavior.
-    if (!this.isCloud()) {
+    if (isSelfHostedDeployment()) {
       if (options.allowSelfHosted !== false) return;
       throw this.buildFeatureError(feature, options);
     }
 
-    const tenant = await this.getTenantSafe();
-    if (!tenant) return;
-
-    const subscription = await this.getMainSubscription(tenant.id);
-
-    // When the trial/subscription is inactive, keep read-only access.
-    if (!subscription?.active()) {
-      if (options.allowInactive) return;
-      if (!isWrite) return;
-      throw this.buildSubscriptionError(subscription);
+    const tenant = options.requirePaid
+      ? await this.tenancyContext.getTenant()
+      : await this.getTenantSafe();
+    if (!tenant) {
+      if (options.requirePaid) throw this.buildSubscriptionError();
+      return;
     }
 
-    // Trials include every feature unless the endpoint explicitly opts out.
-    if (subscription.onTrial()) {
-      if (options.allowTrial !== false) return;
-      throw this.buildFeatureError(feature, options);
+    const subscription = await this.getProviderSubscription(tenant.id, true);
+    if (options.requirePaid && !subscription?.active()) {
+      const message = 'This feature requires a paid subscription.';
+      throw new BadRequestException({
+        statusCode: 400,
+        message,
+        errors: [{ type: ERRORS.PAID_REQUIRED, message, payload: { feature } }],
+      });
     }
 
-    const plan = subscription.plan;
-    const familySlug = plan?.familySlug || plan?.slug;
+    // Inactive organizations keep read-only access to their data.
+    if (subscription && !subscription.active()) {
+      if (options.allowInactive || !isWrite) return;
+      throw this.buildSubscriptionError();
+    }
 
-    // The Go plan has access to every feature.
+    const plan = subscription?.plan;
+    const familySlug = subscription ? plan?.familySlug || plan?.slug : 'go';
+
+    // The free allowance includes the same features as the Go plan.
     if (isGoPlanFamily(familySlug) && options.allowGoPlan !== false) {
       return;
     }
@@ -104,6 +102,7 @@ export class SubscriptionAccessService {
     if (
       plan &&
       options.allowPlans?.some(
+        /** Matches either the billing cycle or the whole plan family. */
         (slug) => slug === plan.slug || slug === plan.familySlug,
       )
     ) {
@@ -130,39 +129,32 @@ export class SubscriptionAccessService {
   }
 
   /**
-   * Retrieves the organization's main subscription with its plan.
+   * Returns the provider-backed main subscription even after it lapses.
    */
-  private async getMainSubscription(
+  private async getProviderSubscription(
     tenantId: number,
+    withPlan = false,
   ): Promise<SubscriptionWithPlan | undefined> {
-    return (await this.planSubscriptionModel
-      .query()
-      .findOne({ tenantId, slug: 'main' })
-      .withGraphFetched('plan')) as SubscriptionWithPlan | undefined;
+    const query = this.planSubscriptionModel.query();
+    if (withPlan) query.withGraphFetched('plan');
+
+    const subscription = await query.findOne({ tenantId, slug: 'main' });
+    if (
+      subscription?.stripeSubscriptionId ||
+      subscription?.lemonSubscriptionId
+    ) {
+      return subscription;
+    }
+    return undefined;
   }
 
-  /**
-   * Builds the read-only subscription error.
-   */
-  private buildSubscriptionError(
-    subscription?: PlanSubscription,
-  ): BadRequestException {
-    const trialExpired = subscription?.trialExpired() === true;
-    const message = trialExpired
-      ? 'Your free trial has ended. Subscribe to Go to keep making changes.'
-      : 'Organization subscription is inactive.';
-
+  /** Builds the read-only subscription error. */
+  private buildSubscriptionError(): BadRequestException {
+    const message = 'Organization subscription is inactive.';
     return new BadRequestException({
       statusCode: 400,
       message,
-      errors: [
-        {
-          type: trialExpired
-            ? ERRORS.TRIAL_EXPIRED
-            : ERRORS.SUBSCRIPTION_INACTIVE,
-          message,
-        },
-      ],
+      errors: [{ type: ERRORS.SUBSCRIPTION_INACTIVE, message }],
     });
   }
 

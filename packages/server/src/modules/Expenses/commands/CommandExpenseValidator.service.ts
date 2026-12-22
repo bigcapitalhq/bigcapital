@@ -6,10 +6,26 @@ import { Account } from '@/modules/Accounts/models/Account.model';
 import { Injectable } from '@nestjs/common';
 import { Expense } from '../models/Expense.model';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { CreateExpenseDto, EditExpenseDto } from '../dtos/Expense.dto';
 
 @Injectable()
 export class CommandExpenseValidator {
+  /** Provides access to the expense's existing ledger entries. */
+  constructor(private readonly ledgerStorage: LedgerStorageService) {}
+
+  /** Rejects changes if any posting for this expense has been reconciled. */
+  public validateExpenseNotReconciled(
+    expenseId: number,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    return this.ledgerStorage.validateReferenceNotReconciled(
+      expenseId,
+      Expense.referenceType,
+      trx,
+    );
+  }
+
   /**
    * Validates expense categories not equals zero.
    * @param  {IExpenseCreateDTO | IExpenseEditDTO} expenseDTO

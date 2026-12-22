@@ -5,6 +5,10 @@ import {
 } from '@blueprintjs/datetime';
 import { enUS } from 'date-fns/locale';
 import React from 'react';
+import {
+  DATE_INPUT_MAX_DATE,
+  DATE_INPUT_MIN_DATE,
+} from '@/constants/dateInput';
 
 type DateValueProps = Omit<DateInputProps, 'value' | 'onChange'> & {
   value: Date | null;
@@ -17,6 +21,8 @@ export function DateInput({ value, onChange, ...props }: DateValueProps) {
     <BlueprintDateInput
       locale={enUS}
       {...props}
+      minDate={props.minDate ?? DATE_INPUT_MIN_DATE}
+      maxDate={props.maxDate ?? DATE_INPUT_MAX_DATE}
       value={DateInputMigrationUtils.valueAdapter(value, props.timePrecision)}
       onChange={DateInputMigrationUtils.onChangeAdapter(onChange)}
     />

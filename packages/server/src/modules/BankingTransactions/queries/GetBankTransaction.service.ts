@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ERRORS } from '../constants';
 import { BankTransaction } from '../models/BankTransaction';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
-import { ServiceError } from '@/modules/Items/ServiceError';
+import { getBankTransactionFeedLink } from './GetBankAccountTransactions/_utils';
 import { BankTransactionTransformer } from './BankTransactionTransformer';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class GetBankTransactionService {
+  /** Provides the tenant cashflows and detail formatter. */
   constructor(
     @Inject(BankTransaction.name)
     private readonly bankTransactionModel: TenantModelProxy<
@@ -17,40 +17,42 @@ export class GetBankTransactionService {
     private readonly transformer: TransformerInjectable,
   ) {}
 
-  /**
-   * Retrieve the given cashflow transaction.
-   * @param {number} cashflowTransactionId
-   * @returns
-   */
+  /** Returns the cashflow and the live feed and reconciliation links controlling its actions. */
   public async getBankTransaction(cashflowTransactionId: number) {
-    const cashflowTransaction = await this.bankTransactionModel()
+    const cashflow = this.bankTransactionModel();
+    const transaction = await cashflow
       .query()
       .findById(cashflowTransactionId)
+      .select(
+        '*',
+        cashflow
+          .relatedQuery('categorizedBankTransactions')
+          .min('id')
+          .as('categorizedFeedId'),
+        cashflow
+          .relatedQuery('matchedBankTransaction')
+          .min('uncategorizedTransactionId')
+          .as('matchedFeedId'),
+        cashflow
+          .relatedQuery('reconciliationTransactions')
+          .min('id')
+          .as('reconciledLineId'),
+      )
       .withGraphFetched('entries.cashflowAccount')
       .withGraphFetched('entries.creditAccount')
       .withGraphFetched('transactions.account')
       .withGraphFetched('transactions.contact')
-      .orderBy('date', 'DESC')
       .throwIfNotFound();
 
-    this.throwErrorCashflowTransactionNotFound(cashflowTransaction);
-
-    // Transforms the cashflow transaction model to POJO.
-    return this.transformer.transform(
-      cashflowTransaction,
-      new BankTransactionTransformer(),
-    );
-  }
-
-  /**
-   * Throw not found error if the given cashflow is undefined.
-   * @param {BankTransaction} bankTransaction - Bank transaction.
-   */
-  private throwErrorCashflowTransactionNotFound(
-    bankTransaction: BankTransaction,
-  ) {
-    if (!bankTransaction) {
-      throw new ServiceError(ERRORS.CASHFLOW_TRANSACTION_NOT_FOUND);
-    }
+    const { categorizedFeedId, matchedFeedId, reconciledLineId, ...detail } =
+      await this.transformer.transform(
+        transaction,
+        new BankTransactionTransformer(),
+      );
+    return {
+      ...detail,
+      ...getBankTransactionFeedLink(categorizedFeedId, matchedFeedId),
+      isReconciled: reconciledLineId != null,
+    };
   }
 }

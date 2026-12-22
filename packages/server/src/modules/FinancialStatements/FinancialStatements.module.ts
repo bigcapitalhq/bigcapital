@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PurchasesByItemsModule } from './modules/PurchasesByItems/PurchasesByItems.module';
+import { ExpenseDetailsModule } from './modules/ExpenseDetails/ExpenseDetails.module';
 import { CustomerBalanceSummaryModule } from './modules/CustomerBalanceSummary/CustomerBalanceSummary.module';
 import { SalesByItemsModule } from './modules/SalesByItems/SalesByItems.module';
 import { GeneralLedgerModule } from './modules/GeneralLedger/GeneralLedger.module';
@@ -18,13 +19,13 @@ import { ProfitLossSheetModule } from './modules/ProfitLossSheet/ProfitLossSheet
 import { CashflowStatementModule } from './modules/CashFlowStatement/CashflowStatement.module';
 import { VendorBalanceSummaryModule } from './modules/VendorBalanceSummary/VendorBalanceSummary.module';
 import { BalanceSheetModule } from './modules/BalanceSheet/BalanceSheet.module';
-import { BudgetVsActualModule } from './modules/BudgetVsActual/BudgetVsActual.module';
 import { ReconciliationStatusModule } from './modules/ReconciliationStatus/ReconciliationStatus.module';
 
 @Module({
   imports: [
     BalanceSheetModule,
     PurchasesByItemsModule,
+    ExpenseDetailsModule,
     CustomerBalanceSummaryModule,
     VendorBalanceSummaryModule,
     SalesByItemsModule,
@@ -43,7 +44,6 @@ import { ReconciliationStatusModule } from './modules/ReconciliationStatus/Recon
     JournalSheetModule,
     ProfitLossSheetModule,
     CashflowStatementModule,
-    BudgetVsActualModule,
   ],
 })
 export class FinancialStatementsModule {}

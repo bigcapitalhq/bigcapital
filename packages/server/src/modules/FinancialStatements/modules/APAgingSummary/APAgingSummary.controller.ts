@@ -46,7 +46,11 @@ export class APAgingSummaryController {
 
   @Get()
   @RequirePermission(ReportsAction.READ_AP_AGING_SUMMARY, AbilitySubject.Report)
-  @ApiOperation({ summary: 'Get payable aging summary' })
+  @ApiOperation({
+    summary: 'Get payable aging summary',
+    description:
+      'The Current column includes outstanding balances on legacy bills without a due date.',
+  })
   @ApiQuery({
     name: 'numberFormat',
     required: false,

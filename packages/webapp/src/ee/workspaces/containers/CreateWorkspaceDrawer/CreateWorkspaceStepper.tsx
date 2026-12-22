@@ -1,19 +1,16 @@
 import { css } from '@emotion/css';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
 import BuildingWorkspaceStep from './BuildingWorkspaceStep';
-import CreateWorkspaceForm from './CreateWorkspaceForm';
+import CreateWorkspaceForm, {
+  type CreatedWorkspace,
+} from './CreateWorkspaceForm';
 import InviteUsersStep from './InviteUsersStep';
 import { Stepper } from '@/components/Stepper';
 import { NS } from '@/constants/classes';
 
 interface CreateWorkspaceStepperProps {
   onClose: () => void;
-}
-
-interface CreatedWorkspace {
-  organizationId: string;
-  jobId: string;
 }
 
 const createWorkspaceStepperRootCss = css`
@@ -24,11 +21,32 @@ const createWorkspaceStepperRootCss = css`
 `;
 
 const createWorkspaceStepperItemsCss = css`
+  --color-stepper-step-title-active-text: #215eb0;
+
+  .${NS}-dark & {
+    --color-stepper-step-title-active-text: var(--color-primary);
+    --color-stepper-step-active-background: #2d72d2;
+  }
+
   width: 100%;
   max-width: 700px;
   margin: 0 auto;
   flex-shrink: 0;
   padding-top: 24px;
+
+  @media (max-width: 740px) {
+    padding-inline: 16px;
+    && {
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    font-size: 12px;
+    > button {
+      gap: 5px;
+    }
+  }
 `;
 
 const createWorkspaceStepperContentCss = css`
@@ -39,13 +57,11 @@ const createWorkspaceStepperContentCss = css`
   margin-top: 16px;
   margin-bottom: 0;
 
-  > .${NS}-drawer-body {
+  > form {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
-    overflow: auto;
-  }
-  > .${NS}-navbar {
-    flex-shrink: 0;
   }
 `;
 
@@ -56,17 +72,13 @@ export function CreateWorkspaceStepper({
   const [createdWorkspace, setCreatedWorkspace] =
     useState<CreatedWorkspace | null>(null);
 
-  const handleWorkspaceCreated = (data: CreatedWorkspace) => {
-    setCreatedWorkspace(data);
+  const handleWorkspaceCreated = (workspace: CreatedWorkspace) => {
+    setCreatedWorkspace(workspace);
     setStepIndex(1);
   };
 
   const handleBuildingComplete = () => {
     setStepIndex(2);
-  };
-
-  const handleInviteComplete = () => {
-    onClose();
   };
 
   return (
@@ -80,7 +92,7 @@ export function CreateWorkspaceStepper({
     >
       <Stepper.Step label={intl.get('create_workspace.steps.workspace')}>
         <CreateWorkspaceForm
-          onSubmitting={handleWorkspaceCreated}
+          onCreated={handleWorkspaceCreated}
           onCancel={onClose}
         />
       </Stepper.Step>
@@ -93,10 +105,13 @@ export function CreateWorkspaceStepper({
       </Stepper.Step>
 
       <Stepper.Step label={intl.get('create_workspace.steps.invite')}>
-        <InviteUsersStep
-          organizationId={createdWorkspace?.organizationId}
-          onComplete={handleInviteComplete}
-        />
+        {createdWorkspace && (
+          <InviteUsersStep
+            organizationId={createdWorkspace.organizationId}
+            workspaceName={createdWorkspace.name}
+            onComplete={onClose}
+          />
+        )}
       </Stepper.Step>
     </Stepper>
   );

@@ -4,6 +4,22 @@ import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { bankingKeys } from './query-keys';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
+const recognitionPrefixes = [
+  cashflowAccountsKeys.uncategorizedInfinity().slice(0, 1),
+  bankingKeys.summaryMeta().slice(0, 1),
+  bankingKeys.recognizedTransactionsInfinity().slice(0, 1),
+];
+
+/** Refreshes the transaction lists and tab counts affected by bank rule matches. */
+export const invalidateBankRecognitionQueries = (queryClient: QueryClient) => {
+  for (const queryKey of recognitionPrefixes) {
+    // An initial request started before recognition can otherwise win the race.
+    void queryClient
+      .cancelQueries({ queryKey, fetchStatus: 'fetching' })
+      .then(() => queryClient.invalidateQueries({ queryKey }));
+  }
+};
+
 /**
  * Invalidates every banking / cashflow query by key prefix.
  *
@@ -20,11 +36,9 @@ export const invalidateBankingQueries = (queryClient: QueryClient) => {
     cashflowAccountsKeys.all(),
     cashflowAccountsKeys.transactions().slice(0, 1),
     cashflowAccountsKeys.transactionsInfinity().slice(0, 1),
-    cashflowAccountsKeys.uncategorizedInfinity().slice(0, 1),
 
     // Banking tabs and the tab count badges.
-    bankingKeys.summaryMeta().slice(0, 1),
-    bankingKeys.recognizedTransactionsInfinity().slice(0, 1),
+    ...recognitionPrefixes,
     bankingKeys.excludedTransactionsInfinity().slice(0, 1),
     bankingKeys.pendingTransactionsInfinity().slice(0, 1),
     bankingKeys.pendingTransactions(),

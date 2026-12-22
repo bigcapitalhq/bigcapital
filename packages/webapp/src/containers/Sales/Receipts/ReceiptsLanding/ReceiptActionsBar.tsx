@@ -4,16 +4,14 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
-  Alignment,
-  Popover,
-  PopoverInteractionKind,
-  Position,
-  Menu,
+  MenuDivider,
   MenuItem,
+  Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteReceiptsDialog } from './hooks/use-bulk-delete-receipts-dialog';
 import { useReceiptsListContext } from './ReceiptsListProvider';
@@ -35,9 +33,14 @@ import {
   If,
   DashboardActionsBar,
   DashboardSearchButton,
+  DashboardPreferencesButton,
   DashboardActionViewsList,
 } from '@/components';
-import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleReceiptAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -45,6 +48,7 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshReceipts } from '@/hooks/query/receipts';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface ReceiptActionsBarProps
   extends Pick<WithReceiptsProps, 'receiptSelectedRows'>,
@@ -76,6 +80,10 @@ function ReceiptActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
   // Sale receipts list context.
   const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
@@ -127,6 +135,11 @@ function ReceiptActionsBarInner({
   // Handle customize button click.
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleReceipt' });
+  };
+
+  /** Opens receipt preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/receipts');
   };
 
   const { openBulkDeleteDialog, isValidatingBulkDeleteReceipts } =
@@ -215,6 +228,7 @@ function ReceiptActionsBarInner({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={receiptsTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -226,24 +240,27 @@ function ReceiptActionsBarInner({
           onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
           isLoading={isReceiptsFetching}
         />
-        <Popover
-          minimal={true}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_RIGHT}
-          modifiers={{
-            offset: { options: { offset: [0, 4] } },
-          }}
-          content={
-            <Menu>
-              <MenuItem
-                onClick={handleCustomizeBtnClick}
-                text={'Customize Template'}
-              />
-            </Menu>
-          }
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
-        </Popover>
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

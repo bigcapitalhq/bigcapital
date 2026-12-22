@@ -36,17 +36,17 @@ export class EditExpense {
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /**
-   * Authorize the DTO before editing expense transaction.
-   * @param {EditExpenseDto} expenseDTO
-   */
+  /** Checks the current postings and the proposed expense before any writes. */
   public authorize = async (
     oldExpense: Expense,
     expenseDTO: EditExpenseDto,
+    trx: Knex.Transaction,
   ) => {
+    await this.validator.validateExpenseNotReconciled(oldExpense.id, trx);
+
     // Validate payment account existance on the storage.
     const paymentAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(expenseDTO.paymentAccountId)
       .throwIfNotFound();
 
@@ -56,7 +56,7 @@ export class EditExpense {
     );
     // Retrieves the expenses accounts.
     const expenseAccounts = await this.accountModel()
-      .query()
+      .query(trx)
       .whereIn('id', DTOExpenseAccountsIds);
     // Validate expense accounts exist on the storage.
     this.validator.validateExpensesAccountsExistance(
@@ -83,40 +83,22 @@ export class EditExpense {
     // );
   };
 
-  /**
-   * Precedures.
-   * ---------
-   * 1. Validate expense existance.
-   * 2. Validate payment account existance on the storage.
-   * 3. Validate expense accounts exist on the storage.
-   * 4. Validate payment account type.
-   * 5. Validate expenses accounts type.
-   * 6. Validate the given expense categories not equal zero.
-   * 7. Stores the expense to the storage.
-   * ---------
-   * @param {number} expenseId
-   * @param {IExpenseDTO} expenseDTO
-   * @param {ISystemUser} authorizedUser
-   */
+  /** Validates and updates the expense, its categories and its postings atomically. */
   public async editExpense(
     expenseId: number,
     expenseDTO: EditExpenseDto,
   ): Promise<Expense> {
-    // Retrieves the expense model or throw not found error.
-    const oldExpense = await this.expenseModel()
-      .query()
-      .findById(expenseId)
-      .withGraphFetched('categories')
-      .throwIfNotFound();
-
-    // Authorize expense DTO before editing.
-    await this.authorize(oldExpense, expenseDTO);
-
-    // Update the expense on the storage.
-    const expenseObj = await this.transformDTO.expenseEditDTO(expenseDTO);
-
-    // Edits expense transactions and associated transactions under UOW envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldExpense = await this.expenseModel()
+        .query(trx)
+        .findById(expenseId)
+        .forUpdate()
+        .withGraphFetched('categories')
+        .throwIfNotFound();
+
+      await this.authorize(oldExpense, expenseDTO, trx);
+      const expenseObj = await this.transformDTO.expenseEditDTO(expenseDTO);
+
       // Triggers `onExpenseEditing` event.
       await this.eventEmitter.emitAsync(events.expenses.onEditing, {
         oldExpense,
@@ -132,7 +114,7 @@ export class EditExpense {
           ...expenseObj,
         });
 
-      // Triggers `onExpenseCreated` event.
+      // Triggers `onExpenseEdited` event.
       await this.eventEmitter.emitAsync(events.expenses.onEdited, {
         expenseId,
         expense,

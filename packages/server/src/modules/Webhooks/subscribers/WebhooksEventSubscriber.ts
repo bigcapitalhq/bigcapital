@@ -20,6 +20,7 @@ export class WebhooksEventSubscriber implements OnModuleInit {
           mapping.entity,
           mapping.action,
           data,
+          payload?.trx,
         );
       });
     }

@@ -7,6 +7,7 @@ import { BillEventsTracker } from './events/BillEventsTracker';
 import { AccountEventsTracker } from './events/AccountEventsTracker';
 import { ExpenseEventsTracker } from './events/ExpenseEventsTracker';
 import { AuthenticationEventsTracker } from './events/AuthenticationEventsTracker';
+import { OrganizationEventsTracker } from './events/OrganizationEventsTracker';
 import { ItemEventsTracker } from './events/ItemEventsTracker';
 import { BankTransactionEventsTracker } from './events/BankTransactionEventsTracker';
 import { CustomerEventsTracker } from './events/CustomerEventsTracker';
@@ -31,6 +32,7 @@ import { ReportsEventsTracker } from './events/ReportsEventsTracker';
     AccountEventsTracker,
     ExpenseEventsTracker,
     AuthenticationEventsTracker,
+    OrganizationEventsTracker,
     ItemEventsTracker,
     BankTransactionEventsTracker,
     CustomerEventsTracker,

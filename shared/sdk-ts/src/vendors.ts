@@ -35,12 +35,14 @@ export async function fetchVendor(fetcher: ApiFetcher, id: number): Promise<Vend
   return data;
 }
 
+/** Creates a vendor and returns the saved record with its assigned ID. */
 export async function createVendor(
   fetcher: ApiFetcher,
   values: CreateVendorBody
-): Promise<void> {
+): Promise<Vendor> {
   const post = fetcher.path(VENDORS_ROUTES.LIST).method('post').create();
-  await post(values);
+  const { data } = await post(values);
+  return data;
 }
 
 export async function editVendor(

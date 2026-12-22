@@ -18,8 +18,13 @@ interface StripePlanArtifacts {
   priceId: string;
 }
 
+/** Converts a catalog price to Stripe's integer cents. */
 const toCents = (price: number | string): number =>
   Math.round(Number(price) * 100);
+
+/** Gets the product ID from either form of a Stripe price. */
+const getProductId = (price: Stripe.Price): string =>
+  typeof price.product === 'string' ? price.product : price.product.id;
 
 /**
  * Ensures the given subscription plan has a matching Stripe product and price.
@@ -42,49 +47,25 @@ export async function ensureStripeProductAndPrice(
 
   let productId = plan.stripeProductId;
 
-  // Recover the product id when only the price id was persisted.
-  if (!productId && plan.stripePriceId) {
-    try {
-      const existingPrice = await stripe.prices.retrieve(plan.stripePriceId);
-      productId =
-        typeof existingPrice.product === 'string'
-          ? existingPrice.product
-          : existingPrice.product.id;
-    } catch {
-      // The price was deleted in Stripe. Fall through and create a product.
-    }
-  }
+  /** Verifies the amount, currency and billing period before reusing a Stripe price. */
+  const matchesPlan = (price: Stripe.Price): boolean =>
+    price.active &&
+    price.unit_amount === amount &&
+    price.currency === currency &&
+    price.recurring?.interval === interval &&
+    price.recurring.interval_count === intervalCount;
 
-  if (!productId) {
-    const product = await stripe.products.create(
-      {
-        name: plan.name,
-        description: plan.desc || undefined,
-        metadata: {
-          family_slug: familySlug,
-          plan_slug: plan.slug,
-        },
-      },
-      { idempotencyKey: `bigcapital-product-${familySlug}` },
-    );
-    productId = product.id;
-  }
-
-  // Reuse the existing price when it still matches the plan definition.
   if (plan.stripePriceId) {
     try {
       const existing = await stripe.prices.retrieve(plan.stripePriceId);
-      if (
-        existing.active &&
-        existing.unit_amount === amount &&
-        existing.currency === currency &&
-        existing.recurring?.interval === interval &&
-        (existing.recurring?.interval_count || 1) === intervalCount
-      ) {
+      // Recover the product id when only the price id was persisted.
+      productId ||= getProductId(existing);
+      // Reuse the existing price when it still matches the plan definition.
+      if (matchesPlan(existing)) {
         return { productId, priceId: existing.id };
       }
     } catch {
-      // The price was deleted in Stripe. Fall through and create a new one.
+      // The price was deleted in Stripe. Look up the current price before creating a new one.
     }
   }
 
@@ -95,30 +76,47 @@ export async function ensureStripeProductAndPrice(
     limit: 1,
   });
 
-  let price = existingPrices.data[0];
-  if (
-    price &&
-    (typeof price.product === 'string' ? price.product : price.product.id) !==
-      productId
-  ) {
-    price = undefined;
+  // A pre-provisioned price can restore both IDs on a fresh database.
+  const existing = existingPrices.data[0];
+  if (existing) {
+    const existingProductId = getProductId(existing);
+    if (
+      !matchesPlan(existing) ||
+      (productId && productId !== existingProductId)
+    ) {
+      throw new Error(`Stripe price for ${lookupKey} does not match the plan.`);
+    }
+    return { productId: existingProductId, priceId: existing.id };
   }
-  if (!price) {
-    price = await stripe.prices.create(
+
+  // If neither price exists in Stripe, create a product when needed.
+  if (!productId) {
+    const product = await stripe.products.create(
       {
-        product: productId,
-        unit_amount: amount,
-        currency,
-        recurring: { interval, interval_count: intervalCount },
-        metadata: {
-          family_slug: familySlug,
-          plan_slug: plan.slug,
-        },
-        lookup_key: lookupKey,
+        name: plan.name,
+        description: plan.desc || undefined,
+        // All billing periods share the product key, so keep the plan slug on the price.
+        metadata: { family_slug: familySlug },
       },
-      { idempotencyKey: `bigcapital-price-${plan.slug}-${amount}` },
+      { idempotencyKey: `bigcapital-product-${familySlug}` },
     );
+    productId = product.id;
   }
+
+  const price = await stripe.prices.create(
+    {
+      product: productId,
+      unit_amount: amount,
+      currency,
+      recurring: { interval, interval_count: intervalCount },
+      metadata: {
+        family_slug: familySlug,
+        plan_slug: plan.slug,
+      },
+      lookup_key: lookupKey,
+    },
+    { idempotencyKey: `bigcapital-price-${plan.slug}-${amount}` },
+  );
 
   return { productId, priceId: price.id };
 }

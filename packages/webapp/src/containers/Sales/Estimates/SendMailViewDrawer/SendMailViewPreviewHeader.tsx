@@ -1,29 +1,37 @@
 import { x } from '@xstyled/emotion';
-import { useMemo } from 'react';
+import { useFormikContext } from 'formik';
+import type { MailAddress, SendMailViewFormValues } from './_types';
 import { Box, Group, Stack } from '@/components';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
 interface SendViewPreviewHeaderProps {
-  companyName?: string;
-  customerName?: string;
+  mailState?: {
+    companyName?: string;
+    customerName?: string;
+    fromOptions: MailAddress[];
+  };
   subject: string;
-  from?: Array<string>;
-  to?: Array<string>;
 }
 
+/** Previews the selected sender and recipients as the draft changes. */
 export function SendViewPreviewHeader({
-  companyName,
+  mailState,
   subject,
-  customerName,
-  from,
-  to,
 }: SendViewPreviewHeaderProps) {
-  const formatedFromAddresses = useMemo(
-    () => formatAddresses(from || []),
-    [from],
-  );
-  const formattedToAddresses = useMemo(() => formatAddresses(to || []), [to]);
+  const {
+    values: { from, to },
+  } = useFormikContext<SendMailViewFormValues>();
   const isDarkmode = useIsDarkMode();
+  const addressColor = isDarkmode ? 'rgba(255, 255, 255, 0.6)' : '#738091';
+
+  /** Matches the sender address selected in the draft. */
+  function isSelectedSender(sender: MailAddress) {
+    return sender.mail === from[0];
+  }
+
+  const senderName =
+    mailState?.fromOptions?.find(isSelectedSender)?.label ||
+    mailState?.companyName;
 
   return (
     <Stack
@@ -57,17 +65,17 @@ export function SendViewPreviewHeader({
             borderRadius={'40px'}
             fontSize={'14px'}
           >
-            A
+            {senderName?.trim()[0]?.toUpperCase()}
           </x.abbr>
 
           <Stack spacing={2}>
             <Group spacing={2}>
-              <Box fontWeight={600}>{companyName} </Box>
-              <Box color={'#738091'}>{formatedFromAddresses}</Box>
+              <Box fontWeight={600}>{senderName}</Box>
+              <Box color={addressColor}>{formatAddresses(from)}</Box>
             </Group>
 
-            <Box fontSize={'sm'} color={'#738091'}>
-              Send to: {customerName} {formattedToAddresses};
+            <Box fontSize={'sm'} color={addressColor}>
+              Send to: {mailState?.customerName} {formatAddresses(to)}
             </Box>
           </Stack>
         </Group>
@@ -76,5 +84,7 @@ export function SendViewPreviewHeader({
   );
 }
 
-const formatAddresses = (addresses: Array<string>) =>
-  addresses?.map((email) => '<' + email + '>').join(' ');
+/** Formats the addresses for the preview's email header. */
+function formatAddresses(addresses: string[]): string {
+  return addresses.length ? `<${addresses.join('> <')}>` : '';
+}

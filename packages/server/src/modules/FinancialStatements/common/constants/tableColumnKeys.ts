@@ -124,6 +124,19 @@ export const JOURNAL_COLUMN_KEYS = {
 export type JournalColumnKey =
   (typeof JOURNAL_COLUMN_KEYS)[keyof typeof JOURNAL_COLUMN_KEYS];
 
+export const EXPENSE_DETAILS_COLUMN_KEYS = {
+  DATE: 'date',
+  TRANSACTION_TYPE: 'transactionType',
+  TRANSACTION_NUMBER: 'transactionNumber',
+  REFERENCE_NUMBER: 'referenceNumber',
+  CATEGORY: 'category',
+  PAID_THROUGH: 'paidThrough',
+  AMOUNT: 'amount',
+} as const;
+
+export type ExpenseDetailsColumnKey =
+  (typeof EXPENSE_DETAILS_COLUMN_KEYS)[keyof typeof EXPENSE_DETAILS_COLUMN_KEYS];
+
 // ----------------------------------------
 // # Customers/vendors balance summary.
 // ----------------------------------------
@@ -224,22 +237,3 @@ export const SALES_TAX_LIABILITY_COLUMN_KEYS = {
 
 export type SalesTaxLiabilityColumnKey =
   (typeof SALES_TAX_LIABILITY_COLUMN_KEYS)[keyof typeof SALES_TAX_LIABILITY_COLUMN_KEYS];
-
-// ----------------------------------------
-// # Budget vs actual.
-// ----------------------------------------
-export const BUDGET_VS_ACTUAL_COLUMN_KEYS = {
-  ACCOUNT: 'account',
-  BUDGET: 'budget',
-  ACTUAL: 'actual',
-  DIFFERENCE: 'difference',
-  DIFFERENCE_PERCENTAGE: 'difference_percentage',
-  TOTAL: 'total',
-  TOTAL_BUDGET: 'total_budget',
-  TOTAL_ACTUAL: 'total_actual',
-  TOTAL_DIFFERENCE: 'total_difference',
-  TOTAL_DIFFERENCE_PERCENTAGE: 'total_difference_percentage',
-} as const;
-
-export type BudgetVsActualColumnKey =
-  (typeof BUDGET_VS_ACTUAL_COLUMN_KEYS)[keyof typeof BUDGET_VS_ACTUAL_COLUMN_KEYS];

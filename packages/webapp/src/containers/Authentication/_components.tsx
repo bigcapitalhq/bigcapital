@@ -92,3 +92,28 @@ export const AuthSubmitButton = styled(Button)`
     }
   }
 `;
+
+export const AuthDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #8a8a8a;
+  font-size: 12px;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.12);
+  }
+
+  .${NS}-dark & {
+    color: rgba(255, 255, 255, 0.55);
+
+    &::before,
+    &::after {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+`;

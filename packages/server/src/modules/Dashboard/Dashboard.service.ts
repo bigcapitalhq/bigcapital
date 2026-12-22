@@ -1,7 +1,7 @@
 import { Inject } from '@nestjs/common';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { FeaturesManager } from '../Features/FeaturesManager';
-import { ConfigService } from '@nestjs/config';
+import { isCloudDeployment } from '@/utils/deployment';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { IFeatureAllItem } from '@/common/types/Features';
 import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
@@ -15,12 +15,12 @@ interface IDashboardBootMeta {
   abilities: IRoleAbility[];
   features: IFeatureAllItem[];
   isBigcapitalCloud: boolean;
+  enterpriseLicenseActive: boolean;
 }
 
 export class DashboardService {
   constructor(
     private readonly featuresManager: FeaturesManager,
-    private readonly configService: ConfigService,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(TenantUser.name)
@@ -35,12 +35,14 @@ export class DashboardService {
     const abilities = await this.getBootAbilities();
 
     // Retrieves all organization features.
-    const features = await this.featuresManager.all();
+    const { features, enterpriseLicenseActive } =
+      await this.featuresManager.getSnapshot();
 
     return {
       abilities,
       features,
-      isBigcapitalCloud: !!this.configService.get('cloud.hostedOnCloud'),
+      enterpriseLicenseActive,
+      isBigcapitalCloud: isCloudDeployment(),
     };
   };
 

@@ -85,6 +85,12 @@ export function withFormData(
   } as RequestInit;
 }
 
+export function withIdempotencyKey(key?: string): RequestInit | undefined {
+  return key === undefined
+    ? undefined
+    : { headers: { "Idempotency-Key": key } };
+}
+
 export type ApiFetcher = ReturnType<typeof Fetcher.for<paths>>;
 
 /**

@@ -275,6 +275,10 @@ export class Bill extends TenantBaseModel {
     return this.dueAmount * defaultTo(this.exchangeRate, 1);
   }
 
+  static dueAmountLocalExpression() {
+    return raw(`${BILL_DUE_AMOUNT_SQL} * COALESCE(??, 1)`, 'exchangeRate');
+  }
+
   /**
    * Detarmine whether the bill is open.
    * @return {boolean}
@@ -404,14 +408,19 @@ export class Bill extends TenantBaseModel {
       /**
        * Filters the overdue bills.
        */
-      overdue(query) {
-        query.where('due_date', '<', moment().format('YYYY-MM-DD'));
+      overdue(query, asDate = moment().format('YYYY-MM-DD')) {
+        query.where('due_date', '<', asDate);
       },
       /**
-       * Filters the not overdue invoices.
+       * Includes legacy bills without a due date in the Current aging column.
        */
       notOverdue(query, asDate = moment().format('YYYY-MM-DD')) {
-        query.where('due_date', '>=', asDate);
+        query.where(
+          /** Keep both date cases subject to the other bill filters. */
+          (builder) => {
+            builder.where('due_date', '>=', asDate).orWhereNull('due_date');
+          },
+        );
       },
       /**
        * Filters the partially paid bills.
@@ -486,7 +495,7 @@ export class Bill extends TenantBaseModel {
         // Draft bills are not yet opened, hence not payables.
         query.modify('opened');
         query.modify('dueBills');
-        query.modify('notOverdue');
+        query.modify('notOverdue', asDate);
         query.modify('fromDate', asDate);
       },
 

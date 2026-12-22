@@ -98,10 +98,13 @@ export function useRolePermission(
 }
 
 export function useRoles(
-  query?: Record<string, unknown>,
+  query?: { organizationId?: string },
   props?: Omit<UseQueryOptions<RolesListResponse>, 'queryKey' | 'queryFn'>,
 ) {
-  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  const fetcher = useApiFetcher({
+    enableCamelCaseTransform: true,
+    organizationId: query?.organizationId,
+  });
   return useQuery({
     ...props,
     queryKey: [...rolesKeys.all(), query],

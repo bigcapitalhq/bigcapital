@@ -1,0 +1,71 @@
+.card {
+  --homepage-card-padding: 18px;
+
+  position: relative;
+  min-inline-size: 0;
+  padding: var(--homepage-card-padding);
+  padding-block-start: var(
+    --homepage-card-top-padding,
+    var(--homepage-card-padding)
+  );
+  border: 1px solid var(--homepage-border);
+  border-radius: 5px;
+  background-color: var(--homepage-card);
+}
+
+.header {
+  min-inline-size: 0;
+  padding-inline-end: 24px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--homepage-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--homepage-caption);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.actions {
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-end: 12px;
+}
+
+.card .actionButton {
+  color: var(--homepage-caption);
+}
+
+.actionButton :global(.bp6-icon) {
+  color: inherit;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.metric dt {
+  color: var(--homepage-caption);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.amount {
+  margin: 0;
+  color: var(--homepage-text);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+}

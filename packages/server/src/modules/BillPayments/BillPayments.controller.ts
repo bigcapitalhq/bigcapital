@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import {
   Body,
   Controller,
@@ -56,10 +61,15 @@ export class BillPaymentsController {
   ) {}
 
   @Post()
+  @Idempotent()
   @RequirePermission(IPaymentMadeAction.Create, AbilitySubject.PaymentMade)
   @ApiOperation({ summary: 'Create a new bill payment.' })
-  public createBillPayment(@Body() billPaymentDTO: CreateBillPaymentDto) {
-    return this.billPaymentsApplication.createBillPayment(billPaymentDTO);
+  @ApiResponse({ status: 201 })
+  public createBillPayment(
+    @Body() billPaymentDTO: CreateBillPaymentDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
+  ) {
+    return this.billPaymentsApplication.createBillPayment(billPaymentDTO, trx);
   }
 
   @Post('validate-bulk-delete')

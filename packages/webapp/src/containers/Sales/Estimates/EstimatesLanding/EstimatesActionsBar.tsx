@@ -4,16 +4,14 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
-  Alignment,
-  Menu,
+  MenuDivider,
   MenuItem,
-  Popover,
-  PopoverInteractionKind,
-  Position,
+  Alignment,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useEstimatesListContext } from './EstimatesListProvider';
 import { useBulkDeleteEstimatesDialog } from './hooks/use-bulk-delete-estimates-dialog';
@@ -33,8 +31,13 @@ import {
   DashboardRowsHeightButton,
   DashboardActionsBar,
   DashboardSearchButton,
+  DashboardPreferencesButton,
 } from '@/components';
-import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleEstimateAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -42,6 +45,7 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useRefreshEstimates } from '@/hooks/query/estimates';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface EstimateActionsBarProps
   extends Pick<WithEstimatesProps, 'estimatesSelectedRows'>,
@@ -63,6 +67,10 @@ function EstimateActionsBar({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
   const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
     useEstimatesListContext();
   const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
@@ -97,6 +105,11 @@ function EstimateActionsBar({
   };
   const handleCustomizeBtnClick = () => {
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleEstimate' });
+  };
+
+  /** Opens estimate preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/estimates');
   };
 
   const { openBulkDeleteDialog, isValidatingBulkDeleteEstimates } =
@@ -177,6 +190,7 @@ function EstimateActionsBar({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={estimatesTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -191,24 +205,27 @@ function EstimateActionsBar({
           }
           isLoading={isEstimatesFetching}
         />
-        <Popover
-          minimal={true}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_RIGHT}
-          modifiers={{
-            offset: { options: { offset: [0, 4] } },
-          }}
-          content={
-            <Menu>
-              <MenuItem
-                onClick={handleCustomizeBtnClick}
-                text={'Customize Templates'}
-              />
-            </Menu>
-          }
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
-        </Popover>
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}

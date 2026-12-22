@@ -7,8 +7,7 @@ import { IAccountsStructureType } from './Accounts.types';
 
 export class AccountTransformer extends Transformer {
   /**
-   * Include these attributes to sale invoice object.
-   * @returns {Array}
+   * Lists the computed fields included in each account response.
    */
   public includeAttributes = (): string[] => {
     return [
@@ -23,33 +22,27 @@ export class AccountTransformer extends Transformer {
   };
 
   /**
-   * Exclude attributes.
-   * @returns {string[]}
+   * Omits the underlying bank connection from the account response.
    */
   public excludeAttributes = (): string[] => {
     return ['plaidItem'];
   };
 
   /**
-   * Retrieves the flatten name with all dependants accounts names.
-   * @param {IAccount} account -
-   * @returns {string}
+   * Builds the display name from the root account down to the current account.
    */
   public flattenName = (account: Account): string => {
     const parentDependantsIds = this.options.accountsGraph.dependantsOf(
       account.id,
     );
-    const prefixAccounts = parentDependantsIds.map((dependId) => {
-      const node = this.options.accountsGraph.getNodeData(dependId);
-      return `${node.name}: `;
-    });
-    return `${prefixAccounts}${account.name}`;
+    const parentNames = parentDependantsIds.map(
+      (id) => this.options.accountsGraph.getNodeData(id).name,
+    );
+    return [...parentNames, account.name].join(': ');
   };
 
   /**
-   * Retrieve formatted account amount.
-   * @param {IAccount} invoice
-   * @returns {string}
+   * Formats the ledger balance in the account's currency.
    */
   protected formattedAmount = (account: Account): string => {
     return this.formatMoney(account.amount, {
@@ -58,9 +51,7 @@ export class AccountTransformer extends Transformer {
   };
 
   /**
-   * Retrieves the formatted bank balance.
-   * @param {Account} account
-   * @returns {string}
+   * Formats the bank balance in the account's currency.
    */
   protected bankBalanceFormatted = (account: Account): string => {
     return this.formatMoney(account.bankBalance, {
@@ -69,9 +60,7 @@ export class AccountTransformer extends Transformer {
   };
 
   /**
-   * Retrieves the formatted last feeds update at.
-   * @param {IAccount} account
-   * @returns {string}
+   * Formats the last bank feed update or returns an empty string if absent.
    */
   protected lastFeedsUpdatedAtFormatted = (account: Account): string => {
     return account.lastFeedsUpdatedAt
@@ -80,49 +69,38 @@ export class AccountTransformer extends Transformer {
   };
 
   /**
-   * Detarmines whether the bank account connection is paused.
-   * @param account
-   * @returns {boolean}
+   * Reports whether the account's bank connection is paused.
    */
   protected isFeedsPaused = (account: Account): boolean => {
     return account.plaidItem?.isPaused || false;
   };
 
   /**
-   * Retrieves formatted account type label.
-   * @returns {string}
+   * Translates the account type label for the current locale.
    */
   protected accountTypeLabel = (account: Account): string => {
     return this.context.i18n.t(account.accountTypeLabel);
   };
 
   /**
-   * Retrieves formatted account normal.
-   * @returns {string}
+   * Translates the normal debit or credit balance label.
    */
   protected accountNormalFormatted = (account: Account): string => {
     return this.context.i18n.t(account.accountNormalFormatted);
   };
 
   /**
-   * Transformes the accounts collection to flat or nested array.
-   * @param {IAccount[]}
-   * @returns {IAccount[]}
+   * Builds the account tree and assigns one-based depth levels before
+   * optionally flattening it in parent-first order.
    */
   protected postCollectionTransform = (accounts: Account[]) => {
-    // Transfom the flatten to accounts tree.
-    const transformed = flatToNestedArray(accounts, {
+    const tree = flatToNestedArray(accounts, {
       id: 'id',
       parentId: 'parentAccountId',
     });
-    // Associate `accountLevel` attr to indicate object depth.
-    const transformed2 = assocDepthLevelToObjectTree(
-      transformed,
-      1,
-      'accountLevel',
-    );
+    const leveledTree = assocDepthLevelToObjectTree(tree, 1, 'accountLevel');
     return this.options.structure === IAccountsStructureType.Flat
-      ? nestedArrayToFlatten(transformed2)
-      : transformed2;
+      ? nestedArrayToFlatten(leveledTree)
+      : leveledTree;
   };
 }

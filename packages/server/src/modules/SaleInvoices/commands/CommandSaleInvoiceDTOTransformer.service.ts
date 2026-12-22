@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { omit, sumBy } from 'lodash';
 import * as R from 'ramda';
 import * as moment from 'moment';
@@ -56,12 +57,14 @@ export class CommandSaleInvoiceDTOTransformer {
     customer: Customer,
     saleInvoiceDTO: CreateSaleInvoiceDto | EditSaleInvoiceDto,
     oldSaleInvoice?: SaleInvoice,
+    trx?: Knex.Transaction,
   ): Promise<SaleInvoice> {
     const entriesModels = this.transformDTOEntriesToModels(saleInvoiceDTO);
     const amount = this.getDueBalanceItemEntries(entriesModels);
 
     // Retreive the next invoice number.
-    const autoNextNumber = await this.invoiceIncrement.getNextInvoiceNumber();
+    const autoNextNumber =
+      await this.invoiceIncrement.getNextInvoiceNumber(trx);
 
     // Retrieve the authorized user.
     const authorizedUser = await this.tenancyContext.getSystemUser();

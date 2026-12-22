@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { CreateSaleInvoice } from './commands/CreateSaleInvoice.service';
 import { DeleteSaleInvoice } from './commands/DeleteSaleInvoice.service';
@@ -54,8 +55,11 @@ export class SaleInvoiceApplication {
    * @param {ISaleInvoiceCreateDTO} saleInvoiceDTO
    * @returns {Promise<ISaleInvoice>}
    */
-  public createSaleInvoice(saleInvoiceDTO: CreateSaleInvoiceDto) {
-    return this.createSaleInvoiceService.createSaleInvoice(saleInvoiceDTO);
+  public createSaleInvoice(
+    saleInvoiceDTO: CreateSaleInvoiceDto,
+    trx?: Knex.Transaction,
+  ) {
+    return this.createSaleInvoiceService.createSaleInvoice(saleInvoiceDTO, trx);
   }
 
   /**

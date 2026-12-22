@@ -15,13 +15,13 @@ import {
   MenuDivider,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
-import { isEmpty } from 'lodash';
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { withBanking } from '../withBanking';
 import { withBankingActions } from '../withBankingActions';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { BankFeedBulkActionSlot } from './components/BankFeedBulkAction';
 import { CashFlowMenuItems } from './utils';
 import type { CashFlowMenuItem } from './utils';
 import type { WithBankingProps } from '../withBanking';
@@ -47,34 +47,22 @@ import { DialogsName } from '@/constants/dialogs';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useRefreshCashflowTransactions, useSaveSettings } from '@/hooks/query';
-import {
-  useUpdateBankAccount,
-  useExcludeUncategorizedTransactions,
-  useUnexcludeUncategorizedTransactions,
-} from '@/hooks/query/banking';
+import { useUpdateBankAccount } from '@/hooks/query/banking';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 interface AccountTransactionsActionsBarInnerProps
   extends Pick<WithDialogActionsProps, 'openDialog'>,
-    Pick<
-      WithBankingProps,
-      | 'uncategorizedTransationsIdsSelected'
-      | 'excludedTransactionsIdsSelected'
-      | 'openMatchingTransactionAside'
-      | 'categorizedTransactionsSelected'
-    >,
+    Pick<WithBankingProps, 'openMatchingTransactionAside'>,
     Pick<WithBankingActionsProps, 'enableMultipleCategorization'>,
     Pick<WithAlertActionsProps, 'openAlert'> {}
 
+/** Renders the account actions and a slot for the active feed's bulk action. */
 function AccountTransactionsActionsBarInner({
   // #withDialogActions
   openDialog,
 
   // #withBanking
-  uncategorizedTransationsIdsSelected,
-  excludedTransactionsIdsSelected,
   openMatchingTransactionAside,
-  categorizedTransactionsSelected,
 
   // #withBankingActions
   enableMultipleCategorization,
@@ -130,7 +118,7 @@ function AccountTransactionsActionsBarInner({
   };
   // Handle import button click.
   const handleImportBtnClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/import`);
+    history.push(`/bank-accounts/${accountId}/import`);
   };
   // Handle bank rules click.
   const handleBankRulesClick = () => {
@@ -142,7 +130,7 @@ function AccountTransactionsActionsBarInner({
   };
   // Handle reconciliation history click.
   const handleReconciliationsClick = () => {
-    history.push(`/cashflow-accounts/${accountId}/reconciliations`);
+    history.push(`/bank-accounts/${accountId}/reconciliations`);
   };
 
   // Handles the bank account disconnect click.
@@ -172,54 +160,6 @@ function AccountTransactionsActionsBarInner({
     refresh();
   };
 
-  const {
-    mutateAsync: excludeUncategorizedTransactions,
-    isPending: isExcludingLoading,
-  } = useExcludeUncategorizedTransactions();
-
-  const {
-    mutateAsync: unexcludeUncategorizedTransactions,
-    isPending: isUnexcludingLoading,
-  } = useUnexcludeUncategorizedTransactions();
-
-  // Handles the exclude uncategorized transactions in bulk.
-  const handleExcludeUncategorizedBtnClick = () => {
-    excludeUncategorizedTransactions({
-      ids: uncategorizedTransationsIdsSelected as number[],
-    })
-      .then(() => {
-        AppToaster.show({
-          message: 'The selected transactions have been excluded.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong',
-          intent: Intent.DANGER,
-        });
-      });
-  };
-
-  // Handles the unexclude categorized button click.
-  const handleUnexcludeUncategorizedBtnClick = () => {
-    unexcludeUncategorizedTransactions({
-      ids: excludedTransactionsIdsSelected as number[],
-    })
-      .then(() => {
-        AppToaster.show({
-          message: 'The selected excluded transactions have been unexcluded.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong',
-          intent: Intent.DANGER,
-        });
-      });
-  };
-
   // Handle multi select transactions for categorization or matching.
   const handleMultipleCategorizingSwitch = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -236,12 +176,6 @@ function AccountTransactionsActionsBarInner({
   const handlePauseFeedsSyncing = () => {
     openAlert('pause-feeds-syncing-bank-accounnt', {
       bankAccountId: accountId,
-    });
-  };
-  // Handles uncategorize the categorized transactions in bulk.
-  const handleUncategorizeCategorizedBulkBtnClick = () => {
-    openAlert('uncategorize-transactions-bulk', {
-      uncategorizeTransactionsIds: categorizedTransactionsSelected,
     });
   };
   // Handles the delete account button click.
@@ -365,34 +299,7 @@ function AccountTransactionsActionsBarInner({
           </Popover>
         </If>
 
-        {!isEmpty(uncategorizedTransationsIdsSelected) && (
-          <Button
-            icon={<Icon icon="disable" iconSize={16} />}
-            text={'Exclude'}
-            onClick={handleExcludeUncategorizedBtnClick}
-            className={Classes.MINIMAL}
-            intent={Intent.DANGER}
-            disabled={isExcludingLoading}
-          />
-        )}
-        {!isEmpty(excludedTransactionsIdsSelected) && (
-          <Button
-            icon={<Icon icon="disable" iconSize={16} />}
-            text={'Unexclude'}
-            onClick={handleUnexcludeUncategorizedBtnClick}
-            className={Classes.MINIMAL}
-            intent={Intent.DANGER}
-            disabled={isUnexcludingLoading}
-          />
-        )}
-        {!isEmpty(categorizedTransactionsSelected) && (
-          <Button
-            text={'Uncategorize'}
-            onClick={handleUncategorizeCategorizedBulkBtnClick}
-            intent={Intent.DANGER}
-            minimal
-          />
-        )}
+        <BankFeedBulkActionSlot />
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
@@ -502,17 +409,8 @@ export const AccountTransactionsActionsBar = FF.pipe(
   AccountTransactionsActionsBarInner,
   withBankingActions,
   withBanking(
-    ({
-      uncategorizedTransationsIdsSelected,
-      excludedTransactionsIdsSelected,
-      openMatchingTransactionAside,
-      categorizedTransactionsSelected,
-    }) => ({
-      uncategorizedTransationsIdsSelected,
-      excludedTransactionsIdsSelected,
-      openMatchingTransactionAside,
-      categorizedTransactionsSelected,
-    }),
+    /** Tracks the separate multi-select categorization panel. */
+    ({ openMatchingTransactionAside }) => ({ openMatchingTransactionAside }),
   ),
   withAlertActions,
   withDialogActions,

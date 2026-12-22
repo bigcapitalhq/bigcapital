@@ -88,14 +88,14 @@ function ReceiptDetailActionBarInner({
             onClick={safeCallback(onEditReceipt)}
           />
           <NavbarDivider />
-        </Can>
-        <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleReceiptMail}
           />
+        </Can>
+        <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}

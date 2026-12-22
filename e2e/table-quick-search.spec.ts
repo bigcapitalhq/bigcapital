@@ -107,7 +107,7 @@ const apiLists = [
     field: "profile_name",
   },
   {
-    path: "/cashflow-accounts",
+    path: "/bank-accounts",
     endpoint: "/api/banking/accounts",
     field: "name",
     array: true,
@@ -207,9 +207,18 @@ for (const list of apiLists) {
       await page.getByRole("button", { name: "Next page" }).click();
       await expect(alpha).toBeHidden();
     }
-    const button = page
-      .locator(".dashboard__actions-bar")
-      .getByRole("button", { name: "Search...", exact: true });
+    const toolbar = page.locator(".dashboard__actions-bar");
+    const button = toolbar.getByRole("button", {
+      name: "Search...",
+      exact: true,
+    });
+    await expect(button.locator('svg[data-icon="search"]')).toBeVisible();
+    if (list.path === "/recurring-invoices") {
+      const refresh = toolbar.getByRole("button", { name: "Refresh" });
+      await expect(
+        refresh.locator('svg[data-icon="refresh-16"]'),
+      ).toBeVisible();
+    }
     await button.click();
     const input = page.getByRole("searchbox", {
       name: "Search...",

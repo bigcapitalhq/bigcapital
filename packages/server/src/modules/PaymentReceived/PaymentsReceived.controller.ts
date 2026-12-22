@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import { Response } from 'express';
 import {
   ApiBody,
@@ -70,6 +75,7 @@ export class PaymentReceivesController {
   constructor(private paymentReceivesApplication: PaymentReceivesApplication) {}
 
   @Post(':id/mail')
+  @RequirePermission(PaymentReceiveAction.Edit, AbilitySubject.PaymentReceive)
   @HttpCode(200)
   @ApiBody({
     description: 'The payment receive mail options',
@@ -105,6 +111,7 @@ export class PaymentReceivesController {
   }
 
   @Get(':id/mail')
+  @RequirePermission(PaymentReceiveAction.View, AbilitySubject.PaymentReceive)
   @ApiResponse({
     status: 200,
     description:
@@ -120,13 +127,17 @@ export class PaymentReceivesController {
   }
 
   @Post()
+  @Idempotent()
   @RequirePermission(PaymentReceiveAction.Create, AbilitySubject.PaymentReceive)
   @ApiOperation({ summary: 'Create a new payment received.' })
+  @ApiResponse({ status: 201 })
   public createPaymentReceived(
     @Body() paymentReceiveDTO: CreatePaymentReceivedDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
   ) {
     return this.paymentReceivesApplication.createPaymentReceived(
       paymentReceiveDTO,
+      trx,
     );
   }
 

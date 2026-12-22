@@ -32,6 +32,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
@@ -51,6 +52,7 @@ import type {
   CreditNoteMailStateResponse,
   CreditNoteHtmlContentResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -245,11 +247,14 @@ export function useCreateRefundCreditNote(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    ([id, values]: [number, CreateRefundCreditNoteBody], idempotencyKey) =>
+      createRefundCreditNote(fetcher, id, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: ([id, values]: [number, CreateRefundCreditNoteBody]) =>
-      createRefundCreditNote(fetcher, id, values),
+    mutationFn,
     onSuccess: (_data, [id]) => {
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: creditNotesKeys.detail(id) });
@@ -332,11 +337,14 @@ export function useCreateReconcileCreditNote(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    ([id, values]: [number, ApplyCreditNoteToInvoicesBody], idempotencyKey) =>
+      applyCreditNoteToInvoices(fetcher, id, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: ([id, values]: [number, ApplyCreditNoteToInvoicesBody]) =>
-      applyCreditNoteToInvoices(fetcher, id, values),
+    mutationFn,
     onSuccess: (_data, [id]) => {
       commonInvalidateQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: creditNotesKeys.detail(id) });
@@ -432,6 +440,7 @@ export function useSendCreditNoteMail(
   });
 }
 
+/** Loads sender options and defaults for each new credit note email draft. */
 export function useCreditNoteMailState(
   creditNoteId: number,
   props?: UseQueryOptions<CreditNoteMailStateResponse, Error>,
@@ -439,6 +448,7 @@ export function useCreditNoteMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: creditNotesKeys.mailOptions(creditNoteId),
     queryFn: () => fetchCreditNoteMail(fetcher, creditNoteId),

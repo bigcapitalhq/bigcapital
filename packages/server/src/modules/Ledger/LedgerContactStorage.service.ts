@@ -46,10 +46,17 @@ export class LedgerContactsBalanceStorage {
     );
     const effectedContactsIds = balanceLedger.getContactsIds();
 
-    effectedContactsIds.forEach((contactId: number) => {
-      saveContactsBalanceQueue.push({ contactId, ledger: balanceLedger, trx });
-    });
-    if (effectedContactsIds.length > 0) await saveContactsBalanceQueue.drain();
+    await Promise.all(
+      effectedContactsIds.map(
+        /** Fails the posting when a contact balance cannot be updated. */
+        (contactId) =>
+          saveContactsBalanceQueue.pushAsync({
+            contactId,
+            ledger: balanceLedger,
+            trx,
+          }),
+      ),
+    );
   };
 
   /**
