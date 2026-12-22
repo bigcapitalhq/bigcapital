@@ -114,6 +114,14 @@ test('places the stock button 2px from the batch button', async ({ page }) => {
   expect(stockBox.width).toBe(batchBox.width);
   expect(stockBox.height).toBe(batchBox.height);
 
+  const iconBox = (await stockButton.locator('svg').boundingBox())!;
+  expect(iconBox.x + iconBox.width / 2).toBeCloseTo(
+    stockBox.x + stockBox.width / 2,
+  );
+  expect(iconBox.y + iconBox.height / 2).toBeCloseTo(
+    stockBox.y + stockBox.height / 2,
+  );
+
   await stockButton.hover();
   await expect(page.getByTestId('item-stock-tooltip')).toBeVisible();
   await batchButton.click();
