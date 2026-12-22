@@ -69,10 +69,14 @@ export class CreateEditCustomerDTO {
    * @returns
    */
   public transformEditDTO = (customerDTO: ICustomerEditDTO) => {
-    const commonDTO = this.transformCommonDTO(customerDTO);
+    const { currencyCode, ...restDTO } = customerDTO;
+    const commonDTO = this.transformCommonDTO(restDTO);
+    const trimmedCurrencyCode =
+      typeof currencyCode === 'string' ? currencyCode.trim() : '';
 
     return {
       ...commonDTO,
+      ...(trimmedCurrencyCode ? { currencyCode: trimmedCurrencyCode } : {}),
     };
   };
 }

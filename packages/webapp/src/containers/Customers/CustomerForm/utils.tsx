@@ -169,12 +169,13 @@ export const transformFormToCreateRequest = (
 });
 
 /**
- * Coerces form values into the edit-customer request body (no currency/opening balance).
+ * Coerces form values into the edit-customer request body (no opening balance).
  */
 export const transformFormToEditRequest = (
   values: CustomerFormValues,
 ): EditCustomerBody => ({
   customerType: values.customerType,
+  currencyCode: values.currencyCode,
   displayName: values.displayName,
   active: parseBoolean(values.active, true),
 
