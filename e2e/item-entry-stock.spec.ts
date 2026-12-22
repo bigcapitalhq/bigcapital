@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import {
   createItemViaApi,
   createQuickInventoryAdjustmentViaApi,
@@ -10,6 +10,15 @@ import { selectEntryItem } from './_invoices';
 const apiBase = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
 const inventoryItemName = `E2E stock inventory ${Date.now()}`;
 const serviceItemName = `E2E stock service ${Date.now()}`;
+
+/** Checks that the icon is centered and returns the button bounds for spacing checks. */
+async function expectCenteredIcon(button: Locator) {
+  const icon = (await button.locator('svg').boundingBox())!;
+  const box = (await button.boundingBox())!;
+  expect(icon.x + icon.width / 2).toBeCloseTo(box.x + box.width / 2);
+  expect(icon.y + icon.height / 2).toBeCloseTo(box.y + box.height / 2);
+  return box;
+}
 
 // The stock tooltip formats quantities with the browser locale.
 test.use({ locale: 'en-US' });
@@ -52,6 +61,7 @@ for (const form of ['invoices', 'bills']) {
     const tooltip = page.getByTestId('item-stock-tooltip');
     const stockButton = page.getByRole('button', { name: 'Quantity on Hand' });
     await expect(stockButton).toHaveCount(1);
+    await expectCenteredIcon(stockButton);
 
     await quantities.first().click();
     await expect(tooltip).toBeHidden();
@@ -84,7 +94,9 @@ test('shows zero quantity on hand in red', async ({ page }) => {
   await expect(quantity).toHaveCSS('color', 'rgb(255, 0, 0)');
 });
 
-test('places the stock button 2px from the batch button', async ({ page }) => {
+test('centers the stock and batch icons and keeps the buttons 2px apart', async ({
+  page,
+}) => {
   await page.route('**/api/dashboard/boot', async (route) => {
     const response = await route.fetch();
     const boot = await response.json();
@@ -108,19 +120,11 @@ test('places the stock button 2px from the batch button', async ({ page }) => {
     name: 'Select batches and allocate quantities',
   });
   const stockButton = page.getByRole('button', { name: 'Quantity on Hand' });
-  const batchBox = (await batchButton.boundingBox())!;
-  const stockBox = (await stockButton.boundingBox())!;
+  const batchBox = await expectCenteredIcon(batchButton);
+  const stockBox = await expectCenteredIcon(stockButton);
   expect(stockBox.x - (batchBox.x + batchBox.width)).toBeCloseTo(2);
   expect(stockBox.width).toBe(batchBox.width);
   expect(stockBox.height).toBe(batchBox.height);
-
-  const iconBox = (await stockButton.locator('svg').boundingBox())!;
-  expect(iconBox.x + iconBox.width / 2).toBeCloseTo(
-    stockBox.x + stockBox.width / 2,
-  );
-  expect(iconBox.y + iconBox.height / 2).toBeCloseTo(
-    stockBox.y + stockBox.height / 2,
-  );
 
   await stockButton.hover();
   await expect(page.getByTestId('item-stock-tooltip')).toBeVisible();

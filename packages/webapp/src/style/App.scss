@@ -68,7 +68,11 @@ body.hide-scrollbar .Pane2 {
 
   .#{$ns}-button {
     width: 100%;
-    justify-content: start;
+
+    // Keep Blueprint's default centering for icon-only buttons.
+    &:where(:has(> .#{$ns}-button-text)) {
+      justify-content: start;
+    }
   }
 }
 
