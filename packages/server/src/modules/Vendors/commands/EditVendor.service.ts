@@ -13,20 +13,31 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { EditVendorDto } from '../dtos/EditVendor.dto';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { ERRORS } from '../constants';
-
-const VENDOR_FINANCIAL_HISTORY_TABLES = [
-  ['bills', 'vendorId'],
-  ['bills_payments', 'vendorId'],
-  ['vendor_credits', 'vendorId'],
-  ['accounts_transactions', 'contactId'],
-  ['manual_journals_entries', 'contactId'],
-  ['expenses_transactions', 'payeeId'],
-  ['recurring_journal_entries', 'contactId'],
-  ['projects', 'contactId'],
-] as const;
+import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
+import { Bill } from '@/modules/Bills/models/Bill';
+import { BillPayment } from '@/modules/BillPayments/models/BillPayment';
+import { RecurringJournalEntry } from '@/modules/EE/RecurringJournals/models/RecurringJournalEntry';
+import { Expense } from '@/modules/Expenses/models/Expense.model';
+import { ManualJournalEntry } from '@/modules/ManualJournals/models/ManualJournalEntry';
+import { ManualJournalProject } from '@/modules/ManualJournals/models/ManualJournalProject';
+import { VendorCredit } from '@/modules/VendorCredit/models/VendorCredit';
 
 @Injectable()
 export class EditVendorService {
+  /**
+   * @param {EventEmitter2} eventPublisher - Event emitter service.
+   * @param {UnitOfWork} uow - Unit of work service.
+   * @param {CreateEditVendorDTOService} transformDTO - Vendor DTO transformer.
+   * @param {TenantModelProxy<typeof Vendor>} vendorModel - Vendor model.
+   * @param {TenantModelProxy<typeof Bill>} billModel - Bill model.
+   * @param {TenantModelProxy<typeof BillPayment>} billPaymentModel - Bill payment model.
+   * @param {TenantModelProxy<typeof VendorCredit>} vendorCreditModel - Vendor credit model.
+   * @param {TenantModelProxy<typeof AccountTransaction>} accountTransactionModel - Account transaction model.
+   * @param {TenantModelProxy<typeof ManualJournalEntry>} manualJournalEntryModel - Manual journal entry model.
+   * @param {TenantModelProxy<typeof Expense>} expenseModel - Expense model.
+   * @param {TenantModelProxy<typeof RecurringJournalEntry>} recurringJournalEntryModel - Recurring journal entry model.
+   * @param {TenantModelProxy<typeof ManualJournalProject>} manualJournalProjectModel - Manual journal project model.
+   */
   constructor(
     private readonly eventPublisher: EventEmitter2,
     private readonly uow: UnitOfWork,
@@ -34,6 +45,38 @@ export class EditVendorService {
 
     @Inject(Vendor.name)
     private readonly vendorModel: TenantModelProxy<typeof Vendor>,
+
+    @Inject(Bill.name)
+    private readonly billModel: TenantModelProxy<typeof Bill>,
+
+    @Inject(BillPayment.name)
+    private readonly billPaymentModel: TenantModelProxy<typeof BillPayment>,
+
+    @Inject(VendorCredit.name)
+    private readonly vendorCreditModel: TenantModelProxy<typeof VendorCredit>,
+
+    @Inject(AccountTransaction.name)
+    private readonly accountTransactionModel: TenantModelProxy<
+      typeof AccountTransaction
+    >,
+
+    @Inject(ManualJournalEntry.name)
+    private readonly manualJournalEntryModel: TenantModelProxy<
+      typeof ManualJournalEntry
+    >,
+
+    @Inject(Expense.name)
+    private readonly expenseModel: TenantModelProxy<typeof Expense>,
+
+    @Inject(RecurringJournalEntry.name)
+    private readonly recurringJournalEntryModel: TenantModelProxy<
+      typeof RecurringJournalEntry
+    >,
+
+    @Inject(ManualJournalProject.name)
+    private readonly manualJournalProjectModel: TenantModelProxy<
+      typeof ManualJournalProject
+    >,
   ) {}
 
   /**
@@ -116,7 +159,7 @@ export class EditVendorService {
   }
 
   /**
-   * Checks whether the vendor is referenced by any financial table.
+   * Checks whether the vendor is referenced by any financial model.
    * @param {Knex.Transaction} trx - Tenant transaction.
    * @param {number} vendorId - Vendor id.
    */
@@ -124,10 +167,43 @@ export class EditVendorService {
     trx: Knex.Transaction,
     vendorId: number,
   ): Promise<boolean> {
-    for (const [table, column] of VENDOR_FINANCIAL_HISTORY_TABLES) {
-      const record = await trx(table).where(column, vendorId).first('id');
-
-      if (record) {
+    const checks: Array<() => Promise<unknown>> = [
+      () => this.billModel().query(trx).where('vendorId', vendorId).first('id'),
+      () =>
+        this.billPaymentModel()
+          .query(trx)
+          .where('vendorId', vendorId)
+          .first('id'),
+      () =>
+        this.vendorCreditModel()
+          .query(trx)
+          .where('vendorId', vendorId)
+          .first('id'),
+      () =>
+        this.accountTransactionModel()
+          .query(trx)
+          .where('contactId', vendorId)
+          .first('id'),
+      () =>
+        this.manualJournalEntryModel()
+          .query(trx)
+          .where('contactId', vendorId)
+          .first('id'),
+      () =>
+        this.expenseModel().query(trx).where('payeeId', vendorId).first('id'),
+      () =>
+        this.recurringJournalEntryModel()
+          .query(trx)
+          .where('contactId', vendorId)
+          .first('id'),
+      () =>
+        this.manualJournalProjectModel()
+          .query(trx)
+          .where('contactId', vendorId)
+          .first('id'),
+    ];
+    for (const check of checks) {
+      if (await check()) {
         return true;
       }
     }
