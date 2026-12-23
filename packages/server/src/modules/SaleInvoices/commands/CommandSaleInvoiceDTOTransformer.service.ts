@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Knex } from 'knex';
 import { omit, sumBy } from 'lodash';
 import * as R from 'ramda';
 import * as moment from 'moment';
@@ -48,7 +47,7 @@ export class CommandSaleInvoiceDTOTransformer {
   ) {}
 
   /**
-   * Transformes the create DTO to invoice object model.
+   * Transforms the invoice DTO, leaving number allocation to the create transaction.
    * @param {ISaleInvoiceCreateDTO} saleInvoiceDTO - Sale invoice DTO.
    * @param {ISaleInvoice} oldSaleInvoice - Old sale invoice.
    * @return {ISaleInvoice}
@@ -57,24 +56,22 @@ export class CommandSaleInvoiceDTOTransformer {
     customer: Customer,
     saleInvoiceDTO: CreateSaleInvoiceDto | EditSaleInvoiceDto,
     oldSaleInvoice?: SaleInvoice,
-    trx?: Knex.Transaction,
   ): Promise<SaleInvoice> {
     const entriesModels = this.transformDTOEntriesToModels(saleInvoiceDTO);
     const amount = this.getDueBalanceItemEntries(entriesModels);
 
-    // Retreive the next invoice number.
-    const autoNextNumber =
-      await this.invoiceIncrement.getNextInvoiceNumber(trx);
-
     // Retrieve the authorized user.
     const authorizedUser = await this.tenancyContext.getSystemUser();
 
-    // Invoice number.
-    const invoiceNo =
-      saleInvoiceDTO.invoiceNo || oldSaleInvoice?.invoiceNo || autoNextNumber;
-
-    // Validate the invoice is required.
-    this.validators.validateInvoiceNoRequire(invoiceNo);
+    // Preserve the existing invoice number on edit and retrieve the next number if missing.
+    let invoiceNo = saleInvoiceDTO.invoiceNo;
+    if (oldSaleInvoice) {
+      invoiceNo ||=
+        oldSaleInvoice.invoiceNo ||
+        (await this.invoiceIncrement.getNextInvoiceNumber());
+      // Validate that the invoice number is present.
+      this.validators.validateInvoiceNoRequire(invoiceNo);
+    }
 
     const initialEntries = saleInvoiceDTO.entries.map((entry) => ({
       referenceType: 'SaleInvoice',

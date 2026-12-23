@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { SettingsStore } from '../Settings/SettingsStore';
+import { Setting } from '../Settings/models/Setting';
 import { SETTINGS_PROVIDER } from '../Settings/Settings.types';
 import { transactionIncrement } from '@/utils/transaction-increment';
 
@@ -23,13 +24,33 @@ export class AutoIncrementOrdersService {
    */
   public autoIncrementEnabled = async (
     settingsGroup: string,
+    trx?: Knex.Transaction,
   ): Promise<boolean> => {
-    const settingsStore = await this.settingsStore();
+    const settingsStore = await this.settingsStore(trx);
     const group = settingsGroup;
 
     // Settings service transaction number and prefix.
     return settingsStore.get({ group, key: 'auto_increment' }, false);
   };
+
+  /** Locks an enabled counter until the created-event listener advances it or the write rolls back. */
+  public async resolveTransactionNumber(
+    group: string,
+    requestedNumber: string | undefined,
+    trx: Knex.Transaction,
+  ): Promise<string> {
+    if (!(await this.autoIncrementEnabled(group, trx))) {
+      return requestedNumber || '';
+    }
+
+    // Explicit numbers also advance the counter. Lock it before taking foreign key locks.
+    await Setting.query(trx)
+      .findOne({ group, key: 'next_number' })
+      .select('id')
+      .forUpdate();
+
+    return requestedNumber || this.getNextTransactionNumber(group, trx);
+  }
 
   /**
    * Retrieve the next service transaction number.

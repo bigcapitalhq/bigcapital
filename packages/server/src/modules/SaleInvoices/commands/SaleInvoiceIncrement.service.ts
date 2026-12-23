@@ -8,6 +8,18 @@ export class SaleInvoiceIncrement {
     private readonly autoIncrementOrdersService: AutoIncrementOrdersService,
   ) {}
 
+  /** Reserves the invoice number until creation finishes on the same transaction. */
+  public resolveInvoiceNumber(
+    requestedNumber: string | undefined,
+    trx: Knex.Transaction,
+  ) {
+    return this.autoIncrementOrdersService.resolveTransactionNumber(
+      'sales_invoices',
+      requestedNumber,
+      trx,
+    );
+  }
+
   /**
    * Retrieves the next unique invoice number.
    * @param {number} tenantId - Tenant id.

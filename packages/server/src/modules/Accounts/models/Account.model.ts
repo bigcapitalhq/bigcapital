@@ -1,4 +1,5 @@
 import { castArray } from 'lodash';
+import type { Knex } from 'knex';
 import { Model } from 'objection';
 import DependencyGraph from '@/libs/dependency-graph';
 import {
@@ -122,6 +123,15 @@ export class Account extends TenantBaseModel {
    */
   static get resourceable() {
     return true;
+  }
+
+  /** Locks account balances in primary key order before posting inserts take shared foreign key locks. */
+  static async lockForPosting(accountIds: number[], trx: Knex.Transaction) {
+    await this.query(trx)
+      .select('id')
+      .findByIds([...new Set(accountIds)])
+      .orderBy('id')
+      .forUpdate();
   }
 
   /**

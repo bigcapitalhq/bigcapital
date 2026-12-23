@@ -57,6 +57,15 @@ export class SaleInvoiceGLEntries {
 
     const ledger = invoiceAccrualGL.getInvoiceLedger();
 
+    // Even invoices with different customers and income accounts can share A/R.
+    // Lock the resolved accounts before journal inserts take shared foreign key locks.
+    if (trx) {
+      await this.accountRepository.model.lockForPosting(
+        ledger.getAccountsIds(),
+        trx,
+      );
+    }
+
     // Commits the ledger entries to the storage as UOW.
     await this.ledegrRepository.commit(ledger, trx);
   };
