@@ -1,12 +1,21 @@
-import { Body, Controller, Header, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipSerialize } from '@/common/decorators/SkipSerialize.decorator';
-import { AuthThrottle } from '../App/AppThrottle.throttlers';
-import { PublicRoute } from '../Auth/guards/jwt.guard';
+import { AuthThrottle } from '@/modules/App/AppThrottle.throttlers';
+import { PublicRoute } from '@/modules/Auth/guards/jwt.guard';
+import { ConnectorLicenseGuard } from '../ConnectorLicenseGuard';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
 
 @ApiExcludeController()
 @Controller('sales-channels/woocommerce/authorize')
+@UseGuards(ConnectorLicenseGuard)
 export class WooCommerceCallbackController {
   /** Exposes only short-lived approval state to unauthenticated WooCommerce requests. */
   constructor(

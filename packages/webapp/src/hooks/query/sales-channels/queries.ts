@@ -6,9 +6,12 @@ import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
-import { startAuthorization } from './authorization';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
+import {
+  connectWooCommerce,
+  type WooCommerceConnectionAction,
+} from '@/ee/sales-channels/woocommerce/connection';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useApiFetcher } from '@/hooks/useRequest';
 
@@ -17,16 +20,7 @@ export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 
 export type ChannelAction =
-  | { type: 'authorize'; version: number; storeUrl: string; name: string }
-  | { type: 'finish'; flowId: string; verifier: string; approved: boolean }
-  | {
-      type: 'connect';
-      version: number;
-      storeUrl: string;
-      name: string;
-      consumerKey: string;
-      consumerSecret: string;
-    }
+  | WooCommerceConnectionAction
   | { type: 'preview'; fromDate: string; toDate: string }
   | { type: 'mappings'; values: ChannelMappings }
   | {
@@ -44,31 +38,13 @@ export type ChannelAction =
 /** Sends a single versioned command to the authenticated workspace. */
 function sendAction(
   api: ApiFetcher,
-  action: Exclude<ChannelAction, { type: 'authorize' }>,
-): Promise<ApiResponse<SalesChannel>> {
+  action: ChannelAction,
+): Promise<ApiResponse<SalesChannel> | void> {
   switch (action.type) {
+    case 'connect':
+    case 'authorize':
     case 'finish':
-      return api
-        .path('/api/sales-channels/woocommerce/authorize/finish')
-        .method('post')
-        .create()({
-        flowId: action.flowId,
-        verifier: action.verifier,
-        approved: action.approved,
-      });
-    case 'connect': {
-      const { name, version, storeUrl, consumerKey, consumerSecret } = action;
-      return api
-        .path('/api/sales-channels/woocommerce/connect')
-        .method('post')
-        .create()({
-        name,
-        version,
-        storeUrl,
-        consumerKey,
-        consumerSecret,
-      });
-    }
+      return connectWooCommerce(api, action);
     case 'preview':
       return api
         .path('/api/sales-channels/woocommerce/preview')
@@ -134,12 +110,9 @@ export function useSalesChannel() {
     pending.current = true;
     setBusy(true);
     try {
-      if (action.type === 'authorize') {
-        const { storeUrl, name, version } = action;
-        await startAuthorization(api, { storeUrl, name, version });
-        return true;
-      }
-      const { data } = await sendAction(api, action);
+      const response = await sendAction(api, action);
+      if (!response) return true;
+      const { data } = response;
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, data);
       if (action.type === 'record' && action.action === 'post') {

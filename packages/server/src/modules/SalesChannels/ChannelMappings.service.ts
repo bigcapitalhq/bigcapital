@@ -1,3 +1,4 @@
+import type { ChannelRules } from './ChannelConnector';
 import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { Features } from '@/common/types/Features';
@@ -7,7 +8,7 @@ import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { currencyDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
 import type { ChannelMappingsDto } from './SalesChannel.dto';
-import type { ChannelContext } from './WooOrderPreview';
+import type { ChannelContext } from './ChannelOrderPreview';
 
 @Injectable()
 export class ChannelMappingsService {
@@ -20,7 +21,8 @@ export class ChannelMappingsService {
   /** Validates the selected native entities and returns the active tax rates for the preview. */
   async resolve(
     db: Knex,
-    mappings?: ChannelMappingsDto,
+    mappings: ChannelMappingsDto | undefined,
+    rules: ChannelRules,
   ): Promise<ChannelContext> {
     const metadata = await this.tenancy.getTenantMetadata();
     const currency = metadata.baseCurrency;
@@ -28,6 +30,7 @@ export class ChannelMappingsService {
     const rates = new Map<number, number>();
     const mappingIssues: string[] = [];
     const context: ChannelContext = {
+      rules,
       currency,
       timezone,
       rates,
@@ -78,13 +81,19 @@ export class ChannelMappingsService {
         'Select a distinct payment method and clearing account for each mapping.',
       );
     }
+    const gatewayIssue = rules.gatewayIssue?.(methods);
+    if (gatewayIssue) mappingIssues.push(gatewayIssue);
     const accounts = await db('accounts')
       .whereIn('id', [...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
     for (const account of accounts) {
       const method = clearingMethods.get(account.id);
-      if (method && acceptsPaymentAccount(method, account.accountType))
+      if (
+        method &&
+        (rules.acceptsCash || account.accountType !== ACCOUNT_TYPE.CASH) &&
+        acceptsPaymentAccount(method, account.accountType)
+      )
         clearingMethods.delete(account.id);
       if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
@@ -95,17 +104,21 @@ export class ChannelMappingsService {
     }
     if (incomeIds.size || clearingMethods.size)
       mappingIssues.push(
-        'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.',
+        rules.acceptsCash
+          ? 'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.'
+          : 'Select active income and bank accounts in the base currency.',
       );
 
     const sourceIds = new Set<string>();
     const taxIds = new Set<number>();
     for (const rate of mappings.taxes) {
+      if (!rules.taxKey.test(rate.rateId))
+        mappingIssues.push('Select a tax rate from the current sales channel.');
       sourceIds.add(rate.rateId);
       taxIds.add(rate.taxRateId);
     }
     if (sourceIds.size !== mappings.taxes.length)
-      mappingIssues.push('Map each WooCommerce tax rate only once.');
+      mappingIssues.push('Map each store tax rate only once.');
     if (taxIds.size) {
       // Older workspaces can still post sales whose tax fits their existing column.
       if (currencyDecimals(currency) > 2) {

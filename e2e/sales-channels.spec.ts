@@ -10,12 +10,66 @@ test.beforeEach(async ({ page }) => {
         json: {
           abilities: [{ action: "manage", subject: "all" }],
           features: [
+            { name: "woocommerce", is_accessible: true },
             { name: "branches", is_accessible: true },
             { name: "sales_tax", is_accessible: true },
           ],
         },
       }),
   );
+});
+
+/** Keep a locked connector and even a matching approval return from calling the API. */
+test("WooCommerce requires Enterprise before loading or accepting an approval", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  const flowId = "a".repeat(64);
+  await page.route(
+    "**/api/dashboard/boot",
+    /** Simulate an unlicensed self-hosted administrator. */
+    (route) =>
+      route.fulfill({
+        json: {
+          abilities: [{ action: "manage", subject: "all" }],
+          is_bigcapital_cloud: false,
+          features: [
+            { name: "woocommerce", is_accessible: false, is_locked: true },
+          ],
+        },
+      }),
+  );
+  await page.route(
+    /\/api\/sales-channels\/woocommerce(?:\/|$)/,
+    /** Record unexpected reads and approval attempts without contacting a real store. */
+    async (route) => {
+      requests.push(route.request().url());
+      await route.abort();
+    },
+  );
+  await page.addInitScript(
+    /** Seed a valid same-tab verifier from an earlier approval. */
+    (id) => {
+      sessionStorage.setItem(
+        "bigcapital.woocommerce.authorization." + id,
+        "b".repeat(64),
+      );
+    },
+    flowId,
+  );
+  await page.goto(
+    `/sales-channels?woocommerce=return&success=1&user_id=${flowId}`,
+  );
+  const locked = page.getByTestId("channel-locked");
+  await expect(locked).toContainText(
+    "WooCommerce connector requires an Enterprise license",
+    { timeout: 30_000 },
+  );
+  await expect(
+    locked.getByRole("link", { name: "Activate license" }),
+  ).toHaveAttribute("href", "/preferences/enterprise");
+  await expect(page.getByTestId("channel-connect")).toHaveCount(0);
+  expect(requests).toEqual([]);
 });
 
 /** Shows the channel on the invoice that came from WooCommerce, even for a shared customer. */

@@ -4,6 +4,8 @@
 
 ## Using the pilot
 
+The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, preview and posting. Losing access leaves stored connections and posted invoices and payments intact.
+
 Bigcapital can connect one WooCommerce store per organization, preview orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. No background job posts orders.
 
 ### Install
@@ -183,7 +185,7 @@ For v1, enter or link the actual statement fee and net bank transfer with an app
 
 ### Module boundaries
 
-Add a NestJS `SalesChannels` module for connections, import runs, source records, mapping, previews, approval, posting and settlements. Put provider-specific code under `SalesChannels/providers/woocommerce`. The adapter probes capabilities, reads orders and refunds, verifies incoming events and translates Woo data. Keep provider-specific rules in each adapter and test them against the shared contract. Defer a general plugin framework until the second channel proves which abstractions are shared.
+The shared [SalesChannels module](../packages/server/src/modules/SalesChannels) owns the register, mappings, order review, duplicate protection and posting. The [WooCommerce connector](../packages/server/src/modules/EE/SalesChannels/WooCommerce) implements the shared `ChannelConnector` interface. It owns authorization, API transport, credential handling, order and refund reads, and normalization. Its [connection dialog and browser authorization flow](../packages/webapp/src/ee/sales-channels/woocommerce) live in the webapp's Enterprise directory. The shared page and order register remain in `containers/Sales/SalesChannels`.
 
 The adapter returns a normalized order with store and source identifiers, revision, dates, status, currency, buyer reference, line IDs, quantities, net amounts, rate IDs, tax amounts, shipping, surcharges and payment evidence. A refund has its own identity, parent reference, allocations and evidence of funds returned. Keep the settlement feed separate. The preview and posting paths use the same mapping and calculation service.
 

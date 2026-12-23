@@ -402,5 +402,8 @@ export const SettingsOptions = {
     workspaces: {
       type: 'boolean',
     },
+    woocommerce: {
+      type: 'boolean',
+    },
   },
 };

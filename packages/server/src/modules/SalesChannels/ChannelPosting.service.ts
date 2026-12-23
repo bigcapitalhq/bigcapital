@@ -52,7 +52,7 @@ function unitPrice(line: ChannelSale['lines'][number]) {
   return bignumber(line.amount).div(line.quantity).toDecimalPlaces(5);
 }
 
-/** Verifies that native unit prices and taxes reproduce the Woo line at ledger precision. */
+/** Verifies that native unit prices and taxes reproduce the source line at ledger precision. */
 export function canPostChannelLine(
   line: ChannelSale['lines'][number],
   precision: number,

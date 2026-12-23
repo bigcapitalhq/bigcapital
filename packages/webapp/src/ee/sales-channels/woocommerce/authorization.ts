@@ -1,11 +1,17 @@
+import { Intent } from '@blueprintjs/core';
+import { useEffect } from 'react';
+import intl from 'react-intl-universal';
+import { useHistory } from 'react-router-dom';
+import type { ChannelDialogProps } from '@/containers/Sales/SalesChannels/SalesChannelsPage';
 import type { ApiFetcher } from '@bigcapital/sdk-ts';
 import type { History } from 'history';
+import { AppToaster } from '@/components';
 
 const prefix = 'bigcapital.woocommerce.authorization.';
 const token = /^[a-f0-9]{64}$/;
 
-export class AuthorizationStorageError extends Error {}
-export class AuthorizationOriginError extends Error {}
+class AuthorizationStorageError extends Error {}
+class AuthorizationOriginError extends Error {}
 
 /** Keeps the verifier in this tab and sends the browser to the selected store. */
 export async function startAuthorization(
@@ -47,7 +53,7 @@ export async function startAuthorization(
 }
 
 /** Clears the return parameters and consumes the matching verifier just once. */
-export function consumeAuthorizationReturn(history: History) {
+function consumeAuthorizationReturn(history: History) {
   const { location } = history;
   const params = new URLSearchParams(location.search);
   const markers = params.getAll('woocommerce');
@@ -80,4 +86,36 @@ export function consumeAuthorizationReturn(history: History) {
   } catch {
     return null;
   }
+}
+
+/** Explains why a WooCommerce browser approval could not start. */
+export function authorizationErrorMessage(error: unknown) {
+  if (error instanceof AuthorizationOriginError)
+    return intl.get('sales_channels.authorization_origin', {
+      origin: error.message,
+    });
+  if (error instanceof AuthorizationStorageError)
+    return intl.get('sales_channels.authorization_storage');
+}
+
+/** Completes a store approval or cancellation only in the browser tab that started it. */
+export function useAuthorizationReturn(submit: ChannelDialogProps['submit']) {
+  const history = useHistory();
+  useEffect(
+    /** Read the current location so remounts cannot submit a stale return URL. */
+    function handleReturn() {
+      if (!history.location.search) return;
+      const result = consumeAuthorizationReturn(history);
+      if (result === undefined) return;
+      if (!result) {
+        AppToaster.show({
+          intent: Intent.WARNING,
+          message: intl.get('sales_channels.authorization_invalid'),
+        });
+        return;
+      }
+      submit({ type: 'finish', ...result });
+    },
+    [history, submit],
+  );
 }

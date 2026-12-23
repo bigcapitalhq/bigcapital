@@ -4,9 +4,17 @@ import { lookup, type LookupAddress } from 'node:dns';
 import { Agent } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { signWooCommerceRequest } from './WooCommerce.sign';
-import { sourceDecimals } from '../../ChannelMoney';
+import { Currencies } from '@/utils/currencies';
 import { localStoreOrigins, localStoreRequest } from './WooCommerce.local';
 import type { WooCommerceCredentials } from './WooCommerce.types';
+
+// WooCommerce applies one precision to a whole page, even when currencies differ.
+const sourceDecimals = Math.max(
+  ...Object.values(Currencies).map(
+    /** Include every currency Bigcapital can display in a single scan. */
+    (currency) => currency.decimal_digits,
+  ),
+);
 
 const reserved = new BlockList();
 const globalIPv6 = new BlockList();

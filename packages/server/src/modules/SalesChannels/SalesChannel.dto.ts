@@ -8,70 +8,16 @@ import {
   IsIn,
   IsInt,
   IsOptional,
-  IsString,
-  Length,
   Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
 
-class ChannelVersionDto {
+export class ChannelVersionDto {
   @ApiProperty()
   @IsInt()
   @Min(0)
   version: number;
-}
-
-export class AuthorizeWooCommerceDto extends ChannelVersionDto {
-  static readonly redactValidationValues = true;
-
-  @ApiProperty()
-  @IsString()
-  @Length(1, 1024)
-  storeUrl: string;
-
-  @ApiProperty()
-  @IsString()
-  @Length(1, 100)
-  @Matches(/^[^<>\p{Cc}]+$/u)
-  name: string;
-}
-
-export class WooCommerceAuthorizationDto {
-  @ApiProperty()
-  authorizationUrl: string;
-
-  @ApiProperty()
-  flowId: string;
-
-  @ApiProperty()
-  verifier: string;
-}
-
-export class FinishWooCommerceDto {
-  static readonly redactValidationValues = true;
-
-  @ApiProperty()
-  @Matches(/^[a-f0-9]{64}$/)
-  flowId: string;
-
-  @ApiProperty({ writeOnly: true })
-  @Matches(/^[a-f0-9]{64}$/)
-  verifier: string;
-
-  @ApiProperty()
-  @IsBoolean()
-  approved: boolean;
-}
-
-export class ConnectWooCommerceDto extends AuthorizeWooCommerceDto {
-  @ApiProperty({ writeOnly: true })
-  @Matches(/^ck_[a-f0-9]{40}$/i)
-  consumerKey: string;
-
-  @ApiProperty({ writeOnly: true })
-  @Matches(/^cs_[a-f0-9]{40}$/i)
-  consumerSecret: string;
 }
 
 export class ChannelStatusDto extends ChannelVersionDto {

@@ -1,7 +1,7 @@
 import type { RedisService } from '@liaoliaots/nestjs-redis';
 import { ConfigService } from '@nestjs/config';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
-import { WooCommerceCredentialsService } from './providers/woocommerce';
+import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 
 const store = {
   storeUrl: 'https://shop.example/wordpress',

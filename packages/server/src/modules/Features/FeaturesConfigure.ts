@@ -71,6 +71,11 @@ export class FeaturesConfigure {
         enterprise: true,
         defaultValue: true,
       },
+      {
+        name: Features.WOOCOMMERCE,
+        enterprise: true,
+        defaultValue: true,
+      },
     ];
   }
 }

@@ -1,18 +1,20 @@
+import { wooCommerceRules } from './WooCommerceRules';
 import { BadRequestException } from '@nestjs/common';
 import { ValidationPipe } from '@/common/pipes/ClassValidation.pipe';
 import { Currencies } from '@/utils/currencies';
-import { currencyDecimals } from './ChannelMoney';
-import { ConnectWooCommerceDto } from './SalesChannel.dto';
+import { currencyDecimals } from '@/modules/SalesChannels/ChannelMoney';
+import { ConnectWooCommerceDto } from './WooCommerce.dto';
 import {
   ChannelContext,
   planOrder,
   previewWindow,
-  snapshotOrder,
-} from './WooOrderPreview';
-import type { WooOrder } from './providers/woocommerce';
+} from '@/modules/SalesChannels/ChannelOrderPreview';
+import { snapshotOrder } from './WooOrderPreview';
+import type { WooOrder } from './WooCommerce.types';
 
 const range = previewWindow({ fromDate: '2026-03-01', toDate: '2026-03-31' });
 const context: ChannelContext = {
+  rules: wooCommerceRules,
   timezone: 'America/New_York',
   currency: 'USD',
   mappingIssues: [],
