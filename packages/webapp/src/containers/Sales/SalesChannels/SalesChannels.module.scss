@@ -1,3 +1,26 @@
+.providers {
+  display: flex;
+  gap: 24px;
+  margin: 0 20px;
+  border-bottom: 1px solid var(--color-card-border);
+
+  a {
+    padding: 16px 2px 12px;
+    color: inherit;
+    border-bottom: 2px solid transparent;
+    text-decoration: none;
+  }
+
+  a:hover,
+  a[aria-current] {
+    border-color: currentColor;
+  }
+
+  a[aria-current] {
+    font-weight: 600;
+  }
+}
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -52,6 +75,10 @@
   border-radius: 8px;
   padding: 10px;
   display: flex;
+
+  &[data-provider='shopify'] {
+    background: #17674b;
+  }
 }
 
 .title {

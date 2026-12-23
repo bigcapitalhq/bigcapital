@@ -27508,47 +27508,6 @@
         ]
       }
     },
-    "/api/sales-channels/woocommerce": {
-      "get": {
-        "operationId": "SalesChannelsController_getChannel",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
     "/api/sales-channels/woocommerce/authorize": {
       "post": {
         "operationId": "SalesChannelsController_authorize",
@@ -27685,6 +27644,47 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce": {
+      "get": {
+        "operationId": "SalesChannelsController_getChannel",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -27858,6 +27858,412 @@
     "/api/sales-channels/woocommerce/records/{id}/action": {
       "post": {
         "operationId": "SalesChannelsController_act",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/pair": {
+      "post": {
+        "operationId": "ShopifyChannelController_pair",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopifyPairDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/pair/check": {
+      "post": {
+        "operationId": "ShopifyChannelController_check",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectShopifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopifyShopDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/connect": {
+      "post": {
+        "operationId": "ShopifyChannelController_connect",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectShopifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify": {
+      "get": {
+        "operationId": "ShopifyChannelController_getChannel",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/status": {
+      "post": {
+        "operationId": "ShopifyChannelController_changeStatus",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/mappings": {
+      "put": {
+        "operationId": "ShopifyChannelController_saveMappings",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelMappingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/preview": {
+      "post": {
+        "operationId": "ShopifyChannelController_preview",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/shopify/records/{id}/action": {
+      "post": {
+        "operationId": "ShopifyChannelController_act",
         "parameters": [
           {
             "name": "Authorization",
@@ -57328,6 +57734,64 @@
           }
         }
       },
+      "AuthorizeWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "storeUrl",
+          "name"
+        ]
+      },
+      "WooCommerceAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationUrl",
+          "flowId",
+          "verifier"
+        ]
+      },
+      "FinishWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flowId",
+          "verifier",
+          "approved"
+        ]
+      },
       "ChannelGatewayDto": {
         "type": "object",
         "properties": {
@@ -57439,6 +57903,12 @@
       "ChannelRecordDto": {
         "type": "object",
         "properties": {
+          "taxLabels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "number"
           },
@@ -57518,6 +57988,19 @@
       "SalesChannelDto": {
         "type": "object",
         "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "woocommerce",
+              "shopify"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "installationUrl": {
+            "type": "string"
+          },
           "configured": {
             "type": "boolean"
           },
@@ -57565,64 +58048,6 @@
           "canPost",
           "version",
           "records"
-        ]
-      },
-      "AuthorizeWooCommerceDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "storeUrl": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "storeUrl",
-          "name"
-        ]
-      },
-      "WooCommerceAuthorizationDto": {
-        "type": "object",
-        "properties": {
-          "authorizationUrl": {
-            "type": "string"
-          },
-          "flowId": {
-            "type": "string"
-          },
-          "verifier": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "authorizationUrl",
-          "flowId",
-          "verifier"
-        ]
-      },
-      "FinishWooCommerceDto": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "verifier": {
-            "type": "string",
-            "writeOnly": true
-          },
-          "approved": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "flowId",
-          "verifier",
-          "approved"
         ]
       },
       "ConnectWooCommerceDto": {
@@ -57712,6 +58137,55 @@
         "required": [
           "revision",
           "action"
+        ]
+      },
+      "ChannelVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ShopifyPairDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ConnectShopifyDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "version",
+          "code"
+        ]
+      },
+      "ShopifyShopDto": {
+        "type": "object",
+        "properties": {
+          "shop": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shop"
         ]
       },
       "ViewColumn": {

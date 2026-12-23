@@ -14,4 +14,5 @@ export const Features = {
   ManualJournalTemplates: 'manual_journal_templates',
   Workspaces: 'workspaces',
   WooCommerce: 'woocommerce',
+  Shopify: 'shopify',
 };

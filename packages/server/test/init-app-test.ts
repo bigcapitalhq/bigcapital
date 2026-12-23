@@ -18,7 +18,8 @@ beforeAll(async () => {
     imports: [AppModule],
   }).compile();
 
-  app = moduleFixture.createNestApplication();
+  // Match production so webhook tests verify the exact bytes received over HTTP.
+  app = moduleFixture.createNestApplication({ rawBody: true });
   await app.init();
 
   const signinResponse = await request(app.getHttpServer())

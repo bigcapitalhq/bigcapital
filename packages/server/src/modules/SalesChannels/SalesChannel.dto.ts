@@ -66,7 +66,7 @@ export class ChannelGatewayDto {
 
 export class ChannelTaxDto {
   @ApiProperty()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(/^(?:[1-9]\d{0,15}|s[a-f0-9]{32})$/)
   rateId: string;
 
   @ApiProperty()
@@ -142,6 +142,12 @@ export class ChannelLineDto {
 }
 
 export class ChannelRecordDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  taxLabels?: Record<string, string>;
+
   @ApiProperty()
   id: number;
 
@@ -195,6 +201,15 @@ export class ChannelRecordDto {
 }
 
 export class SalesChannelDto {
+  @ApiPropertyOptional({ enum: ['woocommerce', 'shopify'] })
+  provider?: 'woocommerce' | 'shopify';
+
+  @ApiPropertyOptional()
+  timezone?: string;
+
+  @ApiPropertyOptional()
+  installationUrl?: string;
+
   @ApiProperty()
   configured: boolean;
 

@@ -7,7 +7,7 @@ import styles from '@/containers/Sales/SalesChannels/SalesChannels.module.scss';
 import { useDashboardMeta } from '@/hooks/query/users/queries';
 
 interface ConnectorAccessProps {
-  name: 'WooCommerce';
+  name: 'WooCommerce' | 'Shopify';
   children: ReactNode;
 }
 

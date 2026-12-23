@@ -12,6 +12,14 @@ import {
   WooCommerceClient,
   WooCommerceCredentialsService,
 } from './WooCommerce';
+import { ShopifyConnector } from './Shopify/ShopifyConnector';
+import { ShopifyApi } from './Shopify/ShopifyApi';
+import { ShopifyOrdersClient } from './Shopify/ShopifyOrders.client';
+import { ShopifyPairingService } from './Shopify/ShopifyPairing.service';
+import { ShopifyUninstallService } from './Shopify/ShopifyUninstall.service';
+import { ShopifyConnectionService } from './Shopify/ShopifyConnection.service';
+import { ShopifyChannelController } from './Shopify/ShopifyChannel.controller';
+import { ShopifyAppController } from './Shopify/ShopifyApp.controller';
 
 @Module({
   imports: [
@@ -20,13 +28,24 @@ import {
     FeaturesModule,
     EnterpriseLicenseModule,
   ],
-  controllers: [SalesChannelsController, WooCommerceCallbackController],
+  controllers: [
+    SalesChannelsController,
+    WooCommerceCallbackController,
+    ShopifyChannelController,
+    ShopifyAppController,
+  ],
   providers: [
     ConnectorLicenseGuard,
     WooCommerceConnector,
     WooCommerceAuthorizationService,
     WooCommerceClient,
     WooCommerceCredentialsService,
+    ShopifyConnector,
+    ShopifyApi,
+    ShopifyOrdersClient,
+    ShopifyPairingService,
+    ShopifyUninstallService,
+    ShopifyConnectionService,
   ],
 })
 export class SalesChannelConnectorsModule {}

@@ -76,6 +76,11 @@ export class FeaturesConfigure {
         enterprise: true,
         defaultValue: true,
       },
+      {
+        name: Features.SHOPIFY,
+        enterprise: true,
+        defaultValue: true,
+      },
     ];
   }
 }

@@ -405,5 +405,8 @@ export const SettingsOptions = {
     woocommerce: {
       type: 'boolean',
     },
+    shopify: {
+      type: 'boolean',
+    },
   },
 };

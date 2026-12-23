@@ -1,14 +1,29 @@
 import type { ChannelRules } from './ChannelConnector';
 import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { Model } from 'objection';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { Account } from '../Accounts/models/Account.model';
+import { Branch } from '../Branches/models/Branch.model';
+import { Contact } from '../Contacts/models/Contact';
 import { FeaturesManager } from '../Features/FeaturesManager';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { currencyDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
 import type { ChannelMappingsDto } from './SalesChannel.dto';
 import type { ChannelContext } from './ChannelOrderPreview';
+
+/** Reads the actual tax precision while older tenant databases await migration. */
+class InvoiceTaxColumn extends Model {
+  numericScale: number;
+
+  /** Identifies MariaDB's read-only column metadata. */
+  static get tableName() {
+    return 'information_schema.columns';
+  }
+}
 
 @Injectable()
 export class ChannelMappingsService {
@@ -39,21 +54,22 @@ export class ChannelMappingsService {
     };
     if (!mappings) return context;
 
-    const customer = await db('contacts')
+    const customer = await Contact.query(db)
       .where({
         id: mappings.customerId,
         contactService: 'customer',
         active: true,
         currencyCode: currency,
       })
-      .first('id');
+      .select('id')
+      .first();
     if (!customer)
       mappingIssues.push('Select an active customer in the base currency.');
     const branches = await this.features.accessible(Features.BRANCHES);
     if (
       branches &&
       (!mappings.branchId ||
-        !(await db('branches').where({ id: mappings.branchId }).first('id')))
+        !(await Branch.query(db).select('id').findById(mappings.branchId)))
     ) {
       mappingIssues.push('Select the branch for this store.');
     }
@@ -83,7 +99,7 @@ export class ChannelMappingsService {
     }
     const gatewayIssue = rules.gatewayIssue?.(methods);
     if (gatewayIssue) mappingIssues.push(gatewayIssue);
-    const accounts = await db('accounts')
+    const accounts = await Account.query(db)
       .whereIn('id', [...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
@@ -122,16 +138,17 @@ export class ChannelMappingsService {
     if (taxIds.size) {
       // Older workspaces can still post sales whose tax fits their existing column.
       if (currencyDecimals(currency) > 2) {
-        const taxColumn = await db('information_schema.columns')
-          .whereRaw('TABLE_SCHEMA = DATABASE()')
+        const taxColumn = await InvoiceTaxColumn.query(db)
           .where({
+            tableSchema: db.client.config.connection.database,
             tableName: 'SALES_INVOICES',
             columnName: 'TAX_AMOUNT_WITHHELD',
           })
-          .first('numericScale');
+          .select('numericScale')
+          .first();
         context.invoiceTaxDecimals = Number(taxColumn?.numericScale ?? 2);
       }
-      const taxes = await db('tax_rates')
+      const taxes = await TaxRateModel.query(db)
         .whereIn('id', [...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')

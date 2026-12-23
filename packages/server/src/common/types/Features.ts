@@ -13,6 +13,7 @@ export enum Features {
   MANUAL_JOURNAL_TEMPLATES = 'manual_journal_templates',
   WORKSPACES = 'workspaces',
   WOOCOMMERCE = 'woocommerce',
+  SHOPIFY = 'shopify',
 }
 
 export interface IFeatureAllItem {

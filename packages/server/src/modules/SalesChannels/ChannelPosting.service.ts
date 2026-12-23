@@ -5,10 +5,16 @@ import * as moment from 'moment';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { Account } from '../Accounts/models/Account.model';
+import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
+import { Contact } from '../Contacts/models/Contact';
 import { FeaturesManager } from '../Features/FeaturesManager';
 import { CreatePaymentReceivedService } from '../PaymentReceived/commands/CreatePaymentReceived.serivce';
+import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { CreateSaleInvoice } from '../SaleInvoices/commands/CreateSaleInvoice.service';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
@@ -52,7 +58,7 @@ function unitPrice(line: ChannelSale['lines'][number]) {
   return bignumber(line.amount).div(line.quantity).toDecimalPlaces(5);
 }
 
-/** Verifies that native unit prices and taxes reproduce the source line at ledger precision. */
+/** Verifies that native unit prices and taxes reproduce a channel line at ledger precision. */
 export function canPostChannelLine(
   line: ChannelSale['lines'][number],
   precision: number,
@@ -100,16 +106,17 @@ export class ChannelPostingService {
     const duplicates = new Set<string>();
     if (!references.length) return duplicates;
 
-    for (const table of [
-      'sales_invoices',
-      'sales_receipts',
-      'payment_receives',
-    ]) {
-      const matches = await db(table)
-        .distinct('referenceNo')
-        .whereIn('referenceNo', references);
-      for (const match of matches) duplicates.add(match.referenceNo);
-    }
+    const invoices = await SaleInvoice.query(db)
+      .distinct('referenceNo')
+      .whereIn('referenceNo', references);
+    const receipts = await SaleReceipt.query(db)
+      .distinct('referenceNo')
+      .whereIn('referenceNo', references);
+    const payments = await PaymentReceived.query(db)
+      .distinct('referenceNo')
+      .whereIn('referenceNo', references);
+    for (const match of [...invoices, ...receipts, ...payments])
+      duplicates.add(match.referenceNo);
     return duplicates;
   }
 
@@ -213,7 +220,7 @@ export class ChannelPostingService {
       );
     }
 
-    const customer = await trx('contacts')
+    const customer = await Contact.query(trx)
       .where({
         id: sale.customerId,
         contactService: 'customer',
@@ -221,7 +228,8 @@ export class ChannelPostingService {
         currencyCode: sale.currency,
       })
       .forUpdate()
-      .first('id');
+      .select('id')
+      .first();
     if (!customer) throw new ConflictException('Review the customer mapping.');
 
     const incomeIds = new Set<number>();
@@ -230,7 +238,7 @@ export class ChannelPostingService {
       incomeIds.add(line.incomeAccountId);
       if (line.taxRateId) taxIds.add(line.taxRateId);
     }
-    const accounts = await trx('accounts')
+    const accounts = await Account.query(trx)
       .whereIn('id', [sale.clearingAccountId, ...incomeIds])
       .where({ active: true })
       .forUpdate()
@@ -258,7 +266,7 @@ export class ChannelPostingService {
       if (!(await this.features.accessible(Features.SALES_TAX))) {
         throw new ConflictException('Sales tax is disabled.');
       }
-      const taxes = await trx('tax_rates')
+      const taxes = await TaxRateModel.query(trx)
         .whereIn('id', [...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')
@@ -307,12 +315,13 @@ export class ChannelPostingService {
       );
     }
 
-    const totals = await trx('accounts_transactions')
+    const totals = await AccountTransaction.query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .orWhere({ referenceType: 'PaymentReceive', referenceId: paymentId })
-      .groupBy('referenceType', 'basis')
       .select('referenceType', 'basis')
-      .sum({ debit: 'debit', credit: 'credit' });
+      .sum('debit as debit')
+      .sum('credit as credit')
+      .groupBy('referenceType', 'basis');
     const expected = new Set([
       'SaleInvoice:' + AccountingBasis.Accrual,
       'PaymentReceive:' + AccountingBasis.Accrual,

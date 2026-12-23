@@ -52,6 +52,8 @@ export class WooCommerceConnector implements ChannelConnector {
   /** Reports both manual and native authorization capabilities. */
   settings() {
     return {
+      provider: this.provider,
+      timezone: 'UTC',
       configured: this.secrets.isConfigured(),
       authorizationAvailable: this.authorization.available(),
     };

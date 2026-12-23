@@ -9,18 +9,24 @@ import { paymentReceivesKeys } from '../payment-receives/query-keys';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
 import {
+  connectShopify,
+  type ShopifyConnectionAction,
+} from '@/ee/sales-channels/shopify/connection';
+import {
   connectWooCommerce,
   type WooCommerceConnectionAction,
 } from '@/ee/sales-channels/woocommerce/connection';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useApiFetcher } from '@/hooks/useRequest';
 
+export type ChannelProvider = 'woocommerce' | 'shopify';
 export type SalesChannel = components['schemas']['SalesChannelDto'];
 export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 
 export type ChannelAction =
   | WooCommerceConnectionAction
+  | ShopifyConnectionAction
   | { type: 'preview'; fromDate: string; toDate: string }
   | { type: 'mappings'; values: ChannelMappings }
   | {
@@ -38,16 +44,23 @@ export type ChannelAction =
 /** Sends a single versioned command to the authenticated workspace. */
 function sendAction(
   api: ApiFetcher,
+  provider: ChannelProvider,
   action: ChannelAction,
 ): Promise<ApiResponse<SalesChannel> | void> {
   switch (action.type) {
+    case 'pair':
+    case 'check':
+      return connectShopify(api, action);
     case 'connect':
+      return 'code' in action
+        ? connectShopify(api, action)
+        : connectWooCommerce(api, action);
     case 'authorize':
     case 'finish':
       return connectWooCommerce(api, action);
     case 'preview':
       return api
-        .path('/api/sales-channels/woocommerce/preview')
+        .path(`/api/sales-channels/${provider}/preview`)
         .method('post')
         .create()({
         fromDate: action.fromDate,
@@ -55,12 +68,12 @@ function sendAction(
       });
     case 'mappings':
       return api
-        .path('/api/sales-channels/woocommerce/mappings')
+        .path(`/api/sales-channels/${provider}/mappings`)
         .method('put')
         .create()(action.values);
     case 'status':
       return api
-        .path('/api/sales-channels/woocommerce/status')
+        .path(`/api/sales-channels/${provider}/status`)
         .method('post')
         .create()({
         version: action.version,
@@ -68,7 +81,7 @@ function sendAction(
       });
     case 'record':
       return api
-        .path('/api/sales-channels/woocommerce/records/{id}/action')
+        .path(`/api/sales-channels/${provider}/records/{id}/action`)
         .method('post')
         .create()({
         id: action.id,
@@ -80,13 +93,13 @@ function sendAction(
 }
 
 /** Caches the organization’s register and keeps store secrets out of the mutation cache. */
-export function useSalesChannel() {
+export function useSalesChannel(provider: ChannelProvider) {
   const api = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
   const queryKey = [
     'sales-channels',
     useAuthOrganizationId(),
-    'woocommerce',
+    provider,
   ] as const;
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -96,7 +109,7 @@ export function useSalesChannel() {
     /** Loads the latest visible register without creating a new preview. */
     async queryFn({ signal }): Promise<SalesChannel> {
       const get = api
-        .path('/api/sales-channels/woocommerce')
+        .path(`/api/sales-channels/${provider}`)
         .method('get')
         .create();
       const { data } = await get({}, { signal });
@@ -110,7 +123,7 @@ export function useSalesChannel() {
     pending.current = true;
     setBusy(true);
     try {
-      const response = await sendAction(api, action);
+      const response = await sendAction(api, provider, action);
       if (!response) return true;
       const { data } = response;
       await queryClient.cancelQueries({ queryKey });

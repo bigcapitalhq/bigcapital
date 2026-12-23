@@ -16,6 +16,7 @@ import { BudgetsController } from './Budgets/Budgets.controller';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates/ManualJournalTemplates.controller';
 import { RecurringJournalsController } from './RecurringJournals/RecurringJournals.controller';
 import { SalesChannelsController } from './SalesChannels/WooCommerce/WooCommerceChannel.controller';
+import { ShopifyChannelController } from './SalesChannels/Shopify/ShopifyChannel.controller';
 
 /** Exercises every Enterprise controller with an otherwise authorized user. */
 describe('Enterprise controller feature checks', () => {
@@ -36,6 +37,7 @@ describe('Enterprise controller feature checks', () => {
         ManualJournalTemplatesController,
         RecurringJournalsController,
         SalesChannelsController,
+        ShopifyChannelController,
         WorkspacesController,
       ],
       providers: [{ provide: FeaturesManager, useValue: { accessible } }],
@@ -104,6 +106,14 @@ describe('Enterprise controller feature checks', () => {
     ['post', Features.WOOCOMMERCE, '/connect'],
     ['post', Features.WOOCOMMERCE, '/authorize'],
     ['post', Features.WOOCOMMERCE, '/authorize/finish'],
+    ['get', Features.SHOPIFY, ''],
+    ['post', Features.SHOPIFY, '/status'],
+    ['put', Features.SHOPIFY, '/mappings'],
+    ['post', Features.SHOPIFY, '/preview'],
+    ['post', Features.SHOPIFY, '/records/1/action'],
+    ['post', Features.SHOPIFY, '/connect'],
+    ['post', Features.SHOPIFY, '/pair'],
+    ['post', Features.SHOPIFY, '/pair/check'],
   ] as const)(
     'requires connector access for %s /sales-channels/%s%s',
     /** Deny the requested connector even when the user can access the others. */

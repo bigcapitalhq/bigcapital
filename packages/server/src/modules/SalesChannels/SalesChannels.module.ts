@@ -1,3 +1,4 @@
+import { ChannelCredentialVault } from './ChannelCredentialVault';
 import { Module } from '@nestjs/common';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
@@ -16,9 +17,10 @@ import { ChannelMappingsService } from './ChannelMappings.service';
   ],
   providers: [
     SalesChannelsService,
+    ChannelCredentialVault,
     ChannelMappingsService,
     ChannelPostingService,
   ],
-  exports: [SalesChannelsService],
+  exports: [SalesChannelsService, ChannelCredentialVault],
 })
 export class SalesChannelsModule {}

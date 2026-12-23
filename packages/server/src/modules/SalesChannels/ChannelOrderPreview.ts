@@ -2,6 +2,7 @@ import type { ChannelRules } from './ChannelConnector';
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { bignumber } from 'mathjs';
+import * as moment from 'moment-timezone';
 import type {
   ChannelMappingsDto,
   ChannelPreviewDto,
@@ -35,16 +36,26 @@ export function fingerprint(...values: unknown[]): string {
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
-/** Converts an inclusive UTC calendar selection to a bounded, half-open scan. */
-export function previewWindow({ fromDate, toDate }: ChannelPreviewDto) {
-  const from = new Date(fromDate + 'T00:00:00Z');
-  const to = new Date(toDate + 'T00:00:00Z');
-  to.setUTCDate(to.getUTCDate() + 1);
-  const days = (to.getTime() - from.getTime()) / 86400000;
+/** Converts inclusive calendar dates to a bounded half-open scan, keeping Woo windows in UTC. */
+export function previewWindow(
+  { fromDate, toDate }: ChannelPreviewDto,
+  timezone = 'UTC',
+) {
+  const from = moment.utc(fromDate, 'YYYY-MM-DD', true);
+  const to = moment.utc(toDate, 'YYYY-MM-DD', true).add(1, 'day');
+  const days = to.diff(from, 'days');
   if (!Number.isInteger(days) || days < 1 || days > 31) {
     throw new BadRequestException('Select a date range of one to 31 days.');
   }
-  return { from, to };
+  if (!moment.tz.zone(timezone))
+    throw new BadRequestException('Check the organization timezone.');
+  // UTC midnight can already be on the opposite side of a local clock change.
+  return {
+    from: moment.tz(fromDate, 'YYYY-MM-DD', true, timezone).toDate(),
+    to: moment
+      .tz(to.format('YYYY-MM-DD'), 'YYYY-MM-DD', true, timezone)
+      .toDate(),
+  };
 }
 
 /** Builds the same proposal for the register and the final locked approval. */
@@ -96,7 +107,7 @@ export function planOrder(
     const taxRateId = mapping?.taxRateId;
     const rate = rates.get(taxRateId);
     if (line.rateId && (!mapping || rate !== order.taxRates[line.rateId])) {
-      const label = line.rateId;
+      const label = order.taxLabels?.[line.rateId] ?? line.rateId;
       issues.add(
         'Map ' +
           context.rules.name +

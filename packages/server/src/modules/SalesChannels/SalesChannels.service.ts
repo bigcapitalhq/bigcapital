@@ -244,6 +244,7 @@ export class SalesChannelsService {
       method: snapshot.method,
       transactionId: snapshot.transactionId,
       lines: snapshot.lines,
+      taxLabels: snapshot.taxLabels,
       status,
       issues,
       revision: revision(store, row, context),

@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { ConflictException } from '@nestjs/common';
-import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import { Model } from 'objection';
 import { SaleInvoiceSmsNotificationSubscriber } from '../SaleInvoices/subscribers/SaleInvoiceSmsNotificationSubscriber';
 import { PaymentReceivedSmsNotificationSubscriber } from '../PaymentReceived/subscribers/PaymentReceivedSmsNotificationSubscriber';
 import {
@@ -97,6 +97,7 @@ function setup() {
   /** Imitates the tenant queries used for mappings and the post-write integrity checks. */
   function query(table: keyof typeof rows) {
     const builder = {
+      findById: jest.fn().mockReturnValue(issued),
       where: jest.fn().mockReturnThis(),
       orWhere: jest.fn().mockReturnThis(),
       distinct: jest.fn().mockReturnThis(),
@@ -105,21 +106,25 @@ function setup() {
       forUpdate: jest.fn().mockReturnThis(),
       first: jest.fn().mockResolvedValue(rows[table][0]),
       select: jest.fn().mockReturnThis(),
-      groupBy: jest.fn().mockReturnThis(),
-      sum: jest.fn().mockResolvedValue(rows[table]),
+      groupBy: jest.fn().mockResolvedValue(rows[table]),
+      sum: jest.fn().mockReturnThis(),
     };
     if (table === 'accounts' || table === 'tax_rates') {
       builder.select.mockResolvedValue(rows[table]);
-    } else {
+    } else if (table !== 'accounts_transactions') {
       builder.whereIn.mockResolvedValue(rows[table]);
     }
     return builder;
   }
 
-  const trx = query as unknown as Knex.Transaction;
-  jest.spyOn(SaleInvoice, 'query').mockReturnValue({
-    findById: jest.fn().mockReturnValue(issued),
-  } as unknown as ReturnType<typeof SaleInvoice.query>);
+  const trx = {} as Knex.Transaction;
+  jest.spyOn(Model, 'query').mockImplementation(
+    /** Require every native model to read from the transaction holding the claim. */
+    function (this: typeof Model, connection) {
+      expect(connection).toBe(trx);
+      return query(this.tableName as keyof typeof rows) as never;
+    },
+  );
 
   const service = new ChannelPostingService(
     invoices as never,
