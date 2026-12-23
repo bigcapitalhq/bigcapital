@@ -6,12 +6,14 @@ export class InventoryAverageCostMethod {
 
   /**
    * Computes the cost of the given rate and quantity.
+   * A null quantity marks a value-only movement, such as a landed cost, whose
+   * rate is the whole cost.
    * @param {number} rate - The given rate.
-   * @param {number} quantity - The given quantity.
+   * @param {number | null} quantity - The given quantity.
    * @returns {number}
    */
-  private getCost(rate: number, quantity: number) {
-    return quantity ? rate * quantity : rate;
+  private getCost(rate: number, quantity: number | null) {
+    return quantity === null ? rate : rate * quantity;
   }
 
   /**

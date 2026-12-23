@@ -1376,6 +1376,7 @@
   "upload_image": "Ladda upp bild",
   "no_image_uploaded": "Ingen bild uppladdad",
   "drag_images_here_or_click_to_upload": "Dra bilder hit eller klicka för att ladda upp",
+  "inventory_item_quantity_not_positive": "Antalet för lagerartiklar måste vara större än noll.",
   "insufficient_stock_for_item": "Det finns inte tillräckligt med lager för \"{itemName}\". Tillgängligt: {availableQuantity}, krävs: {requestedQuantity}.",
   "insufficient_stock_for_item_in_warehouse": "Det finns inte tillräckligt med lager för \"{itemName}\" i det valda lagret. Tillgängligt: {availableQuantity}, krävs: {requestedQuantity}.",
   "this_customer_cannot_be_deleted_as_it_is_associated_with_transactions": "Den här kunden kan inte tas bort eftersom den har kopplade transaktioner.",

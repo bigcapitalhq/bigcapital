@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   IInventoryTransactionsDeletedPayload,
   IInventoryTransactionFromItemsEntries,
+  IInventoryTransactionItemEntry,
   IInventoryTransactionRecord,
 } from '../types/InventoryCost.types';
 import { InventoryCostLotTracker } from '../models/InventoryCostLotTracker';
@@ -15,6 +16,8 @@ import {
   transformItemEntriesToInventory,
 } from '../utils';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { ServiceError } from '@/modules/Items/ServiceError';
+import { ERRORS } from '../InventoryCost.constants';
 import { InventoryStockGuard } from './InventoryStockGuard.service';
 
 @Injectable()
@@ -142,6 +145,8 @@ export class InventoryTransactionsService {
       }
       return;
     }
+    this.assertPositiveQuantities(transaction.entries);
+
     // Inventory transactions.
     const inventoryTranscations = transformItemEntriesToInventory(transaction);
 
@@ -151,6 +156,29 @@ export class InventoryTransactionsService {
       override,
       trx,
     );
+  }
+
+  /**
+   * Validates that the given inventory items entries have positive quantities.
+   * @param {IInventoryTransactionItemEntry[]} entries - Inventory items entries.
+   */
+  private assertPositiveQuantities(
+    entries: IInventoryTransactionItemEntry[],
+  ): void {
+    const invalidEntries = entries.filter((entry) => !(entry.quantity > 0));
+
+    if (invalidEntries.length > 0) {
+      throw new ServiceError(
+        ERRORS.INVENTORY_ITEM_QUANTITY_NOT_POSITIVE,
+        'The quantity of inventory items should be greater than zero.',
+        {
+          items: invalidEntries.map(({ itemId, quantity }) => ({
+            itemId,
+            quantity,
+          })),
+        },
+      );
+    }
   }
 
   /**
