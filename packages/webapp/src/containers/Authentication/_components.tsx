@@ -1,5 +1,6 @@
 import { Spinner } from '@blueprintjs/core';
 import { Button } from '@blueprintjs/core';
+import { Form } from 'formik';
 import styled from 'styled-components';
 import { NS } from '@/constants/classes';
 
@@ -78,6 +79,12 @@ export const AuthFooterLink = styled.p`
   }
   color: var(--x-color-text);
   margin: 0;
+`;
+
+export const AuthForm = styled(Form)`
+  .${NS}-input-group input.${NS}-input {
+    font-size: 22px;
+  }
 `;
 
 export const AuthSubmitButton = styled(Button)`
