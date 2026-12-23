@@ -405,6 +405,9 @@ export const SettingsOptions = {
     woocommerce: {
       type: 'boolean',
     },
+    stripe_sales_channel: {
+      type: 'boolean',
+    },
     shopify: {
       type: 'boolean',
     },

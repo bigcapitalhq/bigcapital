@@ -30,6 +30,7 @@ import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetail
 import { index as PaymentReceiveDetailDrawer } from '@/containers/Drawers/PaymentReceiveDetailDrawer';
 import { ConnectorAccess } from '@/ee/sales-channels/ConnectorAccess';
 import { ShopifyConnectionDialog } from '@/ee/sales-channels/shopify/ShopifyConnectionDialog';
+import { StripeConnectionDialog } from '@/ee/sales-channels/stripe/StripeConnectionDialog';
 import {
   authorizationErrorMessage,
   useAuthorizationReturn,
@@ -37,6 +38,7 @@ import {
 import { WooCommerceConnectionDialog } from '@/ee/sales-channels/woocommerce/WooCommerceConnectionDialog';
 import { useSalesChannel } from '@/hooks/query/sales-channels/queries';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
+import { StripeLogo } from '@/icons/StripeLogo';
 
 type Panel = 'connect' | 'disconnect' | 'preview' | 'mappings' | ChannelRecord;
 export interface ChannelDialogProps {
@@ -46,8 +48,17 @@ export interface ChannelDialogProps {
   submit: (action: ChannelAction) => void;
 }
 
+const providers = {
+  woocommerce: { name: 'WooCommerce', Dialog: WooCommerceConnectionDialog },
+  shopify: { name: 'Shopify', Dialog: ShopifyConnectionDialog },
+  stripe: { name: 'Stripe', Dialog: StripeConnectionDialog },
+} as const;
+
 /** Displays a safe server explanation or a localized fallback for network failures. */
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, action: ChannelAction) {
+  // Stripe connection errors must never echo any part of the submitted key.
+  if (action.type === 'connect' && 'restrictedKey' in action)
+    return intl.get('sales_channels.stripe.connection_error');
   const authorizationError = authorizationErrorMessage(error);
   if (authorizationError) return authorizationError;
   const { status, data } = error as ApiError;
@@ -61,27 +72,36 @@ export default function SalesChannelsPage() {
   const organizationId = useAuthOrganizationId();
   const { search } = useLocation();
   const params = new URLSearchParams(search);
-  const shopify =
-    params.get('provider') === 'shopify' &&
-    !params.getAll('woocommerce').includes('return');
-  const provider = shopify ? 'shopify' : 'woocommerce';
+  const requested = params.get('provider');
+  const provider =
+    (requested === 'shopify' || requested === 'stripe') &&
+    !params.getAll('woocommerce').includes('return')
+      ? requested
+      : 'woocommerce';
   return (
     <DashboardPageContent>
       <nav
         className={styles.providers}
         aria-label={intl.get('sales_channels.title')}
       >
-        <Link to="/sales-channels" aria-current={!shopify ? 'page' : undefined}>
-          WooCommerce
-        </Link>
-        <Link
-          to="/sales-channels?provider=shopify"
-          aria-current={shopify ? 'page' : undefined}
-        >
-          Shopify
-        </Link>
+        {Object.entries(providers).map(
+          /** Keep the original WooCommerce URL for authorization returns. */
+          ([id, { name }]) => (
+            <Link
+              key={id}
+              to={
+                id === 'woocommerce'
+                  ? '/sales-channels'
+                  : '/sales-channels?provider=' + id
+              }
+              aria-current={id === provider ? 'page' : undefined}
+            >
+              {name}
+            </Link>
+          ),
+        )}
       </nav>
-      <ConnectorAccess name={shopify ? 'Shopify' : 'WooCommerce'}>
+      <ConnectorAccess name={providers[provider].name}>
         <StorePanel key={organizationId + ':' + provider} provider={provider} />
       </ConnectorAccess>
     </DashboardPageContent>
@@ -152,7 +172,10 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
         message: intl.get('sales_channels.done.' + key),
       });
     } catch (error) {
-      AppToaster.show({ intent: Intent.DANGER, message: errorMessage(error) });
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: errorMessage(error, action),
+      });
       if ((error as ApiError).status === 409 || action.type === 'record') {
         setPanel(null);
         retry();
@@ -175,8 +198,16 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
     );
   }
 
-  const store = { ...channel.data, provider };
   const shopify = provider === 'shopify';
+  const stripe = provider === 'stripe';
+  const testMode = stripe && channel.data.storeUrl.endsWith('/test');
+  const store = {
+    ...channel.data,
+    provider,
+    canPost: channel.data.canPost && !testMode,
+  };
+  const { name, Dialog: ConnectionDialog } = providers[provider];
+  const providerKey = 'sales_channels.' + provider + '.';
   const connected = store.status === 'connected';
   const paused = store.status === 'paused';
   // Pairing again can invalidate the existing Shopify refresh token.
@@ -197,23 +228,32 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
     <section className={styles.page} data-testId="sales-channels">
       {!store.configured && (
         <Callout intent={Intent.WARNING}>
-          {intl.get(
-            shopify
-              ? 'sales_channels.shopify.disabled'
-              : 'sales_channels.disabled',
-          )}
+          {intl.get(providerKey + 'disabled')}
         </Callout>
       )}
       <header className={styles.header}>
         <div className={styles.brand} data-provider={provider}>
-          <Icon icon="shop" size={24} />
+          {stripe ? (
+            <StripeLogo width={48} height={24} aria-hidden />
+          ) : (
+            <Icon icon="shop" size={24} />
+          )}
         </div>
         <div className={styles.title}>
           <div className={styles.group}>
-            <h2>{store.name || (shopify ? 'Shopify' : 'WooCommerce')}</h2>
+            <h2>{store.name || name}</h2>
             {store.storeUrl && (
               <Tag minimal intent={connected ? Intent.SUCCESS : Intent.NONE}>
                 {intl.get('sales_channels.' + store.status)}
+              </Tag>
+            )}
+            {stripe && store.storeUrl && (
+              <Tag minimal intent={testMode ? Intent.WARNING : Intent.PRIMARY}>
+                {intl.get(
+                  testMode
+                    ? 'sales_channels.stripe.test'
+                    : 'sales_channels.stripe.live',
+                )}
               </Tag>
             )}
           </div>
@@ -234,11 +274,7 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
             </div>
           ) : (
             <p className={Classes.TEXT_MUTED}>
-              {intl.get(
-                shopify
-                  ? 'sales_channels.shopify.intro'
-                  : 'sales_channels.intro',
-              )}
+              {intl.get(providerKey + 'intro')}
             </p>
           )}
         </div>
@@ -285,9 +321,7 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
               {intl.get(
                 store.storeUrl
                   ? 'sales_channels.reconnect'
-                  : shopify
-                    ? 'sales_channels.shopify.connect'
-                    : 'sales_channels.connect',
+                  : providerKey + 'connect',
               )}
             </Button>
           ) : (
@@ -299,7 +333,11 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
                     <MenuItem
                       icon="key"
                       onClick={connect}
-                      text={intl.get('sales_channels.replace_keys')}
+                      text={intl.get(
+                        stripe
+                          ? 'sales_channels.stripe.replace_key'
+                          : 'sales_channels.replace_keys',
+                      )}
                       disabled={disabled}
                     />
                   )}
@@ -329,12 +367,12 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
           )}
         </div>
       </header>
-      {shopify && connected && (
+      {provider !== 'woocommerce' && connected && (
         <Callout intent={Intent.PRIMARY}>
           {!store.canPost && (
-            <strong>{intl.get('sales_channels.shopify.preview_only')} </strong>
+            <strong>{intl.get(providerKey + 'preview_only')} </strong>
           )}
-          {intl.get('sales_channels.shopify.coverage')}
+          {intl.get(providerKey + 'coverage')}
         </Callout>
       )}
       {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
@@ -372,13 +410,7 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
           </div>
         )
       )}
-      {panel === 'connect' &&
-        canConnect &&
-        (shopify ? (
-          <ShopifyConnectionDialog {...dialog} />
-        ) : (
-          <WooCommerceConnectionDialog {...dialog} />
-        ))}
+      {panel === 'connect' && canConnect && <ConnectionDialog {...dialog} />}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
       {panel === 'preview' && <PreviewDialog {...dialog} />}
       {panel === 'mappings' && <MappingsDialog {...dialog} />}

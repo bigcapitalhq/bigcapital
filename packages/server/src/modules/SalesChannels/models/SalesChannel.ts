@@ -1,6 +1,6 @@
 import { BaseModel } from '@/models/Model';
 
-export type SalesChannelProvider = 'woocommerce' | 'shopify';
+export type SalesChannelProvider = 'woocommerce' | 'shopify' | 'stripe';
 
 /** Stores one provider connection and its reviewed accounting settings in a tenant. */
 export class SalesChannel extends BaseModel {

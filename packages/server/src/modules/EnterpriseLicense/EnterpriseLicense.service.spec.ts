@@ -117,6 +117,7 @@ describe('Enterprise feature access', () => {
       Features.WORKSPACES,
       Features.WOOCOMMERCE,
       Features.SHOPIFY,
+      Features.STRIPE_SALES_CHANNEL,
     ]) {
       expect(snapshot.features).toContainEqual({
         name,
@@ -234,6 +235,7 @@ describe('Enterprise feature access', () => {
       Features.WORKSPACES,
       Features.WOOCOMMERCE,
       Features.SHOPIFY,
+      Features.STRIPE_SALES_CHANNEL,
     ]) {
       await expect(features.accessible(key)).resolves.toBe(true);
       save.mockClear();

@@ -16,6 +16,7 @@ import { BudgetsController } from './Budgets/Budgets.controller';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates/ManualJournalTemplates.controller';
 import { RecurringJournalsController } from './RecurringJournals/RecurringJournals.controller';
 import { SalesChannelsController } from './SalesChannels/WooCommerce/WooCommerceChannel.controller';
+import { StripeChannelController } from './SalesChannels/Stripe/StripeChannel.controller';
 import { ShopifyChannelController } from './SalesChannels/Shopify/ShopifyChannel.controller';
 
 /** Exercises every Enterprise controller with an otherwise authorized user. */
@@ -38,6 +39,7 @@ describe('Enterprise controller feature checks', () => {
         RecurringJournalsController,
         SalesChannelsController,
         ShopifyChannelController,
+        StripeChannelController,
         WorkspacesController,
       ],
       providers: [{ provide: FeaturesManager, useValue: { accessible } }],
@@ -114,6 +116,12 @@ describe('Enterprise controller feature checks', () => {
     ['post', Features.SHOPIFY, '/connect'],
     ['post', Features.SHOPIFY, '/pair'],
     ['post', Features.SHOPIFY, '/pair/check'],
+    ['get', Features.STRIPE_SALES_CHANNEL, ''],
+    ['post', Features.STRIPE_SALES_CHANNEL, '/status'],
+    ['put', Features.STRIPE_SALES_CHANNEL, '/mappings'],
+    ['post', Features.STRIPE_SALES_CHANNEL, '/preview'],
+    ['post', Features.STRIPE_SALES_CHANNEL, '/records/1/action'],
+    ['post', Features.STRIPE_SALES_CHANNEL, '/connect'],
   ] as const)(
     'requires connector access for %s /sales-channels/%s%s',
     /** Deny the requested connector even when the user can access the others. */
@@ -122,8 +130,10 @@ describe('Enterprise controller feature checks', () => {
         /** Allow only unrelated features for this request. */
         async (requested: Features) => requested !== feature,
       );
+      const provider =
+        feature === Features.STRIPE_SALES_CHANNEL ? 'stripe' : feature;
       await request(app.getHttpServer())
-        [method]('/sales-channels/' + feature + suffix)
+        [method]('/sales-channels/' + provider + suffix)
         .expect(403);
       expect(accessible).toHaveBeenCalledWith(feature);
     },

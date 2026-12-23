@@ -1,5 +1,6 @@
 .providers {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   margin: 0 20px;
   border-bottom: 1px solid var(--color-card-border);
@@ -78,6 +79,10 @@
 
   &[data-provider='shopify'] {
     background: #17674b;
+  }
+
+  &[data-provider='stripe'] {
+    background: #635bff;
   }
 }
 
