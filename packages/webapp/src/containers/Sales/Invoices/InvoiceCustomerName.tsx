@@ -1,3 +1,4 @@
+import { Tag } from '@blueprintjs/core';
 import styled from 'styled-components';
 import type { ReactNode } from 'react';
 import { WooCommerceLogo } from '@/icons/WooCommerceLogo';
@@ -7,17 +8,24 @@ interface InvoiceCustomerNameProps {
   children: ReactNode;
 }
 
-/** Keeps the Woo wordmark beside the customer only on invoices posted by WooCommerce. */
+/** Adds the source badge beside the customer only on invoices posted by a sales channel. */
 export function InvoiceCustomerName({
   provider,
   children,
 }: InvoiceCustomerNameProps) {
-  if (provider !== 'woocommerce') return <>{children}</>;
+  if (provider !== 'woocommerce' && provider !== 'shopify')
+    return <>{children}</>;
 
   return (
     <NameWithLogo>
       {children}
-      <WooCommerceLogo width={36} height={10} />
+      {provider === 'shopify' ? (
+        <Tag minimal intent="success">
+          Shopify
+        </Tag>
+      ) : (
+        <WooCommerceLogo width={36} height={10} />
+      )}
     </NameWithLogo>
   );
 }

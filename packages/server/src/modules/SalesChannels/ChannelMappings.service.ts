@@ -1,13 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { Model } from 'objection';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { Account } from '../Accounts/models/Account.model';
+import { Branch } from '../Branches/models/Branch.model';
+import { Contact } from '../Contacts/models/Contact';
 import { FeaturesManager } from '../Features/FeaturesManager';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { currencyDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
 import type { ChannelMappingsDto } from './SalesChannel.dto';
-import type { ChannelContext } from './WooOrderPreview';
+import type { ChannelContext } from './ChannelOrderPreview';
+import type { SalesChannelProvider } from './models/SalesChannel';
+
+/** Reads the actual tax precision while older tenant databases await migration. */
+class InvoiceTaxColumn extends Model {
+  numericScale: number;
+
+  /** Identifies MariaDB's read-only column metadata. */
+  static get tableName() {
+    return 'information_schema.columns';
+  }
+}
 
 @Injectable()
 export class ChannelMappingsService {
@@ -21,6 +37,7 @@ export class ChannelMappingsService {
   async resolve(
     db: Knex,
     mappings?: ChannelMappingsDto,
+    provider: SalesChannelProvider = 'woocommerce',
   ): Promise<ChannelContext> {
     const metadata = await this.tenancy.getTenantMetadata();
     const currency = metadata.baseCurrency;
@@ -28,6 +45,7 @@ export class ChannelMappingsService {
     const rates = new Map<number, number>();
     const mappingIssues: string[] = [];
     const context: ChannelContext = {
+      provider,
       currency,
       timezone,
       rates,
@@ -36,21 +54,22 @@ export class ChannelMappingsService {
     };
     if (!mappings) return context;
 
-    const customer = await db('contacts')
+    const customer = await Contact.query(db)
       .where({
         id: mappings.customerId,
         contactService: 'customer',
         active: true,
         currencyCode: currency,
       })
-      .first('id');
+      .select('id')
+      .first();
     if (!customer)
       mappingIssues.push('Select an active customer in the base currency.');
     const branches = await this.features.accessible(Features.BRANCHES);
     if (
       branches &&
       (!mappings.branchId ||
-        !(await db('branches').where({ id: mappings.branchId }).first('id')))
+        !(await Branch.query(db).select('id').findById(mappings.branchId)))
     ) {
       mappingIssues.push('Select the branch for this store.');
     }
@@ -78,7 +97,12 @@ export class ChannelMappingsService {
         'Select a distinct payment method and clearing account for each mapping.',
       );
     }
-    const accounts = await db('accounts')
+    const shopify = provider === 'shopify';
+    if (shopify && (methods.size !== 1 || !methods.has('shopify_payments')))
+      mappingIssues.push(
+        'Select a bank clearing account for Shopify Payments.',
+      );
+    const accounts = await Account.query(db)
       .whereIn('id', [...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
@@ -95,30 +119,36 @@ export class ChannelMappingsService {
     }
     if (incomeIds.size || clearingMethods.size)
       mappingIssues.push(
-        'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.',
+        shopify
+          ? 'Select active income and bank accounts in the base currency.'
+          : 'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.',
       );
 
     const sourceIds = new Set<string>();
     const taxIds = new Set<number>();
+    const taxKey = shopify ? /^s[a-f0-9]{32}$/ : /^[1-9]\d{0,15}$/;
     for (const rate of mappings.taxes) {
+      if (!taxKey.test(rate.rateId))
+        mappingIssues.push('Select a tax rate from the current sales channel.');
       sourceIds.add(rate.rateId);
       taxIds.add(rate.taxRateId);
     }
     if (sourceIds.size !== mappings.taxes.length)
-      mappingIssues.push('Map each WooCommerce tax rate only once.');
+      mappingIssues.push('Map each store tax rate only once.');
     if (taxIds.size) {
       // Older workspaces can still post sales whose tax fits their existing column.
       if (currencyDecimals(currency) > 2) {
-        const taxColumn = await db('information_schema.columns')
-          .whereRaw('TABLE_SCHEMA = DATABASE()')
+        const taxColumn = await InvoiceTaxColumn.query(db)
           .where({
+            tableSchema: db.client.config.connection.database,
             tableName: 'SALES_INVOICES',
             columnName: 'TAX_AMOUNT_WITHHELD',
           })
-          .first('numericScale');
+          .select('numericScale')
+          .first();
         context.invoiceTaxDecimals = Number(taxColumn?.numericScale ?? 2);
       }
-      const taxes = await db('tax_rates')
+      const taxes = await TaxRateModel.query(db)
         .whereIn('id', [...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')

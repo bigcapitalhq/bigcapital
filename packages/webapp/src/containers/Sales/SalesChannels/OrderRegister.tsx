@@ -16,7 +16,10 @@ import intl from 'react-intl-universal';
 import { paymentMethodLabel } from './paymentMethods';
 import styles from './SalesChannels.module.scss';
 import type { ChannelDialogProps } from './SalesChannelsPage';
-import type { ChannelRecord } from '@/hooks/query/sales-channels/queries';
+import type {
+  ChannelRecord,
+  SalesChannel,
+} from '@/hooks/query/sales-channels/queries';
 import type { ChangeEvent } from 'react';
 import {
   AbilitySubject,
@@ -33,7 +36,7 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
 const pageSize = 25;
 
-// Match the catalog precision requested from WooCommerce, including amounts held for review.
+// Match the catalog precision requested from stores, including amounts held for review.
 const sourceDigits = Math.max(
   ...Object.values(currencies).map(
     /** Account for every currency that may appear in a single preview. */
@@ -120,12 +123,37 @@ function OrderStatus({ order }: { order: ChannelRecord }) {
 }
 
 interface RegisterProps {
-  records: ChannelRecord[];
+  channel: SalesChannel;
   open: (record: ChannelRecord) => void;
 }
 
+/** Preserves Shopify order names, which can already include a prefix and suffix. */
+function orderName(channel: SalesChannel, order: ChannelRecord) {
+  return channel.provider === 'shopify' ? order.number : '#' + order.number;
+}
+
+/** Builds an admin link only from a recognized source order identifier. */
+function orderAdminUrl(channel: SalesChannel, record: ChannelRecord) {
+  if (!channel.storeUrl) return;
+  if (channel.provider === 'shopify') {
+    const id = /^(?:gid:\/\/shopify\/Order\/)?(\d+)$/.exec(record.orderId)?.[1];
+    if (
+      !id ||
+      !/^https:\/\/[a-z0-9-]+\.myshopify\.com\/?$/i.test(channel.storeUrl)
+    )
+      return;
+    return new URL('/admin/orders/' + id, channel.storeUrl).href;
+  }
+  return (
+    channel.storeUrl +
+    '/wp-admin/admin.php?page=wc-orders&action=edit&id=' +
+    encodeURIComponent(record.orderId)
+  );
+}
+
 /** Filters the latest preview and keeps sales and refund totals separate by currency. */
-export function OrderRegister({ records, open }: RegisterProps) {
+export function OrderRegister({ channel, open }: RegisterProps) {
+  const { records } = channel;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
@@ -210,7 +238,7 @@ export function OrderRegister({ records, open }: RegisterProps) {
             onClick={review}
             data-testId={'channel-order-' + order.id}
           >
-            #{order.number}
+            <bdi>{orderName(channel, order)}</bdi>
           </Button>
         </td>
         <td>{orderDate(order.date)}</td>
@@ -341,7 +369,8 @@ export function OrderDialog({
   mappings,
 }: OrderProps) {
   const [confirmed, setConfirmed] = useState(false);
-  const cashOnDelivery = record.method === 'cod';
+  const shopify = channel.provider === 'shopify';
+  const cashOnDelivery = !shopify && record.method === 'cod';
   const { openDrawer } = useDrawerActions();
   const ability = useAbilityContext();
   const active = channel.configured && channel.status === 'connected';
@@ -369,10 +398,7 @@ export function OrderDialog({
     shipping: mapping?.shippingAccountId,
     fee: mapping?.feeAccountId,
   };
-  const orderUrl =
-    channel.storeUrl +
-    '/wp-admin/admin.php?page=wc-orders&action=edit&id=' +
-    encodeURIComponent(record.orderId);
+  const orderUrl = orderAdminUrl(channel, record);
 
   /** Opens the linked invoice in the native drawer. */
   function viewInvoice() {
@@ -431,7 +457,8 @@ export function OrderDialog({
           {format(line.tax)}
           {line.rateId && (
             <div className={Classes.TEXT_MUTED}>
-              {intl.get('sales_channels.rate', { id: line.rateId })}
+              {record.taxLabels?.[line.rateId] ??
+                intl.get('sales_channels.rate', { id: line.rateId })}
             </div>
           )}
         </td>
@@ -443,7 +470,9 @@ export function OrderDialog({
     <Dialog
       isOpen
       onClose={close}
-      title={intl.get('sales_channels.order') + ' #' + record.number}
+      title={
+        intl.get('sales_channels.order') + ' ' + orderName(channel, record)
+      }
       className={styles.wideDialog}
     >
       <DialogBody>
@@ -452,9 +481,13 @@ export function OrderDialog({
           <span>
             {orderDate(record.date)} · {record.sourceStatus}
           </span>
-          {channel.storeUrl && (
+          {orderUrl && (
             <a href={orderUrl} target="_blank" rel="noopener noreferrer">
-              {intl.get('sales_channels.view_store')}
+              {intl.get(
+                shopify
+                  ? 'sales_channels.shopify.view_store'
+                  : 'sales_channels.view_store',
+              )}
             </a>
           )}
         </div>
@@ -538,7 +571,13 @@ export function OrderDialog({
           </>
         )}
         {record.status === 'ready' && !channel.canPost && (
-          <p>{intl.get('sales_channels.permission')}</p>
+          <p>
+            {intl.get(
+              shopify
+                ? 'sales_channels.shopify.preview_only'
+                : 'sales_channels.permission',
+            )}
+          </p>
         )}
       </DialogBody>
       <DialogFooter

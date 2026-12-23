@@ -12,7 +12,7 @@ import {
 } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
-import { useHistory } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 import {
   ConnectionDialog,
   PreviewDialog,
@@ -21,8 +21,10 @@ import {
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
+import { ShopifyConnectionDialog } from './ShopifyConnectionDialog';
 import type {
   ChannelAction,
+  ChannelProvider,
   ChannelRecord,
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
@@ -83,27 +85,47 @@ function useAuthorizationReturn(submit: ChannelDialogProps['submit']) {
   );
 }
 
-/** Isolates open forms and credentials when the user switches workspaces. */
+/** Isolates open forms and credentials when the user switches workspaces or providers. */
 export default function SalesChannelsPage() {
   const organizationId = useAuthOrganizationId();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const shopify =
+    params.get('provider') === 'shopify' &&
+    !params.getAll('woocommerce').includes('return');
+  const provider = shopify ? 'shopify' : 'woocommerce';
   return (
     <DashboardPageContent>
-      <WooCommerce key={organizationId} />
+      <nav
+        className={styles.providers}
+        aria-label={intl.get('sales_channels.title')}
+      >
+        <Link to="/sales-channels" aria-current={!shopify ? 'page' : undefined}>
+          WooCommerce
+        </Link>
+        <Link
+          to="/sales-channels?provider=shopify"
+          aria-current={shopify ? 'page' : undefined}
+        >
+          Shopify
+        </Link>
+      </nav>
+      <StorePanel key={organizationId + ':' + provider} provider={provider} />
     </DashboardPageContent>
   );
 }
 
 /** Shows the current store, setup controls and previously scanned orders. */
-function WooCommerce() {
-  const { channel, busy, update } = useSalesChannel();
+function StorePanel({ provider }: { provider: ChannelProvider }) {
+  const { channel, busy, update } = useSalesChannel(provider);
   const [panel, setPanel] = useState<Panel | null>(null);
 
-  /** Retries the register without reading from WooCommerce. */
+  /** Retries the register without reading from the remote store. */
   function retry() {
     void channel.refetch();
   }
 
-  /** Opens the connection form for the first approval or a key rotation. */
+  /** Opens the connection form for the first approval or a reconnection. */
   function connect() {
     setPanel('connect');
   }
@@ -132,6 +154,7 @@ function WooCommerce() {
   async function submit(action: ChannelAction) {
     try {
       if (!(await update(action))) return;
+      if (action.type === 'pair' || action.type === 'check') return;
       setPanel(null);
       if (action.type === 'authorize') return;
       if (action.type === 'finish') {
@@ -179,9 +202,12 @@ function WooCommerce() {
     );
   }
 
-  const store = channel.data;
+  const store = { ...channel.data, provider };
+  const shopify = provider === 'shopify';
   const connected = store.status === 'connected';
   const paused = store.status === 'paused';
+  // Pairing again can invalidate the existing Shopify refresh token.
+  const canConnect = !shopify || store.status === 'disconnected';
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
 
@@ -198,16 +224,20 @@ function WooCommerce() {
     <section className={styles.page} data-testId="sales-channels">
       {!store.configured && (
         <Callout intent={Intent.WARNING}>
-          {intl.get('sales_channels.disabled')}
+          {intl.get(
+            shopify
+              ? 'sales_channels.shopify.disabled'
+              : 'sales_channels.disabled',
+          )}
         </Callout>
       )}
       <header className={styles.header}>
-        <div className={styles.brand}>
+        <div className={styles.brand} data-provider={provider}>
           <Icon icon="shop" size={24} />
         </div>
         <div className={styles.title}>
           <div className={styles.group}>
-            <h2>{store.name || 'WooCommerce'}</h2>
+            <h2>{store.name || (shopify ? 'Shopify' : 'WooCommerce')}</h2>
             {store.storeUrl && (
               <Tag minimal intent={connected ? Intent.SUCCESS : Intent.NONE}>
                 {intl.get('sales_channels.' + store.status)}
@@ -231,7 +261,11 @@ function WooCommerce() {
             </div>
           ) : (
             <p className={Classes.TEXT_MUTED}>
-              {intl.get('sales_channels.intro')}
+              {intl.get(
+                shopify
+                  ? 'sales_channels.shopify.intro'
+                  : 'sales_channels.intro',
+              )}
             </p>
           )}
         </div>
@@ -278,7 +312,9 @@ function WooCommerce() {
               {intl.get(
                 store.storeUrl
                   ? 'sales_channels.reconnect'
-                  : 'sales_channels.connect',
+                  : shopify
+                    ? 'sales_channels.shopify.connect'
+                    : 'sales_channels.connect',
               )}
             </Button>
           ) : (
@@ -286,12 +322,14 @@ function WooCommerce() {
               placement="bottom-end"
               content={
                 <Menu>
-                  <MenuItem
-                    icon="key"
-                    onClick={connect}
-                    text={intl.get('sales_channels.replace_keys')}
-                    disabled={disabled}
-                  />
+                  {!shopify && (
+                    <MenuItem
+                      icon="key"
+                      onClick={connect}
+                      text={intl.get('sales_channels.replace_keys')}
+                      disabled={disabled}
+                    />
+                  )}
                   {connected && (
                     <MenuItem
                       icon="pause"
@@ -318,14 +356,25 @@ function WooCommerce() {
           )}
         </div>
       </header>
-      {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-      {connected && !store.mappings && store.records.length > 0 && (
+      {shopify && connected && (
         <Callout intent={Intent.PRIMARY}>
-          {intl.get('sales_channels.mapping_hint')}
+          {!store.canPost && (
+            <strong>{intl.get('sales_channels.shopify.preview_only')} </strong>
+          )}
+          {intl.get('sales_channels.shopify.coverage')}
         </Callout>
       )}
+      {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
+      {connected &&
+        store.canPost &&
+        !store.mappings &&
+        store.records.length > 0 && (
+          <Callout intent={Intent.PRIMARY}>
+            {intl.get('sales_channels.mapping_hint')}
+          </Callout>
+        )}
       {store.records.length > 0 ? (
-        <OrderRegister records={store.records} open={setPanel} />
+        <OrderRegister channel={store} open={setPanel} />
       ) : (
         connected && (
           <div className={styles.empty}>
@@ -350,7 +399,13 @@ function WooCommerce() {
           </div>
         )
       )}
-      {panel === 'connect' && <ConnectionDialog {...dialog} />}
+      {panel === 'connect' &&
+        canConnect &&
+        (shopify ? (
+          <ShopifyConnectionDialog {...dialog} />
+        ) : (
+          <ConnectionDialog {...dialog} />
+        ))}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
       {panel === 'preview' && <PreviewDialog {...dialog} />}
       {panel === 'mappings' && <MappingsDialog {...dialog} />}

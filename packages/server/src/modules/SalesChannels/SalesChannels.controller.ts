@@ -29,6 +29,10 @@ import {
   WooCommerceAuthorizationDto,
   FinishWooCommerceDto,
   ChannelActionDto,
+  ChannelVersionDto,
+  ConnectShopifyDto,
+  ShopifyPairDto,
+  ShopifyShopDto,
   ChannelMappingsDto,
   ChannelPreviewDto,
   ChannelStatusDto,
@@ -36,6 +40,9 @@ import {
   SalesChannelDto,
 } from './SalesChannel.dto';
 import { SalesChannelsService } from './SalesChannels.service';
+
+import { ShopifyConnectionService } from './providers/shopify/ShopifyConnection.service';
+import type { SalesChannelProvider } from './models/SalesChannel';
 
 type ChannelRequest = Request & { ability: Ability };
 
@@ -47,20 +54,83 @@ function canPost({ ability }: ChannelRequest): boolean {
   );
 }
 
+abstract class ChannelOperations {
+  /** Binds every inherited route to the provider selected by its controller. */
+  protected constructor(
+    protected readonly channels: SalesChannelsService,
+    private readonly provider: SalesChannelProvider,
+  ) {}
+
+  /** Returns the latest store preview without contacting the provider. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Get()
+  getChannel(@Req() request: ChannelRequest) {
+    return this.channels.getChannel(canPost(request), this.provider);
+  }
+
+  /** Pauses, resumes or disconnects the store without deleting import history. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('status')
+  @HttpCode(200)
+  async changeStatus(
+    @Body() body: ChannelStatusDto,
+    @Req() request: ChannelRequest,
+  ) {
+    await this.channels.changeStatus(body, this.provider);
+    return this.getChannel(request);
+  }
+
+  /** Saves verified account, customer and tax mappings. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Put('mappings')
+  async saveMappings(
+    @Body() body: ChannelMappingsDto,
+    @Req() request: ChannelRequest,
+  ) {
+    await this.channels.saveMappings(body, this.provider);
+    return this.getChannel(request);
+  }
+
+  /** Stages a bounded import window without writing to the books. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('preview')
+  @HttpCode(200)
+  async preview(
+    @Body() body: ChannelPreviewDto,
+    @Req() request: ChannelRequest,
+  ) {
+    await this.channels.preview(body, this.provider);
+    return this.getChannel(request);
+  }
+
+  /** Approves, excludes or restores a specific reviewed order. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('records/:id/action')
+  @HttpCode(200)
+  async act(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: ChannelActionDto,
+    @Req() request: ChannelRequest,
+  ) {
+    if (body.action === 'post' && !canPost(request)) {
+      throw new ForbiddenException(
+        'Creating invoices and payments requires both permissions.',
+      );
+    }
+    await this.channels.act(id, body, this.provider);
+    return this.getChannel(request);
+  }
+}
+
 @Controller('sales-channels/woocommerce')
 @ApiTags('Sales channels')
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 @RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
-export class SalesChannelsController {
+export class SalesChannelsController extends ChannelOperations {
   /** Binds channel management to the authenticated workspace. */
-  constructor(private readonly channels: SalesChannelsService) {}
-
-  /** Returns the latest store preview without contacting WooCommerce. */
-  @ApiOkResponse({ type: SalesChannelDto })
-  @Get()
-  getChannel(@Req() request: ChannelRequest) {
-    return this.channels.getChannel(canPost(request));
+  constructor(channels: SalesChannelsService) {
+    super(channels, 'woocommerce');
   }
 
   /** Creates a short-lived, read-only WooCommerce approval for the current user. */
@@ -98,57 +168,52 @@ export class SalesChannelsController {
     await this.channels.connect(body);
     return this.getChannel(request);
   }
+}
 
-  /** Pauses, resumes or disconnects the store without deleting import history. */
-  @ApiOkResponse({ type: SalesChannelDto })
-  @Post('status')
-  @HttpCode(200)
-  async changeStatus(
-    @Body() body: ChannelStatusDto,
-    @Req() request: ChannelRequest,
+@Controller('sales-channels/shopify')
+@ApiTags('Sales channels')
+@ApiCommonHeaders()
+@UseGuards(AuthorizationGuard, PermissionGuard)
+@RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
+export class ShopifyChannelController extends ChannelOperations {
+  /** Requires the same native permissions for both channel providers. */
+  constructor(
+    channels: SalesChannelsService,
+    private readonly connection: ShopifyConnectionService,
   ) {
-    await this.channels.changeStatus(body);
-    return this.getChannel(request);
+    super(channels, 'shopify');
   }
 
-  /** Saves verified account, customer and tax mappings. */
-  @ApiOkResponse({ type: SalesChannelDto })
-  @Put('mappings')
-  async saveMappings(
-    @Body() body: ChannelMappingsDto,
-    @Req() request: ChannelRequest,
-  ) {
-    await this.channels.saveMappings(body);
-    return this.getChannel(request);
+  /** Issues a temporary code bound to this administrator and organization. */
+  @Post('pair')
+  @AuthThrottle()
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ShopifyPairDto })
+  @HttpCode(200)
+  pair(@Body() body: ChannelVersionDto) {
+    return this.connection.start(body.version);
   }
 
-  /** Stages a bounded import window without writing to the books. */
-  @ApiOkResponse({ type: SalesChannelDto })
-  @Post('preview')
+  /** Shows the authenticated shop domain before the administrator confirms. */
+  @Post('pair/check')
+  @AuthThrottle()
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ShopifyShopDto })
   @HttpCode(200)
-  async preview(
-    @Body() body: ChannelPreviewDto,
-    @Req() request: ChannelRequest,
-  ) {
-    await this.channels.preview(body);
-    return this.getChannel(request);
+  check(@Body() body: ConnectShopifyDto) {
+    return this.connection.check(body);
   }
 
-  /** Approves, excludes or restores a specific reviewed order. */
+  /** Consumes a matching owner approval and returns the new connection. */
+  @Post('connect')
+  @AuthThrottle()
   @ApiOkResponse({ type: SalesChannelDto })
-  @Post('records/:id/action')
   @HttpCode(200)
-  async act(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: ChannelActionDto,
+  async connect(
+    @Body() body: ConnectShopifyDto,
     @Req() request: ChannelRequest,
   ) {
-    if (body.action === 'post' && !canPost(request)) {
-      throw new ForbiddenException(
-        'Creating invoices and payments requires both permissions.',
-      );
-    }
-    await this.channels.act(id, body);
+    await this.connection.connect(body);
     return this.getChannel(request);
   }
 }

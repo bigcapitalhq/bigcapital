@@ -56,6 +56,7 @@ export function consumeAuthorizationReturn(history: History) {
   const ids = params.getAll('user_id');
   const results = params.getAll('success');
   params.delete('woocommerce');
+  params.delete('provider');
   params.delete('user_id');
   params.delete('success');
   history.replace({ ...location, search: params.toString() });

@@ -73,24 +73,34 @@ function MappingField({
 
 /** Combines saved mappings with identifiers observed in the current register. */
 function mappingKeys(channel: SalesChannel) {
-  const gateways = new Map<string, number | undefined>([
-    ['woocommerce_payments', undefined],
-    ['cod', undefined],
-  ]);
+  const shopify = channel.provider === 'shopify';
+  const gateways = new Map<string, number | undefined>(
+    shopify
+      ? [['shopify_payments', undefined]]
+      : [
+          ['woocommerce_payments', undefined],
+          ['cod', undefined],
+        ],
+  );
   const taxes = new Map<string, number | undefined>();
-  for (const row of channel.mappings?.gateways ?? [])
-    gateways.set(row.method, row.clearingAccountId);
+  const taxLabels = new Map<string, string>();
+  for (const row of channel.mappings?.gateways ?? []) {
+    if (!shopify || gateways.has(row.method))
+      gateways.set(row.method, row.clearingAccountId);
+  }
   for (const row of channel.mappings?.taxes ?? [])
     taxes.set(row.rateId, row.taxRateId);
   for (const order of channel.records) {
-    if (order.method && !gateways.has(order.method))
+    if (!shopify && order.method && !gateways.has(order.method))
       gateways.set(order.method, undefined);
+    for (const [id, label] of Object.entries(order.taxLabels ?? {}))
+      taxLabels.set(id, label);
     for (const line of order.lines) {
       if (line.rateId && !taxes.has(line.rateId))
         taxes.set(line.rateId, undefined);
     }
   }
-  return { gateways, taxes };
+  return { gateways, taxes, taxLabels };
 }
 
 /** Maps base-currency contacts, income lines, gateways and observed tax rates. */
@@ -101,6 +111,7 @@ export function MappingsDialog({
   submit,
 }: ChannelDialogProps) {
   const [channel] = useState(current);
+  const shopify = channel.provider === 'shopify';
   const { featureCan } = useFeatureCan();
   const branchesEnabled = featureCan(Features.Branches);
   const taxesEnabled = featureCan(Features.SalesTax);
@@ -119,7 +130,7 @@ export function MappingsDialog({
     (branchesEnabled && branches.isError) ||
     (taxesEnabled && rates.isError);
   const prior = channel.mappings;
-  const { gateways, taxes } = mappingKeys(channel);
+  const { gateways, taxes, taxLabels } = mappingKeys(channel);
   const buyers: Choice[] = [];
   const income: Choice[] = [];
   const banks: Choice[] = [];
@@ -159,13 +170,14 @@ export function MappingsDialog({
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const salesAccountId = Number(form.get('salesAccountId'));
     const values: ChannelMappings = {
       version: channel.version,
       customerId: Number(form.get('customerId')),
       ...(branchesEnabled && { branchId: Number(form.get('branchId')) }),
-      salesAccountId: Number(form.get('salesAccountId')),
+      salesAccountId,
       shippingAccountId: Number(form.get('shippingAccountId')),
-      feeAccountId: Number(form.get('feeAccountId')),
+      feeAccountId: shopify ? salesAccountId : Number(form.get('feeAccountId')),
       gateways: [],
       taxes: [],
       confirmNonInventory: form.has('nonInventory'),
@@ -193,7 +205,7 @@ export function MappingsDialog({
         name={'gateway-' + method}
         options={method === 'cod' ? [...cash, ...banks] : banks}
         selected={id}
-        optional
+        optional={!shopify}
       />
     );
   }
@@ -203,7 +215,10 @@ export function MappingsDialog({
     return (
       <MappingField
         key={rateId}
-        label={intl.get('sales_channels.rate', { id: rateId })}
+        label={
+          taxLabels.get(rateId) ??
+          intl.get('sales_channels.rate', { id: rateId })
+        }
         name={'tax-' + rateId}
         options={taxOptions}
         selected={id}
@@ -236,11 +251,16 @@ export function MappingsDialog({
               </p>
               {(!buyers.length ||
                 !income.length ||
-                (!banks.length && !cash.length)) && (
+                (!banks.length && (shopify || !cash.length))) && (
                 <Callout intent={Intent.WARNING}>
-                  {intl.get('sales_channels.mapping_missing', {
-                    currency: channel.currency,
-                  })}
+                  {intl.get(
+                    shopify
+                      ? 'sales_channels.shopify.mapping_missing'
+                      : 'sales_channels.mapping_missing',
+                    {
+                      currency: channel.currency,
+                    },
+                  )}
                 </Callout>
               )}
               <div className={styles.fields}>
@@ -270,23 +290,35 @@ export function MappingsDialog({
                   options={income}
                   selected={prior?.shippingAccountId}
                 />
-                <MappingField
-                  name="feeAccountId"
-                  label={intl.get('sales_channels.fee')}
-                  options={income}
-                  selected={prior?.feeAccountId}
-                />
+                {!shopify && (
+                  <MappingField
+                    name="feeAccountId"
+                    label={intl.get('sales_channels.fee')}
+                    options={income}
+                    selected={prior?.feeAccountId}
+                  />
+                )}
               </div>
               <h4>{intl.get('sales_channels.clearing')}</h4>
               <p className={Classes.TEXT_MUTED}>
-                {intl.get('sales_channels.clearing_hint')}
+                {intl.get(
+                  shopify
+                    ? 'sales_channels.shopify.clearing_hint'
+                    : 'sales_channels.clearing_hint',
+                )}
               </p>
               <div className={styles.fields}>
                 {Array.from(gateways, gatewayField)}
               </div>
               {taxes.size > 0 && (
                 <>
-                  <h4>{intl.get('sales_channels.tax_rates')}</h4>
+                  <h4>
+                    {intl.get(
+                      shopify
+                        ? 'sales_channels.shopify.tax_rates'
+                        : 'sales_channels.tax_rates',
+                    )}
+                  </h4>
                   {taxesEnabled ? (
                     <div className={styles.fields}>
                       {Array.from(taxes, taxField)}

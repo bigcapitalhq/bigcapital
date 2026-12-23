@@ -15,11 +15,29 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-class ChannelVersionDto {
+export class ChannelVersionDto {
   @ApiProperty()
   @IsInt()
   @Min(0)
   version: number;
+}
+
+export class ShopifyPairDto {
+  @ApiProperty()
+  code: string;
+}
+
+export class ShopifyShopDto {
+  @ApiProperty()
+  shop: string;
+}
+
+export class ConnectShopifyDto extends ChannelVersionDto {
+  static readonly redactValidationValues = true;
+
+  @ApiProperty({ writeOnly: true })
+  @Matches(/^[A-Z0-9]{8}$/)
+  code: string;
 }
 
 export class AuthorizeWooCommerceDto extends ChannelVersionDto {
@@ -120,7 +138,7 @@ export class ChannelGatewayDto {
 
 export class ChannelTaxDto {
   @ApiProperty()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(/^(?:[1-9]\d{0,15}|s[a-f0-9]{32})$/)
   rateId: string;
 
   @ApiProperty()
@@ -196,6 +214,12 @@ export class ChannelLineDto {
 }
 
 export class ChannelRecordDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  taxLabels?: Record<string, string>;
+
   @ApiProperty()
   id: number;
 
@@ -249,6 +273,15 @@ export class ChannelRecordDto {
 }
 
 export class SalesChannelDto {
+  @ApiPropertyOptional({ enum: ['woocommerce', 'shopify'] })
+  provider?: 'woocommerce' | 'shopify';
+
+  @ApiPropertyOptional()
+  timezone?: string;
+
+  @ApiPropertyOptional()
+  installationUrl?: string;
+
   @ApiProperty()
   configured: boolean;
 
