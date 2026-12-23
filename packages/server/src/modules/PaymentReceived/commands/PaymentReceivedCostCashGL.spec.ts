@@ -8,6 +8,7 @@ import { AccountingBasis } from '@/common/types/AccountingBasis';
 interface TestInvoice {
   id: number;
   exchangeRate: number;
+  total: number;
   totalLocal: number;
 }
 
@@ -20,6 +21,7 @@ interface TestPaymentEntry {
 const buildInvoice = (overrides: Partial<TestInvoice> = {}): TestInvoice => ({
   id: 10,
   exchangeRate: 1,
+  total: overrides.totalLocal ?? 1000,
   totalLocal: 1000,
   ...overrides,
 });
@@ -73,6 +75,26 @@ const findEntry = (entries: any[], accountId: number) =>
   entries.find((entry) => entry.accountId === accountId);
 
 describe('PaymentReceivedCostCashGL', () => {
+  it.each([1.5, 0.9, 1.2])(
+    'posts the original issue cost at payment rate %s',
+    (exchangeRate) => {
+      const invoice = buildInvoice({
+        total: 100,
+        totalLocal: 120,
+        exchangeRate: 1.2,
+      });
+      const payment = buildPayment([buildPaymentEntry(invoice, 100)], {
+        exchangeRate,
+      });
+      const entries = buildGL(payment, {
+        10: [buildItemCost({ cost: 40 })],
+      }).GLEntries();
+
+      expect(findEntry(entries, 600).debit).toBe(40);
+      expect(findEntry(entries, 700).credit).toBe(40);
+    },
+  );
+
   it('records Dr COGS / Cr inventory of the full invoice cost for a fully paid invoice', () => {
     const invoice = buildInvoice({ id: 10, totalLocal: 1000 });
     const payment = buildPayment([buildPaymentEntry(invoice, 1000)]);

@@ -4,6 +4,7 @@ import {
   IPaymentReceivedDeletedPayload,
   IPaymentReceivedEditedPayload,
 } from '../types/PaymentReceived.types';
+import { PaymentReceivedCostGLEntries } from '../commands/PaymentReceivedCostGLEntries';
 import { PaymentReceivedGLEntries } from '../commands/PaymentReceivedGLEntries';
 import { OnEvent } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
@@ -11,10 +12,12 @@ import { events } from '@/common/events/events';
 @Injectable()
 export class PaymentReceivedGLEntriesSubscriber {
   /**
-   * @param {PaymentReceivedGLEntries} paymentReceivedGLEntries -
+   * @param {PaymentReceivedGLEntries} paymentReceivedGLEntries - Posts and reverses the receipt.
+   * @param costs - Refreshes later receipts affected by allocation changes.
    */
   constructor(
     private readonly paymentReceivedGLEntries: PaymentReceivedGLEntries,
+    private readonly costs: PaymentReceivedCostGLEntries,
   ) {}
 
   /**
@@ -37,12 +40,14 @@ export class PaymentReceivedGLEntriesSubscriber {
   @OnEvent(events.paymentReceive.onEdited, { suppressErrors: false })
   private async handleOverwriteJournalEntriesOnceEdited({
     paymentReceive,
+    oldPaymentReceive,
     trx,
   }: IPaymentReceivedEditedPayload) {
     await this.paymentReceivedGLEntries.rewritePaymentGLEntries(
       paymentReceive.id,
       trx,
     );
+    await this.costs.refreshLaterCosts(oldPaymentReceive, paymentReceive, trx);
   }
 
   /**
@@ -51,11 +56,13 @@ export class PaymentReceivedGLEntriesSubscriber {
   @OnEvent(events.paymentReceive.onDeleted, { suppressErrors: false })
   private async handleRevertJournalEntriesOnceDeleted({
     paymentReceiveId,
+    oldPaymentReceive,
     trx,
   }: IPaymentReceivedDeletedPayload) {
     await this.paymentReceivedGLEntries.revertPaymentGLEntries(
       paymentReceiveId,
       trx,
     );
+    await this.costs.refreshLaterCosts(oldPaymentReceive, null, trx);
   }
 }

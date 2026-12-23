@@ -1,6 +1,5 @@
-import { defaultTo } from 'lodash';
+import { bignumber } from 'mathjs';
 import { ILedgerEntry } from '@/modules/Ledger/types/Ledger.types';
-import { Ledger } from '@/modules/Ledger/Ledger';
 import { AccountNormal } from '@/interfaces/Account';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { PaymentReceived } from '../models/PaymentReceived';
@@ -35,8 +34,12 @@ export class PaymentReceivedCostCashGL {
   /**
    * Constructor method.
    * @param {PaymentReceived} paymentReceived - Payment received.
+   * @param paidBefore - Amount already paid on the invoice before each entry, keyed by entry ID.
    */
-  constructor(paymentReceived: PaymentReceived) {
+  constructor(
+    paymentReceived: PaymentReceived,
+    private readonly paidBefore = new Map<number, number>(),
+  ) {
     this.paymentReceived = paymentReceived;
   }
 
@@ -80,35 +83,16 @@ export class PaymentReceivedCostCashGL {
   }
 
   /**
-   * Retrieves the paid amount of the given payment entry in local currency.
-   * @param {PaymentReceivedEntry} entry - Payment received entry.
-   * @returns {number}
+   * Rounds the cumulative share of an item's cost at ledger precision.
+   * Both amounts are in invoice currency so exchange gains and losses
+   * cannot change the cost of the issued stock.
    */
-  private getPaymentEntryLocalAmount = (
-    entry: PaymentReceivedEntry,
-  ): number => {
-    return (
-      entry.paymentAmount * defaultTo(this.paymentReceived.exchangeRate, 1)
-    );
-  };
-
-  /**
-   * Retrieves the paid proportion of the associated invoice.
-   * The paid amount in local currency over the invoice total in local
-   * currency keeps the cash basis cost entries aligned with the cash basis
-   * income entries for partial payments.
-   * @param {PaymentReceivedEntry} entry - Payment received entry.
-   * @returns {number}
-   */
-  private getPaymentEntryRatio = (entry: PaymentReceivedEntry): number => {
-    const invoiceTotalLocal = defaultTo(entry.invoice?.totalLocal, 0);
-    const paidLocalAmount = this.getPaymentEntryLocalAmount(entry);
-
-    if (invoiceTotalLocal <= 0) {
-      return 0;
-    }
-    return paidLocalAmount / invoiceTotalLocal;
-  };
+  private cumulativeCost(cost: number, paid: number, total: number) {
+    return bignumber(cost)
+      .times(Math.min(paid, total))
+      .div(total)
+      .toDecimalPlaces(3);
+  }
 
   /**
    * Retrieves the cash basis cost entries of the given payment entry
@@ -123,18 +107,21 @@ export class PaymentReceivedCostCashGL {
   private getPaymentEntryCostEntries = (
     entry: PaymentReceivedEntry,
   ): ILedgerEntry[] => {
-    const invoice = entry.invoice;
+    const total = entry.invoice?.total ?? 0;
     const itemCosts = this.invoicesItemCosts[entry.invoiceId] || [];
-    const ratio = this.getPaymentEntryRatio(entry);
 
-    if (!invoice || ratio <= 0 || itemCosts.length === 0) {
+    if (total <= 0 || entry.paymentAmount <= 0 || itemCosts.length === 0) {
       return [];
     }
+    const paid = this.paidBefore.get(entry.id) ?? 0;
+    const paidAfter = bignumber(paid).plus(entry.paymentAmount).toNumber();
     const commonEntry = this.costEntriesCommonEntry;
     const getIndexIncrement = increment(0);
 
     return itemCosts.flatMap((itemCost) => {
-      const cost = itemCost.cost * ratio;
+      const before = this.cumulativeCost(itemCost.cost, paid, total);
+      const after = this.cumulativeCost(itemCost.cost, paidAfter, total);
+      const cost = after.minus(before).toNumber();
 
       // XXX Debit - Cost account.
       const costEntry = {
@@ -169,12 +156,4 @@ export class PaymentReceivedCostCashGL {
       this.getPaymentEntryCostEntries,
     );
   }
-
-  /**
-   * Retrieves the payment received cash basis cost ledger.
-   * @returns {Ledger}
-   */
-  public getLedger = (): Ledger => {
-    return new Ledger(this.GLEntries());
-  };
 }
