@@ -7,6 +7,7 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { InventoryCostLotTracker } from '@/modules/InventoryCost/models/InventoryCostLotTracker';
 import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { Ledger } from '@/modules/Ledger/Ledger';
+import { SalesTransactionLockingGuard } from '@/modules/TransactionsLocking/guards/SalesTransactionLockingGuard';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { PaymentReceivedEntry } from '../models/PaymentReceivedEntry';
 import { PaymentReceived } from '../models/PaymentReceived';
@@ -48,6 +49,8 @@ export class PaymentReceivedCostGLEntries {
     private readonly accountTransactionModel: TenantModelProxy<
       typeof AccountTransaction
     >,
+
+    private readonly salesLockingGuard: SalesTransactionLockingGuard,
   ) {}
 
   /**
@@ -173,6 +176,9 @@ export class PaymentReceivedCostGLEntries {
       .withGraphFetched('entries.invoice');
     if (!payments.length) return;
 
+    for (const receipt of payments) {
+      await this.salesLockingGuard.transactionLockingGuard(receipt.paymentDate);
+    }
     const rows = await this.accountTransactionModel()
       .query(trx)
       .where('reference_type', 'PaymentReceive')

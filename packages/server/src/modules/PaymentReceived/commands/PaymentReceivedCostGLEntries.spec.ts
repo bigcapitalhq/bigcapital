@@ -37,6 +37,7 @@ it('reconciles partial payments and carries rounding across a cost rebuild cutof
       .fn()
       .mockReturnValue({ query: jest.fn().mockReturnValue(allocations) }),
     null,
+    null,
   );
   jest.spyOn(service, 'getInvoicesItemCosts').mockResolvedValue({
     10: [
@@ -57,4 +58,42 @@ it('reconciles partial payments and carries rounding across a cost rebuild cutof
 
   await service.writePaymentsCostGLEntries(new Date('2024-01-02'));
   expect(commit.mock.calls[0][0].getEntries()).toEqual(lastLedger.getEntries());
+});
+
+it('checks every dependent receipt date before replacing any cost rows', async () => {
+  const later = {
+    whereIn: jest.fn().mockReturnThis(),
+    withGraphFetched: jest
+      .fn()
+      .mockResolvedValue([
+        { paymentDate: '2024-02-01' },
+        { paymentDate: '2024-01-01' },
+      ]),
+  };
+  const allocations = {
+    select: jest.fn().mockReturnThis(),
+    whereIn: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+  };
+  const guard = jest
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('locked'));
+  const rows = jest.fn();
+  const service = new PaymentReceivedCostGLEntries(
+    null,
+    jest.fn().mockReturnValue({ query: jest.fn().mockReturnValue(later) }),
+    null,
+    jest
+      .fn()
+      .mockReturnValue({ query: jest.fn().mockReturnValue(allocations) }),
+    rows,
+    { transactionLockingGuard: guard } as any,
+  );
+
+  await expect(
+    service.refreshLaterCosts(halfPayment(1, 1.5), null, null),
+  ).rejects.toThrow('locked');
+  expect(guard).toHaveBeenNthCalledWith(2, '2024-01-01');
+  expect(rows).not.toHaveBeenCalled();
 });
