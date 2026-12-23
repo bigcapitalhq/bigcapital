@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import type { OrderSnapshot } from './ChannelOrderPreview';
 import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
 import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
@@ -22,9 +23,11 @@ export interface ChannelConnector {
     timezone: string,
   ): Pick<SalesChannelDto, 'configured' | 'authorizationAvailable'>;
   /** Reports whether this connector allows explicit posting. */
-  postingEnabled(): boolean;
+  postingEnabled(store?: SalesChannel): boolean;
   /** Identifies orders awaiting collection at the source. */
   isWaiting(status: string): boolean;
+  /** Encodes external IDs that cannot be stored verbatim in the unique register key. */
+  recordKey?(orderId: string): string;
   /** Names an invoice using the permanent order identity. */
   invoiceReference(channelId: number, orderId: string): string;
   /** Preserves the provider's payment deduplication scope. */
@@ -33,6 +36,11 @@ export interface ChannelConnector {
   scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
   /** Revalidates the original provider order before entering the tenant posting transaction. */
   currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
+  /** Reserves a payment shared with another import path and links it on successful posting. */
+  reservePayment?(
+    order: OrderSnapshot,
+    trx: Knex.Transaction,
+  ): Promise<(paymentId: number) => Promise<void>>;
   /** Removes an external installation binding when the local credential update alone is insufficient. */
   disconnect?(version: number): Promise<void>;
 }

@@ -1,6 +1,7 @@
 import { Tag } from '@blueprintjs/core';
 import styled from 'styled-components';
 import type { ReactNode } from 'react';
+import { StripeLogo } from '@/icons/StripeLogo';
 import { WooCommerceLogo } from '@/icons/WooCommerceLogo';
 
 interface InvoiceCustomerNameProps {
@@ -13,7 +14,11 @@ export function InvoiceCustomerName({
   provider,
   children,
 }: InvoiceCustomerNameProps) {
-  if (provider !== 'woocommerce' && provider !== 'shopify')
+  if (
+    provider !== 'woocommerce' &&
+    provider !== 'shopify' &&
+    provider !== 'stripe'
+  )
     return <>{children}</>;
 
   return (
@@ -23,6 +28,8 @@ export function InvoiceCustomerName({
         <Tag minimal intent="success">
           Shopify
         </Tag>
+      ) : provider === 'stripe' ? (
+        <StripeLogo width={38} height={16} role="img" aria-label="Stripe" />
       ) : (
         <WooCommerceLogo width={36} height={10} />
       )}

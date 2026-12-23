@@ -119,7 +119,7 @@ export class SalesChannelsService {
     const context = await this.mappings.resolve(db, mappings, connector.rules);
     const result: SalesChannelDto = {
       ...connector.settings(context.timezone),
-      canPost: canPost && connector.postingEnabled(),
+      canPost: canPost && connector.postingEnabled(store),
       currency: context.currency,
       status: store?.status ?? 'disconnected',
       name: store?.name ?? '',
@@ -160,7 +160,7 @@ export class SalesChannelsService {
       const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
       snapshots.push(snapshot);
       if (row.invoiceId) continue;
-      const reference = connector.invoiceReference(store.id, row.orderId);
+      const reference = connector.invoiceReference(store.id, snapshot.orderId);
       const transaction = paymentReference(snapshot, reference);
       references.push(reference);
       if (transaction) {
@@ -178,7 +178,7 @@ export class SalesChannelsService {
     }
     for (const [index, row] of rows.entries()) {
       const snapshot = snapshots[index];
-      const reference = connector.invoiceReference(store.id, row.orderId);
+      const reference = connector.invoiceReference(store.id, snapshot.orderId);
       const transaction = paymentReference(snapshot, reference);
       const duplicate =
         existing.has(reference) ||
@@ -202,7 +202,7 @@ export class SalesChannelsService {
   ): ChannelRecordDto {
     let issues = [...snapshot.issues];
     let status: ChannelRecordDto['status'];
-    const reference = connector.invoiceReference(store.id, row.orderId);
+    const reference = connector.invoiceReference(store.id, snapshot.orderId);
     if (row.invoiceId) {
       status = 'posted';
       if (row.postedHash !== snapshot.financialHash)
@@ -334,7 +334,8 @@ export class SalesChannelsService {
           await SalesChannelRecord.query(trx)
             .insert({
               channelId: store.id,
-              orderId: snapshot.orderId,
+              orderId:
+                connector.recordKey?.(snapshot.orderId) ?? snapshot.orderId,
               previewId,
               snapshot: JSON.stringify(snapshot),
             })
@@ -382,11 +383,13 @@ export class SalesChannelsService {
         throw new BadRequestException(
           'Confirm the sale and payment before posting.',
         );
-      if (!connector.postingEnabled())
+      if (!connector.postingEnabled(store))
         throw new ForbiddenException(
           connector.rules.name + ' posting is disabled.',
         );
-      freshHash = await connector.currentSourceHash(store, prior.orderId);
+      // The register key can be a digest of a longer provider identifier.
+      const original: OrderSnapshot = JSON.parse(prior.snapshot);
+      freshHash = await connector.currentSourceHash(store, original.orderId);
     }
     await db.transaction(
       /** Persist the approval, sale, payment and durable import claim together. */
@@ -425,7 +428,7 @@ export class SalesChannelsService {
         const { issues, sale } = planOrder(
           snapshot,
           context,
-          connector.invoiceReference(current.id, row.orderId),
+          connector.invoiceReference(current.id, snapshot.orderId),
         );
         if (issues.length) throw new ConflictException(issues.join(' '));
         const paymentClaim = connector.transactionClaim(
@@ -440,7 +443,9 @@ export class SalesChannelsService {
           throw new ConflictException(
             'This payment has already been imported.',
           );
+        const linkPayment = await connector.reservePayment?.(snapshot, trx);
         const links = await this.posting.post(sale, trx);
+        await linkPayment?.(links.paymentId);
         await SalesChannelRecord.query(trx)
           .where({ id })
           .patch({
