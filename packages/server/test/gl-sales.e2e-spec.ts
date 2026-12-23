@@ -1,7 +1,15 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
 import * as moment from 'moment';
+import { Account } from '@/modules/Accounts/models/Account.model';
+import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
+import { Customer } from '@/modules/Customers/models/Customer';
+import { LedgerEntriesStorageService } from '@/modules/Ledger/LedgerEntriesStorage.service';
+import { SaleInvoiceIncrement } from '@/modules/SaleInvoices/commands/SaleInvoiceIncrement.service';
+import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
+import { Setting } from '@/modules/Settings/models/Setting';
 import { app } from './init-app-test';
+import { getTenantDb } from './_utils/reconciliation';
 import {
   authHeaders,
   cancelTransactionsLock,
@@ -32,8 +40,9 @@ describe('GL entries — Sales transactions (e2e)', () => {
   });
 
   describe('Sale Invoice', () => {
-    const createInvoice = async (overrides: Record<string, any> = {}) => {
-      const res = await request(app.getHttpServer())
+    /** Submits a delivered invoice with optional overrides. */
+    const postInvoice = (overrides: Record<string, unknown> = {}) =>
+      request(app.getHttpServer())
         .post('/sale-invoices')
         .set(authHeaders())
         .send({
@@ -57,11 +66,166 @@ describe('GL entries — Sales transactions (e2e)', () => {
             },
           ],
           ...overrides,
-        })
-        .expect(201);
+        });
 
+    /** Returns the ID of a successfully created invoice. */
+    const createInvoice = async (overrides: Record<string, unknown> = {}) => {
+      const res = await postInvoice(overrides).expect(201);
       return res.body.id;
     };
+
+    it.each(['number increment', 'journal posting'])(
+      'rolls back the invoice and balances when %s fails',
+      /** A rejected subscriber must abort the enclosing database transaction. */
+      async (operation) => {
+        const db = await getTenantDb();
+        const invoiceNo = faker.string.uuid();
+        /** Captures the counter and balances affected by posting the invoice. */
+        const postingState = () =>
+          Promise.all([
+            Setting.query(db).findOne({
+              group: 'sales_invoices',
+              key: 'next_number',
+            }),
+            Customer.query(db).findById(customerId).select('balance'),
+            Account.query(db)
+              .whereIn('code', ['10007', '50002', '40008'])
+              .select('id', 'amount')
+              .orderBy('id'),
+          ]);
+        const before = await postingState();
+        const failure = new Error('ER_LOCK_DEADLOCK');
+        const spy =
+          operation === 'number increment'
+            ? jest
+                .spyOn(
+                  SaleInvoiceIncrement.prototype,
+                  'incrementNextInvoiceNumber',
+                )
+                .mockRejectedValueOnce(failure)
+            : jest
+                .spyOn(app.get(LedgerEntriesStorageService), 'saveEntries')
+                .mockRejectedValueOnce(failure);
+        try {
+          await postInvoice({ invoiceNo }).expect(500);
+          expect(spy).toHaveBeenCalled();
+          expect(
+            await SaleInvoice.query(db).findOne({ invoiceNo }),
+          ).toBeUndefined();
+          expect(
+            await AccountTransaction.query(db).where(
+              'transactionNumber',
+              invoiceNo,
+            ),
+          ).toHaveLength(0);
+          expect(await postingState()).toEqual(before);
+        } finally {
+          spy.mockRestore();
+        }
+      },
+    );
+
+    /** The next invoice number is allocated inside the transaction that writes it. */
+    it('assigns distinct numbers to concurrent automatically numbered invoices', async () => {
+      const otherCustomerId = await createCustomer(baseCurrency);
+      const ids = await Promise.all([
+        createInvoice({ invoiceNo: undefined }),
+        createInvoice({
+          invoiceNo: undefined,
+          customerId: otherCustomerId,
+          entries: [
+            { index: 1, itemId, quantity: 1, rate: 100, sellAccountId: 1025 },
+          ],
+        }),
+      ]);
+      const invoices = await SaleInvoice.query(await getTenantDb()).findByIds(
+        ids,
+      );
+      expect(invoices).toHaveLength(2);
+      expect(invoices[0].invoiceNo).not.toBe(invoices[1].invoiceNo);
+    });
+
+    /** Switches the invoice counter on or off for the concurrent requests. */
+    const setAutoIncrement = (value: boolean) =>
+      request(app.getHttpServer())
+        .put('/settings')
+        .set(authHeaders())
+        .send({
+          options: [{ group: 'sales_invoices', key: 'auto_increment', value }],
+        })
+        .expect(200);
+
+    it.each([
+      { shared: 'customer', autoIncrement: true },
+      { shared: 'customer', autoIncrement: false },
+      { shared: 'income account', autoIncrement: true },
+      { shared: 'income account', autoIncrement: false },
+      { shared: 'receivable account only', autoIncrement: false },
+    ])(
+      'persists both concurrent delivered invoices with shared $shared and auto-increment=$autoIncrement',
+      /** Checks each returned invoice and its journal after both requests finish. */
+      async ({ shared, autoIncrement }) => {
+        const settings = await request(app.getHttpServer())
+          .get('/settings')
+          .set(authHeaders())
+          .expect(200);
+        const original = settings.body.find(
+          /** Selects the invoice counter preference to restore after the test. */
+          ({ group, key }) =>
+            group === 'sales_invoices' && key === 'auto_increment',
+        ).value;
+        const sameIncomeAccount = shared === 'income account';
+        const entry = { index: 1, itemId, quantity: 1, rate: 100 };
+        const invoices = [
+          {
+            customerId,
+            invoiceNo: faker.string.uuid(),
+            discount: 0,
+            entries: [entry],
+          },
+          {
+            customerId:
+              shared === 'customer'
+                ? customerId
+                : await createCustomer(baseCurrency),
+            invoiceNo: faker.string.uuid(),
+            discount: 0,
+            entries: [
+              sameIncomeAccount ? entry : { ...entry, sellAccountId: 1025 },
+            ],
+          },
+        ];
+
+        try {
+          if (original !== autoIncrement) await setAutoIncrement(autoIncrement);
+          const ids = await Promise.all(invoices.map(createInvoice));
+          expect(ids[0]).not.toBe(ids[1]);
+
+          for (const [index, id] of ids.entries()) {
+            const { invoiceNo, customerId: contactId } = invoices[index];
+            const invoice = await request(app.getHttpServer())
+              .get(`/sale-invoices/${id}`)
+              .set(authHeaders())
+              .expect(200);
+            expect(invoice.body.invoice_no).toBe(invoiceNo);
+            expect(invoice.body.entries).toHaveLength(1);
+
+            const legs = await fetchLegs('SaleInvoice', id);
+            expectBalanced(legs);
+            expectLegs(legs, [
+              { accountCode: '10007', contactId, debit: 100 },
+              {
+                accountCode:
+                  !sameIncomeAccount && index === 1 ? '50001' : '50002',
+                credit: 100,
+              },
+            ]);
+          }
+        } finally {
+          if (original !== autoIncrement) await setAutoIncrement(original);
+        }
+      },
+    );
 
     it('posts a balanced journal for a plain delivered invoice with discount', async () => {
       const invoiceId = await createInvoice();

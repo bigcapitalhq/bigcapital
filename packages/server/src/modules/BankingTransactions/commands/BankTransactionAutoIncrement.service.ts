@@ -8,12 +8,14 @@ export class BankTransactionAutoIncrement {
     private readonly autoIncrementOrdersService: AutoIncrementOrdersService,
   ) {}
 
-  /** Reads the next cashflow number without advancing the sequence. */
-  public getNextTransactionNumber = (
-    trx?: Knex.Transaction,
+  /** Reserves the cashflow number without advancing the sequence. */
+  public resolveTransactionNumber = (
+    requestedNumber: string | undefined,
+    trx: Knex.Transaction,
   ): Promise<string> => {
-    return this.autoIncrementOrdersService.getNextTransactionNumber(
+    return this.autoIncrementOrdersService.resolveTransactionNumber(
       'cashflow',
+      requestedNumber,
       trx,
     );
   };

@@ -54,12 +54,11 @@ export class CreateBankTransactionService {
     );
   };
 
-  /** Builds the cashflow record using the account currency and numbering settings. */
+  /** Builds the cashflow record using the account currency and branch settings. */
   private transformCashflowTransactionDTO = async (
     newCashflowTransactionDTO: CreateBankTransactionDto,
     cashflowAccount: Account,
     userId: number,
-    trx?: Knex.Transaction,
   ): Promise<BankTransaction> => {
     const amount = newCashflowTransactionDTO.amount;
 
@@ -75,14 +74,10 @@ export class CreateBankTransactionService {
       'plaidTransactionId',
       'uncategorizedTransactionId',
     ]);
-    const transactionNumber =
-      newCashflowTransactionDTO.transactionNumber ||
-      (await this.autoIncrement.getNextTransactionNumber(trx));
 
     const initialDTO = {
       amount,
       ...formatDateFields(fromDTO, ['date']),
-      transactionNumber,
       currencyCode: cashflowAccount.currencyCode,
       exchangeRate: fromDTO?.exchangeRate || 1,
       transactionType: transformCashflowTransactionType(
@@ -121,15 +116,19 @@ export class CreateBankTransactionService {
     // Authorize before creating cashflow transaction.
     await this.authorize(newTransactionDTO, creditAccount);
 
-    // Transformes owner contribution DTO to cashflow transaction.
+    // Transform the owner contribution DTO before reserving a number.
     const cashflowTransactionObj = await this.transformCashflowTransactionDTO(
       newTransactionDTO,
       cashflowAccount,
       userId,
-      trx,
     );
-    // Creates a new cashflow transaction under UOW envirement.
+    // Create the cashflow in one unit of work.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      cashflowTransactionObj.transactionNumber =
+        await this.autoIncrement.resolveTransactionNumber(
+          newTransactionDTO.transactionNumber,
+          trx,
+        );
       // Triggers `onCashflowTransactionCreate` event.
       await this.eventPublisher.emitAsync(
         events.cashflow.onTransactionCreating,
@@ -138,6 +137,14 @@ export class CreateBankTransactionService {
           newTransactionDTO,
         } as ICommandCashflowCreatingPayload,
       );
+      // Lock both balances in ID order before the insert takes shared foreign key locks.
+      if (cashflowTransactionObj.publishedAt) {
+        await this.accountModel().lockForPosting(
+          [cashflowAccount.id, creditAccount.id],
+          trx,
+        );
+      }
+
       // Inserts cashflow owner contribution transaction.
       const cashflowTransaction = await this.bankTransactionModel()
         .query(trx)
