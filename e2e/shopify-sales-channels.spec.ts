@@ -53,10 +53,67 @@ test.beforeEach(async ({ page }) => {
       route.fulfill({
         json: {
           abilities: [{ action: "manage", subject: "all" }],
-          features: [{ name: "sales_tax", is_accessible: true }],
+          features: [
+            { name: "woocommerce", is_accessible: true },
+            { name: "shopify", is_accessible: true },
+            { name: "sales_tax", is_accessible: true },
+          ],
         },
       }),
   );
+});
+
+/** Enforce Shopify access independently while leaving the shared page available. */
+test("a locked Shopify tab does not load its register or start pairing", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route(
+    "**/api/dashboard/boot",
+    /** Give the workspace access to WooCommerce only. */
+    (route) =>
+      route.fulfill({
+        json: {
+          abilities: [{ action: "manage", subject: "all" }],
+          is_bigcapital_cloud: false,
+          features: [
+            { name: "woocommerce", is_accessible: true },
+            { name: "shopify", is_accessible: false, is_locked: true },
+          ],
+        },
+      }),
+  );
+  await page.route(
+    /\/api\/sales-channels\/shopify(?:\/|$)/,
+    /** A locked provider must receive neither queries nor pairing actions. */
+    async (route) => {
+      requests.push(route.request().url());
+      await route.abort();
+    },
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Return a working register for the other provider. */
+    (route) =>
+      route.fulfill({
+        json: {
+          ...store,
+          provider: "woocommerce",
+          store_url: "https://woo.example.com",
+          name: "Harbor Woo",
+          records: [],
+        },
+      }),
+  );
+  await page.goto(channelUrl);
+  await expect(page.getByTestId("channel-locked")).toContainText(
+    "Shopify connector requires an Enterprise license",
+    { timeout: 30_000 },
+  );
+  await expect(page.getByTestId("channel-connect")).toHaveCount(0);
+  await page.getByRole("link", { name: "WooCommerce", exact: true }).click();
+  await expect(page.getByTestId("sales-channels")).toContainText("Harbor Woo");
+  expect(requests).toEqual([]);
 });
 
 /** Verify an approved Shopify installation before pairing it with the active workspace. */

@@ -10,18 +10,13 @@ import {
   Spinner,
   Tag,
 } from '@blueprintjs/core';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import intl from 'react-intl-universal';
-import { Link, useHistory, useLocation } from 'react-router-dom';
-import {
-  ConnectionDialog,
-  PreviewDialog,
-  DisconnectDialog,
-} from './ConnectionDialogs';
+import { Link, useLocation } from 'react-router-dom';
+import { PreviewDialog, DisconnectDialog } from './ConnectionDialogs';
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
-import { ShopifyConnectionDialog } from './ShopifyConnectionDialog';
 import type {
   ChannelAction,
   ChannelProvider,
@@ -33,11 +28,13 @@ import { AppToaster, DashboardPageContent } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetailDrawer';
 import { index as PaymentReceiveDetailDrawer } from '@/containers/Drawers/PaymentReceiveDetailDrawer';
+import { ConnectorAccess } from '@/ee/sales-channels/ConnectorAccess';
+import { ShopifyConnectionDialog } from '@/ee/sales-channels/shopify/ShopifyConnectionDialog';
 import {
-  AuthorizationOriginError,
-  AuthorizationStorageError,
-  consumeAuthorizationReturn,
-} from '@/hooks/query/sales-channels/authorization';
+  authorizationErrorMessage,
+  useAuthorizationReturn,
+} from '@/ee/sales-channels/woocommerce/authorization';
+import { WooCommerceConnectionDialog } from '@/ee/sales-channels/woocommerce/WooCommerceConnectionDialog';
 import { useSalesChannel } from '@/hooks/query/sales-channels/queries';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 
@@ -51,38 +48,12 @@ export interface ChannelDialogProps {
 
 /** Displays a safe server explanation or a localized fallback for network failures. */
 function errorMessage(error: unknown) {
-  if (error instanceof AuthorizationOriginError)
-    return intl.get('sales_channels.authorization_origin', {
-      origin: error.message,
-    });
-  if (error instanceof AuthorizationStorageError)
-    return intl.get('sales_channels.authorization_storage');
+  const authorizationError = authorizationErrorMessage(error);
+  if (authorizationError) return authorizationError;
   const { status, data } = error as ApiError;
   const message = data?.errors?.[0]?.message ?? data?.message;
   if (status && status < 500 && typeof message === 'string') return message;
   return intl.get('sales_channels.error');
-}
-
-/** Completes a store approval or cancellation only in the browser tab that started it. */
-function useAuthorizationReturn(submit: ChannelDialogProps['submit']) {
-  const history = useHistory();
-  useEffect(
-    /** Read the current location so remounts cannot submit a stale return URL. */
-    function handleReturn() {
-      if (!history.location.search) return;
-      const result = consumeAuthorizationReturn(history);
-      if (result === undefined) return;
-      if (!result) {
-        AppToaster.show({
-          intent: Intent.WARNING,
-          message: intl.get('sales_channels.authorization_invalid'),
-        });
-        return;
-      }
-      submit({ type: 'finish', ...result });
-    },
-    [history, submit],
-  );
 }
 
 /** Isolates open forms and credentials when the user switches workspaces or providers. */
@@ -110,7 +81,9 @@ export default function SalesChannelsPage() {
           Shopify
         </Link>
       </nav>
-      <StorePanel key={organizationId + ':' + provider} provider={provider} />
+      <ConnectorAccess name={shopify ? 'Shopify' : 'WooCommerce'}>
+        <StorePanel key={organizationId + ':' + provider} provider={provider} />
+      </ConnectorAccess>
     </DashboardPageContent>
   );
 }
@@ -404,7 +377,7 @@ function StorePanel({ provider }: { provider: ChannelProvider }) {
         (shopify ? (
           <ShopifyConnectionDialog {...dialog} />
         ) : (
-          <ConnectionDialog {...dialog} />
+          <WooCommerceConnectionDialog {...dialog} />
         ))}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
       {panel === 'preview' && <PreviewDialog {...dialog} />}

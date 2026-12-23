@@ -12,8 +12,8 @@ import type {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
   WooCommerceAuthorizationDto,
-} from './SalesChannel.dto';
-import { WooCommerceCredentialsService } from './providers/woocommerce';
+} from './WooCommerce.dto';
+import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 
 const lifetime = 10 * 60;
 const callbackPath = '/api/sales-channels/woocommerce/authorize/callback';

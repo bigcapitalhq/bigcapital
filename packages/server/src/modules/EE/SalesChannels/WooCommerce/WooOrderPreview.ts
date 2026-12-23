@@ -1,17 +1,17 @@
 import { bignumber, type BigNumber } from 'mathjs';
 import * as moment from 'moment-timezone';
 import { BadGatewayException } from '@nestjs/common';
-import type { ChannelLineDto } from './SalesChannel.dto';
-import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
+import type { ChannelLineDto } from '@/modules/SalesChannels/SalesChannel.dto';
+import {
+  currencyDecimals,
+  ledgerDecimals,
+} from '@/modules/SalesChannels/ChannelMoney';
 import {
   fingerprint,
-  OrderSnapshot,
-  previewWindow,
-} from './ChannelOrderPreview';
-import type { WooOrder, WooRefund } from './providers/woocommerce';
-
-export { fingerprint, planOrder, previewWindow } from './ChannelOrderPreview';
-export type { ChannelContext, OrderSnapshot } from './ChannelOrderPreview';
+  type OrderSnapshot,
+  type previewWindow,
+} from '@/modules/SalesChannels/ChannelOrderPreview';
+import type { WooOrder, WooRefund } from './WooCommerce.types';
 
 /** Reduces the provider order to accounting facts and conditions that require review. */
 export function snapshotOrder(

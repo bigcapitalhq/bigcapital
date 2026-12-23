@@ -1,3 +1,5 @@
+import { shopifyRules } from '@/modules/EE/SalesChannels/Shopify/ShopifyRules';
+import { wooCommerceRules } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceRules';
 import type { Knex } from 'knex';
 import { Features } from '@/common/types/Features';
 import { Account } from '../Accounts/models/Account.model';
@@ -68,9 +70,11 @@ afterEach(
 /** Limits Shopify to one bank account without changing the WooCommerce COD path. */
 async function checkClearingAccounts() {
   const { db, service } = setup('cash');
-  expect((await service.resolve(db, woo)).mappingIssues).toEqual([]);
   expect(
-    (await service.resolve(db, shopify, 'shopify')).mappingIssues,
+    (await service.resolve(db, woo, wooCommerceRules)).mappingIssues,
+  ).toEqual([]);
+  expect(
+    (await service.resolve(db, shopify, shopifyRules)).mappingIssues,
   ).toContainEqual(expect.stringMatching(/bank accounts/));
   for (const gateways of [
     [],
@@ -80,7 +84,7 @@ async function checkClearingAccounts() {
     const result = await service.resolve(
       db,
       { ...shopify, gateways },
-      'shopify',
+      shopifyRules,
     );
     expect(result.mappingIssues).toContainEqual(
       expect.stringMatching(/Shopify Payments/),
@@ -96,15 +100,19 @@ it(
 /** Applies the provider-specific tax key check when saving and rereading mappings. */
 async function checkTaxKeys() {
   const { db, service } = setup('bank');
-  const accepted = await service.resolve(db, shopify, 'shopify');
+  const accepted = await service.resolve(db, shopify, shopifyRules);
   expect(accepted.mappingIssues).toEqual([]);
   expect(accepted.rates.get(4)).toBe(10);
   const numeric = await service.resolve(
     db,
     { ...shopify, taxes: woo.taxes },
-    'shopify',
+    shopifyRules,
   );
-  const opaque = await service.resolve(db, { ...woo, taxes: shopify.taxes });
+  const opaque = await service.resolve(
+    db,
+    { ...woo, taxes: shopify.taxes },
+    wooCommerceRules,
+  );
   for (const result of [numeric, opaque])
     expect(result.mappingIssues).toContain(
       'Select a tax rate from the current sales channel.',

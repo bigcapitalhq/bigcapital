@@ -1,0 +1,51 @@
+import { Callout, Intent, Spinner } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
+import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Features } from '@/constants/features';
+import styles from '@/containers/Sales/SalesChannels/SalesChannels.module.scss';
+import { useDashboardMeta } from '@/hooks/query/users/queries';
+
+interface ConnectorAccessProps {
+  name: 'WooCommerce' | 'Shopify';
+  children: ReactNode;
+}
+
+/** Mounts the register and approval handlers only for an accessible connector. */
+export function ConnectorAccess({ name, children }: ConnectorAccessProps) {
+  const { data, isPending } = useDashboardMeta();
+  if (isPending) return <Spinner size={30} className={styles.loading} />;
+
+  const feature = data?.features?.find(
+    /** Check only the connector the administrator selected. */
+    (entry) => entry.name === Features[name],
+  );
+  if (!feature) {
+    return (
+      <Callout className={styles.loading} intent={Intent.DANGER}>
+        {intl.get('sales_channels.load_error')}
+      </Callout>
+    );
+  }
+  if (feature.isAccessible && !feature.isLocked) return <>{children}</>;
+
+  return (
+    <Callout
+      icon="lock"
+      className={styles.loading}
+      data-testId="channel-locked"
+    >
+      {intl.get(
+        feature.isLocked
+          ? 'sales_channels.enterprise_required'
+          : 'sales_channels.unavailable',
+        { name },
+      )}{' '}
+      {feature.isLocked && data?.isBigcapitalCloud === false && (
+        <Link to="/preferences/enterprise">
+          {intl.get('enterprise.activate')}
+        </Link>
+      )}
+    </Callout>
+  );
+}

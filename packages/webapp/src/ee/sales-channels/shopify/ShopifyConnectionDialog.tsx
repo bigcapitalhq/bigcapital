@@ -1,10 +1,11 @@
 import { Dialog, DialogBody } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
-import { ChannelFooter } from './ConnectionDialogs';
-import styles from './SalesChannels.module.scss';
-import type { ChannelDialogProps } from './SalesChannelsPage';
+import styles from './ShopifyConnectionDialog.module.scss';
+import type { ChannelDialogProps } from '@/containers/Sales/SalesChannels/SalesChannelsPage';
 import type { FormEvent } from 'react';
+import { ChannelFooter } from '@/containers/Sales/SalesChannels/ConnectionDialogs';
+import shared from '@/containers/Sales/SalesChannels/SalesChannels.module.scss';
 import { useCurrentOrganizationName } from '@/hooks/query/organization';
 
 const appListing = /^https:\/\/apps\.shopify\.com\/[a-z0-9-]+\/?$/;
@@ -61,7 +62,7 @@ export function ShopifyConnectionDialog({
       isOpen
       onClose={close}
       title={intl.get('sales_channels.shopify.connect')}
-      className={styles.dialog}
+      className={shared.dialog}
     >
       <form onSubmit={advance}>
         <DialogBody>

@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import * as moment from 'moment-timezone';
-import type { OrderSnapshot } from '../../ChannelOrderPreview';
+import type { OrderSnapshot } from '@/modules/SalesChannels/ChannelOrderPreview';
 import { ShopifyApi, ShopifySession } from './ShopifyApi';
 import {
   orderIndexQuery,

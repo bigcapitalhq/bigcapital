@@ -11,10 +11,10 @@ import type { Knex } from 'knex';
 import { UniqueViolationError } from 'objection';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { ChannelCredentialVault } from '../../ChannelCredentialVault';
-import type { ConnectShopifyDto } from '../../SalesChannel.dto';
-import { SalesChannel } from '../../models/SalesChannel';
-import { ShopifyInstallation } from '../../models/ShopifyInstallation';
+import { ChannelCredentialVault } from '@/modules/SalesChannels/ChannelCredentialVault';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import type { ConnectShopifyDto } from './Shopify.dto';
+import { ShopifyInstallation } from './ShopifyInstallation';
 import {
   ShopifyApi,
   type ShopifySession,

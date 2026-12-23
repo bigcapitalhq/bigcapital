@@ -5,8 +5,8 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { ChannelCredentialVault } from '../../ChannelCredentialVault';
-import { ShopifyInstallation } from '../../models/ShopifyInstallation';
+import { ChannelCredentialVault } from '@/modules/SalesChannels/ChannelCredentialVault';
+import { ShopifyInstallation } from './ShopifyInstallation';
 import { ShopifyApi, type ShopifyGrant } from './ShopifyApi';
 
 interface Pairing {

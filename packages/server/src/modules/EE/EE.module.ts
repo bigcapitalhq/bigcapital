@@ -1,3 +1,4 @@
+import { SalesChannelConnectorsModule } from './SalesChannels/SalesChannelConnectors.module';
 import { Module } from '@nestjs/common';
 import { AuditLogsModule } from './AuditLogs/AuditLogs.module';
 import { BatchesModule } from './Batches/Batches.module';
@@ -9,6 +10,7 @@ import { RecurringJournalsModule } from './RecurringJournals/RecurringJournals.m
 
 @Module({
   imports: [
+    SalesChannelConnectorsModule,
     AuditLogsModule,
     BatchesModule,
     BillLandedCostsModule,

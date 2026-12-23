@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { ClsService } from 'nestjs-cls';
 import { z } from 'zod';
 import { TenantModel } from '@/modules/System/models/TenantModel';
-import { ShopifyInstallation } from '../../models/ShopifyInstallation';
+import { ShopifyInstallation } from './ShopifyInstallation';
 import { ShopifyConnectionService } from './ShopifyConnection.service';
 import { validShop } from './ShopifyApi';
 

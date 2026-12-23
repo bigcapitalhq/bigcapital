@@ -6,9 +6,16 @@ import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
-import { startAuthorization } from './authorization';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
+import {
+  connectShopify,
+  type ShopifyConnectionAction,
+} from '@/ee/sales-channels/shopify/connection';
+import {
+  connectWooCommerce,
+  type WooCommerceConnectionAction,
+} from '@/ee/sales-channels/woocommerce/connection';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useApiFetcher } from '@/hooks/useRequest';
 
@@ -18,24 +25,8 @@ export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 
 export type ChannelAction =
-  | { type: 'authorize'; version: number; storeUrl: string; name: string }
-  | { type: 'finish'; flowId: string; verifier: string; approved: boolean }
-  | { type: 'pair'; version: number; showCode: (code: string) => void }
-  | {
-      type: 'check';
-      version: number;
-      code: string;
-      showShop: (shop: string) => void;
-    }
-  | { type: 'connect'; version: number; code: string }
-  | {
-      type: 'connect';
-      version: number;
-      storeUrl: string;
-      name: string;
-      consumerKey: string;
-      consumerSecret: string;
-    }
+  | WooCommerceConnectionAction
+  | ShopifyConnectionAction
   | { type: 'preview'; fromDate: string; toDate: string }
   | { type: 'mappings'; values: ChannelMappings }
   | {
@@ -54,37 +45,19 @@ export type ChannelAction =
 function sendAction(
   api: ApiFetcher,
   provider: ChannelProvider,
-  action: Exclude<ChannelAction, { type: 'authorize' | 'pair' | 'check' }>,
-): Promise<ApiResponse<SalesChannel>> {
+  action: ChannelAction,
+): Promise<ApiResponse<SalesChannel> | void> {
   switch (action.type) {
+    case 'pair':
+    case 'check':
+      return connectShopify(api, action);
+    case 'connect':
+      return 'code' in action
+        ? connectShopify(api, action)
+        : connectWooCommerce(api, action);
+    case 'authorize':
     case 'finish':
-      return api
-        .path('/api/sales-channels/woocommerce/authorize/finish')
-        .method('post')
-        .create()({
-        flowId: action.flowId,
-        verifier: action.verifier,
-        approved: action.approved,
-      });
-    case 'connect': {
-      if ('code' in action) {
-        return api
-          .path('/api/sales-channels/shopify/connect')
-          .method('post')
-          .create()({ code: action.code, version: action.version });
-      }
-      const { name, version, storeUrl, consumerKey, consumerSecret } = action;
-      return api
-        .path('/api/sales-channels/woocommerce/connect')
-        .method('post')
-        .create()({
-        name,
-        version,
-        storeUrl,
-        consumerKey,
-        consumerSecret,
-      });
-    }
+      return connectWooCommerce(api, action);
     case 'preview':
       return api
         .path(`/api/sales-channels/${provider}/preview`)
@@ -150,33 +123,9 @@ export function useSalesChannel(provider: ChannelProvider) {
     pending.current = true;
     setBusy(true);
     try {
-      if (action.type === 'pair') {
-        const pair = api
-          .path('/api/sales-channels/shopify/pair')
-          .method('post')
-          .create();
-        const { data } = await pair({ version: action.version });
-        action.showCode(data.code);
-        return true;
-      }
-      if (action.type === 'check') {
-        const check = api
-          .path('/api/sales-channels/shopify/pair/check')
-          .method('post')
-          .create();
-        const { data } = await check({
-          code: action.code,
-          version: action.version,
-        });
-        action.showShop(data.shop);
-        return true;
-      }
-      if (action.type === 'authorize') {
-        const { storeUrl, name, version } = action;
-        await startAuthorization(api, { storeUrl, name, version });
-        return true;
-      }
-      const { data } = await sendAction(api, provider, action);
+      const response = await sendAction(api, provider, action);
+      if (!response) return true;
+      const { data } = response;
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, data);
       if (action.type === 'record' && action.action === 'post') {

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChannelCredentialVault } from '../../ChannelCredentialVault';
+import { ChannelCredentialVault } from '@/modules/SalesChannels/ChannelCredentialVault';
 import type { WooCommerceCredentials } from './WooCommerce.types';
 
 @Injectable()

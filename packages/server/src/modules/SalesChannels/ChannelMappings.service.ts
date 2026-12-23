@@ -1,3 +1,4 @@
+import type { ChannelRules } from './ChannelConnector';
 import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { Model } from 'objection';
@@ -13,7 +14,6 @@ import { currencyDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
 import type { ChannelMappingsDto } from './SalesChannel.dto';
 import type { ChannelContext } from './ChannelOrderPreview';
-import type { SalesChannelProvider } from './models/SalesChannel';
 
 /** Reads the actual tax precision while older tenant databases await migration. */
 class InvoiceTaxColumn extends Model {
@@ -36,8 +36,8 @@ export class ChannelMappingsService {
   /** Validates the selected native entities and returns the active tax rates for the preview. */
   async resolve(
     db: Knex,
-    mappings?: ChannelMappingsDto,
-    provider: SalesChannelProvider = 'woocommerce',
+    mappings: ChannelMappingsDto | undefined,
+    rules: ChannelRules,
   ): Promise<ChannelContext> {
     const metadata = await this.tenancy.getTenantMetadata();
     const currency = metadata.baseCurrency;
@@ -45,7 +45,7 @@ export class ChannelMappingsService {
     const rates = new Map<number, number>();
     const mappingIssues: string[] = [];
     const context: ChannelContext = {
-      provider,
+      rules,
       currency,
       timezone,
       rates,
@@ -97,18 +97,19 @@ export class ChannelMappingsService {
         'Select a distinct payment method and clearing account for each mapping.',
       );
     }
-    const shopify = provider === 'shopify';
-    if (shopify && (methods.size !== 1 || !methods.has('shopify_payments')))
-      mappingIssues.push(
-        'Select a bank clearing account for Shopify Payments.',
-      );
+    const gatewayIssue = rules.gatewayIssue?.(methods);
+    if (gatewayIssue) mappingIssues.push(gatewayIssue);
     const accounts = await Account.query(db)
       .whereIn('id', [...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
     for (const account of accounts) {
       const method = clearingMethods.get(account.id);
-      if (method && acceptsPaymentAccount(method, account.accountType))
+      if (
+        method &&
+        (rules.acceptsCash || account.accountType !== ACCOUNT_TYPE.CASH) &&
+        acceptsPaymentAccount(method, account.accountType)
+      )
         clearingMethods.delete(account.id);
       if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
@@ -119,16 +120,15 @@ export class ChannelMappingsService {
     }
     if (incomeIds.size || clearingMethods.size)
       mappingIssues.push(
-        shopify
-          ? 'Select active income and bank accounts in the base currency.'
-          : 'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.',
+        rules.acceptsCash
+          ? 'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.'
+          : 'Select active income and bank accounts in the base currency.',
       );
 
     const sourceIds = new Set<string>();
     const taxIds = new Set<number>();
-    const taxKey = shopify ? /^s[a-f0-9]{32}$/ : /^[1-9]\d{0,15}$/;
     for (const rate of mappings.taxes) {
-      if (!taxKey.test(rate.rateId))
+      if (!rules.taxKey.test(rate.rateId))
         mappingIssues.push('Select a tax rate from the current sales channel.');
       sourceIds.add(rate.rateId);
       taxIds.add(rate.taxRateId);

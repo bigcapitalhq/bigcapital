@@ -1,7 +1,13 @@
 import { bignumber, type BigNumber } from 'mathjs';
 import * as moment from 'moment-timezone';
-import { currencyDecimals, ledgerDecimals } from '../../ChannelMoney';
-import { fingerprint, OrderSnapshot } from '../../ChannelOrderPreview';
+import {
+  currencyDecimals,
+  ledgerDecimals,
+} from '@/modules/SalesChannels/ChannelMoney';
+import {
+  fingerprint,
+  OrderSnapshot,
+} from '@/modules/SalesChannels/ChannelOrderPreview';
 import type {
   ShopifyLine,
   ShopifyMoney,

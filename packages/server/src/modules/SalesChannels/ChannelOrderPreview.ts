@@ -1,3 +1,4 @@
+import type { ChannelRules } from './ChannelConnector';
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { bignumber } from 'mathjs';
@@ -10,10 +11,9 @@ import type {
 import { canPostChannelLine, ChannelSale } from './ChannelPosting.service';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
 import { paymentReference } from './ChannelPayments';
-import type { SalesChannelProvider } from './models/SalesChannel';
 
 export interface ChannelContext {
-  provider?: SalesChannelProvider;
+  rules: ChannelRules;
   currency: string;
   timezone: string;
   invoiceTaxDecimals?: number;
@@ -68,15 +68,8 @@ export function planOrder(
   const precision = currencyDecimals(order.currency);
   const taxDecimals = bignumber(order.tax).decimalPlaces();
   const issues = new Set([...order.issues, ...context.mappingIssues]);
-  if (
-    context.provider === 'shopify' &&
-    (order.method !== 'shopify_payments' ||
-      order.sourceStatus !== 'PAID' ||
-      !order.transactionId ||
-      order.refundTotal !== 0)
-  ) {
-    issues.add('Confirm a fully paid Shopify Payments order without refunds.');
-  }
+  const collectionIssue = context.rules.orderIssue?.(order);
+  if (collectionIssue) issues.add(collectionIssue);
   if (order.timezone !== context.timezone)
     issues.add('The organization timezone changed. Refresh the preview.');
   if (order.outsideWindow)
@@ -114,13 +107,13 @@ export function planOrder(
     const taxRateId = mapping?.taxRateId;
     const rate = rates.get(taxRateId);
     if (line.rateId && (!mapping || rate !== order.taxRates[line.rateId])) {
-      const label =
-        context.provider === 'shopify'
-          ? 'Shopify tax rate ' +
-            (order.taxLabels?.[line.rateId] ?? line.rateId)
-          : 'WooCommerce tax rate ' + line.rateId;
+      const label = order.taxLabels?.[line.rateId] ?? line.rateId;
       issues.add(
-        'Map ' + label + ' to an active rate with the same percentage.',
+        'Map ' +
+          context.rules.name +
+          ' tax rate ' +
+          label +
+          ' to an active rate with the same percentage.',
       );
     }
     const incomeAccountId =

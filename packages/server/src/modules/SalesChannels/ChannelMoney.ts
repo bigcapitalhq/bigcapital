@@ -1,13 +1,5 @@
 import { Currencies } from '@/utils/currencies';
 
-// WooCommerce applies one precision to a whole page, even when currencies differ.
-export const sourceDecimals = Math.max(
-  ...Object.values(Currencies).map(
-    /** Include every currency Bigcapital can display in a single scan. */
-    (currency) => currency.decimal_digits,
-  ),
-);
-
 // The native balance, payment and general ledger columns are DECIMAL(13,3).
 export const ledgerDecimals = 3;
 

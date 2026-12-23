@@ -1,3 +1,4 @@
+import { shopifyRules } from '@/modules/EE/SalesChannels/Shopify/ShopifyRules';
 import { BadRequestException } from '@nestjs/common';
 import {
   ChannelContext,
@@ -8,7 +9,7 @@ import {
 
 const rateId = 's' + '1'.repeat(32);
 const settings: ChannelContext = {
-  provider: 'shopify',
+  rules: shopifyRules,
   currency: 'USD',
   timezone: 'America/New_York',
   rates: new Map([[7, 10]]),

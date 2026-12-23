@@ -11,6 +11,8 @@
   "field_name_must_be_number": "field_name_must_be_number",
   "name": "اسم",
   "sales_channels.title": "قنوات المبيعات",
+  "sales_channels.enterprise_required": "يتطلب ربط {name} ترخيص Enterprise.",
+  "sales_channels.unavailable": "ربط {name} معطّل في مساحة العمل هذه.",
   "sales_channels.shopify.connect": "ربط Shopify",
   "sales_channels.shopify.disabled": "اطلب من مسؤول الخادم إعداد تطبيق Shopify وتشفير قنوات المبيعات.",
   "sales_channels.shopify.intro": "اربط متجر Shopify واحداً لمعاينة الطلبات والمبالغ المستردة. يقتصر وصول بيج كابيتال إلى بيانات Shopify على القراءة.",

@@ -1,6 +1,10 @@
+import { shopifyRules } from './ShopifyRules';
 import { BadGatewayException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { planOrder, previewWindow } from '../../ChannelOrderPreview';
+import {
+  planOrder,
+  previewWindow,
+} from '@/modules/SalesChannels/ChannelOrderPreview';
 import { ShopifyApi } from './ShopifyApi';
 import { ShopifyOrdersClient } from './ShopifyOrders.client';
 import { shopifyMoney, shopifyOrderFixture } from './ShopifyOrders.fixture';
@@ -90,7 +94,7 @@ it('reproduces the taxable coupon example without sending customer data to the r
   const { issues, sale } = planOrder(
     row,
     {
-      provider: 'shopify',
+      rules: shopifyRules,
       timezone: zone,
       currency: 'USD',
       mappingIssues: [],

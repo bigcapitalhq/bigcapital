@@ -11,7 +11,7 @@ export function acceptsPaymentAccount(
   );
 }
 
-/** Uses the immutable channel and order reference when WooCommerce has no cash receipt ID. */
+/** Uses the immutable channel and order reference when a cash sale has no receipt ID. */
 export function paymentReference(
   order: { method: string; transactionId: string },
   invoiceReference: string,

@@ -15,6 +15,8 @@ import { BudgetVsActualController } from './BudgetVsActual/BudgetVsActual.contro
 import { BudgetsController } from './Budgets/Budgets.controller';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates/ManualJournalTemplates.controller';
 import { RecurringJournalsController } from './RecurringJournals/RecurringJournals.controller';
+import { SalesChannelsController } from './SalesChannels/WooCommerce/WooCommerceChannel.controller';
+import { ShopifyChannelController } from './SalesChannels/Shopify/ShopifyChannel.controller';
 
 /** Exercises every Enterprise controller with an otherwise authorized user. */
 describe('Enterprise controller feature checks', () => {
@@ -34,6 +36,8 @@ describe('Enterprise controller feature checks', () => {
         BudgetsController,
         ManualJournalTemplatesController,
         RecurringJournalsController,
+        SalesChannelsController,
+        ShopifyChannelController,
         WorkspacesController,
       ],
       providers: [{ provide: FeaturesManager, useValue: { accessible } }],
@@ -90,6 +94,38 @@ describe('Enterprise controller feature checks', () => {
       accessible.mockResolvedValueOnce(false);
       await request(app.getHttpServer()).get(path).expect(400);
       expect(accessible).toHaveBeenLastCalledWith(feature);
+    },
+  );
+
+  it.each([
+    ['get', Features.WOOCOMMERCE, ''],
+    ['post', Features.WOOCOMMERCE, '/status'],
+    ['put', Features.WOOCOMMERCE, '/mappings'],
+    ['post', Features.WOOCOMMERCE, '/preview'],
+    ['post', Features.WOOCOMMERCE, '/records/1/action'],
+    ['post', Features.WOOCOMMERCE, '/connect'],
+    ['post', Features.WOOCOMMERCE, '/authorize'],
+    ['post', Features.WOOCOMMERCE, '/authorize/finish'],
+    ['get', Features.SHOPIFY, ''],
+    ['post', Features.SHOPIFY, '/status'],
+    ['put', Features.SHOPIFY, '/mappings'],
+    ['post', Features.SHOPIFY, '/preview'],
+    ['post', Features.SHOPIFY, '/records/1/action'],
+    ['post', Features.SHOPIFY, '/connect'],
+    ['post', Features.SHOPIFY, '/pair'],
+    ['post', Features.SHOPIFY, '/pair/check'],
+  ] as const)(
+    'requires connector access for %s /sales-channels/%s%s',
+    /** Deny the requested connector even when the user can access the others. */
+    async (method, feature, suffix) => {
+      accessible.mockClear().mockImplementationOnce(
+        /** Allow only unrelated features for this request. */
+        async (requested: Features) => requested !== feature,
+      );
+      await request(app.getHttpServer())
+        [method]('/sales-channels/' + feature + suffix)
+        .expect(403);
+      expect(accessible).toHaveBeenCalledWith(feature);
     },
   );
 

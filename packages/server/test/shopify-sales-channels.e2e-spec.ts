@@ -1,3 +1,4 @@
+import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { BadGatewayException } from '@nestjs/common';
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { SignJWT } from 'jose';
@@ -5,13 +6,13 @@ import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
-import { ShopifyInstallation } from '@/modules/SalesChannels/models/ShopifyInstallation';
-import { ShopifyApi } from '@/modules/SalesChannels/providers/shopify/ShopifyApi';
+import { ShopifyInstallation } from '@/modules/EE/SalesChannels/Shopify/ShopifyInstallation';
+import { ShopifyApi } from '@/modules/EE/SalesChannels/Shopify/ShopifyApi';
 import {
   shopifyOrderFixture,
   shopifyMoney,
-} from '@/modules/SalesChannels/providers/shopify/ShopifyOrders.fixture';
-import { ShopifyPairingService } from '@/modules/SalesChannels/providers/shopify/ShopifyPairing.service';
+} from '@/modules/EE/SalesChannels/Shopify/ShopifyOrders.fixture';
+import { ShopifyPairingService } from '@/modules/EE/SalesChannels/Shopify/ShopifyPairing.service';
 import { app, authenticatedUserId, orgainzationId } from './init-app-test';
 import {
   authHeaders,
@@ -22,6 +23,13 @@ import {
   sumDebits,
 } from './_utils/gl';
 import { createBankAccount, getTenantDb, post } from './_utils/reconciliation';
+
+/** Exercise the licensed connector workflow while retaining the real permissions and feature guards. */
+beforeEach(function enableConnectorLicense() {
+  jest
+    .spyOn(app.get(EnterpriseLicenseService), 'hasAccess')
+    .mockReturnValue(true);
+});
 
 const route = '/sales-channels/shopify';
 const shop = 'sales-channel-e2e.myshopify.com';

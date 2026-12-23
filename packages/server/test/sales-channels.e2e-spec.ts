@@ -1,15 +1,16 @@
+import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { RedisService } from '@liaoliaots/nestjs-redis';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
-import { WooCommerceAuthorizationService } from '@/modules/SalesChannels/WooCommerceAuthorization.service';
+import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   WooCommerceClient,
   type WooOrder,
-} from '@/modules/SalesChannels/providers/woocommerce';
+} from '@/modules/EE/SalesChannels/WooCommerce';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { app } from './init-app-test';
 import {
@@ -22,6 +23,13 @@ import {
   sumDebits,
 } from './_utils/gl';
 import { createBankAccount, getTenantDb, post } from './_utils/reconciliation';
+
+/** Exercise the licensed connector workflow while retaining the real permissions and feature guards. */
+beforeEach(function enableConnectorLicense() {
+  jest
+    .spyOn(app.get(EnterpriseLicenseService), 'hasAccess')
+    .mockReturnValue(true);
+});
 
 const route = '/sales-channels/woocommerce';
 const authorize = route + '/authorize';

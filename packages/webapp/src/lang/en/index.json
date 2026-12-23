@@ -10,6 +10,8 @@
   "field_name_must_be_number": "field_name_must_be_number",
   "name": "Name",
   "sales_channels.title": "Sales channels",
+  "sales_channels.enterprise_required": "The {name} connector requires an Enterprise license.",
+  "sales_channels.unavailable": "The {name} connector is disabled for this workspace.",
   "sales_channels.shopify.connect": "Connect Shopify",
   "sales_channels.shopify.disabled": "Ask your server administrator to configure the Shopify app and sales channel encryption.",
   "sales_channels.shopify.intro": "Connect one Shopify store to preview orders and refunds. Bigcapital only reads data from Shopify.",

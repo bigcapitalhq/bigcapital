@@ -115,6 +115,8 @@ describe('Enterprise feature access', () => {
       Features.AUDIT_LOGS,
       Features.MANUAL_JOURNAL_TEMPLATES,
       Features.WORKSPACES,
+      Features.WOOCOMMERCE,
+      Features.SHOPIFY,
     ]) {
       expect(snapshot.features).toContainEqual({
         name,
@@ -230,7 +232,10 @@ describe('Enterprise feature access', () => {
       Features.AUDIT_LOGS,
       Features.MANUAL_JOURNAL_TEMPLATES,
       Features.WORKSPACES,
+      Features.WOOCOMMERCE,
+      Features.SHOPIFY,
     ]) {
+      await expect(features.accessible(key)).resolves.toBe(true);
       save.mockClear();
       await features.turnOff(key);
       expect(save).toHaveBeenCalledTimes(1);
@@ -242,6 +247,21 @@ describe('Enterprise feature access', () => {
       expect(save).toHaveBeenCalledTimes(2);
       await expect(features.accessible(key)).resolves.toBe(true);
     }
+  });
+
+  /** Organizations can disable one connector without disabling the other. */
+  it('resolves Shopify and WooCommerce independently on a licensed server', async () => {
+    const { license, features } = featureContext();
+    await license.validateAndActivate(mockKey);
+    await features.turnOff(Features.WOOCOMMERCE);
+    await expect(features.accessible(Features.WOOCOMMERCE)).resolves.toBe(
+      false,
+    );
+    await expect(features.accessible(Features.SHOPIFY)).resolves.toBe(true);
+    await features.turnOn(Features.WOOCOMMERCE);
+    await features.turnOff(Features.SHOPIFY);
+    await expect(features.accessible(Features.WOOCOMMERCE)).resolves.toBe(true);
+    await expect(features.accessible(Features.SHOPIFY)).resolves.toBe(false);
   });
 
   /** Cloud retains the feature catalog defaults and organization-specific switches. */
