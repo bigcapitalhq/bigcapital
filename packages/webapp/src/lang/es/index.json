@@ -1204,6 +1204,7 @@
   "upload_image": "Subir imagen",
   "no_image_uploaded": "Ninguna imagen subida",
   "drag_images_here_or_click_to_upload": "Arrastra imágenes aquí o haz clic para subir",
+  "inventory_item_quantity_not_positive": "La cantidad de los artículos de inventario debe ser mayor que cero.",
   "insufficient_stock_for_item": "No hay suficientes existencias de \"{itemName}\". Disponible: {availableQuantity}, requerido: {requestedQuantity}.",
   "insufficient_stock_for_item_in_warehouse": "No hay suficientes existencias de \"{itemName}\" en el almacén seleccionado. Disponible: {availableQuantity}, requerido: {requestedQuantity}.",
   "this_customer_cannot_be_deleted_as_it_is_associated_with_transactions": "Este cliente no se puede eliminar ya que está asociado con transacciones.",
