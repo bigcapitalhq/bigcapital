@@ -28,6 +28,7 @@ import {
 } from '@/constants/abilityOption';
 import { currencies } from '@/constants/currencies';
 import { DRAWERS } from '@/constants/drawers';
+import { stripePaymentUrl } from '@/ee/sales-channels/stripe/connection';
 import { useAccounts } from '@/hooks/query/accounts';
 import { useCustomer } from '@/hooks/query/customers';
 import { useDrawerActions } from '@/hooks/state/dashboard';
@@ -127,14 +128,18 @@ interface RegisterProps {
   open: (record: ChannelRecord) => void;
 }
 
-/** Preserves Shopify order names, which can already include a prefix and suffix. */
+/** Preserves Shopify names and shortens long Stripe session IDs in the register. */
 function orderName(channel: SalesChannel, order: ChannelRecord) {
-  return channel.provider === 'shopify' ? order.number : '#' + order.number;
+  if (channel.provider === 'stripe' && order.number.length > 24)
+    return order.number.slice(0, 8) + '…' + order.number.slice(-12);
+  return channel.provider === 'woocommerce' ? '#' + order.number : order.number;
 }
 
 /** Builds an admin link only from a recognized source order identifier. */
 function orderAdminUrl(channel: SalesChannel, record: ChannelRecord) {
   if (!channel.storeUrl) return;
+  if (channel.provider === 'stripe')
+    return stripePaymentUrl(channel.storeUrl, record.transactionId);
   if (channel.provider === 'shopify') {
     const id = /^(?:gid:\/\/shopify\/Order\/)?(\d+)$/.exec(record.orderId)?.[1];
     if (
@@ -369,8 +374,8 @@ export function OrderDialog({
   mappings,
 }: OrderProps) {
   const [confirmed, setConfirmed] = useState(false);
-  const shopify = channel.provider === 'shopify';
-  const cashOnDelivery = !shopify && record.method === 'cod';
+  const woo = channel.provider === 'woocommerce';
+  const cashOnDelivery = woo && record.method === 'cod';
   const { openDrawer } = useDrawerActions();
   const ability = useAbilityContext();
   const active = channel.configured && channel.status === 'connected';
@@ -483,14 +488,15 @@ export function OrderDialog({
           </span>
           {orderUrl && (
             <a href={orderUrl} target="_blank" rel="noopener noreferrer">
-              {intl.get(
-                shopify
-                  ? 'sales_channels.shopify.view_store'
-                  : 'sales_channels.view_store',
-              )}
+              {intl.get('sales_channels.' + channel.provider + '.view_store')}
             </a>
           )}
         </div>
+        {channel.provider === 'stripe' && (
+          <p>
+            <bdi>{record.orderId}</bdi>
+          </p>
+        )}
         <p>
           <bdi>{paymentMethodLabel(record.method)}</bdi> ·{' '}
           <bdi>
@@ -573,9 +579,9 @@ export function OrderDialog({
         {record.status === 'ready' && !channel.canPost && (
           <p>
             {intl.get(
-              shopify
-                ? 'sales_channels.shopify.preview_only'
-                : 'sales_channels.permission',
+              woo
+                ? 'sales_channels.permission'
+                : 'sales_channels.' + channel.provider + '.preview_only',
             )}
           </p>
         )}

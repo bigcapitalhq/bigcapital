@@ -15,4 +15,5 @@ export const Features = {
   Workspaces: 'workspaces',
   WooCommerce: 'woocommerce',
   Shopify: 'shopify',
+  Stripe: 'stripe_sales_channel',
 };

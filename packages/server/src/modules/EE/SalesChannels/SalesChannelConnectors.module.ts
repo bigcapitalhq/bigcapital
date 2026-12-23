@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { EnterpriseLicenseModule } from '@/modules/EnterpriseLicense/EnterpriseLicense.module';
 import { FeaturesModule } from '@/modules/Features/Features.module';
 import { SalesChannelsModule } from '@/modules/SalesChannels/SalesChannels.module';
+import { StripeInvoicePaymentReceiptRepository } from '@/modules/StripePayment/repositories/StripeInvoicePaymentReceipt.repository';
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { ConnectorLicenseGuard } from './ConnectorLicenseGuard';
 import { SalesChannelsController } from './WooCommerce/WooCommerceChannel.controller';
@@ -12,6 +13,9 @@ import {
   WooCommerceClient,
   WooCommerceCredentialsService,
 } from './WooCommerce';
+import { StripeChannelController } from './Stripe/StripeChannel.controller';
+import { StripeCheckoutClient } from './Stripe/StripeCheckout.client';
+import { StripeConnector } from './Stripe/StripeConnector';
 import { ShopifyConnector } from './Shopify/ShopifyConnector';
 import { ShopifyApi } from './Shopify/ShopifyApi';
 import { ShopifyOrdersClient } from './Shopify/ShopifyOrders.client';
@@ -33,6 +37,7 @@ import { ShopifyAppController } from './Shopify/ShopifyApp.controller';
     WooCommerceCallbackController,
     ShopifyChannelController,
     ShopifyAppController,
+    StripeChannelController,
   ],
   providers: [
     ConnectorLicenseGuard,
@@ -46,6 +51,9 @@ import { ShopifyAppController } from './Shopify/ShopifyApp.controller';
     ShopifyPairingService,
     ShopifyUninstallService,
     ShopifyConnectionService,
+    StripeConnector,
+    StripeCheckoutClient,
+    StripeInvoicePaymentReceiptRepository,
   ],
 })
 export class SalesChannelConnectorsModule {}

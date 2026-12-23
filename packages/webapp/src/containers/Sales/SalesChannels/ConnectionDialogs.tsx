@@ -57,23 +57,24 @@ function calendarDay(timeZone: string) {
   }
 }
 
-/** Limits previews to 31 calendar days in the workspace for Shopify and UTC for WooCommerce. */
+/** Limits previews to 31 calendar days in the workspace for Shopify and Stripe, and UTC for WooCommerce. */
 export function PreviewDialog({
   channel,
   submit,
   close,
   busy,
 }: ChannelDialogProps) {
-  const shopify = channel.provider === 'shopify';
-  const timeZone = shopify && channel.timezone ? channel.timezone : 'UTC';
-  const today = shopify ? calendarDay(timeZone) : utcDay(Date.now());
+  const workspaceDates = channel.provider !== 'woocommerce';
+  const timeZone =
+    workspaceDates && channel.timezone ? channel.timezone : 'UTC';
+  const today = workspaceDates ? calendarDay(timeZone) : utcDay(Date.now());
   const [from, setFrom] = useState(
-    shopify && today ? utcDay(Date.parse(today) - 6 * 86400000) : today,
+    workspaceDates && today ? utcDay(Date.parse(today) - 6 * 86400000) : today,
   );
   if (!today) {
     return (
       <Alert isOpen confirmButtonText={intl.get('close')} onClose={close}>
-        {intl.get('sales_channels.shopify.invalid_zone', { timeZone })}
+        {intl.get('sales_channels.invalid_zone', { timeZone })}
       </Alert>
     );
   }
@@ -101,12 +102,14 @@ export function PreviewDialog({
     >
       <form onSubmit={preview}>
         <DialogBody>
-          {shopify ? (
+          {workspaceDates ? (
             <>
               <p>
-                {intl.get('sales_channels.shopify.range_hint', { timeZone })}
+                {intl.get('sales_channels.workspace_range_hint', { timeZone })}
               </p>
-              <p>{intl.get('sales_channels.shopify.coverage')}</p>
+              <p>
+                {intl.get('sales_channels.' + channel.provider + '.coverage')}
+              </p>
             </>
           ) : (
             <p>{intl.get('sales_channels.range_hint')}</p>
@@ -177,12 +180,9 @@ export function DisconnectDialog({
       cancelButtonText={intl.get('cancel')}
       confirmButtonText={intl.get('sales_channels.disconnect')}
     >
-      {intl.get(
-        channel.provider === 'shopify'
-          ? 'sales_channels.shopify.disconnect_hint'
-          : 'sales_channels.disconnect_hint',
-        { store: channel.name },
-      )}
+      {intl.get('sales_channels.' + channel.provider + '.disconnect_hint', {
+        store: channel.name,
+      })}
     </Alert>
   );
 }

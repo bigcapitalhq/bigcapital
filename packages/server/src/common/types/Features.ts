@@ -14,6 +14,7 @@ export enum Features {
   WORKSPACES = 'workspaces',
   WOOCOMMERCE = 'woocommerce',
   SHOPIFY = 'shopify',
+  STRIPE_SALES_CHANNEL = 'stripe_sales_channel',
 }
 
 export interface IFeatureAllItem {

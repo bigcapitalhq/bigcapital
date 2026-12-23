@@ -13,20 +13,25 @@ import {
   type ShopifyConnectionAction,
 } from '@/ee/sales-channels/shopify/connection';
 import {
+  connectStripe,
+  type StripeConnectionAction,
+} from '@/ee/sales-channels/stripe/connection';
+import {
   connectWooCommerce,
   type WooCommerceConnectionAction,
 } from '@/ee/sales-channels/woocommerce/connection';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useApiFetcher } from '@/hooks/useRequest';
 
-export type ChannelProvider = 'woocommerce' | 'shopify';
 export type SalesChannel = components['schemas']['SalesChannelDto'];
+export type ChannelProvider = NonNullable<SalesChannel['provider']>;
 export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 
 export type ChannelAction =
   | WooCommerceConnectionAction
   | ShopifyConnectionAction
+  | StripeConnectionAction
   | { type: 'preview'; fromDate: string; toDate: string }
   | { type: 'mappings'; values: ChannelMappings }
   | {
@@ -52,6 +57,7 @@ function sendAction(
     case 'check':
       return connectShopify(api, action);
     case 'connect':
+      if ('restrictedKey' in action) return connectStripe(api, action);
       return 'code' in action
         ? connectShopify(api, action)
         : connectWooCommerce(api, action);

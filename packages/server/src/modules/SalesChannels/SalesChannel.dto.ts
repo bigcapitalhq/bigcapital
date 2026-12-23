@@ -201,8 +201,8 @@ export class ChannelRecordDto {
 }
 
 export class SalesChannelDto {
-  @ApiPropertyOptional({ enum: ['woocommerce', 'shopify'] })
-  provider?: 'woocommerce' | 'shopify';
+  @ApiPropertyOptional({ enum: ['woocommerce', 'shopify', 'stripe'] })
+  provider?: 'woocommerce' | 'shopify' | 'stripe';
 
   @ApiPropertyOptional()
   timezone?: string;

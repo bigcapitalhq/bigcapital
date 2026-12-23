@@ -77,6 +77,11 @@ export class FeaturesConfigure {
         defaultValue: true,
       },
       {
+        name: Features.STRIPE_SALES_CHANNEL,
+        enterprise: true,
+        defaultValue: true,
+      },
+      {
         name: Features.SHOPIFY,
         enterprise: true,
         defaultValue: true,

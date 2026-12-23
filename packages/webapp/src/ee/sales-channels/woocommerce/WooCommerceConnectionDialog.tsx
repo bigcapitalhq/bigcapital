@@ -56,7 +56,7 @@ export function WooCommerceConnectionDialog({
       title={intl.get(
         channel.storeUrl
           ? 'sales_channels.reconnect'
-          : 'sales_channels.connect',
+          : 'sales_channels.woocommerce.connect',
       )}
       className={styles.dialog}
     >
