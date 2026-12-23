@@ -1,10 +1,13 @@
 import { Intent, Button, Tooltip } from '@blueprintjs/core';
-import { Form } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import { AuthSubmitButton, AuthenticationLoadingOverlay } from './_components';
+import {
+  AuthForm,
+  AuthSubmitButton,
+  AuthenticationLoadingOverlay,
+} from './_components';
 import {
   FFormGroup,
   FInputGroup,
@@ -93,6 +96,6 @@ const TermsConditionsText = styled.p`
   margin-bottom: 1.4rem;
 `;
 
-const RegisterFormRoot = styled(Form)`
+const RegisterFormRoot = styled(AuthForm)`
   position: relative;
 `;
