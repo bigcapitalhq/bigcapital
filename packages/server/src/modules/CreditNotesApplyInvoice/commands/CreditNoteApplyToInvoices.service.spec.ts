@@ -1,6 +1,9 @@
 import { ERRORS } from '../../CreditNotes/constants';
 import { CreditNoteApplyToInvoices } from './CreditNoteApplyToInvoices.service';
 
+/**
+ * Validates applying the amounts to one invoice, with the models mocked.
+ */
 const validate = (dueAmount: number, amounts: number[]) => {
   const creditNoteQuery: any = {
     findById: () => creditNoteQuery,
