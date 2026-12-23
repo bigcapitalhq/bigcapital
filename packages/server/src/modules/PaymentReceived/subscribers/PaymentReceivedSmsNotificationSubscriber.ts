@@ -12,14 +12,17 @@ export class PaymentReceivedSmsNotificationSubscriber {
   ) {}
 
   /**
-   * Handles sending SMS notification after the payment received creation.
+   * Sends an SMS after payment creation unless the caller suppressed buyer notifications.
    * @param {IPaymentReceivedCreatedPayload} payload -
    */
   @OnEvent(events.paymentReceive.onCreated)
   private async handleNotifyBySmsAfterCreation({
     paymentReceiveId,
+    suppressCustomerNotifications,
     trx,
   }: IPaymentReceivedCreatedPayload) {
+    if (suppressCustomerNotifications) return;
+
     runAfterTransaction(trx, async () => {
       try {
         await this.paymentReceivedSmsNotification.notifyDetailsBySmsAfterCreation(

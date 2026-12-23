@@ -1,0 +1,168 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  h2,
+  h3 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+.loading {
+  margin: 24px auto;
+  max-width: 560px;
+}
+
+.header,
+.register,
+.empty {
+  background: var(--color-card-background);
+  border: 1px solid var(--color-card-border);
+}
+
+.header,
+.toolbar,
+.pager,
+.summary,
+.group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.header {
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.brand {
+  background: #7f54b3;
+  color: white;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+}
+
+.title {
+  flex: 1 1 300px;
+
+  p {
+    max-width: 640px;
+  }
+}
+
+.empty {
+  padding: 56px 20px;
+  text-align: center;
+
+  h3 {
+    margin-top: 15px;
+  }
+
+  p {
+    margin: 5px auto 18px;
+    max-width: 460px;
+  }
+}
+
+.toolbar {
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-card-border);
+}
+
+.summary,
+.pager {
+  justify-content: flex-end;
+  padding: 14px 18px;
+}
+
+.summary {
+  gap: 12px 24px;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    margin-inline-start: 6px;
+    font-weight: 500;
+  }
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: start;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--color-card-border);
+  }
+
+  th {
+    background: var(--color-datatable-head-background);
+    color: var(--color-datatable-head-text);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .amount {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:hover {
+    background: var(--color-datatable-cell-hover-background);
+  }
+}
+
+.dialog,
+.wideDialog {
+  max-width: 95vw;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.wideDialog {
+  width: 690px;
+
+  h4 {
+    margin: 6px 0;
+  }
+
+  .tableScroll,
+  .fields {
+    margin-top: 14px;
+  }
+
+  .summary {
+    padding-inline: 0;
+  }
+}
+
+.fields {
+  display: grid;
+  gap: 0 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

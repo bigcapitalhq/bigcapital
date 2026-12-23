@@ -1,0 +1,370 @@
+import { BadRequestException } from '@nestjs/common';
+import { ValidationPipe } from '@/common/pipes/ClassValidation.pipe';
+import { Currencies } from '@/utils/currencies';
+import { currencyDecimals } from './ChannelMoney';
+import { ConnectWooCommerceDto } from './SalesChannel.dto';
+import {
+  ChannelContext,
+  planOrder,
+  previewWindow,
+  snapshotOrder,
+} from './WooOrderPreview';
+import type { WooOrder } from './providers/woocommerce';
+
+const range = previewWindow({ fromDate: '2026-03-01', toDate: '2026-03-31' });
+const context: ChannelContext = {
+  timezone: 'America/New_York',
+  currency: 'USD',
+  mappingIssues: [],
+  rates: new Map([[5, 10]]),
+  mappings: {
+    version: 1,
+    customerId: 3,
+    salesAccountId: 4,
+    shippingAccountId: 7,
+    feeAccountId: 8,
+    gateways: [{ method: 'woocommerce_payments', clearingAccountId: 2 }],
+    taxes: [{ rateId: '11', taxRateId: 5 }],
+    confirmNonInventory: true,
+  },
+};
+
+/** Produces a discounted order near midnight with taxable goods and a buyer surcharge. */
+function order(): WooOrder {
+  return {
+    id: 123,
+    number: 'STORE-123',
+    status: 'processing',
+    currency: 'USD',
+    customer_id: 0,
+    date_paid_gmt: '2026-03-15T01:00:00',
+    date_modified_gmt: '2026-03-15T02:00:00',
+    date_created_gmt: '2026-03-15T00:00:00',
+    date_completed_gmt: null,
+    payment_method: 'woocommerce_payments',
+    payment_method_title: 'WooPayments',
+    transaction_id: 'ch_verified',
+    prices_include_tax: true,
+    total: '100.00',
+    total_tax: '9.00',
+    discount_total: '10.00',
+    shipping_total: '0.00',
+    shipping_tax: '0.00',
+    line_items: [
+      {
+        id: 1,
+        name: 'Class',
+        product_id: 10,
+        variation_id: 0,
+        quantity: 2,
+        subtotal: '100',
+        subtotal_tax: '10',
+        total: '90',
+        total_tax: '9',
+        taxes: [{ id: 11, total: '9' }],
+      },
+    ],
+    shipping_lines: [],
+    fee_lines: [
+      { id: 2, name: 'Processing', total: '1', total_tax: '0', taxes: [] },
+    ],
+    tax_lines: [
+      {
+        id: 3,
+        rate_id: 11,
+        rate_percent: 10,
+        label: 'VAT',
+        compound: false,
+        tax_total: '9',
+        shipping_tax_total: '0',
+      },
+    ],
+    coupon_lines: [{ id: 22, code: 'SAVE10', discount: '10.00' }],
+    refunds: [],
+  };
+}
+
+/** Tests the exact evaluation shared by preview and posting. */
+function plan(input: WooOrder, settings = context) {
+  return planOrder(
+    snapshotOrder(input, [], context.timezone, range),
+    settings,
+    'WooCommerce 1 #123',
+  );
+}
+
+/** Covers recognition dates, line amounts, and rate identity. */
+function approvedSale() {
+  const { sale, issues } = plan(order());
+  expect(issues).toEqual([]);
+  expect(sale.date).toBe('2026-03-14');
+  expect(sale.total).toBe(100);
+  expect(sale.lines).toMatchObject([
+    { incomeAccountId: 4, quantity: 2, amount: 90, tax: 9, taxRateId: 5 },
+    { incomeAccountId: 8, amount: 1, tax: 0 },
+  ]);
+}
+it(
+  'applies the coupon once and converts the payment to the tenant calendar',
+  approvedSale,
+);
+
+/** Checks the collection evidence and payment identity required for cash on delivery. */
+function cashOnDelivery() {
+  const input = {
+    ...order(),
+    payment_method: 'cod',
+    payment_method_title: 'Cash on delivery',
+    transaction_id: '',
+    status: 'completed',
+  };
+  const settings = {
+    ...context,
+    mappings: {
+      ...context.mappings,
+      gateways: [{ method: 'cod', clearingAccountId: 8 }],
+    },
+  };
+  const result = plan(input, settings);
+  expect(result.issues).toEqual([]);
+  expect(result.sale).toMatchObject({
+    method: 'cod',
+    clearingAccountId: 8,
+    transactionId: 'WooCommerce 1 #123 COD',
+  });
+  expect(
+    plan({ ...input, transaction_id: 'cash_receipt_2' }, settings).sale
+      .transactionId,
+  ).toBe('cash_receipt_2');
+  expect(plan(input).issues).toContainEqual(
+    expect.stringMatching(/Map cash on delivery/),
+  );
+  for (const change of [
+    { status: 'processing' },
+    { date_paid_gmt: null },
+    { transaction_id: 'invalid receipt!' },
+    { refunds: [{ id: 2, total: '-1.00' }] },
+  ]) {
+    expect(
+      plan({ ...input, ...change }, settings).issues.length,
+    ).toBeGreaterThan(0);
+  }
+}
+it(
+  'allows completed and paid cash on delivery with a mapped deposit account',
+  cashOnDelivery,
+);
+
+/** A mapping alone cannot turn an unknown payment into a confirmed collection. */
+function unverifiedGateway() {
+  const input = { ...order(), payment_method: 'unknown_method' };
+  const mapped = {
+    ...context.mappings,
+    gateways: [{ method: input.payment_method, clearingAccountId: 8 }],
+  };
+  expect(plan(input, { ...context, mappings: mapped }).issues).toContainEqual(
+    expect.stringMatching(/manual review/),
+  );
+  expect(plan({ ...order(), transaction_id: '' }).issues).toContainEqual(
+    expect.stringMatching(/payment reference/),
+  );
+}
+it('retains the payment evidence rules for non-cash orders', unverifiedGateway);
+
+/** Accepts a whole-unit order in every currency, including zero-decimal codes. */
+function catalogCurrencies() {
+  const input = order();
+  for (const [currency, metadata] of Object.entries(Currencies)) {
+    expect(currencyDecimals(currency)).toBe(metadata.decimal_digits);
+    const { issues } = plan({ ...input, currency }, { ...context, currency });
+    expect(issues).toEqual([]);
+  }
+}
+it(
+  'uses the Bigcapital currency catalog for every base currency',
+  catalogCurrencies,
+);
+
+/** Checks that significant fractional units survive all source totals and tax checks. */
+function dinarOrder(currency: string): WooOrder {
+  const input = order();
+  input.currency = currency;
+  input.line_items[0].subtotal = '100.01100000';
+  input.line_items[0].total = '90.01000000';
+  input.line_items[0].total_tax = '9.00100000';
+  input.line_items[0].taxes[0].total = '9.001';
+  input.tax_lines[0].tax_total = '9.001';
+  input.discount_total = '10.001';
+  input.coupon_lines[0].discount = input.discount_total;
+  input.shipping_lines = [
+    {
+      id: 8,
+      method_id: 'flat_rate',
+      method_title: 'Delivery',
+      total: '0.010',
+      total_tax: '0.001',
+      taxes: [{ id: 11, total: '0.001' }],
+    },
+  ];
+  input.tax_lines[0].shipping_tax_total = '0.001';
+  input.shipping_total = '0.010';
+  input.shipping_tax = '0.001';
+  input.fee_lines[0].total = '1.003';
+  input.total_tax = '9.002';
+  input.total = '100.025';
+  return input;
+}
+
+/** Uses the currency precision for all amounts and checks native tax storage separately. */
+function threeDecimalOrders(currency: string) {
+  const settings = { ...context, currency };
+  const input = dinarOrder(currency);
+  const { sale, issues } = plan(input, settings);
+  expect(issues).toEqual([]);
+  expect(sale.total).toBe(100.025);
+  expect(sale.lines).toMatchObject([
+    { amount: 90.01, tax: 9.001 },
+    { amount: 0.01, tax: 0.001 },
+    { amount: 1.003, tax: 0 },
+  ]);
+  expect(
+    plan(input, { ...settings, invoiceTaxDecimals: 2 }).issues,
+  ).toContainEqual(expect.stringMatching(/migration/));
+  expect(
+    plan({ ...order(), currency }, { ...settings, invoiceTaxDecimals: 2 })
+      .issues,
+  ).toEqual([]);
+  for (const change of [
+    { total: '100.024' },
+    { shipping_tax: '0.002' },
+    { discount_total: '10.002' },
+    { total_tax: '9.001' },
+    { shipping_total: '0.011' },
+  ]) {
+    expect(plan({ ...input, ...change }, settings).issues).toContainEqual(
+      expect.stringMatching(/differ from the WooCommerce totals/),
+    );
+  }
+  input.line_items[0].taxes[0].total = '9.002';
+  expect(plan(input, settings).issues).toContainEqual(
+    expect.stringMatching(/inconsistent taxes/),
+  );
+}
+it.each(['LYD', 'KWD', 'IQD'])(
+  'reconciles %s down to the last minor unit',
+  threeDecimalOrders,
+);
+
+/** Keeps over-precision source amounts visible and blocks any rounding into a valid sale. */
+function excessPrecision(currency: string, fee: string, total: string) {
+  const input = order();
+  input.currency = currency;
+  input.fee_lines[0].total = fee;
+  input.total = total;
+  const result = plan(input, { ...context, currency });
+  expect(result.issues).toContainEqual(expect.stringMatching(/precision/));
+  expect(result.sale.total).toBe(Number(total));
+}
+it.each([
+  ['JPY', '1.1', '100.1'],
+  ['USD', '1.001', '100.001'],
+  ['LYD', '1.0001', '100.0001'],
+  ['BTC', '1.00000001', '100.00000001'],
+])('holds amounts that cannot be represented exactly for %s', excessPrecision);
+
+/** Verifies that discovery cannot bypass source or mapping holds. */
+function blockedOrders() {
+  const input = order();
+  const changes: Partial<WooOrder>[] = [
+    { status: 'on-hold' },
+    { status: 'cancelled' },
+    { payment_method: 'cod' },
+    { currency: 'EUR' },
+    { date_paid_gmt: null },
+    { transaction_id: '' },
+    { total: '99.99' },
+    { total_tax: '8.99' },
+    { discount_total: '9.99' },
+    { shipping_total: '0.01' },
+    { date_paid_gmt: '2025-02-01T00:00:00' },
+    { refunds: [{ id: 4, total: '-10.00' }] },
+    { tax_lines: [{ ...input.tax_lines[0], compound: true }] },
+    { line_items: [{ ...input.line_items[0], quantity: 0.5 }] },
+  ];
+  for (const change of changes)
+    expect(plan({ ...input, ...change }).issues.length).toBeGreaterThan(0);
+  expect(
+    plan(input, { ...context, rates: new Map([[5, 9]]) }).issues.length,
+  ).toBeGreaterThan(0);
+  expect(
+    plan(input, { ...context, timezone: 'UTC' }).issues.length,
+  ).toBeGreaterThan(0);
+  expect(
+    plan(input, { ...context, mappings: undefined }).issues.length,
+  ).toBeGreaterThan(0);
+}
+it(
+  'holds unconfirmed payments, refunds, prior periods and unreproducible orders',
+  blockedOrders,
+);
+
+/** Counts duplicate provider refund summaries once and retains late refunds. */
+function refundDiscovery() {
+  const input = dinarOrder('LYD');
+  input.refunds = [{ id: 13, total: '-10.00100000' }];
+  const refund = {
+    id: 13,
+    parent_id: input.id,
+    date_created_gmt: '2026-03-18T00:00:00',
+    refunded_payment: false,
+    amount: '10.001',
+    line_items: [],
+  };
+  const snapshot = snapshotOrder(
+    input,
+    [refund, { ...refund, id: 14, amount: '3.502' }],
+    context.timezone,
+    range,
+  );
+  expect(snapshot.refundTotal).toBe(13.503);
+  expect(snapshot.issues).toContainEqual(expect.stringContaining('Refund'));
+}
+it(
+  'combines independently discovered refunds without double counting',
+  refundDiscovery,
+);
+
+/** Rejects reversed and oversized windows while including the end of the final day. */
+function dateBounds() {
+  expect(range.to.toISOString()).toBe('2026-04-01T00:00:00.000Z');
+  for (const toDate of ['2026-04-01', '2026-02-28']) {
+    expect(
+      /** Try to extend or reverse the date range. */
+      () => previewWindow({ fromDate: '2026-03-01', toDate }),
+    ).toThrow(BadRequestException);
+  }
+}
+it('limits scans to 31 complete UTC dates', dateBounds);
+
+/** Checks the actual application pipe for leaks from any invalid connection field. */
+async function validationPrivacy() {
+  const key = 'ck_' + '1'.repeat(40);
+  const secret = 'cs_' + '2'.repeat(40);
+  const pipe = new ValidationPipe();
+  const result = await pipe
+    .transform(
+      { name: '', consumerKey: key, consumerSecret: secret },
+      { type: 'body', metatype: ConnectWooCommerceDto },
+    )
+    .catch(
+      /** Inspect the same serialized response sent by the API. */
+      (error: BadRequestException) => JSON.stringify(error.getResponse()),
+    );
+  expect(result).toContain('name');
+  expect(result).not.toContain(key);
+  expect(result).not.toContain(secret);
+}
+it(
+  'keeps WooCommerce API credentials out of validation errors',
+  validationPrivacy,
+);

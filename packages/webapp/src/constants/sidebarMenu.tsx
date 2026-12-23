@@ -227,6 +227,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
               ability: PaymentReceiveAction.View,
             },
           },
+          {
+            text: <T id="sales_channels.title" />,
+            href: '/sales-channels',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Preferences,
+              ability: PreferencesAbility.Mutate,
+            },
+          },
         ],
       },
       {

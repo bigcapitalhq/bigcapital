@@ -1,6 +1,7 @@
 import * as R from 'ramda';
 import { Inject, Injectable } from '@nestjs/common';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
+import { attachInvoiceSalesChannels } from './attachInvoiceSalesChannels';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
 import { DynamicListService } from '@/modules/DynamicListing/DynamicList.service';
 import { IFilterMeta, IPaginationMeta } from '@/interfaces/Model';
@@ -59,6 +60,7 @@ export class GetSaleInvoicesService {
       results,
       new SaleInvoiceTransformer(),
     );
+    await attachInvoiceSalesChannels(this.saleInvoiceModel().knex(), data);
 
     return {
       data,
