@@ -10,7 +10,14 @@ import {
 import { ConflictException } from '@nestjs/common';
 import axios from 'axios';
 import * as moment from 'moment-timezone';
-import type { Knex } from 'knex';
+import { knex, type Knex } from 'knex';
+import { up as createChannels } from '@/database/tenant/migrations/20261219120000_create_sales_channels';
+import { up as addCursor } from '@/database/tenant/migrations/20261224143000_add_sales_channel_sync_cursor';
+import {
+  up as addStores,
+  down as restoreSingleStore,
+} from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
+import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { Item } from '@/modules/Items/models/Item';
 import {
@@ -33,6 +40,7 @@ import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/comma
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
 import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
 import {
+  DISPATCH_JOB,
   STOCK_JOB,
   SYNC_JOB,
   WooCommerceSyncQueue,
@@ -68,7 +76,7 @@ beforeEach(function enableConnectorLicense() {
     .spyOn(app.get(EnterpriseLicenseService), 'hasAccess')
     .mockReturnValue(true);
   jest
-    .spyOn(app.get(WooCommerceSyncQueue), 'enqueueTenant')
+    .spyOn(app.get(WooCommerceSyncQueue), 'enqueueStore')
     .mockResolvedValue(undefined);
   jest
     .spyOn(app.get(WooCommerceSyncQueue), 'enqueueStock')
@@ -76,11 +84,21 @@ beforeEach(function enableConnectorLicense() {
 });
 
 /** Runs the tenant job on demand so no test relies on the wall clock or a shared worker. */
-async function runSync(change?: WooCommerceSyncChange, name = SYNC_JOB) {
+async function runSync(
+  change?: WooCommerceSyncChange,
+  name = SYNC_JOB,
+  channelId?: number,
+) {
+  if (name !== DISPATCH_JOB && !channelId)
+    channelId = (
+      await SalesChannel.query(await getTenantDb())
+        .select('id')
+        .findOne({ storeUrl })
+    ).id;
   const processor = await app.resolve(WooCommerceSyncProcessor);
   const job: Partial<Job<WooCommerceSyncJob>> = {
     name,
-    data: { organizationId: orgainzationId, change },
+    data: { organizationId: orgainzationId, channelId, change },
     attemptsMade: 0,
     opts: { attempts: 3 },
     /** Let the test run the next batch without scheduling a real Redis job. */
@@ -265,9 +283,10 @@ function paidOrder(currency: string, date: string): WooOrder {
 }
 
 /** Reads the channel through the public API and normalizes the response keys. */
-async function state(): Promise<SalesChannelDto> {
+async function state(channelId?: number): Promise<SalesChannelDto> {
   const response = await request(app.getHttpServer())
     .get(route)
+    .query(channelId ? { channel_id: channelId } : {})
     .set(authHeaders())
     .expect(200);
   return snakeToCamel(response.body);
@@ -285,18 +304,23 @@ async function disconnectTestStore() {
 }
 
 /** Verifies the native approval link and prepares separate store and browser requests. */
-async function beginAuthorization(version: number) {
+async function beginAuthorization(
+  version: number,
+  urlString = storeUrl,
+  channelId?: number,
+) {
   const response = await post(authorize, {
-    store_url: storeUrl,
+    store_url: urlString,
     name: 'Native WooCommerce',
     version,
+    channel_id: channelId,
   }).expect(200);
   const { authorization_url, flow_id, verifier } = response.body;
   expect(flow_id).toMatch(/^[a-f0-9]{64}$/);
   expect(verifier).toMatch(/^[a-f0-9]{64}$/);
   expect(authorization_url).not.toContain(verifier);
   const url = new URL(authorization_url);
-  expect(url.origin).toBe(storeUrl);
+  expect(url.origin).toBe(urlString);
   expect(url.pathname).toMatch(/^\/wc-auth\/v1\/authorize\/?$/);
   expect(url.searchParams.get('scope')).toBe('read_write');
   expect(url.searchParams.get('user_id')).toBe(flow_id);
@@ -421,7 +445,7 @@ it(
 async function orderNotifications() {
   const { create, remove } = mockWebhooks();
   const client = app.get(WooCommerceClient);
-  const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueTenant);
+  const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueStore);
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
   const orders = jest.spyOn(client, 'orders').mockResolvedValue([]);
   jest.spyOn(client, 'refunds').mockResolvedValue([]);
@@ -452,7 +476,7 @@ async function orderNotifications() {
 
   try {
     const connected = await state();
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.id);
     enqueue.mockClear();
     await notify(payload, JSON.stringify(JSON.parse(payload))).expect(403);
     await notify('{"id":0}').expect(400);
@@ -471,12 +495,12 @@ async function orderNotifications() {
     await notify().expect(200);
     await notify().expect(200);
     expect(await state()).toEqual({ ...connected, ordersChanged: true });
-    const change = enqueue.mock.calls[0][1];
+    const change = enqueue.mock.calls[0][2];
     expect(change).toEqual({
       orderId: '91',
       marker: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId, change);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.id, change);
     const order = { ...paidOrder('USD', date), id: 91, number: '91' };
     const fetchOrder = jest.spyOn(client, 'order').mockResolvedValue(order);
     await runSync(change);
@@ -562,8 +586,9 @@ async function scheduledSync() {
       webhooks_enabled: false,
     });
     expect(remove).toHaveBeenCalledTimes(1);
-    expect(app.get(WooCommerceSyncQueue).enqueueTenant).toHaveBeenCalledWith(
+    expect(app.get(WooCommerceSyncQueue).enqueueStore).toHaveBeenCalledWith(
       orgainzationId,
+      connection.body.id,
     );
     // A store connected before the date preference keeps its original 24-hour first scan.
     await SalesChannel.query(db).where(binding).patch({
@@ -655,13 +680,13 @@ async function scheduledSync() {
     await runSync();
     expect(orders).not.toHaveBeenCalled();
     expect(await cursor()).toBe(position);
-    const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueTenant);
+    const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueStore);
     enqueue.mockClear();
     await post(route + '/status', {
       version: paused.body.version,
       status: 'connected',
     }).expect(200);
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connection.body.id);
   } finally {
     await disconnectTestStore();
   }
@@ -781,7 +806,7 @@ async function transactionStartDate() {
   const binding = { provider: 'woocommerce' };
   const client = app.get(WooCommerceClient);
   const queue = app.get(WooCommerceSyncQueue);
-  const enqueue = jest.mocked(queue.enqueueTenant);
+  const enqueue = jest.mocked(queue.enqueueStore);
   mockWebhooks();
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
   const orders = jest.spyOn(client, 'orders').mockResolvedValue([]);
@@ -847,7 +872,7 @@ async function transactionStartDate() {
     expect(synced.body.records).not.toContainEqual(
       expect.objectContaining({ order_id: String(old.id) }),
     );
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
     expect((await progress()).syncCursor).toBe(
       orders.mock.calls[1][3].getTime() / 1000,
     );
@@ -1005,7 +1030,7 @@ async function stockPreferences() {
       stock_sync_enabled: true,
       version: version + 1,
     });
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
     await setStockSync(version, false).expect(409);
     await runSync(undefined, STOCK_JOB);
     expect(writes).toEqual([5]);
@@ -1015,7 +1040,7 @@ async function stockPreferences() {
     enqueue.mockClear();
     sync.mockClear();
     await runSync();
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
     await runSync(undefined, STOCK_JOB);
     expect(sync).not.toHaveBeenCalled();
 
@@ -1039,7 +1064,7 @@ async function stockPreferences() {
         /** Allow the after-commit hook to finish on a separate connection. */
         (resolve) => setTimeout(resolve, 10),
       );
-    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
     await runSync(undefined, STOCK_JOB);
     expect(writes).toEqual([5, 8]);
     await request(app.getHttpServer())
@@ -1991,4 +2016,400 @@ async function approveCollectedCash() {
 it(
   'posts a confirmed cash delivery once using a stable order reference',
   approveCollectedCash,
+);
+
+/** Upgrade a populated copy of the old schema in private tables, never the tenant's live register. */
+async function migrateSingleStore() {
+  const tenant = await getTenantDb();
+  const config = tenant.client.config;
+  const prefix = 'test_' + randomBytes(5).toString('hex') + '_';
+  const db = knex({
+    ...config,
+    /** Keep both the original migrations and Objection models on the fixture tables. */
+    wrapIdentifier(name, wrap, context) {
+      const isolated =
+        name === 'sales_channels' ||
+        name === 'sales_channel_records' ||
+        name === 'sales_channel_records_channel_id_foreign';
+      return config.wrapIdentifier(
+        isolated ? prefix + name : name,
+        wrap,
+        context,
+      );
+    },
+  });
+  try {
+    await createChannels(db);
+    await addCursor(db);
+    const address = storeUrl + '/' + 'a'.repeat(950);
+    const original = {
+      provider: 'woocommerce' as const,
+      name: 'Original',
+      storeUrl: address,
+      credentials: 'encrypted-envelope',
+      status: 'connected' as const,
+      version: 9,
+      syncCursor: 123,
+      syncRevision: 4,
+      mappings: '{"customerId":1}',
+      previewId: randomUUID(),
+    };
+    const { id } = await SalesChannel.query(db).insert(original);
+    const order = {
+      channelId: id,
+      orderId: '12',
+      previewId: original.previewId,
+      snapshot: '{}',
+      invoiceId: 89,
+      paymentId: 32,
+    };
+    await SalesChannelRecord.query(db).insert(order);
+    await addStores(db);
+    const hash = storeUrlHash(address + '/');
+    expect(await SalesChannel.query(db).findById(id)).toMatchObject({
+      ...original,
+      id,
+      storeUrlHash: hash,
+    });
+    expect(await SalesChannelRecord.query(db).first()).toMatchObject(order);
+    await expect(
+      SalesChannel.query(db).insert({ ...original, storeUrlHash: hash }),
+    ).rejects.toMatchObject({ name: 'UniqueViolationError' });
+    const other = address + 'b';
+    await SalesChannel.query(db).insert({
+      ...original,
+      storeUrl: other,
+      storeUrlHash: storeUrlHash(other),
+    });
+    await expect(restoreSingleStore(db)).rejects.toThrow();
+    expect(await SalesChannel.query(db).resultSize()).toBe(2);
+  } finally {
+    await db.schema.dropTableIfExists(prefix + 'sales_channel_records');
+    await db.schema.dropTableIfExists(prefix + 'sales_channels');
+    await db.destroy();
+  }
+}
+it(
+  'migrates one long store URL without replacing its credentials, cursor or posted order',
+  migrateSingleStore,
+);
+
+/** Exercise two real connection rows and accounting histories against independently simulated stores. */
+async function multipleStores() {
+  const db = await getTenantDb();
+  const client = app.get(WooCommerceClient);
+  const queue = app.get(WooCommerceSyncQueue);
+  const enqueue = jest.mocked(queue.enqueueStore);
+  const { create } = mockWebhooks();
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const otherUrl = 'https://' + randomUUID() + '.example.test';
+  const initial = await state();
+  if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
+  const sku = 'multi-' + randomUUID();
+
+  /** Connect or rotate exactly the store approved by the authenticated operator. */
+  async function connect(
+    url: string,
+    version: number,
+    channelId?: number,
+  ): Promise<SalesChannelDto> {
+    const grant = await beginAuthorization(version, url, channelId);
+    await deliverKeys(grant.callback).expect(200);
+    const result = await post(finish, grant.approval).expect(200);
+    return snakeToCamel(result.body);
+  }
+
+  const first = await connect(storeUrl, initial.version, initial.id);
+  try {
+    const second = await connect(otherUrl, 0);
+    const a = first.id;
+    const b = second.id;
+    expect(b).not.toBe(a);
+    const list = await request(app.getHttpServer())
+      .get(route + '/connections')
+      .set(authHeaders())
+      .expect(200);
+    expect(list.body.authorization_available).toBe(true);
+    expect(list.body.connections).toEqual(
+      [first, second].map(
+        /** Require a minimal projection without registers, credentials or mappings. */
+        ({ id, name, status, version, storeUrl, lastSyncAt }) => ({
+          id,
+          name,
+          status,
+          version,
+          store_url: storeUrl,
+          last_sync_at: lastSyncAt,
+        }),
+      ),
+    );
+    await request(app.getHttpServer())
+      .get(route)
+      .set(authHeaders())
+      .expect(409);
+    await request(app.getHttpServer())
+      .get(route + '?channel_id=0')
+      .set(authHeaders())
+      .expect(400);
+    await request(app.getHttpServer())
+      .get(route + '?channel_id=4294967295')
+      .set(authHeaders())
+      .expect(404);
+    await post(route + '/sync', {}).expect(409);
+    await post(route + '/status', {
+      version: first.version,
+      status: 'paused',
+    }).expect(409);
+    await post(authorize, {
+      version: 0,
+      name: 'Duplicate',
+      store_url: otherUrl.toUpperCase() + '///',
+    }).expect(409);
+    await post(authorize, {
+      channel_id: a,
+      version: first.version,
+      name: 'Wrong',
+      store_url: otherUrl,
+    }).expect(409);
+    const pending = await beginAuthorization(second.version, otherUrl, b);
+    await deliverKeys(pending.callback).expect(200);
+
+    enqueue.mockClear();
+    await runSync(undefined, DISPATCH_JOB);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, a);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, b);
+    const date = new Date().toISOString().slice(0, 10);
+    const sale = paidOrder(first.currency, date);
+    const other = { ...sale, transaction_id: 'ch_' + randomUUID() };
+    const orders = jest.spyOn(client, 'orders').mockImplementation(
+      /** Simulate one unavailable store during the first concurrent scan. */
+      async (url) => {
+        if (url === storeUrl) throw new Error('Unavailable');
+        return [other];
+      },
+    );
+    jest.spyOn(client, 'refunds').mockResolvedValue([]);
+    jest.spyOn(client, 'order').mockImplementation(
+      /** Validate posting against the connection's own source. */
+      async (url) => (url === storeUrl ? sale : other),
+    );
+    await Promise.all([
+      expect(runSync(undefined, SYNC_JOB, a)).rejects.toThrow(
+        'WooCommerce order sync failed.',
+      ),
+      runSync(undefined, SYNC_JOB, b),
+    ]);
+    expect((await state(b)).records[0].orderId).toBe(String(sale.id));
+    expect((await state(a)).lastSyncAt).toBe(first.lastSyncAt);
+    orders.mockImplementation(
+      /** Simulate recovery with an identical WooCommerce order number. */
+      async (url) => [url === storeUrl ? sale : other],
+    );
+    const window = { from_date: date, to_date: date };
+    await Promise.all([
+      post(route + '/preview', { ...window, channel_id: a }).expect(200),
+      post(route + '/preview', { ...window, channel_id: b }).expect(200),
+    ]);
+    const taxRateId = await createTaxRate(10);
+    const income = await post('/accounts', {
+      accountType: 'income',
+      name: 'Store income ' + randomUUID(),
+      code: randomBytes(3).toString('hex').toUpperCase(),
+    }).expect(201);
+    for (const store of [first, second]) {
+      await request(app.getHttpServer())
+        .put(route + '/mappings')
+        .set(authHeaders())
+        .send({
+          channel_id: store.id,
+          version: store.version,
+          customer_id: await createCustomer(first.currency),
+          sales_account_id: income.body.id,
+          shipping_account_id: income.body.id,
+          fee_account_id: income.body.id,
+          confirm_non_inventory: true,
+          gateways: [
+            {
+              method: sale.payment_method,
+              clearing_account_id: await createBankAccount(),
+            },
+          ],
+          taxes: [{ rate_id: '7', tax_rate_id: taxRateId }],
+        })
+        .expect(200);
+    }
+    await post(finish, pending.approval).expect(409);
+    const north = await state(a);
+    const south = await state(b);
+    expect(north.mappings.customerId).not.toEqual(south.mappings.customerId);
+    const [one] = north.records;
+    const [two] = south.records;
+    expect(one.id).not.toBe(two.id);
+    expect(one.orderId).toEqual(two.orderId);
+    const path = route + '/records/' + one.id + '/action';
+    const approval = {
+      action: 'post',
+      revision: one.revision,
+      confirmed: true,
+    };
+    await post(path, { ...approval, channel_id: b }).expect(404);
+    await post(bulkAction, {
+      channel_id: b,
+      action: 'exclude',
+      records: [{ id: one.id, revision: one.revision }],
+    }).expect(409);
+    await post(path, { ...approval, channel_id: a }).expect(200);
+    const transaction = other.transaction_id;
+    other.transaction_id = sale.transaction_id;
+    const repeat = await post(route + '/preview', {
+      ...window,
+      channel_id: b,
+    }).expect(200);
+    expect(repeat.body.records[0].status).toBe('review');
+    other.transaction_id = transaction;
+    const refreshed = await post(route + '/preview', {
+      ...window,
+      channel_id: b,
+    }).expect(200);
+    await post(route + '/records/' + two.id + '/action', {
+      ...approval,
+      channel_id: b,
+      revision: refreshed.body.records[0].revision,
+    }).expect(200);
+
+    const refund: WooRefund = {
+      id: randomInt(100000000, 1000000000),
+      parent_id: sale.id,
+      date_created_gmt: sale.date_paid_gmt,
+      amount: '22.00',
+      refunded_payment: true,
+      line_items: [
+        {
+          ...sale.line_items[0],
+          id: 99,
+          quantity: -1,
+          total: '-20',
+          total_tax: '-2',
+          taxes: [{ id: 7, total: '-2' }],
+        },
+      ],
+    };
+    jest.spyOn(client, 'refundsById').mockResolvedValue([refund]);
+    sale.refunds = other.refunds = [{ id: refund.id, total: '-22' }];
+    const [, , topic, url, secret] = create.mock.calls[2];
+    const raw = JSON.stringify({ id: sale.id });
+    enqueue.mockClear();
+    await request(app.getHttpServer())
+      .post(new URL(url).pathname.slice(4))
+      .set(
+        'X-WC-Webhook-Signature',
+        createHmac('sha256', secret).update(raw).digest('base64'),
+      )
+      .set('X-WC-Webhook-Topic', topic)
+      .set('X-WC-Webhook-ID', '23')
+      .type('json')
+      .send(raw)
+      .expect(200);
+    expect(enqueue).toHaveBeenCalledWith(
+      orgainzationId,
+      b,
+      expect.objectContaining({ orderId: String(sale.id) }),
+    );
+    expect((await state(a)).ordersChanged).toBe(false);
+    await runSync(enqueue.mock.calls[0][2], SYNC_JOB, b);
+    expect((await state(a)).records[0].refunds).toBeUndefined();
+    await post(route + '/sync', { channel_id: a }).expect(200);
+    const posted = (await state(a)).records[0];
+    const alsoPosted = (await state(b)).records[0];
+    expect(posted.invoiceId).not.toBe(alsoPosted.invoiceId);
+    expect(posted.paymentId).not.toBe(alsoPosted.paymentId);
+    expect(posted.refunds[0].creditNoteId).toEqual(expect.any(Number));
+    expect(alsoPosted.refunds[0].creditNoteId).toEqual(expect.any(Number));
+    expect(posted.refunds[0].creditNoteId).not.toBe(
+      alsoPosted.refunds[0].creditNoteId,
+    );
+    expect(posted.refunds[0].refundPaymentId).not.toBe(
+      alsoPosted.refunds[0].refundPaymentId,
+    );
+
+    await insertStockItems(db, [
+      {
+        name: sku,
+        code: sku,
+        type: 'inventory',
+        active: true,
+        sellable: true,
+        inventoryAccountId: 1007,
+        quantityOnHand: 6,
+      },
+    ]);
+    const stock = jest.spyOn(client, 'syncStock').mockResolvedValue('sku');
+    await request(app.getHttpServer())
+      .put(route + '/preferences')
+      .set(authHeaders())
+      .send({
+        channel_id: b,
+        version: south.version,
+        stock_sync_enabled: true,
+      })
+      .expect(200);
+    await Promise.all([
+      runSync(undefined, STOCK_JOB, a),
+      runSync(undefined, STOCK_JOB, b),
+    ]);
+    expect(stock).toHaveBeenCalledWith(
+      otherUrl,
+      expect.anything(),
+      expect.objectContaining({ sku }),
+      6,
+      expect.any(Function),
+    );
+    expect(
+      stock.mock.calls.every(
+        /** The other store has not opted into publishing. */
+        ([address]) => address === otherUrl,
+      ),
+    ).toBe(true);
+    await post(route + '/status', {
+      channel_id: b,
+      version: south.version + 1,
+      status: 'paused',
+    }).expect(200);
+    enqueue.mockClear();
+    await runSync(undefined, DISPATCH_JOB);
+    expect(enqueue.mock.calls).toEqual([[orgainzationId, a]]);
+    const disconnected = await post(route + '/status', {
+      channel_id: b,
+      version: south.version + 2,
+      status: 'disconnected',
+    }).expect(200);
+    expect(disconnected.body.records[0].invoice_id).toBe(alsoPosted.invoiceId);
+    expect((await state(a)).status).toBe('connected');
+    await post(authorize, {
+      version: 0,
+      name: 'Duplicate',
+      store_url: otherUrl,
+    }).expect(409);
+    const rotated = await connect(otherUrl, disconnected.body.version, b);
+    expect(rotated.id).toBe(b);
+    expect(rotated.records[0].refunds).toEqual(alsoPosted.refunds);
+    expect(rotated.mappings.customerId).toBe(south.mappings.customerId);
+  } finally {
+    // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
+    const created = await SalesChannel.query(db).findOne({
+      storeUrl: otherUrl,
+    });
+    if (created) {
+      const filter = { channelId: created.id };
+      await SalesChannelRefund.query(db).where(filter).delete();
+      await SalesChannelRecord.query(db).where(filter).delete();
+      await SalesChannel.query(db).findById(created.id).delete();
+    }
+    await Item.query(db).where({ code: sku }).delete();
+    await disconnectTestStore();
+  }
+}
+it(
+  'isolates matching orders, refunds, webhooks, inventory, approvals and retries across stores',
+  multipleStores,
 );

@@ -30,6 +30,7 @@ export class SalesChannel extends BaseModel {
   provider: SalesChannelProvider;
   name: string;
   storeUrl: string;
+  storeUrlHash: string;
   status: 'connected' | 'paused' | 'disconnected';
   credentials: string | null;
   mappings: string | null;

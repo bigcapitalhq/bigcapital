@@ -2,7 +2,10 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import * as moment from 'moment-timezone';
 import { DatabaseColumn } from '@/models/DatabaseColumn';
-import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import {
+  isMissingChannelSchema,
+  SalesChannel,
+} from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
@@ -44,28 +47,53 @@ export class WooCommerceSyncService {
     return start.unix();
   }
 
+  /** Gives each active connection an independent retry budget and cursor. */
+  async dispatch(): Promise<void> {
+    const organizationId = this.tenancy.getOrganizationId();
+    const stores = await SalesChannel.query(this.tenantDb())
+      .select('id')
+      .where({ provider: 'woocommerce', status: 'connected' })
+      .whereNotNull('credentials')
+      .catch(
+        /** A new workspace might still be waiting for the connector migration. */
+        (error: unknown) => {
+          if (isMissingChannelSchema(error)) return [];
+          throw error;
+        },
+      );
+    await Promise.all(
+      stores.map(
+        /** A slow store must not delay scheduling another. */
+        (store) => this.queue.enqueueStore(organizationId, store.id),
+      ),
+    );
+  }
+
   /** Refreshes the saved period immediately and hands oversized imports to the worker. */
-  async syncNow(): Promise<void> {
-    const store = await SalesChannel.query(this.tenantDb()).findOne({
-      provider: 'woocommerce',
-      status: 'connected',
-    });
-    if (!store?.credentials)
-      throw new ConflictException('Connect or resume the store first.');
+  async syncNow(channelId?: number): Promise<number> {
+    const store = await this.channels.activeStore(
+      this.tenantDb(),
+      this.woo.provider,
+      channelId,
+    );
 
     // Include changes from the current second even on two consecutive clicks.
     const until = Math.floor(Date.now() / 1000) + 1;
     const start =
       (await this.startSecond(store)) ??
       Math.min(store.syncCursor ?? until, until - daySeconds);
-    if (start >= until) return;
+    if (start >= until) return store.id;
     // A quiet store can return its entire history in a single scan.
     const more = await this.scanAndSave(store, start, until, 0, until);
-    if (more) await this.woo.requestSync();
+    if (more) await this.woo.requestSync(store.id);
+    return store.id;
   }
 
   /** Refreshes one notification or returns whether another batch of history remains. */
-  async sync(change?: WooCommerceSyncChange): Promise<boolean> {
+  async sync(
+    channelId: number,
+    change?: WooCommerceSyncChange,
+  ): Promise<boolean> {
     const db = this.tenantDb();
     // Tenant migrations can roll out independently of the API and the workers.
     const migrated = await DatabaseColumn.findColumn(
@@ -78,6 +106,7 @@ export class WooCommerceSyncService {
     const until = Math.floor(Date.now() / 1000);
     for (let index = 0; index < maxWindowsPerJob; index++) {
       const store = await SalesChannel.query(db).findOne({
+        id: channelId,
         provider: 'woocommerce',
         status: 'connected',
       });
@@ -93,7 +122,10 @@ export class WooCommerceSyncService {
 
       // Stock recovery and order polling have independent progress and retry budgets.
       if (index === 0 && store.stockSyncVersion != null)
-        await this.queue.enqueueStock(this.tenancy.getOrganizationId());
+        await this.queue.enqueueStock(
+          this.tenancy.getOrganizationId(),
+          store.id,
+        );
 
       const start = await this.startSecond(store);
       const cursor = Math.max(

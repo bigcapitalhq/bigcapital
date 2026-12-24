@@ -204,7 +204,8 @@ export class WooCommerceWebhooksService {
         const db = this.tenantDb();
         const binding = { provider: 'woocommerce', webhookRoute: route };
         const store = await SalesChannel.query(db).findOne(binding);
-        if (!store?.credentials) throw new ForbiddenException();
+        if (!store?.credentials || store.webhookRoute !== route)
+          throw new ForbiddenException();
         const { webhooks } = this.secrets.decryptStore(store, organizationId);
         if (!webhooks || String(webhooks.ids[topic]) !== id)
           throw new ForbiddenException();
@@ -216,10 +217,10 @@ export class WooCommerceWebhooksService {
           return;
         // Coalesce repeat deliveries without storing the order payload or changing the accounting revision.
         const connected = await SalesChannel.query(db)
-          .where({ ...binding, status: 'connected' })
+          .where({ ...binding, id: store.id, status: 'connected' })
           .patch({ pendingWebhook: change.marker });
         if (connected)
-          await this.syncQueue.enqueueTenant(organizationId, change);
+          await this.syncQueue.enqueueStore(organizationId, store.id, change);
       },
     );
   }

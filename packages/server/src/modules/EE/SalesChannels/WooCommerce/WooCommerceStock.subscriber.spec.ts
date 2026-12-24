@@ -15,12 +15,14 @@ afterEach(function restoreSalesChannel() {
 /** Simulates the commit boundary without starting a worker or connecting to Redis. */
 function fixture() {
   const enqueueStock = jest.fn();
-  const first = jest.fn().mockResolvedValue({ id: 1 });
+  const eligible = jest.fn().mockResolvedValue([{ id: 1 }]);
   const query = {
     select: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
-    whereNotNull: jest.fn().mockReturnThis(),
-    first,
+    whereNotNull: jest.fn().mockImplementation(
+      /** Resolve the selected connections after checking for credentials. */
+      (column: string) => (column === 'credentials' ? query : eligible()),
+    ),
   };
   const db = {} as Knex;
   jest
@@ -40,7 +42,7 @@ function fixture() {
     direction: 'IN',
     quantity: 2,
   } as InventoryTransaction;
-  return { subscriber, imports, enqueueStock, first, movement, db };
+  return { subscriber, imports, enqueueStock, eligible, movement, db };
 }
 
 /** Waits for the transaction hook to finish its asynchronous work. */
@@ -53,7 +55,8 @@ function flush() {
 
 /** Checks that an edit never publishes the interim reversal. */
 it('checks preferences once after commit and skips a disabled store', async () => {
-  const { subscriber, movement, enqueueStock, first, db } = fixture();
+  const { subscriber, movement, enqueueStock, eligible, db } = fixture();
+  eligible.mockResolvedValueOnce([{ id: 1 }, { id: 2 }]);
   const trx = {
     executionPromise: Promise.resolve(),
   } as unknown as Knex.Transaction;
@@ -64,21 +67,22 @@ it('checks preferences once after commit and skips a disabled store', async () =
     trx,
   });
   subscriber.onMovement({ inventoryTransactions: [movement], trx });
-  expect(first).not.toHaveBeenCalled();
+  expect(eligible).not.toHaveBeenCalled();
   await flush();
   expect(SalesChannel.query).toHaveBeenCalledWith(db);
-  expect(first).toHaveBeenCalledTimes(1);
-  expect(enqueueStock).toHaveBeenCalledWith('shop');
-  first.mockResolvedValue(undefined);
+  expect(eligible).toHaveBeenCalledTimes(1);
+  expect(enqueueStock).toHaveBeenCalledWith('shop', 1);
+  expect(enqueueStock).toHaveBeenCalledWith('shop', 2);
+  eligible.mockResolvedValue([]);
   subscriber.onMovement({ inventoryTransactions: [movement], trx: undefined });
   await flush();
-  expect(first).toHaveBeenCalledTimes(2);
-  expect(enqueueStock).toHaveBeenCalledTimes(1);
+  expect(eligible).toHaveBeenCalledTimes(2);
+  expect(enqueueStock).toHaveBeenCalledTimes(2);
 });
 
 /** Prevents a failed document, trial import or warehouse transfer from triggering a stock check. */
 it('ignores rollbacks, previews and zero-net inventory events', async () => {
-  const { subscriber, movement, imports, first } = fixture();
+  const { subscriber, movement, imports, eligible } = fixture();
   const trx = {
     executionPromise: Promise.reject(new Error('rolled back')),
   } as unknown as Knex.Transaction;
@@ -97,7 +101,7 @@ it('ignores rollbacks, previews and zero-net inventory events', async () => {
     trx: undefined,
   });
   await flush();
-  expect(first).not.toHaveBeenCalled();
+  expect(eligible).not.toHaveBeenCalled();
 });
 
 /** Name-only inventory can start matching when created or renamed. */

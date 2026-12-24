@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
@@ -20,6 +21,7 @@ import {
   ChannelBulkActionDto,
   ChannelMappingsDto,
   ChannelPreviewDto,
+  ChannelQueryDto,
   ChannelStatusDto,
   SalesChannelDto,
 } from './SalesChannel.dto';
@@ -47,11 +49,17 @@ export abstract class ChannelOperations {
   /** Returns the latest store preview without contacting the provider. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Get()
-  getChannel(@Req() request: ChannelRequest) {
+  getChannel(@Req() request: ChannelRequest, @Query() query: ChannelQueryDto) {
+    return this.register(request, query.channelId);
+  }
+
+  /** Returns the exact store that handled a command, even if another connection was just added. */
+  protected register(request: ChannelRequest, channelId?: number | null) {
     return this.channels.getChannel(
       canPost(request),
       this.connector,
       canRefund(request.ability),
+      channelId,
     );
   }
 
@@ -63,8 +71,8 @@ export abstract class ChannelOperations {
     @Body() body: ChannelStatusDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.channels.changeStatus(body, this.connector);
-    return this.getChannel(request);
+    const channelId = await this.channels.changeStatus(body, this.connector);
+    return this.register(request, channelId);
   }
 
   /** Saves verified account, customer and tax mappings. */
@@ -74,8 +82,8 @@ export abstract class ChannelOperations {
     @Body() body: ChannelMappingsDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.channels.saveMappings(body, this.connector);
-    return this.getChannel(request);
+    const channelId = await this.channels.saveMappings(body, this.connector);
+    return this.register(request, channelId);
   }
 
   /** Syncs a bounded window and applies refunds to previously approved sales. */
@@ -86,8 +94,8 @@ export abstract class ChannelOperations {
     @Body() body: ChannelPreviewDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.channels.preview(body, this.connector);
-    return this.getChannel(request);
+    const channelId = await this.channels.preview(body, this.connector);
+    return this.register(request, channelId);
   }
 
   /** Excludes or restores a selection of unposted orders in one transaction. */
@@ -98,8 +106,8 @@ export abstract class ChannelOperations {
     @Body() body: ChannelBulkActionDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.channels.bulkAction(body, this.connector);
-    return this.getChannel(request);
+    const channelId = await this.channels.bulkAction(body, this.connector);
+    return this.register(request, channelId);
   }
 
   /** Applies a reviewed order action or confirms an actual manual return of funds. */
@@ -116,12 +124,12 @@ export abstract class ChannelOperations {
         'Creating invoices and payments requires both permissions.',
       );
     }
-    await this.channels.act(
+    const channelId = await this.channels.act(
       id,
       body,
       this.connector,
       canRefund(request.ability),
     );
-    return this.getChannel(request);
+    return this.register(request, channelId);
   }
 }

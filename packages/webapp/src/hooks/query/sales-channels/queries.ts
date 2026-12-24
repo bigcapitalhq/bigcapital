@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { accountsKeys } from '../accounts/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
@@ -16,6 +20,8 @@ import {
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useApiFetcher } from '@/hooks/useRequest';
 
+export type Connections = components['schemas']['SalesChannelConnectionsDto'];
+export type Connection = Connections['connections'][number];
 export type SalesChannel = components['schemas']['SalesChannelDto'];
 export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelRefund = NonNullable<ChannelRecord['refunds']>[number];
@@ -45,26 +51,28 @@ export type ChannelAction =
 function sendAction(
   api: ApiFetcher,
   action: ChannelAction,
+  channelId?: number,
 ): Promise<ApiResponse<SalesChannel> | void> {
+  if (action.type === 'authorize' || action.type === 'finish')
+    return connectWooCommerce(api, action);
+  if (!channelId) throw new Error('Missing store connection.');
   switch (action.type) {
-    case 'authorize':
-    case 'finish':
-      return connectWooCommerce(api, action);
     case 'sync':
       return api
         .path('/api/sales-channels/woocommerce/sync')
         .method('post')
-        .create()({});
+        .create()({ channelId });
     case 'mappings':
       return api
         .path('/api/sales-channels/woocommerce/mappings')
         .method('put')
-        .create()(action.values);
+        .create()({ ...action.values, channelId });
     case 'preferences':
       return api
         .path('/api/sales-channels/woocommerce/preferences')
         .method('put')
         .create()({
+        channelId,
         version: action.version,
         stockSyncEnabled: action.stockSyncEnabled,
         transactionStartDate: action.transactionStartDate,
@@ -74,6 +82,7 @@ function sendAction(
         .path('/api/sales-channels/woocommerce/status')
         .method('post')
         .create()({
+        channelId,
         version: action.version,
         status: action.status,
       });
@@ -81,12 +90,17 @@ function sendAction(
       return api
         .path('/api/sales-channels/woocommerce/records/bulk-action')
         .method('post')
-        .create()({ action: action.action, records: action.records });
+        .create()({
+        channelId,
+        action: action.action,
+        records: action.records,
+      });
     case 'record':
       return api
         .path('/api/sales-channels/woocommerce/records/{id}/action')
         .method('post')
         .create()({
+        channelId,
         id: action.id,
         revision: action.revision,
         action: action.action,
@@ -121,45 +135,77 @@ function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
   return false;
 }
 
-/** Caches the organization’s register, keeps secrets out of the mutation cache and pauses background reads during review. */
-export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
-  const api = useApiFetcher({ enableCamelCaseTransform: true });
-  const queryClient = useQueryClient();
-  const queryKey = [
+/** Shares a tenant and provider prefix across the directory and its registers. */
+function useChannelKeys() {
+  const root = [
     'sales-channels',
     useAuthOrganizationId(),
     'woocommerce',
   ] as const;
-  const [activeAction, setActiveAction] = useState<
-    ChannelAction['type'] | null
-  >(null);
-  const pending = useRef(false);
-  const canRefresh = !dialogOpen && !activeAction;
+  return {
+    connections: [...root, 'connections'] as const,
+    /** Keeps every register independent, including paused and disconnected stores. */
+    register: (channelId: number) => [...root, channelId] as const,
+  };
+}
 
-  /** Refreshes native ledgers after an approval or subsequent refund sync. */
-  function refreshDocuments(data: SalesChannel, posted = false) {
-    if (
-      !posted &&
-      !hasNewRefunds(data, queryClient.getQueryData<SalesChannel>(queryKey))
-    )
-      return;
-    for (const key of [
-      invoicesKeys.all(),
-      paymentReceivesKeys.all(),
-      creditNotesKeys.all(),
-      creditNotesKeys.detail(null).slice(0, 1),
-      creditNotesKeys.refund(null).slice(0, 1),
-      creditNotesKeys.refundTransaction(null).slice(0, 1),
-      accountsKeys.all(),
-      customersKeys.all(),
-      cashflowAccountsKeys.all(),
-      financialReportsKeys.all(),
-    ]) {
-      void queryClient.invalidateQueries({ queryKey: key });
-    }
+/** Loads only public connection summaries and approval readiness. */
+export function useConnections() {
+  const api = useApiFetcher({ enableCamelCaseTransform: true });
+  const keys = useChannelKeys();
+  return useQuery({
+    queryKey: keys.connections,
+    retry: false,
+    /** Read the directory without fetching any order data. */
+    async queryFn({ signal }): Promise<Connections> {
+      const { data } = await api
+        .path('/api/sales-channels/woocommerce/connections')
+        .method('get')
+        .create()({}, { signal });
+      return data;
+    },
+  });
+}
+
+/** Refreshes native ledgers after an approval or subsequent refund sync. */
+function refreshDocuments(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+  data: SalesChannel,
+  posted = false,
+) {
+  if (
+    !posted &&
+    !hasNewRefunds(data, queryClient.getQueryData<SalesChannel>(queryKey))
+  )
+    return;
+  for (const key of [
+    invoicesKeys.all(),
+    paymentReceivesKeys.all(),
+    creditNotesKeys.all(),
+    creditNotesKeys.detail(null).slice(0, 1),
+    creditNotesKeys.refund(null).slice(0, 1),
+    creditNotesKeys.refundTransaction(null).slice(0, 1),
+    accountsKeys.all(),
+    customersKeys.all(),
+    cashflowAccountsKeys.all(),
+    financialReportsKeys.all(),
+  ]) {
+    void queryClient.invalidateQueries({ queryKey: key });
   }
+}
 
-  const channel = useQuery<SalesChannel>({
+/** Caches the organization’s register and pauses background reads during review. */
+export function useSalesChannel(
+  channelId: number | undefined,
+  canRefresh: boolean,
+) {
+  const api = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+  const keys = useChannelKeys();
+  const queryKey = keys.register(channelId ?? 0);
+  return useQuery<SalesChannel>({
+    enabled: !!channelId,
     queryKey,
     retry: false,
     refetchOnWindowFocus: canRefresh,
@@ -175,28 +221,54 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
         .path('/api/sales-channels/woocommerce')
         .method('get')
         .create();
-      const { data } = await get({}, { signal });
-      if (!signal.aborted) refreshDocuments(data);
+      const { data } = await get({ channelId }, { signal });
+      if (data.id !== channelId)
+        throw new Error('Unexpected store connection.');
+      if (!signal.aborted) refreshDocuments(queryClient, queryKey, data);
       return data;
     },
   });
+}
 
+/** Keeps secrets out of the mutation cache and writes responses to the exact affected register. */
+export function useChannelCommands() {
+  const api = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+  const keys = useChannelKeys();
+  const [activeAction, setActiveAction] = useState<
+    ChannelAction['type'] | null
+  >(null);
+  const pending = useRef(false);
   /** Serializes user actions and refreshes native sales data after posting. */
-  async function update(action: ChannelAction) {
-    if (pending.current) return false;
+  async function update(
+    action: ChannelAction,
+    channelId?: number,
+  ): Promise<{ channelId?: number } | undefined> {
+    if (pending.current) return;
     pending.current = true;
     setActiveAction(action.type);
     try {
-      const response = await sendAction(api, action);
-      if (!response) return true;
+      const response = await sendAction(api, action, channelId);
+      if (!response || (action.type === 'finish' && !action.approved))
+        return {};
       const { data } = response;
+      if (!data.id || (channelId && data.id !== channelId))
+        throw new Error('Unexpected store connection.');
+      const queryKey = keys.register(data.id);
       await queryClient.cancelQueries({ queryKey });
       refreshDocuments(
+        queryClient,
+        queryKey,
         data,
         action.type === 'record' && action.action === 'post',
       );
       queryClient.setQueryData(queryKey, data);
-      return true;
+      // A directory read started before approval can still be in flight on the first visit.
+      if (action.type === 'finish')
+        await queryClient.cancelQueries({ queryKey: keys.connections });
+      if (action.type !== 'record' && action.type !== 'bulk')
+        await queryClient.invalidateQueries({ queryKey: keys.connections });
+      return { channelId: data.id };
     } finally {
       pending.current = false;
       setActiveAction(null);
@@ -204,7 +276,6 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
   }
 
   return {
-    channel,
     update,
     busy: activeAction !== null,
     syncingOrders: activeAction === 'sync',

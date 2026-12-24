@@ -85,12 +85,17 @@ export class WooCommerceStockSubscriber {
       /** Skip disconnected, paused, disabled and not-yet-migrated workspaces. */
       async () => {
         try {
-          const store = await SalesChannel.query(db)
+          const stores = await SalesChannel.query(db)
             .select('id')
             .where({ provider: 'woocommerce', status: 'connected' })
-            .whereNotNull('stockSyncVersion')
-            .first();
-          if (store) await this.queue.enqueueStock(organizationId);
+            .whereNotNull('credentials')
+            .whereNotNull('stockSyncVersion');
+          await Promise.all(
+            stores.map(
+              /** Publish the same inventory balance independently to each opted-in store. */
+              (store) => this.queue.enqueueStock(organizationId, store.id),
+            ),
+          );
         } catch (error) {
           if (!isMissingChannelSchema(error, 'stockSyncVersion'))
             this.logger.warn(

@@ -4,26 +4,34 @@ import {
   Classes,
   Icon,
   Intent,
+  NavbarGroup,
   Spinner,
   Tag,
 } from '@blueprintjs/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
+import { Link, useHistory, useLocation } from 'react-router-dom';
+import { ChannelLoading, errorMessage } from './ChannelFeedback';
 import { DisconnectDialog, PreferencesDialog } from './ConnectionDialogs';
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
-import { SalesChannelsActionsBar } from './SalesChannelsActionsBar';
+import {
+  SalesChannelsActionsBar,
+  StoreSelector,
+} from './SalesChannelsActionsBar';
 import type { OrderFilters } from './OrderRegister';
 import type {
   ChannelAction,
   ChannelBulkAction,
   ChannelRecord,
+  Connection,
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
 import type { ApiError } from 'openapi-typescript-fetch';
 import {
   AppToaster,
+  DashboardActionsBar,
   DashboardInsider,
   DashboardPageContent,
 } from '@/components';
@@ -38,14 +46,20 @@ import { index as PaymentReceiveDetailDrawer } from '@/containers/Drawers/Paymen
 import { index as RefundCreditNoteDetailDrawer } from '@/containers/Drawers/RefundCreditNoteDetailDrawer';
 import { CreditNotesListDrawers } from '@/containers/Sales/CreditNotes/CreditNotesLanding/CreditNotesListDrawers';
 import { ConnectorAccess } from '@/ee/sales-channels/ConnectorAccess';
-import {
-  authorizationErrorMessage,
-  useAuthorizationReturn,
-} from '@/ee/sales-channels/woocommerce/authorization';
+import { useAuthorizationReturn } from '@/ee/sales-channels/woocommerce/authorization';
 import { WooCommerceConnectionDialog } from '@/ee/sales-channels/woocommerce/WooCommerceConnectionDialog';
-import { useSalesChannel } from '@/hooks/query/sales-channels/queries';
-import { useAuthOrganizationId } from '@/hooks/state/authentication';
+import {
+  useChannelCommands,
+  useConnections,
+  useSalesChannel,
+} from '@/hooks/query/sales-channels/queries';
+import {
+  useAuthOrganizationId,
+  useAuthUserId,
+} from '@/hooks/state/authentication';
+import { useDispatchAction } from '@/hooks/state/dashboard';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
+import { closeDrawer } from '@/store/dashboard/dashboard.actions';
 
 type Panel =
   | 'connect'
@@ -53,44 +67,162 @@ type Panel =
   | 'mappings'
   | 'preferences'
   | ChannelRecord;
-export interface ChannelDialogProps {
-  channel: SalesChannel;
+export interface ChannelDialogProps<
+  K extends keyof SalesChannel = keyof SalesChannel,
+> {
+  channel: Pick<SalesChannel, K>;
   busy: boolean;
   close: () => void;
   submit: (action: ChannelAction) => void;
 }
 
-/** Displays a safe server explanation or a localized fallback for network failures. */
-function errorMessage(error: unknown, action: ChannelAction) {
-  const authorizationError = authorizationErrorMessage(error);
-  if (authorizationError) return authorizationError;
-  const { status, data } = error as ApiError;
-  const message = data?.errors?.[0]?.message ?? data?.message;
-  if (status && status < 500 && typeof message === 'string') return message;
-  if (action.type === 'finish' && action.approved)
-    return intl.get('sales_channels.authorization_failed');
-  return intl.get('sales_channels.error');
-}
-
 /** Isolates open forms and credentials when the user switches workspaces. */
 export default function SalesChannelsPage() {
   const organizationId = useAuthOrganizationId();
+  const userId = useAuthUserId();
+  const storageKey = `sales-channels.woocommerce.${organizationId}.${userId}`;
   return (
     <DashboardInsider name="sales-channels">
       <ConnectorAccess name="WooCommerce">
-        <StorePanel key={organizationId} />
+        <Transactions key={storageKey} storageKey={storageKey} />
       </ConnectorAccess>
     </DashboardInsider>
   );
 }
 
+/** Handles the browser return before choosing a register, including the first store in an organization. */
+function Transactions({ storageKey }: { storageKey: string }) {
+  const directory = useConnections();
+  const { update, finishingAuthorization } = useChannelCommands();
+  const history = useHistory();
+  const location = useLocation();
+  const [remembered, remember] = useLocalStorage<number | null>(
+    storageKey,
+    null,
+  );
+  const stores = directory.data?.connections ?? [];
+  const requested = Number(
+    new URLSearchParams(location.search).get('channelId'),
+  );
+  const selected =
+    stores.find(
+      /** A direct link can select even a disconnected store. */
+      (store) => store.id === requested,
+    ) ??
+    stores.find(
+      /** Restore the last store only if it still belongs to this organization. */
+      (store) => store.id === remembered,
+    ) ??
+    stores.find(
+      /** Prefer an active register for the first visit. */
+      (store) => store.status === 'connected',
+    ) ??
+    stores[0];
+
+  useEffect(
+    /** Remember direct links as well as manual choices. */
+    () => {
+      if (selected && remembered !== selected.id && !finishingAuthorization)
+        remember(selected.id);
+    },
+    [selected, remembered, remember, finishingAuthorization],
+  );
+
+  /** Preserve unrelated query parameters and the fragment when switching stores. */
+  function selectStore(id: number, replace = false) {
+    const current = history.location;
+    const params = new URLSearchParams(current.search);
+    params.set('channelId', String(id));
+    const next = { ...current, search: params.toString() };
+    if (replace) history.replace(next);
+    else history.push(next);
+  }
+
+  /** Select only the ID confirmed by the authenticated approval response. */
+  async function finish(action: ChannelAction) {
+    if (action.type !== 'finish') return;
+    try {
+      const result = await update(action);
+      if (!result) return;
+      if (result.channelId) selectStore(result.channelId, true);
+      AppToaster.show({
+        intent: action.approved ? Intent.SUCCESS : Intent.NONE,
+        message: intl.get(
+          action.approved
+            ? 'sales_channels.done.connect'
+            : 'sales_channels.authorization_cancelled',
+        ),
+      });
+    } catch (error) {
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: errorMessage(error, action),
+      });
+    }
+  }
+
+  useAuthorizationReturn(finish);
+  if (finishingAuthorization)
+    return (
+      <div className={styles.loading} role="status">
+        <Spinner size={30} />
+        <p>{intl.get('sales_channels.authorization_finishing')}</p>
+      </div>
+    );
+  if (!directory.data) return <ChannelLoading query={directory} />;
+  if (!selected)
+    return (
+      <div className={styles.empty} data-testId="channels-empty">
+        <Icon icon="shop" size={28} className={Classes.TEXT_MUTED} />
+        <h3>{intl.get('sales_channels.no_stores')}</h3>
+        <p>{intl.get('sales_channels.no_stores_hint')}</p>
+        <Link to="/sales-channels/connectors">
+          {intl.get('sales_channels.manage_connectors')}
+        </Link>
+      </div>
+    );
+  return (
+    <StorePanel
+      key={selected.id}
+      connection={selected}
+      stores={stores}
+      selectStore={selectStore}
+    />
+  );
+}
+
 /** Shows the current store, setup controls and previously scanned orders. */
-function StorePanel() {
+function StorePanel({
+  connection,
+  stores,
+  selectStore,
+}: {
+  connection: Connection;
+  stores: Connection[];
+  selectStore: (id: number) => void;
+}) {
+  const channelId = connection.id;
+  const dismissDrawer = useDispatchAction(closeDrawer);
+  useEffect(
+    /** Native document drawers live in Redux and otherwise survive a register change. */
+    () => {
+      /** Close documents from the previous store when leaving this register. */
+      return () => {
+        for (const drawer of [
+          DRAWERS.INVOICE_DETAILS,
+          DRAWERS.PAYMENT_RECEIVED_DETAILS,
+          DRAWERS.CREDIT_NOTE_DETAILS,
+          DRAWERS.CREDIT_NOTE_SEND_MAIL,
+          DRAWERS.REFUND_CREDIT_NOTE_DETAILS,
+        ])
+          dismissDrawer(drawer);
+      };
+    },
+    [dismissDrawer],
+  );
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { channel, busy, syncingOrders, finishingAuthorization, update } =
-    useSalesChannel({
-      dialogOpen: panel !== null,
-    });
+  const { busy, syncingOrders, update } = useChannelCommands();
+  const channel = useSalesChannel(channelId, !panel && !busy);
   const [filters, setFilters] = useState({ search: '', status: 'all' });
   const [selection, setSelection] = useState<{
     source: ChannelRecord[];
@@ -150,7 +282,7 @@ function StorePanel() {
   /** Applies one change and refreshes the register on a conflict. */
   async function submit(action: ChannelAction) {
     try {
-      if (!(await update(action))) return;
+      if (!(await update(action, channelId))) return;
       if (action.type !== 'sync') setPanel(null);
       if (action.type === 'authorize') return;
       if (action.type === 'bulk') {
@@ -160,17 +292,6 @@ function StorePanel() {
           message: intl.get('sales_channels.done.bulk_' + action.action, {
             count: action.records.length,
           }),
-        });
-        return;
-      }
-      if (action.type === 'finish') {
-        AppToaster.show({
-          intent: action.approved ? Intent.SUCCESS : Intent.NONE,
-          message: intl.get(
-            action.approved
-              ? 'sales_channels.done.connect'
-              : 'sales_channels.authorization_cancelled',
-          ),
         });
         return;
       }
@@ -210,27 +331,22 @@ function StorePanel() {
     }
   }
 
-  useAuthorizationReturn(submit);
-
-  if (finishingAuthorization)
+  if (!channel.data)
     return (
-      <div className={styles.loading} role="status">
-        <Spinner size={30} />
-        <p>{intl.get('sales_channels.authorization_finishing')}</p>
-      </div>
+      <section className={styles.page}>
+        <DashboardActionsBar name="sales-channels">
+          <NavbarGroup>
+            <StoreSelector
+              channel={connection}
+              stores={stores}
+              selectStore={selectStore}
+              busy={busy}
+            />
+          </NavbarGroup>
+        </DashboardActionsBar>
+        <ChannelLoading query={channel} />
+      </section>
     );
-  if (channel.isPending)
-    return <Spinner size={30} className={styles.loading} />;
-  if (!channel.data) {
-    return (
-      <Callout intent={Intent.DANGER} className={styles.loading}>
-        {intl.get('sales_channels.load_error')}{' '}
-        <Button small loading={channel.isFetching} onClick={retry}>
-          {intl.get('sales_channels.retry')}
-        </Button>
-      </Callout>
-    );
-  }
 
   const store = channel.data;
   const connected = store.status === 'connected';
@@ -264,6 +380,8 @@ function StorePanel() {
   return (
     <section className={styles.page} data-testId="sales-channels">
       <SalesChannelsActionsBar
+        stores={stores}
+        selectStore={selectStore}
         channel={store}
         busy={busy}
         syncingOrders={syncingOrders}

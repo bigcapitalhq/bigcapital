@@ -141,7 +141,7 @@ export class ChannelRefundService {
         'Review the original sale and refund details before syncing.',
       );
     const claims = await SalesChannelRefund.query(trx)
-      .where({ recordId: row.id })
+      .where({ recordId: row.id, channelId: row.channelId })
       .forUpdate();
     validateRefunds(order, claims);
     const metadata = await this.tenancy.getTenantMetadata();
