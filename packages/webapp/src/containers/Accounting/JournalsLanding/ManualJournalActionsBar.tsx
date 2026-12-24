@@ -1,6 +1,23 @@
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+  Alignment,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
 import React from 'react';
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent, Alignment } from '@blueprintjs/core';
 import { useHistory } from 'react-router-dom';
+import { useBulkDeleteManualJournalsDialog } from './hooks/use-bulk-delete-manual-journals-dialog';
+import { useManualJournalsContext } from './ManualJournalsListProvider';
+import { withManualJournals } from './withManualJournals';
+import { withManualJournalsActions } from './withManualJournalsActions';
+import type { WithManualJournalsProps } from './withManualJournals';
+import type { WithManualJournalsActionsProps } from './withManualJournalsActions';
+import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   Icon,
   AdvancedFilterPopover,
@@ -8,43 +25,61 @@ import {
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Can,
+  FeatureCan,
   If,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
-import { useRefreshJournals } from '@/hooks/query/manualJournals';
-import { useManualJournalsContext } from './ManualJournalsListProvider';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
+import { DialogsName } from '@/constants/dialogs';
+import { Features } from '@/constants/features';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useSaveSettings } from '@/hooks/query';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useRefreshJournals } from '@/hooks/query/manual-journals';
 
-import withManualJournals from './withManualJournals';
-import withManualJournalsActions from './withManualJournalsActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-
-import { compose } from '@/utils';
+interface ManualJournalActionsBarInnerProps
+  extends Pick<WithManualJournalsProps, 'manualJournalsSelectedRows'>,
+    WithManualJournalsActionsProps,
+    WithDialogActionsProps {
+  searchKeyword?: string;
+  manualJournalsFilterConditions: IFilterRole[];
+}
 
 /**
  * Manual journal actions bar.
  */
-function ManualJournalActionsBar({
+function ManualJournalActionsBarInner({
+  searchKeyword = '',
   // #withManualJournalsActions
   setManualJournalsTableState,
 
   // #withManualJournals
   manualJournalsFilterConditions,
+  manualJournalsSelectedRows = [],
 
-  // #withSettings
-  manualJournalsTableSize,
+  // #withDialogActions
+  openDialog,
+}: ManualJournalActionsBarInnerProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
-  // #withSettingsActions
-  addSetting,
-}) {
   // History context.
   const history = useHistory();
 
   // Manual journals context.
-  const { journalsViews, fields } = useManualJournalsContext();
+  const {
+    journalsViews,
+    fields,
+    manualJournalsSettings,
+    isManualJournalsFetching,
+  } = useManualJournalsContext();
+  const manualJournalsTableSize = manualJournalsSettings?.tableSize as
+    | string
+    | undefined;
+
+  // Exports pdf document.
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
   // Manual journals refresh action.
   const { refresh } = useRefreshJournals();
@@ -53,11 +88,15 @@ function ManualJournalActionsBar({
   const onClickNewManualJournal = () => {
     history.push('/make-journal-entry');
   };
-  // Handle delete button click.
-  const handleBulkDelete = () => {};
+  const { openBulkDeleteDialog, isValidatingBulkDeleteManualJournals } =
+    useBulkDeleteManualJournalsDialog();
+
+  const handleBulkDelete = () => {
+    openBulkDeleteDialog(manualJournalsSelectedRows);
+  };
 
   // Handle tab change.
-  const handleTabChange = (view) => {
+  const handleTabChange = (view?: { slig?: string }) => {
     setManualJournalsTableState({ viewSlug: view ? view.slig : null });
   };
   // Handle click a refresh Journals
@@ -67,12 +106,41 @@ function ManualJournalActionsBar({
   // Handle import button click.
   const handleImportBtnClick = () => {
     history.push('/manual-journals/import');
-  }
+  };
 
   // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('manualJournals', 'tableSize', size);
+  const handleTableRowSizeChange = (size: string) => {
+    saveSettings({
+      options: [{ group: 'manualJournals', key: 'tableSize', value: size }],
+    });
   };
+
+  // Handle the export button click.
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'manual_journal' });
+  };
+
+  // Handle the pdf print button click.
+  const handlePdfPrintBtnSubmit = () => {
+    downloadExportPdf({ resource: 'ManualJournal' });
+  };
+
+  if (!isEmpty(manualJournalsSelectedRows)) {
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteManualJournals}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
+  }
 
   return (
     <DashboardActionsBar>
@@ -97,12 +165,16 @@ function ManualJournalActionsBar({
             conditions: manualJournalsFilterConditions,
             defaultFieldKey: 'journal_number',
             fields,
-            onFilterChange: (filterConditions) => {
-              setManualJournalsTableState({ filterRoles: filterConditions });
+            onFilterChange: (filterConditions: IFilterRole[]) => {
+              setManualJournalsTableState({
+                filterRoles: filterConditions,
+              });
             },
           }}
         >
-          <DashboardFilterButton conditionsCount={manualJournalsFilterConditions.length} />
+          <DashboardFilterButton
+            conditionsCount={manualJournalsFilterConditions.length}
+          />
         </AdvancedFilterPopover>
 
         <If condition={false}>
@@ -115,7 +187,13 @@ function ManualJournalActionsBar({
           />
         </If>
 
-        <Button className={Classes.MINIMAL} icon={<Icon icon="print-16" iconSize={16} />} text={<T id={'print'} />} />
+        <NavbarDivider />
+        <Button
+          className={Classes.MINIMAL}
+          icon={<Icon icon="print-16" iconSize={16} />}
+          text={<T id={'print'} />}
+          onClick={handlePdfPrintBtnSubmit}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="file-import-16" iconSize={16} />}
@@ -126,12 +204,35 @@ function ManualJournalActionsBar({
           className={Classes.MINIMAL}
           icon={<Icon icon="file-export-16" iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
         <NavbarDivider />
-        <DashboardRowsHeightButton initialValue={manualJournalsTableSize} onChange={handleTableRowSizeChange} />
+        <DashboardRowsHeightButton
+          initialValue={manualJournalsTableSize}
+          onChange={handleTableRowSizeChange}
+        />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <FeatureCan feature={Features.ManualJournalTemplates}>
+          <Can I={ManualJournalAction.View} a={AbilitySubject.ManualJournal}>
+            <Button
+              minimal
+              icon="document"
+              text={<T id="journal_template.action_label" />}
+              onClick={() => history.push('/manual-journals/templates')}
+            />
+            <NavbarDivider />
+          </Can>
+        </FeatureCan>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setManualJournalsTableState({ searchKeyword })
+          }
+          isLoading={isManualJournalsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -142,14 +243,15 @@ function ManualJournalActionsBar({
   );
 }
 
-export default compose(
-  withDialogActions,
+export const ManualJournalActionsBar = FF.pipe(
+  ManualJournalActionsBarInner,
+  withManualJournals(
+    ({ manualJournalsTableState, manualJournalsSelectedRows }) => ({
+      searchKeyword: manualJournalsTableState.searchKeyword,
+      manualJournalsFilterConditions: manualJournalsTableState.filterRoles,
+      manualJournalsSelectedRows,
+    }),
+  ),
   withManualJournalsActions,
-  withSettingsActions,
-  withManualJournals(({ manualJournalsTableState }) => ({
-    manualJournalsFilterConditions: manualJournalsTableState.filterRoles,
-  })),
-  withSettings(({ manualJournalsSettings }) => ({
-    manualJournalsTableSize: manualJournalsSettings?.tableSize,
-  })),
-)(ManualJournalActionsBar);
+  withDialogActions,
+);

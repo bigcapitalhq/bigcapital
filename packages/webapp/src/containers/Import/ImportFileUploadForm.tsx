@@ -1,36 +1,46 @@
-
-import { AppToaster } from '@/components';
-import { useImportFileUpload } from '@/hooks/query/import';
 import { Intent } from '@blueprintjs/core';
 import { Formik, Form, FormikHelpers } from 'formik';
 import * as Yup from 'yup';
-import { useImportFileContext } from './ImportFileProvider';
 import { ImportAlert, ImportStepperStep } from './_types';
 import { useAlertsManager } from './AlertsManager';
-import { transformToCamelCase } from '@/utils';
+import { EntityColumn, useImportFileContext } from './ImportFileProvider';
+import type { ImportFileUploadValues } from './_types';
+import type { ReactNode } from 'react';
+import { AppToaster } from '@/components';
+import { useImportFileUpload } from '@/hooks/query/import';
 
-const initialValues = {
+const initialValues: ImportFileUploadValues = {
   file: null,
-} as ImportFileUploadValues;
-
-interface ImportFileUploadFormProps {
-  children: React.ReactNode;
-}
+};
 
 const validationSchema = Yup.object().shape({
   file: Yup.mixed().required('File is required'),
 });
 
-interface ImportFileUploadValues {
-  file: File | null;
+interface ImportErrorResponse {
+  errors: Array<{ type: string }>;
 }
 
-export function ImportFileUploadForm({ children, formikProps, formProps }: ImportFileUploadFormProps) {
+interface ImportFileUploadFormProps {
+  children: ReactNode;
+}
+
+export function ImportFileUploadForm({ children }: ImportFileUploadFormProps) {
   const { showAlert, hideAlerts } = useAlertsManager();
   const { mutateAsync: uploadImportFile } = useImportFileUpload();
-  const { resource, params, setStep, setSheetColumns, setEntityColumns, setImportId } = useImportFileContext();
+  const {
+    resource,
+    params,
+    setStep,
+    setSheetColumns,
+    setEntityColumns,
+    setImportId,
+  } = useImportFileContext();
 
-  const handleSubmit = (values: ImportFileUploadValues, { setSubmitting }: FormikHelpers<ImportFileUploadValues>) => {
+  const handleSubmit = (
+    values: ImportFileUploadValues,
+    { setSubmitting }: FormikHelpers<ImportFileUploadValues>,
+  ) => {
     hideAlerts();
     if (!values.file) return;
 
@@ -41,17 +51,21 @@ export function ImportFileUploadForm({ children, formikProps, formProps }: Impor
     formData.append('params', JSON.stringify(params));
 
     uploadImportFile(formData)
-      .then(({ data }) => {
-        const _data = transformToCamelCase(data);
-
-        setImportId(_data.import.importId);
-        setSheetColumns(_data.sheetColumns);
-        setEntityColumns(_data.resourceColumns);
+      .then((response) => {
+        setImportId(response.import.importId);
+        setSheetColumns(response.sheetColumns);
+        // SDK ships a flat `resourceColumns` shape; the runtime response is
+        // already grouped (groupKey/groupLabel/fields). Cast at the boundary.
+        setEntityColumns(response.resourceColumns as unknown as EntityColumn[]);
         setStep(ImportStepperStep.Mapping);
         setSubmitting(false);
       })
-      .catch(({ response: { data } }) => {
-        if (data.errors.find((er) => er.type === 'IMPORTED_FILE_EXTENSION_INVALID')) {
+      .catch(({ data }: { data: ImportErrorResponse }) => {
+        if (
+          data.errors.find(
+            (er) => er.type === 'IMPORTED_FILE_EXTENSION_INVALID',
+          )
+        ) {
           AppToaster.show({
             intent: Intent.DANGER,
             message: 'The extenstion of uploaded file is not supported.',
@@ -65,8 +79,12 @@ export function ImportFileUploadForm({ children, formikProps, formProps }: Impor
   };
 
   return (
-    <Formik initialValues={initialValues} onSubmit={handleSubmit} validationSchema={validationSchema} {...formikProps}>
-      <Form {...formProps}>{children}</Form>
+    <Formik
+      initialValues={initialValues}
+      onSubmit={handleSubmit}
+      validationSchema={validationSchema}
+    >
+      <Form>{children}</Form>
     </Formik>
   );
 }

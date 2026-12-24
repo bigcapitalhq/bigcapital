@@ -1,12 +1,34 @@
-import React from 'react';
+import { Account } from '@bigcapital/sdk-ts';
 import { MenuItem } from '@blueprintjs/core';
+import { SelectOptionProps } from '@blueprintjs-formik/select';
+import React from 'react';
+import intl from 'react-intl-universal';
 import { FMultiSelect } from '../Forms';
 import { accountPredicate } from './_components';
-import { MenuItemNestedText } from '../Menu';
 import { usePreprocessingAccounts } from './_hooks';
+import { DialogsName } from '@/constants/dialogs';
+import { useDialogActions } from '@/hooks/state/dashboard';
+
+export interface AccountSelectModel
+  extends Partial<Account>,
+    SelectOptionProps {}
+type MultiSelectProps = React.ComponentProps<typeof FMultiSelect>;
+
+interface AccountsMultiSelectProps extends Omit<MultiSelectProps, 'items'> {
+  items: AccountSelectModel[];
+  allowCreate?: boolean;
+  filterByRootTypes?: string[];
+  filterByParentTypes?: string[];
+  filterByTypes?: string[];
+  filterByNormal?: string[];
+}
 
 // Create new account renderer.
-const createNewItemRenderer = (query, active, handleClick) => {
+const createNewItemRenderer = (
+  query: string,
+  active: boolean,
+  handleClick: (event: React.MouseEvent<HTMLElement>) => void,
+): React.ReactElement => {
   return (
     <MenuItem
       icon="add"
@@ -17,28 +39,15 @@ const createNewItemRenderer = (query, active, handleClick) => {
   );
 };
 
-/**
- * Default account item renderer of the list.
- * @returns {JSX.Element}
- */
-const accountRenderer = (item, { handleClick, modifiers, query }, { isSelected }) => {
-  if (!modifiers.matchesPredicate) {
-    return null;
-  }
-  return (
-    <MenuItem
-      active={modifiers.active}
-      disabled={modifiers.disabled}
-      text={<MenuItemNestedText level={item.account_level} text={item.name} />}
-      key={item.id}
-      onClick={handleClick}
-      icon={isSelected ? 'tick' : 'blank'}
-    />
-  );
-};
-
 // Create new item from the given query string.
-const createNewItemFromQuery = (name) => ({ name });
+const createNewItemFromQuery = (query: string): AccountSelectModel => ({
+  label: query,
+  value: query,
+  text: query,
+  id: 0,
+  name: query,
+  code: query,
+});
 
 /**
  * Accounts multi-select field binded with Formik form.
@@ -54,25 +63,32 @@ export function AccountsMultiSelect({
   filterByNormal,
 
   ...rest
-}) {
+}: AccountsMultiSelectProps): React.ReactElement {
+  const { openDialog } = useDialogActions();
+
   // Filters accounts based on filter props.
   const filteredAccounts = usePreprocessingAccounts(items, {
-    filterByParentTypes,
-    filterByTypes,
-    filterByNormal,
-    filterByRootTypes,
+    filterByParentTypes: filterByParentTypes || [],
+    filterByTypes: filterByTypes || [],
+    filterByNormal: filterByNormal || [],
+    filterByRootTypes: filterByRootTypes || [],
   });
   // Maybe inject new item props to select component.
-  const maybeCreateNewItemRenderer = allowCreate ? createNewItemRenderer : null;
-  const maybeCreateNewItemFromQuery = allowCreate ? createNewItemFromQuery : null;
+  const maybeCreateNewItemRenderer = allowCreate
+    ? createNewItemRenderer
+    : undefined;
+  const maybeCreateNewItemFromQuery = allowCreate
+    ? createNewItemFromQuery
+    : undefined;
 
   // Handles the create item click.
-  const handleCreateItemClick = () => {
+  const handleCreateItemClick = (): void => {
     openDialog(DialogsName.AccountForm);
   };
 
   return (
-    <FMultiSelect
+    <FMultiSelect<AccountSelectModel>
+      {...rest}
       items={filteredAccounts}
       valueAccessor={'id'}
       textAccessor={'name'}
@@ -80,11 +96,9 @@ export function AccountsMultiSelect({
       tagAccessor={'name'}
       popoverProps={{ minimal: true }}
       itemPredicate={accountPredicate}
-      itemRenderer={accountRenderer}
       createNewItemRenderer={maybeCreateNewItemRenderer}
       createNewItemFromQuery={maybeCreateNewItemFromQuery}
       onCreateItemSelect={handleCreateItemClick}
-      {...rest}
     />
   );
 }

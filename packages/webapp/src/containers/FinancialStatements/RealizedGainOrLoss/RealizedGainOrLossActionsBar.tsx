@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   NavbarDivider,
@@ -8,40 +7,45 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
 import classNames from 'classnames';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { withRealizedGainOrLoss } from './withRealizedGainOrLoss';
+import {
+  withRealizedGainOrLossActions,
+  WithRealizedGainOrLossActionsProps,
+} from './withRealizedGainOrLossActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
 import NumberFormatDropdown from '@/components/NumberFormatDropdown';
+import { saveInvoke } from '@/utils';
 
-import withRealizedGainOrLoss from './withRealizedGainOrLoss';
-import withRealizedGainOrLossActions from './withRealizedGainOrLossActions';
+interface RealizedGainOrLossActionsBarOwnProps {
+  numberFormat?: Record<string, unknown>;
+  onNumberFormatSubmit?: (values: Record<string, unknown>) => void;
+}
 
-import { compose, saveInvoke } from '@/utils';
+type RealizedGainOrLossActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithRealizedGainOrLossActionsProps,
+  'toggleRealizedGainOrLossFilterDrawer'
+> &
+  RealizedGainOrLossActionsBarOwnProps;
 
-/**
- * Realized Gain or Loss actions bar.
- */
-function RealizedGainOrLossActionsBar({
-  //#withRealizedGainOrLoss
+function RealizedGainOrLossActionsBarInner({
   isFilterDrawerOpen,
-
-  //#withRealizedGainOrLossActions
   toggleRealizedGainOrLossFilterDrawer,
-
-  //#ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
-  // Handle filter toggle click.
+}: RealizedGainOrLossActionsBarProps) {
   const handleFilterToggleClick = () => {
     toggleRealizedGainOrLossFilterDrawer();
   };
 
-  // Handle recalculate report button.
   const handleRecalculateReport = () => {};
 
-  // handle number format form submit.
-  const handleNumberFormatSubmit = (values) => saveInvoke(onNumberFormatSubmit, values);
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) =>
+    saveInvoke(onNumberFormatSubmit, values);
 
   return (
     <DashboardActionsBar>
@@ -58,7 +62,13 @@ function RealizedGainOrLossActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={isFilterDrawerOpen}
         />
@@ -83,14 +93,13 @@ function RealizedGainOrLossActionsBar({
           />
         </Popover>
 
-        <Button
-          className={classNames(Classes.MINIMAL, 'button--filter')}
-          text={<T id={'filter'} />}
-          icon={<Icon icon="filter-16" iconSize={16} />}
-        />
         <NavbarDivider />
 
-        <Button className={Classes.MINIMAL} icon={<Icon icon="print-16" iconSize={16} />} text={<T id={'print'} />} />
+        <Button
+          className={Classes.MINIMAL}
+          icon={<Icon icon="print-16" iconSize={16} />}
+          text={<T id={'print'} />}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="file-export-16" iconSize={16} />}
@@ -101,9 +110,10 @@ function RealizedGainOrLossActionsBar({
   );
 }
 
-export default compose(
+export const RealizedGainOrLossActionsBar = FF.pipe(
+  RealizedGainOrLossActionsBarInner,
+  withRealizedGainOrLossActions,
   withRealizedGainOrLoss(({ realizedGainOrLossDrawerFilter }) => ({
     isFilterDrawerOpen: realizedGainOrLossDrawerFilter,
   })),
-  withRealizedGainOrLossActions,
-)(RealizedGainOrLossActionsBar);
+);

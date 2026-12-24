@@ -1,76 +1,63 @@
+import { createColumnHelper } from '@tanstack/react-table';
+import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
-import clsx from 'classnames';
-
-import { CLASSES } from '@/constants/classes';
-import { FormatDateCell } from '@/components';
 import { NoteAccessor, StatusAccessor } from './components';
+import type { ManualJournalTableRow } from './components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { CLASSES } from '@/constants/classes';
 
-/**
- * Retrieve the manual journals columns.
- */
-export const useManualJournalsColumns = () => {
+const column = createColumnHelper<BP_TableFeatures, ManualJournalTableRow>();
+
+export function useManualJournalsColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: 'date',
-        Cell: FormatDateCell,
-        width: 115,
-        className: 'date',
-        clickable: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('amount'),
-        accessor: 'formatted_amount',
-        width: 115,
-        clickable: true,
-        align: 'right',
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'journal_number',
-        Header: intl.get('journal_no'),
-        accessor: (row) => `${row.journal_number}`,
-        className: 'journal_number',
-        width: 100,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'journal_type',
-        Header: intl.get('journal_type'),
-        accessor: 'journal_type',
-        width: 110,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'status',
-        Header: intl.get('publish'),
-        accessor: (row) => StatusAccessor(row),
-        width: 95,
-        clickable: true,
-      },
-      {
-        id: 'note',
-        Header: intl.get('note'),
-        accessor: NoteAccessor,
-        disableSortBy: true,
-        width: 85,
-        clickable: true,
-      },
-      {
-        id: 'created_at',
-        Header: intl.get('created_at'),
-        accessor: 'created_at',
-        Cell: FormatDateCell,
-        width: 125,
-        clickable: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedDate', {
+          id: 'date',
+          header: intl.get('date'),
+          size: 180,
+        }),
+        column.accessor('formattedAmount', {
+          id: 'amount',
+          header: intl.get('amount'),
+          size: 180,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor('journalNumber', {
+          id: 'journal_number',
+          header: intl.get('journal_no'),
+          size: 180,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('journalType', {
+          id: 'journal_type',
+          header: intl.get('journal_type'),
+          size: 180,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('isPublished', {
+          id: 'status',
+          header: intl.get('publish'),
+          size: 150,
+          cell: ({ row }) => StatusAccessor(row.original),
+        }),
+        column.accessor('description', {
+          id: 'note',
+          header: intl.get('note'),
+          size: 150,
+          cell: ({ row }) => NoteAccessor(row.original),
+          enableSorting: false,
+        }),
+        column.accessor('formattedCreatedAt', {
+          id: 'created_at',
+          header: intl.get('created_at'),
+          size: 180,
+        }),
+      ]),
     [],
   );
-};
+}

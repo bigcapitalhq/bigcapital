@@ -1,10 +1,19 @@
-import React from 'react';
-import * as R from 'ramda';
-
+import * as FF from 'fp-ts/function';
+import { lazy } from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers } from '@/containers/Drawer/withDrawers';
 
-const QuickWriteVendorDrawerContent = React.lazy(() => import('./QuickWriteVendorDrawerContent'));
+const QuickWriteVendorDrawerContent = lazy(() =>
+  import('./QuickWriteVendorDrawerContent').then((m) => ({
+    default: m.QuickWriteVendorDrawerContent,
+  })),
+);
+
+interface QuickWriteVendorDrawerProps {
+  name: string;
+  isOpen: boolean;
+  payload: { displayName?: string; autofillRef?: number };
+}
 
 /**
  * Quick Write vendor.
@@ -14,15 +23,23 @@ function QuickWriteVendorDrawer({
 
   // #withDrawer
   isOpen,
-  payload,
-}) {
+  payload: { displayName, autofillRef },
+}: QuickWriteVendorDrawerProps) {
   return (
-    <Drawer isOpen={isOpen} name={name} style={{ minWidth: '700px', maxWidth: '900px' }} size={'80%'} payload={payload}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      style={{ minWidth: '700px', maxWidth: '900px' }}
+      size={'80%'}
+    >
       <DrawerSuspense>
-        <QuickWriteVendorDrawerContent displayName={payload.displayName} />
+        <QuickWriteVendorDrawerContent
+          displayName={displayName}
+          autofillRef={autofillRef}
+        />
       </DrawerSuspense>
     </Drawer>
   );
 }
 
-export default R.compose(withDrawers())(QuickWriteVendorDrawer);
+export const index = FF.pipe(QuickWriteVendorDrawer, withDrawers());

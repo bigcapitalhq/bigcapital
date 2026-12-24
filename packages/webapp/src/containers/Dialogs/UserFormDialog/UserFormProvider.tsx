@@ -1,14 +1,31 @@
 import React, { createContext, useContext } from 'react';
-import { useEditUser, useUser, useRoles, useAuthenticatedAccount } from '@/hooks/query';
-
+import type { UserFormContextValue } from './types';
 import { DialogContent } from '@/components';
+import {
+  useAuthenticatedAccount,
+  useEditUser,
+  useRoles,
+  useUser,
+} from '@/hooks/query';
 
-const UserFormContext = createContext();
+const UserFormContext = createContext<UserFormContextValue>(
+  {} as UserFormContextValue,
+);
+
+interface UserFormProviderProps {
+  userId?: number | null;
+  dialogName: string;
+  children?: React.ReactNode;
+}
 
 /**
  * User Form provider.
  */
-function UserFormProvider({ userId, dialogName, ...props }) {
+function UserFormProvider({
+  userId,
+  dialogName,
+  ...props
+}: UserFormProviderProps) {
   //  edit user mutations.
   const { mutateAsync: EditUserMutate } = useEditUser();
 
@@ -21,18 +38,17 @@ function UserFormProvider({ userId, dialogName, ...props }) {
   const { data: roles, isLoading: isRolesLoading } = useRoles();
 
   // Retrieve authenticated user information.
-  const {
-    data: { id },
-  } = useAuthenticatedAccount();
+  const { data: authAccountData } = useAuthenticatedAccount();
 
-  const isEditMode = userId;
+  // FIXME: `isEditMode = userId` is a number (truthy) rather than a boolean.
+  const isEditMode: number | boolean = userId ?? false;
 
-  const isAuth = user.system_user_id == id;
+  const isAuth = user?.systemUserId === authAccountData?.id;
 
   // Provider state.
-  const provider = {
+  const provider: UserFormContextValue = {
     isAuth,
-    userId,
+    userId: userId ?? null,
     dialogName,
 
     user,
@@ -43,7 +59,10 @@ function UserFormProvider({ userId, dialogName, ...props }) {
   };
 
   return (
-    <DialogContent isLoading={isUserLoading || isRolesLoading} name={'user-form'}>
+    <DialogContent
+      isLoading={isUserLoading || isRolesLoading}
+      name={'user-form'}
+    >
       <UserFormContext.Provider value={provider} {...props} />
     </DialogContent>
   );

@@ -1,20 +1,53 @@
+import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
-import clsx from 'classnames';
-import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
-
-import { CLASSES } from '@/constants/classes';
-import { FormatDateCell, FormattedMessage as T, Choose, If, Icon, Can } from '@/components';
-import { safeCallback } from '@/utils';
+import type { VendorCreditsListResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { If, Icon, Can } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
+import { CLASSES } from '@/constants/classes';
+import { safeCallback } from '@/utils';
 
-/**
- * Actions menu.
- */
+// Backend Vendor Credits list response DTO is not yet declared in the OpenAPI
+// schema, so the SDK envelope resolves to `unknown`. This intersection keeps
+// the SDK reference while supplying the row fields locally; switch to
+// `NonNullable<VendorCreditsListResponse['data']>[number]` once the backend
+// declares the response DTO.
+export type VendorCreditTableRow = VendorCreditsListResponse & {
+  id: number;
+  vendorCreditNumber?: string;
+  formattedVendorCreditDate?: string;
+  formattedAmount?: string;
+  formattedCreditsRemaining?: string;
+  formattedCreditsRemainingAmount?: string;
+  referenceNo?: string;
+  vendor?: { displayName?: string };
+  isDraft?: boolean;
+  isOpen?: boolean;
+  isClosed?: boolean;
+  isPublished?: boolean;
+};
+
+interface VendorCreditActionsPayload {
+  onEdit: (credit: VendorCreditTableRow) => void;
+  onDelete: (credit: VendorCreditTableRow) => void;
+  onOpen: (credit: VendorCreditTableRow) => void;
+  onRefund: (credit: VendorCreditTableRow) => void;
+  onReconcile: (credit: VendorCreditTableRow) => void;
+  onViewDetails: (credit: VendorCreditTableRow) => void;
+}
+
+interface ActionsMenuProps {
+  row: { original: VendorCreditTableRow };
+  payload: VendorCreditActionsPayload;
+}
+
 export function ActionsMenu({
   payload: { onEdit, onDelete, onOpen, onRefund, onReconcile, onViewDetails },
   row: { original },
-}) {
+}: ActionsMenuProps) {
   return (
     <Menu>
       <MenuItem
@@ -29,7 +62,7 @@ export function ActionsMenu({
           text={intl.get('vendor_credits.action.edit_vendor_credit')}
           onClick={safeCallback(onEdit, original)}
         />
-        <If condition={original.is_draft}>
+        <If condition={!!original.isDraft}>
           <MenuItem
             icon={<Icon icon={'check'} iconSize={18} />}
             text={intl.get('vendor_credits.action.mark_as_open')}
@@ -38,7 +71,7 @@ export function ActionsMenu({
         </If>
       </Can>
       <Can I={VendorCreditAction.Refund} a={AbilitySubject.VendorCredit}>
-        <If condition={!original.is_closed && original.is_published}>
+        <If condition={!!(!original.isClosed && original.isPublished)}>
           <MenuItem
             icon={<Icon icon="quick-payment-16" />}
             text={intl.get('vendor_credits.action.refund_vendor_credit')}
@@ -47,7 +80,11 @@ export function ActionsMenu({
         </If>
       </Can>
       <Can I={VendorCreditAction.Edit} a={AbilitySubject.VendorCredit}>
-        <If condition={!original.is_draft && !original.is_closed && original.is_published}>
+        <If
+          condition={
+            !!(!original.isDraft && !original.isClosed && original.isPublished)
+          }
+        >
           <MenuItem
             text={intl.get('vendor_credits.action.reconcile_with_bills')}
             icon={<Icon icon="receipt-24" iconSize={16} />}
@@ -68,108 +105,85 @@ export function ActionsMenu({
   );
 }
 
-/**
- * Status accessor.
- */
-export function StatusAccessor(creditNote) {
+function getVendorCreditStatus(creditNote: VendorCreditTableRow) {
+  if (creditNote.isOpen) {
+    return { text: intl.get('open'), intent: Intent.WARNING };
+  }
+  if (creditNote.isClosed) {
+    return { text: intl.get('closed'), intent: Intent.SUCCESS };
+  }
+  if (creditNote.isDraft) {
+    return { text: intl.get('draft'), intent: Intent.NONE };
+  }
+}
+
+export function StatusAccessor(creditNote: VendorCreditTableRow) {
+  const status = getVendorCreditStatus(creditNote);
   return (
     <div>
-      <Choose>
-        <Choose.When condition={creditNote.is_open}>
-          <Tag minimal={true} intent={Intent.WARNING} round={true}>
-            <T id={'open'} />
-          </Tag>
-        </Choose.When>
-
-        <Choose.When condition={creditNote.is_closed}>
-          <Tag minimal={true} intent={Intent.SUCCESS} round={true}>
-            <T id={'closed'} />
-          </Tag>
-        </Choose.When>
-
-        <Choose.When condition={creditNote.is_draft}>
-          <Tag minimal={true} round={true}>
-            <T id={'draft'} />
-          </Tag>
-        </Choose.When>
-      </Choose>
+      {status && (
+        <Tag intent={status.intent} round minimal>
+          {status.text}
+        </Tag>
+      )}
     </div>
   );
 }
 
-/**
- * Retrieve vendors credit note table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, VendorCreditTableRow>();
+
 export function useVendorsCreditNoteTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'credit_date',
-        Header: intl.get('date'),
-        accessor: 'formatted_vendor_credit_date',
-        Cell: FormatDateCell,
-        width: 110,
-        className: 'credit_date',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'vendor',
-        Header: intl.get('vendor_name'),
-        accessor: 'vendor.display_name',
-        width: 180,
-        className: 'vendor_id',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'credit_number',
-        Header: intl.get('vendor_credits.column.vendor_credit_no'),
-        accessor: 'vendor_credit_number',
-        width: 100,
-        className: 'credit_number',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('amount'),
-        accessor: 'formatted_amount',
-        width: 120,
-        align: 'right',
-        clickable: true,
-        textOverview: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'balance',
-        Header: intl.get('balance'),
-        accessor: 'formatted_credits_remaining',
-        width: 120,
-        align: 'right',
-        clickable: true,
-        textOverview: true,
-        disableSortBy: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'status',
-        Header: intl.get('status'),
-        accessor: StatusAccessor,
-        width: 160,
-        className: 'status',
-        clickable: true,
-      },
-      {
-        id: 'reference_no',
-        Header: intl.get('reference_no'),
-        accessor: 'reference_no',
-        width: 90,
-        className: 'reference_no',
-        clickable: true,
-        textOverview: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedVendorCreditDate', {
+          id: 'credit_date',
+          header: intl.get('date'),
+          size: 150,
+        }),
+        column.accessor((row) => row.vendor?.displayName, {
+          id: 'vendor',
+          header: intl.get('vendor_name'),
+          size: 200,
+        }),
+        column.accessor('vendorCreditNumber', {
+          id: 'credit_number',
+          header: intl.get('vendor_credits.column.vendor_credit_no'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('formattedAmount', {
+          id: 'amount',
+          header: intl.get('amount'),
+          size: 150,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor('formattedCreditsRemainingAmount', {
+          id: 'balance',
+          header: intl.get('balance'),
+          size: 150,
+          enableSorting: false,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor((row) => getVendorCreditStatus(row)?.text, {
+          id: 'status',
+          header: intl.get('status'),
+          size: 150,
+          cell: ({ row }) => StatusAccessor(row.original),
+        }),
+        column.accessor('referenceNo', {
+          id: 'reference_no',
+          header: intl.get('reference_no'),
+          size: 150,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

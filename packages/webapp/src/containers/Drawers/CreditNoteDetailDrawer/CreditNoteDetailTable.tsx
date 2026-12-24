@@ -1,21 +1,27 @@
 import React from 'react';
-
-import { CommercialDocEntriesTable } from '@/components';
-
 import { useCreditNoteDetailDrawerContext } from './CreditNoteDetailDrawerProvider';
 import { useCreditNoteReadOnlyEntriesColumns } from './utils';
+import { CommercialDocEntriesTable } from '@/components';
 
 /**
  * Credit note detail table.
- * @returns {React.JSX}
  */
-export default function CreditNoteDetailTable() {
-  const {
-    creditNote: { entries },
-  } = useCreditNoteDetailDrawerContext();
+export function CreditNoteDetailTable() {
+  const { creditNote } = useCreditNoteDetailDrawerContext();
+  const entries = creditNote?.entries ?? [];
 
   // Credit note entries table columns.
   const columns = useCreditNoteReadOnlyEntriesColumns();
 
-  return <CommercialDocEntriesTable columns={columns} data={entries} className={'table-constrant'} />;
+  return (
+    <CommercialDocEntriesTable
+      columns={columns}
+      data={entries}
+      initialHiddenColumns={
+        // If any entry has no discount, hide the discount column.
+        entries.some((e) => e.discountFormatted) ? [] : ['discount']
+      }
+      className={'table-constrant'}
+    />
+  );
 }

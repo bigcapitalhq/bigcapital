@@ -1,29 +1,50 @@
+import * as FF from 'fp-ts/function';
 import React, { lazy } from 'react';
+import type { ItemCategoryDialogPayload } from './types';
+import type { DialogBaseProps } from '@/components/DialogReduxConnect';
 import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
-
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
 
-const ItemCategoryFormDialogContent = lazy(() => import('./ItemCategoryFormDialogContent'));
+const ItemCategoryFormDialogContent = lazy(() =>
+  import('./ItemCategoryFormDialogContent').then((m) => ({
+    default: m.ItemCategoryFormDialogContent,
+  })),
+);
 
-/**
- * Item Category form dialog.
- */
-function ItemCategoryFormDialog({ dialogName, payload = { action: '', id: null }, isOpen }) {
+interface ItemCategoryFormDialogProps extends DialogBaseProps {
+  dialogName: string;
+  payload: ItemCategoryDialogPayload;
+}
+
+function ItemCategoryFormDialog({
+  dialogName,
+  payload = { action: '', id: null },
+  isOpen,
+}: ItemCategoryFormDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
-      title={payload.action === 'edit' ? <T id={'edit_category'} /> : <T id={'new_category'} />}
+      title={
+        payload.action === 'edit' ? (
+          <T id={'edit_category'} />
+        ) : (
+          <T id={'new_category'} />
+        )
+      }
       className={'dialog--category-form'}
       isOpen={isOpen}
       autoFocus={true}
       canEscapeKeyClose={true}
     >
-      <DialogSuspense>
-        <ItemCategoryFormDialogContent dialogName={dialogName} action={payload.action} itemCategoryId={payload.id} />
+      <DialogSuspense testId={'category-form-dialog'}>
+        <ItemCategoryFormDialogContent
+          dialogName={dialogName}
+          action={payload.action}
+          itemCategoryId={payload.id}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(ItemCategoryFormDialog);
+export const index = FF.pipe(ItemCategoryFormDialog, withDialogRedux());

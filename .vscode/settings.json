@@ -1,22 +1,27 @@
 {
     "eslint.validate": [  
-        "vue",
-        "html",
-        "javascript",
-        "typescript"
+        {  
+            "language":"vue",
+            "autoFix":true
+        },
+        {  
+            "language":"html",
+            "autoFix":true
+        },
+        {  
+            "language":"javascript",
+            "autoFix":true
+        },
+        {  
+            "language":"typescript",
+            "autoFix":true
+        }
     ],
-    "editor.defaultFormatter":  "biomejs.biome",
-    "[javascript]": {
-      "editor.defaultFormatter": "biomejs.biome"
-    },
     "eslint.alwaysShowStatus": true,
     "eslint.workingDirectories": [
         "./client",
         "./server"
     ],
-    "editor.codeActionsOnSave": {
-      "quickfix.biome": "explicit"
-    },
     "editor.useTabStops": false,
     "editor.tabSize": 2,
     "editor.insertSpaces": true,

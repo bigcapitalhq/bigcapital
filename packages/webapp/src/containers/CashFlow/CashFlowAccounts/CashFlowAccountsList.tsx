@@ -1,28 +1,35 @@
+import * as FF from 'fp-ts/function';
 import React, { useEffect } from 'react';
-import { compose } from 'lodash/fp';
-
 import '@/style/pages/CashFlow/CashFlowAccounts/List.scss';
-
-import { DashboardPageContent } from '@/components';
-import { CashFlowAccountsProvider } from './CashFlowAccountsProvider';
-
-import CashflowAccountsGrid from './CashflowAccountsGrid';
-import CashFlowAccountsActionsBar from './CashFlowAccountsActionsBar';
+import { CashFlowAccountsActionsBar } from './CashFlowAccountsActionsBar';
+import { CashFlowAccountsDataTable } from './CashFlowAccountsDataTable';
+import { CashflowAccountsLoadingBar } from './CashFlowAccountsLoadingBar';
 import { CashflowAccountsPlaidLink } from './CashflowAccountsPlaidLink';
+import { CashFlowAccountsProvider } from './CashFlowAccountsProvider';
+import type { WithCashflowAccountsProps } from '@/containers/CashFlow/AccountTransactions/withCashflowAccounts';
+import type { WithCashflowAccountsTableActionsProps } from '@/containers/CashFlow/AccountTransactions/withCashflowAccountsTableActions';
+import { DashboardPageContent } from '@/components';
+import { withCashflowAccounts } from '@/containers/CashFlow/AccountTransactions/withCashflowAccounts';
+import { withCashflowAccountsTableActions } from '@/containers/CashFlow/AccountTransactions/withCashflowAccountsTableActions';
+import { CashFlowDrawers } from '@/containers/CashFlow/CashFlowDrawers';
 
-import withCashflowAccounts from '@/containers/CashFlow/AccountTransactions/withCashflowAccounts';
-import withCashflowAccountsTableActions from '@/containers/CashFlow/AccountTransactions/withCashflowAccountsTableActions';
+interface CashFlowAccountsListInnerProps
+  extends Pick<WithCashflowAccountsProps, 'cashflowAccountsTableState'>,
+    Pick<
+      WithCashflowAccountsTableActionsProps,
+      'resetCashflowAccountsTableState'
+    > {}
 
 /**
  * Cashflow accounts list.
  */
-function CashFlowAccountsList({
+function CashFlowAccountsListInner({
   // #withCashflowAccounts
   cashflowAccountsTableState,
 
   // #withCashflowAccountsTableActions
   resetCashflowAccountsTableState,
-}) {
+}: CashFlowAccountsListInnerProps) {
   // Resets the cashflow accounts table state.
   useEffect(
     () => () => {
@@ -33,10 +40,14 @@ function CashFlowAccountsList({
 
   return (
     <CashFlowAccountsProvider tableState={cashflowAccountsTableState}>
-      <CashFlowAccountsActionsBar />
+      <CashFlowDrawers />
+      <CashFlowAccountsActionsBar
+        searchKeyword={cashflowAccountsTableState.searchKeyword}
+      />
+      <CashflowAccountsLoadingBar />
 
       <DashboardPageContent>
-        <CashflowAccountsGrid />
+        <CashFlowAccountsDataTable />
       </DashboardPageContent>
 
       <CashflowAccountsPlaidLink />
@@ -44,9 +55,10 @@ function CashFlowAccountsList({
   );
 }
 
-export default compose(
+export const CashFlowAccountsList = FF.pipe(
+  CashFlowAccountsListInner,
+  withCashflowAccountsTableActions,
   withCashflowAccounts(({ cashflowAccountsTableState }) => ({
     cashflowAccountsTableState,
   })),
-  withCashflowAccountsTableActions,
-)(CashFlowAccountsList);
+);

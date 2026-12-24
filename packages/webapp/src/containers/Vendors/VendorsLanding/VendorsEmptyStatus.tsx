@@ -1,11 +1,10 @@
-import React from 'react';
 import { Button, Intent } from '@blueprintjs/core';
 import { useHistory } from 'react-router-dom';
 import { EmptyStatus } from '@/components';
 import { Can, FormattedMessage as T } from '@/components';
 import { VendorAction, AbilitySubject } from '@/constants/abilityOption';
 
-export default function VendorsEmptyStatus() {
+export function VendorsEmptyStatus() {
   const history = useHistory();
 
   return (

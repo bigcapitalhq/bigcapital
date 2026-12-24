@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -9,23 +8,45 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { CustomersTransactionsExportMenu } from './components';
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
 import { useCustomersTransactionsContext } from './CustomersTransactionsProvider';
-import withCustomersTransactions from './withCustomersTransactions';
-import withCustomersTransactionsActions from './withCustomersTransactionsActions';
-
-import { compose, saveInvoke } from '@/utils';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import {
+  withCustomersTransactions,
+  WithCustomersTransactionsProps,
+} from './withCustomersTransactions';
+import {
+  withCustomersTransactionsActions,
+  WithCustomersTransactionsActionsProps,
+} from './withCustomersTransactionsActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface CustomersTransactionsActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type CustomersTransactionsActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithCustomersTransactionsActionsProps,
+  'toggleCustomersTransactionsFilterDrawer'
+> &
+  WithDialogActionsProps &
+  CustomersTransactionsActionsBarOwnProps;
 
 /**
  * Customers transactions actions bar.
  */
-function CustomersTransactionsActionsBar({
+function CustomersTransactionsActionsBarInner({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
@@ -38,8 +59,9 @@ function CustomersTransactionsActionsBar({
 
   // #withDialogActions
   openDialog,
-}) {
-  const { isCustomersTransactionsLoading, CustomersTransactionsRefetch } = useCustomersTransactionsContext();
+}: CustomersTransactionsActionsBarProps) {
+  const { isCustomersTransactionsLoading, CustomersTransactionsRefetch } =
+    useCustomersTransactionsContext();
 
   // Handle filter toggle click.
   const handleFilterToggleClick = () => {
@@ -52,7 +74,7 @@ function CustomersTransactionsActionsBar({
   };
 
   // Handle number format form submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
 
@@ -74,7 +96,13 @@ function CustomersTransactionsActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={isFilterDrawerOpen}
         />
@@ -95,18 +123,6 @@ function CustomersTransactionsActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -135,10 +151,11 @@ function CustomersTransactionsActionsBar({
   );
 }
 
-export default compose(
+export const CustomersTransactionsActionsBar = FF.pipe(
+  CustomersTransactionsActionsBarInner,
+  withDialogActions,
+  withCustomersTransactionsActions,
   withCustomersTransactions(({ customersTransactionsDrawerFilter }) => ({
     isFilterDrawerOpen: customersTransactionsDrawerFilter,
   })),
-  withCustomersTransactionsActions,
-  withDialogActions,
-)(CustomersTransactionsActionsBar);
+);

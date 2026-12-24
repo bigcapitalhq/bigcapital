@@ -1,23 +1,33 @@
+import {
+  Classes,
+  ControlGroup,
+  Callout,
+  Intent,
+  Position,
+} from '@blueprintjs/core';
 import React from 'react';
-import { FastField, ErrorMessage } from 'formik';
-import { FormattedMessage as T } from '@/components';
-
-import { useAutofocus } from '@/hooks';
-import { Classes, FormGroup, TextArea, ControlGroup, Callout, Intent } from '@blueprintjs/core';
-import classNames from 'classnames';
-import { CLASSES } from '@/constants/classes';
-import { ACCOUNT_TYPE } from '@/constants/accountTypes';
-import { inputIntent } from '@/utils';
-import { AccountsSuggestField, InputPrependText, MoneyInputGroup, FieldRequiredHint } from '@/components';
-
+import intl from 'react-intl-universal';
 import { useBadDebtContext } from './BadDebtFormProvider';
+import {
+  FTextArea,
+  FormattedMessage as T,
+  FFormGroup,
+  FMoneyInputGroup,
+  FAccountsSuggestField,
+  FDateInput,
+  Icon,
+  InputPrependText,
+  FieldRequiredHint,
+} from '@/components';
+import { ACCOUNT_TYPE } from '@/constants/accountTypes';
+import { useAutofocus, useDateInputFormatter } from '@/hooks';
 
 /**
  * Bad debt form fields.
  */
-function BadDebtFormFields() {
-  const amountfieldRef = useAutofocus();
-
+export function BadDebtFormFields(): React.ReactElement {
+  const amountfieldRef = useAutofocus<HTMLInputElement>();
+  const dateInputFormatter = useDateInputFormatter();
   const { accounts, invoice } = useBadDebtContext();
 
   return (
@@ -28,67 +38,62 @@ function BadDebtFormFields() {
         </p>
       </Callout>
 
-      {/*------------ Written-off amount -----------*/}
-      <FastField name={'amount'}>
-        {({ form: { values, setFieldValue }, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'bad_debt.dialog.written_off_amount'} />}
-            labelInfo={<FieldRequiredHint />}
-            className={classNames('form-group--amount', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="amount" />}
-          >
-            <ControlGroup>
-              <InputPrependText text={invoice.currency_code} />
+      {/*------------ Date -----------*/}
+      <FFormGroup
+        name={'date'}
+        label={intl.get('date')}
+        labelInfo={<FieldRequiredHint />}
+      >
+        <FDateInput
+          {...dateInputFormatter}
+          name={'date'}
+          popoverProps={{ position: Position.BOTTOM, minimal: true }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+          }}
+        />
+      </FFormGroup>
 
-              <MoneyInputGroup
-                value={value}
-                minimal={true}
-                onChange={(amount) => {
-                  setFieldValue('amount', amount);
-                }}
-                intent={inputIntent({ error, touched })}
-                disabled={amountfieldRef}
-              />
-            </ControlGroup>
-          </FormGroup>
-        )}
-      </FastField>
-      {/*------------ Expense account -----------*/}
-      <FastField name={'expense_account_id'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'expense_account_id'} />}
-            className={classNames('form-group--expense_account_id', 'form-group--select-list', CLASSES.FILL)}
-            labelInfo={<FieldRequiredHint />}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'expense_account_id'} />}
-          >
-            <AccountsSuggestField
-              selectedAccountId={value}
-              accounts={accounts}
-              onAccountSelected={({ id }) => form.setFieldValue('expense_account_id', id)}
-              filterByTypes={[ACCOUNT_TYPE.EXPENSE]}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      {/*------------ Written-off amount -----------*/}
+      <FFormGroup
+        name={'amount'}
+        label={intl.get('bad_debt.dialog.written_off_amount')}
+        labelInfo={<FieldRequiredHint />}
+      >
+        <ControlGroup>
+          <InputPrependText text={invoice?.currencyCode || ''} />
+          <FMoneyInputGroup
+            name={'amount'}
+            minimal={true}
+            inputRef={(ref: HTMLInputElement | null) => {
+              amountfieldRef.current = ref;
+            }}
+          />
+        </ControlGroup>
+      </FFormGroup>
+
+      {/*------------ Expense account ----------- */}
+      <FFormGroup
+        name={'expenseAccountId'}
+        label={intl.get('expense_account_id')}
+        labelInfo={<FieldRequiredHint />}
+      >
+        <FAccountsSuggestField
+          name={'expenseAccountId'}
+          items={accounts ?? []}
+          filterByTypes={[ACCOUNT_TYPE.EXPENSE]}
+          fill
+        />
+      </FFormGroup>
+
       {/*------------ reason -----------*/}
-      <FastField name={'reason'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reason'} />}
-            labelInfo={<FieldRequiredHint />}
-            className={'form-group--reason'}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'reason'} />}
-          >
-            <TextArea growVertically={true} large={true} intent={inputIntent({ error, touched })} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'reason'}
+        label={intl.get('reason')}
+        labelInfo={<FieldRequiredHint />}
+      >
+        <FTextArea name={'reason'} autoResize={true} large={true} fill />
+      </FFormGroup>
     </div>
   );
 }
-
-export default BadDebtFormFields;

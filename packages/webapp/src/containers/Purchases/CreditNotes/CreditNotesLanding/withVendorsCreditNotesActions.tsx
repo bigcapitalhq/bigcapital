@@ -1,10 +1,42 @@
-
 import { connect } from 'react-redux';
-import { setVendorCreditTableState, resetVendorCreditTableState } from '@/store/VendorCredit/vendorCredit.actions';
+import { Dispatch } from 'redux';
+import type { TableQuery } from '@/store/store.types';
+import type { ComponentType } from 'react';
+import {
+  setVendorCreditTableState,
+  resetVendorCreditTableState,
+  setVendorCreditsSelectedRows,
+  resetVendorCreditsSelectedRows,
+} from '@/store/vendor-credit/vendor-credit.actions';
 
-const mapDispatchToProps = (dispatch) => ({
-  setVendorsCreditNoteTableState: (queries) => dispatch(setVendorCreditTableState(queries)),
-  resetVendorsCreditNoteTableState: () => dispatch(resetVendorCreditTableState()),
+export interface WithVendorsCreditNotesActionsProps {
+  setVendorsCreditNoteTableState: (queries: Partial<TableQuery>) => void;
+  resetVendorsCreditNoteTableState: () => void;
+  setVendorsCreditNoteSelectedRows: (selectedRows: number[]) => void;
+  resetVendorsCreditNoteSelectedRows: () => void;
+}
+
+export const mapDispatchToProps = (
+  dispatch: Dispatch,
+): WithVendorsCreditNotesActionsProps => ({
+  setVendorsCreditNoteTableState: (queries: Partial<TableQuery>) =>
+    dispatch(setVendorCreditTableState(queries)),
+  resetVendorsCreditNoteTableState: () =>
+    dispatch(resetVendorCreditTableState()),
+  setVendorsCreditNoteSelectedRows: (selectedRows: number[]) =>
+    dispatch(setVendorCreditsSelectedRows(selectedRows)),
+  resetVendorsCreditNoteSelectedRows: () =>
+    dispatch(resetVendorCreditsSelectedRows()),
 });
 
-export default connect(null, mapDispatchToProps);
+export function withVendorsCreditNotesActions<P>(
+  WrappedComponent: ComponentType<P>,
+): ComponentType<Omit<P, keyof WithVendorsCreditNotesActionsProps>> {
+  const Connected = connect(
+    null,
+    mapDispatchToProps,
+  )(WrappedComponent as ComponentType<any>);
+  return Connected as unknown as ComponentType<
+    Omit<P, keyof WithVendorsCreditNotesActionsProps>
+  >;
+}

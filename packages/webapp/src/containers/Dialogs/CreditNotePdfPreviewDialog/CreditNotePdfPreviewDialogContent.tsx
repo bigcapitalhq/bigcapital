@@ -1,30 +1,58 @@
-import React from 'react';
 import { AnchorButton } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { DialogContent, PdfDocumentPreview, T } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { usePdfCreditNote } from '@/hooks/query';
 
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
+interface CreditNotePdfPreviewDialogContentProps
+  extends WithDialogActionsProps {
+  subscriptionForm: { creditNoteId: number | string | null };
+  dialogName?: string;
+}
 
-function CreditNotePdfPreviewDialogContent({ subscriptionForm: { creditNoteId } }) {
-  const { isLoading, pdfUrl } = usePdfCreditNote(creditNoteId);
+function CreditNotePdfPreviewDialogContentInner({
+  subscriptionForm: { creditNoteId },
+}: CreditNotePdfPreviewDialogContentProps): React.ReactElement {
+  const { isLoading, isError, pdfUrl, filename } = usePdfCreditNote(
+    creditNoteId as number | string,
+  );
 
   return (
     <DialogContent>
       <div className="dialog__header-actions">
-        <AnchorButton href={pdfUrl} target={'__blank'} minimal={true} outlined={true}>
+        <AnchorButton
+          href={pdfUrl}
+          target="_blank"
+          minimal={true}
+          outlined={true}
+        >
           <T id={'pdf_preview.preview.button'} />
         </AnchorButton>
 
-        <AnchorButton href={pdfUrl} download={'creditNote.pdf'} minimal={true} outlined={true}>
+        <AnchorButton
+          href={pdfUrl}
+          download={filename}
+          minimal={true}
+          outlined={true}
+        >
           <T id={'pdf_preview.download.button'} />
         </AnchorButton>
       </div>
 
-      <PdfDocumentPreview height={760} width={1000} isLoading={isLoading} url={pdfUrl} />
+      <PdfDocumentPreview
+        height={760}
+        width={1000}
+        isLoading={isLoading}
+        isError={isError}
+        url={pdfUrl}
+      />
     </DialogContent>
   );
 }
 
-export default compose(withDialogActions)(CreditNotePdfPreviewDialogContent);
+export const CreditNotePdfPreviewDialogContent = FF.pipe(
+  CreditNotePdfPreviewDialogContentInner,
+  withDialogActions,
+);

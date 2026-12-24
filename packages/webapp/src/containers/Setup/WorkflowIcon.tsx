@@ -1,10 +1,21 @@
-import React from 'react';
-
-export default function WorkflowIcon({ width = '309.566', height = '356.982' }) {
+export function WorkflowIcon({
+  width = '309.566',
+  height = '356.982',
+}: {
+  width?: string;
+  height?: string;
+}) {
   return (
     <svg width={width} height={height} viewBox="0 0 309.566 356.982">
       <defs>
-        <linearGradient id="linear-gradient" x1="-0.001" y1="0.5" x2="1" y2="0.5" gradientUnits="objectBoundingBox">
+        <linearGradient
+          id="linear-gradient"
+          x1="-0.001"
+          y1="0.5"
+          x2="1"
+          y2="0.5"
+          gradientUnits="objectBoundingBox"
+        >
           <stop offset="0.561" />
           <stop offset="1" stop-color="#1244ee" />
         </linearGradient>
@@ -239,8 +250,19 @@ export default function WorkflowIcon({ width = '309.566', height = '356.982' }) 
                   d="M4.639,3.577A7.563,7.563,0,0,1,0,1.922L1.117.657.559,1.29,1.117.657C1.263.779,4.736,3.723,9.035,0l1.117,1.29A8.275,8.275,0,0,1,4.639,3.577Z"
                   transform="translate(4.931 16.67)"
                 />
-                <ellipse id="Oval" cx="1.142" cy="1.144" rx="1.142" ry="1.144" transform="translate(12.217 6.79)" />
-                <path id="brow" d="M0,0H1.7l0,5.3H0Z" transform="matrix(0.967, -0.255, 0.255, 0.967, 15.94, 2.629)" />
+                <ellipse
+                  id="Oval"
+                  cx="1.142"
+                  cy="1.144"
+                  rx="1.142"
+                  ry="1.144"
+                  transform="translate(12.217 6.79)"
+                />
+                <path
+                  id="brow"
+                  d="M0,0H1.7l0,5.3H0Z"
+                  transform="matrix(0.967, -0.255, 0.255, 0.967, 15.94, 2.629)"
+                />
                 <path
                   id="glasses"
                   d="M8.72,6.06A4.529,4.529,0,1,1,8.986,4.5a4.719,4.719,0,0,1-.049.584l8.356,4.5-.437.852Z"
@@ -329,7 +351,11 @@ export default function WorkflowIcon({ width = '309.566', height = '356.982' }) 
                     fill="#ffe323"
                   />
                 </g>
-                <g id="Group-2" data-name="Group" transform="translate(80.639 37.72)">
+                <g
+                  id="Group-2"
+                  data-name="Group"
+                  transform="translate(80.639 37.72)"
+                >
                   <path
                     id="Path-23"
                     data-name="Path"
@@ -489,7 +515,11 @@ export default function WorkflowIcon({ width = '309.566', height = '356.982' }) 
                   transform="translate(0.159 0.196)"
                   fill="#ff8f6d"
                 />
-                <g id="Group-3" data-name="Group" transform="translate(139.175 48.671)">
+                <g
+                  id="Group-3"
+                  data-name="Group"
+                  transform="translate(139.175 48.671)"
+                >
                   <path
                     id="Path-39"
                     data-name="Path"

@@ -1,27 +1,39 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
+import React, { lazy } from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const WarehouseTransferDetailDrawerContent = lazy(() =>
+  import('./WarehouseTransferDetailDrawerContent').then((m) => ({
+    default: m.WarehouseTransferDetailDrawerContent,
+  })),
+);
 
-const WarehouseTransferDetailDrawerContent = React.lazy(() => import('./WarehouseTransferDetailDrawerContent'));
+interface WarehouseTransferDetailDrawerProps {
+  name: string;
+  isOpen: boolean;
+  payload: { warehouseTransferId?: number | null } & Record<string, unknown>;
+}
 
-/**
- * Warehouse transfer detail drawer.
- */
 function WarehouseTransferDetailDrawer({
   name,
-  // #withDrawer
   isOpen,
   payload: { warehouseTransferId },
-}) {
+}: WarehouseTransferDetailDrawerProps): React.ReactElement {
   return (
-    <Drawer isOpen={isOpen} name={name} style={{ minWidth: '700px', maxWidth: '900px' }} size={'65%'}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      style={{ minWidth: '700px', maxWidth: '900px' }}
+      size={'65%'}
+    >
       <DrawerSuspense>
-        <WarehouseTransferDetailDrawerContent warehouseTransferId={warehouseTransferId} />
+        <WarehouseTransferDetailDrawerContent
+          warehouseTransferId={warehouseTransferId}
+        />
       </DrawerSuspense>
     </Drawer>
   );
 }
 
-export default compose(withDrawers())(WarehouseTransferDetailDrawer);
+export const index = FF.pipe(WarehouseTransferDetailDrawer, withDrawers());

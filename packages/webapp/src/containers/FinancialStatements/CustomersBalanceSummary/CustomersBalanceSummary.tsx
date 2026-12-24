@@ -1,61 +1,76 @@
-import React, { useEffect } from 'react';
+import * as FF from 'fp-ts/function';
 import moment from 'moment';
-import * as R from 'ramda';
-
-import { FinancialStatement, DashboardPageContent } from '@/components';
-
-import CustomersBalanceSummaryActionsBar from './CustomersBalanceSummaryActionsBar';
-import CustomersBalanceSummaryHeader from './CustomersBalanceSummaryHeader';
-
+import React, { useEffect } from 'react';
+import { CustomersBalanceLoadingBar } from './components';
+import { CustomerBalanceSummaryPdfDialog } from './CustomerBalancePdfDialog';
 import { CustomerBalanceSummaryBody } from './CustomerBalanceSummaryBody';
+import { CustomersBalanceSummaryActionsBar } from './CustomersBalanceSummaryActionsBar';
+import { CustomersBalanceSummaryHeader } from './CustomersBalanceSummaryHeader';
 import { CustomersBalanceSummaryProvider } from './CustomersBalanceSummaryProvider';
 import { useCustomerBalanceSummaryQuery } from './utils';
-import { CustomersBalanceLoadingBar } from './components';
-import withCustomersBalanceSummaryActions from './withCustomersBalanceSummaryActions';
-import { CustomerBalanceSummaryPdfDialog } from './CustomerBalancePdfDialog';
+import {
+  withCustomersBalanceSummaryActions,
+  WithCustomersBalanceSummaryActionsProps,
+} from './withCustomersBalanceSummaryActions';
+import { FinancialStatement, DashboardPageContent } from '@/components';
 import { DialogsName } from '@/constants/dialogs';
 
-/**
- * Customers Balance summary.
- */
-function CustomersBalanceSummary({
-  // #withCustomersBalanceSummaryActions
+type CustomersBalanceSummaryProps = Pick<
+  WithCustomersBalanceSummaryActionsProps,
+  'toggleCustomerBalanceFilterDrawer'
+>;
+
+function CustomersBalanceSummaryInner({
   toggleCustomerBalanceFilterDrawer,
-}) {
+}: CustomersBalanceSummaryProps) {
   const { query, setLocationQuery } = useCustomerBalanceSummaryQuery();
 
-  // Handle re-fetch customers balance summary after filter change.
-  const handleFilterSubmit = (filter) => {
+  const handleFilterSubmit = (filter: Record<string, unknown>) => {
     const _filter = {
       ...filter,
-      asDate: moment(filter.asDate).format('YYYY-MM-DD'),
+      asDate: moment(filter.asDate as string).format('YYYY-MM-DD'),
     };
     setLocationQuery({ ..._filter });
   };
-  // Handle number format.
-  const handleNumberFormat = (values) => {
+
+  const handleNumberFormat = (values: Record<string, unknown>) => {
     setLocationQuery({
-      ...filter,
+      ...query,
       numberFormat: values,
     });
   };
 
-  useEffect(() => () => toggleCustomerBalanceFilterDrawer(false), [toggleCustomerBalanceFilterDrawer]);
+  useEffect(
+    () => () => toggleCustomerBalanceFilterDrawer(false),
+    [toggleCustomerBalanceFilterDrawer],
+  );
 
   return (
     <CustomersBalanceSummaryProvider filter={query}>
-      <CustomersBalanceSummaryActionsBar numberFormat={query?.numberFormat} onNumberFormatSubmit={handleNumberFormat} />
+      <CustomersBalanceSummaryActionsBar
+        numberFormat={query?.numberFormat}
+        onNumberFormatSubmit={handleNumberFormat}
+      />
       <CustomersBalanceLoadingBar />
 
       <DashboardPageContent>
-        <FinancialStatement>
-          <CustomersBalanceSummaryHeader pageFilter={query} onSubmitFilter={handleFilterSubmit} />
+        <FinancialStatement numberFormat={query?.numberFormat}>
+          <CustomersBalanceSummaryHeader
+            pageFilter={query}
+            onSubmitFilter={handleFilterSubmit}
+          />
           <CustomerBalanceSummaryBody />
         </FinancialStatement>
       </DashboardPageContent>
 
-      <CustomerBalanceSummaryPdfDialog dialogName={DialogsName.CustomerBalanceSummaryPdfPreview} />
+      <CustomerBalanceSummaryPdfDialog
+        dialogName={DialogsName.CustomerBalanceSummaryPdfPreview}
+      />
     </CustomersBalanceSummaryProvider>
   );
 }
-export default R.compose(withCustomersBalanceSummaryActions)(CustomersBalanceSummary);
+
+export const CustomersBalanceSummary = FF.pipe(
+  CustomersBalanceSummaryInner,
+  withCustomersBalanceSummaryActions,
+);

@@ -1,29 +1,50 @@
+import * as FF from 'fp-ts/function';
 import React, { lazy } from 'react';
 import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
-import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
+import withDialogRedux, {
+  DialogBaseProps,
+} from '@/components/DialogReduxConnect';
 
-const UserFormDialogContent = lazy(() => import('./InviteUserDialogContent'));
+const UserFormDialogContent = lazy(() =>
+  import('./InviteUserDialogContent').then((m) => ({
+    default: m.InviteUserDialogContent,
+  })),
+);
 
-// User form dialog.
-function UserFormDialog({ dialogName, payload = { action: '', id: null }, isOpen }) {
+interface UserFormDialogProps extends DialogBaseProps {
+  dialogName: string;
+  payload: { action: string; id: number | null };
+}
+
+function UserFormDialog({
+  dialogName,
+  payload = { action: '', id: null },
+  isOpen,
+}: UserFormDialogProps) {
   return (
     <Dialog
       name={dialogName}
-      title={payload.action === 'edit' ? <T id={'edit_invite'} /> : <T id={'invite_user'} />}
+      title={
+        payload.action === 'edit' ? (
+          <T id={'edit_invite'} />
+        ) : (
+          <T id={'invite_user'} />
+        )
+      }
       className={'dialog--invite-form'}
       autoFocus={true}
       canEscapeKeyClose={true}
       isOpen={isOpen}
     >
       <DialogSuspense>
-        <UserFormDialogContent dialogName={dialogName} userId={payload.id} action={payload.action} />
+        <UserFormDialogContent
+          dialogName={dialogName}
+          userId={payload.id}
+          action={payload.action}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(
-  // UserFormDialogConnect,
-  withDialogRedux(),
-)(UserFormDialog);
+export const index = FF.pipe(UserFormDialog, withDialogRedux());

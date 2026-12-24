@@ -1,19 +1,37 @@
-import React from 'react';
 import classNames from 'classnames';
+import React from 'react';
 import styled from 'styled-components';
-import { CLASSES } from '@/constants/classes';
-import { useSettings } from '@/hooks/query';
-import PreferencesPageLoader from '../PreferencesPageLoader';
+import { PreferencesPageLoader } from '../PreferencesPageLoader';
+import type { SettingsGroup } from '@bigcapital/sdk-ts';
 import { Card } from '@/components';
+import { CLASSES, NS } from '@/constants/classes';
+import { useSettingsInvoices } from '@/hooks/query';
 
-const PreferencesInvoiceFormContext = React.createContext();
+export interface PreferencesInvoicesBootContextValue {
+  invoiceSettings?: SettingsGroup;
+  isSettingsLoading: boolean;
+}
 
-function PreferencesInvoicesBoot({ ...props }) {
+const PreferencesInvoicesFormContext =
+  React.createContext<PreferencesInvoicesBootContextValue>(
+    {} as PreferencesInvoicesBootContextValue,
+  );
+
+export interface PreferencesInvoicesBootProps {
+  children?: React.ReactNode;
+}
+
+function PreferencesInvoicesBoot({
+  children,
+  ...props
+}: PreferencesInvoicesBootProps) {
   // Fetches organization settings.
-  const { isLoading: isSettingsLoading } = useSettings();
+  const { data: invoiceSettings, isLoading: isSettingsLoading } =
+    useSettingsInvoices();
 
   // Provider state.
-  const provider = {
+  const provider: PreferencesInvoicesBootContextValue = {
+    invoiceSettings,
     isSettingsLoading,
   };
 
@@ -28,7 +46,13 @@ function PreferencesInvoicesBoot({ ...props }) {
       )}
     >
       <PreferencesInvoicesCard>
-        {isLoading ? <PreferencesPageLoader /> : <PreferencesInvoiceFormContext.Provider value={provider} {...props} />}
+        {isLoading ? (
+          <PreferencesPageLoader />
+        ) : (
+          <PreferencesInvoicesFormContext.Provider value={provider}>
+            {children}
+          </PreferencesInvoicesFormContext.Provider>
+        )}
       </PreferencesInvoicesCard>
     </div>
   );
@@ -37,11 +61,12 @@ function PreferencesInvoicesBoot({ ...props }) {
 const PreferencesInvoicesCard = styled(Card)`
   padding: 25px;
 
-  .bp4-form-group{
+  .${NS}-form-group {
     max-width: 600px;
   }
 `;
 
-const usePreferencesInvoiceFormContext = () => React.useContext(PreferencesInvoiceFormContext);
+export const usePreferencesInvoiceFormContext = () =>
+  React.useContext(PreferencesInvoicesFormContext);
 
-export { PreferencesInvoicesBoot, usePreferencesInvoiceFormContext };
+export { PreferencesInvoicesBoot };

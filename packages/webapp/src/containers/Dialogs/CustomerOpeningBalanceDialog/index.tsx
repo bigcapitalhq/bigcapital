@@ -1,17 +1,29 @@
-import React from 'react';
-
+import * as FF from 'fp-ts/function';
+import { lazy } from 'react';
+import type { DialogBaseProps } from '@/components/DialogReduxConnect';
 import { FormattedMessage as T } from '@/components';
 import { Dialog, DialogSuspense } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
 
-const CustomerOpeningBalanceDialogContent = React.lazy(() => import('./CustomerOpeningBalanceDialogContent'));
+const CustomerOpeningBalanceDialogContent = lazy(() =>
+  import('./CustomerOpeningBalanceDialogContent').then((m) => ({
+    default: m.CustomerOpeningBalanceDialogContent,
+  })),
+);
+
+interface CustomerOpeningBalanceDialogProps extends DialogBaseProps {
+  dialogName: string;
+}
 
 /**
  * Customer opening balance dialog.
- * @returns
  */
-function CustomerOpeningBalanceDialog({ dialogName, payload: { customerId }, isOpen }) {
+function CustomerOpeningBalanceDialog({
+  dialogName,
+  payload,
+  isOpen,
+}: CustomerOpeningBalanceDialogProps) {
+  const customerId = (payload.customerId as number | undefined) ?? undefined;
   return (
     <Dialog
       name={dialogName}
@@ -22,10 +34,13 @@ function CustomerOpeningBalanceDialog({ dialogName, payload: { customerId }, isO
       className={'dialog--customer-opening-balance'}
     >
       <DialogSuspense>
-        <CustomerOpeningBalanceDialogContent customerId={customerId} dialogName={dialogName} />
+        <CustomerOpeningBalanceDialogContent
+          customerId={customerId}
+          dialogName={dialogName}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(CustomerOpeningBalanceDialog);
+export const index = FF.pipe(CustomerOpeningBalanceDialog, withDialogRedux());

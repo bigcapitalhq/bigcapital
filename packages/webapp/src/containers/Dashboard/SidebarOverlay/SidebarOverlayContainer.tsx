@@ -2,13 +2,15 @@ import React from 'react';
 import { Scrollbar } from 'react-scrollbars-custom';
 
 export interface ISidebarOverlayContainerProps {
-  children: JSX.Element | JSX.Element[];
+  children: React.ReactNode;
 }
 
 /**
  * Sidebar overlay container.
  */
-export function SidebarOverlayContainer({ children }: ISidebarOverlayContainerProps) {
+export function SidebarOverlayContainer({
+  children,
+}: ISidebarOverlayContainerProps) {
   return (
     <div className={'sidebar-overlay__scroll-wrapper'}>
       <Scrollbar noDefaultStyles={true}>

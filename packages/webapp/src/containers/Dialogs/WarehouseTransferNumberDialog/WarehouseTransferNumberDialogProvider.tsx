@@ -2,26 +2,43 @@ import React, { createContext } from 'react';
 import { DialogContent } from '@/components';
 import { useSettingsWarehouseTransfers } from '@/hooks/query';
 
-const WarehouseTransferNumberDilaogContext = createContext();
+interface WarehouseTransferNumberDialogContextValue {
+  isSettingsLoading: boolean;
+}
 
-/**
- * Warehouse transfer number dialog provier.
- */
-function WarehouseTransferNumberDialogProvider({ query, ...props }) {
+const WarehouseTransferNumberDilaogContext =
+  createContext<WarehouseTransferNumberDialogContextValue>(
+    {} as WarehouseTransferNumberDialogContextValue,
+  );
+
+interface WarehouseTransferNumberDialogProviderProps {
+  query?: Record<string, unknown>;
+  children?: React.ReactNode;
+}
+
+function WarehouseTransferNumberDialogProvider({
+  ...props
+}: WarehouseTransferNumberDialogProviderProps) {
   const { isLoading: isSettingsLoading } = useSettingsWarehouseTransfers();
 
-  // Provider payload.
-  const provider = {
+  const provider: WarehouseTransferNumberDialogContextValue = {
     isSettingsLoading,
   };
 
   return (
     <DialogContent isLoading={isSettingsLoading}>
-      <WarehouseTransferNumberDilaogContext.Provider value={provider} {...props} />
+      <WarehouseTransferNumberDilaogContext.Provider
+        value={provider}
+        {...props}
+      />
     </DialogContent>
   );
 }
 
-const useWarehouseTransferNumberDialogContext = () => React.useContext(WarehouseTransferNumberDilaogContext);
+const useWarehouseTransferNumberDialogContext = () =>
+  React.useContext(WarehouseTransferNumberDilaogContext);
 
-export { WarehouseTransferNumberDialogProvider, useWarehouseTransferNumberDialogContext };
+export {
+  WarehouseTransferNumberDialogProvider,
+  useWarehouseTransferNumberDialogContext,
+};

@@ -1,10 +1,17 @@
-
 import intl from 'react-intl-universal';
-
-import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+import { withDrawerActions } from '../Drawer/withDrawerActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { VendorDetails } from '@/containers/Drawers/VendorDetailsDrawer/VendorDetailsDrawerProvider';
 import { AbilitySubject, VendorAction } from '@/constants/abilityOption';
-import withDrawerActions from '../Drawer/withDrawerActions';
 import { DRAWERS } from '@/constants/drawers';
+import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+
+interface VendorUniversalSearchSelectComponentProps
+  extends WithDrawerActionsProps {
+  resourceType: string;
+  resourceId: number;
+  onAction?: () => void;
+}
 
 /**
  * Vendor univesal search item select action.
@@ -16,7 +23,7 @@ function VendorUniversalSearchSelectComponent({
 
   // #withDrawerActions
   openDrawer,
-}) {
+}: VendorUniversalSearchSelectComponentProps) {
   if (resourceType === RESOURCES_TYPES.VENDOR) {
     openDrawer(DRAWERS.VENDOR_DETAILS, { vendorId: resourceId });
     onAction && onAction();
@@ -24,15 +31,17 @@ function VendorUniversalSearchSelectComponent({
   return null;
 }
 
-const VendorUniversalSearchSelectAction = withDrawerActions(VendorUniversalSearchSelectComponent);
+const VendorUniversalSearchSelectAction = withDrawerActions(
+  VendorUniversalSearchSelectComponent,
+);
 
 /**
  * Transformes vendor resource item to search.
  */
-const vendorToSearch = (contact) => ({
+const vendorToSearch = (contact: VendorDetails) => ({
   id: contact.id,
-  text: contact.display_name,
-  label: contact.formatted_balance,
+  text: contact.displayName ?? '',
+  label: contact.formattedBalance ?? '',
   reference: contact,
 });
 

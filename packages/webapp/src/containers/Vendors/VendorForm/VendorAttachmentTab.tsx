@@ -1,15 +1,18 @@
-import React from 'react';
 import { Dragzone, FormattedMessage as T } from '@/components';
 
 /**
  * Vendor Attachment Tab.
  */
-function VendorAttachmentTab() {
+export function VendorAttachmentTab() {
   return (
     <div>
-      <Dragzone initialFiles={[]} onDrop={null} onDeleteFile={[]} hint={<T id={'attachments_maximum'} />} />
+      <Dragzone
+        className={''}
+        initialFiles={[]}
+        onDrop={null}
+        onDeleteFile={[]}
+        hint={<T id={'attachments_maximum'} />}
+      />
     </div>
   );
 }
-
-export default VendorAttachmentTab;

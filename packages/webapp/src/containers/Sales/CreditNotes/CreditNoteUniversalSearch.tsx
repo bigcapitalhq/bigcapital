@@ -1,13 +1,22 @@
+import { MenuItem, Intent } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { MenuItem, Intent } from '@blueprintjs/core';
-
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { CreditNote } from '@bigcapital/sdk-ts';
+import type { ItemRendererProps } from '@blueprintjs/select';
 import { Icon, Choose, T, TextStatus } from '@/components';
-
-import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
 import { AbilitySubject, CreditNoteAction } from '@/constants/abilityOption';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
+import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+interface CreditNoteUniversalSearchSelectComponentProps
+  extends WithDrawerActionsProps {
+  resourceType: string;
+  resourceId: number;
+  onAction?: () => void;
+}
 
 /**
  * Credit note universal search item select action.
@@ -20,7 +29,7 @@ function CreditNoteUniversalSearchSelectComponent({
 
   // #withDrawerActions
   openDrawer,
-}) {
+}: CreditNoteUniversalSearchSelectComponentProps) {
   if (resourceType === RESOURCES_TYPES.CREDIT_NOTE) {
     openDrawer(DRAWERS.CREDIT_NOTE_DETAILS, { creditNoteId: resourceId });
     onAction && onAction();
@@ -28,21 +37,29 @@ function CreditNoteUniversalSearchSelectComponent({
   return null;
 }
 
-export const CreditNoteUniversalSearchSelect = withDrawerActions(CreditNoteUniversalSearchSelectComponent);
+export const CreditNoteUniversalSearchSelect = withDrawerActions(
+  CreditNoteUniversalSearchSelectComponent,
+);
 
 /**
  * Status accessor.
  */
-function CreditNoteUniversalSearchStatus({ receipt }) {
+interface CreditNoteUniversalSearchStatusProps {
+  receipt: CreditNote;
+}
+
+function CreditNoteUniversalSearchStatus({
+  receipt,
+}: CreditNoteUniversalSearchStatusProps) {
   return (
     <Choose>
-      <Choose.When condition={receipt.is_closed}>
+      <Choose.When condition={receipt.isClosed}>
         <TextStatus intent={Intent.SUCCESS}>
           <T id={'closed'} />
         </TextStatus>
       </Choose.When>
 
-      <Choose.When condition={receipt.is_open}>
+      <Choose.When condition={receipt.isOpen}>
         <TextStatus intent={Intent.WARNING}>
           <T id={'open'} />
         </TextStatus>
@@ -60,22 +77,33 @@ function CreditNoteUniversalSearchStatus({ receipt }) {
 /**
  * Credit note universal search item.
  */
-export function CreditNoteUniversalSearchItem(item, { handleClick, modifiers, query }) {
+interface CreditNoteUniversalSearchItemType {
+  id: number;
+  text: string;
+  label: string;
+  reference: CreditNote;
+}
+
+export function CreditNoteUniversalSearchItem(
+  item: CreditNoteUniversalSearchItemType,
+  { handleClick, modifiers }: ItemRendererProps,
+) {
   return (
     <MenuItem
       active={modifiers.active}
       text={
         <div>
           <div>{item.text}</div>
-          <span className="bp4-text-muted">
-            {item.reference.credit_note_number} <Icon icon={'caret-right-16'} iconSize={16} />
-            {item.reference.formatted_credit_note_date}
+          <span className={`${NS}-text-muted`}>
+            {item.reference.creditNoteNumber}{' '}
+            <Icon icon={'caret-right-16'} iconSize={16} />
+            {item.reference.formattedCreditNoteDate}
           </span>
         </div>
       }
-      label={
+      labelElement={
         <>
-          <div className="amount">{item.reference.formatted_amount}</div>
+          <div className="amount">{item.reference.formattedAmount}</div>
           <CreditNoteUniversalSearchStatus receipt={item.reference} />
         </>
       }
@@ -88,10 +116,12 @@ export function CreditNoteUniversalSearchItem(item, { handleClick, modifiers, qu
 /**
  * Transformes receipt resource item to search item.
  */
-const transformReceiptsToSearch = (creditNote) => ({
+const transformReceiptsToSearch = (
+  creditNote: CreditNote,
+): CreditNoteUniversalSearchItemType => ({
   id: creditNote.id,
-  text: creditNote.customer.display_name,
-  label: creditNote.formatted_amount,
+  text: creditNote.customer?.displayName ?? '',
+  label: creditNote.formattedAmount ?? '',
   reference: creditNote,
 });
 

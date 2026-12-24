@@ -1,10 +1,15 @@
+import {
+  Alignment,
+  NavbarGroup,
+  NavbarDivider,
+  Classes,
+} from '@blueprintjs/core';
 import React from 'react';
-import { Alignment, NavbarGroup, NavbarDivider, Classes } from '@blueprintjs/core';
-import { useSetPrimaryWarehouseToForm, useSetPrimaryBranchToForm } from './utils';
-
-import { Features } from '@/constants';
-import { useFeatureCan } from '@/hooks/state';
 import { useReceiptFormContext } from './ReceiptFormProvider';
+import {
+  useSetPrimaryWarehouseToForm,
+  useSetPrimaryBranchToForm,
+} from './utils';
 import {
   BranchSelect,
   FeatureCan,
@@ -14,12 +19,14 @@ import {
   FormBranchSelectButton,
   FormWarehouseSelectButton,
 } from '@/components';
+import { Features } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
 
 /**
  * Receipt form topbar .
  * @returns {JSX.Element}
  */
-export default function ReceiptFormTopBar() {
+export function ReceiptFormTopBar() {
   // Features guard.
   const { featureCan } = useFeatureCan();
 
@@ -40,7 +47,9 @@ export default function ReceiptFormTopBar() {
         <FeatureCan feature={Features.Branches}>
           <ReceiptFormSelectBranch />
         </FeatureCan>
-        {featureCan(Features.Warehouses) && featureCan(Features.Branches) && <NavbarDivider />}
+        {featureCan(Features.Warehouses) && featureCan(Features.Branches) && (
+          <NavbarDivider />
+        )}
         <FeatureCan feature={Features.Warehouses}>
           <ReceiptFormSelectWarehouse />
         </FeatureCan>
@@ -61,7 +70,7 @@ function ReceiptFormSelectBranch() {
     <DetailsBarSkeletonBase className={Classes.SKELETON} />
   ) : (
     <BranchSelect
-      name={'branch_id'}
+      name={'branchId'}
       branches={branches}
       input={FormBranchSelectButton}
       popoverProps={{ minimal: true }}
@@ -82,7 +91,7 @@ function ReceiptFormSelectWarehouse() {
     <DetailsBarSkeletonBase className={Classes.SKELETON} />
   ) : (
     <WarehouseSelect
-      name={'warehouse_id'}
+      name={'warehouseId'}
       warehouses={warehouses}
       input={FormWarehouseSelectButton}
       popoverProps={{ minimal: true }}

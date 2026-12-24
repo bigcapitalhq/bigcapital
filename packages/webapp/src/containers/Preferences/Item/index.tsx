@@ -1,11 +1,8 @@
 import React from 'react';
-import ItemPreferencesFormPage from './ItemPreferencesFormPage';
+import { ItemPreferencesFormPage } from './ItemPreferencesFormPage';
 import { ItemPreferencesFormProvider } from './ItemPreferencesFormProvider';
 
-/**
- * items preferences.
- */
-export default function ItemsPreferences() {
+export function ItemsPreferences(): React.ReactElement {
   return (
     <ItemPreferencesFormProvider>
       <ItemPreferencesFormPage />

@@ -1,6 +1,13 @@
-import React, { createContext } from 'react';
 import { isEmpty } from 'lodash';
+import React, { createContext } from 'react';
+import { ITEMS_FILTER_ROLES_QUERY } from './utils';
+import type {
+  WarehouseTransferFormContextValue,
+  WarehouseTransferItemCostQuery,
+  WarehouseTransferSubmitPayload,
+} from './types';
 import { DashboardInsider } from '@/components';
+import { Features } from '@/constants';
 import {
   useItems,
   useWarehouses,
@@ -8,24 +15,33 @@ import {
   useCreateWarehouseTransfer,
   useEditWarehouseTransfer,
   useItemInventoryCost,
+  useSettingsWarehouseTransfers,
 } from '@/hooks/query';
-import { Features } from '@/constants';
 import { useFeatureCan } from '@/hooks/state';
-import { ITEMS_FILTER_ROLES_QUERY } from './utils';
 
-const WarehouseFormContext = createContext();
+const WarehouseFormContext = createContext<
+  WarehouseTransferFormContextValue | undefined
+>(undefined);
+
+interface WarehouseTransferFormProviderProps {
+  warehouseTransferId?: number;
+  children: React.ReactNode;
+}
 
 /**
  * Warehouse transfer form provider.
  */
-function WarehouseTransferFormProvider({ warehouseTransferId, ...props }) {
+function WarehouseTransferFormProvider({
+  warehouseTransferId,
+  children,
+}: WarehouseTransferFormProviderProps) {
   // Features guard.
   const { featureCan } = useFeatureCan();
   const isWarehouseFeatureCan = featureCan(Features.Warehouses);
 
   // Handle fetch Items data table or list
   const {
-    data: { items },
+    data: itemsData,
     isFetching: isItemsFetching,
     isLoading: isItemsLoading,
   } = useItems({
@@ -34,9 +50,13 @@ function WarehouseTransferFormProvider({ warehouseTransferId, ...props }) {
   });
 
   // Handle fetch warehouse transfer detail.
-  const { data: warehouseTransfer, isLoading: isWarehouseTransferLoading } = useWarehouseTransfer(warehouseTransferId, {
-    enabled: !!warehouseTransferId,
-  });
+  const { data: warehouseTransfer, isLoading: isWarehouseTransferLoading } =
+    useWarehouseTransfer(warehouseTransferId, {
+      enabled: !!warehouseTransferId,
+    });
+
+  // Handle fetch warehouse transfer settings.
+  const { data: warehouseTransferSettings } = useSettingsWarehouseTransfers();
   // Fetch warehouses list.
   const {
     data: warehouses,
@@ -45,10 +65,12 @@ function WarehouseTransferFormProvider({ warehouseTransferId, ...props }) {
   } = useWarehouses({}, { enabled: isWarehouseFeatureCan });
 
   // Inventory items cost query.
-  const [itemCostQuery, setItemCostQuery] = React.useState(null);
+  const [itemCostQuery, setItemCostQuery] =
+    React.useState<WarehouseTransferItemCostQuery | null>(null);
 
   // Detarmines whether the inventory items cost query is enabled.
-  const isItemsCostQueryEnabled = !isEmpty(itemCostQuery?.date) && !isEmpty(itemCostQuery?.itemsIds);
+  const isItemsCostQueryEnabled =
+    !isEmpty(itemCostQuery?.date) && !isEmpty(itemCostQuery?.itemsIds);
 
   // Retrieves the inventory item cost.
   const {
@@ -58,26 +80,30 @@ function WarehouseTransferFormProvider({ warehouseTransferId, ...props }) {
     isSuccess: isItemsCostSuccess,
   } = useItemInventoryCost(
     {
-      date: itemCostQuery?.date,
-      items_ids: itemCostQuery?.itemsIds,
+      date: itemCostQuery?.date ?? '',
+      itemsIds: (itemCostQuery?.itemsIds ?? []).map(String),
     },
     {
       enabled: isItemsCostQueryEnabled,
     },
   );
   // Create and edit warehouse mutations.
-  const { mutateAsync: createWarehouseTransferMutate } = useCreateWarehouseTransfer();
-  const { mutateAsync: editWarehouseTransferMutate } = useEditWarehouseTransfer();
+  const { mutateAsync: createWarehouseTransferMutate } =
+    useCreateWarehouseTransfer();
+  const { mutateAsync: editWarehouseTransferMutate } =
+    useEditWarehouseTransfer();
 
   // Detarmines whether the form in new mode.
   const isNewMode = !warehouseTransferId;
 
   // Form submit payload.
-  const [submitPayload, setSubmitPayload] = React.useState();
+  const [submitPayload, setSubmitPayload] = React.useState<
+    WarehouseTransferSubmitPayload | undefined
+  >();
 
   // Provider payload.
-  const provider = {
-    items,
+  const provider: WarehouseTransferFormContextValue = {
+    items: itemsData?.data ?? [],
     warehouses,
     warehouseTransfer,
 
@@ -96,17 +122,22 @@ function WarehouseTransferFormProvider({ warehouseTransferId, ...props }) {
     isItemsCostSuccess,
     itemCostQuery,
     setItemCostQuery,
+
+    warehouseTransferSettings,
   };
 
   return (
     <DashboardInsider
-      loading={isItemsLoading || isWarehouesLoading || isWarehouseTransferLoading}
+      loading={
+        isItemsLoading || isWarehouesLoading || isWarehouseTransferLoading
+      }
       name={'warehouse-transfer-form'}
     >
-      <WarehouseFormContext.Provider value={provider} {...props} />
+      <WarehouseFormContext.Provider value={provider} children={children} />
     </DashboardInsider>
   );
 }
-const useWarehouseTransferFormContext = () => React.useContext(WarehouseFormContext);
+const useWarehouseTransferFormContext = () =>
+  React.useContext(WarehouseFormContext) as WarehouseTransferFormContextValue;
 
 export { WarehouseTransferFormProvider, useWarehouseTransferFormContext };

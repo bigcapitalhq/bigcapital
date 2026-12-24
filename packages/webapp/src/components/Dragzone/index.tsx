@@ -1,8 +1,9 @@
+// @ts-nocheck
+import classNames from 'classnames';
 import React, { useState, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
-import classNames from 'classnames';
-import { Icon } from '@/components/Icon';
 import intl from 'react-intl-universal';
+import { Icon } from '@/components/Icon';
 
 // const initialFile: {
 //   file: ?File,
@@ -70,7 +71,7 @@ export function Dragzone({
 
   return (
     <section className={classNames('dropzone-container', className)}>
-      {hint && <div className="dropzone-hint">{hint}</div>}
+      {hint && <div class="dropzone-hint">{hint}</div>}
 
       <div {...getRootProps({ className: 'dropzone' })}>
         <input {...getInputProps()} />

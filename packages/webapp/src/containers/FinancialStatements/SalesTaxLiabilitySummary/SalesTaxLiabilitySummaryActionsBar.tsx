@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -9,22 +8,47 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import { compose, saveInvoke } from '@/utils';
-import { useSalesTaxLiabilitySummaryContext } from './SalesTaxLiabilitySummaryBoot';
-import withSalesTaxLiabilitySummary from './withSalesTaxLiabilitySummary';
-import withSalesTaxLiabilitySummaryActions from './withSalesTaxLiabilitySummaryActions';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { SalesTaxLiabilityExportMenu } from './components';
+import { useSalesTaxLiabilitySummaryContext } from './SalesTaxLiabilitySummaryBoot';
+import {
+  withSalesTaxLiabilitySummary,
+  WithSalesTaxLiabilitySummaryProps,
+} from './withSalesTaxLiabilitySummary';
+import {
+  withSalesTaxLiabilitySummaryActions,
+  WithSalesTaxLiabilitySummaryActionsProps,
+} from './withSalesTaxLiabilitySummaryActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface SalesTaxLiabilitySummaryActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type SalesTaxLiabilitySummaryActionsBarProps = Pick<
+  WithSalesTaxLiabilitySummaryProps,
+  'salesTaxLiabilitySummaryFilter'
+> &
+  Pick<
+    WithSalesTaxLiabilitySummaryActionsProps,
+    'toggleSalesTaxLiabilitySummaryFilterDrawer'
+  > &
+  WithDialogActionsProps &
+  SalesTaxLiabilitySummaryActionsBarOwnProps;
 
 /**
  * Sales tax liability summary - actions bar.
  */
-function SalesTaxLiabilitySummaryActionsBar({
+function SalesTaxLiabilitySummaryActionsBarInner({
   // #withSalesTaxLiabilitySummary
   salesTaxLiabilitySummaryFilter,
 
@@ -37,8 +61,9 @@ function SalesTaxLiabilitySummaryActionsBar({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
-  const { isLoading, refetchSalesTaxLiabilitySummary } = useSalesTaxLiabilitySummaryContext();
+}: SalesTaxLiabilitySummaryActionsBarProps) {
+  const { isLoading, refetchSalesTaxLiabilitySummary } =
+    useSalesTaxLiabilitySummaryContext();
 
   // Handle filter toggle click.
   const handleFilterToggleClick = () => {
@@ -49,7 +74,7 @@ function SalesTaxLiabilitySummaryActionsBar({
     refetchSalesTaxLiabilitySummary();
   };
   // Handle number format form submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
   // Handle the print button click.
@@ -71,7 +96,13 @@ function SalesTaxLiabilitySummaryActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={!salesTaxLiabilitySummaryFilter ? <T id={'customize_report'} /> : <T id={'hide_customizer'} />}
+          text={
+            !salesTaxLiabilitySummaryFilter ? (
+              <T id={'customize_report'} />
+            ) : (
+              <T id={'hide_customizer'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={salesTaxLiabilitySummaryFilter}
         />
@@ -93,18 +124,6 @@ function SalesTaxLiabilitySummaryActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -133,10 +152,11 @@ function SalesTaxLiabilitySummaryActionsBar({
   );
 }
 
-export default compose(
+export const SalesTaxLiabilitySummaryActionsBar = FF.pipe(
+  SalesTaxLiabilitySummaryActionsBarInner,
+  withDialogActions,
+  withSalesTaxLiabilitySummaryActions,
   withSalesTaxLiabilitySummary(({ salesTaxLiabilitySummaryFilter }) => ({
     salesTaxLiabilitySummaryFilter,
   })),
-  withSalesTaxLiabilitySummaryActions,
-  withDialogActions,
-)(SalesTaxLiabilitySummaryActionsBar);
+);

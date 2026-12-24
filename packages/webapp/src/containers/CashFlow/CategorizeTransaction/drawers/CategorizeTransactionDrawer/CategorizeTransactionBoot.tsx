@@ -1,16 +1,45 @@
-import React from 'react';
-import { DrawerHeaderContent, DrawerLoading } from '@/components';
-import { DRAWERS } from '@/constants/drawers';
-import { useAccounts, useBranches, useUncategorizedTransaction } from '@/hooks/query';
-import { useFeatureCan } from '@/hooks/state';
+import { first } from 'lodash';
+import React, { useMemo } from 'react';
+import type { GetAutofillCategorizeTransaction } from '@/hooks/query/banking';
+import type { AccountsList, BranchesListResponse } from '@bigcapital/sdk-ts';
+import { DrawerLoading } from '@/components';
 import { Features } from '@/constants';
+import { useAccounts, useBranches } from '@/hooks/query';
+import { useGetAutofillCategorizeTransaction } from '@/hooks/query/banking';
+import { useFeatureCan } from '@/hooks/state';
 
-const CategorizeTransactionBootContext = React.createContext();
+interface CategorizeTransactionBootProps {
+  uncategorizedTransactionsIds: Array<number>;
+  children?: React.ReactNode;
+}
+
+interface PrimaryBranch {
+  id: number;
+  primary?: boolean;
+}
+
+interface CategorizeTransactionBootValue {
+  branches: BranchesListResponse | undefined;
+  accounts: AccountsList | undefined;
+  isBranchesLoading: boolean;
+  isAccountsLoading: boolean;
+  primaryBranch: PrimaryBranch | undefined;
+  autofillCategorizeValues: GetAutofillCategorizeTransaction | null | undefined;
+  isAutofillCategorizeValuesLoading: boolean;
+}
+
+const CategorizeTransactionBootContext =
+  React.createContext<CategorizeTransactionBootValue>(
+    {} as CategorizeTransactionBootValue,
+  );
 
 /**
  * Categorize transcation boot.
  */
-function CategorizeTransactionBoot({ uncategorizedTransactionId, ...props }) {
+function CategorizeTransactionBoot({
+  uncategorizedTransactionsIds,
+  children,
+}: CategorizeTransactionBootProps) {
   // Detarmines whether the feature is enabled.
   const { featureCan } = useFeatureCan();
   const isBranchFeatureCan = featureCan(Features.Branches);
@@ -19,30 +48,44 @@ function CategorizeTransactionBoot({ uncategorizedTransactionId, ...props }) {
   const { isLoading: isAccountsLoading, data: accounts } = useAccounts();
 
   // Fetches the branches list.
-  const { data: branches, isLoading: isBranchesLoading } = useBranches({}, { enabled: isBranchFeatureCan });
-  // Retrieves the uncategorized transaction.
-  const { data: uncategorizedTransaction, isLoading: isUncategorizedTransactionLoading } =
-    useUncategorizedTransaction(uncategorizedTransactionId);
+  const { data: branches, isLoading: isBranchesLoading } = useBranches(
+    {},
+    { enabled: isBranchFeatureCan },
+  );
+  // Fetches the autofill values of categorize transaction.
+  const {
+    data: autofillCategorizeValues,
+    isLoading: isAutofillCategorizeValuesLoading,
+  } = useGetAutofillCategorizeTransaction(uncategorizedTransactionsIds);
 
-  const provider = {
-    uncategorizedTransactionId,
-    uncategorizedTransaction,
-    isUncategorizedTransactionLoading,
-    branches,
+  // Retrieves the primary branch.
+  const primaryBranch = useMemo(() => {
+    const list = (branches ?? []) as Array<PrimaryBranch>;
+    return list.find((b) => b.primary) || first(list);
+  }, [branches]);
+
+  const provider: CategorizeTransactionBootValue = {
+    branches: branches as BranchesListResponse | undefined,
     accounts,
     isBranchesLoading,
     isAccountsLoading,
+    primaryBranch,
+    autofillCategorizeValues,
+    isAutofillCategorizeValuesLoading,
   };
-  const isLoading = isBranchesLoading || isUncategorizedTransactionLoading || isAccountsLoading;
+  const isLoading =
+    isBranchesLoading || isAccountsLoading || isAutofillCategorizeValuesLoading;
 
   return (
     <DrawerLoading loading={isLoading}>
-      <DrawerHeaderContent name={DRAWERS.CATEGORIZE_TRANSACTION} title={'Categorize Transaction'} />
-      <CategorizeTransactionBootContext.Provider value={provider} {...props} />
+      <CategorizeTransactionBootContext.Provider value={provider}>
+        {children}
+      </CategorizeTransactionBootContext.Provider>
     </DrawerLoading>
   );
 }
 
-const useCategorizeTransactionBoot = () => React.useContext(CategorizeTransactionBootContext);
+const useCategorizeTransactionBoot = () =>
+  React.useContext(CategorizeTransactionBootContext);
 
 export { CategorizeTransactionBoot, useCategorizeTransactionBoot };

@@ -1,0 +1,14 @@
+.table {
+  // Keep the drag handle sized to the row when the row number is hidden.
+  :global(.bp6-table-row-name) {
+    height: 100%;
+  }
+
+  :global(.bp6-table-row-name-text) {
+    display: none;
+  }
+
+  :global(.bp6-table-row-reorder-handle) {
+    width: 100%;
+  }
+}

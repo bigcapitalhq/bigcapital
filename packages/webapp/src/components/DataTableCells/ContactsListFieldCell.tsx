@@ -1,9 +1,9 @@
-import React, { useCallback } from 'react';
+// @ts-nocheck
 import { FormGroup, Intent, Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
-
-import { CellType } from '@/constants';
+import React, { useCallback } from 'react';
 import { ContactsSuggestField } from '@/components';
+import { CellType } from '@/constants';
 export default function ContactsListCellRenderer({
   column: { id },
   row: { index, original },
@@ -22,7 +22,11 @@ export default function ContactsListCellRenderer({
   return (
     <FormGroup
       intent={error ? Intent.DANGER : null}
-      className={classNames('form-group--select-list', 'form-group--contacts-list', Classes.FILL)}
+      className={classNames(
+        'form-group--select-list',
+        'form-group--contacts-list',
+        Classes.FILL,
+      )}
     >
       <ContactsSuggestField
         contactsList={contacts}

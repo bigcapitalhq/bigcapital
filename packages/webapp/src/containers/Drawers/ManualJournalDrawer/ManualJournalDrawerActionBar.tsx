@@ -1,27 +1,45 @@
+import {
+  Button,
+  Classes,
+  NavbarGroup,
+  Intent,
+  NavbarDivider,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-import { Button, Classes, NavbarGroup, Intent, NavbarDivider } from '@blueprintjs/core';
-import { Icon, DrawerActionsBar, Can, FormattedMessage as T } from '@/components';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
 import { useManualJournalDrawerContext } from './ManualJournalDrawerProvider';
+import {
+  Icon,
+  DrawerActionsBar,
+  Can,
+  FormattedMessage as T,
+} from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
-
-import { compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+interface ManualJournalDrawerActionBarInnerProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Manual journal action bar.
  */
-function ManualJournalDrawerActionBar({
+function ManualJournalDrawerActionBarInner({
   // #withAlertsDialog
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
+}: ManualJournalDrawerActionBarInnerProps) {
   const history = useHistory();
   const { manualJournalId } = useManualJournalDrawerContext();
 
@@ -62,4 +80,8 @@ function ManualJournalDrawerActionBar({
   );
 }
 
-export default compose(withAlertsActions, withDrawerActions)(ManualJournalDrawerActionBar);
+export const ManualJournalDrawerActionBar = FF.pipe(
+  ManualJournalDrawerActionBarInner,
+  withDrawerActions,
+  withAlertActions,
+);

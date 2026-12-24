@@ -1,11 +1,11 @@
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
+// @ts-nocheck
 import { MenuItem } from '@blueprintjs/core';
 import { Suggest } from '@blueprintjs/select';
-
-import { FormattedMessage as T } from '@/components';
 import classNames from 'classnames';
-import { CLASSES } from '@/constants/classes';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import intl from 'react-intl-universal';
+import { FormattedMessage as T } from '@/components';
+import { CLASSES } from '@/constants/classes';
 
 export function ContactsSuggestField({
   contactsList,
@@ -24,18 +24,25 @@ export function ContactsSuggestField({
     () =>
       contactsList.map((contact) => ({
         ...contact,
-        _id: `${contact.id}_${contact.contact_type}`,
+        _id: `${contact.id}_${contact.contactType}`,
       })),
     [contactsList],
   );
 
-  const initialContact = useMemo(() => contacts.find((a) => a.id === initialContactId), [initialContactId, contacts]);
+  const initialContact = useMemo(
+    () => contacts.find((a) => a.id === initialContactId),
+    [initialContactId, contacts],
+  );
 
-  const [selecetedContact, setSelectedContact] = useState(initialContact || null);
+  const [selecetedContact, setSelectedContact] = useState(
+    initialContact || null,
+  );
 
   useEffect(() => {
     if (typeof selectedContactId !== 'undefined') {
-      const contact = selectedContactId ? contacts.find((a) => a.id === selectedContactId) : null;
+      const contact = selectedContactId
+        ? contacts.find((a) => a.id === selectedContactId)
+        : null;
       setSelectedContact(contact);
     }
   }, [selectedContactId, contacts, setSelectedContact]);
@@ -44,8 +51,8 @@ export function ContactsSuggestField({
     (contact, { handleClick }) => (
       <MenuItem
         key={contact.id}
-        text={contact.display_name}
-        label={contact.formatted_contact_service}
+        text={contact.displayName}
+        label={contact.formattedContactService}
         onClick={handleClick}
       />
     ),
@@ -62,17 +69,20 @@ export function ContactsSuggestField({
 
   const handleInputValueRenderer = (inputValue) => {
     if (inputValue) {
-      return inputValue.display_name.toString();
+      return inputValue.displayName.toString();
     }
   };
 
   const filterContacts = (query, contact, index, exactMatch) => {
-    const normalizedTitle = contact.display_name.toLowerCase();
+    const normalizedTitle = contact.displayName.toLowerCase();
     const normalizedQuery = query.toLowerCase();
     if (exactMatch) {
       return normalizedTitle === normalizedQuery;
     } else {
-      return `${contact.display_name} ${normalizedTitle}`.indexOf(normalizedQuery) >= 0;
+      return (
+        `${contact.displayName} ${normalizedTitle}`.indexOf(normalizedQuery) >=
+        0
+      );
     }
   };
 
@@ -86,7 +96,7 @@ export function ContactsSuggestField({
       selectedItem={selecetedContact}
       inputProps={{ placeholder: defaultTextSelect }}
       resetOnClose={true}
-      popoverProps={{ minimal: true, boundary: 'window' }}
+      popoverProps={{ minimal: true, rootBoundary: 'viewport' }}
       inputValueRenderer={handleInputValueRenderer}
       className={classNames(CLASSES.FORM_GROUP_LIST_SELECT, {
         [CLASSES.SELECT_LIST_FILL_POPOVER]: popoverFill,

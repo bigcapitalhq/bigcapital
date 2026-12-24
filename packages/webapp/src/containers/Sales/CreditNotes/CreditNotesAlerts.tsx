@@ -1,21 +1,33 @@
 import React from 'react';
 
-const CreditNoteDeleteAlert = React.lazy(() => import('@/containers/Alerts/CreditNotes/CreditNoteDeleteAlert'));
-
-const RefundCreditNoteDeleteAlert = React.lazy(
-  () => import('@/containers/Alerts/CreditNotes/RefundCreditNoteDeleteAlert'),
+const CreditNoteDeleteAlert = React.lazy(() =>
+  import('@/containers/Alerts/CreditNotes/CreditNoteDeleteAlert').then((m) => ({
+    default: m.CreditNoteDeleteAlert,
+  })),
 );
 
-const OpenCreditNoteAlert = React.lazy(() => import('@/containers/Alerts/CreditNotes/CreditNoteOpenedAlert'));
+const RefundCreditNoteDeleteAlert = React.lazy(() =>
+  import('@/containers/Alerts/CreditNotes/RefundCreditNoteDeleteAlert').then(
+    (m) => ({ default: m.RefundCreditNoteDeleteAlert }),
+  ),
+);
 
-const ReconcileCreditDeleteAlert = React.lazy(
-  () => import('@/containers/Alerts/CreditNotes/ReconcileCreditNoteDeleteAlert'),
+const OpenCreditNoteAlert = React.lazy(() =>
+  import('@/containers/Alerts/CreditNotes/CreditNoteOpenedAlert').then((m) => ({
+    default: m.CreditNoteOpenedAlert,
+  })),
+);
+
+const ReconcileCreditDeleteAlert = React.lazy(() =>
+  import('@/containers/Alerts/CreditNotes/ReconcileCreditNoteDeleteAlert').then(
+    (m) => ({ default: m.ReconcileCreditNoteDeleteAlert }),
+  ),
 );
 
 /**
  * Credit notes alerts.
  */
-export default [
+export const CreditNotesAlerts = [
   {
     name: 'credit-note-delete',
     component: CreditNoteDeleteAlert,

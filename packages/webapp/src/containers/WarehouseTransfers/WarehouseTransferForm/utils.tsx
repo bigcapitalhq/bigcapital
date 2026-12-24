@@ -1,16 +1,22 @@
-import React from 'react';
-import moment from 'moment';
-import intl from 'react-intl-universal';
-import * as R from 'ramda';
 import { Intent } from '@blueprintjs/core';
-import { keyBy, omit } from 'lodash';
 import { useFormikContext } from 'formik';
-
-import { useWatch } from '@/hooks/utils';
-import { AppToaster } from '@/components';
+import * as FF from 'fp-ts/function';
+import { keyBy, omit } from 'lodash';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
 import { useWarehouseTransferFormContext } from './WarehouseTransferFormProvider';
+import type {
+  WarehouseTransferEntry,
+  WarehouseTransferFormValues,
+} from './types';
+import { AppToaster } from '@/components';
 import {
-  compose,
+  updateItemsEntriesTotal,
+  ensureEntriesHaveEmptyLine,
+} from '@/containers/Entries/utils';
+import { useWatch } from '@/hooks/utils';
+import {
   transformToForm,
   repeatValue,
   transactionNumber,
@@ -22,29 +28,29 @@ import {
   updateAutoAddNewLine,
   updateTableCell,
 } from '@/utils';
-import { updateItemsEntriesTotal, ensureEntriesHaveEmptyLine } from '@/containers/Entries/utils';
 
 export const MIN_LINES_NUMBER = 1;
 
 // Default warehouse transfer entry.
-export const defaultWarehouseTransferEntry = {
+export const defaultWarehouseTransferEntry: WarehouseTransferEntry = {
   index: 0,
-  item_id: '',
-  source_warehouse: '',
-  destination_warehouse: '',
+  batchId: null,
+  itemId: '',
+  sourceWarehouse: '',
+  destinationWarehouse: '',
   description: '',
   quantity: '',
 };
 
 // Default warehouse transfer entry.
-export const defaultWarehouseTransfer = {
+export const defaultWarehouseTransfer: WarehouseTransferFormValues = {
   date: moment(new Date()).format('YYYY-MM-DD'),
-  transaction_number: '',
-  from_warehouse_id: '',
-  to_warehouse_id: '',
+  transactionNumber: '',
+  fromWarehouseId: '',
+  toWarehouseId: '',
   reason: '',
-  transfer_initiated: '',
-  transfer_delivered: '',
+  transferInitiated: '',
+  transferDelivered: '',
   entries: [...repeatValue(defaultWarehouseTransferEntry, MIN_LINES_NUMBER)],
 };
 
@@ -52,47 +58,74 @@ export const ITEMS_FILTER_ROLES_QUERY = JSON.stringify([
   { fieldKey: 'type', comparator: 'is', value: 'inventory', index: 1 },
 ]);
 
+interface TransformError {
+  type: string;
+}
+
 /**
  * Transform warehouse transfer to initial values in edit mode.
  */
-export function transformToEditForm(warehouse) {
+export function transformToEditForm(
+  warehouse: { entries?: unknown[] } & Record<string, unknown>,
+): WarehouseTransferFormValues {
+  const warehouseEntries =
+    (warehouse.entries as WarehouseTransferEntry[]) ?? [];
   const initialEntries = [
-    ...warehouse.entries.map((warehouse) => ({
-      ...transformToForm(warehouse, defaultWarehouseTransferEntry),
+    ...warehouseEntries.map((entry) => ({
+      ...transformToForm(entry, defaultWarehouseTransferEntry),
     })),
-    ...repeatValue(defaultWarehouseTransferEntry, Math.max(MIN_LINES_NUMBER - warehouse.entries.length, 0)),
+    ...repeatValue(
+      defaultWarehouseTransferEntry,
+      Math.max(MIN_LINES_NUMBER - warehouseEntries.length, 0),
+    ),
   ];
-  const entries = compose(
-    ensureEntriesHaveEmptyLine(defaultWarehouseTransferEntry),
+  const entries = FF.pipe(
+    initialEntries,
     updateItemsEntriesTotal,
-  )(initialEntries);
+    ensureEntriesHaveEmptyLine(defaultWarehouseTransferEntry),
+  );
 
   return {
     ...transformToForm(warehouse, defaultWarehouseTransfer),
     entries,
-  };
+  } as WarehouseTransferFormValues;
 }
 
 /**
  * Syncs transfer no. settings with form.
  */
-export const useObserveTransferNoSettings = (prefix, nextNumber) => {
-  const { setFieldValue } = useFormikContext();
+export const useObserveTransferNoSettings = (
+  prefix: string,
+  nextNumber: number,
+) => {
+  const { setFieldValue } = useFormikContext<WarehouseTransferFormValues>();
 
   React.useEffect(() => {
     const transferNo = transactionNumber(prefix, nextNumber);
-    setFieldValue('transaction_number', transferNo);
+    setFieldValue('transactionNumber', transferNo);
   }, [setFieldValue, prefix, nextNumber]);
 };
+
+interface EntriesFieldProps {
+  items: unknown;
+  formik: {
+    values: WarehouseTransferFormValues;
+  };
+}
 
 /**
  * Detarmines warehouse entries field when should update.
  */
-export const entriesFieldShouldUpdate = (newProps, oldProps) => {
+export const entriesFieldShouldUpdate = (
+  newProps: EntriesFieldProps,
+  oldProps: EntriesFieldProps,
+) => {
   return (
     newProps.items !== oldProps.items ||
-    newProps.formik.values.from_warehouse_id !== oldProps.formik.values.from_warehouse_id ||
-    newProps.formik.values.to_warehouse_id !== oldProps.formik.values.to_warehouse_id ||
+    newProps.formik.values.fromWarehouseId !==
+      oldProps.formik.values.fromWarehouseId ||
+    newProps.formik.values.toWarehouseId !==
+      oldProps.formik.values.toWarehouseId ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
@@ -100,12 +133,17 @@ export const entriesFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Transformes the form values to request body values.
  */
-export function transformValueToRequest(values) {
-  const entries = values.entries.filter((item) => item.item_id && item.quantity);
+export function transformValueToRequest(values: WarehouseTransferFormValues) {
+  const entries = values.entries.filter((item) => item.itemId && item.quantity);
   return {
     ...values,
     entries: entries.map((entry) => ({
-      ...omit(entry, ['warehouses', 'destination_warehouse', 'source_warehouse', 'cost']),
+      ...omit(entry, [
+        'warehouses',
+        'destinationWarehouse',
+        'sourceWarehouse',
+        'cost',
+      ]),
     })),
   };
 }
@@ -113,10 +151,17 @@ export function transformValueToRequest(values) {
 /**
  * Transformes the response errors types.
  */
-export const transformErrors = (errors, { setErrors }) => {
-  if (errors.some(({ type }) => type === 'WAREHOUSES_TRANSFER_SHOULD_NOT_BE_SAME')) {
+export const transformErrors = (
+  errors: TransformError[],
+  _opts: { setErrors: (errors: unknown) => void },
+) => {
+  if (
+    errors.some(({ type }) => type === 'WAREHOUSES_TRANSFER_SHOULD_NOT_BE_SAME')
+  ) {
     AppToaster.show({
-      message: intl.get('warehouse_transfer.error.could_not_transfer_item_from_source_to_destination'),
+      message: intl.get(
+        'warehouse_transfer.error.could_not_transfer_item_from_source_to_destination',
+      ),
       intent: Intent.DANGER,
     });
   }
@@ -124,63 +169,77 @@ export const transformErrors = (errors, { setErrors }) => {
 
 /**
  * Mutates table cell.
- * @param {*} rowIndex
- * @param {*} columnId
- * @param {*} defaultEntry
- * @param {*} value
- * @param {*} entries
- * @returns
  */
-export const mutateTableCell = R.curry((rowIndex, columnId, defaultEntry, value, entries) => {
-  return compose(
-    // Update auto-adding new line.
-    updateAutoAddNewLine(defaultEntry, ['item_id']),
-    // Update the row value of the given row index and column id.
-    updateTableCell(rowIndex, columnId, value),
-  )(entries);
-});
+export const mutateTableCell =
+  (rowIndex: number, columnId: string, defaultEntry: WarehouseTransferEntry) =>
+  (
+    value: unknown,
+    entries: WarehouseTransferEntry[],
+  ): WarehouseTransferEntry[] => {
+    return FF.pipe(
+      entries, // Update the row value of the given row index and column id.
+      updateTableCell(rowIndex, columnId, value), // Update auto-adding new line.
+      updateAutoAddNewLine(defaultEntry, ['itemId']),
+    );
+  };
 
 /**
  * Compose table rows when insert a new row to table rows.
  */
-export const mutateTableRow = R.curry((rowIndex, newRow, rows) => {
-  return compose(orderingLinesIndexes, updateTableRow(rowIndex, newRow))(rows);
-});
+export const mutateTableRow = (
+  rowIndex: number,
+  newRow: WarehouseTransferEntry,
+  rows: WarehouseTransferEntry[],
+): WarehouseTransferEntry[] => {
+  return FF.pipe(rows, updateTableRow(rowIndex, newRow), orderingLinesIndexes);
+};
 
 /**
  * Deletes the table row from the given rows.
  */
-export const deleteTableRow = R.curry((rowIndex, defaultEntry, rows) => {
-  return compose(
-    // Ensure minimum lines count.
+export const deleteTableRow = (
+  rowIndex: number,
+  defaultEntry: WarehouseTransferEntry,
+  rows: WarehouseTransferEntry[],
+): WarehouseTransferEntry[] => {
+  return FF.pipe(
+    rows, // Remove the line by the given index.
+    updateRemoveLineByIndex(rowIndex), // Ensure minimum lines count.
     updateMinEntriesLines(MIN_LINES_NUMBER, defaultEntry),
-    // Remove the line by the given index.
-    updateRemoveLineByIndex(rowIndex),
-  )(rows);
-});
+  );
+};
+
+interface InventoryItemCost {
+  itemId: number;
+  average?: number;
+}
 
 /**
  * Watches the inventory items cost and sets the cost to form entries.
  */
 export function useWatchItemsCostSetCostEntries() {
-  const { isItemsCostSuccess, inventoryItemsCost } = useWarehouseTransferFormContext();
+  const { isItemsCostSuccess, inventoryItemsCost } =
+    useWarehouseTransferFormContext();
 
   const {
     setFieldValue,
     values: { entries },
-  } = useFormikContext();
+  } = useFormikContext<WarehouseTransferFormValues>();
 
   // Transformes items cost map by item id.
-  const itemsCostByItemId = React.useMemo(() => keyBy(inventoryItemsCost, 'item_id'), [inventoryItemsCost]);
+  const itemsCostByItemId = React.useMemo(
+    () => keyBy(inventoryItemsCost as InventoryItemCost[], 'itemId'),
+    [inventoryItemsCost],
+  );
 
   // Observes the inventory items cost and set form entries with cost.
   useWatch(() => {
     if (!isItemsCostSuccess) return;
 
     const newEntries = entries.map((entry) => {
-      const costEntry = itemsCostByItemId[entry.item_id];
+      const costEntry = itemsCostByItemId[Number(entry.itemId)];
 
-      return entry.item_id
+      return entry.itemId
         ? {
             ...entry,
             cost: costEntry?.average,

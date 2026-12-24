@@ -1,18 +1,27 @@
-import React, { useCallback, useState } from 'react';
-import { includes } from 'lodash';
+// @ts-nocheck
 import { MenuItem } from '@blueprintjs/core';
 import { MultiSelect as MultiSelectBP } from '@blueprintjs/select';
+import { includes } from 'lodash';
+import React, { useCallback, useState } from 'react';
 import { FormattedMessage as T } from '@/components';
 import { safeInvoke } from '@/utils';
 
 /**
  * Items multi-select.
  */
-export function MultiSelect({ items, initialSelectedItems, onItemSelect, ...multiSelectProps }) {
+export function MultiSelect({
+  items,
+  initialSelectedItems,
+  onItemSelect,
+  ...multiSelectProps
+}) {
   const [localSelected, setLocalSelected] = useState(initialSelectedItems);
 
   // Detarmines whether the given id is selected.
-  const isItemSelected = useCallback((item) => includes(localSelected, item), [localSelected]);
+  const isItemSelected = useCallback(
+    (item) => includes(localSelected, item),
+    [localSelected],
+  );
 
   // Removes the given item from selected items.
   const removeSelectedItem = React.useCallback(
@@ -21,12 +30,17 @@ export function MultiSelect({ items, initialSelectedItems, onItemSelect, ...mult
   );
 
   // Adds the given item to selected items.
-  const addSelectedItem = React.useCallback((item) => [...localSelected, item], [localSelected]);
+  const addSelectedItem = React.useCallback(
+    (item) => [...localSelected, item],
+    [localSelected],
+  );
 
   // Handle item selected.
   const handleItemSelect = useCallback(
     (item) => {
-      const selected = isItemSelected(item) ? removeSelectedItem(item) : addSelectedItem(item);
+      const selected = isItemSelected(item)
+        ? removeSelectedItem(item)
+        : addSelectedItem(item);
 
       setLocalSelected(selected);
       safeInvoke(onItemSelect, selected);

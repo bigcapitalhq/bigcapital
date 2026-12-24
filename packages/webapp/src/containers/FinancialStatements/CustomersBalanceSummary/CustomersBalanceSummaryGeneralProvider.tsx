@@ -1,35 +1,59 @@
+import { CustomersListResponse } from '@bigcapital/sdk-ts';
 import React, { createContext, useContext } from 'react';
 import { FinancialHeaderLoadingSkeleton } from '../FinancialHeaderLoadingSkeleton';
 import { useCustomers } from '@/hooks/query';
 
-const CustomersBalanceSummaryGeneralContext = createContext();
+type CustomersBalanceSummaryGeneralContextValue = {
+  isCustomersLoading: boolean;
+  isCustomersFetching: boolean;
+  customers: CustomersListResponse['data'] | undefined;
+};
 
-/**
- * Customers balance summary provider.
- */
-function CustomersBalanceSummaryGeneralProvider({ ...props }) {
-  // Fetches the customers list.
+type CustomersBalanceSummaryGeneralProviderProps = {
+  children?: React.ReactNode;
+};
+
+const CustomersBalanceSummaryGeneralContext = createContext<
+  CustomersBalanceSummaryGeneralContextValue | undefined
+>(undefined);
+
+function CustomersBalanceSummaryGeneralProvider({
+  ...props
+}: CustomersBalanceSummaryGeneralProviderProps) {
   const {
-    data: { customers },
+    data: customersData,
     isFetching: isCustomersFetching,
     isLoading: isCustomersLoading,
   } = useCustomers();
 
-  const provider = {
+  const provider: CustomersBalanceSummaryGeneralContextValue = {
     isCustomersLoading,
     isCustomersFetching,
-    customers,
+    customers: customersData?.data ?? [],
   };
 
-  const loading = isCustomersLoading;
-
-  return loading ? (
+  return isCustomersLoading ? (
     <FinancialHeaderLoadingSkeleton />
   ) : (
-    <CustomersBalanceSummaryGeneralContext.Provider value={provider} {...props} />
+    <CustomersBalanceSummaryGeneralContext.Provider
+      value={provider}
+      {...props}
+    />
   );
 }
 
-const useCustomersBalanceSummaryGeneralContext = () => useContext(CustomersBalanceSummaryGeneralContext);
+const useCustomersBalanceSummaryGeneralContext =
+  (): CustomersBalanceSummaryGeneralContextValue => {
+    const ctx = useContext(CustomersBalanceSummaryGeneralContext);
+    if (!ctx) {
+      throw new Error(
+        'useCustomersBalanceSummaryGeneralContext must be used within CustomersBalanceSummaryGeneralProvider',
+      );
+    }
+    return ctx;
+  };
 
-export { CustomersBalanceSummaryGeneralProvider, useCustomersBalanceSummaryGeneralContext };
+export {
+  CustomersBalanceSummaryGeneralProvider,
+  useCustomersBalanceSummaryGeneralContext,
+};

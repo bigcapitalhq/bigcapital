@@ -1,39 +1,46 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
-import { AppToaster, FormattedMessage as T, FormattedHTMLMessage } from '@/components';
-
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { useDeleteCreditNote } from '@/hooks/query';
-import { handleDeleteErrors } from '@/containers/Sales/CreditNotes/CreditNotesLanding/utils';
-import { compose } from '@/utils';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { AppToaster, FormattedHTMLMessage } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { handleDeleteErrors } from '@/containers/Sales/CreditNotes/CreditNotesLanding/utils';
+import { useDeleteCreditNote } from '@/hooks/query';
+
+interface CreditNoteDeleteAlertPayload {
+  creditNoteId: number;
+}
+
+interface CreditNoteDeleteAlertProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: CreditNoteDeleteAlertPayload;
+}
 
 /**
  * Credit note delete alert.
  */
-function CreditNoteDeleteAlert({
+function CreditNoteDeleteAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { creditNoteId },
-
-  // #withAlertActions
   closeAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
-  const { isLoading, mutateAsync: deleteCreditNoteMutate } = useDeleteCreditNote();
+}: CreditNoteDeleteAlertProps): React.ReactElement {
+  const { isPending: isLoading, mutateAsync: deleteCreditNoteMutate } =
+    useDeleteCreditNote();
 
-  // handle cancel delete credit note alert.
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
+
   const handleConfirmCreditNoteDelete = () => {
     deleteCreditNoteMutate(creditNoteId)
       .then(() => {
@@ -44,11 +51,7 @@ function CreditNoteDeleteAlert({
         closeDrawer(DRAWERS.CREDIT_NOTE_DETAILS);
       })
       .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
+        ({ data: { errors } }: { data: { errors: { type: string }[] } }) => {
           handleDeleteErrors(errors);
         },
       )
@@ -59,8 +62,8 @@ function CreditNoteDeleteAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
@@ -75,4 +78,9 @@ function CreditNoteDeleteAlert({
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions, withDrawerActions)(CreditNoteDeleteAlert);
+export const CreditNoteDeleteAlert = FF.pipe(
+  CreditNoteDeleteAlertInner,
+  withDrawerActions,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

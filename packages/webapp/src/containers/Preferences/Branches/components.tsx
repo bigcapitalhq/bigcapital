@@ -1,14 +1,28 @@
+import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
-
-import { safeCallback } from '@/utils';
+import type { Branch } from '@bigcapital/sdk-ts';
 import { Icon, If } from '@/components';
+import { safeCallback } from '@/utils';
+
+export interface ActionsMenuPayload {
+  onEdit?: (branch: Branch) => void;
+  onDelete?: (branch: Branch) => void;
+  onMarkPrimary?: (branch: Branch) => void;
+}
+
+interface ActionsMenuProps {
+  payload: ActionsMenuPayload;
+  row: { original: Branch };
+}
 
 /**
  * Context menu of Branches.
  */
-export function ActionsMenu({ payload: { onEdit, onDelete, onMarkPrimary }, row: { original } }) {
+export function ActionsMenu({
+  payload: { onEdit, onDelete, onMarkPrimary },
+  row: { original },
+}: ActionsMenuProps) {
   return (
     <Menu>
       <MenuItem
@@ -34,10 +48,15 @@ export function ActionsMenu({ payload: { onEdit, onDelete, onMarkPrimary }, row:
   );
 }
 
+interface BranchNameCellProps {
+  value: string;
+  row: { original: Branch };
+}
+
 /**
  * Branch name cell.
  */
-function BranchNameCell({ value, row: { original } }) {
+function BranchNameCell({ value, row: { original } }: BranchNameCellProps) {
   return (
     <span>
       {value} {original.primary && <Icon icon={'star-18dp'} iconSize={16} />}
@@ -47,7 +66,6 @@ function BranchNameCell({ value, row: { original } }) {
 
 /**
  * Retrieve branches table columns
- * @returns
  */
 export function useBranchesTableColumns() {
   return React.useMemo(
@@ -78,7 +96,7 @@ export function useBranchesTableColumns() {
       },
       {
         Header: intl.get('branches.column.phone_number'),
-        accessor: 'phone_number',
+        accessor: 'phoneNumber',
         width: '120',
         disableSortBy: true,
       },

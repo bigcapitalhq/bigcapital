@@ -1,54 +1,63 @@
-import React, { useEffect } from 'react';
-
-import '@/style/pages/Vendors/List.scss';
-
+import * as FF from 'fp-ts/function';
+import { useEffect } from 'react';
+import { VendorActionsBar } from './VendorActionsBar';
+import { VendorsListDialogs } from './VendorsListDialogs';
+import { VendorsListProvider } from './VendorsListProvider';
+import { VendorsTable } from './VendorsTable';
+import { withVendors } from './withVendors';
+import { withVendorsActions } from './withVendorsActions';
+import type { WithVendorsProps } from './withVendors';
+import type { WithVendorsActionsProps } from './withVendorsActions';
 import { DashboardPageContent } from '@/components';
 
-import { VendorsListProvider } from './VendorsListProvider';
-import VendorActionsBar from './VendorActionsBar';
-import VendorViewsTabs from './VendorViewsTabs';
-import VendorsTable from './VendorsTable';
-
-import withVendors from './withVendors';
-import withVendorsActions from './withVendorsActions';
-
-import { compose } from '@/utils';
+interface VendorsListInnerProps
+  extends Pick<
+      WithVendorsProps,
+      'vendorsTableState' | 'vendorsTableStateChanged'
+    >,
+    WithVendorsActionsProps {}
 
 /**
  * Vendors list page.
  */
-function VendorsList({
+function VendorsListInner({
   // #withVendors
   vendorsTableState,
   vendorsTableStateChanged,
 
   // #withVendorsActions
   resetVendorsTableState,
-}) {
+  resetVendorsSelectedRows,
+}: VendorsListInnerProps) {
   // Resets the vendors table state once the page unmount.
   useEffect(
     () => () => {
       resetVendorsTableState();
+      resetVendorsSelectedRows();
     },
-    [resetVendorsTableState],
+    [resetVendorsSelectedRows, resetVendorsTableState],
   );
 
   return (
-    <VendorsListProvider tableState={vendorsTableState} tableStateChanged={vendorsTableStateChanged}>
+    <VendorsListProvider
+      tableState={vendorsTableState}
+      tableStateChanged={vendorsTableStateChanged}
+    >
       <VendorActionsBar />
+      <VendorsListDialogs />
 
       <DashboardPageContent>
-        <VendorViewsTabs />
         <VendorsTable />
       </DashboardPageContent>
     </VendorsListProvider>
   );
 }
 
-export default compose(
+export const VendorsList = FF.pipe(
+  VendorsListInner,
+  withVendorsActions,
   withVendors(({ vendorsTableState, vendorsTableStateChanged }) => ({
     vendorsTableState,
     vendorsTableStateChanged,
   })),
-  withVendorsActions,
-)(VendorsList);
+);

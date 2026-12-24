@@ -1,47 +1,53 @@
-import React, { useEffect } from 'react';
-
+import * as FF from 'fp-ts/function';
+import { useEffect } from 'react';
 import '@/style/pages/Accounts/List.scss';
-import { DashboardPageContent, DashboardContentTable } from '@/components';
-
+import { AccountsActionsBar } from './AccountsActionsBar';
+import { AccountsChartDialogs } from './AccountsChartDialogs';
+import { AccountsChartDrawers } from './AccountsChartDrawers';
 import { AccountsChartProvider } from './AccountsChartProvider';
-import AccountsViewsTabs from './AccountsViewsTabs';
-import AccountsActionsBar from './AccountsActionsBar';
-import AccountsDataTable from './AccountsDataTable';
-
-import withAccounts from '@/containers/Accounts/withAccounts';
-import withAccountsTableActions from './withAccountsTableActions';
+import { AccountsDataTable } from './AccountsDataTable';
 import { transformAccountsStateToQuery } from './utils';
-import { compose } from '@/utils';
+import { withAccountsTableActions } from './withAccountsTableActions';
+import type { WithAccountsTableActionsProps } from './withAccountsTableActions';
+import type { WithAccountsProps } from '@/containers/Accounts/withAccounts';
+import { DashboardPageContent, DashboardContentTable } from '@/components';
+import { withAccounts } from '@/containers/Accounts/withAccounts';
+
+interface AccountsChartInnerProps {
+  accountsTableState: WithAccountsProps['accountsTableState'];
+  resetAccountsTableState: WithAccountsTableActionsProps['resetAccountsTableState'];
+  resetAccountsSelectedRows: WithAccountsTableActionsProps['resetAccountsSelectedRows'];
+}
 
 /**
- * Accounts chart list.
+ * Supplies the current chart query and identifies active filters before
+ * the table state is serialized for the API.
  */
-function AccountsChart({
-  // #withAccounts
+function AccountsChartInner({
   accountsTableState,
-  accountsTableStateChanged,
-
-  // #withAccountsActions
   resetAccountsTableState,
-}) {
-  // Resets the accounts table state once the page unmount.
+  resetAccountsSelectedRows,
+}: AccountsChartInnerProps) {
+  const { filterRoles, viewSlug, inactiveMode } = accountsTableState;
+  // Resets the accounts table state and selected rows once the page unmount.
   useEffect(
     () => () => {
       resetAccountsTableState();
+      resetAccountsSelectedRows();
     },
-    [resetAccountsTableState],
+    [resetAccountsSelectedRows, resetAccountsTableState],
   );
 
   return (
     <AccountsChartProvider
       query={transformAccountsStateToQuery(accountsTableState)}
-      tableStateChanged={accountsTableStateChanged}
+      hasFilters={Boolean(filterRoles?.length || viewSlug || inactiveMode)}
     >
       <AccountsActionsBar />
+      <AccountsChartDrawers />
+      <AccountsChartDialogs />
 
       <DashboardPageContent>
-        <AccountsViewsTabs />
-
         <DashboardContentTable>
           <AccountsDataTable />
         </DashboardContentTable>
@@ -50,10 +56,10 @@ function AccountsChart({
   );
 }
 
-export default compose(
-  withAccounts(({ accountsTableState, accountsTableStateChanged }) => ({
-    accountsTableState,
-    accountsTableStateChanged,
-  })),
+export const AccountsChart = FF.pipe(
+  AccountsChartInner,
   withAccountsTableActions,
-)(AccountsChart);
+  withAccounts(({ accountsTableState }) => ({
+    accountsTableState,
+  })),
+);

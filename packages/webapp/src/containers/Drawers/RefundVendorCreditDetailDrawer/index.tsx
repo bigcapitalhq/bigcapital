@@ -1,29 +1,45 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
-
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const RefundVendorCreditDrawerContent = React.lazy(() =>
+  import('./RefundVendorCreditDrawerContent').then((m) => ({
+    default: m.RefundVendorCreditDrawerContent,
+  })),
+);
 
-const RefundVendorCreditDrawerContent = React.lazy(() => import('./RefundVendorCreditDrawerContent'));
+interface RefundVendorCreditDetailDrawerProps extends WithDrawersProps {
+  name: string;
+}
 
 /**
- * Refund credit note detail.
- * @returns
+ * Refund vendor credit detail.
  */
-function RefundCreditNoteDetailDrawer({
+function RefundVendorCreditDetailDrawer({
   name,
   // #withDrawer
   isOpen,
-  payload: { refundTransactionId },
-}) {
+  payload,
+}: RefundVendorCreditDetailDrawerProps) {
+  const refundTransactionId = payload?.refundTransactionId as
+    | number
+    | undefined;
+
   return (
-    <Drawer isOpen={isOpen} name={name} style={{ minWidth: '700px', maxWidth: '750px' }} size={'65%'}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      style={{ minWidth: '700px', maxWidth: '750px' }}
+      size={'65%'}
+    >
       <DrawerSuspense>
-        <RefundVendorCreditDrawerContent refundTransactionId={refundTransactionId} />
+        <RefundVendorCreditDrawerContent
+          refundTransactionId={refundTransactionId}
+        />
       </DrawerSuspense>
     </Drawer>
   );
 }
 
-export default compose(withDrawers())(RefundCreditNoteDetailDrawer);
+export const index = FF.pipe(RefundVendorCreditDetailDrawer, withDrawers());

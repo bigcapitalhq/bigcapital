@@ -1,18 +1,50 @@
-import React, { useMemo, useState } from 'react';
+import {
+  Button,
+  Classes,
+  MenuItem,
+  Menu,
+  Popover,
+  PopoverInteractionKind,
+  Position,
+  Divider,
+} from '@blueprintjs/core';
 import classNames from 'classnames';
-import { Button, Classes, MenuItem, Menu, Popover, PopoverInteractionKind, Position, Divider } from '@blueprintjs/core';
-import { FormattedMessage as T } from '@/components';
-import { Icon } from '@/components';
+import React from 'react';
+import { FormattedMessage as T, Icon } from '@/components';
+
+export interface DashboardViewItem {
+  slug: string;
+  name?: React.ReactNode;
+  [key: string]: unknown;
+}
 
 /**
  * Dashboard action views list.
  */
-export function DashboardActionViewsList({ resourceName, allMenuItem, allMenuItemText, views, onChange }) {
-  const handleClickViewItem = (view) => {
+export function DashboardActionViewsList({
+  resourceName,
+  allMenuItem = false,
+  allMenuItemText,
+  views = [],
+  onChange,
+}: {
+  resourceName: string;
+  allMenuItem?: boolean;
+  allMenuItemText?: React.ReactNode;
+  views: any;
+  onChange?: (view: any) => void;
+}) {
+  const handleClickViewItem = (view: any) => {
     onChange && onChange(view);
   };
 
-  const viewsMenuItems = views.map((view) => <MenuItem onClick={() => handleClickViewItem(view)} text={view.name} />);
+  const viewsMenuItems = (views as DashboardViewItem[]).map((view) => (
+    <MenuItem
+      key={view.slug}
+      onClick={() => handleClickViewItem(view)}
+      text={view.name}
+    />
+  ));
 
   const handleAllTabClick = () => {
     handleClickViewItem(null);
@@ -22,7 +54,10 @@ export function DashboardActionViewsList({ resourceName, allMenuItem, allMenuIte
     <Menu>
       {allMenuItem && (
         <>
-          <MenuItem onClick={handleAllTabClick} text={allMenuItemText || 'All'} />
+          <MenuItem
+            onClick={handleAllTabClick}
+            text={allMenuItemText || 'All'}
+          />
           <Divider />
         </>
       )}

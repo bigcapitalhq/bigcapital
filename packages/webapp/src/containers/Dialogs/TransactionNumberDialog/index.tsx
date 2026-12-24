@@ -1,15 +1,33 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
+import type { ReferenceNumberFormValues } from '@/containers/JournalNumber/types';
 import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose, saveInvoke } from '@/utils';
+import { saveInvoke } from '@/utils';
 
-const TransactionNumberDialogContent = React.lazy(() => import('./TransactionNumberDialogContent'));
+const TransactionNumberDialogContent = React.lazy(() =>
+  import('./TransactionNumberDialogContent').then((m) => ({
+    default: m.TransactionNumberDialogContent,
+  })),
+);
+
+interface TransactionNumberDialogProps {
+  dialogName: string;
+  payload: { initialFormValues?: Partial<ReferenceNumberFormValues> };
+  isOpen: boolean | undefined;
+  onConfirm?: (values: ReferenceNumberFormValues) => void;
+}
 
 /**
  * Transaction number dialog.
  */
-function TransctionNumberDialog({ dialogName, payload: { initialFormValues }, isOpen, onConfirm }) {
-  const handleConfirm = (values) => {
+function TransctionNumberDialog({
+  dialogName,
+  payload: { initialFormValues },
+  isOpen,
+  onConfirm,
+}: TransactionNumberDialogProps): React.ReactElement {
+  const handleConfirm = (values: ReferenceNumberFormValues) => {
     saveInvoke(onConfirm, values);
   };
 
@@ -22,10 +40,13 @@ function TransctionNumberDialog({ dialogName, payload: { initialFormValues }, is
       isOpen={isOpen}
     >
       <DialogSuspense>
-        <TransactionNumberDialogContent initialValues={{ ...initialFormValues }} onConfirm={handleConfirm} />
+        <TransactionNumberDialogContent
+          initialValues={{ ...initialFormValues }}
+          onConfirm={handleConfirm}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(TransctionNumberDialog);
+export const index = FF.pipe(TransctionNumberDialog, withDialogRedux());

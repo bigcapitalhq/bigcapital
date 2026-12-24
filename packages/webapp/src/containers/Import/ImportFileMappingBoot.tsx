@@ -1,17 +1,28 @@
 import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
+import type { ImportFileMeta } from './_types';
 import { Box } from '@/components';
 import { useImportFileMeta } from '@/hooks/query/import';
 
-type ImportFileMapBootContextValue = {};
+interface ImportFileMapBootContextValue {
+  importFile?: ImportFileMeta;
+  isImportFileLoading: boolean;
+  isImportFileFetching: boolean;
+}
 
-const ImportFileMapBootContext = createContext<ImportFileMapBootContextValue>({} as ImportFileMapBootContextValue);
+const ImportFileMapBootContext = createContext<ImportFileMapBootContextValue>(
+  {} as ImportFileMapBootContextValue,
+);
 
 export const useImportFileMapBootContext = () => {
-  const context = useContext<ImportFileMapBootContextValue>(ImportFileMapBootContext);
+  const context = useContext<ImportFileMapBootContextValue>(
+    ImportFileMapBootContext,
+  );
 
   if (!context) {
-    throw new Error('useImportFileMapBootContext must be used within an ImportFileMapBootProvider');
+    throw new Error(
+      'useImportFileMapBootContext must be used within an ImportFileMapBootProvider',
+    );
   }
   return context;
 };
@@ -21,17 +32,18 @@ interface ImportFileMapBootProps {
   children: React.ReactNode;
 }
 
-export const ImportFileMapBootProvider = ({ importId, children }: ImportFileMapBootProps) => {
+export const ImportFileMapBootProvider = ({
+  importId,
+  children,
+}: ImportFileMapBootProps) => {
   const {
     data: importFile,
     isLoading: isImportFileLoading,
     isFetching: isImportFileFetching,
-  } = useImportFileMeta(importId, {
-    enabled: Boolean(importId),
-  });
+  } = useImportFileMeta(importId, { enabled: false });
 
   const value = {
-    importFile,
+    importFile: importFile as ImportFileMeta | undefined,
     isImportFileLoading,
     isImportFileFetching,
   };

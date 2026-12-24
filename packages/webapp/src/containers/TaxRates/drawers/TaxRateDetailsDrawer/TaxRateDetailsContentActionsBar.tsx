@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Button,
   Classes,
@@ -11,27 +10,37 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import * as R from 'ramda';
-import { AppToaster, Can, DashboardActionsBar, Icon } from '@/components';
-import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import * as FF from 'fp-ts/function';
 import { useTaxRateDetailsContext } from './TaxRateDetailsContentBoot';
+import { AppToaster, Can, DrawerActionsBar, Icon } from '@/components';
+import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
-import { useActivateTaxRate, useInactivateTaxRate } from '@/hooks/query/taxRates';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import {
+  useActivateTaxRate,
+  useInactivateTaxRate,
+} from '@/hooks/query/tax-rates';
+
+interface TaxRateDetailsContentActionsBarInnerProps
+  extends Pick<WithDialogActionsProps, 'openDialog'>,
+    Pick<WithAlertActionsProps, 'openAlert'> {}
 
 /**
  * Tax rate details content actions bar.
  * @returns {JSX.Element}
  */
-function TaxRateDetailsContentActionsBar({
-  // #withDrawerActions
+function TaxRateDetailsContentActionsBarInner({
   openDialog,
-
-  // #withAlertsActions
   openAlert,
-}) {
+}: TaxRateDetailsContentActionsBarInnerProps) {
   const { taxRateId, taxRate } = useTaxRateDetailsContext();
 
   const { mutateAsync: activateTaxRateMutate } = useActivateTaxRate();
@@ -79,7 +88,7 @@ function TaxRateDetailsContentActionsBar({
   };
 
   return (
-    <DashboardActionsBar>
+    <DrawerActionsBar>
       <NavbarGroup>
         <Can I={TaxRateAction.Edit} a={AbilitySubject.TaxRate}>
           <Button
@@ -107,21 +116,39 @@ function TaxRateDetailsContentActionsBar({
             interactionKind={PopoverInteractionKind.CLICK}
             position={Position.BOTTOM_LEFT}
             modifiers={{
-              offset: { offset: '0, 4' },
+              offset: { options: { offset: [0, 4] } },
             }}
             content={
               <Menu>
-                {!taxRate.active && <MenuItem text={'Activate Tax Rate'} onClick={handleActivateTaxRate} />}
-                {!!taxRate.active && <MenuItem text={'Inactivate Tax Rate'} onClick={handleInactivateTaxRate} />}
+                {!taxRate?.active && (
+                  <MenuItem
+                    text={'Activate Tax Rate'}
+                    onClick={handleActivateTaxRate}
+                  />
+                )}
+                {!!taxRate?.active && (
+                  <MenuItem
+                    text={'Inactivate Tax Rate'}
+                    onClick={handleInactivateTaxRate}
+                  />
+                )}
               </Menu>
             }
           >
-            <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+            <Button
+              icon={<Icon icon="more-vert" iconSize={16} />}
+              minimal={true}
+            />
           </Popover>
         </Can>
       </NavbarGroup>
-    </DashboardActionsBar>
+    </DrawerActionsBar>
   );
 }
 
-export default R.compose(withDrawerActions, withDialogActions, withAlertsActions)(TaxRateDetailsContentActionsBar);
+export const TaxRateDetailsContentActionsBar = FF.pipe(
+  TaxRateDetailsContentActionsBarInner,
+  withAlertActions,
+  withDialogActions,
+  withDrawerActions,
+);

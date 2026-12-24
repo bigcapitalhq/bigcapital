@@ -1,8 +1,13 @@
-import React from 'react';
 import classNames from 'classnames';
 import { getSetupWizardSteps } from '@/constants/registerWizard';
 
-function WizardSetupStep({ label, isActive = false }) {
+function WizardSetupStep({
+  label,
+  isActive = false,
+}: {
+  label: string;
+  isActive?: boolean;
+}) {
   return (
     <li className={classNames({ 'is-active': isActive })}>
       <p className={'wizard-info'}>{label}</p>
@@ -13,7 +18,11 @@ function WizardSetupStep({ label, isActive = false }) {
 /**
  * Setup wizard setups.
  */
-export default function WizardSetupSteps({ currentStep = 1 }) {
+export function WizardSetupSteps({
+  currentStep = 1,
+}: {
+  currentStep?: number;
+}) {
   const setupWizardSetups = getSetupWizardSteps();
 
   return (
@@ -21,7 +30,10 @@ export default function WizardSetupSteps({ currentStep = 1 }) {
       <div className={'setup-page-steps'}>
         <ul>
           {setupWizardSetups.map((step, index) => (
-            <WizardSetupStep label={step.label} isActive={index + 1 === currentStep} key={index} />
+            <WizardSetupStep
+              label={step.label}
+              isActive={index + 1 === currentStep}
+            />
           ))}
         </ul>
       </div>

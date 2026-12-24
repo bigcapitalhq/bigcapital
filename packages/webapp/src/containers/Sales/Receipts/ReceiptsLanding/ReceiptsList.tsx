@@ -1,35 +1,43 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
-import { DashboardPageContent } from '@/components';
-
-import '@/style/pages/SaleReceipt/List.scss';
-
-import ReceiptActionsBar from './ReceiptActionsBar';
-import ReceiptViewTabs from './ReceiptViewTabs';
-import ReceiptsTable from './ReceiptsTable';
-
-import withReceipts from './withReceipts';
-import withReceiptsActions from './withReceiptsActions';
-
+import { ReceiptActionsBar } from './ReceiptActionsBar';
+import { ReceiptsListDialogs } from './ReceiptsListDialogs';
+import { ReceiptsListDrawers } from './ReceiptsListDrawers';
 import { ReceiptsListProvider } from './ReceiptsListProvider';
-import { transformTableStateToQuery, compose } from '@/utils';
+import { ReceiptsTable } from './ReceiptsTable';
+import { withReceipts } from './withReceipts';
+import { withReceiptsActions } from './withReceiptsActions';
+import type { WithReceiptsProps } from './withReceipts';
+import type { WithReceiptsActionsProps } from './withReceiptsActions';
+import { DashboardPageContent } from '@/components';
+import { transformTableStateToQuery } from '@/utils';
+
+interface ReceiptsListProps
+  extends Pick<
+      WithReceiptsProps,
+      'receiptTableState' | 'receiptsTableStateChanged'
+    >,
+    WithReceiptsActionsProps {}
 
 /**
  * Receipts list page.
  */
-function ReceiptsList({
+function ReceiptsListInner({
   // #withReceipts
   receiptTableState,
   receiptsTableStateChanged,
 
   // #withReceiptsActions
   resetReceiptsTableState,
-}) {
-  // Resets the receipts table state once the page unmount.
+  resetReceiptsSelectedRows,
+}: ReceiptsListProps) {
+  // Resets the receipts table state and selected rows once the page unmount.
   React.useEffect(
     () => () => {
       resetReceiptsTableState();
+      resetReceiptsSelectedRows();
     },
-    [resetReceiptsTableState],
+    [resetReceiptsSelectedRows, resetReceiptsTableState],
   );
 
   return (
@@ -37,11 +45,13 @@ function ReceiptsList({
       query={transformTableStateToQuery(receiptTableState)}
       tableStateChanged={receiptsTableStateChanged}
     >
+      <ReceiptsListDrawers />
+      <ReceiptsListDialogs />
+
       <DashboardPageContent>
         <ReceiptActionsBar />
 
         <DashboardPageContent>
-          <ReceiptViewTabs />
           <ReceiptsTable />
         </DashboardPageContent>
       </DashboardPageContent>
@@ -49,10 +59,11 @@ function ReceiptsList({
   );
 }
 
-export default compose(
+export const ReceiptsList = FF.pipe(
+  ReceiptsListInner,
+  withReceiptsActions,
   withReceipts(({ receiptTableState, receiptsTableStateChanged }) => ({
     receiptTableState,
     receiptsTableStateChanged,
   })),
-  withReceiptsActions,
-)(ReceiptsList);
+);

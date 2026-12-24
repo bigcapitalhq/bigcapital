@@ -1,101 +1,134 @@
-import React, { useState, useMemo, useEffect, FC } from 'react';
-import { Button, MenuItem, IButtonProps } from '@blueprintjs/core';
-import { Select, ItemRenderer, ItemPredicate } from '@blueprintjs/select';
-import { FormattedMessage as T } from '../FormattedMessage';
+import { Button, MenuItem, type ButtonProps } from '@blueprintjs/core';
+import {
+  Select,
+  type ItemPredicate,
+  type ItemRenderer,
+  type SelectProps,
+} from '@blueprintjs/select';
 import classNames from 'classnames';
+import React, { useMemo, useState } from 'react';
+import { FormattedMessage as T } from '../FormattedMessage';
 import { CLASSES } from '@/constants/classes';
 
-interface Item {
-  [key: string]: any;
-}
+type ItemId = string | number;
 
-interface ListSelectProps {
-  buttonProps?: IButtonProps;
-  defaultText?: string | JSX.Element;
-  noResultsText?: string | JSX.Element;
+/** Uses Blueprint's items list and lets callers customize the selection button. */
+type ListSelectProps<Item, TextKey> = Omit<
+  SelectProps<Item>,
+  'children' | 'itemRenderer' | 'onItemSelect'
+> & {
+  buttonProps?: ButtonProps;
+  defaultText?: React.ReactNode;
+  noResultsText?: React.ReactNode;
   isLoading?: boolean;
-  textProp: string;
-  labelProp: string;
-
-  selectedItem?: string | number;
-  selectedItemProp?: string;
-
-  initialSelectedItem?: string | number;
+  textProp: TextKey;
+  labelProp?: keyof Item;
+  selectedItemProp?: keyof Item;
+  selectedItem?: ItemId | null;
+  initialSelectedItem?: ItemId;
+  itemRenderer?: ItemRenderer<Item>;
   onItemSelect?: (item: Item) => void;
-  disabled?: boolean;
-  items: Item[];
-  className?: string;
+};
+
+/** Reads the configured selection key, defaulting to the item's id. */
+function getItemId<Item extends object>(item: Item, key?: keyof Item) {
+  const value =
+    key !== undefined ? item[key] : 'id' in item ? item.id : undefined;
+  return typeof value === 'string' || typeof value === 'number'
+    ? value
+    : undefined;
 }
 
-export const ListSelect: FC<ListSelectProps> = ({
+/** Displays a searchable list with a controlled or initial selection. */
+export function ListSelect<
+  TextKey extends string,
+  Item extends Record<TextKey, string>,
+>({
   buttonProps,
   defaultText,
   noResultsText = <T id="no_results" />,
   isLoading = false,
   textProp,
   labelProp,
-
   selectedItem,
-  selectedItemProp = 'id',
-
+  selectedItemProp,
   initialSelectedItem,
   onItemSelect,
   disabled = false,
   items,
-  className,
-}) => {
-  const selectedItemObj = useMemo(
-    () => items.find((i) => i[selectedItemProp] === selectedItem),
-    [items, selectedItemProp, selectedItem],
+  noResults,
+  ...selectProps
+}: ListSelectProps<Item, TextKey>) {
+  const [selection, setSelection] = useState(initialSelectedItem);
+  const currentId = selectedItem === undefined ? selection : selectedItem;
+  const currentItem = useMemo(
+    () =>
+      currentId == null
+        ? undefined
+        : items.find(
+            (option) => getItemId(option, selectedItemProp) === currentId,
+          ),
+    [items, selectedItemProp, currentId],
   );
 
-  const selectedInitialItem = useMemo(
-    () => items.find((i) => i[selectedItemProp] === initialSelectedItem),
-    [items, selectedItemProp, initialSelectedItem],
-  );
-
-  const [currentItem, setCurrentItem] = useState<Item | null>((initialSelectedItem && selectedInitialItem) || null);
-
-  useEffect(() => {
-    if (selectedItemObj) {
-      setCurrentItem(selectedItemObj);
-    }
-  }, [selectedItemObj]);
-
-  const noResults: JSX.Element = isLoading ? <MenuItem text="loading" disabled={true} /> : <MenuItem disabled={true} text={noResultsText} />;
-
-  const itemRenderer: ItemRenderer<Item> = (item, { handleClick, modifiers, query }) => {
+  /** Renders the option text and optional secondary label. */
+  const itemRenderer: ItemRenderer<Item> = (
+    option,
+    { handleClick, modifiers, ref },
+  ) => {
+    const label = labelProp === undefined ? undefined : option[labelProp];
     return (
       <MenuItem
-        text={item[textProp]}
-        key={item[selectedItemProp]}
-        label={item[labelProp]}
+        ref={ref}
+        text={option[textProp]}
+        key={getItemId(option, selectedItemProp)}
+        label={typeof label === 'string' ? label : undefined}
+        disabled={modifiers.disabled}
         onClick={handleClick}
       />
     );
   };
 
-  const handleItemSelect = (item: Item) => {
-    setCurrentItem(item);
-    onItemSelect?.(item);
+  /** Remembers uncontrolled selections and forwards the original item. */
+  const handleItemSelect = (option: Item) => {
+    if (selectedItem === undefined) {
+      setSelection(getItemId(option, selectedItemProp));
+    }
+    onItemSelect?.(option);
   };
 
-  const filterItems: ItemPredicate<Item> = (query, item, _index, exactMatch) => {
-    const normalizedTitle = item[textProp].toLowerCase();
+  /** Filters items by their display text, ignoring case. */
+  const filterItems: ItemPredicate<Item> = (
+    query,
+    option,
+    _index,
+    exactMatch,
+  ) => {
+    const normalizedTitle = option[textProp].toLowerCase();
     const normalizedQuery = query.toLowerCase();
 
-    return exactMatch ? normalizedTitle === normalizedQuery : normalizedTitle.includes(normalizedQuery);
+    return exactMatch
+      ? normalizedTitle === normalizedQuery
+      : normalizedTitle.includes(normalizedQuery);
   };
 
   return (
     <Select<Item>
+      items={items}
       itemRenderer={itemRenderer}
       onItemSelect={handleItemSelect}
       itemPredicate={filterItems}
-      items={items}
-      noResults={noResults}
+      {...selectProps}
+      noResults={
+        isLoading
+          ? 'loading'
+          : (noResults ?? <MenuItem disabled={true} text={noResultsText} />)
+      }
       disabled={disabled}
-      className={classNames(CLASSES.FORM_GROUP_LIST_SELECT, className)}
+      className={classNames(
+        CLASSES.FORM_GROUP_LIST_SELECT,
+        selectProps.className,
+      )}
     >
       <Button
         text={currentItem ? currentItem[textProp] : defaultText}
@@ -106,4 +139,4 @@ export const ListSelect: FC<ListSelectProps> = ({
       />
     </Select>
   );
-};
+}

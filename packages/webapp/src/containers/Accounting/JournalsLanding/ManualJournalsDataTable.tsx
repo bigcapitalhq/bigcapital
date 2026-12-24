@@ -1,34 +1,47 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
-
-import { DataTable, DashboardContentTable, TableSkeletonRows, TableSkeletonHeader } from '@/components';
-import { TABLES } from '@/constants/tables';
-
-import ManualJournalsEmptyStatus from './ManualJournalsEmptyStatus';
-
 import { ActionsMenu } from './components';
-
-import withManualJournals from './withManualJournals';
-import withManualJournalsActions from './withManualJournalsActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withSettings from '@/containers/Settings/withSettings';
-
+import { ManualJournalsEmptyStatus } from './ManualJournalsEmptyStatus';
 import { useManualJournalsContext } from './ManualJournalsListProvider';
-import { useMemorizedColumnsWidths } from '@/hooks';
 import { useManualJournalsColumns } from './utils';
-
-import { compose } from '@/utils';
+import { withManualJournals } from './withManualJournals';
+import { withManualJournalsActions } from './withManualJournalsActions';
+import type { ManualJournalTableRow } from './components';
+import type { WithManualJournalsProps } from './withManualJournals';
+import type { WithManualJournalsActionsProps } from './withManualJournalsActions';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { DRAWERS } from '@/constants/drawers';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+const Table = createDashboardListTable({
+  tableName: TABLES.MANUAL_JOURNALS,
+  rowName: 'manual-journal',
+  identifierColumn: 'journal_number',
+  ActionsMenu,
+});
+
+interface ManualJournalsDataTableProps
+  extends Pick<
+      WithManualJournalsProps,
+      'manualJournalsTableState' | 'manualJournalsSelectedRows'
+    >,
+    WithManualJournalsActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Manual journals data-table.
  */
-function ManualJournalsDataTable({
+function ManualJournalsDataTableInner({
   // #withManualJournalsActions
   setManualJournalsTableState,
+  setManualJournalsSelectedRows,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
@@ -36,16 +49,17 @@ function ManualJournalsDataTable({
 
   // #withManualJournals
   manualJournalsTableState,
-
-  // #ownProps
-  onSelectedRowsChange,
-
-  // #withSettings
-  manualJournalsTableSize,
-}) {
+  manualJournalsSelectedRows,
+}: ManualJournalsDataTableProps) {
   // Manual journals context.
-  const { manualJournals, pagination, isManualJournalsLoading, isManualJournalsFetching, isEmptyStatus } =
-    useManualJournalsContext();
+  const {
+    manualJournals,
+    pagination,
+    isManualJournalsLoading,
+    isManualJournalsFetching,
+    isEmptyStatus,
+    manualJournalsSettings,
+  } = useManualJournalsContext();
 
   const history = useHistory();
 
@@ -53,48 +67,23 @@ function ManualJournalsDataTable({
   const columns = useManualJournalsColumns();
 
   // Handles the journal publish action.
-  const handlePublishJournal = ({ id }) => {
+  const handlePublishJournal = ({ id }: ManualJournalTableRow) => {
     openAlert('journal-publish', { manualJournalId: id });
   };
-
   // Handle the journal edit action.
-  const handleEditJournal = ({ id }) => {
+  const handleEditJournal = ({ id }: ManualJournalTableRow) => {
     history.push(`/manual-journals/${id}/edit`);
   };
-
   // Handle the journal delete action.
-  const handleDeleteJournal = ({ id }) => {
+  const handleDeleteJournal = ({ id }: ManualJournalTableRow) => {
     openAlert('journal-delete', { manualJournalId: id });
   };
-
   // Handle view detail journal.
-  const handleViewDetailJournal = ({ id }) => {
+  const handleViewDetailJournal = ({ id }: ManualJournalTableRow) => {
     openDrawer(DRAWERS.JOURNAL_DETAILS, {
       manualJournalId: id,
     });
   };
-
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.JOURNAL_DETAILS, {
-      manualJournalId: cell.row.original.id,
-    });
-  };
-
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] = useMemorizedColumnsWidths(TABLES.MANUAL_JOURNALS);
-
-  // Handle fetch data once the page index, size or sort by of the table change.
-  const handleFetchData = React.useCallback(
-    ({ pageSize, pageIndex, sortBy }) => {
-      setManualJournalsTableState({
-        pageIndex,
-        pageSize,
-        sortBy,
-      });
-    },
-    [setManualJournalsTableState],
-  );
 
   // Display manual journal empty status instead of the table.
   if (isEmptyStatus) {
@@ -102,48 +91,36 @@ function ManualJournalsDataTable({
   }
 
   return (
-    <DashboardContentTable>
-      <DataTable
-        noInitialFetch={true}
-        columns={columns}
-        data={manualJournals}
-        manualSortBy={true}
-        selectionColumn={true}
-        sticky={true}
-        loading={isManualJournalsLoading}
-        headerLoading={isManualJournalsLoading}
-        progressBarLoading={isManualJournalsFetching}
-        pagesCount={pagination.pagesCount}
-        pagination={true}
-        autoResetSortBy={false}
-        autoResetPage={false}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={ActionsMenu}
-        onFetchData={handleFetchData}
-        onCellClick={handleCellClick}
-        initialColumnsWidths={initialColumnsWidths}
-        onColumnResizing={handleColumnResizing}
-        size={manualJournalsTableSize}
-        payload={{
-          onDelete: handleDeleteJournal,
-          onPublish: handlePublishJournal,
-          onEdit: handleEditJournal,
-          onViewDetails: handleViewDetailJournal,
-        }}
-      />
-    </DashboardContentTable>
+    <Table
+      columns={columns}
+      data={manualJournals}
+      total={pagination?.total}
+      loading={isManualJournalsLoading}
+      fetching={isManualJournalsFetching}
+      compact={isSmallTableSize(manualJournalsSettings?.tableSize)}
+      query={manualJournalsTableState}
+      setQuery={setManualJournalsTableState}
+      selectedIds={manualJournalsSelectedRows}
+      setSelectedIds={setManualJournalsSelectedRows}
+      actions={{
+        onDelete: handleDeleteJournal,
+        onPublish: handlePublishJournal,
+        onEdit: handleEditJournal,
+        onViewDetails: handleViewDetailJournal,
+      }}
+    />
   );
 }
 
-export default compose(
-  withManualJournalsActions,
-  withManualJournals(({ manualJournalsTableState }) => ({
-    manualJournalsTableState,
-  })),
-  withAlertsActions,
+export const ManualJournalsDataTable = FF.pipe(
+  ManualJournalsDataTableInner,
   withDrawerActions,
-  withSettings(({ manualJournalsSettings }) => ({
-    manualJournalsTableSize: manualJournalsSettings?.tableSize,
-  })),
-)(ManualJournalsDataTable);
+  withAlertActions,
+  withManualJournals(
+    ({ manualJournalsTableState, manualJournalsSelectedRows }) => ({
+      manualJournalsTableState,
+      manualJournalsSelectedRows,
+    }),
+  ),
+  withManualJournalsActions,
+);

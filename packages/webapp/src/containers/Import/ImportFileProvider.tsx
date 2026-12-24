@@ -1,4 +1,10 @@
-import React, { Dispatch, SetStateAction, createContext, useContext, useState } from 'react';
+import React, {
+  Dispatch,
+  SetStateAction,
+  createContext,
+  useContext,
+  useState,
+} from 'react';
 
 export type EntityColumnField = {
   key: string;
@@ -34,7 +40,7 @@ interface ImportFileContextValue {
 
   resource: string;
   description?: string;
-  params: Record<string, any>;
+  params: Record<string, unknown>;
   onImportSuccess?: () => void;
   onImportFailed?: () => void;
   onCancelClick?: () => void;
@@ -47,7 +53,7 @@ interface ImportFileContextValue {
 interface ImportFileProviderProps {
   resource: string;
   description?: string;
-  params: Record<string, any>;
+  params?: Record<string, unknown>;
   onImportSuccess?: () => void;
   onImportFailed?: () => void;
   onCancelClick?: () => void;
@@ -63,13 +69,17 @@ const ExampleDescription =
   'You can download the sample file to obtain detailed information about the data fields used during the import.';
 const ExampleTitle = 'Table Example';
 
-const ImportFileContext = createContext<ImportFileContextValue>({} as ImportFileContextValue);
+const ImportFileContext = createContext<ImportFileContextValue>(
+  {} as ImportFileContextValue,
+);
 
 export const useImportFileContext = () => {
   const context = useContext<ImportFileContextValue>(ImportFileContext);
 
   if (!context) {
-    throw new Error('useImportFileContext must be used within an ImportFileProvider');
+    throw new Error(
+      'useImportFileContext must be used within an ImportFileProvider',
+    );
   }
   return context;
 };
@@ -78,7 +88,7 @@ export const ImportFileProvider = ({
   resource,
   children,
   description,
-  params,
+  params = {},
   onImportFailed,
   onImportSuccess,
   onCancelClick,
@@ -89,7 +99,7 @@ export const ImportFileProvider = ({
   exampleDescription = ExampleDescription,
 }: ImportFileProviderProps) => {
   const [sheetColumns, setSheetColumns] = useState<SheetColumn[]>([]);
-  const [entityColumns, setEntityColumns] = useState<SheetColumn[]>([]);
+  const [entityColumns, setEntityColumns] = useState<EntityColumn[]>([]);
   const [sheetMapping, setSheetMapping] = useState<SheetMap[]>([]);
   const [importId, setImportId] = useState<string>('');
 
@@ -126,5 +136,9 @@ export const ImportFileProvider = ({
     exampleDescription,
   };
 
-  return <ImportFileContext.Provider value={value}>{children}</ImportFileContext.Provider>;
+  return (
+    <ImportFileContext.Provider value={value}>
+      {children}
+    </ImportFileContext.Provider>
+  );
 };

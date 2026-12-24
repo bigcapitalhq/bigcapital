@@ -1,36 +1,66 @@
+import { Button, type ButtonProps, Divider } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
+import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { AccountUncategorizedDateFilter } from './UncategorizedTransactions/AccountUncategorizedDateFilter';
+import { Group } from '@/components';
 
-import styled from 'styled-components';
-import { Tag } from '@blueprintjs/core';
+type TransactionFilter = 'all' | 'recognized' | 'pending' | 'excluded';
 
-const Root = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 10px;
-  margin-bottom: 18px;
-`;
+interface AccountTransactionsUncategorizeFilterProps {
+  activeFilter: string;
+  onChange: (filter: TransactionFilter) => void;
+}
 
-const FilterTag = styled(Tag)`
-  min-height: 26px;
+/** Renders the status and date filters for uncategorized transactions. */
+export function AccountTransactionsUncategorizeFilter({
+  activeFilter,
+  onChange,
+}: AccountTransactionsUncategorizeFilterProps) {
+  const { bankAccountMetaSummary } = useAccountTransactionsContext();
 
-  &.bp4-minimal:not([class*='bp4-intent-']) {
-    background: #fff;
-    border: 1px solid #e1e2e8;
+  const totalUncategorized =
+    bankAccountMetaSummary?.totalUncategorizedTransactions ?? 0;
+  const totalRecognized =
+    bankAccountMetaSummary?.totalRecognizedTransactions ?? 0;
 
-    &.bp4-interactive:hover {
-      background-color: rgba(143, 153, 168, 0.05);
-    }
+  const totalPending = bankAccountMetaSummary?.totalPendingTransactions ?? 0;
+
+  /** Keeps each button's pressed state and selection in sync with the URL. */
+  function getFilterButtonProps(filter: TransactionFilter): ButtonProps {
+    const active = activeFilter === filter;
+    return {
+      size: 'small',
+      intent: active ? 'primary' : 'none',
+      variant: 'outlined',
+      'aria-pressed': active,
+      /** Switches the transaction table to this filter. */
+      onClick() {
+        onChange(filter);
+      },
+    };
   }
-`;
 
-export function AccountTransactionsUncategorizeFilter() {
   return (
-    <Root>
-      <FilterTag round interactive>
-        All <strong>(2)</strong>
-      </FilterTag>
-      <FilterTag round minimal interactive>
-        Recognized <strong>(0)</strong>
-      </FilterTag>
-    </Root>
+    <Group position="apart" style={{ marginBottom: 14 }}>
+      <Group align="stretch" spacing={6}>
+        <Button {...getFilterButtonProps('all')}>
+          {intl.get('cash_flow.filters.all', { count: totalUncategorized })}
+        </Button>
+        <Button {...getFilterButtonProps('recognized')}>
+          {intl.get('cash_flow.filters.recognized', { count: totalRecognized })}
+        </Button>
+        {totalPending > 0 && (
+          <Button {...getFilterButtonProps('pending')}>
+            {intl.get('cash_flow.filters.pending', { count: totalPending })}
+          </Button>
+        )}
+        <Divider />
+        <AccountUncategorizedDateFilter />
+      </Group>
+
+      <Button {...getFilterButtonProps('excluded')}>
+        {intl.get('cash_flow.filters.excluded')}
+      </Button>
+    </Group>
   );
 }

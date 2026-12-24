@@ -1,33 +1,26 @@
 {
   "compilerOptions": {
-    "lib": ["ESNext"],
-    "module": "esnext",
-    "target": "esnext",
-    "moduleResolution": "node",
-    "baseUrl": ".",
-    // "moduleDetection": "force",
-    // "allowImportingTsExtensions": true,
-    "noEmit": false,
-    "composite": true,
+    "module": "commonjs",
+    "declaration": false,
+    "removeComments": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "strict": true,
-    "downlevelIteration": true,
-    // "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
-    // "jsx": "react-jsx",
     "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    "allowJs": true,
+    "target": "ES2021",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "types": ["jest", "node"],
     "paths": {
       "@/*": ["./src/*"],
-      "before": ["./src/before.ts"],
-      "@config/*": ["./src/config/*"],
-      "@utils/*": ["./src/utils/*"]
-    },
-    "types": [
-      "bun-types" // add Bun global
-    ]
-  },
-  "include": ["src/**/*", "server-globals.ts"]
+      "@bigcapital/server/*": ["../server/*"]
+    }
+  }
 }

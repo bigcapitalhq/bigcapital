@@ -1,20 +1,28 @@
-import React from 'react';
 import { Button, NavbarGroup, Classes, Intent } from '@blueprintjs/core';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { useRefundVendorCreditNoteDrawerContext } from './RefundVendorCreditDrawerProvider';
-import { Icon, DrawerActionsBar, FormattedMessage as T, Can } from '@/components';
+import {
+  Icon,
+  DrawerActionsBar,
+  FormattedMessage as T,
+  Can,
+} from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
 
-import { compose } from '@/utils';
+type RefundVendorCreditDetailActionsBarInnerProps = WithAlertActionsProps;
 
 /**
  * Refund vendor credit actions bar.
  */
-function RefundVendorCreditDetailActionsBar({
-  // #withAlertsActions
+function RefundVendorCreditDetailActionsBarInner({
+  // #withAlertActions
   openAlert,
-}) {
+}: RefundVendorCreditDetailActionsBarInnerProps) {
   const { refundTransactionId } = useRefundVendorCreditNoteDrawerContext();
 
   // Handle delete refund vendor credit.
@@ -39,4 +47,7 @@ function RefundVendorCreditDetailActionsBar({
   );
 }
 
-export default compose(withAlertsActions)(RefundVendorCreditDetailActionsBar);
+export const RefundVendorCreditDetailActionsBar = FF.pipe(
+  RefundVendorCreditDetailActionsBarInner,
+  withAlertActions,
+);

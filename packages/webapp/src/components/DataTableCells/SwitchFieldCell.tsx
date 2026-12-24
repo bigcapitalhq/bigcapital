@@ -1,7 +1,7 @@
-import React from 'react';
-import classNames from 'classnames';
+// @ts-nocheck
 import { Classes, Switch, FormGroup, Intent } from '@blueprintjs/core';
-
+import classNames from 'classnames';
+import React from 'react';
 import { CellType } from '@/constants';
 import { safeInvoke } from '@/utils';
 
@@ -33,7 +33,10 @@ const SwitchEditableCell = ({
   const error = payload.errors?.[index]?.[id];
 
   return (
-    <FormGroup intent={error ? Intent.DANGER : null} className={classNames(Classes.FILL)}>
+    <FormGroup
+      intent={error ? Intent.DANGER : null}
+      className={classNames(Classes.FILL)}
+    >
       <Switch
         value={value}
         onChange={onChange}

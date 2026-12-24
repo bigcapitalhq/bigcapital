@@ -1,36 +1,37 @@
+import { Button, Classes, Intent, Tag } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Tag } from '@blueprintjs/core';
-
-import { If, AppToaster } from '@/components';
-import { NormalCell, BalanceCell, BankBalanceCell } from './components';
+import { BalanceCell, NormalCell } from './components';
+import type { AccountTableRow } from './components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { AppToaster } from '@/components';
 import { transformTableStateToQuery, isBlank } from '@/utils';
 
-/**
- * Account name accessor.
- */
-export const accountNameAccessor = (account) => {
-  return (
-    <span>
-      <span className={'account-name'}>{account.name}</span>
-      <If condition={account.description}>
-        <span className={'account-desc'}>{account.description}</span>
-      </If>
-    </span>
-  );
+export const DeleteAccountTypeError = {
+  AccountPredefined: 'account_predefined',
+  AccountHasAssociatedTransactions: 'account_has_associated_transactions',
 };
+
+interface DeleteError {
+  type: string;
+}
 
 /**
  * Handle delete errors in bulk and singular.
  */
-export const handleDeleteErrors = (errors) => {
-  if (errors.find((e) => e.type === 'ACCOUNT.PREDEFINED')) {
+export const handleDeleteErrors = (errors: DeleteError[]) => {
+  if (errors.find((e) => e.type === DeleteAccountTypeError.AccountPredefined)) {
     AppToaster.show({
-      message: intl.get('you_could_not_delete_predefined_accounts'),
+      message: intl.get('cannot_delete_predefined_accounts'),
       intent: Intent.DANGER,
     });
   }
-  if (errors.find((e) => e.type === 'ACCOUNT.HAS.ASSOCIATED.TRANSACTIONS')) {
+  if (
+    errors.find(
+      (e) => e.type === DeleteAccountTypeError.AccountHasAssociatedTransactions,
+    )
+  ) {
     AppToaster.show({
       message: intl.get('cannot_delete_account_has_associated_transactions'),
       intent: Intent.DANGER,
@@ -38,94 +39,107 @@ export const handleDeleteErrors = (errors) => {
   }
 };
 
-export const AccountCodeAccessor = (row) =>
-  !isBlank(row.code) ? (
-    <Tag minimal={true} round={true} intent={Intent.NONE}>
-      {row.code}
-    </Tag>
-  ) : null;
+const column = createColumnHelper<BP_TableFeatures, AccountTableRow>();
 
-/**
- * Accounts table columns.
- */
-export const useAccountsTableColumns = () => {
+export const stopExpanderPropagation = (event: React.MouseEvent) =>
+  event.stopPropagation();
+
+export function useAccountsTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'name',
-        Header: intl.get('account_name'),
-        accessor: 'name',
-        className: 'account_name',
-        width: 200,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'code',
-        Header: intl.get('code'),
-        accessor: AccountCodeAccessor,
-        className: 'code',
-        width: 80,
-        clickable: true,
-      },
-      {
-        id: 'type',
-        Header: intl.get('type'),
-        accessor: 'account_type_label',
-        className: 'type',
-        width: 140,
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'normal',
-        Header: intl.get('account_normal'),
-        Cell: NormalCell,
-        accessor: 'account_normal',
-        className: 'normal',
-        width: 80,
-        clickable: true,
-      },
-      {
-        id: 'currency',
-        Header: intl.get('currency'),
-        accessor: 'currency_code',
-        width: 75,
-        clickable: true,
-      },
-      {
-        id: 'bank_balance',
-        Header: 'Bank Balance',
-        accessor: 'bank_balance_formatted',
-        Cell: BankBalanceCell,
-        width: 150,
-        clickable: true,
-        align: 'right',
-      },
-      {
-        id: 'balance',
-        Header: intl.get('balance'),
-        accessor: 'amount',
-        Cell: BalanceCell,
-        width: 150,
-        clickable: true,
-        align: 'right',
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('name', {
+          header: ({ table }) => {
+            const expanded = table.getIsAllRowsExpanded();
+            const onToggleAllRowsExpanded =
+              table.getToggleAllRowsExpandedHandler();
+            return (
+              <>
+                <Button
+                  className="accounts-expand-all"
+                  minimal
+                  size="small"
+                  icon={expanded ? 'caret-down' : 'caret-right'}
+                  aria-label={intl.get(
+                    expanded ? 'accounts.collapse_all' : 'accounts.expand_all',
+                  )}
+                  aria-expanded={expanded}
+                  disabled={!table.getCanSomeRowsExpand()}
+                  onMouseDown={stopExpanderPropagation}
+                  onClick={onToggleAllRowsExpanded}
+                />
+                {intl.get('account_name')}
+              </>
+            );
+          },
+          size: 250,
+        }),
+        column.accessor('code', {
+          header: intl.get('code'),
+          size: 150,
+          cell: ({ getValue }) => {
+            const code = getValue();
+            return isBlank(code) ? null : (
+              <Tag minimal round>
+                {code}
+              </Tag>
+            );
+          },
+        }),
+        column.accessor('accountTypeLabel', {
+          id: 'type',
+          header: intl.get('type'),
+          size: 150,
+        }),
+        column.accessor('accountNormal', {
+          id: 'normal',
+          header: intl.get('normal'),
+          size: 80,
+          cell: ({ getValue }) => <NormalCell value={getValue()} />,
+        }),
+        column.accessor('currencyCode', {
+          id: 'currency',
+          header: intl.get('currency'),
+          size: 100,
+          cell: ({ getValue }) => (
+            <span className={Classes.TEXT_MUTED}>{getValue()}</span>
+          ),
+        }),
+        column.accessor('bankBalanceFormatted', {
+          id: 'bank_balance',
+          header: 'Bank Balance',
+          size: 180,
+          meta: { textAlign: 'right' },
+          cell: ({ row, getValue }) => (
+            <BalanceCell
+              value={row.original.amount === null ? null : getValue()}
+            />
+          ),
+        }),
+        column.accessor('amount', {
+          id: 'balance',
+          header: intl.get('balance'),
+          size: 180,
+          meta: { textAlign: 'right' },
+          cell: ({ row, getValue }) => (
+            <BalanceCell
+              value={getValue() === null ? null : row.original.formattedAmount}
+            />
+          ),
+        }),
+      ]),
     [],
   );
-};
-
-export const rowClassNames = (row) => ({
-  inactive: !row.original.active,
-});
+}
 
 /**
  * Transformes the table state to list query.
  */
-export const transformAccountsStateToQuery = (tableState) => {
+export const transformAccountsStateToQuery = (
+  tableState: Record<string, unknown>,
+) => {
   return {
     ...transformTableStateToQuery(tableState),
-    inactive_mode: tableState.inactiveMode,
+    onlyInactive: tableState.inactiveMode,
   };
 };

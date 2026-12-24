@@ -1,15 +1,33 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
+import type { ReferenceNumberFormValues } from '@/containers/JournalNumber/types';
 import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose, saveInvoke } from '@/utils';
+import { saveInvoke } from '@/utils';
 
-const VendorCreditNumberDialogContent = React.lazy(() => import('./VendorCreditNumberDialogContent'));
+const VendorCreditNumberDialogContent = React.lazy(() =>
+  import('./VendorCreditNumberDialogContent').then((m) => ({
+    default: m.VendorCreditNumberDialogContent,
+  })),
+);
+
+interface VendorCreditNumberDialogProps {
+  dialogName: string;
+  payload: { initialFormValues?: Partial<ReferenceNumberFormValues> };
+  isOpen: boolean | undefined;
+  onConfirm?: (values: ReferenceNumberFormValues) => void;
+}
 
 /**
  * Vendor Credit number dialog.
  */
-function VendorCreditNumberDialog({ dialogName, payload: { initialFormValues }, isOpen, onConfirm }) {
-  const handleConfirm = (values) => {
+function VendorCreditNumberDialog({
+  dialogName,
+  payload: { initialFormValues },
+  isOpen,
+  onConfirm,
+}: VendorCreditNumberDialogProps): React.ReactElement {
+  const handleConfirm = (values: ReferenceNumberFormValues) => {
     saveInvoke(onConfirm, values);
   };
 
@@ -22,9 +40,12 @@ function VendorCreditNumberDialog({ dialogName, payload: { initialFormValues }, 
       isOpen={isOpen}
     >
       <DialogSuspense>
-        <VendorCreditNumberDialogContent initialValues={{ ...initialFormValues }} onConfirm={handleConfirm} />
+        <VendorCreditNumberDialogContent
+          initialValues={{ ...initialFormValues }}
+          onConfirm={handleConfirm}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
-export default compose(withDialogRedux())(VendorCreditNumberDialog);
+export const index = FF.pipe(VendorCreditNumberDialog, withDialogRedux());

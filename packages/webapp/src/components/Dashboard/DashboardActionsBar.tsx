@@ -1,8 +1,18 @@
-import React from 'react';
-import clsx from 'classnames';
 import { Navbar } from '@blueprintjs/core';
+import clsx from 'classnames';
+import React from 'react';
 
-export function DashboardActionsBar({ className, children, name }) {
+interface DashboardActionsBarProps {
+  children?: React.ReactNode;
+  className?: string;
+  name?: string;
+}
+
+export function DashboardActionsBar({
+  className,
+  children,
+  name,
+}: DashboardActionsBarProps) {
   return (
     <div
       className={clsx(

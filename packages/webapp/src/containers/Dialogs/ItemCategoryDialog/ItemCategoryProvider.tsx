@@ -1,26 +1,38 @@
 import React, { createContext } from 'react';
+import type { ItemCategoryContextValue } from './types';
 import { DialogContent } from '@/components';
-import { useItemCategory, useEditItemCategory, useCreateItemCategory } from '@/hooks/query';
+import {
+  useItemCategory,
+  useEditItemCategory,
+  useCreateItemCategory,
+} from '@/hooks/query';
 
-const ItemCategoryContext = createContext();
+const ItemCategoryContext = createContext<ItemCategoryContextValue>(
+  {} as ItemCategoryContextValue,
+);
 
-/**
- * Accounts chart data provider.
- */
-function ItemCategoryProvider({ itemCategoryId, dialogName, ...props }) {
-  const { data: itemCategory, isFetching: isItemCategoryLoading } = useItemCategory(itemCategoryId, {
-    enabled: !!itemCategoryId,
-  });
-  // Create and edit item category mutations.
+interface ItemCategoryProviderProps {
+  itemCategoryId?: number | null;
+  dialogName: string;
+  children?: React.ReactNode;
+}
+
+function ItemCategoryProvider({
+  itemCategoryId,
+  dialogName,
+  ...props
+}: ItemCategoryProviderProps) {
+  const { data: itemCategory, isFetching: isItemCategoryLoading } =
+    useItemCategory(itemCategoryId ?? undefined, {
+      enabled: !!itemCategoryId,
+    });
   const { mutateAsync: createItemCategoryMutate } = useCreateItemCategory();
   const { mutateAsync: editItemCategoryMutate } = useEditItemCategory();
 
-  // Detarmines whether the new mode form.
   const isNewMode = !itemCategoryId;
   const isEditMode = !isNewMode;
 
-  // Provider state.
-  const provider = {
+  const provider: ItemCategoryContextValue = {
     itemCategoryId,
     dialogName,
 
@@ -35,7 +47,10 @@ function ItemCategoryProvider({ itemCategoryId, dialogName, ...props }) {
   };
 
   return (
-    <DialogContent isLoading={isItemCategoryLoading} name={'item-category-form'}>
+    <DialogContent
+      isLoading={isItemCategoryLoading}
+      name={'item-category-form'}
+    >
       <ItemCategoryContext.Provider value={provider} {...props} />
     </DialogContent>
   );

@@ -1,11 +1,9 @@
 import React from 'react';
 import styled from 'styled-components';
-
-import { Card } from '@/components';
-import { ItemManuTransaction } from './utils';
-import ItemPaymentTransactionContent from './ItemPaymentTransactionContent';
-
 import { useItemDetailDrawerContext } from '../ItemDetailDrawerProvider';
+import { ItemPaymentTransactionsContent as ItemPaymentTransactionContent } from './ItemPaymentTransactionContent';
+import { ItemManuTransaction } from './utils';
+import { Card } from '@/components';
 
 export function ItemPaymentTransactions() {
   const { value } = useItemDetailDrawerContext();
@@ -13,23 +11,20 @@ export function ItemPaymentTransactions() {
   return (
     <Card>
       <ItemTransactionsHeader />
-      <ItemPaymentTransactionContent tansactionType={value} />
+      <ItemPaymentTransactionContent transactionType={value} />
     </Card>
   );
 }
 
 /**
  * Item transactions header.
- * @returns {React.JSX}
  */
 export function ItemTransactionsHeader() {
   const { setValue } = useItemDetailDrawerContext();
 
-  // handle item change.
-  const handleItemChange = (item) => {
+  const handleItemChange = (item: string) => {
     setValue(item);
   };
-
   return (
     <ItemTransactionsHeaderRoot>
       <ItemManuTransaction onChange={handleItemChange} />

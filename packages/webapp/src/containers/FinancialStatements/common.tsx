@@ -1,24 +1,26 @@
-
-import * as R from 'ramda';
+import * as FF from 'fp-ts/function';
+import * as FO from 'fp-ts/Option';
 import { displayColumnsByOptions } from './constants';
-import { transfromToSnakeCase, flatten } from '@/utils';
+import { transfromToSnakeCase } from '@/utils';
+import { when } from '@/utils/fp';
 
-/**
- * Associate display columns by and type properties to query object.
- */
-export const transformDisplayColumnsType = (form) => {
-  const columnType = displayColumnsByOptions.find((o) => o.key === form.displayColumnsType);
-  return {
-    ...form,
-    displayColumnsBy: columnType ? columnType.by : '',
-    displayColumnsType: columnType ? columnType.type : 'total',
-  };
+export const transformDisplayColumnsType = (form: Record<string, any>) => {
+  const columnType = displayColumnsByOptions.find(
+    (option) => option.key === form.displayColumnsType,
+  );
+  const base = { ...form };
+  return FF.pipe(
+    base,
+    when(
+      () => Boolean(columnType?.by),
+      (obj) => ({ ...obj, displayColumnsBy: (columnType as any)?.by }),
+    ),
+    FO.match(() => base, FF.identity),
+    (obj) => ({ ...obj, displayColumnsType: columnType?.type ?? 'total' }),
+  );
 };
 
-/**
- * Associate none zero and none transaction property to query.
- */
-const setNoneZeroTransactions = (form) => {
+const setNoneZeroTransactions = (form: Record<string, any>) => {
   return {
     ...form,
     noneZero: form.filterByOption === 'without-zero-balance',
@@ -26,19 +28,20 @@ const setNoneZeroTransactions = (form) => {
     onlyActive: form.filterByOption === 'with-only-active',
   };
 };
-// filterByOption
-export const transformAccountsFilter = (form) => {
-  return R.compose(R.omit(['filterByOption']), setNoneZeroTransactions)(form);
+
+export const transformAccountsFilter = (form: Record<string, any>) => {
+  return FF.pipe(
+    form,
+    setNoneZeroTransactions,
+    ({ filterByOption, ...rest }: Record<string, any>) => rest,
+  );
 };
 
-/**
- * Transform filter form to http query.
- */
-export const transformFilterFormToQuery = (form) => {
-  return R.compose(
-    R.curry(flatten)({ safe: true }),
-    transfromToSnakeCase,
-    transformAccountsFilter,
+export const transformFilterFormToQuery = (form: Record<string, unknown>) => {
+  return FF.pipe(
+    form,
     transformDisplayColumnsType,
-  )(form);
+    transformAccountsFilter,
+    transfromToSnakeCase,
+  );
 };

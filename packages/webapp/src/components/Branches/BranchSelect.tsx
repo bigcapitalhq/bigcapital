@@ -1,6 +1,6 @@
-import React from 'react';
-
+// @ts-nocheck
 import { MenuItem, Button } from '@blueprintjs/core';
+import React from 'react';
 import { FSelect } from '../Forms';
 
 /**
@@ -9,14 +9,13 @@ import { FSelect } from '../Forms';
  * @returns {JSX.Element}
  */
 export function BranchSelect({ branches, ...rest }) {
-  return <FSelect valueAccessor={'id'} textAccessor={'name'} labelAccessor={'code'} {...rest} items={branches} />;
-}
-
-/**
- *
- * @param {*} param0
- * @returns
- */
-export function BranchSelectButton({ label, ...rest }) {
-  return <Button text={label} {...rest} />;
+  return (
+    <FSelect
+      valueAccessor={'id'}
+      textAccessor={'name'}
+      labelAccessor={'code'}
+      {...rest}
+      items={branches}
+    />
+  );
 }

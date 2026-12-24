@@ -1,22 +1,37 @@
-import React from 'react';
-import * as R from 'ramda';
-import styled from 'styled-components';
-
-import { Card, DrawerLoading } from '@/components';
-import { VendorFormProvider, useVendorFormContext } from '@/containers/Vendors/VendorForm/VendorFormProvider';
-import VendorFormFormik, { VendorFormHeaderPrimary } from '@/containers/Vendors/VendorForm/VendorFormFormik';
-
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-
-import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import * as FF from 'fp-ts/function';
+import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { VendorFormValues } from '@/containers/Vendors/VendorForm/utils';
+import type { Vendor } from '@bigcapital/sdk-ts';
+import type { FormikHelpers } from 'formik';
+import { DrawerLoading } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { VendorFormFormik } from '@/containers/Vendors/VendorForm/VendorFormFormik';
+import {
+  VendorFormProvider,
+  useVendorFormContext,
+} from '@/containers/Vendors/VendorForm/VendorFormProvider';
+import { useAddAutofillRef } from '@/hooks/state/autofill';
+
+type VendorFormSubmitPayload = { noRedirect?: boolean };
+
+interface QuickVendorFormDrawerProps
+  extends WithDrawerActionsProps,
+    WithDashboardActionsProps {
+  displayName?: string;
+  vendorId?: number;
+  autofillRef?: number;
+  // Latent bug preserved: action is not actually injected by
+  // WithDashboardActionsProps — runtime ReferenceError if invoked.
+  addQuickActionEvent?: (event: unknown, payload: unknown) => void;
+}
 
 /**
  * Drawer vendor form loading wrapper.
- * @returns {JSX}
  */
-function DrawerVendorFormLoading({ children }) {
+function DrawerVendorFormLoading({ children }: { children: React.ReactNode }) {
   const { isFormLoading } = useVendorFormContext();
 
   return <DrawerLoading loading={isFormLoading}>{children}</DrawerLoading>;
@@ -25,17 +40,30 @@ function DrawerVendorFormLoading({ children }) {
 /**
  * Quick vendor form of the drawer.
  */
-function QuickVendorFormDrawer({ displayName, closeDrawer, vendorId, addQuickActionEvent }) {
-  const { payload } = useDrawerContext();
+function QuickVendorFormDrawerInner({
+  displayName,
+  closeDrawer,
+  vendorId,
+  autofillRef,
+}: QuickVendorFormDrawerProps) {
+  const addAutofillRef = useAddAutofillRef();
 
-  // Handle the form submit request success.
-  const handleSubmitSuccess = (values, form, submitPayload, response) => {
+  /** Autofills the originating select with the created ID or the existing vendor ID on edit. */
+  const handleSubmitSuccess = (
+    values: VendorFormValues,
+    _form: FormikHelpers<VendorFormValues>,
+    submitPayload: VendorFormSubmitPayload,
+    createdVendor?: Vendor,
+  ) => {
     if (!submitPayload.noRedirect) {
       closeDrawer(DRAWERS.QUICK_WRITE_VENDOR);
     }
-    if (payload.quickActionEvent) {
-      addQuickActionEvent(payload.quickActionEvent, {
-        vendorId: response.data.id,
+    const savedId = createdVendor?.id ?? vendorId;
+    if (autofillRef && savedId != null) {
+      addAutofillRef(autofillRef, {
+        id: savedId,
+        displayName: createdVendor?.displayName ?? values.displayName,
+        currencyCode: createdVendor?.currencyCode ?? values.currencyCode,
       });
     }
   };
@@ -47,34 +75,18 @@ function QuickVendorFormDrawer({ displayName, closeDrawer, vendorId, addQuickAct
   return (
     <VendorFormProvider vendorId={vendorId}>
       <DrawerVendorFormLoading>
-        <VendorFormCard>
-          <VendorFormFormik
-            initialValues={{ display_name: displayName }}
-            onSubmitSuccess={handleSubmitSuccess}
-            onCancel={handleCancelForm}
-          />
-        </VendorFormCard>
+        <VendorFormFormik
+          initialValues={{ firstName: displayName }}
+          onSubmitSuccess={handleSubmitSuccess}
+          onCancel={handleCancelForm}
+        />
       </DrawerVendorFormLoading>
     </VendorFormProvider>
   );
 }
 
-export default R.compose(withDrawerActions, withDashboardActions)(QuickVendorFormDrawer);
-
-const VendorFormCard = styled(Card)`
-  margin: 15px;
-  padding: 25px;
-  margin-bottom: calc(15px + 65px);
-
-  ${VendorFormHeaderPrimary} {
-    padding-top: 0;
-  }
-  .page-form {
-    padding: 0;
-
-    &__floating-actions {
-      margin-left: -41px;
-      margin-right: -41px;
-    }
-  }
-`;
+export const QuickVendorFormDrawer = FF.pipe(
+  QuickVendorFormDrawerInner,
+  withDashboardActions,
+  withDrawerActions,
+);

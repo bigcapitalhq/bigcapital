@@ -1,5 +1,3 @@
-import React from 'react';
-import intl from 'react-intl-universal';
 import {
   Intent,
   Button,
@@ -12,19 +10,64 @@ import {
   Menu,
   MenuDivider,
 } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
-
-import { CLASSES } from '@/constants/classes';
+import React, { ReactNode } from 'react';
+import intl from 'react-intl-universal';
+import type { Expense } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FormattedMessage as T, Icon, If, Can } from '@/components';
 import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
-import { FormatDateCell, FormattedMessage as T, Icon, If, Can } from '@/components';
+import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
+
+interface ExpenseAccount {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+interface PaymentAccount {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+export type ExpenseCategoryTableRow = {
+  id: number;
+  amount: number;
+  allocatedCostAmount: number;
+  expenseAccountId: number;
+  description: string;
+  unallocatedCostAmount: number;
+  expenseAccount?: ExpenseAccount;
+};
+
+export type ExpenseTableRow = Omit<Expense, 'categories'> & {
+  categories: ExpenseCategoryTableRow[];
+  formattedDate?: string;
+  formattedAmount?: string;
+  paymentAccount?: PaymentAccount;
+};
+
+interface ActionsMenuPayload {
+  onPublish: (expense: ExpenseTableRow) => void;
+  onEdit: (expense: ExpenseTableRow) => void;
+  onDelete: (expense: ExpenseTableRow) => void;
+  onViewDetails: (expense: ExpenseTableRow) => void;
+}
+
+interface ActionsMenuProps {
+  row: { original: ExpenseTableRow };
+  payload: ActionsMenuPayload;
+}
 
 /**
  * Description accessor.
  */
-export function DescriptionAccessor(row) {
+export function DescriptionAccessor(row: ExpenseTableRow): ReactNode {
   return (
-    <If condition={row.description}>
+    <If condition={!!row.description}>
       <Tooltip
         className={Classes.TOOLTIP_INDICATOR}
         content={row.description}
@@ -40,7 +83,10 @@ export function DescriptionAccessor(row) {
 /**
  * Actions menu.
  */
-export function ActionsMenu({ row: { original }, payload: { onPublish, onEdit, onDelete, onViewDetails } }) {
+export function ActionsMenu({
+  row: { original },
+  payload: { onPublish, onEdit, onDelete, onViewDetails },
+}: ActionsMenuProps) {
   return (
     <Menu>
       <MenuItem
@@ -50,9 +96,9 @@ export function ActionsMenu({ row: { original }, payload: { onPublish, onEdit, o
       />
       <Can I={ExpenseAction.Edit} a={AbilitySubject.Expense}>
         <MenuDivider />
-        <If condition={!original.is_published}>
+        <If condition={!original.isPublished}>
           <MenuItem
-            icon={<Icon icon={'arrow-to-top'} size={16} />}
+            icon={<Icon icon={'arrow-to-top'} iconSize={16} />}
             text={intl.get('publish_expense')}
             onClick={safeCallback(onPublish, original)}
           />
@@ -81,9 +127,12 @@ export function ActionsMenu({ row: { original }, payload: { onPublish, onEdit, o
 /**
  * Actions cell.
  */
-export function ActionsCell(props) {
+export function ActionsCell(props: ActionsMenuProps) {
   return (
-    <Popover content={<ActionsMenu {...props} />} position={Position.RIGHT_BOTTOM}>
+    <Popover
+      content={<ActionsMenu {...props} />}
+      position={Position.RIGHT_BOTTOM}
+    >
       <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
     </Popover>
   );
@@ -92,13 +141,13 @@ export function ActionsCell(props) {
 /**
  * Publish accessor.
  */
-export function PublishAccessor(row) {
-  return row.is_published ? (
-    <Tag round={true} minimal={true}>
+export function PublishAccessor(row: ExpenseTableRow): ReactNode {
+  return row.isPublished ? (
+    <Tag intent={Intent.SUCCESS} round minimal>
       <T id={'published'} />
     </Tag>
   ) : (
-    <Tag round={true} minimal={true} intent={Intent.WARNING}>
+    <Tag round minimal intent={Intent.WARNING}>
       <T id={'draft'} />
     </Tag>
   );
@@ -107,74 +156,62 @@ export function PublishAccessor(row) {
 /**
  * Expense account accessor.
  */
-export function ExpenseAccountAccessor(expense) {
+export function ExpenseAccountAccessor(expense: ExpenseTableRow) {
   if (expense.categories.length === 1) {
-    return expense.categories[0].expense_account.name;
+    return expense.categories[0].expenseAccount?.name;
   } else if (expense.categories.length > 1) {
-    return <T id={'expense.column.multi_categories'} />;
+    return intl.get('expense.column.multi_categories');
   }
+  return null;
 }
 
-/**
- * Retrieve the expenses table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, ExpenseTableRow>();
+
 export function useExpensesTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'payment_date',
-        Header: intl.get('payment_date'),
-        accessor: 'payment_date',
-        Cell: FormatDateCell,
-        width: 140,
-        className: 'payment_date',
-        clickable: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('full_amount'),
-        accessor: 'formatted_amount',
-        className: 'amount',
-        align: 'right',
-        width: 150,
-        clickable: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'payment_account',
-        Header: intl.get('payment_account'),
-        accessor: 'payment_account.name',
-        className: 'payment_account',
-        width: 150,
-        clickable: true,
-      },
-      {
-        id: 'expense_account',
-        Header: intl.get('expense_account'),
-        accessor: ExpenseAccountAccessor,
-        width: 160,
-        className: 'expense_account',
-        disableSortBy: true,
-        clickable: true,
-      },
-      {
-        id: 'published',
-        Header: intl.get('publish'),
-        accessor: PublishAccessor,
-        width: 100,
-        className: 'publish',
-        clickable: true,
-      },
-      {
-        id: 'description',
-        Header: intl.get('description'),
-        accessor: DescriptionAccessor,
-        width: 150,
-        className: 'description',
-        disableSortBy: true,
-        clickable: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedDate', {
+          id: 'payment_date',
+          header: intl.get('payment_date'),
+          size: 200,
+        }),
+        column.accessor('formattedAmount', {
+          id: 'amount',
+          header: intl.get('full_amount'),
+          size: 200,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor((row) => row.paymentAccount?.name, {
+          id: 'payment_account',
+          header: intl.get('payment_account'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor(ExpenseAccountAccessor, {
+          id: 'expense_account',
+          header: intl.get('expense_account'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+          enableSorting: false,
+        }),
+        column.accessor('isPublished', {
+          id: 'published',
+          header: intl.get('publish'),
+          size: 150,
+          cell: ({ row }) => PublishAccessor(row.original),
+        }),
+        column.accessor('description', {
+          id: 'description',
+          header: intl.get('description'),
+          size: 150,
+          cell: ({ row }) => DescriptionAccessor(row.original),
+          enableSorting: false,
+        }),
+      ]),
     [],
   );
 }

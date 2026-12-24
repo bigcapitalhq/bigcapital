@@ -1,17 +1,14 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-
-import '@/style/pages/Expense/PageForm.scss';
-
-import ExpenseForm from './ExpenseForm';
+import { ExpenseForm } from './ExpenseForm';
 import { ExpenseFormPageProvider } from './ExpenseFormPageProvider';
 
 /**
  * Expense page form.
  */
-export default function ExpenseFormPage() {
-  const { id } = useParams();
-  const expenseId = Number.parseInt(id, 10);
+export function ExpenseFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const expenseId = parseInt(id, 10);
 
   return (
     <ExpenseFormPageProvider expenseId={expenseId}>

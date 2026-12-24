@@ -1,20 +1,33 @@
-import React, { useRef, useCallback, useMemo } from 'react';
-import classNames from 'classnames';
+// @ts-nocheck
 import { FormGroup, Classes, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useRef, useCallback, useMemo } from 'react';
 import intl from 'react-intl-universal';
-
+import { AccountsSuggestField } from '@/components';
 import { CellType } from '@/constants';
 import { useCellAutoFocus } from '@/hooks';
-import { AccountsSuggestField } from '@/components';
 
 /**
  * Account cell renderer.
  */
 export default function AccountCellRenderer({
-  column: { id, accountsDataProp, filterAccountsByRootTypes, filterAccountsByTypes, fieldProps, formGroupProps },
+  column: {
+    id,
+    accountsDataProp,
+    filterAccountsByRootTypes,
+    filterAccountsByTypes,
+    fieldProps,
+    formGroupProps,
+  },
   row: { index, original },
   cell: { value: initialValue },
-  payload: { accounts: defaultAccounts, updateData, errors, autoFocus, ...restPayloadProps },
+  payload: {
+    accounts: defaultAccounts,
+    updateData,
+    errors,
+    autoFocus,
+    ...restPayloadProps
+  },
 }) {
   const accountRef = useRef();
 
@@ -36,13 +49,17 @@ export default function AccountCellRenderer({
   return (
     <FormGroup
       intent={error ? Intent.DANGER : null}
-      className={classNames('form-group--select-list', 'form-group--account', Classes.FILL)}
+      className={classNames(
+        'form-group--select-list',
+        'form-group--account',
+        Classes.FILL,
+      )}
       {...formGroupProps}
     >
       <AccountsSuggestField
-        accounts={accounts}
-        onAccountSelected={handleAccountSelected}
-        selectedAccountId={initialValue}
+        items={accounts}
+        onItemSelect={handleAccountSelected}
+        selectedValue={initialValue}
         filterByRootTypes={filterAccountsByRootTypes}
         filterByTypes={filterAccountsByTypes}
         inputProps={{

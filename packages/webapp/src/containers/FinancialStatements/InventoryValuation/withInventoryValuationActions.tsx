@@ -1,9 +1,27 @@
-
 import { connect } from 'react-redux';
-import { toggleInventoryValuationFilterDrawer } from '@/store/financialStatement/financialStatements.actions';
+import { Dispatch } from 'redux';
+import type { ComponentType } from 'react';
+import { toggleInventoryValuationFilterDrawer } from '@/store/financial-statement/financial-statements.actions';
 
-export const mapDispatchToProps = (dispatch) => ({
-  toggleInventoryValuationFilterDrawer: (toggle) => dispatch(toggleInventoryValuationFilterDrawer(toggle)),
+export interface WithInventoryValuationActionsProps {
+  toggleInventoryValuationFilterDrawer: (toggle?: boolean) => void;
+}
+
+export const mapDispatchToProps = (
+  dispatch: Dispatch,
+): WithInventoryValuationActionsProps => ({
+  toggleInventoryValuationFilterDrawer: (toggle?: boolean) =>
+    dispatch(toggleInventoryValuationFilterDrawer(toggle)),
 });
 
-export default connect(null, mapDispatchToProps);
+export function withInventoryValuationActions<P>(
+  WrappedComponent: ComponentType<P>,
+): ComponentType<Omit<P, keyof WithInventoryValuationActionsProps>> {
+  const Connected = connect(
+    null,
+    mapDispatchToProps,
+  )(WrappedComponent as ComponentType<any>);
+  return Connected as unknown as ComponentType<
+    Omit<P, keyof WithInventoryValuationActionsProps>
+  >;
+}

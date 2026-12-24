@@ -1,32 +1,42 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
 import { debounce } from 'lodash';
 import { isUndefined } from 'lodash';
-
-import { useUniversalSearch } from '@/hooks/query';
-import { UniversalSearch } from '@/components';
-
-import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
-import { compose } from '@/utils';
-import withUniversalSearchActions from './withUniversalSearchActions';
-import withUniversalSearch from './withUniversalSearch';
-
-import { useGetUniversalSearchTypeOptions } from './utils';
-import DashboardUniversalSearchItemActions from './DashboardUniversalSearchItemActions';
+import React from 'react';
 import { DashboardUniversalSearchItem } from './components';
-import DashboardUniversalSearchHotkeys from './DashboardUniversalSearchHotkeys';
+import { DashboardUniversalSearchHotkeys } from './DashboardUniversalSearchHotkeys';
+import { DashboardUniversalSearchItemActions } from './DashboardUniversalSearchItemActions';
+import { useGetUniversalSearchTypeOptions } from './utils';
+import { withUniversalSearch } from './withUniversalSearch';
+import { withUniversalSearchActions } from './withUniversalSearchActions';
+import type { WithUniversalSearchActionsProps } from './withUniversalSearchActions';
+import type {
+  SearchTypeOption,
+  UniversalSearchItem,
+} from '@/components/UniversalSearch/UniversalSearch';
+import { UniversalSearch } from '@/components';
+import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+import { useUniversalSearch } from '@/hooks/query';
+
+interface DashboardUniversalSearchInnerProps {
+  setSelectedItemUniversalSearch: WithUniversalSearchActionsProps['setSelectedItemUniversalSearch'];
+  closeGlobalSearch: WithUniversalSearchActionsProps['closeGlobalSearch'];
+
+  globalSearchShow: boolean;
+  defaultUniversalResourceType: string;
+}
 
 /**
  * Dashboard universal search.
  */
-function DashboardUniversalSearch({
+function DashboardUniversalSearchInner({
   // #withUniversalSearchActions
   setSelectedItemUniversalSearch,
+  closeGlobalSearch,
 
   // #withUniversalSearch
   globalSearchShow,
-  closeGlobalSearch,
   defaultUniversalResourceType,
-}) {
+}: DashboardUniversalSearchInnerProps) {
   const searchTypeOptions = useGetUniversalSearchTypeOptions();
 
   // Search keyword.
@@ -34,14 +44,17 @@ function DashboardUniversalSearch({
 
   // Default search type.
   const [defaultSearchType, setDefaultSearchType] = React.useState(
-    defaultUniversalResourceType || RESOURCES_TYPES.CUSTOMR,
+    defaultUniversalResourceType || RESOURCES_TYPES.CUSTOMER,
   );
   // Search type.
   const [searchType, setSearchType] = React.useState(defaultSearchType);
 
   // Sync default search type with default universal resource type.
   React.useEffect(() => {
-    if (!isUndefined(defaultUniversalResourceType) && defaultSearchType !== defaultUniversalResourceType) {
+    if (
+      !isUndefined(defaultUniversalResourceType) &&
+      defaultSearchType !== defaultUniversalResourceType
+    ) {
       setSearchType(defaultUniversalResourceType);
       setDefaultSearchType(defaultUniversalResourceType);
     }
@@ -50,9 +63,7 @@ function DashboardUniversalSearch({
   // Fetch accounts list according to the given custom view id.
   const {
     data,
-    remove,
     isFetching: isSearchFetching,
-    isLoading: isSearchLoading,
     refetch,
   } = useUniversalSearch(searchType, searchKeyword, {
     keepPreviousData: true,
@@ -60,12 +71,11 @@ function DashboardUniversalSearch({
   });
 
   // Handle query change.
-  const handleQueryChange = (query) => {
+  const handleQueryChange = (query: string) => {
     setSearchKeyword(query);
   };
   // Handle search type change.
-  const handleSearchTypeChange = (type) => {
-    remove();
+  const handleSearchTypeChange = (type: SearchTypeOption) => {
     setSearchType(type.key);
   };
   // Handle overlay of universal search close.
@@ -73,7 +83,7 @@ function DashboardUniversalSearch({
     closeGlobalSearch();
   };
   // Handle universal search item select.
-  const handleItemSelect = (item) => {
+  const handleItemSelect = (item: UniversalSearchItem) => {
     setSelectedItemUniversalSearch(searchType, item.id);
     closeGlobalSearch();
     setSearchKeyword('');
@@ -123,10 +133,11 @@ function DashboardUniversalSearch({
   );
 }
 
-export default compose(
-  withUniversalSearchActions,
+export const DashboardUniversalSearch = FF.pipe(
+  DashboardUniversalSearchInner,
   withUniversalSearch(({ globalSearchShow, defaultUniversalResourceType }) => ({
     globalSearchShow,
     defaultUniversalResourceType,
   })),
-)(DashboardUniversalSearch);
+  withUniversalSearchActions,
+);

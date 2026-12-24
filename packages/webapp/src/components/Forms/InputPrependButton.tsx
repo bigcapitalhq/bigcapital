@@ -1,10 +1,20 @@
-import React, { useMemo } from 'react';
-import classNames from 'classnames';
+// @ts-nocheck
 import { Button, Tooltip, Classes } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useMemo } from 'react';
 
-export function InputPrependButton({ buttonProps = {}, tooltip = false, tooltipProps = {} }) {
+export function InputPrependButton({
+  buttonProps = {},
+  tooltip = false,
+  tooltipProps = {},
+}) {
   const appendButton = useMemo(
-    () => <Button className={classNames('input-prepend__button', Classes.SMALL)} {...buttonProps} />,
+    () => (
+      <Button
+        className={classNames('input-prepend__button', Classes.SMALL)}
+        {...buttonProps}
+      />
+    ),
     [buttonProps],
   );
 
@@ -13,5 +23,9 @@ export function InputPrependButton({ buttonProps = {}, tooltip = false, tooltipP
     [tooltipProps, appendButton],
   );
 
-  return <div className="input-prepend">{tooltip ? appendButtonWithTooltip : appendButton}</div>;
+  return (
+    <div class="input-prepend">
+      {tooltip ? appendButtonWithTooltip : appendButton}
+    </div>
+  );
 }

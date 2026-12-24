@@ -1,22 +1,20 @@
+import { Tab } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { Tab } from '@blueprintjs/core';
-
-import { useAbilityContext } from '@/hooks/utils';
-import { DrawerMainTabs } from '@/components';
-import CreditNoteDetailActionsBar from './CreditNoteDetailActionsBar';
-import CreditNoteDetailPanel from './CreditNoteDetailPanel';
-import RefundCreditNoteTransactionsTable from './RefundCreditNoteTransactions/RefundCreditNoteTransactionsTable';
-import ReconcileCreditNoteTransactionsTable from './ReconcileCreditNoteTransactions/ReconcileCreditNoteTransactionsTable';
+import { CreditNoteDetailActionsBar } from './CreditNoteDetailActionsBar';
+import { CreditNoteDetailPanel } from './CreditNoteDetailPanel';
 import { CreditNoteGLEntriesTable } from './JournalEntriesTransactions/JournalEntriesTransactionsTable';
+import { ReconcileCreditNoteTransactionsTable } from './ReconcileCreditNoteTransactions/ReconcileCreditNoteTransactionsTable';
+import { RefundCreditNoteTransactionsTable } from './RefundCreditNoteTransactions/RefundCreditNoteTransactionsTable';
+import { DrawerMainTabs } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
+import { useAbilityContext } from '@/hooks/utils';
 
 /**
  * Credit Note view detail.
- * @returns {React.JSX}
  */
-export default function CreditNoteDetail() {
+export function CreditNoteDetail() {
   return (
     <CreditNoteRoot>
       <CreditNoteDetailActionsBar />
@@ -27,15 +25,22 @@ export default function CreditNoteDetail() {
 
 /**
  * Credit note details tabs.
- * @returns {React.JSX}
  */
 function CreditNoteDetailsTabs() {
   const ability = useAbilityContext();
 
   return (
     <DrawerMainTabs>
-      <Tab title={intl.get('details')} id={'details'} panel={<CreditNoteDetailPanel />} />
-      <Tab title={intl.get('journal_entries')} id={'journal_entries'} panel={<CreditNoteGLEntriesTable />} />
+      <Tab
+        title={intl.get('details')}
+        id={'details'}
+        panel={<CreditNoteDetailPanel />}
+      />
+      <Tab
+        title={intl.get('journal_entries')}
+        id={'journal_entries'}
+        panel={<CreditNoteGLEntriesTable />}
+      />
 
       {ability.can(CreditNoteAction.View, AbilitySubject.CreditNote) && (
         <Tab

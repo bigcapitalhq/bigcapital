@@ -1,103 +1,104 @@
-import React from 'react';
-import { Classes, Position, FormGroup, ControlGroup } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { isEqual } from 'lodash';
-import { FastField, useFormikContext } from 'formik';
-import { momentFormatter, tansformDateValue, handleDateChange } from '@/utils';
-import { Features } from '@/constants';
+import { Classes, Position, ControlGroup } from '@blueprintjs/core';
 import classNames from 'classnames';
-
+import { FastField, useFormikContext } from 'formik';
+import { isEqual } from 'lodash';
+import intl from 'react-intl-universal';
+import { useCustomerOpeningBalanceContext } from './CustomerOpeningBalanceFormProvider';
+import { useSetPrimaryBranchToForm } from './utils';
+import type { CustomerOpeningBalanceFormValues } from './utils';
 import {
   If,
   Icon,
-  FormattedMessage as T,
   ExchangeRateMutedField,
   BranchSelect,
-  BranchSelectButton,
   FeatureCan,
   InputPrependText,
 } from '@/components';
-import { FMoneyInputGroup, FFormGroup } from '@/components/Forms';
-
-import { useCustomerOpeningBalanceContext } from './CustomerOpeningBalanceFormProvider';
-import { useSetPrimaryBranchToForm } from './utils';
-
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-import { compose } from '@/utils';
+import { FMoneyInputGroup, FFormGroup, FDateInput } from '@/components/Forms';
+import { Features } from '@/constants';
+import { useDateInputFormatter } from '@/hooks';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { tansformDateValue, handleDateChange } from '@/utils';
 
 /**
  * Customer Opening balance fields.
- * @returns
  */
-function CustomerOpeningBalanceFields({
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
+function CustomerOpeningBalanceFieldsInner() {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
+
   // Formik context.
-  const { values } = useFormikContext();
+  const { values } = useFormikContext<CustomerOpeningBalanceFormValues>();
 
   const { branches, customer } = useCustomerOpeningBalanceContext();
 
   // Sets the primary branch to form.
   useSetPrimaryBranchToForm();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <div className={Classes.DIALOG_BODY}>
       {/*------------ Opening balance -----------*/}
-      <FFormGroup name={'opening_balance'} label={<T id={'customer_opening_balance.label.opening_balance'} />}>
+      <FFormGroup
+        name={'openingBalance'}
+        label={intl.get('customer_opening_balance.label.opening_balance')}
+      >
         <ControlGroup>
-          <InputPrependText text={customer.currency_code} />
-          <FMoneyInputGroup name={'opening_balance'} allowDecimals={true} allowNegativeValue={true} />
+          <InputPrependText text={customer.currencyCode} />
+          <FMoneyInputGroup
+            name={'openingBalance'}
+            allowDecimals={true}
+            allowNegativeValue={true}
+          />
         </ControlGroup>
       </FFormGroup>
 
       {/*------------ Opening balance at -----------*/}
-      <FastField name={'opening_balance_at'}>
-        {({ form, field: { value } }) => (
-          <FormGroup label={<T id={'customer_opening_balance.label.opening_balance_at'} />} className={Classes.FILL}>
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('opening_balance_at', formattedDate);
-              })}
-              value={tansformDateValue(value)}
-              popoverProps={{ position: Position.BOTTOM, minimal: true }}
-              inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'openingBalanceAt'}
+        label={intl.get('customer_opening_balance.label.opening_balance_at')}
+        fastField
+      >
+        <FDateInput
+          name={'openingBalanceAt'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM, minimal: true }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
-      <If condition={!isEqual(base_currency, customer.currency_code)}>
+      <If condition={!isEqual(baseCurrency, customer.currencyCode)}>
         {/*------------ Opening balance exchange rate -----------*/}
         <ExchangeRateMutedField
-          name={'opening_balance_exchange_rate'}
-          fromCurrency={base_currency}
-          toCurrency={customer.currency_code}
+          name={'openingBalanceExchangeRate'}
+          fromCurrency={baseCurrency}
+          toCurrency={customer.currencyCode}
           formGroupProps={{ label: '', inline: false }}
-          date={values.opening_balance_at}
-          exchangeRate={values.opening_balance_exchange_rate}
+          date={values.openingBalanceAt}
+          exchangeRate={values.openingBalanceExchangeRate}
         />
       </If>
 
       {/*------------ Opening balance branch id -----------*/}
       <FeatureCan feature={Features.Branches}>
         <FFormGroup
-          label={<T id={'branch'} />}
-          name={'opening_balance_branch_id'}
-          className={classNames('form-group--select-list', Classes.FILL)}
+          label={intl.get('branch')}
+          name={'openingBalanceBranchId'}
+          fastField
         >
           <BranchSelect
-            name={'opening_balance_branch_id'}
+            name={'openingBalanceBranchId'}
             branches={branches}
-            input={BranchSelectButton}
             popoverProps={{ minimal: true }}
+            fastField
+            fill
           />
         </FFormGroup>
       </FeatureCan>
     </div>
   );
 }
-export default compose(withCurrentOrganization())(CustomerOpeningBalanceFields);
+export const CustomerOpeningBalanceFields = CustomerOpeningBalanceFieldsInner;

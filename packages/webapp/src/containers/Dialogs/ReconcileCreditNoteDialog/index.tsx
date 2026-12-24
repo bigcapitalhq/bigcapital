@@ -1,14 +1,29 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
+import type { ReconcileCreditNoteDialogPayload } from './types';
 import { FormattedMessage as T, Dialog, DialogSuspense } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
 
-const ReconcileCreditNoteDialogContent = React.lazy(() => import('./ReconcileCreditNoteDialogContent'));
+const ReconcileCreditNoteDialogContent = React.lazy(() =>
+  import('./ReconcileCreditNoteDialogContent').then((m) => ({
+    default: m.ReconcileCreditNoteDialogContent,
+  })),
+);
+
+interface ReconcileCreditNoteDialogProps {
+  dialogName: string;
+  payload: ReconcileCreditNoteDialogPayload;
+  isOpen: boolean | undefined;
+}
 
 /**
  * Reconcile credit note dialog.
  */
-function ReconcileCreditNoteDialog({ dialogName, payload: { creditNoteId }, isOpen }) {
+function ReconcileCreditNoteDialog({
+  dialogName,
+  payload: { creditNoteId } = {},
+  isOpen,
+}: ReconcileCreditNoteDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
@@ -18,10 +33,13 @@ function ReconcileCreditNoteDialog({ dialogName, payload: { creditNoteId }, isOp
       className="dialog--reconcile-credit-form"
     >
       <DialogSuspense>
-        <ReconcileCreditNoteDialogContent creditNoteId={creditNoteId} dialogName={dialogName} />
+        <ReconcileCreditNoteDialogContent
+          creditNoteId={creditNoteId ?? null}
+          dialogName={dialogName}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(ReconcileCreditNoteDialog);
+export const index = FF.pipe(ReconcileCreditNoteDialog, withDialogRedux());

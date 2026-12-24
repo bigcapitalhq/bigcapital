@@ -1,5 +1,3 @@
-
-
 import intl from 'react-intl-universal';
 
 export const displayColumnsByOptions = [
@@ -20,7 +18,7 @@ export const displayColumnsByOptions = [
     key: 'week',
     name: intl.get('date_week'),
     type: 'date_periods',
-    by: 'month',
+    by: 'week',
   },
   {
     key: 'day',
@@ -42,6 +40,9 @@ export const dateRangeOptions = [
   { value: 'this_month', label: intl.get('this_month') },
   { value: 'this_quarter', label: intl.get('this_quarter') },
   { value: 'this_year', label: intl.get('this_year') },
+  { value: 'last_month', label: intl.get('last_month') },
+  { value: 'last_quarter', label: intl.get('last_quarter') },
+  { value: 'last_year', label: intl.get('last_year') },
   { value: 'custom', label: intl.get('custom_range') },
 ];
 
@@ -59,7 +60,9 @@ export const filterAccountsOptions = [
   {
     key: 'with-transactions',
     name: intl.get('accounts_with_transactions'),
-    hint: intl.get('include_accounts_once_has_transactions_on_given_date_period'),
+    hint: intl.get(
+      'include_accounts_once_has_transactions_on_given_date_period',
+    ),
   },
 ];
 

@@ -1,19 +1,24 @@
+import { FormGroup, Classes } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { FormGroup, Classes } from '@blueprintjs/core';
-import { BranchMultiSelect, WarehouseMultiSelect, Row, Col } from '@/components';
 import {
   InventoryValuationHeaderDimensionsProvider,
   useInventoryValuationHeaderDimensionsPanelContext,
 } from './InventoryValuationHeaderDimensionsPanelProvider';
-import { useFeatureCan } from '@/hooks/state';
+import {
+  BranchMultiSelect,
+  WarehouseMultiSelect,
+  Row,
+  Col,
+} from '@/components';
 import { Features } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
 
 /**
  * Inventory Valuation header dismension panel.
  * @returns {JSX.Element}
  */
-export default function InventoryValuationHeaderDimensionsPanel() {
+export function InventoryValuationHeaderDimensionsPanel() {
   return (
     <InventoryValuationHeaderDimensionsProvider>
       <InventoryValuationHeaderDimensionsPanelContent />
@@ -26,7 +31,8 @@ export default function InventoryValuationHeaderDimensionsPanel() {
  * @returns {JSX.Element}
  */
 function InventoryValuationHeaderDimensionsPanelContent() {
-  const { warehouses, branches } = useInventoryValuationHeaderDimensionsPanelContext();
+  const { warehouses, branches } =
+    useInventoryValuationHeaderDimensionsPanelContext();
 
   // Detarmines the given feature whether is enabled.
   const { featureCan } = useFeatureCan();
@@ -38,13 +44,22 @@ function InventoryValuationHeaderDimensionsPanelContent() {
     <Row>
       <Col xs={4}>
         {isBranchesFeatureCan && (
-          <FormGroup label={intl.get('branches_multi_select.label')} className={Classes.FILL}>
+          <FormGroup
+            label={intl.get('branches_multi_select.label')}
+            className={Classes.FILL}
+          >
             <BranchMultiSelect name={'branchesIds'} branches={branches} />
           </FormGroup>
         )}
         {isWarehousesFeatureCan && (
-          <FormGroup label={intl.get('warehouses_multi_select.label')} className={Classes.FILL}>
-            <WarehouseMultiSelect name={'warehousesIds'} warehouses={warehouses} />
+          <FormGroup
+            label={intl.get('warehouses_multi_select.label')}
+            className={Classes.FILL}
+          >
+            <WarehouseMultiSelect
+              name={'warehousesIds'}
+              warehouses={warehouses}
+            />
           </FormGroup>
         )}
       </Col>

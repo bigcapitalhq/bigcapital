@@ -1,11 +1,11 @@
-
+// @ts-nocheck
 import { Color } from '@tiptap/extension-color';
 import ListItem from '@tiptap/extension-list-item';
 import TextStyle from '@tiptap/extension-text-style';
 import { EditorProvider } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useUncontrolled } from '@/hooks/useUncontrolled';
 import { Box } from '../Layout/Box';
+import { useUncontrolled } from '@/hooks/useUncontrolled';
 import './RichEditor.style.scss';
 
 const extensions = [
@@ -29,7 +29,12 @@ export interface RichEditorProps {
   onChange?: (value: string) => void;
   className?: string;
 }
-export const RichEditor = ({ value, initialValue, onChange, className }: RichEditorProps) => {
+export const RichEditor = ({
+  value,
+  initialValue,
+  onChange,
+  className,
+}: RichEditorProps) => {
   const [content, handleChange] = useUncontrolled({
     value,
     initialValue,
@@ -43,7 +48,11 @@ export const RichEditor = ({ value, initialValue, onChange, className }: RichEdi
 
   return (
     <Box className={className}>
-      <EditorProvider extensions={extensions} content={content} onBlur={handleBlur} />
+      <EditorProvider
+        extensions={extensions}
+        content={content}
+        onBlur={handleBlur}
+      />
     </Box>
   );
 };

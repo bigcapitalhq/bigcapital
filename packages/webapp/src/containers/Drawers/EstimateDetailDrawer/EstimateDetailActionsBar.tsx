@@ -1,34 +1,59 @@
-
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
-
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent } from '@blueprintjs/core';
-
-import { useEstimateDetailDrawerContext } from './EstimateDetailDrawerProvider';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import { SaleEstimateAction, AbilitySubject, SaleInvoiceAction } from '@/constants/abilityOption';
 import { EstimateMoreMenuItems } from './components';
-import { DrawerActionsBar, Icon, FormattedMessage as T, Can, If } from '@/components';
-
-import { compose } from '@/utils';
+import { useEstimateDetailDrawerContext } from './EstimateDetailDrawerProvider';
+import {
+  DrawerActionsBar,
+  Icon,
+  FormattedMessage as T,
+  Can,
+  If,
+} from '@/components';
+import {
+  SaleEstimateAction,
+  AbilitySubject,
+  SaleInvoiceAction,
+} from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+interface EstimateDetailActionsBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Estimate read-only details actions bar of the drawer.
  */
-function EstimateDetailActionsBar({
+function EstimateDetailActionsBarInner({
   // #withDialogActions
   openDialog,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
+  openDrawer,
+}: EstimateDetailActionsBarInnerProps) {
   // Estimate details drawer context.
   const { estimateId, estimate } = useEstimateDetailDrawerContext();
 
@@ -64,8 +89,12 @@ function EstimateDetailActionsBar({
   };
   // Handles the estimate mail dialog.
   const handleMailEstimate = () => {
-    openDialog(DialogsName.EstimateMail, { estimateId });
+    openDrawer(DRAWERS.ESTIMATE_SEND_MAIL, { estimateId });
   };
+
+  if (!estimate) {
+    return null;
+  }
 
   return (
     <DrawerActionsBar>
@@ -80,7 +109,7 @@ function EstimateDetailActionsBar({
           <NavbarDivider />
         </Can>
         <Can I={SaleInvoiceAction.Create} a={AbilitySubject.Invoice}>
-          <If condition={!estimate.is_converted_to_invoice}>
+          <If condition={!estimate.isConvertedToInvoice}>
             <Button
               className={Classes.MINIMAL}
               intent={Intent.SUCCESS}
@@ -91,13 +120,15 @@ function EstimateDetailActionsBar({
             <NavbarDivider />
           </If>
         </Can>
-        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
+        <Can I={SaleEstimateAction.Edit} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="envelope" />}
             text={'Send Mail'}
             onClick={handleMailEstimate}
           />
+        </Can>
+        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}
@@ -128,4 +159,9 @@ function EstimateDetailActionsBar({
   );
 }
 
-export default compose(withDialogActions, withAlertsActions, withDrawerActions)(EstimateDetailActionsBar);
+export const EstimateDetailActionsBar = FF.pipe(
+  EstimateDetailActionsBarInner,
+  withDrawerActions,
+  withAlertActions,
+  withDialogActions,
+);

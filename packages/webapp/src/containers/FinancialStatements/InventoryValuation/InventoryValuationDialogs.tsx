@@ -1,10 +1,12 @@
-import { DialogsName } from '@/constants/dialogs';
 import { InventoryValuationPdfDialog } from './dialogs/InventoryValuationPdfDialog';
+import { DialogsName } from '@/constants/dialogs';
 
 export function InventoryValuationDialogs() {
   return (
     <>
-      <InventoryValuationPdfDialog dialogName={DialogsName.InventoryValuationPdfPreview} />
+      <InventoryValuationPdfDialog
+        dialogName={DialogsName.InventoryValuationPdfPreview}
+      />
     </>
   );
 }

@@ -1,37 +1,39 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { AppToaster, FormattedMessage as T, FormattedHTMLMessage } from '@/components';
-import { Intent, Alert } from '@blueprintjs/core';
-
-import { useDeleteRole } from '@/hooks/query';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import { AppToaster, FormattedHTMLMessage } from '@/components';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { handleDeleteErrors } from '@/containers/Preferences/Users/Roles/utils';
+import { useDeleteRole } from '@/hooks/query';
 
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
+interface RoleDeleteAlertPayload {
+  roleId: number;
+}
 
-import { compose } from '@/utils';
+interface RoleDeleteAlertProps extends WithAlertActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: RoleDeleteAlertPayload;
+}
 
 /**
  * Role delete alert.
  */
-function RoleDeleteAlert({
+function RoleDeleteAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { roleId },
-
-  // #withAlertActions
   closeAlert,
-}) {
-  const { mutateAsync: deleteRole, isLoading } = useDeleteRole();
+}: RoleDeleteAlertProps): React.ReactElement {
+  const { mutateAsync: deleteRole, isPending: isLoading } = useDeleteRole();
 
-  // Handle cancel delete role alert.
   const handleCancelDelete = () => {
     closeAlert(name);
   };
 
-  // Handle confirm delete role.
   const handleConfirmDeleteRole = () => {
     deleteRole(roleId)
       .then(() => {
@@ -41,11 +43,7 @@ function RoleDeleteAlert({
         });
       })
       .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
+        ({ data: { errors } }: { data: { errors: { type: string }[] } }) => {
           handleDeleteErrors(errors);
         },
       )
@@ -56,8 +54,8 @@ function RoleDeleteAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
@@ -66,10 +64,18 @@ function RoleDeleteAlert({
       loading={isLoading}
     >
       <p>
-        <FormattedHTMLMessage id={'roles.permission_schema.once_delete_this_role_you_will_able_to_restore_it'} />
+        <FormattedHTMLMessage
+          id={
+            'roles.permission_schema.once_delete_this_role_you_will_able_to_restore_it'
+          }
+        />
       </p>
     </Alert>
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions)(RoleDeleteAlert);
+export const RoleDeleteAlert = FF.pipe(
+  RoleDeleteAlertInner,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

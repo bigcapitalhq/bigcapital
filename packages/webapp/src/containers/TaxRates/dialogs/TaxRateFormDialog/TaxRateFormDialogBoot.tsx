@@ -1,27 +1,35 @@
-import React from 'react';
+import { createContext, ReactNode, useContext } from 'react';
+import type { TaxRate } from '@bigcapital/sdk-ts';
 import { DialogContent } from '@/components';
-import { useTaxRate } from '@/hooks/query/taxRates';
-import { DialogsName } from '@/constants/dialogs';
+import { useTaxRate } from '@/hooks/query/tax-rates';
 
-const TaxRateFormDialogContext = React.createContext();
-
-interface TaxRateFormDialogBootProps {
+export interface TaxRateFormDialogBootContext {
   taxRateId: number;
-  children?: JSX.Element;
-}
-
-interface TaxRateFormDialogBootContext {
-  taxRateId: number;
-  taxRate: any;
+  taxRate: TaxRate | undefined;
   isTaxRateLoading: boolean;
   isTaxRateSuccess: boolean;
   isNewMode: boolean;
+  dialogName: string;
 }
+
+export interface TaxRateFormDialogBootProps {
+  taxRateId: number;
+  dialogName: string;
+  children?: ReactNode;
+}
+
+const TaxRateFormDialogContext = createContext<
+  TaxRateFormDialogBootContext | undefined
+>(undefined);
 
 /**
  * Money in dialog provider.
  */
-function TaxRateFormDialogBoot({ taxRateId, ...props }: TaxRateFormDialogBootProps) {
+function TaxRateFormDialogBoot({
+  taxRateId,
+  dialogName,
+  ...props
+}: TaxRateFormDialogBootProps) {
   const {
     data: taxRate,
     isLoading: isTaxRateLoading,
@@ -33,13 +41,13 @@ function TaxRateFormDialogBoot({ taxRateId, ...props }: TaxRateFormDialogBootPro
   const isNewMode = !taxRateId;
 
   // Provider data.
-  const provider = {
+  const provider: TaxRateFormDialogBootContext = {
     taxRateId,
     taxRate,
     isTaxRateLoading,
     isTaxRateSuccess,
     isNewMode,
-    dialogName: DialogsName.TaxRateForm,
+    dialogName,
   };
   const isLoading = isTaxRateLoading;
 
@@ -50,6 +58,14 @@ function TaxRateFormDialogBoot({ taxRateId, ...props }: TaxRateFormDialogBootPro
   );
 }
 
-const useTaxRateFormDialogContext = () => React.useContext<TaxRateFormDialogBootContext>(TaxRateFormDialogContext);
+const useTaxRateFormDialogContext = (): TaxRateFormDialogBootContext => {
+  const context = useContext(TaxRateFormDialogContext);
+  if (!context) {
+    throw new Error(
+      'useTaxRateFormDialogContext must be used within a TaxRateFormDialogBoot.',
+    );
+  }
+  return context;
+};
 
 export { TaxRateFormDialogBoot, useTaxRateFormDialogContext };

@@ -1,6 +1,6 @@
-
-import _ from 'lodash';
+// @ts-nocheck
 import Deepdash from 'deepdash';
+import _ from 'lodash';
 
 export const deepdash = Deepdash(_);
 

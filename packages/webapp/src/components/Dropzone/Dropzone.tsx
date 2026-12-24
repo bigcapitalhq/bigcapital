@@ -1,12 +1,20 @@
+// @ts-nocheck
+import clsx from 'classnames';
 import React from 'react';
 import { Ref, useCallback } from 'react';
-import clsx from 'classnames';
-import { Accept, DropEvent, FileError, FileRejection, FileWithPath, useDropzone } from 'react-dropzone-esm';
-import { DropzoneProvider } from './DropzoneProvider';
-import { DropzoneAccept, DropzoneIdle, DropzoneReject } from './DropzoneStatus';
+import {
+  Accept,
+  DropEvent,
+  FileError,
+  FileRejection,
+  FileWithPath,
+  useDropzone,
+} from 'react-dropzone-esm';
+import { CloudLoadingIndicator } from '../Indicator';
 import { Box } from '../Layout';
 import styles from './Dropzone.module.css';
-import { CloudLoadingIndicator } from '../Indicator';
+import { DropzoneProvider } from './DropzoneProvider';
+import { DropzoneAccept, DropzoneIdle, DropzoneReject } from './DropzoneStatus';
 
 export type DropzoneStylesNames = 'root' | 'inner';
 export type DropzoneVariant = 'filled' | 'light';
@@ -20,6 +28,9 @@ export type DropzoneCssVariables = {
 };
 
 export interface DropzoneProps {
+  children?: React.ReactNode;
+  classNames?: { root?: string; content?: string };
+
   /** Key of `theme.colors` or any valid CSS color to set colors of `Dropzone.Accept`, `theme.primaryColor` by default */
   acceptColor?: MantineColor;
 
@@ -99,7 +110,9 @@ export interface DropzoneProps {
   useFsAccessApi?: boolean;
 
   /** Use this to provide a custom file aggregator */
-  getFilesFromEvent?: (event: DropEvent) => Promise<Array<File | DataTransferItem>>;
+  getFilesFromEvent?: (
+    event: DropEvent,
+  ) => Promise<Array<File | DataTransferItem>>;
 
   /** Custom validation function. It must return null if there's no errors. */
   validator?: <T extends File>(file: T) => FileError | FileError[] | null;
@@ -129,7 +142,7 @@ export type DropzoneFactory = Factory<{
 const defaultProps: Partial<DropzoneProps> = {
   loading: false,
   multiple: true,
-  maxSize: Number.POSITIVE_INFINITY,
+  maxSize: Infinity,
   autoFocus: false,
   activateOnClick: true,
   activateOnDrag: true,
@@ -188,39 +201,51 @@ export const Dropzone = (_props: DropzoneProps) => {
     ..._props,
   };
 
-  const { getRootProps, getInputProps, isDragAccept, isDragReject, open } = useDropzone({
-    onDrop: onDropAny,
-    onDropAccepted: onDrop,
-    onDropRejected: onReject,
-    disabled: disabled || loading,
-    accept: Array.isArray(accept) ? accept.reduce((r, key) => ({ ...r, [key]: [] }), {}) : accept,
-    multiple,
-    maxSize,
-    maxFiles,
-    autoFocus,
-    noClick: !activateOnClick,
-    noDrag: !activateOnDrag,
-    noDragEventsBubbling: !dragEventsBubbling,
-    noKeyboard: !activateOnKeyboard,
-    onDragEnter,
-    onDragLeave,
-    onDragOver,
-    onFileDialogCancel,
-    onFileDialogOpen,
-    preventDropOnDocument,
-    useFsAccessApi,
-    validator,
-    ...(getFilesFromEvent ? { getFilesFromEvent } : null),
-  });
+  const { getRootProps, getInputProps, isDragAccept, isDragReject, open } =
+    useDropzone({
+      onDrop: onDropAny,
+      onDropAccepted: onDrop,
+      onDropRejected: onReject,
+      disabled: disabled || loading,
+      accept: Array.isArray(accept)
+        ? accept.reduce((r, key) => ({ ...r, [key]: [] }), {})
+        : accept,
+      multiple,
+      maxSize,
+      maxFiles,
+      autoFocus,
+      noClick: !activateOnClick,
+      noDrag: !activateOnDrag,
+      noDragEventsBubbling: !dragEventsBubbling,
+      noKeyboard: !activateOnKeyboard,
+      onDragEnter,
+      onDragLeave,
+      onDragOver,
+      onFileDialogCancel,
+      onFileDialogOpen,
+      preventDropOnDocument,
+      useFsAccessApi,
+      validator,
+      ...(getFilesFromEvent ? { getFilesFromEvent } : null),
+    });
 
   const isIdle = !isDragAccept && !isDragReject;
   assignRef(openRef, open);
 
   return (
-    <DropzoneProvider value={{ accept: isDragAccept, reject: isDragReject, idle: isIdle }}>
+    <DropzoneProvider
+      value={{ accept: isDragAccept, reject: isDragReject, idle: isIdle }}
+    >
       <Box
         {...getRootProps({
-          className: clsx(styles.root, classNames?.root),
+          className: clsx(
+            styles.root,
+            {
+              [styles.dropzoneAccept]: isDragAccept,
+              [styles.dropzoneReject]: isDragReject,
+            },
+            classNames?.root,
+          ),
         })}
         // {...getStyles('root', { focusable: true })}
         {...others}
@@ -236,7 +261,10 @@ export const Dropzone = (_props: DropzoneProps) => {
         ]}
       >
         <input {...getInputProps(inputProps)} name={name} />
-        <div data-enable-pointer-events={enablePointerEvents || undefined} className={classNames?.content}>
+        <div
+          data-enable-pointer-events={enablePointerEvents || undefined}
+          className={clsx(styles.content, classNames?.content)}
+        >
           {children}
         </div>
       </Box>

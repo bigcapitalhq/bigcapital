@@ -1,29 +1,39 @@
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent } from '@blueprintjs/core';
-
-import { useItemDetailDrawerContext } from './ItemDetailDrawerProvider';
-import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { DashboardActionsBar, Icon, FormattedMessage as T, Can } from '@/components';
 import { ItemDetailActionsMoreBtn } from './ItemDetailActionsMoreBtn';
-
-import { compose } from '@/utils';
+import { useItemDetailDrawerContext } from './ItemDetailDrawerProvider';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import {
+  Icon,
+  FormattedMessage as T,
+  Can,
+  DrawerActionsBar,
+} from '@/components';
+import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+interface ItemDetailActionsBarInnerProps
+  extends Pick<WithAlertActionsProps, 'openAlert'>,
+    Pick<WithDrawerActionsProps, 'closeDrawer'> {}
 
 /**
  * Item action-bar of readonly details drawer.
  */
-function ItemDetailActionsBar({
-  // #withAlertsActions
+function ItemDetailActionsBarInner({
   openAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
+}: ItemDetailActionsBarInnerProps) {
   // Item readonly drawer context.
   const { itemId } = useItemDetailDrawerContext();
 
@@ -41,7 +51,7 @@ function ItemDetailActionsBar({
   };
 
   return (
-    <DashboardActionsBar>
+    <DrawerActionsBar>
       <NavbarGroup>
         <Can I={ItemAction.Edit} a={AbilitySubject.Item}>
           <Button
@@ -63,8 +73,12 @@ function ItemDetailActionsBar({
         </Can>
         <ItemDetailActionsMoreBtn />
       </NavbarGroup>
-    </DashboardActionsBar>
+    </DrawerActionsBar>
   );
 }
 
-export default compose(withDrawerActions, withAlertsActions)(ItemDetailActionsBar);
+export const ItemDetailActionsBar = FF.pipe(
+  ItemDetailActionsBarInner,
+  withAlertActions,
+  withDrawerActions,
+);

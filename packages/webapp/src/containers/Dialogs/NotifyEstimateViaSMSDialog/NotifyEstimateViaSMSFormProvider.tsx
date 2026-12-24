@@ -1,20 +1,49 @@
-import React from 'react';
+import React, { createContext } from 'react';
 import { DialogContent } from '@/components';
-import { useEstimateSMSDetail, useCreateNotifyEstimateBySMS } from '@/hooks/query';
+import {
+  useCreateNotifyEstimateBySMS,
+  useEstimateSMSDetail,
+} from '@/hooks/query';
 
-const NotifyEstimateViaSMSContext = React.createContext();
+interface NotifyEstimateViaSMSContextValue {
+  estimateId: number | null;
+  dialogName: string;
+  estimateSMSDetail: Record<string, unknown>;
+  createNotifyEstimateBySMSMutate: ReturnType<
+    typeof useCreateNotifyEstimateBySMS
+  >['mutateAsync'];
+}
 
-function NotifyEstimateViaSMSFormProvider({ estimateId, dialogName, ...props }) {
-  const { data: estimateSMSDetail, isLoading: isEstimateSMSDetailLoading } = useEstimateSMSDetail(estimateId, {
-    enabled: !!estimateId,
-  });
+const NotifyEstimateViaSMSContext =
+  createContext<NotifyEstimateViaSMSContextValue>(
+    {} as NotifyEstimateViaSMSContextValue,
+  );
+
+interface NotifyEstimateViaSMSFormProviderProps {
+  estimateId?: number | null;
+  dialogName: string;
+  children?: React.ReactNode;
+}
+
+function NotifyEstimateViaSMSFormProvider({
+  estimateId,
+  dialogName,
+  ...props
+}: NotifyEstimateViaSMSFormProviderProps) {
+  const { data: estimateSMSDetailRaw, isLoading: isEstimateSMSDetailLoading } =
+    useEstimateSMSDetail(estimateId, {
+      enabled: !!estimateId,
+    });
+  const estimateSMSDetail =
+    (estimateSMSDetailRaw as Record<string, unknown> | undefined) ?? {};
 
   // Create notfiy estimate by sms mutations.
-  const { mutateAsync: createNotifyEstimateBySMSMutate } = useCreateNotifyEstimateBySMS();
+  const { mutateAsync: createNotifyEstimateBySMSMutate } =
+    useCreateNotifyEstimateBySMS();
 
   // State provider.
-  const provider = {
-    estimateId,
+  const provider: NotifyEstimateViaSMSContextValue = {
+    estimateId: estimateId ?? null,
     dialogName,
     estimateSMSDetail,
     createNotifyEstimateBySMSMutate,
@@ -27,6 +56,7 @@ function NotifyEstimateViaSMSFormProvider({ estimateId, dialogName, ...props }) 
   );
 }
 
-const useEstimateViaSMSContext = () => React.useContext(NotifyEstimateViaSMSContext);
+const useEstimateViaSMSContext = () =>
+  React.useContext(NotifyEstimateViaSMSContext);
 
 export { NotifyEstimateViaSMSFormProvider, useEstimateViaSMSContext };

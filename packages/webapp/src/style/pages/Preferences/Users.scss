@@ -1,6 +1,14 @@
+@import '@/style/_common';
 // Users/Roles List.
 // ---------------------------------
 .preferences-page__inside-content--users {
+  --color-avatar-background: #b7bfc6;
+  --color-avatar-text: #fff;
+
+  .#{$ns}-dark & {
+    --color-avatar-background: rgba(255, 255, 255, 0.2);
+    --color-avatar-text: #fff;
+  }
   .bigcapital-datatable {
     .td {
       .avatar {
@@ -8,7 +16,7 @@
         height: 28px;
         width: 28px;
         text-align: center;
-        background: #b7bfc6;
+        background: var(--color-avatar-background);
         border-radius: 50%;
         line-height: 28px;
         color: #fff;
@@ -24,8 +32,8 @@
       border-bottom: 0;
     }
   }
-  .bp4-tabs {
-    .bp4-tab-panel {
+  .#{$ns}-tabs {
+    .#{$ns}-tab-panel {
       margin-top: 0;
     }
   }

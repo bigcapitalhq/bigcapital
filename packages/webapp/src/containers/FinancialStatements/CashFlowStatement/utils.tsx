@@ -1,29 +1,26 @@
-import React from 'react';
-import moment from 'moment';
 import { castArray } from 'lodash';
-
+import moment from 'moment';
+import { useAccountingReportQuery } from '../useAccountingReportQuery';
+import type { AccountingBasis } from '@/hooks/query/settings';
 import { transformToForm } from '@/utils';
-import { useAppQueryString } from '@/hooks';
 
-/**
- * Retrieves the default cashflow sheet query.
- */
-export const getDefaultCashFlowSheetQuery = () => {
+export const getDefaultCashFlowSheetQuery = (basis: AccountingBasis) => {
   return {
     fromDate: moment().startOf('year').format('YYYY-MM-DD'),
     toDate: moment().format('YYYY-MM-DD'),
-    basis: 'cash',
+    basis,
     displayColumnsType: 'total',
     filterByOption: 'with-transactions',
     branchesIds: [],
+    numberFormat: {},
   };
 };
 
-/**
- * Parses the cashflow query from browser location.
- */
-const parseCashflowQuery = (query) => {
-  const defaultQuery = getDefaultCashFlowSheetQuery();
+const parseCashflowQuery = (
+  query: Record<string, unknown>,
+  basis: AccountingBasis,
+) => {
+  const defaultQuery = getDefaultCashFlowSheetQuery(basis);
 
   const transformed = {
     ...defaultQuery,
@@ -40,16 +37,5 @@ const parseCashflowQuery = (query) => {
 /**
  * Retrieves the cashflow statement query.
  */
-export const useCashflowStatementQuery = () => {
-  // Retrieves location query.
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-
-  // Merges the default filter query with location URL query.
-  const query = React.useMemo(() => parseCashflowQuery(locationQuery), [locationQuery]);
-
-  return {
-    query,
-    locationQuery,
-    setLocationQuery,
-  };
-};
+export const useCashflowStatementQuery = () =>
+  useAccountingReportQuery(parseCashflowQuery);

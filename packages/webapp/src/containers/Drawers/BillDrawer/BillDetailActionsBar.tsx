@@ -1,34 +1,66 @@
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent } from '@blueprintjs/core';
-
 import { useBillDrawerContext } from './BillDrawerProvider';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { Can, If, Icon, DrawerActionsBar, FormattedMessage as T } from '@/components';
-import { BillAction, PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
 import { BillMenuItem } from './utils';
-
-import { safeCallback, compose } from '@/utils';
+import {
+  Can,
+  If,
+  Icon,
+  DrawerActionsBar,
+  FormattedMessage as T,
+} from '@/components';
+import { Features } from '@/constants';
+import {
+  BillAction,
+  PaymentMadeAction,
+  AbilitySubject,
+} from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+import { useFeatureCan } from '@/hooks/state';
+import { safeCallback } from '@/utils';
 
-function BillDetailActionsBar({
+interface BillDetailActionsBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
+
+function BillDetailActionsBarInner({
   // #withDialogActions
   openDialog,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
+}: BillDetailActionsBarInnerProps) {
   const history = useHistory();
 
   const { billId, bill } = useBillDrawerContext();
+
+  // Features guard.
+  const { featureCan } = useFeatureCan();
+  const isLandedCostEnabled = featureCan(Features.LandedCost);
 
   // Handle edit bill.
   const onEditBill = () => {
@@ -72,7 +104,7 @@ function BillDetailActionsBar({
           <NavbarDivider />
         </Can>
         <Can I={PaymentMadeAction.Create} a={AbilitySubject.PaymentMade}>
-          <If condition={bill.is_open && !bill.is_fully_paid}>
+          <If condition={!!bill?.isOpen && !bill?.isFullyPaid}>
             <Button
               className={Classes.MINIMAL}
               icon={<Icon icon="arrow-upward" iconSize={16} />}
@@ -94,6 +126,7 @@ function BillDetailActionsBar({
         <Can I={BillAction.Edit} a={AbilitySubject.Bill}>
           <NavbarDivider />
           <BillMenuItem
+            isLandedCostEnabled={isLandedCostEnabled}
             payload={{
               onConvert: handleConvertToVendorCredit,
               onAllocateLandedCost: handleAllocateCostClick,
@@ -105,4 +138,9 @@ function BillDetailActionsBar({
   );
 }
 
-export default compose(withDialogActions, withDrawerActions, withAlertsActions)(BillDetailActionsBar);
+export const BillDetailActionsBar = FF.pipe(
+  BillDetailActionsBarInner,
+  withAlertActions,
+  withDrawerActions,
+  withDialogActions,
+);

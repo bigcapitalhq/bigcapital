@@ -1,18 +1,25 @@
+import { Intent, Button, Tooltip } from '@blueprintjs/core';
 import React from 'react';
-import { Form } from 'formik';
 import intl from 'react-intl-universal';
-import { Intent, Button } from '@blueprintjs/core';
 import { Link } from 'react-router-dom';
-import { Tooltip2 } from '@blueprintjs/popover2';
 import styled from 'styled-components';
-
-import { FFormGroup, FInputGroup, Row, Col, FormattedMessage as T } from '@/components';
-import { AuthSubmitButton, AuthenticationLoadingOverlay } from './_components';
+import {
+  AuthForm,
+  AuthSubmitButton,
+  AuthenticationLoadingOverlay,
+} from './_components';
+import {
+  FFormGroup,
+  FInputGroup,
+  Row,
+  Col,
+  FormattedMessage as T,
+} from '@/components';
 
 /**
  * Register form.
  */
-export default function RegisterForm({ isSubmitting }) {
+export function RegisterForm({ isSubmitting }: { isSubmitting: boolean }) {
   const [showPassword, setShowPassword] = React.useState<boolean>(false);
 
   // Handle password revealer changing.
@@ -21,7 +28,7 @@ export default function RegisterForm({ isSubmitting }) {
   };
 
   const lockButton = (
-    <Tooltip2 content={`${showPassword ? 'Hide' : 'Show'} Password`}>
+    <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
         icon={showPassword ? 'unlock' : 'lock'}
         intent={Intent.WARNING}
@@ -29,30 +36,30 @@ export default function RegisterForm({ isSubmitting }) {
         onClick={handleLockClick}
         small={true}
       />
-    </Tooltip2>
+    </Tooltip>
   );
 
   return (
     <RegisterFormRoot>
       <Row className={'name-section'}>
         <Col md={6}>
-          <FFormGroup name={'first_name'} label={<T id={'first_name'} />}>
-            <FInputGroup name={'first_name'} large={true} />
+          <FFormGroup name={'firstName'} label={intl.get('first_name')}>
+            <FInputGroup name={'firstName'} large={true} />
           </FFormGroup>
         </Col>
 
         <Col md={6}>
-          <FFormGroup name={'last_name'} label={<T id={'last_name'} />}>
-            <FInputGroup name={'last_name'} large={true} />
+          <FFormGroup name={'lastName'} label={intl.get('last_name')}>
+            <FInputGroup name={'lastName'} large={true} />
           </FFormGroup>
         </Col>
       </Row>
 
-      <FFormGroup name={'email'} label={<T id={'email'} />}>
+      <FFormGroup name={'email'} label={intl.get('email')}>
         <FInputGroup name={'email'} large={true} />
       </FFormGroup>
 
-      <FFormGroup name={'password'} label={<T id={'password'} />}>
+      <FFormGroup name={'password'} label={intl.get('password')}>
         <FInputGroup
           name={'password'}
           type={showPassword ? 'text' : 'password'}
@@ -63,8 +70,8 @@ export default function RegisterForm({ isSubmitting }) {
 
       <TermsConditionsText>
         {intl.getHTML('signing_in_or_creating', {
-          terms: (msg) => <Link>{msg}</Link>,
-          privacy: (msg) => <Link>{msg}</Link>,
+          terms: (msg: string) => <Link to={'#'}>{msg}</Link>,
+          privacy: (msg: string) => <Link to={'#'}>{msg}</Link>,
         })}
       </TermsConditionsText>
 
@@ -89,6 +96,6 @@ const TermsConditionsText = styled.p`
   margin-bottom: 1.4rem;
 `;
 
-const RegisterFormRoot = styled(Form)`
+const RegisterFormRoot = styled(AuthForm)`
   position: relative;
 `;

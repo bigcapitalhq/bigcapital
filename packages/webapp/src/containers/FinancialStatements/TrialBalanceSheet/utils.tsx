@@ -1,58 +1,59 @@
-import React from 'react';
-import moment from 'moment';
+import { TrialBalanceTableQuery } from '@bigcapital/sdk-ts';
 import { castArray } from 'lodash';
-
-import { useAppQueryString } from '@/hooks';
-import { transformToForm } from '@/utils';
+import moment from 'moment';
+import React from 'react';
 import { transformFilterFormToQuery } from '../common';
+import { useAccountingReportQuery } from '../useAccountingReportQuery';
+import type { AccountingBasis } from '@/hooks/query/settings';
+import { transformToForm } from '@/utils';
+
+type TrialBalanceQuery = TrialBalanceTableQuery & {
+  filterByOption?: string;
+  basis: AccountingBasis;
+};
 
 /**
  * Retrieves the default trial balance query.
  */
-export function getDefaultTrialBalanceQuery() {
+export function getDefaultTrialBalanceQuery(
+  basis: AccountingBasis,
+): TrialBalanceQuery {
   return {
     fromDate: moment().startOf('year').format('YYYY-MM-DD'),
     toDate: moment().format('YYYY-MM-DD'),
-    basis: 'accrual',
+    basis,
     filterByOption: 'with-transactions',
-    branchesIds: [],
+    branchesIds: [] as number[],
+    numberFormat: {},
+    columnSortBy: undefined,
+    sortOrder: undefined,
   };
 }
 
 /**
  * Parses the trial balance sheet query of browser location.
  */
-const parseTrialBalanceSheetQuery = (locationQuery) => {
-  const defaultQuery = getDefaultTrialBalanceQuery();
-
+const parseTrialBalanceSheetQuery = (
+  locationQuery: Record<string, unknown>,
+  basis: AccountingBasis,
+): TrialBalanceQuery => {
+  const defaultQuery = getDefaultTrialBalanceQuery(basis);
   const transformed = {
     ...defaultQuery,
     ...transformToForm(locationQuery, defaultQuery),
   };
   return {
     ...transformed,
-
     // Ensures the branches ids is always array.
-    branchesIds: castArray(transformed.branchesIds),
+    branchesIds: castArray(transformed.branchesIds).map((id) => Number(id)),
   };
 };
 
 /**
  * Retrieves the trial balance sheet query.
  */
-export const useTrialBalanceSheetQuery = () => {
-  // Retrieves location query.
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-
-  // Merges the default filter query with location URL query.
-  const query = React.useMemo(() => parseTrialBalanceSheetQuery(locationQuery), [locationQuery]);
-
-  return {
-    query,
-    locationQuery,
-    setLocationQuery,
-  };
-};
+export const useTrialBalanceSheetQuery = () =>
+  useAccountingReportQuery(parseTrialBalanceSheetQuery);
 
 /**
  * Retrieves the trial balance sheet http query.
@@ -60,6 +61,5 @@ export const useTrialBalanceSheetQuery = () => {
  */
 export const useTrialBalanceSheetHttpQuery = () => {
   const { query } = useTrialBalanceSheetQuery();
-
   return React.useMemo(() => transformFilterFormToQuery(query), [query]);
 };

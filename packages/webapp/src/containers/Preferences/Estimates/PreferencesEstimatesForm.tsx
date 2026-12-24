@@ -1,15 +1,21 @@
-
-import styled from 'styled-components';
-import { Form } from 'formik';
 import { Button, Intent } from '@blueprintjs/core';
+import { Form } from 'formik';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-
+import styled from 'styled-components';
 import { FormattedMessage as T, FFormGroup, FTextArea } from '@/components';
+import { NS } from '@/constants/classes';
+
+export interface PreferencesEstimatesFormProps {
+  isSubmitting: boolean;
+}
 
 /**
  * Preferences estimates form.
  */
-export function PreferencesEstimatesForm({ isSubmitting }) {
+export function PreferencesEstimatesForm({
+  isSubmitting,
+}: PreferencesEstimatesFormProps) {
   const history = useHistory();
 
   // Handle close click.
@@ -20,13 +26,21 @@ export function PreferencesEstimatesForm({ isSubmitting }) {
   return (
     <Form>
       {/* ---------- Customer Notes ----------  */}
-      <FFormGroup name={'customerNotes'} label={<T id={'pref.estimates.customerNotes.field'} />} fastField={true}>
-        <FTextArea medium={'true'} name={'customerNotes'} fastField={true} fill={true} />
+      <FFormGroup
+        name={'customerNotes'}
+        label={intl.get('pref.estimates.customerNotes.field')}
+        fastField={true}
+      >
+        <FTextArea name={'customerNotes'} fastField={true} fill={true} />
       </FFormGroup>
 
       {/* ---------- Terms & Conditions ----------  */}
-      <FFormGroup name={'termsConditions'} label={<T id={'pref.estimates.termsConditions.field'} />} fastField={true}>
-        <FTextArea medium={'true'} name={'termsConditions'} fastField={true} fill={true} />
+      <FFormGroup
+        name={'termsConditions'}
+        label={intl.get('pref.estimates.termsConditions.field')}
+        fastField={true}
+      >
+        <FTextArea name={'termsConditions'} fastField={true} fill={true} />
       </FFormGroup>
 
       <CardFooterActions>
@@ -42,14 +56,19 @@ export function PreferencesEstimatesForm({ isSubmitting }) {
 }
 
 const CardFooterActions = styled.div`
+  --x-color-border: #e0e7ea;
+
+  .${NS}-dark & {
+    --x-color-border: rgba(255, 255, 255, 0.15);
+  }
   padding-top: 16px;
-  border-top: 1px solid #e0e7ea;
+  border-top: 1px solid var(--x-color-border);
   margin-top: 30px;
 
-  .bp4-button {
+  .${NS}-button {
     min-width: 70px;
 
-    + .bp4-button {
+    + .${NS}-button {
       margin-left: 10px;
     }
   }

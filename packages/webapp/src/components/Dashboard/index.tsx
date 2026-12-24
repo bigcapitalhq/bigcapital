@@ -1,4 +1,3 @@
-
 export * from './SplashScreen';
 export * from './DashboardBoot';
 export * from './DashboardThemeProvider';
@@ -6,6 +5,8 @@ export * from './DashboardAbilityProvider';
 export * from './DashboardCard';
 export * from './DashboardActionsBar';
 export * from './DashboardFilterButton';
+export * from './DashboardPreferencesButton';
+export * from './DashboardSearchButton';
 export * from './DashboardRowsHeightButton';
 export * from './DashboardViewsTabs';
 export * from './DashboardActionViewsList';

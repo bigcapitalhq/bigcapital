@@ -1,18 +1,16 @@
-import React from 'react';
 import { Button, Intent } from '@blueprintjs/core';
-
-import { Features } from '@/constants';
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { FeatureCan, FormattedMessage as T, Icon } from '@/components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
+import { Features } from '@/constants';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
-/**
- * Warehouse actions.
- */
-function WarehousesActions({
-  //#ownProps
+interface WarehousesActionsProps extends WithDialogActionsProps {}
+
+function WarehousesActionsInner({
   openDialog,
-}) {
+}: WarehousesActionsProps): React.ReactElement {
   const handleClickNewWarehouse = () => {
     openDialog('warehouse-form');
   };
@@ -20,7 +18,11 @@ function WarehousesActions({
   return (
     <React.Fragment>
       <FeatureCan feature={Features.Warehouses}>
-        <Button icon={<Icon icon="plus" iconSize={12} />} onClick={handleClickNewWarehouse} intent={Intent.PRIMARY}>
+        <Button
+          icon={<Icon icon="plus" iconSize={12} />}
+          onClick={handleClickNewWarehouse}
+          intent={Intent.PRIMARY}
+        >
           <T id={'warehouses.label.new_warehouse'} />
         </Button>
       </FeatureCan>
@@ -28,4 +30,7 @@ function WarehousesActions({
   );
 }
 
-export default compose(withDialogActions)(WarehousesActions);
+export const WarehousesActions = FF.pipe(
+  WarehousesActionsInner,
+  withDialogActions,
+);

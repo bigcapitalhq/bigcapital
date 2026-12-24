@@ -1,7 +1,11 @@
-import React from 'react';
-import { useAuthenticatedAccount, useCurrentOrganization, useDashboardMeta } from '@/hooks/query';
-import { useSplashLoading } from '@/hooks/state';
+import React, { useEffect } from 'react';
 import { useWatch, useWatchImmediate, useWhen } from '@/hooks';
+import {
+  useAuthenticatedAccount,
+  useCurrentOrganization,
+  useDashboardMeta,
+} from '@/hooks/query';
+import { useSplashLoading } from '@/hooks/state';
 import { setCookie, getCookie } from '@/utils';
 
 /**
@@ -14,9 +18,7 @@ export function useDashboardMetaBoot() {
     data: dashboardMeta,
     isLoading: isDashboardMetaLoading,
     isSuccess: isDashboardMetaSuccess,
-  } = useDashboardMeta({
-    keepPreviousData: true,
-  });
+  } = useDashboardMeta();
   const [startLoading, stopLoading] = useSplashLoading();
 
   useWatchImmediate((value) => {
@@ -46,7 +48,8 @@ export function useApplicationBoot() {
   } = useCurrentOrganization();
 
   // Authenticated user.
-  const { isSuccess: isAuthUserSuccess, isLoading: isAuthUserLoading } = useAuthenticatedAccount();
+  const { isSuccess: isAuthUserSuccess, isLoading: isAuthUserLoading } =
+    useAuthenticatedAccount();
 
   // Initial locale cookie value.
   const localeCookie = getCookie('locale');
@@ -103,10 +106,20 @@ export function useApplicationBoot() {
 
   // Once the all requests complete change the app loading state.
   useWhen(
-    isAuthUserSuccess && isCurrentOrganizationSuccess && localeCookie === organization?.metadata?.language,
+    isAuthUserSuccess &&
+      isCurrentOrganizationSuccess &&
+      localeCookie === organization?.metadata?.language,
     () => {
       isBooted.current = true;
     },
+  );
+  // Reset the loading states once the hook unmount.
+  useEffect(
+    () => () => {
+      isAuthUserLoading && !isBooted.current && stopLoading();
+      isOrgLoading && !isBooted.current && stopLoading();
+    },
+    [isAuthUserLoading, isOrgLoading, stopLoading],
   );
 
   return {

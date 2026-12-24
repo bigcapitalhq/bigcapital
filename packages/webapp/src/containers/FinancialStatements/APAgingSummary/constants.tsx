@@ -1,4 +1,3 @@
-
 import intl from 'react-intl-universal';
 
 export const filterVendorsOptions = [

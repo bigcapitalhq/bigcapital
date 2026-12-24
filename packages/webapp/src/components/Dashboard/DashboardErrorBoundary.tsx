@@ -1,7 +1,7 @@
 import React from 'react';
 import { FormattedMessage as T, Icon } from '@/components';
 
-export default function DashboardErrorBoundary({}) {
+export default function DashboardErrorBoundary() {
   return (
     <div className="dashboard__error-boundary">
       <h1>

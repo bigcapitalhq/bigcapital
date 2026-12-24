@@ -1,14 +1,19 @@
-import React, { useCallback } from 'react';
+// @ts-nocheck
 import { MenuItem, Button } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
+import React, { useCallback } from 'react';
 
 export function CurrenciesSelectList({ selectProps, onItemSelect, className }) {
   const currencies = [
     {
+      id: 'USD',
+      code: 'USD',
       name: 'USD US dollars',
-      key: 'USD',
+    },
+    {
+      id: 'CAD',
+      code: 'CAD',
       name: 'CAD Canadian dollars',
-      key: 'CAD',
     },
   ];
 
@@ -21,15 +26,25 @@ export function CurrenciesSelectList({ selectProps, onItemSelect, className }) {
   );
 
   // Filters currencies list.
-  const filterCurrenciesPredicator = useCallback((query, currency, _index, exactMatch) => {
-    const normalizedTitle = currency.name.toLowerCase();
-    const normalizedQuery = query.toLowerCase();
-    return `${normalizedTitle}`.indexOf(normalizedQuery) >= 0;
-  }, []);
+  const filterCurrenciesPredicator = useCallback(
+    (query, currency, _index, exactMatch) => {
+      const normalizedTitle = currency.name.toLowerCase();
+      const normalizedQuery = query.toLowerCase();
+      return `${normalizedTitle}`.indexOf(normalizedQuery) >= 0;
+    },
+    [],
+  );
 
   // Currency item of select currencies field.
   const currencyItem = (item, { handleClick, modifiers, query }) => {
-    return <MenuItem text={item.name} label={item.code} key={item.id} onClick={handleClick} />;
+    return (
+      <MenuItem
+        text={item.name}
+        label={item.code}
+        key={item.id}
+        onClick={handleClick}
+      />
+    );
   };
 
   return (

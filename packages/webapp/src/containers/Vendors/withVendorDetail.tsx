@@ -1,11 +1,31 @@
+import { connect, MapStateToProps } from 'react-redux';
+import type { ApplicationState } from '@/store/reducers';
+import type { ComponentType } from 'react';
 
-import { connect } from 'react-redux';
-import { getVendorByIdFactory } from '@/store/vendors/vendors.selectors';
+interface OwnProps {
+  vendorId?: number | string;
+}
 
-export default () => {
-  const getVendorById = getVendorByIdFactory();
-  const mapStateToProps = (state, props) => ({
-    vendor: getVendorById(state, props),
+export interface WithVendorDetailProps {
+  vendor: unknown;
+}
+
+export const withVendorDetail = () => {
+  const mapStateToProps: MapStateToProps<
+    WithVendorDetailProps,
+    OwnProps,
+    ApplicationState
+  > = (_state, _props) => ({
+    vendor: undefined,
   });
-  return connect(mapStateToProps);
+  return function withHOC<P>(
+    WrappedComponent: ComponentType<P>,
+  ): ComponentType<Omit<P, keyof WithVendorDetailProps>> {
+    const Connected = connect(mapStateToProps)(
+      WrappedComponent as ComponentType<any>,
+    );
+    return Connected as unknown as ComponentType<
+      Omit<P, keyof WithVendorDetailProps>
+    >;
+  };
 };

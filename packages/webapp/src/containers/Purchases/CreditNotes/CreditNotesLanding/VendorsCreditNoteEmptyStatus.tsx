@@ -1,10 +1,10 @@
-import React from 'react';
 import { Button, Intent } from '@blueprintjs/core';
+import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { EmptyStatus, Can, FormattedMessage as T } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
 
-export default function VendorsCreditNoteEmptyStatus() {
+export function VendorsCreditNoteEmptyStatus() {
   const history = useHistory();
   return (
     <EmptyStatus
@@ -17,7 +17,11 @@ export default function VendorsCreditNoteEmptyStatus() {
       action={
         <>
           <Can I={VendorCreditAction.Create} a={AbilitySubject.VendorCredit}>
-            <Button intent={Intent.PRIMARY} large={true} onClick={() => history.push('/vendor-credits/new')}>
+            <Button
+              intent={Intent.PRIMARY}
+              large={true}
+              onClick={() => history.push('/vendor-credits/new')}
+            >
               <T id={'vendor_credits.label.new_vendor_credit'} />
             </Button>
 

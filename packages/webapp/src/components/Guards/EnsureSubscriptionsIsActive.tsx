@@ -1,24 +1,30 @@
-import React from 'react';
 import { includes } from 'lodash';
-
-import { compose } from '@/utils';
+import React from 'react';
 import { Redirect } from 'react-router-dom';
-import withSubscriptions from '@/containers/Subscriptions/withSubscriptionss';
+import { useGetSubscriptions } from '@/hooks/query';
 
-/**
- * Ensures the given subscription type is active or redirect to the given route.
- */
-function EnsureSubscriptionsIsActive({
-  children,
-  subscriptionType = 'main',
-  redirectTo = '/billing',
-  routePath,
-  exclude,
-  isSubscriptionsActive,
-}) {
-  return !isSubscriptionsActive || includes(exclude, routePath) ? children : <Redirect to={{ pathname: redirectTo }} />;
+interface EnsureSubscriptionsIsActiveProps {
+  children: React.ReactNode;
+  redirectTo?: string;
+  routePath?: string;
+  exclude?: string[];
 }
 
-export default compose(withSubscriptions(({ isSubscriptionsActive }) => ({ isSubscriptionsActive }), 'main'))(
-  EnsureSubscriptionsIsActive,
-);
+/**
+ * Renders children when no subscription is active; redirects otherwise.
+ */
+export default function EnsureSubscriptionsIsActive({
+  children,
+  redirectTo = '/preferences/billing',
+  routePath,
+  exclude,
+}: EnsureSubscriptionsIsActiveProps) {
+  const { data } = useGetSubscriptions();
+  const isSubscriptionsActive = !!data?.subscriptions?.some((s) => s.active);
+
+  return !isSubscriptionsActive || includes(exclude, routePath) ? (
+    <>{children}</>
+  ) : (
+    <Redirect to={{ pathname: redirectTo }} />
+  );
+}

@@ -1,14 +1,29 @@
-import React from 'react';
 import { Intent } from '@blueprintjs/core';
-import { Field, getIn } from 'formik';
+import { Field, FastField, getIn } from 'formik';
+import React from 'react';
 import { CurrencyInput } from './MoneyInputGroup';
+
+interface FieldProps {
+  field: {
+    name: string;
+    onBlur?: (e: unknown) => void;
+    [key: string]: unknown;
+  };
+  form: {
+    setFieldValue: (field: string, value: unknown) => void;
+    touched: Record<string, unknown>;
+    errors: Record<string, unknown>;
+  };
+  onBlur?: (e: unknown) => void;
+  [key: string]: unknown;
+}
 
 const fieldToMoneyInputGroup = ({
   field: { onBlur: onFieldBlur, ...field },
   form: { setFieldValue, touched, errors },
   onBlur,
   ...props
-}) => {
+}: FieldProps) => {
   const fieldError = getIn(errors, field.name);
   const showError = getIn(touched, field.name) && !!fieldError;
 
@@ -16,21 +31,31 @@ const fieldToMoneyInputGroup = ({
     intent: showError ? Intent.DANGER : Intent.NONE,
     onBlurValue:
       onBlur ??
-      ((e) => {
-        onFieldBlur(e ?? field.name);
-      }),
+      function (e?: unknown) {
+        onFieldBlur?.(e ?? field.name);
+      },
     ...field,
-    onChange: (value) => {
+    onChange: (value: unknown) => {
       setFieldValue(field.name, value);
     },
     ...props,
   };
 };
 
-function FieldToMoneyInputGroup({ ...props }) {
+function FieldToMoneyInputGroup(props: FieldProps) {
   return <CurrencyInput {...fieldToMoneyInputGroup(props)} />;
 }
 
-export function FMoneyInputGroup({ ...props }) {
-  return <Field {...props} component={FieldToMoneyInputGroup} />;
+interface FMoneyInputGroupProps {
+  fastField?: boolean;
+  name: string;
+  [key: string]: unknown;
+}
+
+export function FMoneyInputGroup({
+  fastField,
+  ...props
+}: FMoneyInputGroupProps) {
+  const FieldComponent = fastField ? FastField : Field;
+  return <FieldComponent {...props} component={FieldToMoneyInputGroup} />;
 }

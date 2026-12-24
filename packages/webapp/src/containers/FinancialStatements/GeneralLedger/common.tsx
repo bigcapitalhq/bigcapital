@@ -1,10 +1,9 @@
-import React from 'react';
-import intl from 'react-intl-universal';
-import moment from 'moment';
-import * as Yup from 'yup';
 import { castArray } from 'lodash';
-
-import { useAppQueryString } from '@/hooks';
+import moment from 'moment';
+import intl from 'react-intl-universal';
+import * as Yup from 'yup';
+import { useAccountingReportQuery } from '../useAccountingReportQuery';
+import type { AccountingBasis } from '@/hooks/query/settings';
 import { transformToForm } from '@/utils';
 
 // Filters accounts options.
@@ -17,20 +16,23 @@ export const filterAccountsOptions = [
   {
     key: 'with-transactions',
     name: intl.get('accounts_with_transactions'),
-    hint: intl.get('include_accounts_once_has_transactions_on_given_date_period'),
+    hint: intl.get(
+      'include_accounts_once_has_transactions_on_given_date_period',
+    ),
   },
 ];
 
 /**
  * Retrieves the default general ledger query.
  */
-export const getDefaultGeneralLedgerQuery = () => ({
+export const getDefaultGeneralLedgerQuery = (basis: AccountingBasis) => ({
   fromDate: moment().startOf('month').format('YYYY-MM-DD'),
   toDate: moment().format('YYYY-MM-DD'),
-  basis: 'accrual',
+  basis,
   filterByOption: 'with-transactions',
-  branchesIds: [],
-  accountsIds: [],
+  branchesIds: [] as string[],
+  accountsIds: [] as string[],
+  numberFormat: {},
 });
 
 /**
@@ -48,8 +50,11 @@ export const getGeneralLedgerQuerySchema = () => {
 /**
  * Parses general ledger query of browser location.
  */
-const parseGeneralLedgerQuery = (locationQuery) => {
-  const defaultQuery = getDefaultGeneralLedgerQuery();
+const parseGeneralLedgerQuery = (
+  locationQuery: Record<string, unknown>,
+  basis: AccountingBasis,
+) => {
+  const defaultQuery = getDefaultGeneralLedgerQuery(basis);
 
   const transformed = {
     ...defaultQuery,
@@ -67,11 +72,5 @@ const parseGeneralLedgerQuery = (locationQuery) => {
 /**
  * Retrieves the general ledger location query.
  */
-export const useGeneralLedgerQuery = () => {
-  // Retrieves location query.
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-
-  // Merges the default filter query with location URL query.
-  const query = React.useMemo(() => parseGeneralLedgerQuery(locationQuery), [locationQuery]);
-  return { query, locationQuery, setLocationQuery };
-};
+export const useGeneralLedgerQuery = () =>
+  useAccountingReportQuery(parseGeneralLedgerQuery);

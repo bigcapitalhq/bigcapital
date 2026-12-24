@@ -1,54 +1,60 @@
+import * as FF from 'fp-ts/function';
 import React, { useEffect } from 'react';
-import { DashboardPageContent } from '@/components';
-
-import '@/style/pages/Bills/List.scss';
-
+import { BillsActionsBar } from './BillsActionsBar';
+import { BillsListDialogs } from './BillsListDialogs';
+import { BillsListDrawers } from './BillsListDrawers';
 import { BillsListProvider } from './BillsListProvider';
+import { BillsTable } from './BillsTable';
+import { withBills } from './withBills';
+import { withBillsActions } from './withBillsActions';
+import type { WithBillsProps } from './withBills';
+import { DashboardPageContent } from '@/components';
+import { transformTableStateToQuery } from '@/utils';
 
-import BillsActionsBar from './BillsActionsBar';
-import BillsViewsTabs from './BillsViewsTabs';
-import BillsTable from './BillsTable';
+interface WithBillsActionsProps {
+  resetBillsTableState: () => void;
+  resetBillsSelectedRows: () => void;
+}
 
-import withBills from './withBills';
-import withBillsActions from './withBillsActions';
+interface BillsListProps
+  extends Pick<WithBillsProps, 'billsTableState' | 'billsTableStateChanged'>,
+    WithBillsActionsProps {}
 
-import { transformTableStateToQuery, compose } from '@/utils';
-
-/**
- * Bills list.
- */
-function BillsList({
-  // #withBills
+function BillsListInner({
   billsTableState,
   billsTableStateChanged,
-
-  // #withBillsActions
   resetBillsTableState,
-}) {
-  // Resets the accounts table state once the page unmount.
+  resetBillsSelectedRows,
+}: BillsListProps) {
   useEffect(
     () => () => {
       resetBillsTableState();
+      resetBillsSelectedRows();
     },
-    [resetBillsTableState],
+    [resetBillsSelectedRows, resetBillsTableState],
   );
 
   return (
-    <BillsListProvider query={transformTableStateToQuery(billsTableState)} tableStateChanged={billsTableStateChanged}>
+    <BillsListProvider
+      query={transformTableStateToQuery(billsTableState)}
+      tableStateChanged={billsTableStateChanged}
+    >
       <BillsActionsBar />
+      <BillsListDrawers />
+      <BillsListDialogs />
 
       <DashboardPageContent>
-        <BillsViewsTabs />
         <BillsTable />
       </DashboardPageContent>
     </BillsListProvider>
   );
 }
 
-export default compose(
+export const BillsList = FF.pipe(
+  BillsListInner,
+  withBillsActions,
   withBills(({ billsTableState, billsTableStateChanged }) => ({
     billsTableState,
     billsTableStateChanged,
   })),
-  withBillsActions,
-)(BillsList);
+);

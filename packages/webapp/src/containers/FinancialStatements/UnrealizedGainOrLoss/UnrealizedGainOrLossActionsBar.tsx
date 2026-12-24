@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   NavbarDivider,
@@ -8,41 +7,46 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
 import classNames from 'classnames';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { useUnrealizedGainOrLossContext } from './UnrealizedGainOrLossProvider';
-import withUnrealizedGainOrLoss from './withUnrealizedGainOrLoss';
-import withUnrealizedGainOrLossActions from './withUnrealizedGainOrLossActions';
+import { withUnrealizedGainOrLoss } from './withUnrealizedGainOrLoss';
+import {
+  withUnrealizedGainOrLossActions,
+  WithUnrealizedGainOrLossActionsProps,
+} from './withUnrealizedGainOrLossActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
+import { saveInvoke } from '@/utils';
 
-import { compose, saveInvoke } from '@/utils';
+interface UnrealizedGainOrLossActionsBarOwnProps {
+  numberFormat?: Record<string, unknown>;
+  onNumberFormatSubmit?: (values: Record<string, unknown>) => void;
+}
 
-/**
- * unrealized Gain or Loss actions bar.
- */
-function UnrealizedGainOrLossActionsBar({
-  //#withRealizedGainOrLoss
+type UnrealizedGainOrLossActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithUnrealizedGainOrLossActionsProps,
+  'toggleUnrealizedGainOrLossFilterDrawer'
+> &
+  UnrealizedGainOrLossActionsBarOwnProps;
+
+function UnrealizedGainOrLossActionsBarInner({
   isFilterDrawerOpen,
-
-  //#withRealizedGainOrLossActions
   toggleUnrealizedGainOrLossFilterDrawer,
-
-  //#ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
-  // Handle filter toggle click.
+}: UnrealizedGainOrLossActionsBarProps) {
   const handleFilterToggleClick = () => {
     toggleUnrealizedGainOrLossFilterDrawer();
   };
 
-  // Handle recalculate report button.
   const handleRecalculateReport = () => {};
 
-  // handle number format form submit.
-  const handleNumberFormatSubmit = (values) => saveInvoke(onNumberFormatSubmit, values);
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) =>
+    saveInvoke(onNumberFormatSubmit, values);
 
   return (
     <DashboardActionsBar>
@@ -59,7 +63,13 @@ function UnrealizedGainOrLossActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={isFilterDrawerOpen}
         />
@@ -84,14 +94,13 @@ function UnrealizedGainOrLossActionsBar({
           />
         </Popover>
 
-        <Button
-          className={classNames(Classes.MINIMAL, 'button--filter')}
-          text={<T id={'filter'} />}
-          icon={<Icon icon="filter-16" iconSize={16} />}
-        />
         <NavbarDivider />
 
-        <Button className={Classes.MINIMAL} icon={<Icon icon="print-16" iconSize={16} />} text={<T id={'print'} />} />
+        <Button
+          className={Classes.MINIMAL}
+          icon={<Icon icon="print-16" iconSize={16} />}
+          text={<T id={'print'} />}
+        />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="file-export-16" iconSize={16} />}
@@ -102,9 +111,10 @@ function UnrealizedGainOrLossActionsBar({
   );
 }
 
-export default compose(
+export const UnrealizedGainOrLossActionsBar = FF.pipe(
+  UnrealizedGainOrLossActionsBarInner,
+  withUnrealizedGainOrLossActions,
   withUnrealizedGainOrLoss(({ unrealizedGainOrLossDrawerFilter }) => ({
     isFilterDrawerOpen: unrealizedGainOrLossDrawerFilter,
   })),
-  withUnrealizedGainOrLossActions,
-)(UnrealizedGainOrLossActionsBar);
+);

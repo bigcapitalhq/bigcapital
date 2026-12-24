@@ -1,5 +1,16 @@
-import React from 'react';
+import React, { ComponentType, LazyExoticComponent } from 'react';
 
-const ItemCategoryDeleteAlert = React.lazy(() => import('@/containers/Alerts/Items/ItemCategoryDeleteAlert'));
+const ItemCategoryDeleteAlert = React.lazy(() =>
+  import('@/containers/Alerts/Items/ItemCategoryDeleteAlert').then((m) => ({
+    default: m.ItemCategoryDeleteAlert,
+  })),
+);
 
-export default [{ name: 'item-category-delete', component: ItemCategoryDeleteAlert }];
+interface AlertItem {
+  name: string;
+  component: LazyExoticComponent<ComponentType<any>>;
+}
+
+export const ItemsCategoriesAlerts: AlertItem[] = [
+  { name: 'item-category-delete', component: ItemCategoryDeleteAlert },
+];

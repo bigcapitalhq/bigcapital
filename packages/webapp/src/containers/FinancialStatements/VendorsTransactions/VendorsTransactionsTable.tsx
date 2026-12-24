@@ -1,47 +1,51 @@
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { DataTable, FinancialSheet } from '@/components';
-
+import { getReportRowTestId } from '../reportTestIds';
 import { useVendorsTransactionsColumns } from './components';
 import { useVendorsTransactionsContext } from './VendorsTransactionsProvider';
-
-import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+import { DataTable, FinancialSheet } from '@/components';
 import { TableStyle } from '@/constants';
+import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+
+interface VendorsTransactionsTableProps {
+  companyName: any;
+}
 
 /**
  * Vendors transactions table.
  */
 
-export default function VendorsTransactionsTable({
+export function VendorsTransactionsTable({
   // #ownProps
   companyName,
-}) {
+}: VendorsTransactionsTableProps) {
   // Vendor transactions context.
-  const { vendorsTransactions, isVendorsTransactionsLoading } = useVendorsTransactionsContext();
+  const { vendorsTransactions } = useVendorsTransactionsContext();
 
-  const { table, query } = vendorsTransactions;
+  const table = (vendorsTransactions as any)?.table;
+  const meta = (vendorsTransactions as any)?.meta;
 
-  // Retireve vendor transactions table columns.
+  // Retrieve vendor transactions table columns.
   const columns = useVendorsTransactionsColumns();
 
-  const expandedRows = useMemo(() => defaultExpanderReducer(table.rows, 5), [table.rows]);
+  const expandedRows = useMemo(
+    () => defaultExpanderReducer(table?.rows, 5),
+    [table?.rows],
+  );
 
   return (
     <FinancialSheet
-      name="vendor-transactions"
       companyName={companyName}
       sheetType={intl.get('vendors_transactions')}
-      loading={isVendorsTransactionsLoading}
-      fromDate={query.from_date}
-      toDate={query.to_date}
+      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
       fullWidth={true}
     >
       <VendorsTransactionsDataTable
         columns={columns}
-        data={table.rows}
+        data={table?.rows}
         rowClassNames={tableRowTypesToClassnames}
+        rowTestId={getReportRowTestId('vendors-transactions')}
         noInitialFetch={true}
         expandable={true}
         expanded={expandedRows}
@@ -55,19 +59,23 @@ export default function VendorsTransactionsTable({
 }
 
 const VendorsTransactionsDataTable = styled(DataTable)`
+  --color-table-border-left-color: #ececec;
+  --color-table-customer-border-color: #ddd;
+  --color-table-border-left-color: var(--color-dark-gray4);
+  --color-table-customer-border-color: var(--color-dark-gray4);
+
   .table {
     .tbody {
       .tr .td {
         padding-top: 0.2rem;
         padding-bottom: 0.2rem;
       }
-      .tr:not(.no-results) .td {
-        border-left: 1px solid #ececec;
+      .tr:not(.no-results) .td:not(:first-of-type) {
+        border-left: 1px solid var(--color-table-border-left-color);
       }
       .tr:last-child .td {
-        border-bottom: 1px solid #e0e0e0;
+        border-bottom-width: 1px;
       }
-
       .tr.row_type {
         &--VENDOR {
           .td {
@@ -76,7 +84,7 @@ const VendorsTransactionsDataTable = styled(DataTable)`
             }
           }
           &:not(:first-child).is-expanded .td {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-table-customer-border-color);
           }
         }
         &--OPENING_BALANCE,
@@ -90,12 +98,12 @@ const VendorsTransactionsDataTable = styled(DataTable)`
             }
           }
           &:not(:first-child).is-expanded .td {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-table-customer-border-color);
           }
         }
         &--VENDOR:last-child {
           .td {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--color-table-customer-border-color);
           }
         }
       }

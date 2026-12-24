@@ -1,10 +1,11 @@
-import React from 'react';
-import styled from 'styled-components';
 import { FormGroup } from '@blueprintjs/core';
-import { FFormGroup, FSelect } from '@/components';
-import { getAddMoneyInOptions, getAddMoneyOutOptions } from '@/constants';
 import { useFormikContext } from 'formik';
+import React, { lazy } from 'react';
+import styled from 'styled-components';
 import { useCategorizeTransactionBoot } from './CategorizeTransactionBoot';
+import type { CategorizeTransactionFormValues } from './_utils';
+import { Box, FFormGroup, FSelect } from '@/components';
+import { getAddMoneyInOptions, getAddMoneyOutOptions } from '@/constants';
 
 // Retrieves the add money in button options.
 const MoneyInOptions = getAddMoneyInOptions();
@@ -17,14 +18,18 @@ const Title = styled('h3')`
 `;
 
 export function CategorizeTransactionFormContent() {
-  const { uncategorizedTransaction } = useCategorizeTransactionBoot();
+  const { autofillCategorizeValues } = useCategorizeTransactionBoot();
 
-  const transactionTypes = uncategorizedTransaction?.is_deposit_transaction ? MoneyInOptions : MoneyOutOptions;
+  const transactionTypes = autofillCategorizeValues?.isDepositTransaction
+    ? MoneyInOptions
+    : MoneyOutOptions;
+
+  const formattedAmount = autofillCategorizeValues?.formattedAmount;
 
   return (
-    <>
+    <Box style={{ flex: 1, margin: 20 }}>
       <FormGroup label={'Amount'} inline>
-        <Title>{uncategorizedTransaction.formatted_amount}</Title>
+        <Title>{formattedAmount}</Title>
       </FormGroup>
 
       <FFormGroup name={'category'} label={'Category'} fastField inline>
@@ -39,26 +44,43 @@ export function CategorizeTransactionFormContent() {
       </FFormGroup>
 
       <CategorizeTransactionFormSubContent />
-    </>
+    </Box>
   );
 }
 
-const CategorizeTransactionOtherIncome = React.lazy(() => import('./MoneyIn/CategorizeTransactionOtherIncome'));
-
-const CategorizeTransactionOwnerContribution = React.lazy(
-  () => import('./MoneyIn/CategorizeTransactionOwnerContribution'),
+const CategorizeTransactionOtherIncome = lazy(() =>
+  import('./MoneyIn/CategorizeTransactionOtherIncome').then((m) => ({
+    default: m.CategorizeTransactionOtherIncome,
+  })),
+);
+const CategorizeTransactionOwnerContribution = lazy(() =>
+  import('./MoneyIn/CategorizeTransactionOwnerContribution').then((m) => ({
+    default: m.CategorizeTransactionOwnerContribution,
+  })),
+);
+const CategorizeTransactionTransferFrom = lazy(() =>
+  import('./MoneyIn/CategorizeTransactionTransferFrom').then((m) => ({
+    default: m.CategorizeTransactionTransferFrom,
+  })),
+);
+const CategorizeTransactionOtherExpense = lazy(() =>
+  import('./MoneyOut/CategorizeTransactionOtherExpense').then((m) => ({
+    default: m.CategorizeTransactionOtherExpense,
+  })),
+);
+const CategorizeTransactionToAccount = lazy(() =>
+  import('./MoneyOut/CategorizeTransactionToAccount').then((m) => ({
+    default: m.CategorizeTransactionToAccount,
+  })),
+);
+const CategorizeTransactionOwnerDrawings = lazy(() =>
+  import('./MoneyOut/CategorizeTransactionOwnerDrawings').then((m) => ({
+    default: m.CategorizeTransactionOwnerDrawings,
+  })),
 );
 
-const CategorizeTransactionTransferFrom = React.lazy(() => import('./MoneyIn/CategorizeTransactionTransferFrom'));
-
-const CategorizeTransactionOtherExpense = React.lazy(() => import('./MoneyOut/CategorizeTransactionOtherExpense'));
-
-const CategorizeTransactionToAccount = React.lazy(() => import('./MoneyOut/CategorizeTransactionToAccount'));
-
-const CategorizeTransactionOwnerDrawings = React.lazy(() => import('./MoneyOut/CategorizeTransactionOwnerDrawings'));
-
 function CategorizeTransactionFormSubContent() {
-  const { values } = useFormikContext();
+  const { values } = useFormikContext<CategorizeTransactionFormValues>();
 
   // Other expense.
   if (values.transactionType === 'other_expense') {
@@ -76,7 +98,7 @@ function CategorizeTransactionFormSubContent() {
   } else if (values.transactionType === 'transfer_to_account') {
     return <CategorizeTransactionToAccount />;
     // Owner drawings.
-  } else if (values.transactionType === 'OwnerDrawing') {
+  } else if (values.transactionType === 'owner_drawing') {
     return <CategorizeTransactionOwnerDrawings />;
   }
   return null;

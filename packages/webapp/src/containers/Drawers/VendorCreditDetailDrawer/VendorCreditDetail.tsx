@@ -1,22 +1,20 @@
-import React from 'react';
+import { Tab } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { Tab } from '@blueprintjs/core';
-
-import { useAbilityContext } from '@/hooks/utils';
-import { DrawerMainTabs } from '@/components';
-import VendorCreditDetailActionsBar from './VendorCreditDetailActionsBar';
-import VendorCreditDetailPanel from './VendorCreditDetailPanel';
-import RefundVendorCreditTransactionsTable from './RefundVendorCreditTransactions/RefundVendorCreditTransactionsTable';
-import ReconcileVendorCreditTransactionsTable from './ReconcileVendorCreditTransactions/ReconcileVendorCreditTransactionsTable';
 import { VendorCreditGLEntriesTable } from './JournalEntriesTransactions/JournalEntriesTransactionsTable';
+import { ReconcileVendorCreditTransactionsTable } from './ReconcileVendorCreditTransactions/ReconcileVendorCreditTransactionsTable';
+import { RefundVendorCreditTransactionsTable } from './RefundVendorCreditTransactions/RefundVendorCreditTransactionsTable';
+import { VendorCreditDetailActionsBar } from './VendorCreditDetailActionsBar';
+import { VendorCreditDetailPanel } from './VendorCreditDetailPanel';
+import { DrawerMainTabs } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
+import { useAbilityContext } from '@/hooks/utils';
 
 /**
  * Vendor credit view detail.
  *
  */
-export default function VendorCreditDetail() {
+export function VendorCreditDetail() {
   return (
     <VendorCreditRoot>
       <VendorCreditDetailActionsBar />
@@ -34,8 +32,16 @@ function VendorCreditDetailsTabs() {
 
   return (
     <DrawerMainTabs renderActiveTabPanelOnly={true}>
-      <Tab title={intl.get('details')} id={'details'} panel={<VendorCreditDetailPanel />} />
-      <Tab title={intl.get('journal_entries')} id={'journal_entries'} panel={<VendorCreditGLEntriesTable />} />
+      <Tab
+        title={intl.get('details')}
+        id={'details'}
+        panel={<VendorCreditDetailPanel />}
+      />
+      <Tab
+        title={intl.get('journal_entries')}
+        id={'journal_entries'}
+        panel={<VendorCreditGLEntriesTable />}
+      />
       {ability.can(VendorCreditAction.View, AbilitySubject.VendorCredit) && (
         <Tab
           title={intl.get('vendor_credit.drawer.label_refund_transactions')}

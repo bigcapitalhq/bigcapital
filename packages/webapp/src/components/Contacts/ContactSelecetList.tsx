@@ -1,10 +1,11 @@
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
-import { FormattedMessage as T } from '@/components';
-import intl from 'react-intl-universal';
+// @ts-nocheck
 
 import { MenuItem, Button } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
 import classNames from 'classnames';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
+import intl from 'react-intl-universal';
+import { FormattedMessage as T } from '@/components';
 import { CLASSES } from '@/constants/classes';
 
 export function ContactSelecetList({
@@ -29,19 +30,32 @@ export function ContactSelecetList({
     [contactsList],
   );
 
-  const initialContact = useMemo(() => contacts.find((a) => a.id === initialContactId), [initialContactId, contacts]);
+  const initialContact = useMemo(
+    () => contacts.find((a) => a.id === initialContactId),
+    [initialContactId, contacts],
+  );
 
-  const [selecetedContact, setSelectedContact] = useState(initialContact || null);
+  const [selecetedContact, setSelectedContact] = useState(
+    initialContact || null,
+  );
 
   useEffect(() => {
     if (typeof selectedContactId !== 'undefined') {
-      const account = selectedContactId ? contacts.find((a) => a.id === selectedContactId) : null;
+      const account = selectedContactId
+        ? contacts.find((a) => a.id === selectedContactId)
+        : null;
       setSelectedContact(account);
     }
   }, [selectedContactId, contacts, setSelectedContact]);
 
   const handleContactRenderer = useCallback(
-    (contact, { handleClick }) => <MenuItem key={contact.id} text={contact.display_name} onClick={handleClick} />,
+    (contact, { handleClick }) => (
+      <MenuItem
+        key={contact.id}
+        text={contact.display_name}
+        onClick={handleClick}
+      />
+    ),
     [],
   );
 
@@ -60,7 +74,10 @@ export function ContactSelecetList({
     if (exactMatch) {
       return normalizedTitle === normalizedQuery;
     } else {
-      return `${contact.display_name} ${normalizedTitle}`.indexOf(normalizedQuery) >= 0;
+      return (
+        `${contact.display_name} ${normalizedTitle}`.indexOf(normalizedQuery) >=
+        0
+      );
     }
   };
 
@@ -84,7 +101,9 @@ export function ContactSelecetList({
     >
       <Button
         disabled={disabled}
-        text={selecetedContact ? selecetedContact.display_name : defaultSelectText}
+        text={
+          selecetedContact ? selecetedContact.display_name : defaultSelectText
+        }
         {...buttonProps}
       />
     </Select>

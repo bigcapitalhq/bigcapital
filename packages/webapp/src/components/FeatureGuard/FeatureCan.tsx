@@ -1,13 +1,13 @@
 import React from 'react';
-import * as R from 'ramda';
-import withFeatureCan from './withFeatureCan';
+import { useFeatureCan } from '@/hooks/state';
 
-function FeatureCanJSX({ feature, children, isFeatureCan }) {
-  return isFeatureCan && children;
+interface FeatureCanProps {
+  feature: string;
+  children?: React.ReactNode;
 }
 
-export const FeatureCan = R.compose(
-  withFeatureCan(({ isFeatureCan }) => ({
-    isFeatureCan,
-  })),
-)(FeatureCanJSX);
+export function FeatureCan({ feature, children }: FeatureCanProps) {
+  const { featureCan } = useFeatureCan();
+
+  return featureCan(feature) ? <>{children}</> : null;
+}

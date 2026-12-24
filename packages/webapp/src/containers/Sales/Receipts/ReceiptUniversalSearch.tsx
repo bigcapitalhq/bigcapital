@@ -1,12 +1,21 @@
+import { MenuItem, Intent } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { MenuItem } from '@blueprintjs/core';
-
-import { Icon, Choose, T } from '@/components';
-import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { SaleReceipt } from '@bigcapital/sdk-ts';
+import { Icon, Choose, T, TextStatus } from '@/components';
 import { AbilitySubject, SaleReceiptAction } from '@/constants/abilityOption';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
+import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+interface ReceiptUniversalSearchSelectComponentProps
+  extends WithDrawerActionsProps {
+  resourceType: string;
+  resourceId: number;
+  onAction?: () => void;
+}
 
 /**
  * Receipt universal search item select action.
@@ -19,7 +28,7 @@ function ReceiptUniversalSearchSelectComponent({
 
   // #withDrawerActions
   openDrawer,
-}) {
+}: ReceiptUniversalSearchSelectComponentProps) {
   if (resourceType === RESOURCES_TYPES.RECEIPT) {
     openDrawer(DRAWERS.RECEIPT_DETAILS, { receiptId: resourceId });
     onAction && onAction();
@@ -27,48 +36,64 @@ function ReceiptUniversalSearchSelectComponent({
   return null;
 }
 
-export const ReceiptUniversalSearchSelect = withDrawerActions(ReceiptUniversalSearchSelectComponent);
+export const ReceiptUniversalSearchSelect = withDrawerActions(
+  ReceiptUniversalSearchSelectComponent,
+);
 
 /**
  * Status accessor.
  */
-function ReceiptStatus({ receipt }) {
+interface ReceiptStatusProps {
+  receipt: SaleReceipt;
+}
+
+function ReceiptStatus({ receipt }: ReceiptStatusProps) {
   return (
     <Choose>
-      <Choose.When condition={receipt.is_closed}>
-        <span className="closed">
+      <Choose.When condition={receipt.isClosed}>
+        <TextStatus intent={Intent.SUCCESS}>
           <T id={'closed'} />
-        </span>
+        </TextStatus>
       </Choose.When>
 
       <Choose.Otherwise>
-        <span className="draft">
+        <TextStatus intent={Intent.NONE}>
           <T id={'draft'} />
-        </span>
+        </TextStatus>
       </Choose.Otherwise>
     </Choose>
   );
 }
 
+interface ReceiptUniversalSearchItemProps {
+  handleClick: () => void;
+  modifiers: any;
+  query: string;
+}
+
 /**
  * Receipt universal search item.
  */
-export function ReceiptUniversalSearchItem(item, { handleClick, modifiers, query }) {
+export function ReceiptUniversalSearchItem(
+  item: any,
+  { handleClick, modifiers }: ReceiptUniversalSearchItemProps,
+) {
   return (
     <MenuItem
       active={modifiers.active}
       text={
         <div>
           <div>{item.text}</div>
-          <span className="bp4-text-muted">
-            {item.reference.receipt_number} <Icon icon={'caret-right-16'} iconSize={16} />
-            {item.reference.formatted_receipt_date}
+          <span className={`${NS}-text-muted`}>
+            {item.reference.receiptNumber}{' '}
+            <Icon icon={'caret-right-16'} iconSize={16} />
+            {item.reference.formattedReceiptDate}
           </span>
         </div>
       }
-      label={
+      labelElement={
         <>
-          <div className="amount">{item.reference.formatted_amount}</div>
+          <div className="amount">{item.reference.formattedAmount}</div>
           <ReceiptStatus receipt={item.reference} />
         </>
       }
@@ -81,10 +106,10 @@ export function ReceiptUniversalSearchItem(item, { handleClick, modifiers, query
 /**
  * Transformes receipt resource item to search item.
  */
-const transformReceiptsToSearch = (receipt) => ({
+const transformReceiptsToSearch = (receipt: any) => ({
   id: receipt.id,
-  text: receipt.customer.display_name,
-  label: receipt.formatted_amount,
+  text: receipt.customer?.displayName ?? '',
+  label: receipt.formattedAmount ?? '',
   reference: receipt,
 });
 

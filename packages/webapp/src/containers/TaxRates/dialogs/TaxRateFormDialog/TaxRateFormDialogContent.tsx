@@ -1,6 +1,5 @@
-import React from 'react';
-import TaxRateFormDialogForm from './TaxRateFormDialogForm';
 import { TaxRateFormDialogBoot } from './TaxRateFormDialogBoot';
+import { TaxRateFormDialogForm } from './TaxRateFormDialogForm';
 
 interface TaxRateFormDialogContentProps {
   dialogName: string;
@@ -10,7 +9,10 @@ interface TaxRateFormDialogContentProps {
 /**
  * Tax rate form dialog content.
  */
-export default function TaxRateFormDialogContent({ dialogName, taxRateId }: TaxRateFormDialogContentProps) {
+export function TaxRateFormDialogContent({
+  dialogName,
+  taxRateId,
+}: TaxRateFormDialogContentProps) {
   return (
     <TaxRateFormDialogBoot dialogName={dialogName} taxRateId={taxRateId}>
       <TaxRateFormDialogForm />

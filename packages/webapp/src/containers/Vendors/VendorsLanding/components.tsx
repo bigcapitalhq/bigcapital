@@ -1,17 +1,48 @@
-import React from 'react';
+import {
+  Button,
+  Popover,
+  Menu,
+  MenuItem,
+  MenuDivider,
+  Position,
+  Tooltip,
+  Intent,
+  Classes,
+} from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
-import { Button, Popover, Menu, MenuItem, MenuDivider, Position, Tooltip, Intent, Classes } from '@blueprintjs/core';
-
+import type { Vendor } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Can, Icon, Money, If, AvatarCell } from '@/components';
 import { VendorAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback, firstLettersArgs } from '@/utils';
+
+type ActionsMenuPayload = {
+  onEdit?: (row: Vendor) => void;
+  onDelete?: (row: Vendor) => void;
+  onDuplicate?: (row: Vendor) => void;
+  onInactivate?: (row: Vendor) => void;
+  onActivate?: (row: Vendor) => void;
+  onViewDetails: (row: Vendor) => void;
+};
 
 /**
  * Actions menu.
  */
 export function ActionsMenu({
   row: { original },
-  payload: { onEdit, onDelete, onDuplicate, onInactivate, onActivate, onViewDetails },
+  payload: {
+    onEdit,
+    onDelete,
+    onDuplicate,
+    onInactivate,
+    onActivate,
+    onViewDetails,
+  },
+}: {
+  row: { original: Vendor };
+  payload: ActionsMenuPayload;
 }) {
   return (
     <Menu>
@@ -67,9 +98,15 @@ export function ActionsMenu({
 /**
  * Actions cell.
  */
-export function ActionsCell(props) {
+export function ActionsCell(props: {
+  row: { original: Vendor };
+  payload: ActionsMenuPayload;
+}) {
   return (
-    <Popover content={<ActionsMenu {...props} />} position={Position.RIGHT_BOTTOM}>
+    <Popover
+      content={<ActionsMenu {...props} />}
+      position={Position.RIGHT_BOTTOM}
+    >
       <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
     </Popover>
   );
@@ -78,30 +115,30 @@ export function ActionsCell(props) {
 /**
  * Avatar table accessor.
  */
-export function AvatarAccessor(row) {
-  return <span className="avatar">{firstLettersArgs(row.display_name)}</span>;
+export function AvatarAccessor(row: Vendor) {
+  return <span className="avatar">{firstLettersArgs(row.displayName)}</span>;
 }
 
 /**
  * Phone number accessor.
  */
-export function PhoneNumberAccessor(row) {
-  return <div className={'work_phone'}>{row.work_phone}</div>;
+export function PhoneNumberAccessor(row: Vendor) {
+  return <div className={'work_phone'}>{row.workPhone}</div>;
 }
 
 /**
  * Balance accessor.
  */
-export function BalanceAccessor({ closing_balance, currency_code }) {
-  return <Money amount={closing_balance} currency={currency_code} />;
+export function BalanceAccessor(row: Vendor) {
+  return <Money amount={row.closingBalance} currency={row.currencyCode} />;
 }
 
 /**
  * Note column accessor.
  */
-export function NoteAccessor(row) {
+export function NoteAccessor(row: Vendor) {
   return (
-    <If condition={row.note}>
+    <If condition={Boolean(row.note)}>
       <Tooltip
         className={Classes.TOOLTIP_INDICATOR}
         content={row.note}
@@ -114,63 +151,54 @@ export function NoteAccessor(row) {
   );
 }
 
-/**
- * Retrieve the vendors table columns.
- */
-export function useVendorsTableColumns() {
-  return React.useMemo(
-    () => [
-      {
-        id: 'avatar',
-        Header: '',
-        Cell: AvatarCell,
-        className: 'avatar',
-        width: 45,
-        disableResizing: true,
-        disableSortBy: true,
-        clickable: true,
-      },
-      {
-        id: 'display_name',
-        Header: intl.get('display_name'),
-        accessor: 'display_name',
-        className: 'display_name',
-        width: 150,
-        clickable: true,
-      },
-      {
-        id: 'company_name',
-        Header: intl.get('company_name'),
-        accessor: 'company_name',
-        className: 'company_name',
-        width: 150,
-        clickable: true,
-      },
-      {
-        id: 'work_phone',
-        Header: intl.get('phone_number'),
-        accessor: PhoneNumberAccessor,
-        className: 'work_phone',
-        width: 100,
-        clickable: true,
-      },
-      {
-        id: 'note',
-        Header: intl.get('note'),
-        accessor: NoteAccessor,
-        disableSortBy: true,
-        width: 85,
-        clickable: true,
-      },
-      {
-        id: 'balance',
-        Header: intl.get('receivable_balance'),
-        accessor: BalanceAccessor,
-        align: 'right',
-        width: 100,
-        clickable: true,
-      },
-    ],
-    [],
+const column = createColumnHelper<BP_TableFeatures, Vendor>();
+
+export function useVendorsTableColumns(size: string) {
+  return useMemo(
+    () =>
+      column.columns([
+        column.accessor('displayName', {
+          id: 'avatar',
+          header: '',
+          size: 45,
+          cell: ({ row }) => <AvatarCell row={row} size={size} />,
+          enableSorting: false,
+          enableResizing: false,
+        }),
+        column.accessor('displayName', {
+          id: 'display_name',
+          header: intl.get('display_name'),
+          size: 250,
+        }),
+        column.accessor('companyName', {
+          id: 'company_name',
+          header: intl.get('company_name'),
+          size: 200,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('workPhone', {
+          id: 'work_phone',
+          header: intl.get('phone_number'),
+          size: 200,
+          cell: ({ row }) => PhoneNumberAccessor(row.original),
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('note', {
+          id: 'note',
+          header: intl.get('note'),
+          size: 200,
+          cell: ({ row }) => NoteAccessor(row.original),
+          enableSorting: false,
+          meta: { bodyCellClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('closingBalance', {
+          id: 'balance',
+          header: intl.get('receivable_balance'),
+          size: 200,
+          cell: ({ row }) => BalanceAccessor(row.original),
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+      ]),
+    [size],
   );
 }

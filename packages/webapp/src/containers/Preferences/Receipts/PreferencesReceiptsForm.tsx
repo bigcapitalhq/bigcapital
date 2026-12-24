@@ -1,15 +1,21 @@
-
-import styled from 'styled-components';
-import { Form } from 'formik';
 import { Button, Intent } from '@blueprintjs/core';
+import { Form } from 'formik';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-
+import styled from 'styled-components';
 import { FormattedMessage as T, FFormGroup, FTextArea } from '@/components';
+import { NS } from '@/constants/classes';
+
+export interface PreferencesReceiptsFormProps {
+  isSubmitting: boolean;
+}
 
 /**
  * Preferences general form.
  */
-export function PreferencesReceiptsForm({ isSubmitting }) {
+export function PreferencesReceiptsForm({
+  isSubmitting,
+}: PreferencesReceiptsFormProps) {
   const history = useHistory();
 
   // Handle close click.
@@ -20,13 +26,21 @@ export function PreferencesReceiptsForm({ isSubmitting }) {
   return (
     <Form>
       {/* ---------- Customer Notes ----------  */}
-      <FFormGroup name={'receiptMessage'} label={<T id={'pref.receipts.receiptMessage.field'} />} fastField={true}>
-        <FTextArea medium={'true'} name={'receiptMessage'} fastField={true} fill={true} />
+      <FFormGroup
+        name={'receiptMessage'}
+        label={intl.get('pref.receipts.receiptMessage.field')}
+        fastField={true}
+      >
+        <FTextArea name={'receiptMessage'} fastField={true} fill={true} />
       </FFormGroup>
 
       {/* ---------- Terms & Conditions ----------  */}
-      <FFormGroup name={'termsConditions'} label={<T id={'pref.receipts.termsConditions.field'} />} fastField={true}>
-        <FTextArea medium={'true'} name={'termsConditions'} fastField={true} fill={true} />
+      <FFormGroup
+        name={'termsConditions'}
+        label={intl.get('pref.receipts.termsConditions.field')}
+        fastField={true}
+      >
+        <FTextArea name={'termsConditions'} fastField={true} fill={true} />
       </FFormGroup>
 
       <CardFooterActions>
@@ -42,14 +56,19 @@ export function PreferencesReceiptsForm({ isSubmitting }) {
 }
 
 const CardFooterActions = styled.div`
+  --x-color-border: #e0e7ea;
+
+  .${NS}-dark & {
+    --x-color-border: rgba(255, 255, 255, 0.15);
+  }
   padding-top: 16px;
-  border-top: 1px solid #e0e7ea;
+  border-top: 1px solid var(--x-color-border);
   margin-top: 30px;
 
-  .bp4-button {
+  .${NS}-button {
     min-width: 70px;
 
-    + .bp4-button {
+    + .${NS}-button {
       margin-left: 10px;
     }
   }

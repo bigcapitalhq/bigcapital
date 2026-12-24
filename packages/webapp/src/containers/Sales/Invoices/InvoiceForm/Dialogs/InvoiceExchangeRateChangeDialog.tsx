@@ -1,19 +1,24 @@
-
-import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
-import withDialogRedux from '@/components/DialogReduxConnect';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
 import { Button, Classes, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { Dialog, DialogSuspense } from '@/components';
+import withDialogRedux from '@/components/DialogReduxConnect';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+
+type InvoiceExchangeRateChangeDialogInnerProps = {
+  dialogName: string;
+  isOpen: boolean;
+  closeDialog: (name: string) => void;
+};
 
 /**
  * Invoice number dialog.
  */
-function InvoiceExchangeRateChangeDialog({
+function InvoiceExchangeRateChangeDialogInner({
   dialogName,
   isOpen,
   // #withDialogActions
   closeDialog,
-}) {
+}: InvoiceExchangeRateChangeDialogInnerProps) {
   const handleConfirm = () => {
     closeDialog(dialogName);
   };
@@ -30,12 +35,13 @@ function InvoiceExchangeRateChangeDialog({
       <DialogSuspense>
         <div className={Classes.DIALOG_BODY}>
           <p>
-            The item rates have been <strong>adjusted</strong> to the new currency using realtime exchange rate.
+            The item rates have been <strong>adjusted</strong> to the new
+            currency using realtime exchange rate.
           </p>
 
           <p style={{ marginBottom: '30px' }}>
-            Make sure to check that the item rates match the current exchange rate of the newly selected currency before
-            saving the transaction.
+            Make sure to check that the item rates match the current exchange
+            rate of the newly selected currency before saving the transaction.
           </p>
         </div>
 
@@ -49,4 +55,8 @@ function InvoiceExchangeRateChangeDialog({
   );
 }
 
-export default compose(withDialogRedux(), withDialogActions)(InvoiceExchangeRateChangeDialog);
+export const InvoiceExchangeRateChangeDialog = FF.pipe(
+  InvoiceExchangeRateChangeDialogInner,
+  withDialogActions,
+  withDialogRedux(),
+);

@@ -1,18 +1,28 @@
-import React from 'react';
-
+import React, { createContext } from 'react';
 import { DialogContent } from '@/components';
 import { useActivateWarehouses } from '@/hooks/query';
 
-const WarehouseActivateContext = React.createContext();
+interface WarehouseActivateContextValue {
+  activateWarehouses: () => Promise<unknown>;
+  dialogName: string;
+}
 
-/**
- * warehouse activate form provider.
- */
-function WarehouseActivateFormProvider({ dialogName, ...props }) {
+const WarehouseActivateContext = createContext<WarehouseActivateContextValue>(
+  {} as WarehouseActivateContextValue,
+);
+
+interface WarehouseActivateFormProviderProps {
+  dialogName: string;
+  children?: React.ReactNode;
+}
+
+function WarehouseActivateFormProvider({
+  dialogName,
+  ...props
+}: WarehouseActivateFormProviderProps) {
   const { mutateAsync: activateWarehouses } = useActivateWarehouses();
 
-  // State provider.
-  const provider = {
+  const provider: WarehouseActivateContextValue = {
     activateWarehouses,
     dialogName,
   };
@@ -24,6 +34,7 @@ function WarehouseActivateFormProvider({ dialogName, ...props }) {
   );
 }
 
-const useWarehouseActivateContext = () => React.useContext(WarehouseActivateContext);
+const useWarehouseActivateContext = () =>
+  React.useContext(WarehouseActivateContext);
 
 export { WarehouseActivateFormProvider, useWarehouseActivateContext };

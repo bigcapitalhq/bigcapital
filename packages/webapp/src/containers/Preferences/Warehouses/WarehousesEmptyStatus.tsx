@@ -1,15 +1,15 @@
-import React from 'react';
 import { Button, Intent } from '@blueprintjs/core';
-import { FormattedMessage as T, EmptyStatus } from '@/components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { EmptyStatus, FormattedMessage as T } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
-import { compose } from '@/utils';
+interface WarehousesEmptyStatusProps extends WithDialogActionsProps {}
 
-function WarehousesEmptyStatus({
-  // #withDialogActions
+function WarehousesEmptyStatusInner({
   openDialog,
-}) {
-  // Handle activate action warehouse.
+}: WarehousesEmptyStatusProps): React.ReactElement {
   const handleActivateWarehouse = () => {
     openDialog('warehouse-activate', {});
   };
@@ -24,7 +24,11 @@ function WarehousesEmptyStatus({
       }
       action={
         <React.Fragment>
-          <Button intent={Intent.PRIMARY} large={true} onClick={handleActivateWarehouse}>
+          <Button
+            intent={Intent.PRIMARY}
+            large={true}
+            onClick={handleActivateWarehouse}
+          >
             <T id={'warehouses.activate_button'} />
           </Button>
         </React.Fragment>
@@ -33,4 +37,7 @@ function WarehousesEmptyStatus({
   );
 }
 
-export default compose(withDialogActions)(WarehousesEmptyStatus);
+export const WarehousesEmptyStatus = FF.pipe(
+  WarehousesEmptyStatusInner,
+  withDialogActions,
+);

@@ -1,9 +1,23 @@
-
 import { connect } from 'react-redux';
+import { Dispatch } from 'redux';
+import type { ComponentType } from 'react';
 
-const mapDispatchToProps = (dispatch, props) => {
+interface RouteActionsOwnProps {
+  location: { pathname: string; search: string };
+  history: { push: (loc: { pathname: string; search: string }) => void };
+}
+
+export interface WithRouteActionsProps {
+  addQuery: (key: string, value: string) => void;
+  removeQuery: (key: string) => void;
+}
+
+export const mapDispatchToProps = (
+  _dispatch: Dispatch,
+  props: RouteActionsOwnProps,
+): WithRouteActionsProps => {
   return {
-    addQuery: (key, value) => {
+    addQuery: (key: string, value: string) => {
       const pathname = props.location.pathname;
       const searchParams = new URLSearchParams(props.location.search);
 
@@ -15,10 +29,9 @@ const mapDispatchToProps = (dispatch, props) => {
       });
     },
 
-    removeQuery: (key) => {
+    removeQuery: (key: string) => {
       const pathname = props.location.pathname;
       const searchParams = new URLSearchParams(props.location.search);
-      // returns the existing query string: '?type=fiction&author=fahid'
       searchParams.delete(key);
       props.history.push({
         pathname: pathname,
@@ -28,4 +41,14 @@ const mapDispatchToProps = (dispatch, props) => {
   };
 };
 
-export default connect(null, mapDispatchToProps);
+export function withRouteActions<P>(
+  WrappedComponent: ComponentType<P>,
+): ComponentType<Omit<P, keyof WithRouteActionsProps>> {
+  const Connected = connect(
+    null,
+    mapDispatchToProps,
+  )(WrappedComponent as ComponentType<any>);
+  return Connected as unknown as ComponentType<
+    Omit<P, keyof WithRouteActionsProps>
+  >;
+}

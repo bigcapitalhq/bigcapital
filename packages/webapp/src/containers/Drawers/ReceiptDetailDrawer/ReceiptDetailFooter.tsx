@@ -1,23 +1,39 @@
 import React from 'react';
-import { CommercialDocFooter, T, If, DetailsMenu, DetailItem } from '@/components';
-
+import intl from 'react-intl-universal';
 import { useReceiptDetailDrawerContext } from './ReceiptDetailDrawerProvider';
+import {
+  CommercialDocFooter,
+  T,
+  If,
+  DetailsMenu,
+  DetailItem,
+} from '@/components';
 
 /**
  * Receipt details footer
- * @returns {React.JSX}
  */
-export default function ReceiptDetailFooter() {
+export function ReceiptDetailFooter() {
   const { receipt } = useReceiptDetailDrawerContext();
+
+  if (!receipt) {
+    return null;
+  }
 
   return (
     <CommercialDocFooter>
       <DetailsMenu direction={'horizantal'} minLabelSize={'180px'}>
-        <If condition={receipt.statement}>
-          <DetailItem label={<T id={'receipt.details.statement'} />}>{receipt.statement}</DetailItem>
+        <If condition={!!receipt.statement}>
+          <DetailItem label={intl.get('receipt.details.statement')} multiline>
+            {receipt.statement}
+          </DetailItem>
         </If>
-        <If condition={receipt.receipt_message}>
-          <DetailItem label={<T id={'receipt.details.receipt_message'} />}>{receipt.receipt_message}</DetailItem>
+        <If condition={!!receipt.receiptMessage}>
+          <DetailItem
+            label={intl.get('receipt.details.receipt_message')}
+            multiline
+          >
+            {receipt.receiptMessage}
+          </DetailItem>
         </If>
       </DetailsMenu>
     </CommercialDocFooter>

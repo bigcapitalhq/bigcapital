@@ -1,4 +1,6 @@
 import React, { createContext, useContext } from 'react';
+import { AccountDialogAction, getDisabledFormFields } from './utils';
+import type { AccountDialogContextValue, AccountDialogPayload } from './types';
 import { DialogContent } from '@/components';
 import {
   useCreateAccount,
@@ -8,14 +10,25 @@ import {
   useAccounts,
   useEditAccount,
 } from '@/hooks/query';
-import { AccountDialogAction, getDisabledFormFields } from './utils';
 
-const AccountDialogContext = createContext();
+const AccountDialogContext = createContext<AccountDialogContextValue>(
+  {} as AccountDialogContextValue,
+);
+
+interface AccountDialogProviderProps {
+  dialogName: string;
+  payload: AccountDialogPayload;
+  children?: React.ReactNode;
+}
 
 /**
  * Account form provider.
  */
-function AccountDialogProvider({ dialogName, payload, ...props }) {
+function AccountDialogProvider({
+  dialogName,
+  payload,
+  ...props
+}: AccountDialogProviderProps) {
   // Create and edit account mutations.
   const { mutateAsync: createAccountMutate } = useCreateAccount();
   const { mutateAsync: editAccountMutate } = useEditAccount();
@@ -24,23 +37,30 @@ function AccountDialogProvider({ dialogName, payload, ...props }) {
   const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
 
   // Fetches accounts types.
-  const { data: accountsTypes, isLoading: isAccountsTypesLoading } = useAccountsTypes();
+  const { data: accountsTypes, isLoading: isAccountsTypesLoading } =
+    useAccountsTypes();
 
   // Fetches the specific account details.
-  const { data: account, isLoading: isAccountLoading } = useAccount(payload.accountId, {
-    enabled: !!payload.accountId && payload.action === AccountDialogAction.Edit,
-  });
+  const { data: account, isLoading: isAccountLoading } = useAccount(
+    payload.accountId,
+    {
+      enabled:
+        !!payload.accountId && payload.action === AccountDialogAction.Edit,
+    },
+  );
 
   // Handle fetch Currencies data table
   const { data: currencies, isLoading: isCurrenciesLoading } = useCurrencies();
-
   const isNewMode = !payload?.action;
 
   // Retrieves the disabled fields of the form.
-  const fieldsDisabled = React.useMemo(() => getDisabledFormFields(account, payload), [account, payload]);
+  const fieldsDisabled = React.useMemo(
+    () => getDisabledFormFields(account, payload),
+    [account, payload],
+  );
 
   // Provider payload.
-  const provider = {
+  const provider: AccountDialogContextValue = {
     dialogName,
     payload,
     fieldsDisabled,
@@ -58,7 +78,11 @@ function AccountDialogProvider({ dialogName, payload, ...props }) {
     isNewMode,
   };
 
-  const isLoading = isAccountsLoading || isAccountsTypesLoading || isAccountLoading || isCurrenciesLoading;
+  const isLoading =
+    isAccountsLoading ||
+    isAccountsTypesLoading ||
+    isAccountLoading ||
+    isCurrenciesLoading;
 
   return (
     <DialogContent isLoading={isLoading}>

@@ -1,145 +1,120 @@
-import React from 'react';
+import { Position } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Theme, useTheme } from '@emotion/react';
+import { useFormikContext } from 'formik';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import classNames from 'classnames';
-import { FormGroup, InputGroup, Position, Classes } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-
+import { InvoiceExchangeRateInputField } from './components';
+import { InvoiceFormInvoiceNumberField } from './InvoiceFormInvoiceNumberField';
+import { useInvoiceFormContext } from './InvoiceFormProvider';
+import { customerNameFieldShouldUpdate } from './utils';
+import type { InvoiceFormValues } from './utils';
 import {
   FFormGroup,
   FormattedMessage as T,
-  Col,
-  Row,
   CustomerDrawerLink,
   FieldRequiredHint,
-  FeatureCan,
   CustomersSelect,
+  Stack,
+  FInputGroup,
+  Icon,
+  FDateInput,
 } from '@/components';
-import { momentFormatter, tansformDateValue, inputIntent, handleDateChange } from '@/utils';
-import { CLASSES } from '@/constants/classes';
-import { customerNameFieldShouldUpdate } from './utils';
-
-import { useInvoiceFormContext } from './InvoiceFormProvider';
-import { InvoiceExchangeRateInputField, InvoiceProjectSelectButton } from './components';
-import { InvoiceFormInvoiceNumberField } from './InvoiceFormInvoiceNumberField';
-import { ProjectsSelect, ProjectBillableEntriesLink } from '@/containers/Projects/components';
-import { Features } from '@/constants';
 import { useCustomerUpdateExRate } from '@/containers/Entries/withExRateItemEntriesPriceRecalc';
+import { useDateInputFormatter } from '@/hooks';
+
+const getInvoiceFieldsStyle = (theme: Theme & { bpPrefix?: string }) => css`
+  .${theme.bpPrefix}-form-group {
+    margin-bottom: 0;
+
+    &.${theme.bpPrefix}-inline {
+      max-width: 450px;
+    }
+    .${theme.bpPrefix}-label {
+      min-width: 150px;
+      font-weight: 500;
+    }
+    .${theme.bpPrefix}-form-content {
+      width: 100%;
+    }
+  }
+`;
 
 /**
  * Invoice form header fields.
  */
-export default function InvoiceFormHeaderFields() {
-  // Invoice form context.
-  const { projects } = useInvoiceFormContext();
-  const { values } = useFormikContext();
+export function InvoiceFormHeaderFields() {
+  const theme = useTheme();
+  const invoiceFieldsClassName = getInvoiceFieldsStyle(theme);
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
+    <Stack spacing={18} flex={1} className={invoiceFieldsClassName}>
       {/* ----------- Customer name ----------- */}
       <InvoiceFormCustomerSelect />
 
       {/* ----------- Exchange rate ----------- */}
       <InvoiceExchangeRateInputField />
 
-      <Row>
-        <Col xs={6}>
-          {/* ----------- Invoice date ----------- */}
-          <FastField name={'invoice_date'}>
-            {({ form, field: { value }, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'invoice_date'} />}
-                inline={true}
-                labelInfo={<FieldRequiredHint />}
-                className={classNames('form-group--invoice-date', CLASSES.FILL)}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name="invoice_date" />}
-              >
-                <DateInput
-                  {...momentFormatter('YYYY/MM/DD')}
-                  value={tansformDateValue(value)}
-                  onChange={handleDateChange((formattedDate) => {
-                    form.setFieldValue('invoice_date', formattedDate);
-                  })}
-                  popoverProps={{
-                    position: Position.BOTTOM_LEFT,
-                    minimal: true,
-                  }}
-                />
-              </FormGroup>
-            )}
-          </FastField>
-        </Col>
+      {/* ----------- Invoice date ----------- */}
+      <FFormGroup
+        name={'invoiceDate'}
+        label={intl.get('invoice_date')}
+        labelInfo={<FieldRequiredHint />}
+        inline
+        fastField
+      >
+        <FDateInput
+          name={'invoiceDate'}
+          {...dateInputFormatter}
+          popoverProps={{
+            position: Position.BOTTOM_LEFT,
+            minimal: true,
+          }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
-        <Col xs={6}>
-          {/* ----------- Due date ----------- */}
-          <FastField name={'due_date'}>
-            {({ form, field: { value }, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'due_date'} />}
-                labelInfo={<FieldRequiredHint />}
-                inline={true}
-                className={classNames('form-group--due-date', CLASSES.FILL)}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name="due_date" />}
-              >
-                <DateInput
-                  {...momentFormatter('YYYY/MM/DD')}
-                  value={tansformDateValue(value)}
-                  onChange={handleDateChange((formattedDate) => {
-                    form.setFieldValue('due_date', formattedDate);
-                  })}
-                  popoverProps={{
-                    position: Position.BOTTOM_LEFT,
-                    minimal: true,
-                  }}
-                />
-              </FormGroup>
-            )}
-          </FastField>
-        </Col>
-      </Row>
+      {/* ----------- Due date ----------- */}
+      <FFormGroup
+        name={'dueDate'}
+        label={intl.get('due_date')}
+        labelInfo={<FieldRequiredHint />}
+        inline
+        fastField
+      >
+        <FDateInput
+          name={'dueDate'}
+          {...dateInputFormatter}
+          popoverProps={{
+            position: Position.BOTTOM_LEFT,
+            minimal: true,
+          }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+            fill: true,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
       {/* ----------- Invoice number ----------- */}
       <InvoiceFormInvoiceNumberField />
 
       {/* ----------- Reference ----------- */}
-      <FastField name={'reference_no'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference'} />}
-            inline={true}
-            className={classNames('form-group--reference', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference_no" />}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
-
-      {/*------------ Project name -----------*/}
-      <FeatureCan feature={Features.Projects}>
-        <FFormGroup
-          name={'project_id'}
-          label={<T id={'invoice.project_name.label'} />}
-          inline={true}
-          className={classNames('form-group--select-list', Classes.FILL)}
-        >
-          <ProjectsSelect
-            name={'project_id'}
-            projects={projects}
-            input={InvoiceProjectSelectButton}
-            popoverFill={true}
-          />
-          {values?.project_id && (
-            <ProjectBillableEntriesLink projectId={values?.project_id}>
-              <T id={'add_billable_entries'} />
-            </ProjectBillableEntriesLink>
-          )}
-        </FFormGroup>
-      </FeatureCan>
-    </div>
+      <FFormGroup name={'referenceNo'} label={intl.get('reference')} inline>
+        <FInputGroup
+          name={'referenceNo'}
+          data-testId="invoice-reference-input"
+        />
+      </FFormGroup>
+    </Stack>
   );
 }
 
@@ -148,46 +123,50 @@ export default function InvoiceFormHeaderFields() {
  * @returns {React.ReactNode}
  */
 function InvoiceFormCustomerSelect() {
-  const { values, setFieldValue } = useFormikContext();
+  const { values, setFieldValue } = useFormikContext<InvoiceFormValues>();
   const { customers } = useInvoiceFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
   // Handles the customer item change.
-  const handleItemChange = (customer) => {
+  const handleItemChange = (customer: { id: number; currencyCode: string }) => {
     // If the customer id has changed change the customer id and currency code.
-    if (values.customer_id !== customer.id) {
-      setFieldValue('customer_id', customer.id);
-      setFieldValue('currency_code', customer?.currency_code);
+    if (values.customerId !== customer.id) {
+      setFieldValue('customerId', customer.id);
+      setFieldValue('currencyCode', customer.currencyCode);
     }
     updateEntries(customer);
   };
 
   return (
     <FFormGroup
-      name={'customer_id'}
-      label={<T id={'customer_name'} />}
+      name={'customerId'}
+      label={intl.get('customer_name')}
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
       shouldUpdate={customerNameFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
-      <CustomersSelect
-        name={'customer_id'}
-        items={customers}
-        placeholder={<T id={'select_customer_account'} />}
-        onItemChange={handleItemChange}
-        allowCreate={true}
-        fastField={true}
-        shouldUpdate={customerNameFieldShouldUpdate}
-        shouldUpdateDeps={{ items: customers }}
-      />
-      {values.customer_id && (
-        <CustomerButtonLink customerId={values.customer_id}>
-          <T id={'view_customer_details'} />
-        </CustomerButtonLink>
-      )}
+      <>
+        <CustomersSelect
+          name={'customerId'}
+          items={customers}
+          placeholder={<T id={'select_customer_account'} />}
+          onItemChange={handleItemChange}
+          allowCreate={true}
+          fastField={true}
+          shouldUpdate={customerNameFieldShouldUpdate}
+          shouldUpdateDeps={shouldUpdateDeps}
+          buttonProps={{ 'data-testId': 'invoice-customer-select' }}
+        />
+        {values.customerId && (
+          <CustomerButtonLink customerId={values.customerId}>
+            <T id={'view_customer_details'} />
+          </CustomerButtonLink>
+        )}
+      </>
     </FFormGroup>
   );
 }

@@ -5,7 +5,9 @@ interface NonPrimitive extends Object {
   [index: number]: any;
 }
 
-export type MapFn = (key: string, value: any) => string;
+export interface MapFn {
+  (key: string, value: any): string;
+}
 
 export interface Opts {
   thisArg?: any;
@@ -20,7 +22,11 @@ export class DeepMapKeys {
   ) {}
 
   public map(value: any): any {
-    return isArray(value) ? this.mapArray(value) : isObject(value) ? this.mapObject(value) : value;
+    return isArray(value)
+      ? this.mapArray(value)
+      : isObject(value)
+        ? this.mapObject(value)
+        : value;
   }
 
   private mapArray(arr: any[]): any[] {
@@ -28,8 +34,8 @@ export class DeepMapKeys {
       return this.cache.get(arr);
     }
 
-    const length = arr.length;
-    const result: any[] = [];
+    let length = arr.length;
+    let result: any[] = [];
     this.cache.set(arr, result);
 
     for (let i = 0; i < length; i++) {
@@ -44,14 +50,14 @@ export class DeepMapKeys {
       return this.cache.get(obj);
     }
 
-    const {
+    let {
       mapFn,
       opts: { thisArg },
     } = this;
-    const result: NonPrimitive = {};
+    let result: NonPrimitive = {};
     this.cache.set(obj, result);
 
-    for (const key in obj) {
+    for (let key in obj) {
       if (obj.hasOwnProperty(key)) {
         result[mapFn.call(thisArg, key, obj[key])] = this.map(obj[key]);
       }

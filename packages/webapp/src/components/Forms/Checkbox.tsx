@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+// @ts-nocheck
 import { Checkbox as BPCheckbox } from '@blueprintjs/core';
+import React, { useState } from 'react';
 
 export default function CheckboxComponent(props: any) {
   const { field, form, ...rest } = props;

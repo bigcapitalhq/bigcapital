@@ -1,11 +1,12 @@
-import React from 'react';
 import { useFormikContext } from 'formik';
-import { Choose, If } from '@/components';
-import IncrementAdjustmentFields from './IncrementAdjustmentFields';
-import DecrementAdjustmentFields from './DecrementAdjustmentFields';
+import React from 'react';
+import { DecrementAdjustmentFields } from './DecrementAdjustmentFields';
+import { IncrementAdjustmentFields } from './IncrementAdjustmentFields';
+import type { InventoryAdjustmentFormValues } from './types';
+import { Choose } from '@/components';
 
-export default function InventoryAdjustmentQuantityFields() {
-  const { values } = useFormikContext();
+export function InventoryAdjustmentQuantityFields(): React.ReactElement {
+  const { values } = useFormikContext<InventoryAdjustmentFormValues>();
 
   return (
     <div className="adjustment-fields">

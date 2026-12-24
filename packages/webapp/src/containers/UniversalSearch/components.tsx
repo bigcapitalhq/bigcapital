@@ -1,13 +1,18 @@
-import React from 'react';
 import { MenuItem } from '@blueprintjs/core';
-
-import { highlightText } from '@/utils';
+import React from 'react';
 import { getUniversalSearchBind } from './utils';
+import type { UniversalSearchItem } from '@/components/UniversalSearch/UniversalSearch';
+import type { ItemRendererProps, ItemRenderer } from '@blueprintjs/select';
+import { NS } from '@/constants/classes';
+import { highlightText } from '@/utils';
 
 /**
  * Default univesal search item component.
  */
-function UniversalSearchItemDetail(item, { handleClick, modifiers, query }) {
+function UniversalSearchItemDetail(
+  item: UniversalSearchItem,
+  { handleClick, modifiers, query }: ItemRendererProps,
+) {
   return (
     <MenuItem
       active={modifiers.active}
@@ -16,23 +21,33 @@ function UniversalSearchItemDetail(item, { handleClick, modifiers, query }) {
         <div>
           <div>{highlightText(item.text, query)}</div>
 
-          {item.subText && <span className="bp4-text-muted">{highlightText(item.subText, query)}</span>}
+          {item.subText && (
+            <span className={`${NS}-text-muted`}>
+              {highlightText(item.subText, query)}
+            </span>
+          )}
         </div>
       }
-      label={item.label ? highlightText(item.label, query) : ''}
+      label={
+        item.label
+          ? (highlightText(item.label, query) as unknown as string)
+          : ''
+      }
       onClick={handleClick}
     />
   );
 }
 
 /**
- *
- * @param {*} props
- * @param {*} actions
- * @returns
+ * Dashboard universal search item.
  */
-export const DashboardUniversalSearchItem = (props, actions) => {
+export const DashboardUniversalSearchItem: ItemRenderer<UniversalSearchItem> = (
+  props,
+  actions,
+) => {
   const itemRenderer = getUniversalSearchBind(props._type, 'itemRenderer');
 
-  return typeof itemRenderer !== 'undefined' ? itemRenderer(props, actions) : UniversalSearchItemDetail(props, actions);
+  return typeof itemRenderer !== 'undefined'
+    ? itemRenderer(props, actions)
+    : UniversalSearchItemDetail(props, actions);
 };

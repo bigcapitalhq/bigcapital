@@ -1,18 +1,18 @@
 import React from 'react';
-import FinancialStatementDateRange from '../FinancialStatementDateRange';
-import FinancialStatementsFilter from '../FinancialStatementsFilter';
-import { Row, Col, FormattedMessage as T, CustomersMultiSelect, FFormGroup } from '@/components';
+import intl from 'react-intl-universal';
 import { filterCustomersOptions } from '../constants';
-
+import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
+import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
 import {
   CustomersTransactionsGeneralPanelProvider,
   useCustomersTransactionsGeneralPanelContext,
 } from './CustomersTransactionsHeaderGeneralPanelProvider';
+import { Row, Col, CustomersMultiSelect, FFormGroup } from '@/components';
 
 /**
  * Customers transactions header - General panel.
  */
-export default function CustomersTransactionsHeaderGeneralPanel() {
+export function CustomersTransactionsHeaderGeneralPanel() {
   return (
     <CustomersTransactionsGeneralPanelProvider>
       <CustomersTransactionsHeaderGeneralPanelContent />
@@ -34,7 +34,7 @@ function CustomersTransactionsHeaderGeneralPanelContent() {
         <Col xs={4}>
           <FinancialStatementsFilter
             items={filterCustomersOptions}
-            label={<T id={'customers.label_filter_customers'} />}
+            label={intl.get('customers.label_filter_customers')}
             initialSelectedItem={'with-transactions'}
           />
         </Col>
@@ -42,7 +42,10 @@ function CustomersTransactionsHeaderGeneralPanelContent() {
 
       <Row>
         <Col xs={4}>
-          <FFormGroup label={<T id={'specific_customers'} />} name={'customersIds'}>
+          <FFormGroup
+            label={intl.get('specific_customers')}
+            name={'customersIds'}
+          >
             <CustomersMultiSelect name={'customersIds'} items={customers} />
           </FFormGroup>
         </Col>

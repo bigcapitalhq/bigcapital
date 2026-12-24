@@ -1,7 +1,6 @@
 import React from 'react';
+import { DialogsName } from './dialogs';
 import { FormattedMessage as T } from '@/components';
-import { Features } from '@/constants/features';
-import { ISidebarMenuItemType, ISidebarMenuOverlayIds } from '@/containers/Dashboard/Sidebar/interfaces';
 import {
   ReportsAction,
   AbilitySubject,
@@ -9,6 +8,7 @@ import {
   InventoryAdjustmentAction,
   SaleEstimateAction,
   SaleInvoiceAction,
+  RecurringInvoiceAction,
   SaleReceiptAction,
   PaymentReceiveAction,
   BillAction,
@@ -17,14 +17,41 @@ import {
   VendorAction,
   AccountAction,
   ManualJournalAction,
+  RecurringJournalAction,
   ExpenseAction,
   CashflowAction,
   PreferencesAbility,
   TaxRateAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
 } from '@/constants/abilityOption';
-import { DialogsName } from './dialogs';
+import { Features } from '@/constants/features';
+import {
+  ISidebarMenuItemType,
+  ISidebarMenuOverlayIds,
+} from '@/containers/Dashboard/Sidebar/interfaces';
 
-export const SidebarMenu = [
+export interface SidebarMenuItemPermission {
+  subject: string;
+  ability: string;
+}
+
+export interface SidebarMenuItem {
+  text: React.ReactNode;
+  type: ISidebarMenuItemType;
+  disabled?: boolean;
+  href?: string;
+  matchExact?: boolean;
+  overlayId?: ISidebarMenuOverlayIds;
+  dialogName?: DialogsName;
+  divider?: boolean;
+  feature?: string;
+  permission?: SidebarMenuItemPermission | SidebarMenuItemPermission[];
+  aiAssistant?: boolean;
+  children?: SidebarMenuItem[];
+}
+
+export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   // # Homepage
   // ---------------
@@ -34,6 +61,14 @@ export const SidebarMenu = [
     disabled: false,
     href: '/',
     matchExact: true,
+  },
+  {
+    text: <T id={'sidebar.ai_assistant'} />,
+    type: ISidebarMenuItemType.Link,
+    disabled: false,
+    href: '/ai',
+    matchExact: true,
+    aiAssistant: true,
   },
   // ---------------
   // # Sales & Inventory
@@ -70,7 +105,7 @@ export const SidebarMenu = [
                 },
               },
               {
-                text: <T id={'category_list'} />,
+                text: <T id={'categories'} />,
                 href: '/items/categories',
                 type: ISidebarMenuItemType.Link,
                 permission: {
@@ -161,6 +196,15 @@ export const SidebarMenu = [
             },
           },
           {
+            text: <T id={'sidebar.recurring_invoices'} />,
+            href: '/recurring-invoices',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.RecurringInvoice,
+              ability: RecurringInvoiceAction.View,
+            },
+          },
+          {
             text: <T id={'sidebar.receipts'} />,
             href: '/receipts',
             type: ISidebarMenuItemType.Link,
@@ -175,8 +219,8 @@ export const SidebarMenu = [
             type: ISidebarMenuItemType.Link,
           },
           {
-            text: <T id={'sidebar.payment_receives'} />,
-            href: '/payment-receives',
+            text: <T id={'sidebar.payments_received'} />,
+            href: '/payments-received',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.PaymentReceive,
@@ -222,8 +266,8 @@ export const SidebarMenu = [
             type: ISidebarMenuItemType.Link,
           },
           {
-            text: <T id={'sidebar.new_payment_receive'} />,
-            href: '/payment-receives/new',
+            text: <T id={'sidebar.new_payment_received'} />,
+            href: '/payment-received/new',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.PaymentReceive,
@@ -261,8 +305,8 @@ export const SidebarMenu = [
             type: ISidebarMenuItemType.Link,
           },
           {
-            text: <T id={'payment_mades'} />,
-            href: '/payment-mades',
+            text: <T id={'payments_made'} />,
+            href: '/payments-made',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.PaymentMade,
@@ -295,7 +339,7 @@ export const SidebarMenu = [
           },
           {
             text: <T id={'sidebar.new_payment_made'} />,
-            href: '/payment-mades/new',
+            href: '/payments-made/new',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.PaymentMade,
@@ -399,6 +443,23 @@ export const SidebarMenu = [
                 },
               },
               {
+                text: <T id={'sidebar.budgets'} />,
+                href: '/budgets',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.Budgeting,
+                permission: BUDGET_VIEW_PERMISSION,
+              },
+              {
+                text: <T id={'sidebar.recurring_journals'} />,
+                href: '/recurring-journals',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.RecurringJournals,
+                permission: {
+                  subject: AbilitySubject.RecurringJournal,
+                  ability: RecurringJournalAction.View,
+                },
+              },
+              {
                 text: <T id={'sidebar.transactions_locaking'} />,
                 href: '/transactions-locking',
                 type: ISidebarMenuItemType.Link,
@@ -407,6 +468,7 @@ export const SidebarMenu = [
                 text: 'Tax Rates',
                 href: '/tax-rates',
                 type: ISidebarMenuItemType.Link,
+                feature: Features.SalesTax,
                 permission: {
                   subject: AbilitySubject.TaxRate,
                   ability: TaxRateAction.View,
@@ -437,22 +499,36 @@ export const SidebarMenu = [
   // # Cashflow
   // ---------------
   {
-    text: <T id={'siebar.cashflow'} />,
+    text: <T id={'sidebar.banking'} />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Cashflow,
     children: [
       {
-        text: <T id={'siebar.cashflow'} />,
+        text: <T id={'sidebar.banking'} />,
         type: ISidebarMenuItemType.Group,
         children: [
           {
-            text: <T id={'sidebar.cash_bank_accounts'} />,
-            href: '/cashflow-accounts',
+            text: <T id={'sidebar.bank_accounts'} />,
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.Cashflow,
               ability: CashflowAction.View,
             },
+          },
+          {
+            text: <T id={'sidebar.reconcile'} />,
+            href: '/reconcile',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Cashflow,
+              ability: CashflowAction.Reconcile,
+            },
+          },
+          {
+            text: 'Rules',
+            href: '/bank-rules',
+            type: ISidebarMenuItemType.Link,
           },
         ],
       },
@@ -463,7 +539,7 @@ export const SidebarMenu = [
         children: [
           {
             text: <T id={'sidebar.add_money_in'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyInForm,
             permission: {
@@ -473,7 +549,7 @@ export const SidebarMenu = [
           },
           {
             text: <T id={'sidebar.add_money_out'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyOutForm,
             permission: {
@@ -483,7 +559,7 @@ export const SidebarMenu = [
           },
           {
             text: <T id={'sidebar.add_cash_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -493,7 +569,7 @@ export const SidebarMenu = [
           },
           {
             text: <T id={'sidebar.add_bank_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -545,62 +621,6 @@ export const SidebarMenu = [
       },
     ],
   },
-  // ---------------------
-  // # Projects Management
-  // ---------------------
-  // {
-  //   text: <T id={'sidebar.projects'} />,
-  //   type: ISidebarMenuItemType.Overlay,
-  //   overlayId: ISidebarMenuOverlayIds.Projects,
-  //   children: [
-  //     {
-  //       text: <T id={'sidebar.projects'} />,
-  //       type: ISidebarMenuItemType.Group,
-  //       children: [
-  //         {
-  //           text: <T id={'sidebar.projects'} />,
-  //           href: '/projects',
-  //           type: ISidebarMenuItemType.Link,
-  //           permission: {
-  //             subject: AbilitySubject.Project,
-  //             ability: ProjectAction.View,
-  //           },
-  //         },
-  //       ],
-  //     },
-  //     {
-  //       text: <T id={'sidebar.new_tasks'} />,
-  //       type: ISidebarMenuItemType.Group,
-  //       children: [
-  //         {
-  //           text: <T id={'sidebar.new_project'} />,
-  //           type: ISidebarMenuItemType.Dialog,
-  //           dialogName: 'project-form',
-  //           permission: {
-  //             subject: AbilitySubject.Project,
-  //             ability: ProjectAction.Create,
-  //           },
-  //         },
-  //         {
-  //           text: <T id={'sidebar.new_time_entry'} />,
-  //           type: ISidebarMenuItemType.Dialog,
-  //           dialogName: 'project-time-entry-form',
-  //         },
-  //       ],
-  //     },
-  //     {
-  //       text: <T id={'sidebar.reports'} />,
-  //       type: ISidebarMenuItemType.Group,
-  //       children: [
-  //         {
-  //           text: <T id={'sidebar.project_profitability_summary'} />,
-  //           href: '/financial-reports/project-profitability-summary',
-  //           type: ISidebarMenuItemType.Link,
-  //         },
-  //       ],
-  //     },
-  //   ],
-  // },
   // ---------------
   // # Reports
   // ---------------
@@ -611,6 +631,21 @@ export const SidebarMenu = [
     children: [
       {
         text: <T id={'sidebar.reports'} />,
+        type: ISidebarMenuItemType.Group,
+        children: [
+          {
+            text: <T id={'all_reports'} />,
+            href: '/financial-reports',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.ALL,
+            },
+          },
+        ],
+      },
+      {
+        text: <T id={'sidebar.finance'} />,
         type: ISidebarMenuItemType.Group,
         children: [
           {
@@ -650,6 +685,15 @@ export const SidebarMenu = [
             },
           },
           {
+            text: <T id="report.reconciliation_status.title" />,
+            href: '/financial-reports/reconciliation-status',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.READ_RECONCILIATION_STATUS,
+            },
+          },
+          {
             text: <T id={'sidebar.profit_loss_sheet'} />,
             href: '/financial-reports/profit-loss-sheet',
             type: ISidebarMenuItemType.Link,
@@ -685,6 +729,13 @@ export const SidebarMenu = [
               ability: ReportsAction.READ_AP_AGING_SUMMARY,
             },
           },
+          {
+            text: <T id={'sidebar.budget_vs_actual'} />,
+            href: '/financial-reports/budget-vs-actual',
+            type: ISidebarMenuItemType.Link,
+            feature: Features.Budgeting,
+            permission: [BUDGET_VIEW_PERMISSION, BUDGET_VS_ACTUAL_PERMISSION],
+          },
         ],
       },
       {
@@ -692,97 +743,132 @@ export const SidebarMenu = [
         type: ISidebarMenuItemType.Group,
         children: [
           {
-            text: <T id={'sidebar.purchases_by_items'} />,
-            type: ISidebarMenuItemType.Link,
-            href: '/financial-reports/purchases-by-items',
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
-            },
+            text: <T id={'sidebar.sales_purchases'} />,
+            type: ISidebarMenuItemType.Group,
+            children: [
+              {
+                text: <T id={'sidebar.purchases_by_items'} />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/purchases-by-items',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+                },
+              },
+              {
+                text: <T id="report.expense_details.title" />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/expense-details',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_EXPENSE_DETAILS,
+                },
+              },
+              {
+                text: <T id={'sidebar.sales_by_items'} />,
+                href: '/financial-reports/sales-by-items',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_SALES_BY_ITEMS,
+                },
+              },
+              {
+                text: <T id={'sidebar.customers_transactions'} />,
+                href: '/financial-reports/transactions-by-customers',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_CUSTOMERS_TRANSACTIONS,
+                },
+              },
+              {
+                text: <T id={'sidebar.vendors_transactions'} />,
+                href: '/financial-reports/transactions-by-vendors',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_VENDORS_TRANSACTIONS,
+                },
+              },
+              {
+                text: <T id={'sidebar.customers_balance_summary'} />,
+                href: '/financial-reports/customers-balance-summary',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_CUSTOMERS_SUMMARY_BALANCE,
+                },
+              },
+              {
+                text: <T id={'sidebar.vendors_balance_summary'} />,
+                href: '/financial-reports/vendors-balance-summary',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_VENDORS_SUMMARY_BALANCE,
+                },
+              },
+            ],
           },
           {
-            text: <T id={'sidebar.sales_by_items'} />,
-            href: '/financial-reports/sales-by-items',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_SALES_BY_ITEMS,
-            },
+            text: 'Taxes',
+            type: ISidebarMenuItemType.Group,
+            children: [
+              {
+                text: 'Sales Tax Liability Summary',
+                href: '/financial-reports/sales-tax-liability-summary',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.SalesTax,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_SALES_TAX_LIABILITY_SUMMARY,
+                },
+              },
+            ],
           },
           {
-            text: <T id={'sidebar.customers_transactions'} />,
-            href: '/financial-reports/transactions-by-customers',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_CUSTOMERS_TRANSACTIONS,
-            },
-          },
-          {
-            text: <T id={'sidebar.vendors_transactions'} />,
-            href: '/financial-reports/transactions-by-vendors',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_VENDORS_TRANSACTIONS,
-            },
-          },
-          {
-            text: <T id={'sidebar.customers_balance_summary'} />,
-            href: '/financial-reports/customers-balance-summary',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_CUSTOMERS_SUMMARY_BALANCE,
-            },
-          },
-          {
-            text: <T id={'sidebar.vendors_balance_summary'} />,
-            href: '/financial-reports/vendors-balance-summary',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_VENDORS_SUMMARY_BALANCE,
-            },
-          },
-        ],
-      },
-      {
-        text: 'Taxes',
-        type: ISidebarMenuItemType.Group,
-        children: [
-          {
-            text: 'Sales Tax Liability Summary',
-            href: '/financial-reports/sales-tax-liability-summary',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_SALES_TAX_LIABILITY_SUMMARY,
-            },
-          },
-        ],
-      },
-      {
-        text: <T id={'sidebar.inventory'} />,
-        type: ISidebarMenuItemType.Group,
-        children: [
-          {
-            text: <T id={'sidebar.inventory_item_details'} />,
-            href: '/financial-reports/inventory-item-details',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_INVENTORY_ITEM_DETAILS,
-            },
-          },
-          {
-            text: <T id={'sidebar.inventory_valuation'} />,
-            href: '/financial-reports/inventory-valuation',
-            type: ISidebarMenuItemType.Link,
-            permission: {
-              subject: AbilitySubject.Report,
-              ability: ReportsAction.READ_INVENTORY_VALUATION_SUMMARY,
-            },
+            text: <T id={'sidebar.inventory'} />,
+            type: ISidebarMenuItemType.Group,
+            children: [
+              {
+                text: <T id={'sidebar.inventory_item_details'} />,
+                href: '/financial-reports/inventory-item-details',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_INVENTORY_ITEM_DETAILS,
+                },
+              },
+              {
+                text: <T id={'sidebar.batch_details'} />,
+                href: '/financial-reports/batch-details',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.BatchTracking,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_BATCH_DETAILS,
+                },
+              },
+              {
+                text: <T id={'sidebar.inventory_valuation'} />,
+                href: '/financial-reports/inventory-valuation',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_INVENTORY_VALUATION_SUMMARY,
+                },
+              },
+              {
+                text: <T id={'sidebar.inventory_summary'} />,
+                href: '/financial-reports/inventory-summary',
+                type: ISidebarMenuItemType.Link,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_INVENTORY_SUMMARY,
+                },
+              },
+            ],
           },
         ],
       },

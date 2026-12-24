@@ -1,6 +1,7 @@
+// @ts-nocheck
 import React from 'react';
-import preferencesTabs from '@/routes/preferencesTabs';
 import { Switch, Route, useRouteMatch } from 'react-router-dom';
+import preferencesTabs from '@/routes/preferencesTabs';
 
 export default function PreferencesSubContent({ preferenceTab }) {
   const routes = preferencesTabs[preferenceTab];
@@ -13,7 +14,12 @@ export default function PreferencesSubContent({ preferenceTab }) {
   return (
     <Switch>
       {routes.map((route, index) => (
-        <Route key={index} path={`${path}/${route.path}`} exact={route.exact} component={route.component} />
+        <Route
+          key={index}
+          path={`${path}/${route.path}`}
+          exact={route.exact}
+          component={route.component}
+        />
       ))}
     </Switch>
   );

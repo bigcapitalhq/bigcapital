@@ -1,6 +1,28 @@
+import {
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+  Intent,
+  Alignment,
+  Menu,
+  MenuItem,
+  Popover,
+  PopoverInteractionKind,
+  Position,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-import { Button, Classes, NavbarDivider, NavbarGroup, Intent, Alignment } from '@blueprintjs/core';
+import { useBulkDeleteVendorCreditsDialog } from './hooks/use-bulk-delete-vendor-credits-dialog';
+import { useVendorsCreditNoteListContext } from './VendorsCreditNoteListProvider';
+import { withVendorActions } from './withVendorActions';
+import { withVendorsCreditNotes } from './withVendorsCreditNotes';
+import { withVendorsCreditNotesActions } from './withVendorsCreditNotesActions';
+import type { WithVendorsCreditNotesProps } from './withVendorsCreditNotes';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
   Icon,
   Can,
@@ -10,65 +32,109 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
-
-import { useVendorsCreditNoteListContext } from './VendorsCreditNoteListProvider';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-import withVendorsCreditNotes from './withVendorsCreditNotes';
-import withVendorsCreditNotesActions from './withVendorsCreditNotesActions';
+import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useSaveSettings } from '@/hooks/query';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 
-import withVendorActions from './withVendorActions';
+interface WithVendorsCreditNotesActionsProps {
+  setVendorsCreditNoteTableState: (state: Record<string, any>) => void;
+}
 
-import { compose } from '@/utils';
+interface WithVendorActionsProps {
+  setVendorCreditsTableState: (state: Record<string, any>) => void;
+}
 
-/**
- * Vendors Credit note  table actions bar.
- */
-function VendorsCreditNoteActionsBar({
+interface VendorsCreditNoteActionsBarProps
+  extends Pick<WithVendorsCreditNotesProps, 'vendorsCreditNoteSelectedRows'>,
+    WithVendorsCreditNotesActionsProps,
+    WithVendorActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps {
+  searchKeyword?: string;
+  vendorCreditFilterRoles: any[];
+}
+
+function VendorsCreditNoteActionsBarInner({
+  searchKeyword = '',
   setVendorCreditsTableState,
-
-  // #withVendorsCreditNotes
   vendorCreditFilterRoles,
-
-  // #withVendorsCreditNotesActions
+  vendorsCreditNoteSelectedRows,
   setVendorsCreditNoteTableState,
+  openDialog,
+  openDrawer,
+}: VendorsCreditNoteActionsBarProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
-  // #withSettings
-  creditNoteTableSize,
-
-  // #withSettingsActions
-  addSetting,
-}) {
   const history = useHistory();
 
-  // vendor credit list context.
-  const { VendorCreditsViews, fields, refresh } = useVendorsCreditNoteListContext();
+  const {
+    VendorCreditsViews,
+    fields,
+    refresh,
+    vendorCreditSettings,
+    isVendorCreditsFetching,
+  } = useVendorsCreditNoteListContext();
+  const creditNoteTableSize = vendorCreditSettings?.tableSize as
+    | string
+    | undefined;
 
-  // Handle click a new Vendor.
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
+
   const handleClickNewVendorCredit = () => {
     history.push('/vendor-credits/new');
   };
-
-  // Handle view tab change.
-  const handleTabChange = (view) => {
+  const handleTabChange = (view: { slug?: string } | null) => {
     setVendorCreditsTableState({ viewSlug: view ? view.slug : null });
   };
-
-  // Handle click a refresh credit note.
   const handleRefreshBtnClick = () => {
     refresh();
   };
-
-  // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('vendorCredit', 'tableSize', size);
+  const handleTableRowSizeChange = (size: any) => {
+    saveSettings({
+      options: [{ group: 'vendorCredit', key: 'tableSize', value: size }],
+    });
+  };
+  const handleImportBtnClick = () => {
+    history.push('/vendor-credits/import');
+  };
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'vendor_credit' });
+  };
+  const handlePrintBtnClick = () => {
+    downloadExportPdf({ resource: 'VendorCredit' });
+  };
+  const handleCustomizeBtnClick = () => {
+    openDrawer(DRAWERS.CREDIT_NOTE_DETAILS);
   };
 
-  // Handle import button click.
-  const handleImportBtnClick = () => {
-    history.push('/vendor-credits/import')
+  const { openBulkDeleteDialog, isValidatingBulkDeleteVendorCredits } =
+    useBulkDeleteVendorCreditsDialog();
+
+  if (!isEmpty(vendorsCreditNoteSelectedRows)) {
+    const handleBulkDelete = () => {
+      openBulkDeleteDialog(vendorsCreditNoteSelectedRows);
+    };
+
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteVendorCredits}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
   }
 
   return (
@@ -95,17 +161,20 @@ function VendorsCreditNoteActionsBar({
             conditions: vendorCreditFilterRoles,
             defaultFieldKey: 'created_at',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: any) => {
               setVendorsCreditNoteTableState({ filterRoles: filterConditions });
             },
           }}
         >
-          <DashboardFilterButton conditionsCount={vendorCreditFilterRoles.length} />
+          <DashboardFilterButton
+            conditionsCount={vendorCreditFilterRoles.length}
+          />
         </AdvancedFilterPopover>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={'16'} />}
+          icon={<Icon icon={'print-16'} iconSize={16} />}
           text={<T id={'print'} />}
+          onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
@@ -115,14 +184,44 @@ function VendorsCreditNoteActionsBar({
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={'16'} />}
+          icon={<Icon icon={'file-export-16'} iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
         <NavbarDivider />
-        <DashboardRowsHeightButton initialValue={creditNoteTableSize} onChange={handleTableRowSizeChange} />
+        <DashboardRowsHeightButton
+          initialValue={creditNoteTableSize}
+          onChange={handleTableRowSizeChange}
+        />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setVendorsCreditNoteTableState({ searchKeyword })
+          }
+          isLoading={isVendorCreditsFetching}
+        />
+        <Popover
+          minimal={true}
+          interactionKind={PopoverInteractionKind.CLICK}
+          position={Position.BOTTOM_RIGHT}
+          modifiers={{
+            offset: { options: { offset: [0, 4] } },
+          }}
+          content={
+            <Menu>
+              <MenuItem
+                onClick={handleCustomizeBtnClick}
+                text={'Customize Credit Note'}
+              />
+            </Menu>
+          }
+        >
+          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
+        </Popover>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -133,14 +232,17 @@ function VendorsCreditNoteActionsBar({
   );
 }
 
-export default compose(
-  withVendorsCreditNotesActions,
+export const VendorsCreditNoteActionsBar = FF.pipe(
+  VendorsCreditNoteActionsBarInner,
+  withDrawerActions,
+  withDialogActions,
+  withVendorsCreditNotes(
+    ({ vendorsCreditNoteTableState, vendorsCreditNoteSelectedRows }) => ({
+      searchKeyword: vendorsCreditNoteTableState.searchKeyword,
+      vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
+      vendorsCreditNoteSelectedRows,
+    }),
+  ),
   withVendorActions,
-  withSettingsActions,
-  withVendorsCreditNotes(({ vendorsCreditNoteTableState }) => ({
-    vendorCreditFilterRoles: vendorsCreditNoteTableState.filterRoles,
-  })),
-  withSettings(({ vendorsCreditNoteSetting }) => ({
-    creditNoteTableSize: vendorsCreditNoteSetting?.tableSize,
-  })),
-)(VendorsCreditNoteActionsBar);
+  withVendorsCreditNotesActions,
+);

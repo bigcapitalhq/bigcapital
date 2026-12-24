@@ -1,18 +1,22 @@
-
-import * as R from 'ramda';
+import * as FF from 'fp-ts/function';
 import { useHotkeys } from 'react-hotkeys-hook';
-
-import withUniversalSearchActions from './withUniversalSearchActions';
+import { withUniversalSearchActions } from './withUniversalSearchActions';
+import type { WithUniversalSearchActionsProps } from './withUniversalSearchActions';
 
 /**
  * Universal search hotkey.
  */
-function DashboardUniversalSearchHotkey({ openGlobalSearch }) {
-  useHotkeys('shift+p', (event, handle) => {
+function DashboardUniversalSearchHotkey({
+  openGlobalSearch,
+}: WithUniversalSearchActionsProps) {
+  useHotkeys('shift+p', () => {
     openGlobalSearch();
   });
 
   return null;
 }
 
-export default R.compose(withUniversalSearchActions)(DashboardUniversalSearchHotkey);
+export const DashboardUniversalSearchHotkeys = FF.pipe(
+  DashboardUniversalSearchHotkey,
+  withUniversalSearchActions,
+);

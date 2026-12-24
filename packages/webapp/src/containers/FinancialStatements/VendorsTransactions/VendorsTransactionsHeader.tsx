@@ -1,23 +1,42 @@
-import React from 'react';
-
-import moment from 'moment';
-import { Formik, Form } from 'formik';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import {
+  getVendorTransactionsQuerySchema,
+  getVendorsTransactionsDefaultQuery,
+} from './_utils';
+import { VendorsTransactionsHeaderGeneralPanel } from './VendorsTransactionsHeaderGeneralPanel';
+import { withVendorsTransaction } from './withVendorsTransaction';
+import {
+  withVendorsTransactionsActions,
+  WithVendorsTransactionsActionsProps,
+} from './withVendorsTransactionsActions';
 import { FormattedMessage as T } from '@/components';
+import { transformToForm } from '@/utils';
 
-import FinancialStatementHeader from '../FinancialStatementHeader';
-import VendorsTransactionsHeaderGeneralPanel from './VendorsTransactionsHeaderGeneralPanel';
+interface VendorsTransactionsHeaderOwnProps {
+  onSubmitFilter: (values: Record<string, unknown>) => void;
+  pageFilter: Record<string, unknown>;
+}
 
-import withVendorsTransaction from './withVendorsTransaction';
-import withVendorsTransactionsActions from './withVendorsTransactionsActions';
+interface FormValues {
+  fromDate: Date;
+  toDate: Date;
+  vendorsIds: string[];
+  [key: string]: unknown;
+}
 
-import { compose, transformToForm } from '@/utils';
-import { getVendorTransactionsQuerySchema, getVendorsTransactionsDefaultQuery } from './_utils';
+type VendorsTransactionsHeaderProps = VendorsTransactionsHeaderOwnProps & {
+  isFilterDrawerOpen: boolean;
+} & WithVendorsTransactionsActionsProps;
 
 /**
  * Vendors transactions header.
  */
-function VendorsTransactionsHeader({
+function VendorsTransactionsHeaderInner({
   // #ownProps
   onSubmitFilter,
   pageFilter,
@@ -27,7 +46,7 @@ function VendorsTransactionsHeader({
 
   //#withVendorsTransactionsActions
   toggleVendorsTransactionsFilterDrawer: toggleFilterDrawer,
-}) {
+}: VendorsTransactionsHeaderProps) {
   // Default form values.
   const defaultValues = getVendorsTransactionsDefaultQuery();
 
@@ -36,16 +55,19 @@ function VendorsTransactionsHeader({
     {
       ...defaultValues,
       ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
+      fromDate: moment(pageFilter.fromDate as string).toDate(),
+      toDate: moment(pageFilter.toDate as string).toDate(),
     },
     defaultValues,
-  );
+  ) as FormValues;
   // Validation schema.
   const validationSchema = getVendorTransactionsQuerySchema();
 
   // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: FormValues,
+    { setSubmitting }: FormikHelpers<FormValues>,
+  ) => {
     onSubmitFilter(values);
     toggleFilterDrawer(false);
     setSubmitting(false);
@@ -56,11 +78,22 @@ function VendorsTransactionsHeader({
   };
 
   return (
-    <FinancialStatementHeader isOpen={isFilterDrawerOpen} drawerProps={{ onClose: handleDrawerClose }}>
-      <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={handleSubmit}>
+    <FinancialStatementHeader
+      isOpen={isFilterDrawerOpen}
+      drawerProps={{ onClose: handleDrawerClose }}
+    >
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+      >
         <Form>
           <Tabs animate={true} vertical={true} renderActiveTabPanelOnly={true}>
-            <Tab id="general" title={<T id={'general'} />} panel={<VendorsTransactionsHeaderGeneralPanel />} />
+            <Tab
+              id="general"
+              title={<T id={'general'} />}
+              panel={<VendorsTransactionsHeaderGeneralPanel />}
+            />
           </Tabs>
 
           <div className="financial-header-drawer__footer">
@@ -76,9 +109,10 @@ function VendorsTransactionsHeader({
     </FinancialStatementHeader>
   );
 }
-export default compose(
-  withVendorsTransactionsActions,
+export const VendorsTransactionsHeader = FF.pipe(
+  VendorsTransactionsHeaderInner,
   withVendorsTransaction(({ vendorsTransactionsDrawerFilter }) => ({
     isFilterDrawerOpen: vendorsTransactionsDrawerFilter,
   })),
-)(VendorsTransactionsHeader);
+  withVendorsTransactionsActions,
+);

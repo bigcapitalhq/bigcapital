@@ -1,64 +1,77 @@
+import { Intent } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import { defaultTo, sumBy, isEmpty } from 'lodash';
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
-import classNames from 'classnames';
-import { Intent } from '@blueprintjs/core';
-import { defaultTo, sumBy, isEmpty } from 'lodash';
-import { Formik, Form } from 'formik';
 import { useHistory } from 'react-router-dom';
-import { CLASSES } from '@/constants/classes';
-
-import ExpenseFormBody from './ExpenseFormBody';
-import ExpenseFormHeader from './ExpenseFormHeader';
-import ExpenseFloatingFooter from './ExpenseFloatingActions';
-import ExpenseFormFooter from './ExpenseFormFooter';
-import ExpenseFormTopBar from './ExpenseFormTopBar';
-
+import { ExpenseFloatingFooter } from './ExpenseFloatingActions';
+import {
+  CreateExpenseFormSchema,
+  EditExpenseFormSchema,
+} from './ExpenseForm.schema';
+import { ExpenseFormBody } from './ExpenseFormBody';
+import { ExpenseFormFooter } from './ExpenseFormFooter';
+import { ExpenseFormHeader } from './ExpenseFormHeader';
 import { useExpenseFormContext } from './ExpenseFormPageProvider';
-
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-
-import { AppToaster } from '@/components';
-import { CreateExpenseFormSchema, EditExpenseFormSchema } from './ExpenseForm.schema';
-import { transformErrors, defaultExpense, transformToEditForm, transformFormValuesToRequest } from './utils';
-import { compose } from '@/utils';
+import { ExpenseFormTopBar } from './ExpenseFormTopBar';
+import {
+  transformErrors,
+  defaultExpense,
+  transformToEditForm,
+  transformFormValuesToRequest,
+} from './utils';
+import type { ExpenseErrorResponse, ExpenseFormValues } from './types';
+import type { CreateExpenseBody, EditExpenseBody } from '@bigcapital/sdk-ts';
+import { AppToaster, Box } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 /**
  * Expense form.
  */
-function ExpenseForm({
-  // #withSettings
-  preferredPaymentAccount,
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
-  // Expense form context.
-  const { editExpenseMutate, createExpenseMutate, expense, expenseId, submitPayload } = useExpenseFormContext();
+function ExpenseFormInner() {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
+
+  const {
+    editExpenseMutate,
+    createExpenseMutate,
+    expense,
+    expenseId,
+    submitPayloadRef,
+    expenseSettings,
+  } = useExpenseFormContext();
+
+  const preferredPaymentAccount = parseInt(
+    (expenseSettings?.preferredPaymentAccount as string | undefined) ?? '',
+    10,
+  );
 
   const isNewMode = !expenseId;
 
-  // History context.
   const history = useHistory();
 
-  // Form initial values.
-  const initialValues = useMemo(
+  const initialValues = useMemo<ExpenseFormValues>(
     () => ({
       ...(!isEmpty(expense)
         ? {
-            ...transformToEditForm(expense, defaultExpense),
+            ...transformToEditForm(expense!, defaultExpense),
           }
         : {
             ...defaultExpense,
-            currency_code: base_currency,
-            payment_account_id: defaultTo(preferredPaymentAccount, ''),
+            currencyCode: baseCurrency ?? '',
+            paymentAccountId: defaultTo(preferredPaymentAccount, ''),
           }),
     }),
-    [expense, base_currency, preferredPaymentAccount],
+    [expense, baseCurrency, preferredPaymentAccount],
   );
 
-  //  Handle form submit.
-  const handleSubmit = (values, { setSubmitting, setErrors, resetForm }) => {
+  const handleSubmit = (
+    values: ExpenseFormValues,
+    { setSubmitting, setErrors, resetForm }: FormikHelpers<ExpenseFormValues>,
+  ) => {
     setSubmitting(true);
     const totalAmount = sumBy(values.categories, 'amount');
 
@@ -67,71 +80,90 @@ function ExpenseForm({
         message: intl.get('amount_cannot_be_zero_or_empty'),
         intent: Intent.DANGER,
       });
+      setSubmitting(false);
       return;
     }
 
+    const currentSubmitPayload = submitPayloadRef?.current || {};
+
     const form = {
       ...transformFormValuesToRequest(values),
-      publish: submitPayload.publish,
+      publish: currentSubmitPayload.publish,
     };
-    // Handle request success.
-    const handleSuccess = (response) => {
+    const handleSuccess = () => {
       AppToaster.show({
         message: intl.get(
-          isNewMode ? 'the_expense_has_been_created_successfully' : 'the_expense_has_been_edited_successfully',
-          { number: values.payment_account_id },
+          isNewMode
+            ? 'the_expense_has_been_created_successfully'
+            : 'the_expense_has_been_edited_successfully',
+          { number: values.paymentAccountId },
         ),
         intent: Intent.SUCCESS,
       });
       setSubmitting(false);
 
-      if (submitPayload.redirect) {
+      if (currentSubmitPayload.redirect) {
         history.push('/expenses');
       }
-      if (submitPayload.resetForm) {
+      if (currentSubmitPayload.resetForm) {
         resetForm();
       }
     };
 
-    // Handle the request error.
-    const handleError = ({
-      response: {
-        data: { errors },
-      },
+    const handleError = (error: {
+      data?: { errors?: ExpenseErrorResponse[] };
     }) => {
-      transformErrors(errors, { setErrors });
       setSubmitting(false);
+      const errors = error?.data?.errors;
+      if (errors) {
+        transformErrors(errors, { setErrors });
+      }
     };
     if (isNewMode) {
-      createExpenseMutate(form).then(handleSuccess).catch(handleError);
+      createExpenseMutate(form as unknown as CreateExpenseBody)
+        .then(handleSuccess)
+        .catch(handleError);
     } else {
-      editExpenseMutate([expense.id, form]).then(handleSuccess).catch(handleError);
+      editExpenseMutate([expense!.id, form as unknown as EditExpenseBody])
+        .then(handleSuccess)
+        .catch(handleError);
     }
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM, CLASSES.PAGE_FORM_STRIP_STYLE, CLASSES.PAGE_FORM_EXPENSE)}>
-      <Formik
-        validationSchema={isNewMode ? CreateExpenseFormSchema : EditExpenseFormSchema}
-        initialValues={initialValues}
-        onSubmit={handleSubmit}
+    <Formik
+      validationSchema={
+        isNewMode ? CreateExpenseFormSchema : EditExpenseFormSchema
+      }
+      initialValues={initialValues}
+      onSubmit={handleSubmit}
+    >
+      <Form
+        className={css({
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+        })}
       >
-        <Form>
-          <ExpenseFormTopBar />
-          <ExpenseFormHeader />
-          <ExpenseFormBody />
-          <ExpenseFormFooter />
-          <ExpenseFloatingFooter />
-        </Form>
-      </Formik>
-    </div>
+        <PageForm flex={1}>
+          <PageForm.Body>
+            <ExpenseFormTopBar />
+            <ExpenseFormHeader />
+
+            <Box p="18px 32px 0">
+              <ExpenseFormBody />
+            </Box>
+            <ExpenseFormFooter />
+          </PageForm.Body>
+
+          <PageForm.Footer>
+            <ExpenseFloatingFooter />
+          </PageForm.Footer>
+        </PageForm>
+      </Form>
+    </Formik>
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withSettings(({ expenseSettings }) => ({
-    preferredPaymentAccount: Number.parseInt(expenseSettings?.preferredPaymentAccount, 10),
-  })),
-  withCurrentOrganization(),
-)(ExpenseForm);
+export const ExpenseForm = FF.pipe(ExpenseFormInner, withDashboardActions);

@@ -1,7 +1,3 @@
-import React from 'react';
-import intl from 'react-intl-universal';
-import clsx from 'classnames';
-import { useHistory } from 'react-router-dom';
 import {
   Button,
   NavbarGroup,
@@ -14,15 +10,21 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
-
+import clsx from 'classnames';
+import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
+import { useHistory } from 'react-router-dom';
 import { useCustomerDetailsDrawerContext } from './CustomerDetailsDrawerProvider';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { DashboardActionsBar, Can, Icon, FormattedMessage as T } from '@/components';
 import { CustomerMoreMenuItem } from './utils';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import {
+  Can,
+  Icon,
+  FormattedMessage as T,
+  DrawerActionsBar,
+} from '@/components';
 import {
   AbilitySubject,
   SaleInvoiceAction,
@@ -31,23 +33,30 @@ import {
   PaymentReceiveAction,
   CustomerAction,
 } from '@/constants/abilityOption';
-import { compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+interface CustomerDetailsActionsBarProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Customer details actions bar.
  */
-function CustomerDetailsActionsBar({
+function CustomerDetailsActionsBarInner({
   // #withDialogActions
   openDialog,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
-  const { contact, customerId } = useCustomerDetailsDrawerContext();
+}: CustomerDetailsActionsBarProps) {
+  const { customerId } = useCustomerDetailsDrawerContext();
   const history = useHistory();
 
   // Handle new invoice button click.
@@ -62,7 +71,7 @@ function CustomerDetailsActionsBar({
   };
   // Handle new payment receive button click.
   const handleNewPaymentClick = () => {
-    history.push('/payment-receives/new');
+    history.push('/payment-received/new');
     closeDrawer(DRAWERS.CUSTOMER_DETAILS);
   };
   // Handle new estimate button click.
@@ -85,23 +94,38 @@ function CustomerDetailsActionsBar({
   };
 
   return (
-    <DashboardActionsBar>
+    <DrawerActionsBar>
       <NavbarGroup>
         <Popover
           content={
             <Menu>
               <Can I={SaleInvoiceAction.Create} a={AbilitySubject.Invoice}>
-                <MenuItem text={<T id={'customer.drawer.action.new_invoice'} />} onClick={handleNewInvoiceClick} />
+                <MenuItem
+                  text={<T id={'customer.drawer.action.new_invoice'} />}
+                  onClick={handleNewInvoiceClick}
+                />
               </Can>
               <Can I={SaleEstimateAction.Create} a={AbilitySubject.Estimate}>
-                <MenuItem text={<T id={'customer.drawer.action.new_estimate'} />} onClick={handleNewEstimateClick} />
+                <MenuItem
+                  text={<T id={'customer.drawer.action.new_estimate'} />}
+                  onClick={handleNewEstimateClick}
+                />
               </Can>
               <Can I={SaleReceiptAction.Create} a={AbilitySubject.Receipt}>
-                <MenuItem text={<T id={'customer.drawer.action.new_receipt'} />} onClick={handleNewReceiptClick} />
+                <MenuItem
+                  text={<T id={'customer.drawer.action.new_receipt'} />}
+                  onClick={handleNewReceiptClick}
+                />
               </Can>
 
-              <Can I={PaymentReceiveAction.Create} a={AbilitySubject.PaymentReceive}>
-                <MenuItem text={<T id={'customer.drawer.action.new_payment'} />} onClick={handleNewPaymentClick} />
+              <Can
+                I={PaymentReceiveAction.Create}
+                a={AbilitySubject.PaymentReceive}
+              >
+                <MenuItem
+                  text={<T id={'customer.drawer.action.new_payment'} />}
+                  onClick={handleNewPaymentClick}
+                />
               </Can>
             </Menu>
           }
@@ -142,8 +166,13 @@ function CustomerDetailsActionsBar({
           }}
         />
       </NavbarGroup>
-    </DashboardActionsBar>
+    </DrawerActionsBar>
   );
 }
 
-export default compose(withDrawerActions, withAlertsActions, withDialogActions)(CustomerDetailsActionsBar);
+export const CustomerDetailsActionsBar = FF.pipe(
+  CustomerDetailsActionsBarInner,
+  withDialogActions,
+  withAlertActions,
+  withDrawerActions,
+);

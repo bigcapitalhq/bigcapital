@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -9,19 +8,35 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import withTrialBalance from './withTrialBalance';
-import withTrialBalanceActions from './withTrialBalanceActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose, saveInvoke } from '@/utils';
-import { useTrialBalanceSheetContext } from './TrialBalanceProvider';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { TrialBalanceSheetExportMenu } from './components';
+import { useTrialBalanceSheetContext } from './TrialBalanceProvider';
+import { withTrialBalance, WithTrialBalanceProps } from './withTrialBalance';
+import {
+  withTrialBalanceActions,
+  WithTrialBalanceActionsProps,
+} from './withTrialBalanceActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
 
-function TrialBalanceActionsBar({
+interface TrialBalanceActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type TrialBalanceActionsBarProps = WithTrialBalanceProps &
+  Pick<WithTrialBalanceActionsProps, 'toggleTrialBalanceFilterDrawer'> &
+  WithDialogActionsProps &
+  TrialBalanceActionsBarOwnProps;
+
+function TrialBalanceActionsBarInner({
   // #withTrialBalance
   trialBalanceDrawerFilter,
 
@@ -34,7 +49,7 @@ function TrialBalanceActionsBar({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
+}: TrialBalanceActionsBarProps) {
   const { refetchSheet, isLoading } = useTrialBalanceSheetContext();
 
   // Handle filter toggle click.
@@ -48,7 +63,7 @@ function TrialBalanceActionsBar({
   };
 
   // Handle number format submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
 
@@ -71,7 +86,13 @@ function TrialBalanceActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={trialBalanceDrawerFilter ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            trialBalanceDrawerFilter ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           active={trialBalanceDrawerFilter}
           onClick={handleFilterToggleClick}
         />
@@ -93,18 +114,6 @@ function TrialBalanceActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -131,10 +140,11 @@ function TrialBalanceActionsBar({
   );
 }
 
-export default compose(
+export const TrialBalanceActionsBar = FF.pipe(
+  TrialBalanceActionsBarInner,
+  withDialogActions,
+  withTrialBalanceActions,
   withTrialBalance(({ trialBalanceDrawerFilter }) => ({
     trialBalanceDrawerFilter,
   })),
-  withTrialBalanceActions,
-  withDialogActions,
-)(TrialBalanceActionsBar);
+);

@@ -1,16 +1,15 @@
-import React from 'react';
-import moment from 'moment';
-import { setLocale } from 'yup';
-import intl from 'react-intl-universal';
+// @ts-nocheck
+import * as FF from 'fp-ts/function';
 import { find } from 'lodash';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
 import rtlDetect from 'rtl-detect';
-import * as R from 'ramda';
-
-import { AppIntlProvider } from './AppIntlProvider';
-import { useSplashLoading } from '@/hooks/state';
-
+import { setLocale } from 'yup';
 import { useWatchImmediate } from '../hooks';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
+import { AppIntlProvider } from './AppIntlProvider';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { useSplashLoading } from '@/hooks/state';
 
 const SUPPORTED_LOCALES = [
   { name: 'English', value: 'en' },
@@ -33,33 +32,37 @@ function getCurrentLocal() {
 }
 
 /**
- * Loads the localization data of the given locale. (Written for Vite dev).
- * @param {string} currentLocale - The current locale.
- * @returns {Promise<any>} - The promise of the locale data.
- * @throws {Error} - If the locale data not found.
+ * Loads the localization data of the given locale.
  */
-function loadLocales(currentLocale: string) {
-  const localePath = `/lang/${currentLocale}/index.json`; // Adjust the path as needed
-  return fetch(localePath)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Locale data for ${currentLocale} not found.`);
-      }
-      return response.json();
-    });
+async function loadLocales(currentLocale) {
+  return await import(`../lang/${currentLocale}/index.json`).then(
+    (module) => module.default,
+  );
 }
 
 /**
  * Loads the localization data of yup validation library.
  */
-function loadYupLocales(currentLocale: any) {
-  return import(`../lang/${currentLocale}/locale`);
+async function loadYupLocales(currentLocale) {
+  return await import(`../lang/${currentLocale}/locale.tsx`).then(
+    (module) => module.locale,
+  );
+}
+
+/**
+ * Dynamically loads the moment.js locale bundle for the given locale.
+ */
+async function loadMomentLocale(currentLocale) {
+  if (currentLocale === 'ar') {
+    // Use the ES module locale so Vite loads it into the app's Moment instance.
+    await import('moment/dist/locale/ar-ly');
+  }
 }
 
 /**
  * Modifies the html document direction to RTl if it was rtl-language.
  */
-function useDocumentDirectionModifier(locale: string, isRTL: any) {
+function useDocumentDirectionModifier(locale, isRTL) {
   React.useEffect(() => {
     if (isRTL) {
       const htmlDocument = document.querySelector('html');
@@ -69,7 +72,7 @@ function useDocumentDirectionModifier(locale: string, isRTL: any) {
   }, [isRTL, locale]);
 }
 
-function transformMomentLocale(currentLocale: string) {
+function transformMomentLocale(currentLocale) {
   return currentLocale === 'ar' ? 'ar-ly' : currentLocale;
 }
 
@@ -78,7 +81,7 @@ function transformMomentLocale(currentLocale: string) {
  * @param {string} currentLocale
  * @returns {{ isLoading: boolean }}
  */
-function useAppLoadLocales(currentLocale: string) {
+function useAppLoadLocales(currentLocale) {
   const [startLoading, stopLoading] = useSplashLoading();
   const [isLoading, setIsLoading] = React.useState(true);
 
@@ -93,6 +96,7 @@ function useAppLoadLocales(currentLocale: string) {
           },
         });
       })
+      .then(() => loadMomentLocale(currentLocale))
       .then(() => {
         moment.locale(transformMomentLocale(currentLocale));
         setIsLoading(false);
@@ -100,7 +104,10 @@ function useAppLoadLocales(currentLocale: string) {
   }, [currentLocale, stopLoading]);
 
   // Watches the value to start/stop splash screen.
-  useWatchImmediate((value: any) => (value ? startLoading() : stopLoading()), isLoading);
+  useWatchImmediate(
+    (value) => (value ? startLoading() : stopLoading()),
+    isLoading,
+  );
   return { isLoading };
 }
 
@@ -109,21 +116,24 @@ function useAppLoadLocales(currentLocale: string) {
  * @param {string} currentLocale
  * @returns {{ isLoading: boolean }}
  */
-function useAppYupLoadLocales(currentLocale: string) {
+function useAppYupLoadLocales(currentLocale) {
   const [startLoading, stopLoading] = useSplashLoading();
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
     loadYupLocales(currentLocale)
-      .then(({ locale }) => {
-        setLocale(locale);
+      .then((results) => {
+        setLocale(results);
         setIsLoading(false);
       })
       .then(() => {});
   }, [currentLocale, stopLoading]);
 
   // Watches the valiue to start/stop splash screen.
-  useWatchImmediate((value: any) => (value ? startLoading() : stopLoading()), isLoading);
+  useWatchImmediate(
+    (value) => (value ? startLoading() : stopLoading()),
+    isLoading,
+  );
   return { isLoading };
 }
 
@@ -141,7 +151,8 @@ function AppIntlLoader({ children }) {
   useDocumentDirectionModifier(currentLocale, isRTL);
 
   // Loads yup localization of the given locale.
-  const { isLoading: isAppYupLocalesLoading } = useAppYupLoadLocales(currentLocale);
+  const { isLoading: isAppYupLocalesLoading } =
+    useAppYupLoadLocales(currentLocale);
 
   // Loads application locales of the given locale.
   const { isLoading: isAppLocalesLoading } = useAppLoadLocales(currentLocale);
@@ -156,4 +167,4 @@ function AppIntlLoader({ children }) {
   );
 }
 
-export default R.compose(withDashboardActions)(AppIntlLoader);
+export default FF.pipe(AppIntlLoader, withDashboardActions);

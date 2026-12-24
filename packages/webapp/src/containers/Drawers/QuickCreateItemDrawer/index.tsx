@@ -1,22 +1,28 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
+import React, { lazy } from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const QuickCretaeItemDrawerContent = lazy(() =>
+  import('./QuickCreateItemDrawerContent').then((m) => ({
+    default: m.QuickCreateItemDrawerContent,
+  })),
+);
 
-const QuickCretaeItemDrawerContent = React.lazy(() => import('./QuickCreateItemDrawerContent'));
+interface QuickCreateItemDrawerProps {
+  name: string;
+  isOpen: boolean;
+  payload: { name?: string; quickActionEvent?: unknown } & Record<
+    string,
+    unknown
+  >;
+}
 
-/**
- * Quick create item.
- */
 function QuickCreateItemDrawer({
-  // #ownProps
   name,
-
-  // #withDrawer
   isOpen,
   payload,
-}) {
+}: QuickCreateItemDrawerProps): React.ReactElement {
   return (
     <Drawer
       isOpen={isOpen}
@@ -32,4 +38,4 @@ function QuickCreateItemDrawer({
   );
 }
 
-export default compose(withDrawers())(QuickCreateItemDrawer);
+export const index = FF.pipe(QuickCreateItemDrawer, withDrawers());

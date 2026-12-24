@@ -1,35 +1,41 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { AppToaster, FormattedMessage as T } from '@/components';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { usePublishJournal } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
 
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
+interface JournalPublishAlertPayload {
+  manualJournalId: number;
+  journalNumber: string;
+}
 
-import { compose } from '@/utils';
+interface JournalPublishAlertProps extends WithAlertActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: JournalPublishAlertPayload;
+}
 
 /**
  * Journal publish alert.
  */
-function JournalPublishAlert({
+function JournalPublishAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
-  payload: { manualJournalId, journalNumber },
-
-  // #withAlertActions
+  payload: { manualJournalId },
   closeAlert,
-}) {
-  const { mutateAsync: publishJournalMutate, isLoading } = usePublishJournal();
+}: JournalPublishAlertProps): React.ReactElement {
+  const { mutateAsync: publishJournalMutate, isPending: isLoading } =
+    usePublishJournal();
 
-  // Handle cancel manual journal alert.
   const handleCancel = () => {
     closeAlert(name);
   };
 
-  // Handle publish manual journal confirm.
   const handleConfirm = () => {
     publishJournalMutate(manualJournalId)
       .then(() => {
@@ -38,7 +44,7 @@ function JournalPublishAlert({
           intent: Intent.SUCCESS,
         });
       })
-      .catch((error) => {})
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });
@@ -46,8 +52,8 @@ function JournalPublishAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'publish'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('publish')}
       intent={Intent.WARNING}
       isOpen={isOpen}
       onCancel={handleCancel}
@@ -61,4 +67,8 @@ function JournalPublishAlert({
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions)(JournalPublishAlert);
+export const JournalPublishAlert = FF.pipe(
+  JournalPublishAlertInner,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

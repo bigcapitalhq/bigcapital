@@ -1,72 +1,66 @@
+import { Position } from '@blueprintjs/core';
 import React from 'react';
-import { FastField } from 'formik';
-import { Intent, FormGroup, InputGroup, Position } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { FormattedMessage as T, Row, Col, FieldHint, FFormGroup, VendorsMultiSelect } from '@/components';
+import intl from 'react-intl-universal';
+import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
 import { useAPAgingSummaryGeneralContext } from './APAgingSummaryGeneralProvider';
-import FinancialStatementsFilter from '../FinancialStatementsFilter';
 import { filterVendorsOptions } from './constants';
-import { momentFormatter, tansformDateValue, inputIntent, handleDateChange } from '@/utils';
+import {
+  Row,
+  Col,
+  FieldHint,
+  FFormGroup,
+  VendorsMultiSelect,
+  FDateInput,
+  FInputGroup,
+} from '@/components';
+import { useDateInputFormatter } from '@/hooks';
 
-/**
- * AP Aging Summary - Drawer Header - General panel - Content.
- */
-export default function APAgingSummaryHeaderGeneralContent() {
+export function APAgingSummaryHeaderGeneralContent() {
   const { vendors } = useAPAgingSummaryGeneralContext();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <div>
       <Row>
         <Col xs={5}>
-          <FastField name={'asDate'}>
-            {({ form, field: { value }, meta: { error } }) => (
-              <FormGroup
-                label={<T id={'as_date'} />}
-                labelInfo={<FieldHint />}
-                fill={true}
-                intent={inputIntent({ error })}
-              >
-                <DateInput
-                  {...momentFormatter('YYYY/MM/DD')}
-                  value={tansformDateValue(value)}
-                  onChange={handleDateChange((selectedDate) => {
-                    form.setFieldValue('asDate', selectedDate);
-                  })}
-                  popoverProps={{ position: Position.BOTTOM, minimal: true }}
-                  minimal={true}
-                  fill={true}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'asDate'}
+            label={intl.get('as_date')}
+            labelInfo={<FieldHint />}
+            fastField
+          >
+            <FDateInput
+              name={'asDate'}
+              {...dateInputFormatter}
+              popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
+              fill
+              fastField
+            />
+          </FFormGroup>
         </Col>
       </Row>
 
       <Row>
         <Col xs={5}>
-          <FastField name={'agingDaysBefore'}>
-            {({ field, meta: { error } }) => (
-              <FormGroup
-                label={<T id={'aging_before_days'} />}
-                labelInfo={<FieldHint />}
-                intent={inputIntent({ error })}
-              >
-                <InputGroup intent={error && Intent.DANGER} {...field} />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'agingDaysBefore'}
+            label={intl.get('aging_before_days')}
+            labelInfo={<FieldHint />}
+          >
+            <FInputGroup name={'agingDaysBefore'} />
+          </FFormGroup>
         </Col>
       </Row>
 
       <Row>
         <Col xs={5}>
-          <FastField name={'agingPeriods'}>
-            {({ field, meta: { error } }) => (
-              <FormGroup label={<T id={'aging_periods'} />} labelInfo={<FieldHint />} intent={inputIntent({ error })}>
-                <InputGroup intent={error && Intent.DANGER} {...field} />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'agingPeriods'}
+            label={intl.get('aging_periods')}
+            labelInfo={<FieldHint />}
+          >
+            <FInputGroup name={'agingPeriods'} />
+          </FFormGroup>
         </Col>
       </Row>
 
@@ -74,15 +68,15 @@ export default function APAgingSummaryHeaderGeneralContent() {
         <Col xs={5}>
           <FinancialStatementsFilter
             items={filterVendorsOptions}
-            label={<T id={'AP_aging_summary.filter_options.label'} />}
+            label={intl.get('AP_aging_summary.filter_options.label')}
           />
         </Col>
       </Row>
 
       <Row>
         <Col xs={5}>
-          <FFormGroup label={<T id={'specific_vendors'} />} name={'vendorsIds'}>
-            <VendorsMultiSelect name={'vendorsIds'} items={vendors} />
+          <FFormGroup label={intl.get('specific_vendors')} name={'vendorsIds'}>
+            <VendorsMultiSelect name={'vendorsIds'} items={vendors ?? []} />
           </FFormGroup>
         </Col>
       </Row>

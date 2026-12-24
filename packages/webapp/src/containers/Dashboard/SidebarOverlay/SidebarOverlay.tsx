@@ -1,8 +1,8 @@
-import React from 'react';
 import { Overlay, OverlayProps } from '@blueprintjs/core';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { SidebarOverlayContainer } from './SidebarOverlayContainer';
 import { ISidebarMenuItem, ISidebarMenuItemType } from '../Sidebar/interfaces';
+import { SidebarOverlayContainer } from './SidebarOverlayContainer';
 
 export interface ISidebarOverlayItem {
   text: string;
@@ -16,9 +16,9 @@ export interface ISidebarOverlayProps {
 }
 
 export interface ISidebarOverlayItemProps {
-  text: string | JSX.Element;
+  text: React.ReactNode;
   href: string;
-  onClick?: any;
+  onClick?: (event: React.MouseEvent) => void;
 }
 
 export interface ISidebarOverlayItemDivider {
@@ -30,7 +30,11 @@ export interface ISidebarOverlayItemDivider {
  * @param   {ISidebarOverlayItemProps}
  * @returns {JSX.Element}
  */
-export function SidebarOverlayItemLink({ text, href, onClick }: ISidebarOverlayItemProps) {
+export function SidebarOverlayItemLink({
+  text,
+  href,
+  onClick,
+}: ISidebarOverlayItemProps) {
   return (
     <div className="sidebar-overlay__item">
       <Link to={href} onClick={onClick}>
@@ -41,7 +45,7 @@ export function SidebarOverlayItemLink({ text, href, onClick }: ISidebarOverlayI
 }
 
 export interface ISidebarOverlayItemLabel {
-  text: string;
+  text: React.ReactNode;
 }
 
 /**
@@ -49,7 +53,9 @@ export interface ISidebarOverlayItemLabel {
  * @param   {ISidebarOverlayItemLabel}
  * @returns {JSX.Element}
  */
-export function SidebarOverlayLabel({ text }: ISidebarOverlayItemLabel): JSX.Element {
+export function SidebarOverlayLabel({
+  text,
+}: ISidebarOverlayItemLabel): JSX.Element {
   return <div className="sidebar-overlay__label">{text}</div>;
 }
 
@@ -75,8 +81,13 @@ function SidebarOverlayItem({ item }: SidebarOverlayItemProps) {
   return item.type === ISidebarMenuItemType.Group ? (
     <SidebarOverlayLabel text={item.text} />
   ) : //
-  item.type === ISidebarMenuItemType.Link || item.type === ISidebarMenuItemType.Dialog ? (
-    <SidebarOverlayItemLink text={item.text} href={item.href} onClick={item.onClick} />
+  item.type === ISidebarMenuItemType.Link ||
+    item.type === ISidebarMenuItemType.Dialog ? (
+    <SidebarOverlayItemLink
+      text={item.text}
+      href={item.href}
+      onClick={item.onClick}
+    />
   ) : null;
 }
 
@@ -104,6 +115,7 @@ function SidebarOverlayMenu({ items }: ISidebarOverlayMenu) {
 
 export interface SidebarOverlayProps extends OverlayProps {
   items: ISidebarMenuItem[];
+  label?: React.ReactNode;
 }
 
 /**
@@ -114,7 +126,10 @@ export interface SidebarOverlayProps extends OverlayProps {
 export function SidebarOverlay({ items, label, ...rest }: SidebarOverlayProps) {
   return (
     <Overlay
-      portalContainer={(document.querySelector('.Pane.vertical.Pane2') as HTMLElement) || document.body}
+      portalContainer={
+        (document.querySelector('.Pane.vertical.Pane2') as HTMLElement) ||
+        document.body
+      }
       transitionDuration={100}
       backdropClassName={'sidebar-overlay-backdrop'}
       {...rest}

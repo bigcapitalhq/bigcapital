@@ -1,8 +1,24 @@
-import React from 'react';
 import classnames from 'classnames';
+import React, { ReactNode, CSSProperties } from 'react';
 import { LoadingIndicator } from '../Indicator';
 
-export function DashboardInsider({ loading, children, name, mount = false, className }) {
+interface DashboardInsiderProps {
+  loading?: boolean;
+  children?: ReactNode;
+  name?: string;
+  mount?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function DashboardInsider({
+  loading,
+  children,
+  name,
+  mount = false,
+  className,
+  style,
+}: DashboardInsiderProps) {
   return (
     <div
       className={classnames(
@@ -13,6 +29,7 @@ export function DashboardInsider({ loading, children, name, mount = false, class
         },
         className,
       )}
+      style={style}
     >
       <LoadingIndicator loading={loading} mount={mount}>
         {children}

@@ -1,37 +1,39 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { AppToaster, FormattedMessage as T, FormattedHTMLMessage } from '@/components';
-import { Intent, Alert } from '@blueprintjs/core';
-
-import { useDeleteBranch } from '@/hooks/query';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import { AppToaster, FormattedHTMLMessage } from '@/components';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { handleDeleteErrors } from '@/containers/Preferences/Branches/utils';
+import { useDeleteBranch } from '@/hooks/query';
 
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
+interface BranchDeleteAlertPayload {
+  branchId: number | string;
+}
 
-import { compose } from '@/utils';
+interface BranchDeleteAlertProps extends WithAlertActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: BranchDeleteAlertPayload;
+}
 
 /**
  * Branch delete alert.
  */
-function BranchDeleteAlert({
+function BranchDeleteAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { branchId },
-
-  // #withAlertActions
   closeAlert,
-}) {
-  const { mutateAsync: deleteBranch, isLoading } = useDeleteBranch();
+}: BranchDeleteAlertProps): React.ReactElement {
+  const { mutateAsync: deleteBranch, isPending: isLoading } = useDeleteBranch();
 
-  // Handle cancel delete alert.
   const handleCancelDelete = () => {
     closeAlert(name);
   };
 
-  // Handle confirm delete branch.
   const handleConfirmDeleteBranch = () => {
     deleteBranch(branchId)
       .then(() => {
@@ -41,11 +43,7 @@ function BranchDeleteAlert({
         });
       })
       .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
+        ({ data: { errors } }: { data: { errors: { type: string }[] } }) => {
           handleDeleteErrors(errors);
         },
       )
@@ -56,8 +54,8 @@ function BranchDeleteAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
@@ -65,11 +63,15 @@ function BranchDeleteAlert({
       onConfirm={handleConfirmDeleteBranch}
       loading={isLoading}
     >
-      <p>
+      <p data-testId={'branch-delete-alert'}>
         <FormattedHTMLMessage id={'branch.once_delete_this_branch'} />
       </p>
     </Alert>
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions)(BranchDeleteAlert);
+export const BranchDeleteAlert = FF.pipe(
+  BranchDeleteAlertInner,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

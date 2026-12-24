@@ -1,9 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import classNames from 'classnames';
+// @ts-nocheck
 import { Classes, TextArea, FormGroup, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useState, useEffect } from 'react';
 import { CellType } from '@/constants';
 
-const TextAreaEditableCell = ({ row: { index }, column: { id }, cell: { value: initialValue }, payload }) => {
+const TextAreaEditableCell = ({
+  row: { index },
+  column: { id },
+  cell: { value: initialValue },
+  payload,
+}) => {
   const [value, setValue] = useState(initialValue);
 
   const onChange = (e) => {
@@ -19,8 +25,18 @@ const TextAreaEditableCell = ({ row: { index }, column: { id }, cell: { value: i
   const error = payload.errors?.[index]?.[id];
 
   return (
-    <FormGroup intent={error ? Intent.DANGER : null} className={classNames(Classes.FILL)}>
-      <TextArea growVertically={true} large={true} value={value} onChange={onChange} onBlur={onBlur} fill={true} />
+    <FormGroup
+      intent={error ? Intent.DANGER : null}
+      className={classNames(Classes.FILL)}
+    >
+      <TextArea
+        autoResize={true}
+        large={true}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        fill={true}
+      />
     </FormGroup>
   );
 };

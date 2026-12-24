@@ -1,4 +1,5 @@
-
 import intl from 'react-intl-universal';
 
-export const getLanguages = () => [{ name: intl.get('english'), value: 'en' }];
+export const getLanguages = (): Array<{ name: string; value: string }> => [
+  { name: intl.get('english'), value: 'en' },
+];

@@ -1,76 +1,90 @@
+import { Intent } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Formik, Form, FormikHelpers } from 'formik';
+import { isEmpty } from 'lodash';
 import React from 'react';
 import intl from 'react-intl-universal';
-import classNames from 'classnames';
 import { useHistory } from 'react-router-dom';
-import { Formik, Form } from 'formik';
-import { Intent } from '@blueprintjs/core';
-import { isEmpty } from 'lodash';
-import { CLASSES } from '@/constants/classes';
-import { CreateCreditNoteFormSchema, EditCreditNoteFormSchema } from './VendorCreditNoteForm.schema';
-
-import VendorCreditNoteFormHeader from './VendorCreditNoteFormHeader';
-import VendorCreditNoteItemsEntriesEditor from './VendorCreditNoteItemsEntriesEditor';
-import VendorCreditNoteFormFooter from './VendorCreditNoteFormFooter';
-import VendorCreditNoteFloatingActions from './VendorCreditNoteFloatingActions';
-import VendorCreditNoteFormDialogs from './VendorCreditNoteFormDialogs';
-import VendorCreditNoteFormTopBar from './VendorCreditNoteFormTopBar';
-
-import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
-
-import { AppToaster } from '@/components';
-import { compose, safeSumBy, transactionNumber } from '@/utils';
 import {
-  defaultVendorsCreditNote,
+  defaultVendorCredit,
   filterNonZeroEntries,
   transformToEditForm,
   transformFormValuesToRequest,
+  type VendorCreditFormValues,
 } from './utils';
+import { VendorCreditNoteFloatingActions } from './VendorCreditNoteFloatingActions';
+import {
+  CreateCreditNoteFormSchema,
+  EditCreditNoteFormSchema,
+} from './VendorCreditNoteForm.schema';
+import { VendorCreditNoteFormDialogs } from './VendorCreditNoteFormDialogs';
+import { VendorCreditNoteFormFooter } from './VendorCreditNoteFormFooter';
+import { VendorCreditNoteFormHeader } from './VendorCreditNoteFormHeader';
+import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
+import { VendorCreditNoteFormTopBar } from './VendorCreditNoteFormTopBar';
+import { VendorCreditNoteItemsEntriesEditor } from './VendorCreditNoteItemsEntriesEditor';
+import { AppToaster, Box } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { safeSumBy, transactionNumber } from '@/utils';
 
-import withSettings from '@/containers/Settings/withSettings';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
+interface VendorCreditNoteFormInnerProps {}
 
 /**
  * Vendor Credit note form.
  */
-function VendorCreditNoteForm({
-  // #withSettings
-  vendorcreditAutoIncrement,
-  vendorcreditNumberPrefix,
-  vendorcreditNextNumber,
+function VendorCreditNoteFormInner({}: VendorCreditNoteFormInnerProps) {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
   const history = useHistory();
 
   // Vendor Credit note form context.
-  const { isNewMode, submitPayload, vendorCredit, newVendorCredit, createVendorCreditMutate, editVendorCreditMutate } =
-    useVendorCreditNoteFormContext();
+  const {
+    isNewMode,
+    submitPayload,
+    vendorCredit,
+    newVendorCredit,
+    createVendorCreditMutate,
+    editVendorCreditMutate,
+    vendorCreditSettings,
+  } = useVendorCreditNoteFormContext();
+
+  const vendorcreditAutoIncrement = vendorCreditSettings?.autoIncrement as
+    | boolean
+    | undefined;
+  const vendorcreditNextNumber = vendorCreditSettings?.nextNumber as
+    | number
+    | undefined;
+  const vendorcreditNumberPrefix = vendorCreditSettings?.numberPrefix as
+    | string
+    | undefined;
 
   // Credit number.
-  const vendorCreditNumber = transactionNumber(vendorcreditNumberPrefix, vendorcreditNextNumber);
-
-  // Initial values.
-  const initialValues = React.useMemo(
-    () => ({
-      ...(!isEmpty(vendorCredit)
-        ? {
-            ...transformToEditForm(vendorCredit),
-          }
-        : {
-            ...defaultVendorsCreditNote,
-            ...(vendorcreditAutoIncrement && {
-              vendor_credit_number: vendorCreditNumber,
-            }),
-            currency_code: base_currency,
-            ...newVendorCredit,
-          }),
-    }),
-    [vendorCredit, base_currency],
+  const vendorCreditNumber = transactionNumber(
+    vendorcreditNumberPrefix,
+    vendorcreditNextNumber,
   );
 
+  // Initial values.
+  const initialValues: VendorCreditFormValues = React.useMemo(() => {
+    if (!isEmpty(vendorCredit)) {
+      return transformToEditForm(vendorCredit);
+    }
+    return {
+      ...defaultVendorCredit,
+      ...(vendorcreditAutoIncrement && {
+        vendorCreditNumber,
+      }),
+      currencyCode: baseCurrency ?? '',
+      ...(Array.isArray(newVendorCredit) ? {} : newVendorCredit),
+    };
+  }, [vendorCredit, baseCurrency]);
+
   // Handles form submit.
-  const handleFormSubmit = (values, { setSubmitting, setErrors, resetForm }) => {
+  const handleFormSubmit = (
+    values: VendorCreditFormValues,
+    { setSubmitting, resetForm }: FormikHelpers<VendorCreditFormValues>,
+  ) => {
     const entries = filterNonZeroEntries(values.entries);
     const totalQuantity = safeSumBy(entries, 'quantity');
 
@@ -84,63 +98,78 @@ function VendorCreditNoteForm({
     }
     const form = {
       ...transformFormValuesToRequest(values),
-      open: submitPayload.open,
+      open: submitPayload?.open ?? false,
     };
     // Handle the request success.
-    const onSuccess = (response) => {
+    const onSuccess = () => {
       AppToaster.show({
-        message: intl.get(isNewMode ? 'vendor_credits.success_message' : 'vendor_credits.edit_success_message'),
+        message: intl.get(
+          isNewMode
+            ? 'vendor_credits.success_message'
+            : 'vendor_credits.edit_success_message',
+        ),
         intent: Intent.SUCCESS,
       });
       setSubmitting(false);
 
-      if (submitPayload.redirect) {
+      if (submitPayload?.redirect) {
         history.push('/vendor-credits');
       }
-      if (submitPayload.resetForm) {
+      if (submitPayload?.resetForm) {
         resetForm();
       }
     };
     // Handle the request error.
-    const onError = ({
-      response: {
-        data: { errors },
-      },
-    }) => {
+    const onError = () => {
       setSubmitting(false);
     };
     if (isNewMode) {
       createVendorCreditMutate(form).then(onSuccess).catch(onError);
-    } else {
-      editVendorCreditMutate([vendorCredit.id, form]).then(onSuccess).catch(onError);
+    } else if (vendorCredit) {
+      editVendorCreditMutate([vendorCredit.id, form])
+        .then(onSuccess)
+        .catch(onError);
     }
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM, CLASSES.PAGE_FORM_STRIP_STYLE, CLASSES.PAGE_FORM_VENDOR_CREDIT_NOTE)}>
-      <Formik
-        validationSchema={isNewMode ? CreateCreditNoteFormSchema : EditCreditNoteFormSchema}
-        initialValues={initialValues}
-        onSubmit={handleFormSubmit}
+    <Formik<VendorCreditFormValues>
+      validationSchema={
+        isNewMode ? CreateCreditNoteFormSchema : EditCreditNoteFormSchema
+      }
+      initialValues={initialValues}
+      onSubmit={handleFormSubmit}
+    >
+      <Form
+        className={css({
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+        })}
       >
-        <Form>
-          <VendorCreditNoteFormTopBar />
-          <VendorCreditNoteFormHeader />
-          <VendorCreditNoteItemsEntriesEditor />
-          <VendorCreditNoteFormFooter />
-          <VendorCreditNoteFloatingActions />
+        <PageForm flex={1}>
+          <PageForm.Body>
+            <VendorCreditNoteFormTopBar />
+            <VendorCreditNoteFormHeader />
+
+            <Box p="18px 32px 0">
+              <VendorCreditNoteItemsEntriesEditor />
+            </Box>
+
+            <VendorCreditNoteFormFooter />
+          </PageForm.Body>
+
+          <PageForm.Footer>
+            <VendorCreditNoteFloatingActions />
+          </PageForm.Footer>
+
+          {/* ---------- Dialogs ---------- */}
           <VendorCreditNoteFormDialogs />
-        </Form>
-      </Formik>
-    </div>
+        </PageForm>
+      </Form>
+    </Formik>
   );
 }
 
-export default compose(
-  withSettings(({ vendorsCreditNoteSetting }) => ({
-    vendorcreditAutoIncrement: vendorsCreditNoteSetting?.autoIncrement,
-    vendorcreditNextNumber: vendorsCreditNoteSetting?.nextNumber,
-    vendorcreditNumberPrefix: vendorsCreditNoteSetting?.numberPrefix,
-  })),
-  withCurrentOrganization(),
-)(VendorCreditNoteForm);
+export const VendorCreditNoteForm = VendorCreditNoteFormInner;

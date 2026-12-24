@@ -1,26 +1,51 @@
-import React from 'react';
 import styled from 'styled-components';
-
-import { T, TotalLines, TotalLine, TotalLineBorderStyle, TotalLineTextStyle } from '@/components';
 import { useVendorCreditDetailDrawerContext } from './VendorCreditDetailDrawerProvider';
+import {
+  T,
+  TotalLines,
+  TotalLine,
+  TotalLineBorderStyle,
+  TotalLineTextStyle,
+} from '@/components';
 
 /**
  * Vendor Credit detail panel footer.
  */
-export default function VendorCreditDetailDrawerFooter() {
+export function VendorCreditDetailDrawerFooter() {
   const { vendorCredit } = useVendorCreditDetailDrawerContext();
 
+  if (!vendorCredit) {
+    return null;
+  }
   return (
     <VendorCreditFooterRoot>
       <VendorCreditTotalLines labelColWidth={'180px'} amountColWidth={'180px'}>
         <TotalLine
           title={<T id={'vendor_credit.drawer.label_subtotal'} />}
-          value={vendorCredit.formatted_subtotal}
+          value={vendorCredit.formattedSubtotal}
           borderStyle={TotalLineBorderStyle.SingleDark}
         />
+        {vendorCredit?.discountAmountFormatted && (
+          <TotalLine
+            title={
+              vendorCredit.discountPercentageFormatted
+                ? `Discount [${vendorCredit.discountPercentageFormatted}]`
+                : 'Discount'
+            }
+            value={vendorCredit.discountAmountFormatted}
+            textStyle={TotalLineTextStyle.Regular}
+          />
+        )}
+        {vendorCredit?.adjustmentFormatted && (
+          <TotalLine
+            title={'Adjustment'}
+            value={vendorCredit.adjustmentFormatted}
+            textStyle={TotalLineTextStyle.Regular}
+          />
+        )}
         <TotalLine
           title={<T id={'vendor_credit.drawer.label_total'} />}
-          value={vendorCredit.formatted_amount}
+          value={vendorCredit.totalFormatted}
           borderStyle={TotalLineBorderStyle.DoubleDark}
           textStyle={TotalLineTextStyle.Bold}
         />

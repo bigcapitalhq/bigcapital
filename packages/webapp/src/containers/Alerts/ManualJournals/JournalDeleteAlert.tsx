@@ -1,40 +1,47 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
+import { handleDeleteErrors } from './_utils';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import { AppToaster, FormattedMessage as T } from '@/components';
+import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useDeleteJournal } from '@/hooks/query';
 
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
+interface JournalDeleteAlertPayload {
+  manualJournalId: number;
+  journalNumber: string;
+}
 
-import { compose } from '@/utils';
-import { DRAWERS } from '@/constants/drawers';
+interface JournalDeleteAlertProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: JournalDeleteAlertPayload;
+}
 
 /**
  * Journal delete alert.
  */
-function JournalDeleteAlert({
+function JournalDeleteAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { manualJournalId, journalNumber },
-
-  // #withAlertActions
   closeAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
-  const { mutateAsync: deleteJournalMutate, isLoading } = useDeleteJournal();
+}: JournalDeleteAlertProps): React.ReactElement {
+  const { mutateAsync: deleteJournalMutate, isPending: isLoading } =
+    useDeleteJournal();
 
-  // Handle cancel delete manual journal.
   const handleCancelAlert = () => {
     closeAlert(name);
   };
 
-  // Handle confirm delete manual journal.
   const handleConfirmManualJournalDelete = () => {
     deleteJournalMutate(manualJournalId)
       .then(() => {
@@ -44,18 +51,22 @@ function JournalDeleteAlert({
           }),
           intent: Intent.SUCCESS,
         });
-        closeAlert(name);
         closeDrawer(DRAWERS.JOURNAL_DETAILS);
       })
-      .catch(() => {
+      .catch(
+        ({ data: { errors } }: { data: { errors: { type: string }[] } }) => {
+          handleDeleteErrors(errors);
+        },
+      )
+      .finally(() => {
         closeAlert(name);
       });
   };
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
@@ -70,4 +81,9 @@ function JournalDeleteAlert({
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions, withDrawerActions)(JournalDeleteAlert);
+export const JournalDeleteAlert = FF.pipe(
+  JournalDeleteAlertInner,
+  withDrawerActions,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

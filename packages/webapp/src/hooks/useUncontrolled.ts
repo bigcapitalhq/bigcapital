@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 interface UseUncontrolledInput<T> {
   /** Value for controlled state */
@@ -14,8 +14,15 @@ interface UseUncontrolledInput<T> {
   onChange?(value: T): void;
 }
 
-export function useUncontrolled<T>({ value, initialValue, finalValue, onChange = () => {} }: UseUncontrolledInput<T>) {
-  const [uncontrolledValue, setUncontrolledValue] = useState(initialValue !== undefined ? initialValue : finalValue);
+export function useUncontrolled<T>({
+  value,
+  initialValue,
+  finalValue,
+  onChange = () => {},
+}: UseUncontrolledInput<T>): [T, (value: T) => void, boolean] {
+  const [uncontrolledValue, setUncontrolledValue] = useState(
+    initialValue !== undefined ? initialValue : finalValue,
+  );
 
   const handleUncontrolledChange = (val: T) => {
     setUncontrolledValue(val);

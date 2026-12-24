@@ -1,10 +1,11 @@
+import { FormGroup, Radio, Button, Intent } from '@blueprintjs/core';
+import { Form, useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Form, useFormikContext } from 'formik';
-import styled from 'styled-components';
-import { FormGroup, Radio, Button, Intent } from '@blueprintjs/core';
 import { useHistory } from 'react-router-dom';
-
+import styled from 'styled-components';
+import { useAccountantFormContext } from './AccountantFormProvider';
+import type { AccountantFormValues } from './types';
 import {
   FormattedMessage as T,
   AccountsSelect,
@@ -15,15 +16,18 @@ import {
   FRadioGroup,
 } from '@/components';
 import { ACCOUNT_PARENT_TYPE, ACCOUNT_TYPE } from '@/constants/accountTypes';
-import { useAccountantFormContext } from './AccountantFormProvider';
+
+// AccountsSelect expects a typed array; the SDK AccountsList is a wider list
+// response — bridge with a loose cast at the boundary.
+const accountsForSelect = (accounts: unknown) => accounts as never;
 
 /**
  * Accountant form.
  */
-export default function AccountantForm() {
+export function AccountantForm() {
   const history = useHistory();
   const { accounts } = useAccountantFormContext();
-  const { isSubmitting } = useFormikContext();
+  const { isSubmitting } = useFormikContext<AccountantFormValues>();
 
   const handleCloseClick = () => {
     history.go(-1);
@@ -44,16 +48,22 @@ export default function AccountantForm() {
         <FFormGroup inline={true} name={'accounts.accountCodeRequired'}>
           <FCheckbox
             inline={true}
-            label={<T id={'make_account_code_required_when_create_a_new_accounts'} />}
+            labelElement={
+              <T id={'make_account_code_required_when_create_a_new_accounts'} />
+            }
             name={'accounts.accountCodeRequired'}
           />
         </FFormGroup>
 
         {/*------------ Account Code (unique) -----------*/}
-        <FFormGroup name={'accounts.accountCodeUnique'} type={'checkbox'} inline={true}>
+        <FFormGroup name={'accounts.accountCodeUnique'} inline={true}>
           <FCheckbox
             inline={true}
-            label={<T id={'should_account_code_be_unique_when_create_a_new_account'} />}
+            labelElement={
+              <T
+                id={'should_account_code_be_unique_when_create_a_new_account'}
+              />
+            }
             name={'accounts.accountCodeUnique'}
           />
         </FFormGroup>
@@ -61,7 +71,6 @@ export default function AccountantForm() {
 
       {/* ----------- Accounting Basis ----------- */}
       <FormGroup
-        name={'organization.accountingBasis'}
         labelInfo={<FieldRequiredHint />}
         label={
           <strong>
@@ -83,15 +92,25 @@ export default function AccountantForm() {
             <T id={'deposit_customer_account'} />
           </strong>
         }
-        helperText={<T id={'select_a_preferred_account_to_deposit_into_it_after_customer_make_payment'} />}
+        helperText={
+          <T
+            id={
+              'select_a_preferred_account_to_deposit_into_it_after_customer_make_payment'
+            }
+          />
+        }
         labelInfo={<FieldRequiredHint />}
         fastField={true}
       >
         <AccountsSelect
           name={'paymentReceives.preferredDepositAccount'}
-          items={accounts}
+          items={accountsForSelect(accounts)}
           placeholder={<T id={'select_payment_account'} />}
-          filterByTypes={[ACCOUNT_TYPE.CASH, ACCOUNT_TYPE.BANK, ACCOUNT_TYPE.OTHER_CURRENT_ASSET]}
+          filterByTypes={[
+            ACCOUNT_TYPE.CASH,
+            ACCOUNT_TYPE.BANK,
+            ACCOUNT_TYPE.OTHER_CURRENT_ASSET,
+          ]}
           fastField={true}
         />
       </AccountantFormGroup>
@@ -104,15 +123,25 @@ export default function AccountantForm() {
             <T id={'withdrawal_vendor_account'} />
           </strong>
         }
-        helperText={<T id={'select_a_preferred_account_to_deposit_into_it_after_customer_make_payment'} />}
+        helperText={
+          <T
+            id={
+              'select_a_preferred_account_to_deposit_into_it_after_customer_make_payment'
+            }
+          />
+        }
         labelInfo={<FieldRequiredHint />}
         fastField={true}
       >
         <AccountsSelect
           name={'billPayments.withdrawalAccount'}
-          items={accounts}
+          items={accountsForSelect(accounts)}
           placeholder={<T id={'select_payment_account'} />}
-          filterByTypes={[ACCOUNT_TYPE.CASH, ACCOUNT_TYPE.BANK, ACCOUNT_TYPE.OTHER_CURRENT_ASSET]}
+          filterByTypes={[
+            ACCOUNT_TYPE.CASH,
+            ACCOUNT_TYPE.BANK,
+            ACCOUNT_TYPE.OTHER_CURRENT_ASSET,
+          ]}
           fastField={true}
         />
       </AccountantFormGroup>
@@ -125,13 +154,19 @@ export default function AccountantForm() {
             <T id={'customer_advance_deposit'} />
           </strong>
         }
-        helperText={<T id={'select_a_preferred_account_to_deposit_into_it_vendor_advanced_deposits'} />}
+        helperText={
+          <T
+            id={
+              'select_a_preferred_account_to_deposit_into_it_vendor_advanced_deposits'
+            }
+          />
+        }
         labelInfo={<FieldRequiredHint />}
         fastField={true}
       >
         <AccountsSelect
           name={'paymentReceives.preferredAdvanceDeposit'}
-          items={accounts}
+          items={accountsForSelect(accounts)}
           placeholder={<T id={'select_payment_account'} />}
           filterByParentTypes={[ACCOUNT_PARENT_TYPE.CURRENT_ASSET]}
           fastField={true}

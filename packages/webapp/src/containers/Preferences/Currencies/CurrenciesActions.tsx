@@ -1,21 +1,31 @@
-import React, { useCallback } from 'react';
 import { Button, Intent } from '@blueprintjs/core';
-import { compose } from '@/utils';
+import * as FF from 'fp-ts/function';
+import React, { useCallback } from 'react';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { Icon, FormattedMessage as T } from '@/components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
-function CurrenciesActions({ openDialog }) {
+type CurrenciesActionsInnerProps = Pick<WithDialogActionsProps, 'openDialog'>;
+
+function CurrenciesActionsInner({ openDialog }: CurrenciesActionsInnerProps) {
   const handleClickNewCurrency = useCallback(() => {
     openDialog('currency-form');
   }, [openDialog]);
 
   return (
     <div className="users-actions">
-      <Button icon={<Icon icon="plus" iconSize={12} />} onClick={handleClickNewCurrency} intent={Intent.PRIMARY}>
+      <Button
+        icon={<Icon icon="plus" iconSize={12} />}
+        onClick={handleClickNewCurrency}
+        intent={Intent.PRIMARY}
+      >
         <T id={'new_currency'} />
       </Button>
     </div>
   );
 }
 
-export default compose(withDialogActions)(CurrenciesActions);
+export const CurrenciesActions = FF.pipe(
+  CurrenciesActionsInner,
+  withDialogActions,
+);

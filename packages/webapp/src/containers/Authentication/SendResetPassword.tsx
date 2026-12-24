@@ -1,33 +1,42 @@
-import React, { useMemo } from 'react';
-import intl from 'react-intl-universal';
-import { Formik } from 'formik';
-import { Link, useHistory } from 'react-router-dom';
 import { Intent } from '@blueprintjs/core';
-
+import { Formik, FormikHelpers } from 'formik';
+import intl from 'react-intl-universal';
+import { Link, useHistory } from 'react-router-dom';
+import {
+  AuthFooterLink,
+  AuthFooterLinks,
+  AuthInsiderCard,
+} from './_components';
+import { useAuthMetaBoot } from './AuthMetaBoot';
+import { SendResetPasswordForm } from './SendResetPasswordForm';
+import {
+  SendResetPasswordSchema,
+  transformSendResetPassErrorsToToasts,
+  SendResetPasswordValues,
+} from './utils';
+import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster, FormattedMessage as T } from '@/components';
+import { AuthInsider } from '@/containers/Authentication/AuthInsider';
 import { useAuthSendResetPassword } from '@/hooks/query';
 
-import SendResetPasswordForm from './SendResetPasswordForm';
-import { AuthFooterLink, AuthFooterLinks, AuthInsiderCard } from './_components';
-import { SendResetPasswordSchema, transformSendResetPassErrorsToToasts } from './utils';
-import AuthInsider from '@/containers/Authentication/AuthInsider';
-import { useAuthMetaBoot } from './AuthMetaBoot';
-
-const initialValues = {
+const initialValues: SendResetPasswordValues = {
   crediential: '',
 };
 
 /**
  * Send reset password page.
  */
-export default function SendResetPassword() {
+export function SendResetPassword() {
   const history = useHistory();
   const { mutateAsync: sendResetPasswordMutate } = useAuthSendResetPassword();
 
   // Handle form submitting.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: SendResetPasswordValues,
+    { setSubmitting }: FormikHelpers<SendResetPasswordValues>,
+  ) => {
     sendResetPasswordMutate({ email: values.crediential })
-      .then((response) => {
+      .then(() => {
         AppToaster.show({
           message: intl.get('check_your_email_for_a_link_to_reset'),
           intent: Intent.SUCCESS,
@@ -35,20 +44,16 @@ export default function SendResetPassword() {
         history.push('/auth/login');
         setSubmitting(false);
       })
-      .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
-          const toastBuilders = transformSendResetPassErrorsToToasts(errors);
+      .catch((response: ApiError) => {
+        const toastMessages = transformSendResetPassErrorsToToasts(
+          response.data,
+        );
 
-          toastBuilders.forEach((builder) => {
-            AppToaster.show(builder);
-          });
-          setSubmitting(false);
-        },
-      );
+        toastMessages.forEach((toastMessage) => {
+          AppToaster.show(toastMessage);
+        });
+        setSubmitting(false);
+      });
   };
 
   return (

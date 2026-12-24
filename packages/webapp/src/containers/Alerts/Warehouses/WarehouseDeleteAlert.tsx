@@ -1,38 +1,37 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
-import { AppToaster, FormattedMessage as T, FormattedHTMLMessage } from '@/components';
-
-import { useDeleteWarehouse } from '@/hooks/query';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import {
+  AppToaster,
+  FormattedHTMLMessage,
+  FormattedMessage as T,
+} from '@/components';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { handleDeleteErrors } from '@/containers/Preferences/Warehouses/utils';
+import { useDeleteWarehouse } from '@/hooks/query';
 
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
+interface WarehouseDeleteAlertProps extends WithAlertActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: { warehouseId: number };
+}
 
-import { compose } from '@/utils';
-
-/**
- * Warehouse delete alert
- * @returns
- */
-function WarehouseDeleteAlert({
+function WarehouseDeleteAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { warehouseId },
-
-  // #withAlertActions
   closeAlert,
-}) {
-  const { mutateAsync: deleteWarehouseMutate, isLoading } = useDeleteWarehouse();
+}: WarehouseDeleteAlertProps): React.ReactElement {
+  const { mutateAsync: deleteWarehouseMutate, isPending } =
+    useDeleteWarehouse();
 
-  // handle cancel delete warehouse alert.
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
 
-  // handleConfirm delete invoice
   const handleConfirmWarehouseDelete = () => {
     deleteWarehouseMutate(warehouseId)
       .then(() => {
@@ -41,15 +40,9 @@ function WarehouseDeleteAlert({
           intent: Intent.SUCCESS,
         });
       })
-      .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
-          handleDeleteErrors(errors);
-        },
-      )
+      .catch(({ data: { errors } }) => {
+        handleDeleteErrors(errors);
+      })
       .finally(() => {
         closeAlert(name);
       });
@@ -57,20 +50,24 @@ function WarehouseDeleteAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelDeleteAlert}
       onConfirm={handleConfirmWarehouseDelete}
-      loading={isLoading}
+      loading={isPending}
     >
-      <p>
+      <p data-testId={'warehouse-delete-alert'}>
         <FormattedHTMLMessage id={'warehouse.once_delete_this_warehouse'} />
       </p>
     </Alert>
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions)(WarehouseDeleteAlert);
+export const WarehouseDeleteAlert = FF.pipe(
+  WarehouseDeleteAlertInner,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

@@ -1,221 +1,173 @@
+import { Classes, Position, ControlGroup } from '@blueprintjs/core';
+import classNames from 'classnames';
+import { useFormikContext } from 'formik';
+import { isEqual } from 'lodash';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-import { isEqual } from 'lodash';
-import { Classes, FormGroup, InputGroup, TextArea, Position, ControlGroup } from '@blueprintjs/core';
-import { useAutofocus } from '@/hooks';
-import classNames from 'classnames';
-import { CLASSES, ACCOUNT_TYPE, Features } from '@/constants';
-import { DateInput } from '@blueprintjs/datetime';
-
+import { useQuickPaymentMadeContext } from './QuickPaymentMadeFormProvider';
+import { useSetPrimaryBranchToForm } from './utils';
+import type { QuickPaymentMadeFormValues } from './types';
 import {
   FieldRequiredHint,
   Col,
   Row,
-  FormattedMessage as T,
-  AccountsSuggestField,
+  FAccountsSuggestField,
   InputPrependText,
-  MoneyInputGroup,
   Icon,
   If,
   FeatureCan,
   ExchangeRateMutedField,
   BranchSelect,
-  BranchSelectButton,
+  FFormGroup,
+  FInputGroup,
+  FDateInput,
+  FTextArea,
+  FMoneyInputGroup,
 } from '@/components';
-import { inputIntent, momentFormatter, tansformDateValue, handleDateChange } from '@/utils';
-import { useSetPrimaryBranchToForm } from './utils';
-import { useQuickPaymentMadeContext } from './QuickPaymentMadeFormProvider';
-
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-import { compose } from '@/utils';
+import { CLASSES, ACCOUNT_TYPE, Features } from '@/constants';
+import { NS } from '@/constants/classes';
+import { useAutofocus, useDateInputFormatter } from '@/hooks';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 /**
  * Quick payment made form fields.
  */
-function QuickPaymentMadeFormFields({
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
-  const { accounts, branches, baseCurrency } = useQuickPaymentMadeContext();
+function QuickPaymentMadeFormFieldsInner(): React.ReactElement {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
+  const { accounts, branches } = useQuickPaymentMadeContext();
 
   // Intl context.
-  const { values } = useFormikContext();
+  const { values } = useFormikContext<QuickPaymentMadeFormValues>();
 
-  const paymentMadeFieldRef = useAutofocus();
+  const paymentMadeFieldRef = useAutofocus<HTMLInputElement>();
 
   // Sets the primary branch to form.
   useSetPrimaryBranchToForm();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <div className={Classes.DIALOG_BODY}>
       <FeatureCan feature={Features.Branches}>
         <Row>
           <Col xs={5}>
-            <FormGroup label={<T id={'branch'} />} className={classNames('form-group--select-list', Classes.FILL)}>
+            <FFormGroup label={intl.get('branch')} name={'branchId'}>
               <BranchSelect
-                name={'branch_id'}
+                name={'branchId'}
                 branches={branches}
-                input={BranchSelectButton}
                 popoverProps={{ minimal: true }}
               />
-            </FormGroup>
+            </FFormGroup>
           </Col>
         </Row>
         <BranchRowDivider />
       </FeatureCan>
+
       <Row>
+        {/* ------------- Vendor name ------------- */}
         <Col xs={5}>
-          {/* ------------- Vendor name ------------- */}
-          <FastField name={'vendor_id'}>
-            {({ from, field, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'vendor_name'} />}
-                className={classNames('form-group--select-list', CLASSES.FILL)}
-                labelInfo={<FieldRequiredHint />}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name={'vendor'} />}
-              >
-                <InputGroup intent={inputIntent({ error, touched })} minimal={true} disabled={true} {...field} />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup name={'vendorId'} label={intl.get('vendor_name')}>
+            <FInputGroup name={'vendorId'} disabled={true} />
+          </FFormGroup>
         </Col>
+
+        {/* ------------ Payment number. ------------ */}
         <Col xs={5}>
-          {/* ------------ Payment number. ------------ */}
-          <FastField name={'payment_number'}>
-            {({ form, field, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'payment_no'} />}
-                className={('form-group--payment_number', CLASSES.FILL)}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name="payment_number" />}
-              >
-                <InputGroup intent={inputIntent({ error, touched })} minimal={true} {...field} />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup name={'paymentNumber'} label={intl.get('payment_no')}>
+            <FInputGroup name={'paymentNumber'} />
+          </FFormGroup>
         </Col>
       </Row>
-      {/*------------ Amount Received -----------*/}
-      <FastField name={'payment_amount'}>
-        {({ form: { values, setFieldValue }, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'amount_received'} />}
-            labelInfo={<FieldRequiredHint />}
-            className={classNames('form-group--payment_amount', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="payment_amount" />}
-          >
-            <ControlGroup>
-              <InputPrependText text={values.currency_code} />
 
-              <MoneyInputGroup
-                value={value}
-                minimal={true}
-                onChange={(amount) => {
-                  setFieldValue('payment_amount', amount);
-                }}
-                intent={inputIntent({ error, touched })}
-                inputRef={(ref) => (paymentMadeFieldRef.current = ref)}
-              />
-            </ControlGroup>
-          </FormGroup>
-        )}
-      </FastField>
+      {/*------------ Amount Received ----------- */}
+      <FFormGroup name={'amount'} label={intl.get('amount_received')}>
+        <ControlGroup>
+          <InputPrependText text={values.currencyCode} />
+          <FMoneyInputGroup
+            name={'amount'}
+            minimal={true}
+            inputRef={(ref: HTMLInputElement | null) => {
+              paymentMadeFieldRef.current = ref;
+            }}
+          />
+        </ControlGroup>
+      </FFormGroup>
 
-      <If condition={!isEqual(base_currency, values.currency_code)}>
-        {/*------------ exchange rate -----------*/}
+      <If condition={!isEqual(baseCurrency, values.currencyCode)}>
+        {/*------------ exchange rate ----------- */}
         <ExchangeRateMutedField
-          name={'exchange_rate'}
-          fromCurrency={base_currency}
-          toCurrency={values.currency_code}
+          name={'exchangeRate'}
+          fromCurrency={baseCurrency}
+          toCurrency={values.currencyCode}
           formGroupProps={{ label: '', inline: false }}
-          date={values.payment_date}
-          exchangeRate={values.exchange_rate}
+          date={values.paymentDate}
+          exchangeRate={values.exchangeRate}
         />
       </If>
+
       <Row>
         <Col xs={5}>
           {/* ------------- Payment date ------------- */}
-          <FastField name={'payment_date'}>
-            {({ form, field: { value }, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'payment_date'} />}
-                labelInfo={<FieldRequiredHint />}
-                className={classNames('form-group--select-list', CLASSES.FILL)}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name="payment_date" />}
-              >
-                <DateInput
-                  {...momentFormatter('YYYY/MM/DD')}
-                  value={tansformDateValue(value)}
-                  onChange={handleDateChange((formattedDate) => {
-                    form.setFieldValue('payment_date', formattedDate);
-                  })}
-                  popoverProps={{ position: Position.BOTTOM, minimal: true }}
-                  inputProps={{
-                    leftIcon: <Icon icon={'date-range'} />,
-                  }}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'paymentDate'}
+            label={intl.get('payment_date')}
+            labelInfo={<FieldRequiredHint />}
+            className={classNames('form-group--select-list', CLASSES.FILL)}
+          >
+            <FDateInput
+              name={'paymentDate'}
+              {...dateInputFormatter}
+              popoverProps={{ position: Position.BOTTOM, minimal: true }}
+              inputProps={{
+                leftIcon: <Icon icon={'date-range'} />,
+              }}
+            />
+          </FFormGroup>
         </Col>
+
         <Col xs={5}>
           {/* ------------ payment account ------------ */}
-          <FastField name={'payment_account_id'}>
-            {({ form, field: { value }, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'payment_account'} />}
-                className={classNames('form-group--payment_account_id', 'form-group--select-list', CLASSES.FILL)}
-                labelInfo={<FieldRequiredHint />}
-                intent={inputIntent({ error, touched })}
-                helperText={<ErrorMessage name={'payment_account_id'} />}
-              >
-                <AccountsSuggestField
-                  accounts={accounts}
-                  onAccountSelected={({ id }) => form.setFieldValue('payment_account_id', id)}
-                  inputProps={{
-                    placeholder: intl.get('select_account'),
-                  }}
-                  filterByTypes={[ACCOUNT_TYPE.CASH, ACCOUNT_TYPE.BANK, ACCOUNT_TYPE.OTHER_CURRENT_ASSET]}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'paymentAccountId'}
+            label={intl.get('payment_account')}
+          >
+            <FAccountsSuggestField
+              name={'paymentAccountId'}
+              items={accounts ?? []}
+              inputProps={{
+                placeholder: intl.get('select_account'),
+              }}
+              filterByTypes={[
+                ACCOUNT_TYPE.CASH,
+                ACCOUNT_TYPE.BANK,
+                ACCOUNT_TYPE.OTHER_CURRENT_ASSET,
+              ]}
+            />
+          </FFormGroup>
         </Col>
       </Row>
+
       {/* ------------ Reference No. ------------ */}
-      <FastField name={'reference'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference'} />}
-            className={classNames('form-group--reference', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference" />}
-          >
-            <InputGroup intent={inputIntent({ error, touched })} minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup name={'reference'} label={intl.get('reference')}>
+        <FInputGroup name={'reference'} />
+      </FFormGroup>
+
       {/* --------- Statement --------- */}
-      <FastField name={'statement'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup label={<T id={'statement'} />} className={'form-group--statement'}>
-            <TextArea growVertically={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup name={'statement'} label={intl.get('statement')}>
+        <FTextArea name={'statement'} autoResize={true} fill={true} />
+      </FFormGroup>
     </div>
   );
 }
 
-export default compose(withCurrentOrganization())(QuickPaymentMadeFormFields);
+export const QuickPaymentMadeFormFields = QuickPaymentMadeFormFieldsInner;
 
 export const BranchRowDivider = styled.div`
   height: 1px;
   background: #ebf1f6;
   margin-bottom: 15px;
+
+  .${NS}-dark & {
+    background: rgba(255, 255, 255, 0.1);
+  }
 `;

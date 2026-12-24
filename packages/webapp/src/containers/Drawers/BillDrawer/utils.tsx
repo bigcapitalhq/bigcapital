@@ -1,18 +1,51 @@
+import {
+  Button,
+  Popover,
+  PopoverInteractionKind,
+  Position,
+  MenuItem,
+  Menu,
+  Intent,
+  Tag,
+} from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { Button, Popover, PopoverInteractionKind, Position, MenuItem, Menu, Intent, Tag } from '@blueprintjs/core';
-import { FormatNumberCell, TextOverviewTooltipCell, FormattedMessage as T, Choose, Icon } from '@/components';
-import { getColumnWidth } from '@/utils';
 import { useBillDrawerContext } from './BillDrawerProvider';
+import type { Bill } from '@bigcapital/sdk-ts';
+import {
+  TextOverviewTooltipCell,
+  FormattedMessage as T,
+  Choose,
+  Icon,
+} from '@/components';
+import { Features } from '@/constants/features';
+import { getEntryBatchAllocationsSummary } from '@/ee/batches/components';
+import { useFeatureCan } from '@/hooks/state';
+import { getColumnWidth } from '@/utils';
+
+interface BillDetailsStatusProps {
+  bill: Bill;
+}
+
+interface BillMenuItemPayload {
+  onConvert: () => void;
+  onAllocateLandedCost: () => void;
+}
+
+interface BillMenuItemProps {
+  payload: BillMenuItemPayload;
+  isLandedCostEnabled?: boolean;
+}
 
 /**
  * Retrieve bill readonly details entries table columns.
  */
 export const useBillReadonlyEntriesTableColumns = () => {
-  const {
-    bill: { entries },
-  } = useBillDrawerContext();
+  const { bill } = useBillDrawerContext();
+  const entries = bill?.entries ?? [];
+  const { featureCan } = useFeatureCan();
+  const isBatchTrackingEnabled = featureCan(Features.BatchTracking);
 
   return React.useMemo(
     () => [
@@ -25,6 +58,18 @@ export const useBillReadonlyEntriesTableColumns = () => {
         disableSortBy: true,
         textOverview: true,
       },
+      ...(isBatchTrackingEnabled
+        ? [
+            {
+              Header: intl.get('batch.column.batch_number'),
+              id: 'batch',
+              accessor: (entry: any) => getEntryBatchAllocationsSummary(entry),
+              width: 110,
+              disableSortBy: true,
+              textOverview: true,
+            },
+          ]
+        : []),
       {
         Header: intl.get('description'),
         accessor: 'description',
@@ -35,9 +80,8 @@ export const useBillReadonlyEntriesTableColumns = () => {
       },
       {
         Header: intl.get('quantity'),
-        accessor: 'quantity',
-        Cell: FormatNumberCell,
-        width: getColumnWidth(entries, 'quantity', {
+        accessor: 'quantityFormatted',
+        width: getColumnWidth(entries, 'quantityFormatted', {
           minWidth: 60,
           magicSpacing: 5,
         }),
@@ -47,7 +91,7 @@ export const useBillReadonlyEntriesTableColumns = () => {
       },
       {
         Header: intl.get('rate'),
-        accessor: 'rate_formatted',
+        accessor: 'rate',
         width: getColumnWidth(entries, 'rate', {
           minWidth: 60,
           magicSpacing: 5,
@@ -57,9 +101,21 @@ export const useBillReadonlyEntriesTableColumns = () => {
         textOverview: true,
       },
       {
+        id: 'discount',
+        Header: 'Discount',
+        accessor: 'discountFormatted',
+        align: 'right',
+        disableSortBy: true,
+        textOverview: true,
+        width: getColumnWidth(entries, 'discountFormatted', {
+          minWidth: 60,
+          magicSpacing: 5,
+        }),
+      },
+      {
         Header: intl.get('amount'),
-        accessor: 'total_formatted',
-        width: getColumnWidth(entries, 'total_formatted', {
+        accessor: 'totalFormatted',
+        width: getColumnWidth(entries, 'totalFormatted', {
           minWidth: 60,
           magicSpacing: 5,
         }),
@@ -68,7 +124,7 @@ export const useBillReadonlyEntriesTableColumns = () => {
         textOverview: true,
       },
     ],
-    [],
+    [entries, isBatchTrackingEnabled],
   );
 };
 
@@ -76,18 +132,18 @@ export const useBillReadonlyEntriesTableColumns = () => {
  * Bill details status.
  * @returns {React.JSX}
  */
-export function BillDetailsStatus({ bill }) {
+export function BillDetailsStatus({ bill }: BillDetailsStatusProps) {
   return (
     <Choose>
-      <Choose.When condition={bill.is_fully_paid && bill.is_open}>
+      <Choose.When condition={!!bill.isFullyPaid && !!bill.isOpen}>
         <StatusTag intent={Intent.SUCCESS} round={true}>
           <T id={'paid'} />
         </StatusTag>
       </Choose.When>
 
-      <Choose.When condition={bill.is_open}>
+      <Choose.When condition={!!bill.isOpen}>
         <Choose>
-          <Choose.When condition={bill.is_overdue}>
+          <Choose.When condition={!!bill.isOverdue}>
             <StatusTag intent={Intent.WARNING} round={true}>
               <T id={'overdue'} />
             </StatusTag>
@@ -108,19 +164,30 @@ export function BillDetailsStatus({ bill }) {
   );
 }
 
-export const BillMenuItem = ({ payload: { onConvert, onAllocateLandedCost } }) => {
+export const BillMenuItem = ({
+  payload,
+  isLandedCostEnabled = false,
+}: BillMenuItemProps) => {
   return (
     <Popover
       minimal={true}
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
-          <MenuItem onClick={onAllocateLandedCost} text={<T id={'bill.allocate_landed_coast'} />} />
-          <MenuItem onClick={onConvert} text={<T id={'bill.convert_to_credit_note'} />} />
+          {isLandedCostEnabled && (
+            <MenuItem
+              onClick={payload.onAllocateLandedCost}
+              text={<T id={'bill.allocate_landed_coast'} />}
+            />
+          )}
+          <MenuItem
+            onClick={payload.onConvert}
+            text={<T id={'bill.convert_to_credit_note'} />}
+          />
         </Menu>
       }
     >

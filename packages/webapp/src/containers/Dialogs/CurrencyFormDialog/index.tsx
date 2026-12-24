@@ -1,19 +1,40 @@
+import * as FF from 'fp-ts/function';
 import React, { lazy } from 'react';
+import type { CurrencyFormDialogPayload } from './types';
 import { FormattedMessage as T } from '@/components';
 import { Dialog, DialogSuspense } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
 
-const CurrencyFormDialogContent = lazy(() => import('./CurrencyFormDialogContent'));
+const CurrencyFormDialogContent = lazy(() =>
+  import('./CurrencyFormDialogContent').then((m) => ({
+    default: m.CurrencyFormDialogContent,
+  })),
+);
+
+interface CurrencyFormDialogProps {
+  dialogName: string;
+  payload: CurrencyFormDialogPayload;
+  isOpen: boolean | undefined;
+}
 
 /**
  * Currency form dialog.
  */
-function CurrencyFormDialog({ dialogName, payload = { action: '', id: null, currency: '' }, isOpen }) {
+function CurrencyFormDialog({
+  dialogName,
+  payload = { action: '' },
+  isOpen,
+}: CurrencyFormDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
-      title={payload.action === 'edit' ? <T id={'edit_currency'} /> : <T id={'new_currency'} />}
+      title={
+        payload.action === 'edit' ? (
+          <T id={'edit_currency'} />
+        ) : (
+          <T id={'new_currency'} />
+        )
+      }
       className={'dialog--currency-form'}
       isOpen={isOpen}
       autoFocus={true}
@@ -21,10 +42,14 @@ function CurrencyFormDialog({ dialogName, payload = { action: '', id: null, curr
       style={{ width: '400px' }}
     >
       <DialogSuspense>
-        <CurrencyFormDialogContent dialogName={dialogName} currencyCode={payload.currency} action={payload.action} />
+        <CurrencyFormDialogContent
+          dialogName={dialogName}
+          currency={payload.currency}
+          action={payload.action}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(CurrencyFormDialog);
+export const index = FF.pipe(CurrencyFormDialog, withDialogRedux());

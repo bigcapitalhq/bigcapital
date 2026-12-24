@@ -1,11 +1,11 @@
 import React from 'react';
-import CustomersBalanceSummaryGeneralPanelContent from './CustomersBalanceSummaryGeneralPanelContent';
+import { CustomersBalanceSummaryGeneralPanelContent } from './CustomersBalanceSummaryGeneralPanelContent';
 import { CustomersBalanceSummaryGeneralProvider } from './CustomersBalanceSummaryGeneralProvider';
 
 /**
  * Customers balance header - General panel.
  */
-export default function CustomersBalanceSummaryGeneralPanel() {
+export function CustomersBalanceSummaryGeneralPanel() {
   return (
     <CustomersBalanceSummaryGeneralProvider>
       <CustomersBalanceSummaryGeneralPanelContent />

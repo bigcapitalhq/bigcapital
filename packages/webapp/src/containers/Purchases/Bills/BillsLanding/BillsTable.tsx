@@ -1,156 +1,123 @@
-import React, { useCallback } from 'react';
+import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
-
-import { TABLES } from '@/constants/tables';
-import { DataTable, DashboardContentTable, TableSkeletonRows, TableSkeletonHeader } from '@/components';
-
-import BillsEmptyStatus from './BillsEmptyStatus';
-
-import withBills from './withBills';
-import withBillActions from './withBillsActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withSettings from '@/containers/Settings/withSettings';
-
-import { useBillsTableColumns, ActionsMenu } from './components';
+import { BillsEmptyStatus } from './BillsEmptyStatus';
 import { useBillsListContext } from './BillsListProvider';
-import { useMemorizedColumnsWidths } from '@/hooks';
-
-import { compose } from '@/utils';
+import { useBillsTableColumns, ActionsMenu } from './components';
+import { withBills } from './withBills';
+import { withBillsActions } from './withBillsActions';
+import type { BillTableRow } from './components';
+import type { WithBillsProps } from './withBills';
+import type { WithBillsActionsProps } from './withBillsActions';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { DRAWERS } from '@/constants/drawers';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 
-/**
- * Bills transactions datatable.
- */
+const Table = createDashboardListTable({
+  tableName: TABLES.BILLS,
+  rowName: 'bill',
+  identifierColumn: 'bill_number',
+  ActionsMenu,
+});
+
+interface BillsDataTableProps
+  extends Pick<WithBillsProps, 'billsTableState' | 'billsSelectedRows'>,
+    WithBillsActionsProps,
+    WithAlertActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps {}
+
 function BillsDataTable({
-  // #withBillsActions
   setBillsTableState,
-
-  // #withBills
+  setBillsSelectedRows,
   billsTableState,
-
-  // #withAlerts
+  billsSelectedRows,
   openAlert,
-
-  // #withDialogActions
   openDialog,
-
-  // #withDrawerActions
   openDrawer,
-
-  // #withSettings
-  billsTableSize,
-}) {
-  // Bills list context.
-  const { bills, pagination, isBillsLoading, isBillsFetching, isEmptyStatus } = useBillsListContext();
+}: BillsDataTableProps) {
+  const {
+    bills,
+    pagination,
+    isBillsLoading,
+    isBillsFetching,
+    isEmptyStatus,
+    billSettings,
+  } = useBillsListContext();
 
   const history = useHistory();
-
-  // Bills table columns.
   const columns = useBillsTableColumns();
 
-  const handleFetchData = useCallback(
-    ({ pageIndex, pageSize, sortBy }) => {
-      setBillsTableState({
-        pageIndex,
-        pageSize,
-        sortBy,
-      });
-    },
-    [setBillsTableState],
-  );
-
-  // Handle bill edit action.
-  const handleEditBill = (bill) => {
+  const handleEditBill = (bill: BillTableRow) => {
     history.push(`/bills/${bill.id}/edit`);
   };
 
-  // Handle convert to vendor credit.
-  const handleConvertToVendorCredit = ({ id }) => {
+  const handleConvertToVendorCredit = ({ id }: BillTableRow) => {
     history.push(`/vendor-credits/new?from_bill_id=${id}`, { billId: id });
   };
 
-  // Handle bill delete action.
-  const handleDeleteBill = (bill) => {
+  const handleDeleteBill = (bill: BillTableRow) => {
     openAlert('bill-delete', { billId: bill.id });
   };
 
-  // Handle bill open action.
-  const handleOpenBill = (bill) => {
+  const handleOpenBill = (bill: BillTableRow) => {
     openAlert('bill-open', { billId: bill.id });
   };
 
-  // Handle quick payment made action.
-  const handleQuickPaymentMade = ({ id }) => {
+  const handleQuickPaymentMade = ({ id }: BillTableRow) => {
     openDialog('quick-payment-made', { billId: id });
   };
 
-  // handle allocate landed cost.
-  const handleAllocateLandedCost = ({ id }) => {
+  const handleAllocateLandedCost = ({ id }: BillTableRow) => {
     openDialog('allocate-landed-cost', { billId: id });
   };
 
-  // Handle view detail bill.
-  const handleViewDetailBill = ({ id }) => {
+  const handleViewDetailBill = ({ id }: BillTableRow) => {
     openDrawer(DRAWERS.BILL_DETAILS, { billId: id });
   };
-
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.BILL_DETAILS, { billId: cell.row.original.id });
-  };
-
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] = useMemorizedColumnsWidths(TABLES.BILLS);
 
   if (isEmptyStatus) {
     return <BillsEmptyStatus />;
   }
 
   return (
-    <DashboardContentTable>
-      <DataTable
-        columns={columns}
-        data={bills}
-        loading={isBillsLoading}
-        headerLoading={isBillsLoading}
-        progressBarLoading={isBillsFetching}
-        onFetchData={handleFetchData}
-        manualSortBy={true}
-        selectionColumn={true}
-        noInitialFetch={true}
-        sticky={true}
-        pagination={true}
-        pagesCount={pagination.pagesCount}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={ActionsMenu}
-        onCellClick={handleCellClick}
-        initialColumnsWidths={initialColumnsWidths}
-        onColumnResizing={handleColumnResizing}
-        size={billsTableSize}
-        payload={{
-          onDelete: handleDeleteBill,
-          onEdit: handleEditBill,
-          onOpen: handleOpenBill,
-          onQuick: handleQuickPaymentMade,
-          onAllocateLandedCost: handleAllocateLandedCost,
-          onViewDetails: handleViewDetailBill,
-          onConvert: handleConvertToVendorCredit,
-        }}
-      />
-    </DashboardContentTable>
+    <Table
+      columns={columns}
+      data={bills}
+      total={pagination?.total}
+      loading={isBillsLoading}
+      fetching={isBillsFetching}
+      compact={isSmallTableSize(billSettings?.tableSize)}
+      query={billsTableState}
+      setQuery={setBillsTableState}
+      selectedIds={billsSelectedRows}
+      setSelectedIds={setBillsSelectedRows}
+      actions={{
+        onDelete: handleDeleteBill,
+        onEdit: handleEditBill,
+        onOpen: handleOpenBill,
+        onQuick: handleQuickPaymentMade,
+        onAllocateLandedCost: handleAllocateLandedCost,
+        onViewDetails: handleViewDetailBill,
+        onConvert: handleConvertToVendorCredit,
+      }}
+    />
   );
 }
 
-export default compose(
-  withBills(({ billsTableState }) => ({ billsTableState })),
-  withBillActions,
-  withAlertsActions,
-  withDrawerActions,
+export const BillsTable = FF.pipe(
+  BillsDataTable,
   withDialogActions,
-  withSettings(({ billsettings }) => ({
-    billsTableSize: billsettings?.tableSize,
+  withDrawerActions,
+  withAlertActions,
+  withBillsActions,
+  withBills(({ billsTableState, billsSelectedRows }) => ({
+    billsTableState,
+    billsSelectedRows,
   })),
-)(BillsDataTable);
+);

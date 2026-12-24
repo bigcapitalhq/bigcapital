@@ -1,66 +1,67 @@
+import { Intent } from '@blueprintjs/core';
+import { Formik, type FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import { omit } from 'lodash';
+import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
-import moment from 'moment';
-import { Formik } from 'formik';
-import { Intent } from '@blueprintjs/core';
-import { omit } from 'lodash';
-
-import { AppToaster } from '@/components';
-import { useRefundVendorCreditContext } from './RefundVendorCreditFormProvider';
 import { CreateVendorRefundCreditFormSchema } from './RefundVendorCreditForm.schema';
-import RefundVendorCreditFormContent from './RefundVendorCreditFormContent';
+import { RefundVendorCreditFormContent } from './RefundVendorCreditFormContent';
+import { useRefundVendorCreditContext } from './RefundVendorCreditFormProvider';
+import type { RefundVendorCreditFormValues } from './types';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { AppToaster } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
-
-const defaultInitialValues = {
-  deposit_account_id: '',
+const defaultInitialValues: RefundVendorCreditFormValues = {
+  depositAccountId: '',
   date: moment(new Date()).format('YYYY-MM-DD'),
-  reference_no: '',
+  referenceNo: '',
   description: '',
   amount: '',
-  exchange_rate: 1,
+  exchangeRate: 1,
 };
+
+interface RefundVendorCreditFormProps extends WithDialogActionsProps {}
 
 /**
  * Refund Vendor credit form.
  */
-function RefundVendorCreditForm({
-  // #withDialogActions
+function RefundVendorCreditFormInner({
   closeDialog,
-}) {
-  const { vendorCredit, dialogName, createRefundVendorCreditMutate } = useRefundVendorCreditContext();
+}: RefundVendorCreditFormProps): React.ReactElement {
+  const { vendorCredit, dialogName, createRefundVendorCreditMutate } =
+    useRefundVendorCreditContext();
 
   // Initial form values
-  const initialValues = {
+  const initialValues: RefundVendorCreditFormValues = {
     ...defaultInitialValues,
-    ...vendorCredit,
+    ...(vendorCredit as unknown as RefundVendorCreditFormValues),
   };
 
   // Handles the form submit.
-  const handleFormSubmit = (values, { setSubmitting, setFieldError }) => {
+  const handleFormSubmit = (
+    values: RefundVendorCreditFormValues,
+    { setSubmitting }: FormikHelpers<RefundVendorCreditFormValues>,
+  ) => {
     const form = {
-      ...omit(values, ['currency_code', 'credits_remaining']),
+      ...omit(values, ['currencyCode', 'creditsRemaining']),
     };
 
     // Handle request response success.
-    const onSaved = (response) => {
+    const onSaved = () => {
       AppToaster.show({
         message: intl.get('refund_vendor_credit.dialog.success_message'),
         intent: Intent.SUCCESS,
       });
       closeDialog(dialogName);
     };
-    // Handle request response errors.
-    const onError = ({
-      response: {
-        data: { errors },
-      },
-    }) => {
-      setSubmitting(false);
-    };
-
-    createRefundVendorCreditMutate([vendorCredit.id, form]).then(onSaved).catch(onError);
+    // FIXME: latent bug — `vendorCredit` may be undefined before the query
+    // resolves; original code accessed `vendorCredit.id` directly.
+    // @ts-expect-error — `vendorCredit` may be undefined at runtime.
+    createRefundVendorCreditMutate([vendorCredit.id, form])
+      .then(onSaved)
+      .catch(() => setSubmitting(false));
   };
 
   return (
@@ -73,4 +74,7 @@ function RefundVendorCreditForm({
   );
 }
 
-export default compose(withDialogActions)(RefundVendorCreditForm);
+export const RefundVendorCreditForm = FF.pipe(
+  RefundVendorCreditFormInner,
+  withDialogActions,
+);

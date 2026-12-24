@@ -1,77 +1,113 @@
+import { Intent } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import { isEmpty, defaultTo } from 'lodash';
 import React from 'react';
 import intl from 'react-intl-universal';
-import classNames from 'classnames';
-import { Formik, Form } from 'formik';
-import { Intent } from '@blueprintjs/core';
-import { sumBy, isEmpty, defaultTo } from 'lodash';
 import { useHistory } from 'react-router-dom';
-import { CLASSES } from '@/constants/classes';
-import { getCreateInvoiceFormSchema, getEditInvoiceFormSchema } from './InvoiceForm.schema';
-
-import InvoiceFormHeader from './InvoiceFormHeader';
-import InvoiceItemsEntriesEditorField from './InvoiceItemsEntriesEditorField';
-import InvoiceFloatingActions from './InvoiceFloatingActions';
-import InvoiceFormFooter from './InvoiceFormFooter';
-import InvoiceFormDialogs from './InvoiceFormDialogs';
-import InvoiceFormTopBar from './InvoiceFormTopBar';
-
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-
-import { AppToaster } from '@/components';
-import { compose, orderingLinesIndexes, transactionNumber } from '@/utils';
-import { useInvoiceFormContext } from './InvoiceFormProvider';
+import {
+  InvoiceExchangeRateSync,
+  InvoiceNoSyncSettingsToForm,
+} from './components';
+import { InvoiceFloatingActions } from './InvoiceFloatingActions';
+import {
+  getCreateInvoiceFormSchema,
+  getEditInvoiceFormSchema,
+} from './InvoiceForm.schema';
 import { InvoiceFormActions } from './InvoiceFormActions';
-import { transformToEditForm, defaultInvoice, transformErrors, transformValueToRequest, resetFormState } from './utils';
-import { InvoiceExchangeRateSync, InvoiceNoSyncSettingsToForm } from './components';
+import { InvoiceFormDialogs } from './InvoiceFormDialogs';
+import { InvoiceFormFooter } from './InvoiceFormFooter';
+import { InvoiceFormHeader } from './InvoiceFormHeader';
+import { useInvoiceFormContext } from './InvoiceFormProvider';
+import { InvoiceFormTopBar } from './InvoiceFormTopBar';
+import { InvoiceItemsEntriesEditorField } from './InvoiceItemsEntriesEditorField';
+import {
+  transformToEditForm,
+  defaultInvoice,
+  transformErrors,
+  transformValueToRequest,
+  resetFormState,
+} from './utils';
+import type { InvoiceFormValues } from './utils';
+import { AppToaster, Box } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { isItemOrDescriptionEntry } from '@/containers/Entries/utils';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { orderingLinesIndexes, safeSumBy, transactionNumber } from '@/utils';
+
+type InvoiceFormRootProps = Record<string, never>;
 
 /**
  * Invoice form.
  */
-function InvoiceForm({
-  // #withSettings
-  invoiceNextNumber,
-  invoiceNumberPrefix,
-  invoiceAutoIncrementMode,
-  invoiceCustomerNotes,
-  invoiceTermsConditions,
+function InvoiceFormRoot({}: InvoiceFormRootProps) {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
   const history = useHistory();
 
   // Invoice form context.
-  const { isNewMode, invoice, estimateId, newInvoice, createInvoiceMutate, editInvoiceMutate, submitPayload } =
-    useInvoiceFormContext();
+  const {
+    isNewMode,
+    invoice,
+    estimateId,
+    newInvoice,
+    createInvoiceMutate,
+    editInvoiceMutate,
+    submitPayload,
+    saleInvoiceState,
+    invoiceSettings,
+  } = useInvoiceFormContext();
+
+  const invoiceNextNumber = invoiceSettings?.nextNumber as number | undefined;
+  const invoiceNumberPrefix = invoiceSettings?.numberPrefix as
+    | string
+    | undefined;
+  const invoiceAutoIncrementMode = invoiceSettings?.autoIncrement as
+    | boolean
+    | undefined;
+  const invoiceCustomerNotes = invoiceSettings?.customerNotes as
+    | string
+    | undefined;
+  const invoiceTermsConditions = invoiceSettings?.termsConditions as
+    | string
+    | undefined;
 
   // Invoice number.
-  const invoiceNumber = transactionNumber(invoiceNumberPrefix, invoiceNextNumber);
+  const invoiceNumber = transactionNumber(
+    invoiceNumberPrefix,
+    invoiceNextNumber,
+  );
   // Form initial values.
-  const initialValues = {
-    ...(!isEmpty(invoice)
-      ? { ...transformToEditForm(invoice) }
-      : {
-          ...defaultInvoice,
-          // If the auto-increment mode is enabled, take the next invoice
-          // number from the settings.
-          ...(invoiceAutoIncrementMode && {
-            invoice_no: invoiceNumber,
-          }),
-          entries: orderingLinesIndexes(defaultInvoice.entries),
-          currency_code: base_currency,
-          invoice_message: defaultTo(invoiceCustomerNotes, ''),
-          terms_conditions: defaultTo(invoiceTermsConditions, ''),
-          ...newInvoice,
+  const isEditMode = !isEmpty(invoice) && !!invoice;
+  const initialValues: InvoiceFormValues = isEditMode
+    ? transformToEditForm(invoice)
+    : {
+        ...defaultInvoice,
+        // If the auto-increment mode is enabled, take the next invoice
+        // number from the settings.
+        ...(invoiceAutoIncrementMode && {
+          invoiceNo: invoiceNumber,
         }),
-  };
+        entries: orderingLinesIndexes(defaultInvoice.entries),
+        currencyCode: baseCurrency ?? '',
+        invoiceMessage: defaultTo(invoiceCustomerNotes, ''),
+        termsConditions: defaultTo(invoiceTermsConditions, ''),
+        pdfTemplateId: saleInvoiceState?.defaultTemplateId ?? '',
+        ...(Array.isArray(newInvoice) ? {} : newInvoice),
+      };
   // Handles form submit.
-  const handleSubmit = (values, { setSubmitting, setErrors, resetForm }) => {
+  const handleSubmit = (
+    values: InvoiceFormValues,
+    { setSubmitting, setErrors, resetForm }: FormikHelpers<InvoiceFormValues>,
+  ) => {
     setSubmitting(true);
 
-    const entries = values.entries.filter((item) => item.item_id && item.quantity);
-    const totalQuantity = sumBy(entries, (entry) => Number.parseInt(entry.quantity));
+    const entries = values.entries.filter(
+      (item) => isItemOrDescriptionEntry(item) && item.quantity,
+    );
+    const totalQuantity = safeSumBy(entries, 'quantity');
 
     // Throw danger toaster in case total quantity equals zero.
     if (totalQuantity === 0) {
@@ -85,39 +121,40 @@ function InvoiceForm({
     // Transformes the values of the form to request.
     const form = {
       ...transformValueToRequest(values),
-      delivered: submitPayload.deliver,
-      from_estimate_id: estimateId,
+      delivered: submitPayload?.deliver ?? false,
+      fromEstimateId: estimateId ? Number(estimateId) : undefined,
     };
     // Handle the request success.
     const onSuccess = () => {
       AppToaster.show({
         message: intl.get(
-          isNewMode ? 'the_invoice_has_been_created_successfully' : 'the_invoice_has_been_edited_successfully',
-          { number: values.invoice_no },
+          isNewMode
+            ? 'the_invoice_has_been_created_successfully'
+            : 'the_invoice_has_been_edited_successfully',
+          { number: values.invoiceNo },
         ),
         intent: Intent.SUCCESS,
       });
       setSubmitting(false);
 
-      if (submitPayload.redirect) {
+      if (submitPayload?.redirect) {
         history.push('/invoices');
       }
-      if (submitPayload.resetForm) {
+      if (submitPayload?.resetForm) {
         resetFormState({ resetForm, initialValues, values });
       }
     };
     // Handle the request error.
-    const onError = ({
-      response: {
-        data: { errors },
-      },
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setErrors });
       }
-      setSubmitting(false);
     };
-    if (!isEmpty(invoice)) {
+    if (isEditMode && invoice) {
       editInvoiceMutate([invoice.id, form]).then(onSuccess).catch(onError);
     } else {
       createInvoiceMutate(form).then(onSuccess).catch(onError);
@@ -130,22 +167,36 @@ function InvoiceForm({
   const EditInvoiceFormSchema = getEditInvoiceFormSchema();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM, CLASSES.PAGE_FORM_STRIP_STYLE, CLASSES.PAGE_FORM_INVOICE)}>
-      <Formik
-        validationSchema={isNewMode ? CreateInvoiceFormSchema : EditInvoiceFormSchema}
-        initialValues={initialValues}
-        onSubmit={handleSubmit}
+    <Formik<InvoiceFormValues>
+      validationSchema={
+        isNewMode ? CreateInvoiceFormSchema : EditInvoiceFormSchema
+      }
+      initialValues={initialValues}
+      onSubmit={handleSubmit}
+    >
+      <Form
+        className={css({
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+        })}
       >
-        <Form>
-          <InvoiceFormTopBar />
-          <InvoiceFormHeader />
+        <PageForm flex={1}>
+          <PageForm.Body>
+            <InvoiceFormTopBar />
+            <InvoiceFormHeader />
 
-          <div className={classNames(CLASSES.PAGE_FORM_BODY)}>
-            <InvoiceFormActions />
-            <InvoiceItemsEntriesEditorField />
-          </div>
-          <InvoiceFormFooter />
-          <InvoiceFloatingActions />
+            <Box p="18px 32px 0">
+              <InvoiceFormActions />
+              <InvoiceItemsEntriesEditorField />
+            </Box>
+            <InvoiceFormFooter />
+          </PageForm.Body>
+
+          <PageForm.Footer>
+            <InvoiceFloatingActions />
+          </PageForm.Footer>
 
           {/*---------- Dialogs ----------*/}
           <InvoiceFormDialogs />
@@ -153,20 +204,10 @@ function InvoiceForm({
           {/*---------- Effects ----------*/}
           <InvoiceNoSyncSettingsToForm />
           <InvoiceExchangeRateSync />
-        </Form>
-      </Formik>
-    </div>
+        </PageForm>
+      </Form>
+    </Formik>
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withSettings(({ invoiceSettings }) => ({
-    invoiceNextNumber: invoiceSettings?.nextNumber,
-    invoiceNumberPrefix: invoiceSettings?.numberPrefix,
-    invoiceAutoIncrementMode: invoiceSettings?.autoIncrement,
-    invoiceCustomerNotes: invoiceSettings?.customerNotes,
-    invoiceTermsConditions: invoiceSettings?.termsConditions,
-  })),
-  withCurrentOrganization(),
-)(InvoiceForm);
+export const InvoiceForm = FF.pipe(InvoiceFormRoot, withDashboardActions);

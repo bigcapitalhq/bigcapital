@@ -1,25 +1,23 @@
-import React from 'react';
 import { Intent, Button, Classes } from '@blueprintjs/core';
 import { useFormikContext } from 'formik';
-import { FormattedMessage as T } from '@/components';
-
+import * as FF from 'fp-ts/function';
 import { useCustomerOpeningBalanceContext } from './CustomerOpeningBalanceFormProvider';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
+import type { CustomerOpeningBalanceFormValues } from './utils';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { FormattedMessage as T } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
 /**
  * Customer Opening balance floating actions.
- * @returns
  */
-function CustomerOpeningBalanceFormFloatingActions({
-  // #withDialogActions
+function CustomerOpeningBalanceFormFloatingActionsInner({
   closeDialog,
-}) {
+}: WithDialogActionsProps) {
   // dialog context.
   const { dialogName } = useCustomerOpeningBalanceContext();
 
   // Formik context.
-  const { isSubmitting } = useFormikContext();
+  const { isSubmitting } = useFormikContext<CustomerOpeningBalanceFormValues>();
 
   // Handle close button click.
   const handleCancelBtnClick = () => {
@@ -32,11 +30,19 @@ function CustomerOpeningBalanceFormFloatingActions({
         <Button onClick={handleCancelBtnClick} style={{ minWidth: '75px' }}>
           <T id={'cancel'} />
         </Button>
-        <Button intent={Intent.PRIMARY} loading={isSubmitting} style={{ minWidth: '75px' }} type="submit">
+        <Button
+          intent={Intent.PRIMARY}
+          loading={isSubmitting}
+          style={{ minWidth: '75px' }}
+          type="submit"
+        >
           {<T id={'edit'} />}
         </Button>
       </div>
     </div>
   );
 }
-export default compose(withDialogActions)(CustomerOpeningBalanceFormFloatingActions);
+export const CustomerOpeningBalanceFormFloatingActions = FF.pipe(
+  CustomerOpeningBalanceFormFloatingActionsInner,
+  withDialogActions,
+);

@@ -1,8 +1,21 @@
-import React, { useState } from 'react';
-import { Button, Classes, NavbarDivider, NavbarGroup, Intent, Alignment } from '@blueprintjs/core';
-
+import {
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+  Intent,
+  Alignment,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
+import React from 'react';
 import { useHistory } from 'react-router-dom';
-
+import { useBillsListContext } from './BillsListProvider';
+import { useBulkDeleteBillsDialog } from './hooks/use-bulk-delete-bills-dialog';
+import { withBills } from './withBills';
+import { withBillsActions } from './withBillsActions';
+import type { WithBillsProps } from './withBills';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   If,
   Can,
@@ -13,66 +26,92 @@ import {
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { BillAction, AbilitySubject } from '@/constants/abilityOption';
-
-import withBills from './withBills';
-import withBillsActions from './withBillsActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-
-import { useBillsListContext } from './BillsListProvider';
+import { DialogsName } from '@/constants/dialogs';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useSaveSettings } from '@/hooks/query';
 import { useRefreshBills } from '@/hooks/query/bills';
-import { compose } from '@/utils';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 
-/**
- * Bills actions bar.
- */
+interface WithBillsActionsProps {
+  setBillsTableState: (state: Record<string, any>) => void;
+}
+
+interface BillActionsBarProps
+  extends Pick<WithBillsProps, 'billsSelectedRows'>,
+    WithBillsActionsProps,
+    WithDialogActionsProps {
+  searchKeyword?: string;
+  billsConditionsRoles: any[];
+}
+
 function BillActionsBar({
-  // #withBillActions
+  searchKeyword = '',
   setBillsTableState,
-
-  // #withBills
   billsConditionsRoles,
+  billsSelectedRows,
+  openDialog,
+}: BillActionsBarProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
-  // #withSettings
-  billsTableSize,
-
-  // #withSettingsActions
-  addSetting,
-}) {
   const history = useHistory();
-
-  // Bills refresh action.
   const { refresh } = useRefreshBills();
 
-  // Bills list context.
-  const { billsViews, fields } = useBillsListContext();
+  const { billsViews, fields, billSettings, isBillsFetching } =
+    useBillsListContext();
+  const billsTableSize = billSettings?.tableSize as string | undefined;
 
-  // Handle click a new bill.
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
+
   const handleClickNewBill = () => {
     history.push('/bills/new');
   };
-
-  // Handle tab change.
-  const handleTabChange = (view) => {
+  const handleTabChange = (view: { slug?: string } | null) => {
     setBillsTableState({
       viewSlug: view ? view.slug : null,
     });
   };
-  // Handle click a refresh bills
   const handleRefreshBtnClick = () => {
     refresh();
   };
-
-  // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('bills', 'tableSize', size);
+  const handleTableRowSizeChange = (size: any) => {
+    saveSettings({
+      options: [{ group: 'bills', key: 'tableSize', value: size }],
+    });
   };
-
-  // Handle the import button click.
   const handleImportBtnClick = () => {
     history.push('/bills/import');
+  };
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'bill' });
+  };
+  const handlePrintBtnClick = () => {
+    downloadExportPdf({ resource: 'Bill' });
+  };
+  const { openBulkDeleteDialog, isValidatingBulkDeleteBills } =
+    useBulkDeleteBillsDialog();
+
+  const handleBulkDelete = () => {
+    openBulkDeleteDialog(billsSelectedRows);
+  };
+
+  if (!isEmpty(billsSelectedRows)) {
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteBills}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
   }
 
   return (
@@ -99,12 +138,14 @@ function BillActionsBar({
             conditions: billsConditionsRoles,
             defaultFieldKey: 'bill_number',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: any) => {
               setBillsTableState({ filterRoles: filterConditions });
             },
           }}
         >
-          <DashboardFilterButton conditionsCount={billsConditionsRoles.length} />
+          <DashboardFilterButton
+            conditionsCount={billsConditionsRoles.length}
+          />
         </AdvancedFilterPopover>
 
         <If condition={false}>
@@ -113,13 +154,14 @@ function BillActionsBar({
             icon={<Icon icon={'trash-16'} iconSize={16} />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
-            // onClick={handleBulkDelete}
           />
         </If>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={'16'} />}
+          icon={<Icon icon={'print-16'} iconSize={16} />}
           text={<T id={'print'} />}
+          onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
@@ -129,15 +171,24 @@ function BillActionsBar({
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={'16'} />}
+          icon={<Icon icon={'file-export-16'} iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
-
         <NavbarDivider />
-        <DashboardRowsHeightButton initialValue={billsTableSize} onChange={handleTableRowSizeChange} />
+        <DashboardRowsHeightButton
+          initialValue={billsTableSize}
+          onChange={handleTableRowSizeChange}
+        />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setBillsTableState({ searchKeyword })}
+          isLoading={isBillsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -148,13 +199,13 @@ function BillActionsBar({
   );
 }
 
-export default compose(
-  withBillsActions,
-  withSettingsActions,
-  withBills(({ billsTableState }) => ({
+export const BillsActionsBar = FF.pipe(
+  BillActionsBar,
+  withDialogActions,
+  withBills(({ billsTableState, billsSelectedRows }) => ({
+    searchKeyword: billsTableState.searchKeyword,
     billsConditionsRoles: billsTableState.filterRoles,
+    billsSelectedRows,
   })),
-  withSettings(({ billsettings }) => ({
-    billsTableSize: billsettings?.tableSize,
-  })),
-)(BillActionsBar);
+  withBillsActions,
+);

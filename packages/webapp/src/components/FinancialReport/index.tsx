@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import styled from 'styled-components';
 
@@ -17,5 +18,7 @@ export function FinancialReport({ children, className }) {
  * @param {React.JSX}
  */
 export function FinancialReportBody({ children, className }) {
-  return <FinancialStatementBodyRoot children={children} className={className} />;
+  return (
+    <FinancialStatementBodyRoot children={children} className={className} />
+  );
 }

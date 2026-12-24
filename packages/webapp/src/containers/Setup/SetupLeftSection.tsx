@@ -1,13 +1,11 @@
-import React from 'react';
 import { Icon, For, FormattedMessage as T } from '@/components';
-
 import { getFooterLinks } from '@/constants/footerLinks';
 import { useAuthActions } from '@/hooks/state';
 
 /**
  * Footer item link.
  */
-function FooterLinkItem({ title, link }) {
+function FooterLinkItem({ title, link }: { title: string; link: string }) {
   return (
     <div className="content__links-item">
       <a href={link} target="_blank" rel="noreferrer">
@@ -53,7 +51,6 @@ function SetupLeftSectionHeader() {
       <p className={'content__text'}>
         <T id={'setup.left_side.description'} />
       </p>
-      <div className="content__divider"></div>
 
       <div className={'content__organization'}>
         <span className="signout">
@@ -69,12 +66,17 @@ function SetupLeftSectionHeader() {
 /**
  * Wizard setup left section.
  */
-export default function SetupLeftSection() {
+export function SetupLeftSection() {
   return (
     <section className={'setup-page__left-section'}>
       <div className={'content'}>
         <div className={'content__logo'}>
-          <Icon icon="bigcapital" className={'bigcapital--alt'} height={37} width={190} />
+          <Icon
+            icon="bigcapital"
+            className={'bigcapital--alt'}
+            height={37}
+            width={190}
+          />
         </div>
         <SetupLeftSectionHeader />
         <SetupLeftSectionFooter />

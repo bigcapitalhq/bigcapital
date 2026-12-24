@@ -1,30 +1,55 @@
+import {
+  Classes,
+  Icon,
+  IconName,
+  IconSize,
+  H4,
+  Button,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
-import { FormattedMessage as T } from '@/components';
-import { Classes, Icon, H4, Button } from '@blueprintjs/core';
-
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
 import styled from 'styled-components';
-import { compose } from '@/utils';
+import { useDrawerContext } from './DrawerProvider';
+import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+export interface DrawerHeaderContentProps {
+  /** Accepted for convenience; the active drawer name is read from context. */
+  name?: string;
+  icon?: IconName;
+  title?: React.ReactNode;
+  subTitle?: React.ReactNode;
+}
+
+type DrawerHeaderContentInnerProps = DrawerHeaderContentProps &
+  WithDrawerActionsProps;
 
 /**
  * Drawer header content.
  */
-function DrawerHeaderContentRoot(props) {
-  const { icon, title = <T id={'view_paper'} />, subTitle, onClose, name, closeDrawer } = props;
+function DrawerHeaderContentRoot(props: DrawerHeaderContentInnerProps) {
+  const {
+    icon,
+    title = <T id={'view_paper'} />,
+    subTitle,
+    closeDrawer,
+  } = props;
+  const { name } = useDrawerContext();
 
   if (title == null) {
     return null;
   }
-
-  const handleClose = (event) => {
+  const handleClose = () => {
     closeDrawer(name);
-    onClose && onClose(event);
   };
 
   return (
     <div className={Classes.DRAWER_HEADER}>
-      <Icon icon={icon} iconSize={Icon.SIZE_LARGE} />
+      <Icon icon={icon as IconName} size={IconSize.LARGE} />
       <H4>
         {title}
         <SubTitle>{subTitle}</SubTitle>
@@ -33,7 +58,7 @@ function DrawerHeaderContentRoot(props) {
       <Button
         aria-label="Close"
         className={Classes.DIALOG_CLOSE_BUTTON}
-        icon={<Icon icon="small-cross" iconSize={Icon.SIZE_LARGE} />}
+        icon={<Icon icon="small-cross" size={IconSize.LARGE} />}
         minimal={true}
         onClick={handleClose}
       />
@@ -41,13 +66,19 @@ function DrawerHeaderContentRoot(props) {
   );
 }
 
-export const DrawerHeaderContent = compose(withDrawerActions)(DrawerHeaderContentRoot);
+export const DrawerHeaderContent = FF.pipe(
+  DrawerHeaderContentRoot,
+  withDrawerActions,
+);
+
+export interface SubTitleProps {
+  children?: React.ReactNode;
+}
 
 /**
  * SubTitle Drawer header.
- * @returns {React.JSX}
  */
-function SubTitle({ children }) {
+function SubTitle({ children }: SubTitleProps) {
   if (children == null) {
     return null;
   }
@@ -56,7 +87,12 @@ function SubTitle({ children }) {
 }
 
 const SubTitleHead = styled.div`
-  color: #666;
+  --x-color-text: #666;
+
+  .${NS}-dark & {
+    --x-color-text: rgba(255, 255, 255, 0.6);
+  }
+  color: var(--x-color-text);
   font-size: 12px;
   font-weight: 400;
   line-height: 1;

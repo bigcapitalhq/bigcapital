@@ -1,14 +1,14 @@
-import React, { useCallback, useState, useEffect } from 'react';
+// @ts-nocheck
 import { FormGroup, Intent } from '@blueprintjs/core';
-
+import React, { useCallback, useState, useEffect } from 'react';
 import { MoneyInputGroup } from '@/components';
-import { CLASSES } from '@/constants/classes';
 import { CellType } from '@/constants';
+import { CLASSES } from '@/constants/classes';
 
 // Input form cell renderer.
 const MoneyFieldCellRenderer = ({
   row: { index, moneyInputGroupProps = {} },
-  column: { id },
+  column: { id, moneyInputGroupProps: columnMoneyInputGroupProps = {} },
   cell: { value: initialValue },
   payload: { errors, updateData },
 }) => {
@@ -22,11 +22,13 @@ const MoneyFieldCellRenderer = ({
   );
 
   function isNumeric(data) {
-    return !isNaN(Number.parseFloat(data)) && isFinite(data) && data.constructor !== Array;
+    return (
+      !isNaN(parseFloat(data)) && isFinite(data) && data.constructor !== Array
+    );
   }
 
   const handleFieldBlur = () => {
-    const updateValue = isNumeric(value) ? Number.parseFloat(value) : value;
+    const updateValue = isNumeric(value) ? parseFloat(value) : value;
     updateData(index, id, updateValue);
   };
 
@@ -44,6 +46,7 @@ const MoneyFieldCellRenderer = ({
         onChange={handleFieldChange}
         onBlur={handleFieldBlur}
         {...moneyInputGroupProps}
+        {...columnMoneyInputGroupProps}
       />
     </FormGroup>
   );

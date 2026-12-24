@@ -1,26 +1,20 @@
-import React, { useMemo } from 'react';
-import classNames from 'classnames';
-import { sumBy } from 'lodash';
-import { useFormikContext } from 'formik';
-import { FormattedMessage as T } from '@/components';
-import { CLASSES } from '@/constants/classes';
-
-import ExpenseFormHeaderFields from './ExpenseFormHeaderFields';
-import { PageFormBigNumber } from '@/components';
+import React from 'react';
+import intl from 'react-intl-universal';
+import { ExpenseFormHeader as ExpenseFormHeaderFields } from './ExpenseFormHeaderFields';
+import { useExpenseTotalFormatted } from './utils';
+import { PageForm, PageFormBigNumber } from '@/components';
 
 // Expense form header.
-export default function ExpenseFormHeader() {
-  const {
-    values: { currency_code, categories },
-  } = useFormikContext();
-
-  // Calculates the expense entries amount.
-  const totalExpenseAmount = useMemo(() => sumBy(categories, 'amount'), [categories]);
+export function ExpenseFormHeader() {
+  const totalFormatted = useExpenseTotalFormatted();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER)}>
+    <PageForm.Header>
       <ExpenseFormHeaderFields />
-      <PageFormBigNumber label={<T id={'expense_amount'} />} amount={totalExpenseAmount} currencyCode={currency_code} />
-    </div>
+      <PageFormBigNumber
+        label={intl.get('expense_amount')}
+        amount={totalFormatted as unknown as number}
+      />
+    </PageForm.Header>
   );
 }

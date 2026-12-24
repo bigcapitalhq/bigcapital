@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -9,22 +8,35 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
-
-import withJournalActions from './withJournalActions';
-import withJournal from './withJournal';
-
-import { compose } from '@/utils';
-import { useJournalSheetContext } from './JournalProvider';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { JournalSheetExportMenu } from './components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { useJournalSheetContext } from './JournalProvider';
+import { withJournal } from './withJournal';
+import { withJournalActions } from './withJournalActions';
+import type { WithJournalActionsProps } from './withJournalActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface JournalActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type JournalActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<WithJournalActionsProps, 'toggleJournalSheetFilter'> &
+  WithDialogActionsProps &
+  JournalActionsBarOwnProps;
 
 /**
  * Journal sheeet - Actions bar.
  */
-function JournalActionsBar({
+function JournalActionsBarInner({
   // #withJournal
   isFilterDrawerOpen,
 
@@ -33,8 +45,12 @@ function JournalActionsBar({
 
   // #withDialogActions
   openDialog,
-}) {
-  const { refetchSheet } = useJournalSheetContext();
+
+  // #ownProps
+  numberFormat,
+  onNumberFormatSubmit,
+}: JournalActionsBarProps) {
+  const { refetchSheet, isLoading } = useJournalSheetContext();
 
   // Handle filter toggle click.
   const handleFilterToggleClick = () => {
@@ -44,6 +60,11 @@ function JournalActionsBar({
   // Handle re-calc the report.
   const handleRecalcReport = () => {
     refetchSheet();
+  };
+
+  // Handle number format form submit.
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
+    saveInvoke(onNumberFormatSubmit, values);
   };
 
   // Handle the print button click.
@@ -65,20 +86,36 @@ function JournalActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           active={isFilterDrawerOpen}
           onClick={handleFilterToggleClick}
         />
         <NavbarDivider />
 
-        <Popover interactionKind={PopoverInteractionKind.CLICK} position={Position.BOTTOM_LEFT}>
+        <Popover
+          content={
+            <NumberFormatDropdown
+              numberFormat={numberFormat}
+              onSubmit={handleNumberFormatSubmit}
+              submitDisabled={isLoading}
+            />
+          }
+          minimal={true}
+          interactionKind={PopoverInteractionKind.CLICK}
+          position={Position.BOTTOM_LEFT}
+        >
           <Button
             className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
+            text={<T id={'format'} />}
+            icon={<Icon icon="numbers" width={23} height={16} />}
           />
         </Popover>
-
         <NavbarDivider />
 
         <Button
@@ -104,10 +141,11 @@ function JournalActionsBar({
   );
 }
 
-export default compose(
+export const JournalActionsBar = FF.pipe(
+  JournalActionsBarInner,
+  withDialogActions,
+  withJournalActions,
   withJournal(({ journalSheetDrawerFilter }) => ({
     isFilterDrawerOpen: journalSheetDrawerFilter,
   })),
-  withJournalActions,
-  withDialogActions,
-)(JournalActionsBar);
+);

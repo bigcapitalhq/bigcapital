@@ -1,13 +1,15 @@
-import React, { useCallback } from 'react';
+import { Position } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Theme, useTheme } from '@emotion/react';
+import { useFormikContext } from 'formik';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import classNames from 'classnames';
-import { FormGroup, InputGroup, Position, Classes } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-
-import { CLASSES } from '@/constants/classes';
-import { ACCOUNT_TYPE } from '@/constants/accountTypes';
-import { Features } from '@/constants';
+import { ReceiptExchangeRateInputField } from './components';
+import { useReceiptFormContext } from './ReceiptFormProvider';
+import { ReceiptFormReceiptNumberField } from './ReceiptFormReceiptNumberField';
+import { accountsFieldShouldUpdate, customersFieldShouldUpdate } from './utils';
+import type { ReceiptFormValues } from './utils';
 import {
   FFormGroup,
   AccountsSelect,
@@ -16,24 +18,42 @@ import {
   Icon,
   CustomerDrawerLink,
   FormattedMessage as T,
-  FeatureCan,
+  FInputGroup,
+  Stack,
+  FDateInput,
 } from '@/components';
-import { ProjectsSelect } from '@/containers/Projects/components';
-import { momentFormatter, tansformDateValue, handleDateChange, inputIntent } from '@/utils';
-import { useReceiptFormContext } from './ReceiptFormProvider';
-import { accountsFieldShouldUpdate, customersFieldShouldUpdate } from './utils';
-import { ReceiptExchangeRateInputField, ReceiptProjectSelectButton } from './components';
-import { ReceiptFormReceiptNumberField } from './ReceiptFormReceiptNumberField';
+import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 import { useCustomerUpdateExRate } from '@/containers/Entries/withExRateItemEntriesPriceRecalc';
+import { useDateInputFormatter } from '@/hooks';
+
+const getEstimateFieldsStyle = (theme: Theme & { bpPrefix?: string }) => css`
+  .${theme.bpPrefix}-form-group {
+    margin-bottom: 0;
+
+    &.${theme.bpPrefix}-inline {
+      max-width: 450px;
+    }
+    .${theme.bpPrefix}-label {
+      min-width: 150px;
+      font-weight: 500;
+    }
+    .${theme.bpPrefix}-form-content {
+      width: 100%;
+    }
+  }
+`;
 
 /**
  * Receipt form header fields.
  */
-export default function ReceiptFormHeader() {
-  const { accounts, projects } = useReceiptFormContext();
+export function ReceiptFormHeader() {
+  const theme = useTheme();
+  const receiptFieldsClassName = getEstimateFieldsStyle(theme);
+  const { accounts } = useReceiptFormContext();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
+    <Stack spacing={18} flex={1} className={receiptFieldsClassName}>
       {/* ----------- Customer name ----------- */}
       <ReceiptFormCustomerSelect />
 
@@ -42,19 +62,20 @@ export default function ReceiptFormHeader() {
 
       {/* ----------- Deposit account ----------- */}
       <FFormGroup
-        label={<T id={'deposit_account'} />}
+        label={intl.get('deposit_account')}
         inline={true}
         labelInfo={<FieldRequiredHint />}
-        name={'deposit_account_id'}
-        items={accounts}
-        fastField={true}
-        shouldUpdate={accountsFieldShouldUpdate}
+        name={'depositAccountId'}
       >
         <AccountsSelect
           items={accounts}
-          name={'deposit_account_id'}
+          name={'depositAccountId'}
           placeholder={<T id={'select_deposit_account'} />}
-          filterByTypes={[ACCOUNT_TYPE.CASH, ACCOUNT_TYPE.BANK, ACCOUNT_TYPE.OTHER_CURRENT_ASSET]}
+          filterByTypes={[
+            ACCOUNT_TYPE.CASH,
+            ACCOUNT_TYPE.BANK,
+            ACCOUNT_TYPE.OTHER_CURRENT_ASSET,
+          ]}
           allowCreate={true}
           fill={true}
           fastField={true}
@@ -63,65 +84,37 @@ export default function ReceiptFormHeader() {
       </FFormGroup>
 
       {/* ----------- Receipt date ----------- */}
-      <FastField name={'receipt_date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'receipt_date'} />}
-            inline={true}
-            className={classNames(CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="receipt_date" />}
-          >
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('receipt_date', formattedDate);
-              })}
-              popoverProps={{ position: Position.BOTTOM, minimal: true }}
-              inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'receiptDate'}
+        label={intl.get('receipt_date')}
+        inline
+        fastField
+      >
+        <FDateInput
+          name={'receiptDate'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+            fill: true,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
       {/* ----------- Receipt number ----------- */}
       <ReceiptFormReceiptNumberField />
 
       {/* ----------- Reference ----------- */}
-      <FastField name={'reference_no'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference'} />}
-            inline={true}
-            className={classNames('form-group--reference', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference_no" />}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
-
-      {/*------------ Project name -----------*/}
-      <FeatureCan feature={Features.Projects}>
-        <FFormGroup
-          name={'project_id'}
-          label={<T id={'receipt.project_name.label'} />}
-          inline={true}
-          className={classNames('form-group--select-list', Classes.FILL)}
-        >
-          <ProjectsSelect
-            name={'project_id'}
-            projects={projects}
-            input={ReceiptProjectSelectButton}
-            popoverFill={true}
-          />
-        </FFormGroup>
-      </FeatureCan>
-    </div>
+      <FFormGroup
+        label={intl.get('reference')}
+        inline={true}
+        name={'referenceNo'}
+      >
+        <FInputGroup name={'referenceNo'} />
+      </FFormGroup>
+    </Stack>
   );
 }
 
@@ -130,45 +123,45 @@ export default function ReceiptFormHeader() {
  * @returns {React.ReactNode}
  */
 function ReceiptFormCustomerSelect() {
-  const { setFieldValue, values } = useFormikContext();
+  const { setFieldValue, values } = useFormikContext<ReceiptFormValues>();
   const { customers } = useReceiptFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
   // Handles the customer item change.
-  const handleItemChange = (customer) => {
-    setFieldValue('customer_id', customer.id);
-    setFieldValue('currency_code', customer?.currency_code);
+  const handleItemChange = (customer: { id: number; currencyCode: string }) => {
+    setFieldValue('customerId', customer.id);
+    setFieldValue('currencyCode', customer?.currencyCode);
 
     updateEntries(customer);
   };
 
   return (
     <FFormGroup
-      name={'customer_id'}
-      label={<T id={'customer_name'} />}
+      name={'customerId'}
+      label={intl.get('customer_name')}
       labelInfo={<FieldRequiredHint />}
       inline={true}
-      fastField={true}
-      shouldUpdate={customersFieldShouldUpdate}
-      shouldUpdateDeps={{ items: customers }}
     >
-      <CustomersSelect
-        name={'customer_id'}
-        items={customers}
-        placeholder={<T id={'select_customer_account'} />}
-        onItemChange={handleItemChange}
-        popoverFill={true}
-        allowCreate={true}
-        fastField={true}
-        shouldUpdate={customersFieldShouldUpdate}
-        shouldUpdateDeps={{ items: customers }}
-      />
-      {values.customer_id && (
-        <CustomerButtonLink customerId={values.customer_id}>
-          <T id={'view_customer_details'} />
-        </CustomerButtonLink>
-      )}
+      <>
+        <CustomersSelect
+          name={'customerId'}
+          items={customers}
+          placeholder={<T id={'select_customer_account'} />}
+          onItemChange={handleItemChange}
+          popoverFill={true}
+          allowCreate={true}
+          fastField={true}
+          shouldUpdate={customersFieldShouldUpdate}
+          shouldUpdateDeps={shouldUpdateDeps}
+        />
+        {values.customerId && (
+          <CustomerButtonLink customerId={values.customerId}>
+            <T id={'view_customer_details'} />
+          </CustomerButtonLink>
+        )}
+      </>
     </FFormGroup>
   );
 }

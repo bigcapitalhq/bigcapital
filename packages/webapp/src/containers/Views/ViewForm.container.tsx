@@ -1,18 +1,42 @@
-
+import * as FF from 'fp-ts/function';
 import { connect } from 'react-redux';
-import { compose } from '@/utils';
+import type { ApplicationState } from '@/store/reducers';
+import type { ComponentType } from 'react';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { withResourceDetails } from '@/containers/Resources/withResourceDetails';
+import { withViewDetails } from '@/containers/Views/withViewDetails';
+import { withViewsActions } from '@/containers/Views/withViewsActions';
 
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withResourceDetail from '@/containers/Resources/withResourceDetails';
-import withViewsActions from '@/containers/Views/withViewsActions';
-import withViewsDetails from '@/containers/Views/withViewDetails';
+interface ViewFormOwnProps {
+  viewId?: string | number;
+  viewMeta?: { resource?: { name?: string } } | null;
+  resourceName?: string;
+}
 
-const mapStateToProps = (state, ownProps) => {
+const mapStateToProps = (
+  _state: ApplicationState,
+  ownProps: ViewFormOwnProps,
+) => {
   return {
-    resourceName: ownProps.viewId ? ownProps.viewMeta.resource?.name : ownProps.resourceName,
+    resourceName: ownProps.viewId
+      ? ownProps.viewMeta?.resource?.name
+      : ownProps.resourceName,
   };
 };
 
-const viewFormConnect = connect(mapStateToProps);
+function withViewFormResourceName<P>(
+  WrappedComponent: ComponentType<P>,
+): ComponentType<P> {
+  const Connected = connect(mapStateToProps)(
+    WrappedComponent as ComponentType<any>,
+  );
+  return Connected as unknown as ComponentType<P>;
+}
 
-export default compose(withDashboardActions, withViewsActions, withViewsDetails, viewFormConnect, withResourceDetail());
+export const ViewFormContainer = FF.flow(
+  withResourceDetails(),
+  withViewFormResourceName,
+  withViewDetails(),
+  withViewsActions,
+  withDashboardActions,
+);

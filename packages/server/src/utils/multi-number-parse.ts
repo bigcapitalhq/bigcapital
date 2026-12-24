@@ -7,7 +7,10 @@ const validGrouping = (integerPart, sep) =>
     return acc && group.length;
   }, true);
 
-export const multiNumberParse = (number: number | string, standardDecSep = '.') => {
+export const multiNumberParse = (
+  number: number | string,
+  standardDecSep = '.',
+) => {
   // if it's a number already, this is going to be easy...
   if (typeof number === 'number') {
     return number;
@@ -33,7 +36,10 @@ export const multiNumberParse = (number: number | string, standardDecSep = '.') 
     .slice(negative ? 1 : 0);
 
   // analyze separators
-  const separators = (stripped.match(/[^\d]/g) || []).reduce((acc, sep, idx) => {
+  const separatorMatches: string[] = stripped.match(/[^\d]/g) || [];
+  const separators = separatorMatches.reduce<
+    Record<string, { sep: string; cnt: number; lastIdx: number }>
+  >((acc, sep, idx) => {
     const sepChr = `str_${sep.codePointAt(0)}`;
     const cnt = ((acc[sepChr] || {}).cnt || 0) + 1;
 
@@ -52,7 +58,7 @@ export const multiNumberParse = (number: number | string, standardDecSep = '.') 
 
   if (!sepKeys.length) {
     // no separator, that's easy-peasy
-    return Number.parseInt(stripped, 10) * (negative ? -1 : 1);
+    return parseInt(stripped, 10) * (negative ? -1 : 1);
   }
 
   if (sepKeys.length > 2) {
@@ -88,7 +94,10 @@ export const multiNumberParse = (number: number | string, standardDecSep = '.') 
     }
 
     // ok, we got here! let's handle it
-    return Number.parseFloat(stripped.split(sep1.sep).join('').replace(sep2.sep, '.')) * (negative ? -1 : 1);
+    return (
+      parseFloat(stripped.split(sep1.sep).join('').replace(sep2.sep, '.')) *
+      (negative ? -1 : 1)
+    );
   }
 
   // ok, only one separator, which is nice
@@ -102,7 +111,7 @@ export const multiNumberParse = (number: number | string, standardDecSep = '.') 
     }
 
     // it's valid, let's return an integer
-    return Number.parseInt(stripped.split(sep.sep).join(''), 10) * (negative ? -1 : 1);
+    return parseInt(stripped.split(sep.sep).join(''), 10) * (negative ? -1 : 1);
   }
 
   // just one separator, let's check last group
@@ -113,10 +122,12 @@ export const multiNumberParse = (number: number | string, standardDecSep = '.') 
 
     if (sep.sep !== standardDecSep) {
       // it's an integer
-      return Number.parseInt(stripped.split(sep.sep).join(''), 10) * (negative ? -1 : 1);
+      return (
+        parseInt(stripped.split(sep.sep).join(''), 10) * (negative ? -1 : 1)
+      );
     }
   }
 
   // well, it looks like it's a simple float
-  return Number.parseFloat(stripped.replace(sep.sep, '.')) * (negative ? -1 : 1);
+  return parseFloat(stripped.replace(sep.sep, '.')) * (negative ? -1 : 1);
 };

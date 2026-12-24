@@ -1,17 +1,47 @@
-import React, { useMemo } from 'react';
+import {
+  Menu,
+  MenuItem,
+  MenuDivider,
+  Intent,
+  Tooltip,
+  Position,
+  Classes,
+} from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
-import { Menu, MenuItem, MenuDivider, Intent, Tooltip, Position, Classes } from '@blueprintjs/core';
-
+import type { Customer } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import { Can, Icon, Money, If, AvatarCell } from '@/components';
+import { CLASSES } from '@/constants';
 import { CustomerAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
+
+type ActionsMenuPayload = {
+  onEdit?: (row: Customer) => void;
+  onDelete?: (row: Customer) => void;
+  onDuplicate?: (row: Customer) => void;
+  onInactivate?: (row: Customer) => void;
+  onActivate?: (row: Customer) => void;
+  onViewDetails: (row: Customer) => void;
+};
 
 /**
  * Actions menu.
  */
 export function ActionsMenu({
   row: { original },
-  payload: { onEdit, onDelete, onDuplicate, onInactivate, onActivate, onViewDetails },
+  payload: {
+    onEdit,
+    onDelete,
+    onDuplicate,
+    onInactivate,
+    onActivate,
+    onViewDetails,
+  },
+}: {
+  row: { original: Customer };
+  payload: ActionsMenuPayload;
 }) {
   return (
     <Menu>
@@ -67,23 +97,23 @@ export function ActionsMenu({
 /**
  * Phone number accessor.
  */
-export function PhoneNumberAccessor(row) {
-  return <div className={'work_phone'}>{row.personal_phone}</div>;
+export function PhoneNumberAccessor(row: Customer) {
+  return <div className={'work_phone'}>{row.personalPhone}</div>;
 }
 
 /**
  * Balance accessor.
  */
-export function BalanceAccessor(row) {
-  return <Money amount={row.closing_balance} currency={row.currency_code} />;
+export function BalanceAccessor(row: Customer) {
+  return <Money amount={row.closingBalance} currency={row.currencyCode} />;
 }
 
 /**
  * Note column accessor.
  */
-export function NoteAccessor(row) {
+export function NoteAccessor(row: Customer) {
   return (
-    <If condition={row.note}>
+    <If condition={Boolean(row.note)}>
       <Tooltip
         className={Classes.TOOLTIP_INDICATOR}
         content={row.note}
@@ -96,63 +126,54 @@ export function NoteAccessor(row) {
   );
 }
 
-/**
- * Retrieve customers table columns.
- */
-export function useCustomersTableColumns() {
+const column = createColumnHelper<BP_TableFeatures, Customer>();
+
+export function useCustomersTableColumns(size: string) {
   return useMemo(
-    () => [
-      {
-        id: 'avatar',
-        Header: '',
-        Cell: AvatarCell,
-        className: 'avatar',
-        width: 45,
-        disableResizing: true,
-        disableSortBy: true,
-        clickable: true,
-      },
-      {
-        id: 'display_name',
-        Header: intl.get('display_name'),
-        accessor: 'display_name',
-        className: 'display_name',
-        width: 150,
-        clickable: true,
-      },
-      {
-        id: 'company_name',
-        Header: intl.get('company_name'),
-        accessor: 'company_name',
-        className: 'company_name',
-        width: 150,
-        clickable: true,
-      },
-      {
-        id: 'work_phone',
-        Header: intl.get('phone_number'),
-        accessor: PhoneNumberAccessor,
-        className: 'phone_number',
-        width: 100,
-        clickable: true,
-      },
-      {
-        id: 'note',
-        Header: intl.get('note'),
-        accessor: NoteAccessor,
-        disableSortBy: true,
-        width: 85,
-        clickable: true,
-      },
-      {
-        id: 'balance',
-        Header: intl.get('receivable_balance'),
-        accessor: BalanceAccessor,
-        align: 'right',
-        width: 100,
-        clickable: true,
-      },
-    ],
-    [],
+    () =>
+      column.columns([
+        column.accessor('displayName', {
+          id: 'avatar',
+          header: '',
+          size: 45,
+          cell: ({ row }) => <AvatarCell row={row} size={size} />,
+          enableSorting: false,
+          enableResizing: false,
+        }),
+        column.accessor('displayName', {
+          id: 'display_name',
+          header: intl.get('display_name'),
+          size: 250,
+        }),
+        column.accessor('companyName', {
+          id: 'company_name',
+          header: intl.get('company_name'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('personalPhone', {
+          id: 'work_phone',
+          header: intl.get('phone_number'),
+          size: 200,
+          cell: ({ row }) => PhoneNumberAccessor(row.original),
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('note', {
+          id: 'note',
+          header: intl.get('note'),
+          size: 200,
+          cell: ({ row }) => NoteAccessor(row.original),
+          enableSorting: false,
+          meta: { bodyCellClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('closingBalance', {
+          id: 'balance',
+          header: intl.get('receivable_balance'),
+          size: 200,
+          cell: ({ row }) => BalanceAccessor(row.original),
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+      ]),
+    [size],
   );
 }

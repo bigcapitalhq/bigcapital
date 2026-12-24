@@ -1,20 +1,42 @@
-
+import { Spinner } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { Suspense } from 'react';
 import styled from 'styled-components';
-import { DrawerBody } from '@/components';
 import { CategorizeTransactionBoot } from './CategorizeTransactionBoot';
 import { CategorizeTransactionForm } from './CategorizeTransactionForm';
+import type { WithBankingProps } from '@/containers/CashFlow/withBanking';
+import { withBanking } from '@/containers/CashFlow/withBanking';
 
-export default function CategorizeTransactionContent({ uncategorizedTransactionId }) {
+interface CategorizeTransactionContentRootProps
+  extends Pick<WithBankingProps, 'transactionsToCategorizeIdsSelected'> {}
+
+function CategorizeTransactionContentRoot({
+  transactionsToCategorizeIdsSelected,
+}: CategorizeTransactionContentRootProps) {
   return (
-    <CategorizeTransactionBoot uncategorizedTransactionId={uncategorizedTransactionId}>
+    <CategorizeTransactionBoot
+      uncategorizedTransactionsIds={transactionsToCategorizeIdsSelected.filter(
+        (id): id is number => typeof id === 'number',
+      )}
+    >
       <CategorizeTransactionDrawerBody>
-        <CategorizeTransactionForm />
+        <Suspense fallback={<Spinner size={40} />}>
+          <CategorizeTransactionForm />
+        </Suspense>
       </CategorizeTransactionDrawerBody>
     </CategorizeTransactionBoot>
   );
 }
 
-export const CategorizeTransactionDrawerBody = styled(DrawerBody)`
-  padding: 20px;
-  background-color: #fff;
+export const CategorizeTransactionContent = FF.pipe(
+  CategorizeTransactionContentRoot,
+  withBanking(({ transactionsToCategorizeIdsSelected }) => ({
+    transactionsToCategorizeIdsSelected,
+  })),
+);
+
+const CategorizeTransactionDrawerBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
 `;

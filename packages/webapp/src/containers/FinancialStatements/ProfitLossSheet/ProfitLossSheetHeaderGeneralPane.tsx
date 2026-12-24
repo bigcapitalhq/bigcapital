@@ -1,15 +1,11 @@
 import React from 'react';
-
+import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
+import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
+import { RadiosAccountingBasis } from '../RadiosAccountingBasis';
+import { SelectDisplayColumnsBy } from '../SelectDisplayColumnsBy';
 import { Row, Col } from '@/components';
-import FinancialStatementDateRange from '../FinancialStatementDateRange';
-import SelectDisplayColumnsBy from '../SelectDisplayColumnsBy';
-import RadiosAccountingBasis from '../RadiosAccountingBasis';
-import FinancialStatementsFilter from '../FinancialStatementsFilter';
 
-/**
- * Profit/Loss sheet - Drawer header - General panel.
- */
-export default function ProfitLossSheetHeaderGeneralPane({}) {
+export function ProfitLossSheetHeaderGeneralPane() {
   return (
     <div>
       <FinancialStatementDateRange />
@@ -17,7 +13,9 @@ export default function ProfitLossSheetHeaderGeneralPane({}) {
 
       <Row>
         <Col xs={4}>
-          <FinancialStatementsFilter initialSelectedItem={'with-transactions'} />
+          <FinancialStatementsFilter
+            initialSelectedItem={'with-transactions'}
+          />
         </Col>
       </Row>
       <RadiosAccountingBasis key={'basis'} />

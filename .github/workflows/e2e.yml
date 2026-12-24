@@ -1,5 +1,6 @@
 name: E2E
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -7,15 +8,19 @@ on:
     paths:
       - '**.ts'
       - '**.tsx'
+      - 'e2e/mock-licensing.cjs'
       - '**/tsconfig.json'
-      - 'yarn.lock'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/e2e.yml'
   pull_request:
     paths:
       - '**.ts'
       - '**.tsx'
+      - 'e2e/mock-licensing.cjs'
       - '**/tsconfig.json'
-      - 'yarn.lock'
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/e2e.yml'
 
 defaults:
@@ -23,44 +28,141 @@ defaults:
     shell: 'bash'
 
 jobs:
-  test_setup:
-    name: Test setup
-    runs-on: ubuntu-latest
-    outputs:
-      preview_url: ${{ steps.waitForVercelPreviewDeployment.outputs.url }}
-    steps:
-      - name: Wait for Vercel preview deployment to be ready
-        uses: patrickedqvist/wait-for-vercel-preview@v1.3.1
-        id: waitForVercelPreviewDeployment
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          max_timeout: 3000
-
   test_e2e:
     runs-on: ubuntu-latest
-    needs: test_setup
     name: Playwright tests
-    timeout-minutes: 15
-    environment: ${{ vars.ENVIRONMENT_STAGE }}
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bigcapital_system
+          MYSQL_USER: bigcapital
+          MYSQL_PASSWORD: bigcapital
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          node-version: 14 # Need for npm >=7.7
-          cache: 'npm'
+          node-version-file: '.nvmrc'
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+        id: pnpm-cache
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright with deps
-        run: npx playwright install --with-deps
-
-      - name: Run tests
-        run: npm run test:e2e
+      - name: Build application and shared packages
+        run: pnpm build
         env:
-          PLAYWRIGHT_TEST_BASE_URL: ${{ needs.test_setup.outputs.preview_url }}
+          VITE_REACT_QUERY_DEVTOOLS: 'false'
 
-      - uses: actions/upload-artifact@v2
+      - name: Create server .env file
+        run: |
+          cat > packages/server/.env << EOF
+          # Database
+          DB_HOST=127.0.0.1
+          DB_USER=bigcapital
+          DB_PASSWORD=bigcapital
+          DB_ROOT_PASSWORD=root
+          DB_CHARSET=utf8
+
+          # System database
+          SYSTEM_DB_NAME=bigcapital_system
+
+          # Tenant databases
+          TENANT_DB_NAME_PERFIX=bigcapital_tenant_
+
+          # Application
+          BASE_URL=http://localhost:3000
+          APP_JWT_SECRET=test-app-jwt-secret
+
+          # Sign-up
+          SIGNUP_DISABLED=false
+
+          # API throttling
+          THROTTLE_GLOBAL_TTL=60000
+          THROTTLE_GLOBAL_LIMIT=300
+          THROTTLE_AUTH_TTL=60000
+          # Each new browser context loads the authenticated account from the same runner IP.
+          THROTTLE_AUTH_LIMIT=300
+
+          # Redis
+          REDIS_HOST=127.0.0.1
+          REDIS_PORT=6379
+
+          # S3 (placeholder values for E2E tests)
+          S3_REGION=us-east-1
+          S3_ACCESS_KEY_ID=test-access-key
+          S3_SECRET_ACCESS_KEY=test-secret-key
+          S3_ENDPOINT=http://localhost:9000
+          S3_BUCKET=test-bucket
+
+          # Mail (placeholder values for E2E tests)
+          MAIL_HOST=localhost
+          MAIL_PORT=1025
+          MAIL_FROM_NAME=Bigcapital
+          MAIL_FROM_ADDRESS=test@bigcapital.app
+          EOF
+
+      - name: Grant tenant database privileges
+        run: |
+          CID=$(docker ps -qf "ancestor=mariadb:10.6" | head -1)
+          docker exec "$CID" mysql -uroot -proot -e \
+            "GRANT ALL PRIVILEGES ON *.* TO 'bigcapital'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;"
+
+      - name: Run database migrations
+        run: pnpm system:migrate:latest
+
+      - name: Start server in background
+        run: |
+          cd packages/server && node --require ../../e2e/mock-licensing.cjs dist/main &
+          sleep 10
+        env:
+          NODE_ENV: production
+
+      - name: Start webapp in background
+        run: |
+          cd packages/webapp && pnpm exec vite preview --port 4000 --strictPort &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://localhost:4000/ -o /dev/null
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install chromium
+
+      - name: Run E2E tests
+        run: pnpm run e2e:webapp --reporter=list
+        env:
+          PLAYWRIGHT_TEST_API_URL: http://localhost:3000
+          PLAYWRIGHT_TEST_BASE_URL: http://localhost:4000
+
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playwright-report

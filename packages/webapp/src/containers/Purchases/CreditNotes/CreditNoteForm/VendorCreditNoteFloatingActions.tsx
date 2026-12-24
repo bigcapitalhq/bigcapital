@@ -1,7 +1,3 @@
-import React from 'react';
-import classNames from 'classnames';
-import { useHistory } from 'react-router-dom';
-import { useFormikContext } from 'formik';
 import {
   Intent,
   Button,
@@ -12,69 +8,83 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
-import { If, Icon, FormattedMessage as T } from '@/components';
-import { CLASSES } from '@/constants/classes';
+import { useFormikContext } from 'formik';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
+import type { VendorCreditFormValues } from './utils';
+import { If, Icon, FormattedMessage as T } from '@/components';
+import { PageForm } from '@/components/PageForm';
 
 /**
  * Purchases Credit note floating actions.
  */
-export default function VendorCreditNoteFloatingActions() {
+export function VendorCreditNoteFloatingActions() {
   const history = useHistory();
 
   // Formik context.
-  const { resetForm, submitForm, isSubmitting } = useFormikContext();
+  const { resetForm, submitForm, isSubmitting } =
+    useFormikContext<VendorCreditFormValues>();
 
   // Credit note form context.
   const { setSubmitPayload, vendorCredit } = useVendorCreditNoteFormContext();
 
   // Handle submit as open button click.
-  const handleSubmitOpenBtnClick = (event) => {
+  const handleSubmitOpenBtnClick = (event: React.MouseEvent<HTMLElement>) => {
     setSubmitPayload({ redirect: true, open: true });
     submitForm();
   };
 
   // Handle submit, open and another new button click.
-  const handleSubmitOpenAndNewBtnClick = (event) => {
+  const handleSubmitOpenAndNewBtnClick = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setSubmitPayload({ redirect: false, open: true, resetForm: true });
     submitForm();
   };
 
   // Handle submit as open & continue editing button click.
-  const handleSubmitOpenContinueEditingBtnClick = (event) => {
+  const handleSubmitOpenContinueEditingBtnClick = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setSubmitPayload({ redirect: false, open: true });
     submitForm();
   };
   // Handle submit as draft button click.
-  const handleSubmitDraftBtnClick = (event) => {
+  const handleSubmitDraftBtnClick = (event: React.MouseEvent<HTMLElement>) => {
     setSubmitPayload({ redirect: true, open: false });
     submitForm();
   };
 
   // handle submit as draft & new button click.
-  const handleSubmitDraftAndNewBtnClick = (event) => {
+  const handleSubmitDraftAndNewBtnClick = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setSubmitPayload({ redirect: false, open: false, resetForm: true });
     submitForm();
   };
 
   // Handle submit as draft & continue editing button click.
-  const handleSubmitDraftContinueEditingBtnClick = (event) => {
+  const handleSubmitDraftContinueEditingBtnClick = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setSubmitPayload({ redirect: false, open: false });
     submitForm();
   };
 
   // Handle cancel button click.
-  const handleCancelBtnClick = (event) => {
+  const handleCancelBtnClick = (event: React.MouseEvent<HTMLElement>) => {
     history.goBack();
   };
 
-  const handleClearBtnClick = (event) => {
+  // Handle the clear button click.
+  const handleClearBtnClick = (event: React.MouseEvent<HTMLElement>) => {
     resetForm();
   };
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}>
+    <PageForm.FooterActions spacing={10}>
       {/* ----------- Save And Open  ----------- */}
-      <If condition={!vendorCredit || !vendorCredit?.is_open}>
+      <If condition={!vendorCredit || !vendorCredit?.isOpen}>
         <ButtonGroup>
           <Button
             disabled={isSubmitting}
@@ -86,8 +96,14 @@ export default function VendorCreditNoteFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'open_and_new'} />} onClick={handleSubmitOpenAndNewBtnClick} />
-                <MenuItem text={<T id={'open_continue_editing'} />} onClick={handleSubmitOpenContinueEditingBtnClick} />
+                <MenuItem
+                  text={<T id={'open_and_new'} />}
+                  onClick={handleSubmitOpenAndNewBtnClick}
+                />
+                <MenuItem
+                  text={<T id={'open_continue_editing'} />}
+                  onClick={handleSubmitOpenContinueEditingBtnClick}
+                />
               </Menu>
             }
             minimal={true}
@@ -112,7 +128,10 @@ export default function VendorCreditNoteFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitDraftAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitDraftAndNewBtnClick}
+                />
                 <MenuItem
                   text={<T id={'save_continue_editing'} />}
                   onClick={handleSubmitDraftContinueEditingBtnClick}
@@ -123,12 +142,15 @@ export default function VendorCreditNoteFloatingActions() {
             interactionKind={PopoverInteractionKind.CLICK}
             position={Position.BOTTOM_LEFT}
           >
-            <Button disabled={isSubmitting} rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />} />
+            <Button
+              disabled={isSubmitting}
+              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+            />
           </Popover>
         </ButtonGroup>
       </If>
       {/* ----------- Save and New ----------- */}
-      <If condition={vendorCredit && vendorCredit?.is_open}>
+      <If condition={Boolean(vendorCredit && vendorCredit?.isOpen)}>
         <ButtonGroup>
           <Button
             loading={isSubmitting}
@@ -140,7 +162,10 @@ export default function VendorCreditNoteFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitOpenAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitOpenAndNewBtnClick}
+                />
               </Menu>
             }
             minimal={true}
@@ -163,7 +188,12 @@ export default function VendorCreditNoteFloatingActions() {
         text={vendorCredit ? <T id={'reset'} /> : <T id={'clear'} />}
       />
       {/* ----------- Cancel ----------- */}
-      <Button className={'ml1'} disabled={isSubmitting} onClick={handleCancelBtnClick} text={<T id={'cancel'} />} />
-    </div>
+      <Button
+        className={'ml1'}
+        disabled={isSubmitting}
+        onClick={handleCancelBtnClick}
+        text={<T id={'cancel'} />}
+      />
+    </PageForm.FooterActions>
   );
 }

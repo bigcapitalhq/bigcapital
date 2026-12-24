@@ -1,7 +1,7 @@
-
+// @ts-nocheck
+import { toArray } from 'lodash';
 import { cloneElement } from 'react';
 import styled from 'styled-components';
-import { toArray } from 'lodash';
 import { Box } from '../Layout';
 import { StepperCompleted } from './StepperCompleted';
 import { StepperStep } from './StepperStep';
@@ -23,10 +23,19 @@ export interface StepperProps {
   classNames?: Record<string, string>;
 }
 
-export function Stepper({ active, onStepClick, children, classNames }: StepperProps) {
+export function Stepper({
+  active,
+  onStepClick,
+  children,
+  classNames,
+}: StepperProps) {
   const convertedChildren = toArray(children) as React.ReactElement[];
-  const _children = convertedChildren.filter((child) => child.type !== StepperCompleted);
-  const completedStep = convertedChildren.find((item) => item.type === StepperCompleted);
+  const _children = convertedChildren.filter(
+    (child) => child.type !== StepperCompleted,
+  );
+  const completedStep = convertedChildren.find(
+    (item) => item.type === StepperCompleted,
+  );
   const items = _children.reduce<React.ReactElement[]>((acc, item, index) => {
     const state =
       active === index
@@ -56,14 +65,20 @@ export function Stepper({ active, onStepClick, children, classNames }: StepperPr
       }),
     );
     if (index !== _children.length - 1) {
-      acc.push(<StepSeparator data-active={index < active || undefined} key={`separator-${index}`} />);
+      acc.push(
+        <StepSeparator
+          data-active={index < active || undefined}
+          key={`separator-${index}`}
+        />,
+      );
     }
     return acc;
   }, []);
 
   const stepContent = _children[active]?.props?.children;
   const completedContent = completedStep?.props?.children;
-  const content = active > _children.length - 1 ? completedContent : stepContent;
+  const content =
+    active > _children.length - 1 ? completedContent : stepContent;
 
   return (
     <Box className={classNames?.root}>
@@ -90,7 +105,7 @@ const StepsContent = styled(Box)`
 const StepSeparator = styled.div`
   flex: 1;
   display: block;
-  border-color: #c5cbd3;
+  border-color: var(--color-stepper-separator);
   border-top-style: solid;
   border-top-width: 1px;
 `;

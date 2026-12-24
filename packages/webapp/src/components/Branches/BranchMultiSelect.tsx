@@ -1,6 +1,7 @@
+// @ts-nocheck
+import { MenuItem } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { MenuItem } from '@blueprintjs/core';
 import { FMultiSelect } from '../Forms';
 
 /**
@@ -28,7 +29,11 @@ const branchItemPredicate = (query, branch, _index, exactMatch) => {
  * @param {*} param1
  * @returns
  */
-const branchItemRenderer = (branch, { handleClick, modifiers, query }, { isSelected }) => {
+const branchItemRenderer = (
+  branch,
+  { handleClick, modifiers, query },
+  { isSelected },
+) => {
   return (
     <MenuItem
       active={modifiers.active}

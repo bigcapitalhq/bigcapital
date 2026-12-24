@@ -1,10 +1,20 @@
-
 import { Position } from '@blueprintjs/core';
-import { AccountsSelect, FDateInput, FFormGroup, FInputGroup, FTextArea } from '@/components';
+import React from 'react';
 import { useCategorizeTransactionBoot } from '../CategorizeTransactionBoot';
+import { CategorizeTransactionBranchField } from '../CategorizeTransactionBranchField';
+import {
+  AccountsSelect,
+  FDateInput,
+  FFormGroup,
+  FInputGroup,
+  FTextArea,
+  Icon,
+} from '@/components';
+import { useDateInputFormatter } from '@/hooks';
 
-export default function CategorizeTransactionOtherIncome() {
+export function CategorizeTransactionOtherIncome() {
   const { accounts } = useCategorizeTransactionBoot();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <>
@@ -12,20 +22,36 @@ export default function CategorizeTransactionOtherIncome() {
         <FDateInput
           name={'date'}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
-          formatDate={(date) => date.toLocaleDateString()}
-          parseDate={(str) => new Date(str)}
-          inputProps={{ fill: true }}
+          {...dateInputFormatter}
+          inputProps={{ fill: true, leftElement: <Icon icon={'date-range'} /> }}
         />
       </FFormGroup>
 
-      <FFormGroup name={'debitAccountId'} label={'To Account'} fastField={true} inline>
-        <AccountsSelect name={'debitAccountId'} items={accounts} fastField fill allowCreate disabled />
+      <FFormGroup
+        name={'debitAccountId'}
+        label={'To Account'}
+        fastField={true}
+        inline
+      >
+        <AccountsSelect
+          name={'debitAccountId'}
+          items={accounts ?? []}
+          fastField
+          fill
+          allowCreate
+          disabled
+        />
       </FFormGroup>
 
-      <FFormGroup name={'creditAccountId'} label={'Income Account'} fastField inline>
+      <FFormGroup
+        name={'creditAccountId'}
+        label={'Income Account'}
+        fastField
+        inline
+      >
         <AccountsSelect
           name={'creditAccountId'}
-          items={accounts}
+          items={accounts ?? []}
           filterByRootTypes={['income']}
           fastField
           fill
@@ -34,12 +60,19 @@ export default function CategorizeTransactionOtherIncome() {
       </FFormGroup>
 
       <FFormGroup name={'referenceNo'} label={'Reference No.'} fastField inline>
-        <FInputGroup name={'reference_no'} fill />
+        <FInputGroup name={'referenceNo'} fill />
       </FFormGroup>
 
       <FFormGroup name={'description'} label={'Description'} fastField inline>
-        <FTextArea name={'description'} growVertically={true} large={true} fill={true} />
+        <FTextArea
+          name={'description'}
+          autoResize={true}
+          large={true}
+          fill={true}
+        />
       </FFormGroup>
+
+      <CategorizeTransactionBranchField />
     </>
   );
 }

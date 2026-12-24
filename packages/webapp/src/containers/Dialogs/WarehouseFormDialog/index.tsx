@@ -1,34 +1,48 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
+import React, { lazy } from 'react';
+import type { WarehouseFormDialogPayload } from './types';
+import type { DialogBaseProps } from '@/components/DialogReduxConnect';
 import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
 import withDialogRedux from '@/components/DialogReduxConnect';
 
-import { compose } from '@/utils';
+const WarehouseFormDialogContent = lazy(() =>
+  import('./WarehouseFormDialogContent').then((m) => ({
+    default: m.WarehouseFormDialogContent,
+  })),
+);
 
-const WarehouseFormDialogContent = React.lazy(() => import('./WarehouseFormDialogContent'));
+interface WarehouseFormDialogProps extends DialogBaseProps {
+  dialogName: string;
+  payload: WarehouseFormDialogPayload;
+}
 
-/**
- * Warehouse form form dialog.
- */
-function WarehouseFormDialog({ dialogName, payload: { warehouseId = null, action }, isOpen }) {
+function WarehouseFormDialog({
+  dialogName,
+  payload: { warehouseId = null, action } = {},
+  isOpen,
+}: WarehouseFormDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
       title={
-        action == 'edit' ? (
+        action === 'edit' ? (
           <T id={'warehouse.dialog.label.edit_warehouse'} />
         ) : (
           <T id={'warehouse.dialog.label.new_warehouse'} />
         )
       }
       isOpen={isOpen}
-      canEscapeJeyClose={true}
+      canEscapeKeyClose={true}
       autoFocus={true}
       className={'dialog--warehouse-form'}
     >
-      <DialogSuspense>
-        <WarehouseFormDialogContent dialogName={dialogName} warehouseId={warehouseId} />
+      <DialogSuspense testId="warehouse-form-dialog">
+        <WarehouseFormDialogContent
+          dialogName={dialogName}
+          warehouseId={warehouseId}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
-export default compose(withDialogRedux())(WarehouseFormDialog);
+export const index = FF.pipe(WarehouseFormDialog, withDialogRedux());

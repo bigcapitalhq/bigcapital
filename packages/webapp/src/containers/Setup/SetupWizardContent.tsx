@@ -1,27 +1,46 @@
-import React from 'react';
+import { css } from '@emotion/css';
+import { x } from '@xstyled/emotion';
+import { SetupCongratsPage } from './SetupCongratsPage';
+import { SetupInitializingForm } from './SetupInitializingForm';
+import { SetupOrganizationPage } from './SetupOrganizationPage';
+import { Stepper } from '@/components/Stepper';
 
-import SetupSteps from './SetupSteps';
-import WizardSetupSteps from './WizardSetupSteps';
+interface SetupWizardContentProps {
+  stepIndex: number;
+  stepId: string;
+}
 
-import SetupOrganizationPage from './SetupOrganizationPage';
-import SetupInitializingForm from './SetupInitializingForm';
-import SetupCongratsPage from './SetupCongratsPage';
+const itemsClassName = css`
+  padding: 40px 40px 20px;
+`;
 
 /**
  * Setup wizard content.
  */
-export default function SetupWizardContent({ setupStepIndex, setupStepId }) {
+export function SetupWizardContent({
+  stepIndex,
+  stepId,
+}: SetupWizardContentProps) {
   return (
-    <div className="setup-page__content">
-      <WizardSetupSteps currentStep={setupStepIndex} />
+    <x.div w="100%" overflow="auto">
+      <Stepper
+        active={stepIndex}
+        classNames={{
+          items: itemsClassName,
+        }}
+      >
+        <Stepper.Step label={'Organization'}>
+          <SetupOrganizationPage />
+        </Stepper.Step>
 
-      <div className="setup-page-form">
-        <SetupSteps step={{ id: setupStepId }}>
-          <SetupOrganizationPage id="organization" />
-          <SetupInitializingForm id={'initializing'} />
-          <SetupCongratsPage id="congrats" />
-        </SetupSteps>
-      </div>
-    </div>
+        <Stepper.Step label={'Initializing'}>
+          <SetupInitializingForm />
+        </Stepper.Step>
+
+        <Stepper.Step label={'Congrats'}>
+          <SetupCongratsPage />
+        </Stepper.Step>
+      </Stepper>
+    </x.div>
   );
 }

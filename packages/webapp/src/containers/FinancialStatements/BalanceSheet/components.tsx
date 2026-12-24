@@ -1,20 +1,38 @@
-import React, { useRef } from 'react';
-import { Button, Classes, Intent, Menu, MenuItem, ProgressBar, Text } from '@blueprintjs/core';
+import {
+  Button,
+  Classes,
+  Intent,
+  Menu,
+  MenuItem,
+  ProgressBar,
+  Text,
+} from '@blueprintjs/core';
 import classNames from 'classnames';
-
-import { FormattedMessage as T, Icon, If, Stack, AppToaster } from '@/components';
-
-import FinancialLoadingBar from '../FinancialLoadingBar';
-import { useBalanceSheetContext } from './BalanceSheetProvider';
+import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { FinancialComputeAlert } from '../FinancialReportPage';
-import { dynamicColumns } from './dynamicColumns';
-import { useBalanceSheetCsvExport, useBalanceSheetXlsxExport } from '@/hooks/query';
+import { useBalanceSheetContext } from './BalanceSheetProvider';
+import type {
+  BalanceSheetXlsxQuery,
+  BalanceSheetCsvQuery,
+} from '@bigcapital/sdk-ts';
+import {
+  FormattedMessage as T,
+  Icon,
+  If,
+  Stack,
+  AppToaster,
+} from '@/components';
+import {
+  useBalanceSheetCsvExport,
+  useBalanceSheetXlsxExport,
+} from '@/hooks/query';
 
 /**
  * Balance sheet alerts.
  */
 export function BalanceSheetAlerts() {
-  const { isLoading, refetchBalanceSheet, balanceSheet } = useBalanceSheetContext();
+  const { isLoading, refetchBalanceSheet, balanceSheet } =
+    useBalanceSheetContext();
 
   // Handle refetch the report sheet.
   const handleRecalcReport = () => {
@@ -25,12 +43,13 @@ export function BalanceSheetAlerts() {
     return null;
   }
   // Can't continue if the cost compute job is not running.
-  if (!balanceSheet.meta.is_cost_compute_running) {
+  if (!balanceSheet?.meta?.isCostComputeRunning) {
     return null;
   }
   return (
     <FinancialComputeAlert>
-      <Icon icon="info-block" iconSize={12} /> <T id={'just_a_moment_we_re_calculating_your_cost_transactions'} />
+      <Icon icon="info-block" iconSize={12} />{' '}
+      <T id={'just_a_moment_we_re_calculating_your_cost_transactions'} />
       <Button onClick={handleRecalcReport} minimal={true} small={true}>
         <T id={'report.compute_running.refresh'} />
       </Button>
@@ -52,95 +71,68 @@ export function BalanceSheetLoadingBar() {
 }
 
 /**
- * Retrieve balance sheet columns.
- */
-export const useBalanceSheetColumns = () => {
-  // Balance sheet context.
-  const {
-    balanceSheet: { table },
-  } = useBalanceSheetContext();
-
-  return React.useMemo(() => dynamicColumns(table.columns, table.rows), [table]);
-};
-
-/**
  * Retrieves the balance sheet export menu.
  * @returns {JSX.Element}
  */
 export const BalanceSheetExportMenu = () => {
-  const toastKey = useRef(null);
   const commonToastConfig = {
     isCloseButtonShown: true,
     timeout: 2000,
   };
   const { httpQuery } = useBalanceSheetContext();
 
-  const openProgressToast = (amount: number) => {
+  const renderToast = (done: boolean) => {
     return (
       <Stack spacing={8}>
-        <Text>The report has been exported successfully.</Text>
+        <Text>
+          {done
+            ? 'The report has been exported successfully.'
+            : 'Exporting the report…'}
+        </Text>
         <ProgressBar
           className={classNames('toast-progress', {
-            [Classes.PROGRESS_NO_STRIPES]: amount >= 100,
+            [Classes.PROGRESS_NO_STRIPES]: done,
           })}
-          intent={amount < 100 ? Intent.PRIMARY : Intent.SUCCESS}
-          value={amount / 100}
+          intent={done ? Intent.SUCCESS : Intent.PRIMARY}
+          value={done ? 1 : undefined}
         />
       </Stack>
     );
   };
 
-  // Export the report to xlsx.
-  const { mutateAsync: xlsxExport } = useBalanceSheetXlsxExport(httpQuery, {
-    onDownloadProgress: (xlsxExportProgress: number) => {
-      if (!toastKey.current) {
-        toastKey.current = AppToaster.show({
-          message: openProgressToast(xlsxExportProgress),
-          ...commonToastConfig,
-        });
-      } else {
-        AppToaster.show(
-          {
-            message: openProgressToast(xlsxExportProgress),
-            ...commonToastConfig,
-          },
-          toastKey.current,
-        );
-      }
-    },
-  });
+  const { mutateAsync: xlsxExport } = useBalanceSheetXlsxExport(
+    httpQuery as BalanceSheetXlsxQuery,
+  );
+  const { mutateAsync: csvExport } = useBalanceSheetCsvExport(
+    httpQuery as BalanceSheetCsvQuery,
+  );
 
-  // Export the report to csv.
-  const { mutateAsync: csvExport } = useBalanceSheetCsvExport(httpQuery, {
-    onDownloadProgress: (xlsxExportProgress: number) => {
-      if (!toastKey.current) {
-        toastKey.current = AppToaster.show({
-          message: openProgressToast(xlsxExportProgress),
-          ...commonToastConfig,
-        });
-      } else {
-        AppToaster.show(
-          {
-            message: openProgressToast(xlsxExportProgress),
-            ...commonToastConfig,
-          },
-          toastKey.current,
-        );
-      }
-    },
-  });
-  // Handle csv export button click.
-  const handleCsvExportBtnClick = () => {
-    csvExport().then(() => {});
+  const runExport = async (mutate: () => Promise<unknown>) => {
+    const key = AppToaster.show({
+      message: renderToast(false),
+      ...commonToastConfig,
+      timeout: 0,
+    });
+    try {
+      await mutate();
+      AppToaster.show(
+        { message: renderToast(true), ...commonToastConfig },
+        key,
+      );
+    } catch {
+      AppToaster.dismiss(key);
+    }
   };
-  // Handle xlsx export button click.
-  const handleXlsxExportBtnClick = () => {
-    xlsxExport().then(() => {});
-  };
+
+  const handleCsvExportBtnClick = () => runExport(csvExport);
+  const handleXlsxExportBtnClick = () => runExport(xlsxExport);
 
   return (
     <Menu>
-      <MenuItem text={'XLSX (Microsoft Excel)'} onClick={handleXlsxExportBtnClick} />
+      <MenuItem
+        text={'XLSX (Microsoft Excel)'}
+        onClick={handleXlsxExportBtnClick}
+      />
       <MenuItem text={'CSV'} onClick={handleCsvExportBtnClick} />
     </Menu>
   );

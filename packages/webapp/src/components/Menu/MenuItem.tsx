@@ -1,4 +1,4 @@
-
+// @ts-nocheck
 /*
  * Copyright 2015 Palantir Technologies, Inc. All rights reserved.
  *
@@ -15,13 +15,6 @@
  * limitations under the License.
  */
 
-import classNames from 'classnames';
-import React from 'react';
-
-// import {
-// ,
-//  } from "@bluprintjs/core/src/components/common";
-// import { DISPLAYNAME_PREFIX } from "../../common/props";
 import {
   Icon,
   Popover,
@@ -30,10 +23,17 @@ import {
   Menu,
   Classes,
   Position,
-  AbstractPureComponent2,
+  AbstractPureComponent,
   DISPLAYNAME_PREFIX,
   Collapse,
 } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React from 'react';
+
+// import {
+// ,
+//  } from "@bluprintjs/core/src/components/common";
+// import { DISPLAYNAME_PREFIX } from "../../common/props";
 
 // export interface IMenuItemProps extends IActionProps, ILinkProps {
 //     // override from IActionProps to make it required
@@ -86,7 +86,7 @@ import {
 //      * changed and `usePortal` defaults to `false` so all submenus will live in
 //      * the same container.
 //      */
-//     popoverProps?: Partial<IPopoverProps>;
+//     popoverProps?: Partial<PopoverProps>;
 
 //     /**
 //      * Whether an enabled item without a submenu should automatically close its parent popover when clicked.
@@ -106,7 +106,7 @@ import {
 //     textClassName?: string;
 // }
 
-export class MenuItem extends AbstractPureComponent2 {
+export class MenuItem extends AbstractPureComponent {
   static get defaultProps() {
     return {
       disabled: false,
@@ -160,7 +160,8 @@ export class MenuItem extends AbstractPureComponent2 {
         [Classes.INTENT_PRIMARY]: active && intentClass == null,
         [Classes.DISABLED]: disabled,
         // prevent popover from closing when clicking on submenu trigger or disabled item
-        [Classes.POPOVER_DISMISS]: shouldDismissPopover && !disabled && !hasSubmenu,
+        [Classes.POPOVER_DISMISS]:
+          shouldDismissPopover && !disabled && !hasSubmenu,
       },
       className,
     );
@@ -181,14 +182,20 @@ export class MenuItem extends AbstractPureComponent2 {
         onClick: handleAnchorClick,
       },
       <Icon icon={icon} />,
-      <Text className={classNames(Classes.FILL, textClassName)} ellipsize={!multiline}>
+      <Text
+        className={classNames(Classes.FILL, textClassName)}
+        ellipsize={!multiline}
+      >
         {text}
       </Text>,
       this.maybeRenderLabel(labelElement),
-      hasSubmenu ? <Icon icon="caret-right" iconSize={caretIconSize} /> : undefined,
+      hasSubmenu ? <Icon icon="caret-right" size={caretIconSize} /> : undefined,
     );
 
-    const liClasses = classNames({ [Classes.MENU_SUBMENU]: hasSubmenu }, itemClassName);
+    const liClasses = classNames(
+      { [Classes.MENU_SUBMENU]: hasSubmenu },
+      itemClassName,
+    );
     return (
       <li className={liClasses}>
         {dropdownType === 'collapse'
@@ -225,7 +232,10 @@ export class MenuItem extends AbstractPureComponent2 {
     return (
       <>
         {target}
-        <Collapse isOpen={this.state.isCollapseActive} keepChildrenMounted={true}>
+        <Collapse
+          isOpen={this.state.isCollapseActive}
+          keepChildrenMounted={true}
+        >
           {children}
         </Collapse>
       </>
@@ -251,19 +261,23 @@ export class MenuItem extends AbstractPureComponent2 {
         {...popoverProps}
         content={<Menu>{children}</Menu>}
         minimal={true}
-        popoverClassName={classNames(Classes.MENU_SUBMENU, popoverProps.popoverClassName)}
-        target={target}
-      />
+        popoverClassName={classNames(
+          Classes.MENU_SUBMENU,
+          popoverProps.popoverClassName,
+        )}
+      >
+        {target}
+      </Popover>
     );
   }
 }
 
 const SUBMENU_POPOVER_MODIFIERS = {
   // 20px padding - scrollbar width + a bit
-  flip: { boundariesElement: 'viewport', padding: 20 },
+  flip: { options: { rootBoundary: 'viewport', padding: 20 } },
   // shift popover up 5px so MenuItems align
-  offset: { offset: -5 },
-  preventOverflow: { boundariesElement: 'viewport', padding: 20 },
+  offset: { options: { offset: [-5, 0] } },
+  preventOverflow: { options: { rootBoundary: 'viewport', padding: 20 } },
 };
 
 // props to ignore when disabled

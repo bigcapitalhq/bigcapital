@@ -1,10 +1,10 @@
-import React from 'react';
-import intl from 'react-intl-universal';
+// @ts-nocheck
 import { MenuItem } from '@blueprintjs/core';
 import { Suggest } from '@blueprintjs/select';
-import { FormattedMessage as T } from '@/components';
-
 import classNames from 'classnames';
+import React from 'react';
+import intl from 'react-intl-universal';
+import { FormattedMessage as T } from '@/components';
 import { CLASSES } from '@/constants/classes';
 
 /**
@@ -25,11 +25,15 @@ export function BranchSuggestField({
     [initialBranchId, branches],
   );
 
-  const [selectedBranch, setSelectedBranch] = React.useState(initialBranch || null);
+  const [selectedBranch, setSelectedBranch] = React.useState(
+    initialBranch || null,
+  );
 
   React.useEffect(() => {
     if (typeof selectedBranchId !== 'undefined') {
-      const branch = selectedBranchId ? branches.find((a) => a.id === selectedBranchId) : null;
+      const branch = selectedBranchId
+        ? branches.find((a) => a.id === selectedBranchId)
+        : null;
       setSelectedBranch(branch);
     }
   }, [selectedBranchId, branches, setSelectedBranch]);
@@ -109,7 +113,7 @@ export function BranchSuggestField({
       inputProps={{ placeholder: defaultSelectText }}
       resetOnClose={true}
       fill={true}
-      popoverProps={{ minimal: true, boundary: 'window' }}
+      popoverProps={{ minimal: true, rootBoundary: 'viewport' }}
       inputValueRenderer={branchInputValueRenderer}
       className={classNames(CLASSES.FORM_GROUP_LIST_SELECT, {
         [CLASSES.SELECT_LIST_FILL_POPOVER]: popoverFill,

@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -8,24 +7,46 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
 import classNames from 'classnames';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { InventoryItemDetailsExportMenu } from './components';
-
 import { useInventoryItemDetailsContext } from './InventoryItemDetailsProvider';
-import withInventoryItemDetails from './withInventoryItemDetails';
-import withInventoryItemDetailsActions from './withInventoryItemDetailsActions';
-
-import { compose, saveInvoke } from '@/utils';
+import {
+  withInventoryItemDetails,
+  WithInventoryItemDetailsProps,
+} from './withInventoryItemDetails';
+import {
+  withInventoryItemDetailsActions,
+  WithInventoryItemDetailsActionsProps,
+} from './withInventoryItemDetailsActions';
+import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface InventoryItemDetailsActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type InventoryItemDetailsActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithInventoryItemDetailsActionsProps,
+  'toggleInventoryItemDetailsFilterDrawer'
+> &
+  WithDialogActionsProps &
+  InventoryItemDetailsActionsBarOwnProps;
 
 /**
  * Inventory item details actions bar.
  */
-function InventoryItemDetailsActionsBar({
+function InventoryItemDetailsActionsBarInner({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
@@ -38,8 +59,9 @@ function InventoryItemDetailsActionsBar({
 
   //#withInventoryItemDetailsActions
   toggleInventoryItemDetailsFilterDrawer: toggleFilterDrawer,
-}) {
-  const { isInventoryItemDetailsLoading, inventoryItemDetailsRefetch } = useInventoryItemDetailsContext();
+}: InventoryItemDetailsActionsBarProps) {
+  const { isInventoryItemDetailsLoading, inventoryItemDetailsRefetch } =
+    useInventoryItemDetailsContext();
 
   // Handle filter toggle click.
   const handleFilterToggleClick = () => {
@@ -50,7 +72,7 @@ function InventoryItemDetailsActionsBar({
     inventoryItemDetailsRefetch();
   };
   // Handle number format form submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
   // Handle print button click.
@@ -70,7 +92,13 @@ function InventoryItemDetailsActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={isFilterDrawerOpen}
         />
@@ -91,18 +119,6 @@ function InventoryItemDetailsActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -131,10 +147,11 @@ function InventoryItemDetailsActionsBar({
   );
 }
 
-export default compose(
+export const InventoryItemDetailsActionsBar = FF.pipe(
+  InventoryItemDetailsActionsBarInner,
+  withDialogActions,
+  withInventoryItemDetailsActions,
   withInventoryItemDetails(({ inventoryItemDetailDrawerFilter }) => ({
     isFilterDrawerOpen: inventoryItemDetailDrawerFilter,
   })),
-  withInventoryItemDetailsActions,
-  withDialogActions,
-)(InventoryItemDetailsActionsBar);
+);

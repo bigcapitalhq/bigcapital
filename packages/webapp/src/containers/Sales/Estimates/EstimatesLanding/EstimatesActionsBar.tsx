@@ -1,77 +1,139 @@
+import {
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+  Intent,
+  MenuDivider,
+  MenuItem,
+  Alignment,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
 import React from 'react';
-import { Button, Classes, NavbarDivider, NavbarGroup, Intent, Alignment } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-
+import { useEstimatesListContext } from './EstimatesListProvider';
+import { useBulkDeleteEstimatesDialog } from './hooks/use-bulk-delete-estimates-dialog';
+import { withEstimates } from './withEstimates';
+import { withEstimatesActions } from './withEstimatesActions';
+import type { WithEstimatesProps } from './withEstimates';
+import type { WithEstimatesActionsProps } from './withEstimatesActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
   FormattedMessage as T,
   AdvancedFilterPopover,
-  If,
   Icon,
   Can,
   DashboardActionViewsList,
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
+  DashboardPreferencesButton,
 } from '@/components';
-
-import withEstimates from './withEstimates';
-import withEstimatesActions from './withEstimatesActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-
-import { useEstimatesListContext } from './EstimatesListProvider';
+import {
+  SaleEstimateAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
+import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useSaveSettings } from '@/hooks/query';
 import { useRefreshEstimates } from '@/hooks/query/estimates';
-import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
-import { compose } from '@/utils';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-/**
- * Estimates list actions bar.
- */
+interface EstimateActionsBarProps
+  extends Pick<WithEstimatesProps, 'estimatesSelectedRows'>,
+    WithEstimatesActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps {
+  searchKeyword?: string;
+  estimatesFilterRoles: any[];
+}
+
 function EstimateActionsBar({
-  // #withEstimateActions
+  searchKeyword = '',
   setEstimatesTableState,
-
-  // #withEstimates
   estimatesFilterRoles,
+  estimatesSelectedRows = [],
+  openDialog,
+  openDrawer,
+}: EstimateActionsBarProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
-  // #withSettings
-  estimatesTableSize,
-
-  // #withSettingsActions
-  addSetting,
-}) {
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
+  const { estimatesViews, fields, estimatesSettings, isEstimatesFetching } =
+    useEstimatesListContext();
+  const estimatesTableSize = estimatesSettings?.tableSize as string | undefined;
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
-  // Estimates list context.
-  const { estimatesViews, fields } = useEstimatesListContext();
-
-  // Handle click a new sale estimate.
   const onClickNewEstimate = () => {
     history.push('/estimates/new');
   };
-  // Estimates refresh action.
   const { refresh } = useRefreshEstimates();
 
-  // Handle tab change.
-  const handleTabChange = (view) => {
+  const handleTabChange = (view: { slug?: string } | null) => {
     setEstimatesTableState({
       viewSlug: view ? view.slug : null,
     });
   };
-
-  // Handle click a refresh sale estimates
   const handleRefreshBtnClick = () => {
     refresh();
   };
-
-  // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('salesEstimates', 'tableSize', size);
+  const handleTableRowSizeChange = (size: any) => {
+    saveSettings({
+      options: [{ group: 'salesEstimates', key: 'tableSize', value: size }],
+    });
   };
-
-  // Handle the import button click.
   const handleImportBtnClick = () => {
     history.push('/estimates/import');
+  };
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'sale_estimate' });
+  };
+  const handlePrintBtnClick = () => {
+    downloadExportPdf({ resource: 'SaleEstimate' });
+  };
+  const handleCustomizeBtnClick = () => {
+    openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleEstimate' });
+  };
+
+  /** Opens estimate preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/estimates');
+  };
+
+  const { openBulkDeleteDialog, isValidatingBulkDeleteEstimates } =
+    useBulkDeleteEstimatesDialog();
+
+  const handleBulkDelete = () => {
+    openBulkDeleteDialog(estimatesSelectedRows);
+  };
+
+  if (!isEmpty(estimatesSelectedRows)) {
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteEstimates}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
   }
 
   return (
@@ -98,29 +160,22 @@ function EstimateActionsBar({
             conditions: estimatesFilterRoles,
             defaultFieldKey: 'estimate_number',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: any) => {
               setEstimatesTableState({ filterRoles: filterConditions });
             },
           }}
         >
-          <DashboardFilterButton conditionsCount={estimatesFilterRoles.length} />
-        </AdvancedFilterPopover>
-
-        <If condition={false}>
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
-            text={<T id={'delete'} />}
-            intent={Intent.DANGER}
-            // onClick={handleBulkDelete}
+          <DashboardFilterButton
+            conditionsCount={estimatesFilterRoles.length}
           />
-        </If>
+        </AdvancedFilterPopover>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={'16'} />}
+          icon={<Icon icon={'print-16'} iconSize={16} />}
           text={<T id={'print'} />}
+          onClick={handlePrintBtnClick}
         />
-
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon={'file-import-16'} />}
@@ -129,15 +184,49 @@ function EstimateActionsBar({
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={'16'} />}
+          icon={<Icon icon={'file-export-16'} iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
         <NavbarDivider />
-        <DashboardRowsHeightButton initialValue={estimatesTableSize} onChange={handleTableRowSizeChange} />
+        <DashboardRowsHeightButton
+          showMenuIcons
+          initialValue={estimatesTableSize}
+          onChange={handleTableRowSizeChange}
+        />
         <NavbarDivider />
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setEstimatesTableState({ searchKeyword })
+          }
+          isLoading={isEstimatesFetching}
+        />
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -148,13 +237,14 @@ function EstimateActionsBar({
   );
 }
 
-export default compose(
-  withEstimatesActions,
-  withSettingsActions,
-  withEstimates(({ estimatesTableState }) => ({
+export const EstimatesActionsBar = FF.pipe(
+  EstimateActionsBar,
+  withDrawerActions,
+  withDialogActions,
+  withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
+    searchKeyword: estimatesTableState.searchKeyword,
     estimatesFilterRoles: estimatesTableState.filterRoles,
+    estimatesSelectedRows: estimatesSelectedRows || [],
   })),
-  withSettings(({ estimatesSettings }) => ({
-    estimatesTableSize: estimatesSettings?.tableSize,
-  })),
-)(EstimateActionsBar);
+  withEstimatesActions,
+);

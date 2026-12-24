@@ -1,20 +1,31 @@
-import React from 'react';
 import classNames from 'classnames';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { T, Dialog, DialogSuspense } from '@/components';
+import withDialogRedux from '@/components/DialogReduxConnect';
 import { CLASSES } from '@/constants/classes';
 
-import withDialogRedux from '@/components/DialogReduxConnect';
-
-import { compose } from '@/utils';
-
 // Lazy loading the content.
-const PdfPreviewDialogContent = React.lazy(() => import('./EstimatePdfPreviewDialogContent'));
+const PdfPreviewDialogContent = React.lazy(() =>
+  import('./EstimatePdfPreviewDialogContent').then((m) => ({
+    default: m.EstimatePdfPreviewDialogContent,
+  })),
+);
+
+interface EstimatePdfPreviewDialogProps {
+  dialogName: string;
+  payload: { estimateId: number | null };
+  isOpen: boolean | undefined;
+}
 
 /**
  * Estimate PDF preview dialog.
  */
-function EstimatePdfPreviewDialog({ dialogName, payload = { estimateId: null }, isOpen }) {
+function EstimatePdfPreviewDialog({
+  dialogName,
+  payload = { estimateId: null },
+  isOpen,
+}: EstimatePdfPreviewDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
@@ -26,10 +37,13 @@ function EstimatePdfPreviewDialog({ dialogName, payload = { estimateId: null }, 
       style={{ width: '1000px' }}
     >
       <DialogSuspense>
-        <PdfPreviewDialogContent dialogName={dialogName} subscriptionForm={payload} />
+        <PdfPreviewDialogContent
+          dialogName={dialogName}
+          subscriptionForm={payload}
+        />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(EstimatePdfPreviewDialog);
+export const index = FF.pipe(EstimatePdfPreviewDialog, withDialogRedux());

@@ -1,23 +1,24 @@
 import React from 'react';
 import intl from 'react-intl-universal';
-import classNames from 'classnames';
-import { useFormikContext } from 'formik';
-
-import InvoiceFormHeaderFields from './InvoiceFormHeaderFields';
-
-import { CLASSES } from '@/constants/classes';
-import { PageFormBigNumber } from '@/components';
-import { useInvoiceSubtotal } from './utils';
+import styles from './InvoiceFormHeader.module.scss';
+import { InvoiceFormHeaderFields } from './InvoiceFormHeaderFields';
+import { useInvoiceTotalFormatted } from './utils';
+import { Group, PageFormBigNumber } from '@/components';
 
 /**
  * Invoice form header section.
  */
-function InvoiceFormHeader() {
+export function InvoiceFormHeader() {
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER)}>
+    <Group
+      position="apart"
+      align={'flex-start'}
+      p="25px 32px"
+      className={styles.root}
+    >
       <InvoiceFormHeaderFields />
       <InvoiceFormBigTotal />
-    </div>
+    </Group>
   );
 }
 
@@ -26,13 +27,10 @@ function InvoiceFormHeader() {
  * @returns {React.ReactNode}
  */
 function InvoiceFormBigTotal() {
-  const {
-    values: { currency_code },
-  } = useFormikContext();
-
   // Calculate the total due amount of invoice entries.
-  const totalDueAmount = useInvoiceSubtotal();
+  const totalFormatted = useInvoiceTotalFormatted();
 
-  return <PageFormBigNumber label={intl.get('due_amount')} amount={totalDueAmount} currencyCode={currency_code} />;
+  return (
+    <PageFormBigNumber label={intl.get('due_amount')} amount={totalFormatted} />
+  );
 }
-export default InvoiceFormHeader;

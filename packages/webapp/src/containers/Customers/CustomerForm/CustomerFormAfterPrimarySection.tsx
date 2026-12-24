@@ -1,59 +1,35 @@
-import React from 'react';
+import { ControlGroup } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
-import { FormGroup, InputGroup, ControlGroup } from '@blueprintjs/core';
-import { FastField, ErrorMessage } from 'formik';
-import { FormattedMessage as T } from '@/components';
-import { inputIntent } from '@/utils';
+import { FFormGroup, FInputGroup } from '@/components';
 
-export default function CustomerFormAfterPrimarySection({}) {
+export function CustomerFormAfterPrimarySection() {
   return (
-    <div className="customer-form__after-primary-section-content">
+    <div>
       {/*------------ Customer email -----------*/}
-      <FastField name={'email'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'email'} />}
-            className={'form-group--email'}
-            label={<T id={'customer_email'} />}
-            inline={true}
-          >
-            <InputGroup {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup name={'email'} label={intl.get('customer_email')} inline>
+        <FInputGroup name={'email'} fill />
+      </FFormGroup>
 
       {/*------------ Phone number -----------*/}
-      <FormGroup className={'form-group--phone-number'} label={<T id={'phone_number'} />} inline={true}>
-        <ControlGroup>
-          <FastField name={'personal_phone'}>
-            {({ field, meta: { error, touched } }) => (
-              <InputGroup intent={inputIntent({ error, touched })} placeholder={intl.get('personal')} {...field} />
-            )}
-          </FastField>
-
-          <FastField name={'work_phone'}>
-            {({ field, meta: { error, touched } }) => (
-              <InputGroup intent={inputIntent({ error, touched })} placeholder={intl.get('work')} {...field} />
-            )}
-          </FastField>
+      <FFormGroup
+        name={'personalPhone'}
+        label={intl.get('phone_number')}
+        inline
+      >
+        <ControlGroup fill>
+          <FInputGroup
+            name={'personalPhone'}
+            placeholder={intl.get('personal')}
+            fill
+          />
+          <FInputGroup name={'workPhone'} placeholder={intl.get('work')} fill />
         </ControlGroup>
-      </FormGroup>
+      </FFormGroup>
 
       {/*------------ Customer website -----------*/}
-      <FastField name={'website'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'website'} />}
-            className={'form-group--website'}
-            label={<T id={'website'} />}
-            inline={true}
-          >
-            <InputGroup placeholder={'http://'} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup name={'website'} label={intl.get('website')} inline>
+        <FInputGroup name={'website'} placeholder={'http://'} fill />
+      </FFormGroup>
     </div>
   );
 }

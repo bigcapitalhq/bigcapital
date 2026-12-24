@@ -1,0 +1,9 @@
+@import '@/style/_common';
+
+.categorizeCheckbox:global(.#{$ns}-checkbox) {
+  margin-bottom: 0;
+
+  :global(.#{$ns}-control-indicator) {
+    border-radius: 20px;
+  }
+}

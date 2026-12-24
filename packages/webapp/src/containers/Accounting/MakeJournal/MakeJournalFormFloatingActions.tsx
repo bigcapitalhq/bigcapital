@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Intent,
   Button,
@@ -9,75 +8,82 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
-import { useHistory } from 'react-router-dom';
-import { useFormikContext } from 'formik';
 import classNames from 'classnames';
-import { Icon, If, FormattedMessage as T } from '@/components';
-import { CLASSES } from '@/constants/classes';
+import { useFormikContext } from 'formik';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
+import type { MakeJournalFormValues } from './utils';
+import { Icon, If, FormattedMessage as T } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { CLASSES } from '@/constants/classes';
 
 /**
  * Make Journal floating actions bar.
  */
-export default function MakeJournalFloatingAction() {
+export function MakeJournalFloatingAction() {
   const history = useHistory();
 
   // Formik context.
-  const { submitForm, resetForm, isSubmitting } = useFormikContext();
+  const { submitForm, resetForm, isSubmitting } =
+    useFormikContext<MakeJournalFormValues>();
 
   // Make journal form context.
   const { setSubmitPayload, manualJournal } = useMakeJournalFormContext();
 
   // Handle submit & publish button click.
-  const handleSubmitPublishBtnClick = (event) => {
-    submitForm();
+  const handleSubmitPublishBtnClick = () => {
     setSubmitPayload({ redirect: true, publish: true });
+    submitForm();
   };
 
   // Handle submit, publish & new button click.
-  const handleSubmitPublishAndNewBtnClick = (event) => {
-    submitForm();
+  const handleSubmitPublishAndNewBtnClick = () => {
     setSubmitPayload({ redirect: false, publish: true, resetForm: true });
+    submitForm();
   };
 
   // Handle submit, publish & edit button click.
-  const handleSubmitPublishContinueEditingBtnClick = (event) => {
-    submitForm();
+  const handleSubmitPublishContinueEditingBtnClick = () => {
     setSubmitPayload({ redirect: false, publish: true });
+    submitForm();
   };
 
   // Handle submit as draft button click.
-  const handleSubmitDraftBtnClick = (event) => {
-    submitForm();
+  const handleSubmitDraftBtnClick = () => {
     setSubmitPayload({ redirect: true, publish: false });
+    submitForm();
   };
 
   // Handle submit as draft & new button click.
-  const handleSubmitDraftAndNewBtnClick = (event) => {
-    submitForm();
+  const handleSubmitDraftAndNewBtnClick = () => {
     setSubmitPayload({ redirect: false, publish: false, resetForm: true });
+    submitForm();
   };
 
   // Handle submit as draft & continue editing button click.
-  const handleSubmitDraftContinueEditingBtnClick = (event) => {
-    submitForm();
+  const handleSubmitDraftContinueEditingBtnClick = () => {
     setSubmitPayload({ redirect: false, publish: false });
+    submitForm();
   };
 
   // Handle cancel button click.
-  const handleCancelBtnClick = (event) => {
+  const handleCancelBtnClick = () => {
     history.goBack();
   };
 
   // Handle clear button click.
-  const handleClearBtnClick = (event) => {
+  const handleClearBtnClick = () => {
     resetForm();
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}>
+    <PageForm.FooterActions
+      spacing={10}
+      className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}
+    >
       {/* ----------- Save And Publish ----------- */}
-      <If condition={!manualJournal || !manualJournal?.is_published}>
+      <If condition={!manualJournal || !manualJournal?.isPublished}>
         <ButtonGroup>
           <Button
             loading={isSubmitting}
@@ -89,7 +95,10 @@ export default function MakeJournalFloatingAction() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'publish_and_new'} />} onClick={handleSubmitPublishAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'publish_and_new'} />}
+                  onClick={handleSubmitPublishAndNewBtnClick}
+                />
                 <MenuItem
                   text={<T id={'publish_continue_editing'} />}
                   onClick={handleSubmitPublishContinueEditingBtnClick}
@@ -118,7 +127,10 @@ export default function MakeJournalFloatingAction() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitDraftAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitDraftAndNewBtnClick}
+                />
                 <MenuItem
                   text={<T id={'save_continue_editing'} />}
                   onClick={handleSubmitDraftContinueEditingBtnClick}
@@ -129,12 +141,15 @@ export default function MakeJournalFloatingAction() {
             interactionKind={PopoverInteractionKind.CLICK}
             position={Position.BOTTOM_LEFT}
           >
-            <Button rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />} disabled={isSubmitting} />
+            <Button
+              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              disabled={isSubmitting}
+            />
           </Popover>
         </ButtonGroup>
       </If>
       {/* ----------- Save and New ----------- */}
-      <If condition={manualJournal && manualJournal?.is_published}>
+      <If condition={Boolean(manualJournal && manualJournal?.isPublished)}>
         <ButtonGroup>
           <Button
             loading={isSubmitting}
@@ -147,7 +162,10 @@ export default function MakeJournalFloatingAction() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitPublishAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitPublishAndNewBtnClick}
+                />
               </Menu>
             }
             minimal={true}
@@ -170,7 +188,11 @@ export default function MakeJournalFloatingAction() {
         text={manualJournal ? <T id={'reset'} /> : <T id={'clear'} />}
       />
       {/* ----------- Cancel ----------- */}
-      <Button className={'ml1'} onClick={handleCancelBtnClick} text={<T id={'cancel'} />} />
-    </div>
+      <Button
+        className={'ml1'}
+        onClick={handleCancelBtnClick}
+        text={<T id={'cancel'} />}
+      />
+    </PageForm.FooterActions>
   );
 }

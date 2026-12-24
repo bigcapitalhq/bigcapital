@@ -1,49 +1,46 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
 import moment from 'moment';
-import * as R from 'ramda';
-
-import ProfitLossSheetHeader from './ProfitLossSheetHeader';
-import ProfitLossActionsBar from './ProfitLossActionsBar';
-
-import { DashboardPageContent } from '@/components';
-
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withProfitLossActions from './withProfitLossActions';
-
-import { useProfitLossSheetQuery } from './utils';
-import { ProfitLossSheetProvider } from './ProfitLossProvider';
+import React from 'react';
 import { ProfitLossSheetAlerts, ProfitLossSheetLoadingBar } from './components';
+import { ProfitLossActionsBar } from './ProfitLossActionsBar';
 import { ProfitLossBody } from './ProfitLossBody';
+import { ProfitLossSheetProvider } from './ProfitLossProvider';
 import { ProfitLossSheetDialogs } from './ProfitLossSheetDialogs';
+import { ProfitLossSheetHeader } from './ProfitLossSheetHeader';
+import { useProfitLossSheetQuery } from './utils';
+import {
+  withProfitLossActions,
+  WithProfitLossActionsProps,
+} from './withProfitLossActions';
+import { DashboardPageContent, FinancialStatement } from '@/components';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
 
-/**
- * Profit/Loss financial statement sheet.
- * @returns {React.JSX}
- */
-function ProfitLossSheet({
-  // #withProfitLossActions
+type ProfitLossSheetProps = Pick<
+  WithProfitLossActionsProps,
+  'toggleProfitLossFilterDrawer'
+>;
+
+function ProfitLossSheetInner({
   toggleProfitLossFilterDrawer: toggleDisplayFilterDrawer,
-}) {
-  // Profit/loss sheet query.
+}: ProfitLossSheetProps) {
   const { query, setLocationQuery } = useProfitLossSheetQuery();
 
-  // Handle submit filter.
-  const handleSubmitFilter = (filter) => {
+  const handleSubmitFilter = (filter: Record<string, unknown>) => {
     const newFilter = {
       ...filter,
-      fromDate: moment(filter.fromDate).format('YYYY-MM-DD'),
-      toDate: moment(filter.toDate).format('YYYY-MM-DD'),
+      fromDate: moment(filter.fromDate as string).format('YYYY-MM-DD'),
+      toDate: moment(filter.toDate as string).format('YYYY-MM-DD'),
     };
     setLocationQuery(newFilter);
   };
-  // Handle number format submit.
-  const handleNumberFormatSubmit = (numberFormat) => {
+
+  const handleNumberFormatSubmit = (numberFormat: Record<string, unknown>) => {
     setLocationQuery({
       ...query,
       numberFormat,
     });
   };
-  // Hide the filter drawer once the page unmount.
+
   React.useEffect(
     () => () => {
       toggleDisplayFilterDrawer(false);
@@ -52,14 +49,22 @@ function ProfitLossSheet({
   );
 
   return (
-    <ProfitLossSheetProvider query={query}>
-      <ProfitLossActionsBar numberFormat={query.numberFormat} onNumberFormatSubmit={handleNumberFormatSubmit} />
+    <ProfitLossSheetProvider query={query} setQuery={setLocationQuery}>
+      <ProfitLossActionsBar
+        numberFormat={query.numberFormat}
+        onNumberFormatSubmit={handleNumberFormatSubmit}
+      />
       <ProfitLossSheetLoadingBar />
       <ProfitLossSheetAlerts />
 
       <DashboardPageContent>
-        <ProfitLossSheetHeader pageFilter={query} onSubmitFilter={handleSubmitFilter} />
-        <ProfitLossBody />
+        <FinancialStatement numberFormat={query.numberFormat}>
+          <ProfitLossSheetHeader
+            pageFilter={query}
+            onSubmitFilter={handleSubmitFilter}
+          />
+          <ProfitLossBody />
+        </FinancialStatement>
       </DashboardPageContent>
 
       <ProfitLossSheetDialogs />
@@ -67,4 +72,8 @@ function ProfitLossSheet({
   );
 }
 
-export default R.compose(withDashboardActions, withProfitLossActions)(ProfitLossSheet);
+export const ProfitLossSheet = FF.pipe(
+  ProfitLossSheetInner,
+  withProfitLossActions,
+  withDashboardActions,
+);

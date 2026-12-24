@@ -1,9 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import classNames from 'classnames';
+// @ts-nocheck
 import { Classes, InputGroup, FormGroup, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useState, useEffect } from 'react';
 import { CellType } from '@/constants';
 
-const InputEditableCell = ({ row: { index }, column: { id }, cell: { value: initialValue }, payload }) => {
+const InputEditableCell = ({
+  row: { index },
+  column: { id },
+  cell: { value: initialValue },
+  payload,
+}) => {
   const [value, setValue] = useState(initialValue);
 
   const onChange = (e) => {
@@ -19,8 +25,16 @@ const InputEditableCell = ({ row: { index }, column: { id }, cell: { value: init
   const error = payload.errors?.[index]?.[id];
 
   return (
-    <FormGroup intent={error ? Intent.DANGER : null} className={classNames(Classes.FILL)}>
-      <InputGroup value={value} onChange={onChange} onBlur={onBlur} fill={true} />
+    <FormGroup
+      intent={error ? Intent.DANGER : null}
+      className={classNames(Classes.FILL)}
+    >
+      <InputGroup
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        fill={true}
+      />
     </FormGroup>
   );
 };

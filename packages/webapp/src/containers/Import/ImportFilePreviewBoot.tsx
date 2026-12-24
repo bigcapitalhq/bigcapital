@@ -1,19 +1,29 @@
 import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
+import type { ImportPreview } from './_types';
 import { Box } from '@/components';
 import { useImportFilePreview } from '@/hooks/query/import';
 
-type ImportFilePreviewBootContextValue = {};
+interface ImportFilePreviewBootContextValue {
+  importPreview: ImportPreview;
+  isImportPreviewLoading: boolean;
+  isImportPreviewFetching: boolean;
+}
 
-const ImportFilePreviewBootContext = createContext<ImportFilePreviewBootContextValue>(
-  {} as ImportFilePreviewBootContextValue,
-);
+const ImportFilePreviewBootContext =
+  createContext<ImportFilePreviewBootContextValue>(
+    {} as ImportFilePreviewBootContextValue,
+  );
 
 export const useImportFilePreviewBootContext = () => {
-  const context = useContext<ImportFilePreviewBootContextValue>(ImportFilePreviewBootContext);
+  const context = useContext<ImportFilePreviewBootContextValue>(
+    ImportFilePreviewBootContext,
+  );
 
   if (!context) {
-    throw new Error('useImportFilePreviewBootContext must be used within an ImportFilePreviewBootProvider');
+    throw new Error(
+      'useImportFilePreviewBootContext must be used within an ImportFilePreviewBootProvider',
+    );
   }
   return context;
 };
@@ -23,7 +33,10 @@ interface ImportFilePreviewBootProps {
   children: React.ReactNode;
 }
 
-export const ImportFilePreviewBootProvider = ({ importId, children }: ImportFilePreviewBootProps) => {
+export const ImportFilePreviewBootProvider = ({
+  importId,
+  children,
+}: ImportFilePreviewBootProps) => {
   const {
     data: importPreview,
     isLoading: isImportPreviewLoading,
@@ -33,7 +46,7 @@ export const ImportFilePreviewBootProvider = ({ importId, children }: ImportFile
   });
 
   const value = {
-    importPreview,
+    importPreview: importPreview as ImportPreview,
     isImportPreviewLoading,
     isImportPreviewFetching,
   };

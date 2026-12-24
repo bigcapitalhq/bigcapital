@@ -1,19 +1,23 @@
-
-import moment from 'moment';
-import _ from 'lodash';
-import * as R from 'ramda';
-import Currencies from 'js-money/lib/currency';
-import clsx from 'classnames';
+// @ts-nocheck
 import { Intent } from '@blueprintjs/core';
-import Currency from 'js-money/lib/currency';
 import accounting from 'accounting';
-import { createSelectorCreator, defaultMemoize } from 'reselect';
-import { isEqual, castArray, isEmpty, includes, pickBy } from 'lodash';
+import clsx from 'classnames';
 import jsCookie from 'js-cookie';
+import _ from 'lodash';
+import { isEqual, castArray, isEmpty, includes, pickBy } from 'lodash';
+import moment from 'moment';
+import { createSelectorCreator, defaultMemoize } from 'reselect';
 import { deepMapKeys } from './map-key-deep';
+import type { IResourceField } from '@/components/AdvancedFilter/interfaces';
+import { currencies as Currencies } from '@/constants/currencies';
 export * from './deep';
+export * from './flatten-infinity-pages';
 
-export const getCookie = (name, defaultValue) => _.defaultTo(jsCookie.get(name), defaultValue);
+/** Strips leading slash from a path segment to avoid double slashes when joining with a base (e.g. `/api/` + path). */
+export const normalizeApiPath = (path) => (path || '').replace(/^\//, '');
+
+export const getCookie = (name, defaultValue?) =>
+  _.defaultTo(jsCookie.get(name), defaultValue);
 
 export const setCookie = (name, value, expiry = 365, secure = false) => {
   jsCookie.set(name, value, { expires: expiry, path: '/', secure });
@@ -27,7 +31,7 @@ export function removeEmptyFromObject(obj) {
   obj = Object.assign({}, obj);
   var keys = Object.keys(obj);
 
-  keys.forEach((key) => {
+  keys.forEach(function (key) {
     const value = obj[key];
 
     if (value === '' || value === null || value === undefined) {
@@ -37,7 +41,10 @@ export function removeEmptyFromObject(obj) {
   return obj;
 }
 
-export const optionsMapToArray = (optionsMap, service = '') => {
+export const optionsMapToArray = (
+  optionsMap: Record<string, unknown>,
+  service = '',
+): Array<{ key: string; value: unknown }> => {
   return Object.keys(optionsMap).map((optionKey) => {
     const optionValue = optionsMap[optionKey];
 
@@ -80,6 +87,20 @@ export const handleBooleanChange = (handler) => {
   return (event) => handler(event.target.checked);
 };
 
+/**
+ * Parses a value to boolean (handles 1, 0, '1', '0', true, false).
+ * @param {*} value
+ * @param {boolean} defaultValue - value when empty/unknown
+ * @returns {boolean}
+ */
+export const parseBoolean = (value, defaultValue = false) => {
+  if (typeof value === 'boolean') return value;
+  if (value === 1 || value === '1') return true;
+  if (value === 0 || value === '0') return false;
+  if (value == null || value === '') return defaultValue;
+  return Boolean(value);
+};
+
 /** Event handler that exposes the target element's value as a string. */
 export const handleStringChange = (handler) => {
   return (event) => handler(event.target.value);
@@ -101,14 +122,6 @@ export const objectKeysTransform = (obj, transform) => {
     return acc;
   }, {});
 };
-
-export const compose = (...funcs) =>
-  funcs.reduce(
-    (a, b) =>
-      (...args) =>
-        a(b(...args)),
-    (arg) => arg,
-  );
 
 export const getObjectDiff = (a, b) => {
   return _.reduce(
@@ -137,6 +150,18 @@ export const parseDateRangeQuery = (keyword) => {
     this_quarter: {
       range: 'quarter',
     },
+    last_year: {
+      range: 'year',
+      offset: 1,
+    },
+    last_quarter: {
+      range: 'quarter',
+      offset: 1,
+    },
+    last_month: {
+      range: 'month',
+      offset: 1,
+    },
   };
 
   if (typeof queries[keyword] === 'undefined') {
@@ -144,9 +169,15 @@ export const parseDateRangeQuery = (keyword) => {
   }
   const query = queries[keyword];
 
+  // `offset` counts whole `range` units back from now, so `last_year` anchors
+  // on the same calendar unit a year ago before `startOf`/`endOf` are applied.
+  const anchor = query.offset
+    ? moment().subtract(query.offset, query.range)
+    : moment();
+
   return {
-    fromDate: moment().startOf(query.range).toDate(),
-    toDate: moment().endOf(query.range).toDate(),
+    fromDate: anchor.clone().startOf(query.range).toDate(),
+    toDate: anchor.clone().endOf(query.range).toDate(),
   };
 };
 
@@ -167,8 +198,8 @@ export const defaultExpanderReducer = (tableRows, level) => {
   return expended;
 };
 
-export function formattedAmount(cents, currencyCode = '', props) {
-  const currency = Currency[currencyCode];
+export function formattedAmount(cents, currencyCode = '', props = {}) {
+  const currency = Currencies[currencyCode];
 
   const parsedCurrency = {
     symbol: '',
@@ -222,8 +253,12 @@ export function formattedExchangeRate(amount, currency) {
   return formatter.format(amount);
 }
 
-export const ConditionalWrapper = ({ condition, wrapper, children, ...rest }) =>
-  condition ? wrapper({ children, ...rest }) : children;
+export const ConditionalWrapper = ({
+  condition,
+  wrapper,
+  children,
+  ...rest
+}) => (condition ? wrapper({ children, ...rest }) : children);
 
 export const checkRequiredProperties = (obj, properties) => {
   return properties.some((prop) => {
@@ -255,7 +290,7 @@ export const saveFilesInAsync = (files, actionCb, extraTasks) => {
 };
 
 export const firstLettersArgs = (...args) => {
-  const letters = [];
+  let letters = [];
 
   args.forEach((word) => {
     if (typeof word === 'string') {
@@ -265,7 +300,7 @@ export const firstLettersArgs = (...args) => {
   return letters.join('').toUpperCase();
 };
 
-export const uniqueMultiProps = (items, props) => {
+export const uniqueMultiProps = <T,>(items: T[], props: string[]): T[] => {
   return _.uniqBy(items, (item) => {
     return JSON.stringify(_.pick(item, props));
   });
@@ -296,7 +331,10 @@ export const repeatValue = (value, len) => {
   return arr;
 };
 
-export const flatToNestedArray = (data, config = { id: 'id', parentId: 'parent_id' }) => {
+export const flatToNestedArray = (
+  data,
+  config = { id: 'id', parentId: 'parent_id' },
+) => {
   const map = {};
   const nestedArray = [];
 
@@ -322,7 +360,7 @@ export const orderingLinesIndexes = (lines, attribute = 'index') => {
 };
 
 export const transformToObject = (arr, key) => {
-  return arr.reduce((acc, cur, i) => {
+  return arr.reduce(function (acc, cur, i) {
     acc[key ? cur[key] : i] = cur;
     return acc;
   }, {});
@@ -341,8 +379,19 @@ export const safeInvoke = (func, ...rest) => {
 };
 
 export const transformToForm = (obj, emptyInitialValues) => {
-  return _.pickBy(obj, (val, key) => val !== null && Object.keys(emptyInitialValues).includes(key));
+  return _.pickBy(
+    obj,
+    (val, key) => val !== null && Object.keys(emptyInitialValues).includes(key),
+  );
 };
+
+export function excludePrivateProps(
+  obj: Record<string, any>,
+): Record<string, any> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([key, value]) => !key.startsWith('_')),
+  );
+}
 
 export function inputIntent({ error, touched }) {
   return error && touched ? Intent.DANGER : '';
@@ -350,7 +399,11 @@ export function inputIntent({ error, touched }) {
 
 export function listToTree(
   inputList,
-  { idFieldKey = 'id', parentFieldKey = 'parent_account_id', nodeMapper = (node) => ({ ...node }) },
+  {
+    idFieldKey = 'id',
+    parentFieldKey = 'parent_account_id',
+    nodeMapper = (node) => ({ ...node }),
+  },
 ) {
   var map = {},
     node,
@@ -402,20 +455,44 @@ export function treeToList(
   return walker(list);
 }
 
-export function defaultToTransform(value, defaultOrTransformedValue, defaultValue) {
-  const _defaultValue = typeof defaultValue === 'undefined' ? defaultOrTransformedValue : defaultValue;
+export function defaultToTransform(
+  value,
+  defaultOrTransformedValue,
+  defaultValue,
+) {
+  const _defaultValue =
+    typeof defaultValue === 'undefined'
+      ? defaultOrTransformedValue
+      : defaultValue;
 
-  const _transfromedValue = typeof defaultValue === 'undefined' ? value : defaultOrTransformedValue;
+  const _transfromedValue =
+    typeof defaultValue === 'undefined' ? value : defaultOrTransformedValue;
 
-  return value == null || value !== value || value === '' ? _defaultValue : _transfromedValue;
+  return value == null || value !== value || value === ''
+    ? _defaultValue
+    : _transfromedValue;
 }
 
 export function isBlank(value) {
   return (_.isEmpty(value) && !_.isNumber(value)) || _.isNaN(value);
 }
 
-export const getColumnWidth = (rows, accessor, { maxWidth, minWidth, magicSpacing = 14 }, headerText = '') => {
-  const cellLength = Math.max(...rows.map((row) => (`${_.get(row, accessor)}` || '').length), headerText.length);
+interface GetColumnWidthOptions {
+  maxWidth?: number;
+  minWidth?: number;
+  magicSpacing?: number;
+}
+
+export const getColumnWidth = (
+  rows: unknown[],
+  accessor: string,
+  { maxWidth, minWidth, magicSpacing = 14 }: GetColumnWidthOptions,
+  headerText: string = '',
+): number => {
+  const cellLength = Math.max(
+    ...rows.map((row) => (`${_.get(row, accessor)}` || '').length),
+    headerText.length,
+  );
   let result = cellLength * magicSpacing;
 
   result = minWidth ? Math.max(minWidth, result) : result;
@@ -424,7 +501,10 @@ export const getColumnWidth = (rows, accessor, { maxWidth, minWidth, magicSpacin
   return result;
 };
 
-export const getForceWidth = (text, magicSpacing = 14) => {
+export const getForceWidth = (
+  text: string,
+  magicSpacing: number = 14,
+): number => {
   const textLength = text.length;
   const result = textLength * magicSpacing;
 
@@ -439,8 +519,8 @@ export const transformToCamelCase = (object) => {
   return deepMapKeys(object, (key) => _.camelCase(key));
 };
 
-export const transfromToSnakeCase = (object) => {
-  return deepMapKeys(object, (key) => _.snakeCase(key));
+export const transfromToSnakeCase = (object: Record<string, any>) => {
+  return deepMapKeys<any>(object, (key) => _.snakeCase(key));
 };
 
 export const transformTableQueryToParams = (object) => {
@@ -456,7 +536,7 @@ export function flatObject(obj) {
       return (flatObject[path.join('.')] = obj);
     }
 
-    for (const key in obj) {
+    for (let key in obj) {
       path.push(key);
       dig(obj[key]);
       path.pop();
@@ -469,7 +549,7 @@ export function flatObject(obj) {
 
 export function randomNumber(min, max) {
   if (min > max) {
-    const temp = max;
+    let temp = max;
     max = min;
     min = temp;
   }
@@ -500,23 +580,21 @@ export function safeCallback(callback, ...args) {
   return () => callback && callback(...args);
 }
 
-export const createDeepEqualSelector = createSelectorCreator(defaultMemoize, isEqual);
+export const createDeepEqualSelector = createSelectorCreator(
+  defaultMemoize,
+  isEqual,
+);
 
 /**
  * Detarmines whether the table has empty status.
  */
 export const isTableEmptyStatus = ({ data, pagination, filterMeta }) => {
-  return [_.isEmpty(data), _.isEmpty(filterMeta.view), pagination.page === 1].every((cond) => cond === true);
+  return [
+    _.isEmpty(data),
+    _.isEmpty(filterMeta.view),
+    pagination.page === 1,
+  ].every((cond) => cond === true);
 };
-
-/**
- * Transformes the pagination meta to table props.
- */
-export function getPagesCountFromPaginationMeta(pagination) {
-  const { pageSize, total } = pagination;
-
-  return Math.ceil(total / pageSize);
-}
 
 function transformFilterRoles(filterRoles) {
   return JSON.stringify(filterRoles);
@@ -525,18 +603,21 @@ function transformFilterRoles(filterRoles) {
 /**
  * Transformes the table state to url query.
  */
-export function transformTableStateToQuery(tableState) {
-  const { pageSize, pageIndex, viewSlug, sortBy } = tableState;
+export function transformTableStateToQuery(tableState: Record<string, any>) {
+  const { pageSize, pageIndex, viewSlug, sortBy, searchKeyword } = tableState;
 
   const query = {
     pageSize,
     page: pageIndex + 1,
     ...(tableState.filterRoles
       ? {
-          stringified_filter_roles: transformFilterRoles(tableState.filterRoles),
+          stringified_filter_roles: transformFilterRoles(
+            tableState.filterRoles,
+          ),
         }
       : {}),
     ...(viewSlug ? { viewSlug } : {}),
+    ...(searchKeyword ? { searchKeyword } : {}),
     ...(Array.isArray(sortBy) && sortBy.length > 0
       ? {
           column_sort_by: sortBy[0].id,
@@ -556,20 +637,8 @@ export function globalTableStateToTable(globalState) {
   };
 }
 
-/**
- * Transformes the pagination meta repsonse.
- */
-export function transformPagination(pagination) {
-  const transformed = transformResponse(pagination);
-
-  return {
-    ...transformed,
-    pagesCount: getPagesCountFromPaginationMeta(transformed),
-  };
-}
-
 export function removeRowsByIndex(rows, rowIndex) {
-  const removeIndex = Number.parseInt(rowIndex, 10);
+  const removeIndex = parseInt(rowIndex, 10);
   const newRows = rows.filter((row, index) => index !== removeIndex);
 
   return newRows;
@@ -585,7 +654,7 @@ export function safeSumBy(entries, getter) {
 export const fullAmountPaymentEntries = (entries) => {
   return entries.map((item) => ({
     ...item,
-    payment_amount: item.due_amount,
+    paymentAmount: item.dueAmount,
   }));
 };
 
@@ -593,12 +662,12 @@ export const amountPaymentEntries = (amount, entries) => {
   let total = amount;
 
   return entries.map((item) => {
-    const diff = Math.min(item.due_amount, total);
+    const diff = Math.min(item.dueAmount, total);
     total -= Math.max(diff, 0);
 
     return {
       ...item,
-      payment_amount: diff,
+      paymentAmount: diff,
     };
   });
 };
@@ -625,7 +694,7 @@ export const updateMinEntriesLines = (min, defaultEntry) => (lines) => {
 };
 
 export const updateRemoveLineByIndex = (rowIndex) => (entries) => {
-  const removeIndex = Number.parseInt(rowIndex, 10);
+  const removeIndex = parseInt(rowIndex, 10);
   return entries.filter((row, index) => index !== removeIndex);
 };
 
@@ -652,8 +721,10 @@ export const updateTableRow = (rowIndex, value) => (old) => {
     return row;
   });
 };
-export const transformGeneralSettings = (data) => {
-  return _.mapKeys(data, (value, key) => _.snakeCase(key));
+export const transformGeneralSettings = (
+  data: Record<string, unknown> | undefined,
+): Record<string, unknown> => {
+  return _.mapKeys(data ?? {}, (value, key) => _.snakeCase(key));
 };
 
 export const calculateStatus = (paymentAmount, balanceAmount) => {
@@ -688,26 +759,35 @@ function getIn(obj, key, def, p = 0) {
 export const defaultFastFieldShouldUpdate = (props, prevProps) => {
   return (
     props.name !== prevProps.name ||
-    getIn(props.formik.values, prevProps.name) !== getIn(prevProps.formik.values, prevProps.name) ||
-    getIn(props.formik.errors, prevProps.name) !== getIn(prevProps.formik.errors, prevProps.name) ||
-    getIn(props.formik.touched, prevProps.name) !== getIn(prevProps.formik.touched, prevProps.name) ||
+    getIn(props.formik.values, prevProps.name) !==
+      getIn(prevProps.formik.values, prevProps.name) ||
+    getIn(props.formik.errors, prevProps.name) !==
+      getIn(prevProps.formik.errors, prevProps.name) ||
+    getIn(props.formik.touched, prevProps.name) !==
+      getIn(prevProps.formik.touched, prevProps.name) ||
     Object.keys(prevProps).length !== Object.keys(props).length ||
     props.formik.isSubmitting !== prevProps.formik.isSubmitting
   );
 };
 
-export const ensureEntriesHasEmptyLine = R.curry((minLinesNumber, defaultEntry, entries) => {
-  if (entries.length >= minLinesNumber) {
-    return [...entries, defaultEntry];
-  }
-  return entries;
-});
+export const ensureEntriesHasEmptyLine =
+  (minLinesNumber, defaultEntry) => (entries) => {
+    if (entries.length >= minLinesNumber) {
+      return [...entries, defaultEntry];
+    }
+    return entries;
+  };
 
 export const transfromViewsToTabs = (views) => {
   return views.map((view) => ({ ..._.pick(view, ['slug', 'name']) }));
 };
 
-export function nestedArrayToflatten(collection, property = 'children', parseItem = (a, level) => a, level = 1) {
+export function nestedArrayToflatten(
+  collection,
+  property = 'children',
+  parseItem = (a, level) => a,
+  level = 1,
+) {
   const parseObject = (obj) =>
     parseItem(
       {
@@ -723,14 +803,21 @@ export function nestedArrayToflatten(collection, property = 'children', parseIte
     localItems.push(parsedItem);
 
     if (Array.isArray(currentValue[property])) {
-      const flattenArray = nestedArrayToflatten(currentValue[property], property, parseItem, level + 1);
+      const flattenArray = nestedArrayToflatten(
+        currentValue[property],
+        property,
+        parseItem,
+        level + 1,
+      );
       localItems = _.concat(localItems, flattenArray);
     }
     return localItems;
   }, []);
 }
 
-export function getFieldsFromResourceMeta(resourceFields) {
+export function getFieldsFromResourceMeta(
+  resourceFields: Record<string, unknown>,
+): IResourceField[] {
   const fields = Object.keys(resourceFields)
     .map((fieldKey) => {
       const field = resourceFields[fieldKey];
@@ -758,6 +845,11 @@ function escapeRegExpChars(text) {
 }
 
 export function highlightText(text, query) {
+  if (text == null) {
+    return [];
+  }
+  text = String(text);
+  query = query == null ? '' : String(query);
   let lastIndex = 0;
   const words = query
     .split(/\s+/)
@@ -789,7 +881,12 @@ export function highlightText(text, query) {
 }
 
 function isBuffer(obj) {
-  return obj && obj.constructor && typeof obj.constructor.isBuffer === 'function' && obj.constructor.isBuffer(obj);
+  return (
+    obj &&
+    obj.constructor &&
+    typeof obj.constructor.isBuffer === 'function' &&
+    obj.constructor.isBuffer(obj)
+  );
 }
 
 function keyIdentity(key) {
@@ -806,14 +903,16 @@ export function flatten(opts, target) {
 
   function step(object, prev, currentDepth) {
     currentDepth = currentDepth || 1;
-    Object.keys(object).forEach((key) => {
+    Object.keys(object).forEach(function (key) {
       const value = object[key];
       const isarray = opts.safe && Array.isArray(value);
       const type = Object.prototype.toString.call(value);
       const isbuffer = isBuffer(value);
       const isobject = type === '[object Object]' || type === '[object Array]';
 
-      const newKey = prev ? prev + delimiter + transformKey(key) : transformKey(key);
+      const newKey = prev
+        ? prev + delimiter + transformKey(key)
+        : transformKey(key);
 
       if (
         !isarray &&
@@ -838,11 +937,13 @@ export function flatten(opts, target) {
  * Ingores the given selectors from event callback.
  */
 export function ignoreEventFromSelectors(event, selectors) {
-  return selectors.map((selector) => event.target.closest(selector)).some((element) => !!element);
+  return selectors
+    .map((selector) => event.target.closest(selector))
+    .some((element) => !!element);
 }
 
 export const tableRowTypesToClassnames = ({ original }) => {
-  const rowTypes = _.castArray(original.row_types);
+  const rowTypes = _.castArray(original.rowTypes);
   const rowId = original.id;
 
   const rowTypesClsx = rowTypes.filter((t) => t).map((t) => `row_type--${t}`);
@@ -875,18 +976,22 @@ export const filterAccountsByQuery = (accounts, queryProps) => {
 
   if (!isEmpty(query.filterByParentTypes)) {
     filteredAccounts = filteredAccounts.filter((account) =>
-      includes(query.filterByParentTypes, account.account_parent_type),
+      includes(query.filterByParentTypes, account.accountParentType),
     );
   }
   if (!isEmpty(query.filterByTypes)) {
-    filteredAccounts = filteredAccounts.filter((account) => includes(query.filterByTypes, account.account_type));
+    filteredAccounts = filteredAccounts.filter((account) =>
+      includes(query.filterByTypes, account.accountType),
+    );
   }
   if (!isEmpty(query.filterByNormal)) {
-    filteredAccounts = filteredAccounts.filter((account) => includes(query.filterByTypes, account.account_normal));
+    filteredAccounts = filteredAccounts.filter((account) =>
+      includes(query.filterByTypes, account.accountNormal),
+    );
   }
   if (!isEmpty(query.filterByRootTypes)) {
     filteredAccounts = filteredAccounts.filter((account) =>
-      includes(query.filterByRootTypes, account.account_root_type),
+      includes(query.filterByRootTypes, account.accountRootType),
     );
   }
   return filteredAccounts;

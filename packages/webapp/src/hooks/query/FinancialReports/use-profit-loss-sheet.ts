@@ -1,64 +1,71 @@
+import {
+  fetchProfitLossTable,
+  fetchProfitLossXlsx,
+  fetchProfitLossCsv,
+  fetchProfitLossPdf,
+} from '@bigcapital/sdk-ts';
+import {
+  useQuery,
+  useMutation,
+  UseQueryOptions,
+  UseMutationOptions,
+} from '@tanstack/react-query';
+import { downloadFile } from '../../useDownloadFile';
+import { useApiFetcher } from '../../useRequest';
+import { useFetcherPdf } from '../../useRequestPdf';
+import { financialReportsKeys } from './query-keys';
+import type {
+  ProfitLossTableQuery,
+  ProfitLossTableResponse,
+  ProfitLossXlsxQuery,
+  ProfitLossCsvQuery,
+  ProfitLossPdfQuery,
+} from '@bigcapital/sdk-ts';
 
-import { useRequestQuery } from '../../useQueryRequest';
-import { useDownloadFile } from '../../useDownloadFile';
-import { useRequestPdf } from '../../useRequestPdf';
-import t from '../types';
-
-/**
- * Retrieve profit/loss (P&L) sheet.
- */
-export function useProfitLossSheet(query, props) {
-  return useRequestQuery(
-    [t.FINANCIAL_REPORT, t.PROFIT_LOSS_SHEET, query],
-    {
-      method: 'get',
-      url: '/financial_statements/profit_loss_sheet',
-      params: query,
-      headers: {
-        Accept: 'application/json+table',
-      },
-    },
-    {
-      select: (res) => res.data,
-      ...props,
-    },
-  );
+export function useProfitLossSheet(
+  query: ProfitLossTableQuery,
+  props?: Omit<
+    UseQueryOptions<ProfitLossTableResponse, Error>,
+    'queryKey' | 'queryFn'
+  >,
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  return useQuery({
+    ...props,
+    queryKey: financialReportsKeys.profitLoss(query),
+    queryFn: () => fetchProfitLossTable(fetcher, query),
+  });
 }
 
-export const useProfitLossSheetXlsxExport = (query, args) => {
-  return useDownloadFile({
-    url: '/financial_statements/profit_loss_sheet',
-    config: {
-      headers: {
-        accept: 'application/xlsx',
-      },
-      params: query,
-    },
-    filename: 'profit_loss_sheet.xlsx',
+export function useProfitLossSheetXlsxExport(
+  query: ProfitLossXlsxQuery,
+  args?: Omit<UseMutationOptions<void, Error, void>, 'mutationFn'>,
+) {
+  const fetcher = useApiFetcher();
+  return useMutation({
     ...args,
+    mutationFn: () =>
+      fetchProfitLossXlsx(fetcher, query).then((blob) =>
+        downloadFile(blob, 'profit_loss_sheet.xlsx'),
+      ),
   });
-};
+}
 
-export const useProfitLossSheetCsvExport = (query, args) => {
-  return useDownloadFile({
-    url: '/financial_statements/profit_loss_sheet',
-    config: {
-      headers: {
-        accept: 'application/csv',
-      },
-      params: query,
-    },
-    filename: 'profit_loss_sheet.csv',
+export function useProfitLossSheetCsvExport(
+  query: ProfitLossCsvQuery,
+  args?: Omit<UseMutationOptions<void, Error, void>, 'mutationFn'>,
+) {
+  const fetcher = useApiFetcher();
+  return useMutation({
     ...args,
+    mutationFn: () =>
+      fetchProfitLossCsv(fetcher, query).then((blob) =>
+        downloadFile(blob, 'profit_loss_sheet.csv'),
+      ),
   });
-};
+}
 
-/**
- * Retrieves the profit/loss sheet pdf document data.
- */
-export function useProfitLossSheetPdf(query = {}) {
-  return useRequestPdf({
-    url: `/financial_statements/profit_loss_sheet`,
-    params: query,
-  });
+export function useProfitLossSheetPdf(query: ProfitLossPdfQuery) {
+  const fetcher = useApiFetcher();
+  return useFetcherPdf(() => fetchProfitLossPdf(fetcher, query));
 }

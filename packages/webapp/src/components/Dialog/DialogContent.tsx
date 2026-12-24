@@ -1,6 +1,7 @@
-import React from 'react';
+// @ts-nocheck
 import { Spinner, Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
+import React from 'react';
 
 export function DialogContent(props) {
   const { isLoading, children } = props;

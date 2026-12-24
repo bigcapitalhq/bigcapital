@@ -1,15 +1,18 @@
-import React, { useCallback } from 'react';
+// @ts-nocheck
 import { Formik, Form } from 'formik';
-
+import React, { useCallback } from 'react';
 import '@/style/pages/FinancialStatements/NumberFormatDropdown.scss';
-
 import NumberFormatFields from './NumberFormatFields';
 import NumberFormatFooter from './NumberFormatFooter';
 
 /**
  * Number format form popover content.
  */
-export default function NumberFormatDropdown({ numberFormat = {}, onSubmit, submitDisabled = false }) {
+export default function NumberFormatDropdown({
+  numberFormat = {},
+  onSubmit,
+  submitDisabled = false,
+}) {
   const initialValues = {
     formatMoney: 'total',
     showZero: false,

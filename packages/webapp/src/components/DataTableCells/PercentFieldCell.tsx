@@ -1,6 +1,6 @@
-import React, { useCallback, useState, useEffect } from 'react';
+// @ts-nocheck
 import { FormGroup, Intent } from '@blueprintjs/core';
-
+import React, { useCallback, useState, useEffect } from 'react';
 import { MoneyInputGroup } from '@/components';
 import { CellType } from '@/constants';
 
@@ -13,7 +13,8 @@ const PercentFieldCell = ({
   const [value, setValue] = useState(initialValue);
 
   const handleBlurChange = (newValue) => {
-    const parsedValue = newValue === '' || newValue === undefined ? '' : Number.parseInt(newValue, 10);
+    const parsedValue =
+      newValue === '' || newValue === undefined ? '' : parseInt(newValue, 10);
     updateData(index, id, parsedValue);
   };
 
@@ -32,7 +33,12 @@ const PercentFieldCell = ({
 
   return (
     <FormGroup intent={error ? Intent.DANGER : null}>
-      <MoneyInputGroup prefix={'%'} value={value} onChange={handleChange} onBlurValue={handleBlurChange} />
+      <MoneyInputGroup
+        prefix={'%'}
+        value={value}
+        onChange={handleChange}
+        onBlurValue={handleBlurChange}
+      />
     </FormGroup>
   );
 };

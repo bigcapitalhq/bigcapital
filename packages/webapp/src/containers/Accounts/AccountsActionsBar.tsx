@@ -1,10 +1,27 @@
-import React from 'react';
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+  Switch,
+  Alignment,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent, Switch, Alignment } from '@blueprintjs/core';
-
+import React from 'react';
+import { useHistory } from 'react-router-dom';
+import { useAccountsChartContext } from './AccountsChartProvider';
+import { useBulkDeleteAccountsDialog } from './hooks/use-bulk-delete-accounts-dialog';
+import { withAccounts } from './withAccounts';
+import { withAccountsTableActions } from './withAccountsTableActions';
+import type { WithAccountsProps } from './withAccounts';
+import type { WithAccountsTableActionsProps } from './withAccountsTableActions';
+import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   AdvancedFilterPopover,
-  If,
   Can,
   Icon,
   FormattedMessage as T,
@@ -12,103 +29,139 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
-
 import { AccountAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
-
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useSaveSettings } from '@/hooks/query';
 import { useRefreshAccounts } from '@/hooks/query/accounts';
-import { useAccountsChartContext } from './AccountsChartProvider';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 
-import withAccounts from './withAccounts';
-import withAccountsTableActions from './withAccountsTableActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-
-import { compose } from '@/utils';
-import { useHistory } from 'react-router-dom';
+interface AccountsActionsBarInnerProps {
+  openDialog: WithDialogActionsProps['openDialog'];
+  openAlert: WithAlertActionsProps['openAlert'];
+  setAccountsTableState: WithAccountsTableActionsProps['setAccountsTableState'];
+  accountsSelectedRows: WithAccountsProps['accountsSelectedRows'];
+  accountsInactiveMode: boolean | undefined;
+  accountsFilterConditions: IFilterRole[];
+}
 
 /**
  * Accounts actions bar.
  */
-function AccountsActionsBar({
-  // #withDialogActions
+function AccountsActionsBarInner({
   openDialog,
-
-  // #withAccounts
   accountsSelectedRows,
   accountsInactiveMode,
   accountsFilterConditions,
-
-  // #withAlertActions
   openAlert,
-
-  // #withAccountsTableActions
   setAccountsTableState,
-
-  // #ownProps
-  onFilterChanged,
-
-  // #withSettings
-  accountsTableSize,
-
-  // #withSettingsActions
-  addSetting,
-}) {
-  const { resourceViews, fields } = useAccountsChartContext();
+}: AccountsActionsBarInnerProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const {
+    resourceViews,
+    fields,
+    accountsSettings,
+    isAccountsFetching,
+    searchKeyword,
+    setSearchKeyword,
+  } = useAccountsChartContext();
+  const accountsTableSize = accountsSettings?.tableSize as string | undefined;
 
-  const onClickNewAccount = () => {
-    openDialog(DialogsName.AccountForm, {});
-  };
+  // Exports pdf document.
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
   // Accounts refresh action.
   const { refresh } = useRefreshAccounts();
 
+  // Bulk delete accounts dialog.
+  const { openBulkDeleteDialog, isValidatingBulkDeleteAccounts } =
+    useBulkDeleteAccountsDialog();
+
   // Handle bulk accounts delete.
   const handleBulkDelete = () => {
-    openAlert('accounts-bulk-delete', { accountsIds: accountsSelectedRows });
+    openBulkDeleteDialog(accountsSelectedRows);
   };
-
   // Handle bulk accounts activate.
   const handelBulkActivate = () => {
     openAlert('accounts-bulk-activate', { accountsIds: accountsSelectedRows });
   };
-
   // Handle bulk accounts inactivate.
   const handelBulkInactive = () => {
     openAlert('accounts-bulk-inactivate', {
       accountsIds: accountsSelectedRows,
     });
   };
-
   // Handle tab changing.
-  const handleTabChange = (view) => {
+  const handleTabChange = (view: { slug?: string | null } | null) => {
     setAccountsTableState({ viewSlug: view ? view.slug : null });
   };
-
   // Handle inactive switch changing.
-  const handleInactiveSwitchChange = (event) => {
+  const handleInactiveSwitchChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const checked = event.target.checked;
     setAccountsTableState({ inactiveMode: checked });
   };
-
   // Handle click a refresh accounts
   const handleRefreshBtnClick = () => {
     refresh();
   };
-
   // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('accounts', 'tableSize', size);
+  const handleTableRowSizeChange = (size: unknown) => {
+    saveSettings({
+      options: [{ group: 'accounts', key: 'tableSize', value: size }],
+    });
   };
   // handle the import button click.
   const handleImportBtnClick = () => {
     history.push('/accounts/import');
   };
+  // Handle the export button click.
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'account' });
+  };
+  // Handle the print button click.
+  const handlePrintBtnClick = () => {
+    downloadExportPdf({ resource: 'Account' });
+  };
+  // Handle click new account.
+  const onClickNewAccount = () => {
+    openDialog(DialogsName.AccountForm, {});
+  };
+
+  if (!isEmpty(accountsSelectedRows)) {
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="play-16" iconSize={16} />}
+            text={<T id={'activate'} />}
+            onClick={handelBulkActivate}
+          />
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="pause-16" iconSize={16} />}
+            text={<T id={'inactivate'} />}
+            onClick={handelBulkInactive}
+          />
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteAccounts}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
+  }
 
   return (
     <DashboardActionsBar>
@@ -130,47 +183,28 @@ function AccountsActionsBar({
           />
         </Can>
         <AdvancedFilterPopover
+          popoverProps={{ minimal: true }}
           advancedFilterProps={{
             conditions: accountsFilterConditions,
             defaultFieldKey: 'name',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: IFilterRole[]) => {
               setAccountsTableState({ filterRoles: filterConditions });
             },
           }}
         >
-          <DashboardFilterButton conditionsCount={accountsFilterConditions.length} />
+          <DashboardFilterButton
+            conditionsCount={accountsFilterConditions.length}
+          />
         </AdvancedFilterPopover>
 
         <NavbarDivider />
 
-        <If condition={!isEmpty(accountsSelectedRows)}>
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="play-16" iconSize={16} />}
-            text={<T id={'activate'} />}
-            onClick={handelBulkActivate}
-          />
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="pause-16" iconSize={16} />}
-            text={<T id={'inactivate'} />}
-            onClick={handelBulkInactive}
-          />
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
-            text={<T id={'delete'} />}
-            intent={Intent.DANGER}
-            onClick={handleBulkDelete}
-          />
-        </If>
-
-        <Button className={Classes.MINIMAL} icon={<Icon icon="print-16" iconSize={16} />} text={<T id={'print'} />} />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
-          text={<T id={'export'} />}
+          icon={<Icon icon="print-16" iconSize={16} />}
+          text={<T id={'print'} />}
+          onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
@@ -178,8 +212,18 @@ function AccountsActionsBar({
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
+        <Button
+          className={Classes.MINIMAL}
+          icon={<Icon icon="file-export-16" iconSize={16} />}
+          text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
+        />
         <NavbarDivider />
-        <DashboardRowsHeightButton initialValue={accountsTableSize} onChange={handleTableRowSizeChange} />
+        <DashboardRowsHeightButton
+          initialValue={accountsTableSize}
+          value={accountsTableSize}
+          onChange={handleTableRowSizeChange}
+        />
         <NavbarDivider />
         <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
           <Switch
@@ -190,6 +234,12 @@ function AccountsActionsBar({
         </Can>
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={setSearchKeyword}
+          isLoading={isAccountsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -200,17 +250,14 @@ function AccountsActionsBar({
   );
 }
 
-export default compose(
-  withDialogActions,
-  withAlertActions,
-  withSettingsActions,
+export const AccountsActionsBar = FF.pipe(
+  AccountsActionsBarInner,
+  withAccountsTableActions,
   withAccounts(({ accountsSelectedRows, accountsTableState }) => ({
     accountsSelectedRows,
     accountsInactiveMode: accountsTableState.inactiveMode,
     accountsFilterConditions: accountsTableState.filterRoles,
   })),
-  withSettings(({ accountsSettings }) => ({
-    accountsTableSize: accountsSettings.tableSize,
-  })),
-  withAccountsTableActions,
-)(AccountsActionsBar);
+  withAlertActions,
+  withDialogActions,
+);

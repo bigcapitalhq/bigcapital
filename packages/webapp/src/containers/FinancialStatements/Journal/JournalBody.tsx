@@ -1,32 +1,27 @@
 import React from 'react';
-import * as R from 'ramda';
-
 import { FinancialReportBody } from '../FinancialReportPage';
-import { FinancialSheetSkeleton } from '@/components';
-import { JournalTable } from './JournalTable';
 import { useJournalSheetContext } from './JournalProvider';
-
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
+import { JournalTable } from './JournalTable';
+import { FinancialSheetSkeleton } from '@/components';
+import { useCurrentOrganizationName } from '@/hooks/query';
 
 /**
  * Journal report body.
  * @returns {JSX.Element}
  */
-function JournalBodyJSX({
-  // #withCurrentOrganization
-  organizationName,
-}) {
+function JournalBodyJSX() {
+  const organizationName = useCurrentOrganizationName();
   const { isLoading } = useJournalSheetContext();
 
   return (
     <FinancialReportBody>
-      {isLoading ? <FinancialSheetSkeleton /> : <JournalTable companyName={organizationName} />}
+      {isLoading ? (
+        <FinancialSheetSkeleton />
+      ) : (
+        <JournalTable companyName={organizationName} />
+      )}
     </FinancialReportBody>
   );
 }
 
-export const JournalBody = R.compose(
-  withCurrentOrganization(({ organization }) => ({
-    organizationName: organization.name,
-  })),
-)(JournalBodyJSX);
+export const JournalBody = JournalBodyJSX;

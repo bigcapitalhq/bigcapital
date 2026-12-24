@@ -1,48 +1,58 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
-import { FormattedMessage as T, AppToaster } from '@/components';
-import { useDeleteRefundVendorCredit } from '@/hooks/query';
-
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { compose } from '@/utils';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { AppToaster, FormattedMessage as T } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useDeleteRefundVendorCredit } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
+
+interface RefundVendorCreditDeleteAlertPayload {
+  vendorCreditId: number;
+}
+
+interface RefundVendorCreditDeleteAlertProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: RefundVendorCreditDeleteAlertPayload;
+}
 
 /**
  * Refund Vendor transactions delete alert.
  */
-function RefundVendorCreditDeleteAlert({
+function RefundVendorCreditDeleteAlertInner({
   name,
-  // #withAlertStoreConnect
   isOpen,
   payload: { vendorCreditId },
-  // #withAlertActions
   closeAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
-  const { mutateAsync: deleteRefundVendorCreditMutate, isLoading } = useDeleteRefundVendorCredit();
+}: RefundVendorCreditDeleteAlertProps): React.ReactElement {
+  const { mutateAsync: deleteRefundVendorCreditMutate, isPending: isLoading } =
+    useDeleteRefundVendorCredit();
 
-  // Handle cancel delete.
   const handleCancelAlert = () => {
     closeAlert(name);
   };
 
-  // Handle confirm delete .
   const handleConfirmRefundVendorCreditDelete = () => {
     deleteRefundVendorCreditMutate(vendorCreditId)
       .then(() => {
         AppToaster.show({
-          message: intl.get('refund_vendor_credit_transactions.alert.delete_message'),
+          message: intl.get(
+            'refund_vendor_credit_transactions.alert.delete_message',
+          ),
           intent: Intent.SUCCESS,
         });
         closeDrawer(DRAWERS.REFUND_VENDOR_CREDIT_DETAILS);
       })
-      .catch(() => {})
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });
@@ -50,8 +60,8 @@ function RefundVendorCreditDeleteAlert({
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
@@ -60,10 +70,17 @@ function RefundVendorCreditDeleteAlert({
       loading={isLoading}
     >
       <p>
-        <T id={`refund_vendor_credit_transactions.once_your_delete_this_refund_vendor_credit`} />
+        <T
+          id={`refund_vendor_credit_transactions.once_your_delete_this_refund_vendor_credit`}
+        />
       </p>
     </Alert>
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions, withDrawerActions)(RefundVendorCreditDeleteAlert);
+export const RefundVendorCreditDeleteAlert = FF.pipe(
+  RefundVendorCreditDeleteAlertInner,
+  withDrawerActions,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

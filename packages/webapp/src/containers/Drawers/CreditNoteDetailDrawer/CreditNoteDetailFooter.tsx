@@ -1,24 +1,35 @@
 import React from 'react';
-import { CommercialDocFooter, T, If, DetailsMenu, DetailItem } from '@/components';
-
+import intl from 'react-intl-universal';
 import { useCreditNoteDetailDrawerContext } from './CreditNoteDetailDrawerProvider';
+import {
+  CommercialDocFooter,
+  T,
+  If,
+  DetailsMenu,
+  DetailItem,
+} from '@/components';
 
 /**
  * Credit note detail footer
- * @returns {React.JSX}
  */
-export default function CreditNoteDetailFooter() {
+export function CreditNoteDetailFooter() {
   const { creditNote } = useCreditNoteDetailDrawerContext();
 
   return (
     <CommercialDocFooter>
       <DetailsMenu direction={'horizantal'} minLabelSize={'180px'}>
-        <If condition={creditNote.terms_conditions}>
-          <DetailItem label={<T id={'note'} />} children={creditNote.note} />
+        <If condition={!!creditNote?.termsConditions}>
+          <DetailItem
+            label={intl.get('note')}
+            children={creditNote?.note}
+            multiline
+          />
         </If>
 
-        <If condition={creditNote.terms_conditions}>
-          <DetailItem label={<T id={'terms_conditions'} />}>{creditNote.terms_conditions}</DetailItem>
+        <If condition={!!creditNote?.termsConditions}>
+          <DetailItem label={intl.get('terms_conditions')} multiline>
+            {creditNote?.termsConditions}
+          </DetailItem>
         </If>
       </DetailsMenu>
     </CommercialDocFooter>

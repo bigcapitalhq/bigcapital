@@ -1,164 +1,139 @@
-import React, { useCallback } from 'react';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { useHistory } from 'react-router-dom';
-
-import EstimatesEmptyStatus from './EstimatesEmptyStatus';
-
-import withEstimatesActions from './withEstimatesActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withSettings from '@/containers/Settings/withSettings';
-
-import { TABLES } from '@/constants/tables';
-import { DataTable, DashboardContentTable, TableSkeletonRows, TableSkeletonHeader } from '@/components';
-import { ActionsMenu, useEstiamtesTableColumns } from './components';
+import { ActionsMenu, useEstimatesTableColumns } from './components';
+import { EstimatesEmptyStatus } from './EstimatesEmptyStatus';
 import { useEstimatesListContext } from './EstimatesListProvider';
-import { useMemorizedColumnsWidths } from '@/hooks';
-import { compose } from '@/utils';
+import { withEstimates } from './withEstimates';
+import { withEstimatesActions } from './withEstimatesActions';
+import type { EstimateTableRow } from './components';
+import type { WithEstimatesProps } from './withEstimates';
+import type { WithEstimatesActionsProps } from './withEstimatesActions';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 
-/**
- * Estimates datatable.
- */
-function EstimatesDataTable({
-  // #withEstimatesActions
+const Table = createDashboardListTable({
+  tableName: TABLES.ESTIMATES,
+  rowName: 'estimate',
+  identifierColumn: 'estimate_number',
+  ActionsMenu,
+});
+
+interface EstimatesDataTableProps
+  extends Pick<
+      WithEstimatesProps,
+      'estimatesTableState' | 'estimatesSelectedRows'
+    >,
+    WithEstimatesActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps,
+    WithDialogActionsProps {}
+
+function EstimatesDataTableInner({
   setEstimatesTableState,
-
-  // #withAlertsActions
+  setEstimatesSelectedRows,
   openAlert,
-
-  // #withDrawerActions
   openDrawer,
-
-  // #withDialogAction
   openDialog,
-
-  // #withSettings
-  estimatesTableSize,
-}) {
+  estimatesTableState,
+  estimatesSelectedRows,
+}: EstimatesDataTableProps) {
   const history = useHistory();
 
-  // Estimates list context.
-  const { estimates, pagination, isEmptyStatus, isEstimatesLoading, isEstimatesFetching } = useEstimatesListContext();
+  const {
+    estimates,
+    pagination,
+    isEmptyStatus,
+    isEstimatesLoading,
+    isEstimatesFetching,
+    estimatesSettings,
+  } = useEstimatesListContext();
 
-  // Estimates table columns.
-  const columns = useEstiamtesTableColumns();
+  const columns = useEstimatesTableColumns();
 
-  // Handle estimate edit action.
-  const handleEditEstimate = (estimate) => {
+  const handleEditEstimate = (estimate: EstimateTableRow) => {
     history.push(`/estimates/${estimate.id}/edit`);
   };
-  // Handle estimate delete action.
-  const handleDeleteEstimate = ({ id }) => {
+  const handleDeleteEstimate = ({ id }: EstimateTableRow) => {
     openAlert('estimate-delete', { estimateId: id });
   };
 
-  // Handle cancel/confirm estimate deliver.
-  const handleDeliverEstimate = ({ id }) => {
+  const handleDeliverEstimate = ({ id }: EstimateTableRow) => {
     openAlert('estimate-deliver', { estimateId: id });
   };
 
-  // Handle cancel/confirm estimate approve.
-  const handleApproveEstimate = ({ id }) => {
+  const handleApproveEstimate = ({ id }: EstimateTableRow) => {
     openAlert('estimate-Approve', { estimateId: id });
   };
 
-  // Handle cancel/confirm estimate reject.
-  const handleRejectEstimate = ({ id }) => {
+  const handleRejectEstimate = ({ id }: EstimateTableRow) => {
     openAlert('estimate-reject', { estimateId: id });
   };
 
-  // Handle convent to invoice.
-  const handleConvertToInvoice = ({ id }) => {
+  const handleConvertToInvoice = ({ id }: EstimateTableRow) => {
     history.push(`/invoices/new?from_estimate_id=${id}`, { action: id });
   };
 
-  // Handle view detail estimate.
-  const handleViewDetailEstimate = ({ id }) => {
+  const handleViewDetailEstimate = ({ id }: EstimateTableRow) => {
     openDrawer(DRAWERS.ESTIMATE_DETAILS, { estimateId: id });
   };
 
-  // Handle print estimate.
-  const handlePrintEstimate = ({ id }) => {
+  const handlePrintEstimate = ({ id }: EstimateTableRow) => {
     openDialog('estimate-pdf-preview', { estimateId: id });
   };
 
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.ESTIMATE_DETAILS, { estimateId: cell.row.original.id });
+  const handleMailSendEstimate = ({ id }: EstimateTableRow) => {
+    openDrawer(DRAWERS.ESTIMATE_SEND_MAIL, { estimateId: id });
   };
 
-  // Handle mail send estimate.
-  const handleMailSendEstimate = ({ id }) => {
-    openDialog(DialogsName.EstimateMail, { estimateId: id });
-  };
-
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] = useMemorizedColumnsWidths(TABLES.ESTIMATES);
-
-  // Handles fetch data.
-  const handleFetchData = useCallback(
-    ({ pageIndex, pageSize, sortBy }) => {
-      setEstimatesTableState({
-        pageIndex,
-        pageSize,
-        sortBy,
-      });
-    },
-    [setEstimatesTableState],
-  );
-
-  // Display empty status instead of the table.
   if (isEmptyStatus) {
     return <EstimatesEmptyStatus />;
   }
 
+  const actions = {
+    onApprove: handleApproveEstimate,
+    onEdit: handleEditEstimate,
+    onReject: handleRejectEstimate,
+    onDeliver: handleDeliverEstimate,
+    onDelete: handleDeleteEstimate,
+    onConvert: handleConvertToInvoice,
+    onViewDetails: handleViewDetailEstimate,
+    onPrint: handlePrintEstimate,
+    onSendMail: handleMailSendEstimate,
+  };
+
   return (
-    <DashboardContentTable>
-      <DataTable
-        columns={columns}
-        data={estimates}
-        loading={isEstimatesLoading}
-        headerLoading={isEstimatesLoading}
-        progressBarLoading={isEstimatesFetching}
-        onFetchData={handleFetchData}
-        noInitialFetch={true}
-        manualSortBy={true}
-        selectionColumn={true}
-        sticky={true}
-        pagination={true}
-        manualPagination={true}
-        pagesCount={pagination.pagesCount}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={ActionsMenu}
-        onCellClick={handleCellClick}
-        initialColumnsWidths={initialColumnsWidths}
-        onColumnResizing={handleColumnResizing}
-        size={estimatesTableSize}
-        payload={{
-          onApprove: handleApproveEstimate,
-          onEdit: handleEditEstimate,
-          onReject: handleRejectEstimate,
-          onDeliver: handleDeliverEstimate,
-          onDelete: handleDeleteEstimate,
-          onConvert: handleConvertToInvoice,
-          onViewDetails: handleViewDetailEstimate,
-          onPrint: handlePrintEstimate,
-          onSendMail: handleMailSendEstimate,
-        }}
-      />
-    </DashboardContentTable>
+    <Table
+      columns={columns}
+      data={estimates}
+      total={pagination?.total}
+      loading={isEstimatesLoading}
+      fetching={isEstimatesFetching}
+      compact={isSmallTableSize(estimatesSettings?.tableSize)}
+      query={estimatesTableState}
+      setQuery={setEstimatesTableState}
+      selectedIds={estimatesSelectedRows}
+      setSelectedIds={setEstimatesSelectedRows}
+      actions={actions}
+    />
   );
 }
 
-export default compose(
-  withEstimatesActions,
-  withAlertsActions,
-  withDrawerActions,
-  withDialogActions,
-  withSettings(({ estimatesSettings }) => ({
-    estimatesTableSize: estimatesSettings?.tableSize,
+export const EstimatesDataTable = FF.pipe(
+  EstimatesDataTableInner,
+  withEstimates(({ estimatesTableState, estimatesSelectedRows }) => ({
+    estimatesTableState,
+    estimatesSelectedRows,
   })),
-)(EstimatesDataTable);
+  withDialogActions,
+  withDrawerActions,
+  withAlertActions,
+  withEstimatesActions,
+);

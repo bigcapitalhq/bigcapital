@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -8,51 +7,59 @@ import {
   Position,
   PopoverInteractionKind,
 } from '@blueprintjs/core';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
 import classNames from 'classnames';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import withProfitLossActions from './withProfitLossActions';
-import withProfitLoss from './withProfitLoss';
-
-import { compose, saveInvoke } from '@/utils';
-import { useProfitLossSheetContext } from './ProfitLossProvider';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { ProfitLossSheetExportMenu } from './components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { useProfitLossSheetContext } from './ProfitLossProvider';
+import { withProfitLoss, WithProfitLossProps } from './withProfitLoss';
+import {
+  withProfitLossActions,
+  WithProfitLossActionsProps,
+} from './withProfitLossActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
 
-/**
- * Profit/Loss sheet actions bar.
- */
-function ProfitLossActionsBar({
-  // #withProfitLoss
+interface ProfitLossActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type ProfitLossActionsBarProps = Pick<
+  WithProfitLossProps,
+  'profitLossDrawerFilter'
+> &
+  Pick<WithProfitLossActionsProps, 'toggleProfitLossFilterDrawer'> &
+  WithDialogActionsProps &
+  ProfitLossActionsBarOwnProps;
+
+function ProfitLossActionsBarInner({
   profitLossDrawerFilter,
-
-  // #withProfitLossActions
   toggleProfitLossFilterDrawer: toggleFilterDrawer,
-
-  // #withDialogActions
   openDialog,
-
-  // #ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
+}: ProfitLossActionsBarProps) {
   const { sheetRefetch, isLoading } = useProfitLossSheetContext();
 
   const handleFilterClick = () => {
-    toggleFilterDrawer();
+    toggleFilterDrawer(true);
   };
 
   const handleRecalcReport = () => {
     sheetRefetch();
   };
-  // Handle number format submit.
-  const handleNumberFormatSubmit = (values) => {
+
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
-  // Handles the print button click.
+
   const handlePrintBtnClick = () => {
     openDialog(DialogsName.ProfitLossSheetPdfPreview);
   };
@@ -71,7 +78,13 @@ function ProfitLossActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={profitLossDrawerFilter ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            profitLossDrawerFilter ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterClick}
           active={profitLossDrawerFilter}
         />
@@ -93,18 +106,6 @@ function ProfitLossActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -131,8 +132,9 @@ function ProfitLossActionsBar({
   );
 }
 
-export default compose(
-  withProfitLoss(({ profitLossDrawerFilter }) => ({ profitLossDrawerFilter })),
-  withProfitLossActions,
+export const ProfitLossActionsBar = FF.pipe(
+  ProfitLossActionsBarInner,
   withDialogActions,
-)(ProfitLossActionsBar);
+  withProfitLossActions,
+  withProfitLoss(({ profitLossDrawerFilter }) => ({ profitLossDrawerFilter })),
+);

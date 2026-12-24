@@ -1,4 +1,4 @@
-
+// @ts-nocheck
 import ApiService from '@/services/ApiService';
 
 export default class RemoteDataBinding {
@@ -15,7 +15,9 @@ export default class RemoteDataBinding {
         `&$orderby=` +
         state.sorted
           .map((obj) => {
-            return obj.direction === 'descending' ? `${obj.name} desc` : obj.name;
+            return obj.direction === 'descending'
+              ? `${obj.name} desc`
+              : obj.name;
           })
           .reverse()
           .join(',');
@@ -24,10 +26,10 @@ export default class RemoteDataBinding {
     this.ajax.url = `${this.baseUrl}?${pageQuery}${sortQuery}&$inlinecount=allpages&$format=json`;
 
     return ApiService.get(this.ajax.url).then((response) => {
-      const data = JSON.parse(response);
+      let data = JSON.parse(response);
       return {
         result: data['d']['results'],
-        count: Number.parseInt(data['d']['__count'], 10),
+        count: parseInt(data['d']['__count'], 10),
       };
     });
   }

@@ -1,29 +1,46 @@
+import { Intent } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { Intent } from '@blueprintjs/core';
-
 import { useTransactionsLockingContext } from './TransactionsLockingProvider';
-import { ButtonLink, AppToaster, Join, FormattedMessage as T, Alert, AlertDesc } from '@/components';
-import { validateMoveToFullLocking, validateMoveToPartialLocking } from './utils';
+import {
+  validateMoveToFullLocking,
+  validateMoveToPartialLocking,
+} from './utils';
+import {
+  ButtonLink,
+  AppToaster,
+  Join,
+  FormattedMessage as T,
+  Alert,
+  AlertDesc,
+} from '@/components';
 
 /**
  * Transactions locking header.
  * @returns
  */
 export function TransactionsLockingHeader() {
-  const { transactionsLocking, transactionLockingType, setTransactionLockingType } = useTransactionsLockingContext();
+  const {
+    transactionsLocking,
+    transactionLockingType,
+    setTransactionLockingType,
+  } = useTransactionsLockingContext();
 
   // Handle all lock link click.
   const handleAllLockClick = () => {
-    const activeModules = validateMoveToFullLocking(transactionsLocking.modules);
-    const modulesStrong = activeModules.map((module) => <strong>{module.formatted_module}</strong>);
+    const activeModules = validateMoveToFullLocking(
+      transactionsLocking?.modules ?? [],
+    );
+    const modulesStrong = activeModules.map((module) => (
+      <strong key={module.module}>{module.formattedModule}</strong>
+    ));
     if (activeModules.length > 0) {
       AppToaster.show({
         message: (
           <span>
-            You should unlock <Join items={modulesStrong} sep={', '} /> modules first, than you can lock all
-            transactions at once.
+            You should unlock <Join items={modulesStrong} sep={', '} /> modules
+            first, than you can lock all transactions at once.
           </span>
         ),
         intent: Intent.DANGER,
@@ -34,11 +51,15 @@ export function TransactionsLockingHeader() {
   };
 
   const handleUndividualLockClick = () => {
-    const isAllLockingActive = validateMoveToPartialLocking(transactionsLocking.all);
+    const isAllLockingActive = transactionsLocking
+      ? validateMoveToPartialLocking(transactionsLocking.all)
+      : false;
 
     if (isAllLockingActive) {
       AppToaster.show({
-        message: intl.get('transactions_locking.you_should_unlock_all_transactions_at_once_before'),
+        message: intl.get(
+          'transactions_locking.you_should_unlock_all_transactions_at_once_before',
+        ),
         intent: Intent.DANGER,
       });
     } else {
@@ -47,7 +68,10 @@ export function TransactionsLockingHeader() {
   };
 
   return transactionLockingType !== 'all' ? (
-    <LockAllAlert title={<T id={'transactions_locking_lock_all_transactions_at_once'} />} intent={Intent.PRIMARY}>
+    <LockAllAlert
+      title={<T id={'transactions_locking_lock_all_transactions_at_once'} />}
+      intent={Intent.PRIMARY}
+    >
       <p>
         <T id={'transactions_locking.callout.lock_all_at_once.desc'} />
       </p>
@@ -56,7 +80,10 @@ export function TransactionsLockingHeader() {
       </ButtonLink>
     </LockAllAlert>
   ) : (
-    <LockAllAlert title={<T id={'transactions_locking.lock_individual_modules'} />} intent={Intent.PRIMARY}>
+    <LockAllAlert
+      title={<T id={'transactions_locking.lock_individual_modules'} />}
+      intent={Intent.PRIMARY}
+    >
       <p>
         <T id={'transactions_locking.callout.lock_individual.desc'} />
       </p>
@@ -73,6 +100,6 @@ const LockAllAlert = styled(Alert)`
   background: transparent;
 
   ${AlertDesc} {
-    color: #1f3255;
+    // color: #1f3255;
   }
 `;

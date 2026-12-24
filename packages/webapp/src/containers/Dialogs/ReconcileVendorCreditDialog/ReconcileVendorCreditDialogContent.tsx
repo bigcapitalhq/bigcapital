@@ -1,14 +1,21 @@
 import React from 'react';
+import { ReconcileVendorCreditForm } from './ReconcileVendorCreditForm';
 import { ReconcileVendorCreditFormProvider } from './ReconcileVendorCreditFormProvider';
-import ReconcileVendorCreditForm from './ReconcileVendorCreditForm';
 
-export default function ReconcileVendorCreditDialogContent({
-  // #ownProps
+interface ReconcileVendorCreditDialogContentProps {
+  dialogName: string;
+  vendorCreditId?: number | null;
+}
+
+export function ReconcileVendorCreditDialogContent({
   dialogName,
   vendorCreditId,
-}) {
+}: ReconcileVendorCreditDialogContentProps): React.ReactElement {
   return (
-    <ReconcileVendorCreditFormProvider vendorCreditId={vendorCreditId} dialogName={dialogName}>
+    <ReconcileVendorCreditFormProvider
+      vendorCreditId={vendorCreditId}
+      dialogName={dialogName}
+    >
       <ReconcileVendorCreditForm />
     </ReconcileVendorCreditFormProvider>
   );

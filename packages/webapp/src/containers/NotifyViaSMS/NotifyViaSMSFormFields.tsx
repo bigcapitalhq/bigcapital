@@ -1,66 +1,79 @@
-import React from 'react';
-import { FastField, ErrorMessage } from 'formik';
 import { FormGroup, InputGroup } from '@blueprintjs/core';
 import classNames from 'classnames';
+import { FastField, ErrorMessage } from 'formik';
+import React from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { ListSelect, FieldRequiredHint, FormattedMessage as T } from '@/components';
+import type { NotifyViaSMSNotificationType } from './NotifyViaSMSForm';
+import type { FieldProps } from 'formik';
+import { FFormGroup, FSelect, FieldRequiredHint } from '@/components';
 import { CLASSES } from '@/constants/classes';
 import { inputIntent } from '@/utils';
 
-export default function NotifyViaSMSFormFields({ notificationTypes }) {
+interface NotifyViaSMSFormFieldsProps {
+  notificationTypes: NotifyViaSMSNotificationType[];
+}
+
+export function NotifyViaSMSFormFields({
+  notificationTypes,
+}: NotifyViaSMSFormFieldsProps) {
   return (
     <NotifyViaSMSFormFieldsRoot>
-      <FastField name={'notification_key'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
+      <FFormGroup
+        name={'notificationKey'}
+        label={intl.get('notify_via_sms.dialog.notification_type')}
+        className={classNames(CLASSES.FILL)}
+        fastField
+      >
+        <FSelect
+          name={'notificationKey'}
+          items={notificationTypes}
+          valueAccessor={'key'}
+          textAccessor={'label'}
+          popoverProps={{ minimal: true }}
+          filterable={false}
+          disabled={notificationTypes.length < 2}
+          fastField
+        />
+      </FFormGroup>
+
+      {/* ----------- Send Notification to ----------- */}
+      <FastField name={'customerName'}>
+        {({ field, meta: { error, touched } }: FieldProps) => (
           <FormGroup
-            label={<T id={'notify_via_sms.dialog.notification_type'} />}
-            className={classNames(CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'customer_name'} />}
+            label={intl.get('notify_via_sms.dialog.send_notification_to')}
+            className={classNames('form-group--customer-name', CLASSES.FILL)}
+            labelInfo={<FieldRequiredHint />}
+            intent={inputIntent({ error, touched }) || undefined}
+            helperText={<ErrorMessage name={'customerName'} />}
           >
-            <ListSelect
-              items={notificationTypes}
-              selectedItemProp={'key'}
-              selectedItem={value}
-              textProp={'label'}
-              popoverProps={{ minimal: true }}
-              filterable={false}
-              onItemSelect={(notification) => {
-                form.setFieldValue('notification_key', notification.key);
-              }}
-              disabled={notificationTypes.length < 2}
+            <InputGroup
+              intent={inputIntent({ error, touched }) || undefined}
+              disabled={true}
+              {...field}
             />
           </FormGroup>
         )}
       </FastField>
 
-      {/* ----------- Send Notification to ----------- */}
-      <FastField name={'customer_name'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'notify_via_sms.dialog.send_notification_to'} />}
-            className={classNames('form-group--customer-name', CLASSES.FILL)}
-            labelInfo={<FieldRequiredHint />}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name={'customer_name'} />}
-          >
-            <InputGroup intent={inputIntent({ error, touched })} disabled={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
-
       {/* ----------- Phone number ----------- */}
-      <FastField name={'customer_phone_number'}>
-        {({ form, field, meta: { error, touched } }) => (
+      <FastField name={'customerPhoneNumber'}>
+        {({ field, meta: { error, touched } }: FieldProps) => (
           <FormGroup
-            label={<T id={'phone_number'} />}
+            label={intl.get('phone_number')}
             labelInfo={<FieldRequiredHint />}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="customer_phone_number" />}
-            className={classNames('form-group--customer_phone_number', CLASSES.FILL)}
+            intent={inputIntent({ error, touched }) || undefined}
+            helperText={<ErrorMessage name="customerPhoneNumber" />}
+            className={classNames(
+              'form-group--customer_phone_number',
+              CLASSES.FILL,
+            )}
           >
-            <InputGroup intent={inputIntent({ error, touched })} disabled={true} {...field} />
+            <InputGroup
+              intent={inputIntent({ error, touched }) || undefined}
+              disabled={true}
+              {...field}
+            />
           </FormGroup>
         )}
       </FastField>

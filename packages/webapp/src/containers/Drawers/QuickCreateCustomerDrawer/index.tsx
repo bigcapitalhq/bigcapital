@@ -1,10 +1,19 @@
-import React from 'react';
+import * as FF from 'fp-ts/function';
+import { lazy } from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const QuickCreateCustomerDrawerContent = lazy(() =>
+  import('./QuickCreateCustomerDrawerContent').then((m) => ({
+    default: m.QuickCreateCustomerDrawerContent,
+  })),
+);
 
-const QuickCreateCustomerDrawerContent = React.lazy(() => import('./QuickCreateCustomerDrawerContent'));
+interface QuickCreateCustomerDrawerProps {
+  name: string;
+  isOpen: boolean;
+  payload: { autofillRef?: number; displayName?: string };
+}
 
 /**
  * Quick Create customer
@@ -14,15 +23,23 @@ function QuickCreateCustomerDrawer({
 
   // #withDrawer
   isOpen,
-  payload,
-}) {
+  payload: { autofillRef, displayName },
+}: QuickCreateCustomerDrawerProps) {
   return (
-    <Drawer isOpen={isOpen} name={name} style={{ minWidth: '700px', maxWidth: '900px' }} size={'80%'}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      style={{ minWidth: '700px', maxWidth: '900px' }}
+      size={'80%'}
+    >
       <DrawerSuspense>
-        <QuickCreateCustomerDrawerContent displayName={payload.displayName} />
+        <QuickCreateCustomerDrawerContent
+          displayName={displayName}
+          autofillRef={autofillRef}
+        />
       </DrawerSuspense>
     </Drawer>
   );
 }
 
-export default compose(withDrawers())(QuickCreateCustomerDrawer);
+export const index = FF.pipe(QuickCreateCustomerDrawer, withDrawers());

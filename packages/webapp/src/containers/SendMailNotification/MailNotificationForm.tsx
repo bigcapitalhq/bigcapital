@@ -1,22 +1,33 @@
-
-import { Box, FFormGroup, FInputGroup, FMultiSelect, FRichEditor } from '@/components';
-import styled from 'styled-components';
 import { SelectOptionProps } from '@blueprintjs-formik/select';
+import styled from 'styled-components';
+import {
+  Box,
+  FFormGroup,
+  FInputGroup,
+  FMultiSelect,
+  FRichEditor,
+} from '@/components';
+import { NS } from '@/constants/classes';
+
+type MailOption = SelectOptionProps & { mail?: string };
 
 interface MailNotificationFormProps {
-  fromAddresses: SelectOptionProps[];
-  toAddresses: SelectOptionProps[];
+  fromAddresses: MailOption[];
+  toAddresses: MailOption[];
 }
 
 const commonAddressSelect = {
   placeholder: '',
-  labelAccessor: '',
+  labelAccessor: 'label',
   valueAccessor: 'mail',
-  tagAccessor: (item) => `<${item.label}> (${item.mail})`,
-  textAccessor: (item) => `<${item.label}> (${item.mail})`,
+  tagAccessor: 'mail',
+  textAccessor: 'mail',
 };
 
-export function MailNotificationForm({ fromAddresses, toAddresses }: MailNotificationFormProps) {
+export function MailNotificationForm({
+  fromAddresses,
+  toAddresses,
+}: MailNotificationFormProps) {
   return (
     <Box>
       <HeaderBox>
@@ -24,7 +35,7 @@ export function MailNotificationForm({ fromAddresses, toAddresses }: MailNotific
           <FMultiSelect
             items={fromAddresses}
             name={'from'}
-            popoverProps={{ minimal: true, fill: true }}
+            popoverProps={{ minimal: true }}
             tagInputProps={{
               tagProps: { round: true, minimal: true, large: true },
             }}
@@ -37,8 +48,7 @@ export function MailNotificationForm({ fromAddresses, toAddresses }: MailNotific
           <FMultiSelect
             items={toAddresses}
             name={'to'}
-            placeholder=""
-            popoverProps={{ minimal: true, fill: true }}
+            popoverProps={{ minimal: true }}
             tagInputProps={{
               tagProps: { round: true, minimal: true, large: true },
             }}
@@ -47,12 +57,17 @@ export function MailNotificationForm({ fromAddresses, toAddresses }: MailNotific
           />
         </FFormGroup>
 
-        <FFormGroup label={'Subject'} name={'subject'} inline={true} fastField={true}>
+        <FFormGroup
+          label={'Subject'}
+          name={'subject'}
+          inline={true}
+          fastField={true}
+        >
           <FInputGroup name={'subject'} fill={true} />
         </FFormGroup>
       </HeaderBox>
 
-      <MailMessageEditor name={'body'} />
+      <MailMessageEditor name={'message'} />
     </Box>
   );
 }
@@ -72,7 +87,7 @@ const HeaderBox = styled('div')`
   border-bottom: 2px solid #eaeaef;
   padding: 6px 15px;
 
-  .bp4-form-group {
+  .${NS}-form-group {
     margin: 0;
     padding-top: 8px;
     padding-bottom: 8px;
@@ -88,29 +103,29 @@ const HeaderBox = styled('div')`
     }
   }
 
-  .bp4-form-content {
+  .${NS}-form-content {
     flex: 1 0;
   }
 
-  .bp4-label {
+  .${NS}-label {
     min-width: 65px;
     color: #738091;
   }
 
-  .bp4-input {
+  .${NS}-input {
     border-color: transparent;
     padding: 0;
 
     &:focus,
-    &.bp4-active {
+    &.${NS}-active {
       box-shadow: 0 0 0 0;
     }
   }
 
-  .bp4-input-ghost {
+  .${NS}-input-ghost {
     margin-top: 5px;
   }
-  .bp4-tag-input-values {
+  .${NS}-tag-input-values {
     margin: 0;
   }
 `;

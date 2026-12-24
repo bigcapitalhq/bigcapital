@@ -1,7 +1,18 @@
-import React, { useCallback } from 'react';
-import { Suggest } from '@blueprintjs-formik/select';
+// @ts-nocheck
 import { FormGroup } from '@blueprintjs/core';
+import { Suggest } from '@blueprintjs-formik/select';
+import React, { useCallback } from 'react';
 import { CellType } from '@/constants';
+
+const taxRatePredicate = (query, taxRate, _index, exactMatch) => {
+  const normalizedQuery = query.toLowerCase();
+  const name = taxRate.nameFormatted?.toLowerCase() ?? '';
+  const code = taxRate.code?.toLowerCase() ?? '';
+
+  return exactMatch
+    ? name === normalizedQuery || code === normalizedQuery
+    : `${name} ${code}`.includes(normalizedQuery);
+};
 
 export function TaxRatesSuggestInputCell({
   column: { id, suggestProps, formGroupProps },
@@ -24,10 +35,11 @@ export function TaxRatesSuggestInputCell({
       <Suggest<any>
         selectedValue={cellValue}
         items={taxRates}
+        itemPredicate={taxRatePredicate}
         valueAccessor={'id'}
         labelAccessor={'code'}
-        textAccessor={'name_formatted'}
-        popoverProps={{ minimal: true, boundary: 'window' }}
+        textAccessor={'nameFormatted'}
+        popoverProps={{ minimal: true, rootBoundary: 'viewport' }}
         inputProps={{ placeholder: '' }}
         fill={true}
         onItemChange={handleItemSelected}

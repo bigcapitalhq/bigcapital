@@ -1,19 +1,33 @@
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const EstimateDetailDrawerContent = React.lazy(() =>
+  import('./EstimateDetailDrawerContent').then((m) => ({
+    default: m.EstimateDetailDrawerContent,
+  })),
+);
 
-const EstimateDetailDrawerContent = React.lazy(() => import('./EstimateDetailDrawerContent'));
+interface EstimateDetailDrawerProps extends WithDrawersProps {
+  name: string;
+}
 
 function EstimateDetailDrawer({
   name,
   // #withDrawer
   isOpen,
-  payload: { estimateId },
-}) {
+  payload,
+}: EstimateDetailDrawerProps) {
+  const estimateId = payload?.estimateId as number | undefined;
+
   return (
-    <Drawer isOpen={isOpen} name={name} style={{ minWidth: '700px', maxWidth: '900px' }} size={'65%'}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      style={{ minWidth: '700px', maxWidth: '900px' }}
+      size={'65%'}
+    >
       <DrawerSuspense>
         <EstimateDetailDrawerContent estimateId={estimateId} />
       </DrawerSuspense>
@@ -21,4 +35,4 @@ function EstimateDetailDrawer({
   );
 }
 
-export default compose(withDrawers())(EstimateDetailDrawer);
+export const index = FF.pipe(EstimateDetailDrawer, withDrawers());

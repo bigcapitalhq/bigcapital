@@ -1,5 +1,6 @@
-import React, { Suspense } from 'react';
+// @ts-nocheck
 import { Classes, Spinner } from '@blueprintjs/core';
+import React, { Suspense } from 'react';
 
 function LoadingContent() {
   return (
@@ -9,10 +10,17 @@ function LoadingContent() {
   );
 }
 
-export function DialogSuspense({ children }) {
+interface DialogSuspenseProps {
+  children?: React.ReactNode;
+  testId?: string;
+}
+
+export function DialogSuspense({ children, testId }: DialogSuspenseProps) {
   return (
     <Suspense fallback={<LoadingContent />}>
-      <div className={'dialog__suspense-wrapper'}>{children}</div>
+      <div className={'dialog__suspense-wrapper'} data-testId={testId}>
+        {children}
+      </div>
     </Suspense>
   );
 }

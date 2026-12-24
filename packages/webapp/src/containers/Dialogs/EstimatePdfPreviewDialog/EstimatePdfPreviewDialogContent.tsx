@@ -1,35 +1,57 @@
-import React from 'react';
 import { AnchorButton } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import { DialogContent, PdfDocumentPreview, T } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { usePdfEstimate } from '@/hooks/query';
 
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
+interface EstimatePdfPreviewDialogContentProps extends WithDialogActionsProps {
+  subscriptionForm: { estimateId: number | null };
+  dialogName?: string;
+}
 
-function EstimatePdfPreviewDialogContent({
+function EstimatePdfPreviewDialogContentInner({
   subscriptionForm: { estimateId },
-  dialogName,
-  // #withDialogActions
-  closeDialog,
-}) {
-  const { isLoading, pdfUrl } = usePdfEstimate(estimateId);
+}: EstimatePdfPreviewDialogContentProps): React.ReactElement {
+  const { isLoading, isError, pdfUrl, filename } = usePdfEstimate(
+    estimateId as number,
+  );
 
   return (
     <DialogContent>
       <div className="dialog__header-actions">
-        <AnchorButton href={pdfUrl} target={'__blank'} minimal={true} outlined={true}>
+        <AnchorButton
+          href={pdfUrl}
+          target="_blank"
+          minimal={true}
+          outlined={true}
+        >
           <T id={'pdf_preview.preview.button'} />
         </AnchorButton>
 
-        <AnchorButton href={pdfUrl} download={'estimate.pdf'} minimal={true} outlined={true}>
+        <AnchorButton
+          href={pdfUrl}
+          download={filename}
+          minimal={true}
+          outlined={true}
+        >
           <T id={'pdf_preview.download.button'} />
         </AnchorButton>
       </div>
 
-      <PdfDocumentPreview height={760} width={1000} isLoading={isLoading} url={pdfUrl} />
+      <PdfDocumentPreview
+        height={760}
+        width={1000}
+        isLoading={isLoading}
+        isError={isError}
+        url={pdfUrl}
+      />
     </DialogContent>
   );
 }
 
-export default compose(withDialogActions)(EstimatePdfPreviewDialogContent);
+export const EstimatePdfPreviewDialogContent = FF.pipe(
+  EstimatePdfPreviewDialogContentInner,
+  withDialogActions,
+);

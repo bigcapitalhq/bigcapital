@@ -1,10 +1,17 @@
+import * as FF from 'fp-ts/function';
 import React, { lazy } from 'react';
 import { Drawer, DrawerSuspense } from '@/components';
-import withDrawers from '@/containers/Drawer/withDrawers';
+import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
 
-import { compose } from '@/utils';
+const ManualJournalDrawerContent = lazy(() =>
+  import('./ManualJournalDrawerContent').then((m) => ({
+    default: m.ManualJournalDrawerContent,
+  })),
+);
 
-const ManualJournalDrawerContent = lazy(() => import('./ManualJournalDrawerContent'));
+interface ManualJournalDrawerProps extends WithDrawersProps {
+  name: string;
+}
 
 /**
  * Manual journal drawer.
@@ -14,10 +21,17 @@ function ManualJournalDrawer({
 
   // #withDrawer
   isOpen,
-  payload: { manualJournalId },
-}) {
+  payload,
+}: ManualJournalDrawerProps) {
+  const manualJournalId = payload?.manualJournalId as number | undefined;
+
   return (
-    <Drawer isOpen={isOpen} name={name} size={'65%'} style={{ minWidth: '700px', maxWidth: '900px' }}>
+    <Drawer
+      isOpen={isOpen}
+      name={name}
+      size={'65%'}
+      style={{ minWidth: '700px', maxWidth: '900px' }}
+    >
       <DrawerSuspense>
         <ManualJournalDrawerContent manualJournalId={manualJournalId} />
       </DrawerSuspense>
@@ -25,4 +39,4 @@ function ManualJournalDrawer({
   );
 }
 
-export default compose(withDrawers())(ManualJournalDrawer);
+export const index = FF.pipe(ManualJournalDrawer, withDrawers());

@@ -1,14 +1,13 @@
-
 import { Callout, Classes, Intent } from '@blueprintjs/core';
-import { Stack } from '@/components';
-import { ImportDropzone } from './ImportDropzone';
-import { ImportSampleDownload } from './ImportSampleDownload';
-import { ImportFileUploadForm } from './ImportFileUploadForm';
-import { ImportFileUploadFooterActions } from './ImportFileFooterActions';
-import { ImportFileContainer } from './ImportFileContainer';
-import { useImportFileContext } from './ImportFileProvider';
-import { AlertsManager, useAlertsManager } from './AlertsManager';
 import { ImportAlert } from './_types';
+import { AlertsManager, useAlertsManager } from './AlertsManager';
+import { ImportDropzone } from './ImportDropzone';
+import { ImportFileContainer } from './ImportFileContainer';
+import { ImportFileUploadFooterActions } from './ImportFileFooterActions';
+import { useImportFileContext } from './ImportFileProvider';
+import { ImportFileUploadForm } from './ImportFileUploadForm';
+import { ImportSampleDownload } from './ImportSampleDownload';
+import { Stack } from '@/components';
 
 function ImportFileUploadCallouts() {
   const { isAlertActive } = useAlertsManager();
@@ -30,9 +29,13 @@ export function ImportFileUploadStep() {
     <AlertsManager>
       <ImportFileUploadForm>
         <ImportFileContainer>
-          <p className={Classes.TEXT_MUTED} style={{ marginBottom: 18, lineHeight: 1.6 }}>
-            Download a sample file and compare it with your import file to ensure it is properly formatted. It's not
-            necessary for the columns to be in the same order, you can map them later.
+          <p
+            className={Classes.TEXT_MUTED}
+            style={{ marginBottom: 18, lineHeight: 1.6 }}
+          >
+            Download a sample file and compare it with your import file to
+            ensure it is properly formatted. It's not necessary for the columns
+            to be in the same order, you can map them later.
           </p>
 
           <Stack>

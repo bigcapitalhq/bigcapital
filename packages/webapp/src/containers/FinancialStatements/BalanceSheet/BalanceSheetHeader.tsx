@@ -1,55 +1,64 @@
-import React from 'react';
-import styled from 'styled-components';
-import moment from 'moment';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
 import { Formik, Form } from 'formik';
-
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import styled from 'styled-components';
+import { FinancialStatementHeader } from '../../FinancialStatements/FinancialStatementHeader';
+import { BalanceSheetHeaderComparisonPanal } from './BalanceSheetHeaderComparisonPanal';
+import { BalanceSheetHeaderDimensionsPanel } from './BalanceSheetHeaderDimensionsPanel';
+import { BalanceSheetHeaderGeneralPanal } from './BalanceSheetHeaderGeneralPanal';
+import {
+  getBalanceSheetHeaderValidationSchema,
+  getDefaultBalanceSheetQuery,
+} from './utils';
+import { withBalanceSheet } from './withBalanceSheet';
+import { withBalanceSheetActions } from './withBalanceSheetActions';
+import type { WithBalanceSheetProps } from './withBalanceSheet';
+import type { WithBalanceSheetActionsProps } from './withBalanceSheetActions';
+import type { FormikHelpers } from 'formik';
 import { FormattedMessage as T } from '@/components';
-import { useFeatureCan } from '@/hooks/state';
 import { Features } from '@/constants';
+import { NS } from '@/constants/classes';
+import { useFeatureCan } from '@/hooks/state';
 
-import withBalanceSheet from './withBalanceSheet';
-import withBalanceSheetActions from './withBalanceSheetActions';
+type BalanceSheetFormValues = Omit<
+  ReturnType<typeof getDefaultBalanceSheetQuery>,
+  'fromDate' | 'toDate'
+> & {
+  fromDate: Date;
+  toDate: Date;
+};
 
-import BalanceSheetHeaderGeneralPanal from './BalanceSheetHeaderGeneralPanal';
-import BalanceSheetHeaderComparisonPanal from './BalanceSheetHeaderComparisonPanal';
-import BalanceSheetHeaderDimensionsPanel from './BalanceSheetHeaderDimensionsPanel';
-import FinancialStatementHeader from '../../FinancialStatements/FinancialStatementHeader';
+interface BalanceSheetHeaderOwnProps {
+  onSubmitFilter: (values: BalanceSheetFormValues) => void;
+  pageFilter: ReturnType<typeof getDefaultBalanceSheetQuery>;
+}
 
-import { compose, transformToForm } from '@/utils';
-import { getBalanceSheetHeaderValidationSchema, getDefaultBalanceSheetQuery } from './utils';
+type BalanceSheetHeaderProps = BalanceSheetHeaderOwnProps &
+  Pick<WithBalanceSheetProps, 'balanceSheetDrawerFilter'> &
+  Pick<WithBalanceSheetActionsProps, 'toggleBalanceSheetFilterDrawer'>;
 
-/**
- * Balance sheet header.
- */
-function BalanceSheetHeader({
-  // #ownProps
+function BalanceSheetHeaderInner({
   onSubmitFilter,
   pageFilter,
-
-  // #withBalanceSheet
   balanceSheetDrawerFilter,
-
-  // #withBalanceSheetActions
   toggleBalanceSheetFilterDrawer: toggleFilterDrawer,
-}) {
-  const defaultValues = getDefaultBalanceSheetQuery();
-
+}: BalanceSheetHeaderProps) {
   // Filter form initial values.
-  const initialValues = transformToForm(
-    {
-      ...defaultValues,
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  );
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
   // Validation schema.
   const validationSchema = getBalanceSheetHeaderValidationSchema();
 
   // Handle form submit.
-  const handleSubmit = (values, actions) => {
+  const handleSubmit = (
+    values: BalanceSheetFormValues,
+    actions: FormikHelpers<BalanceSheetFormValues>,
+  ) => {
     onSubmitFilter(values);
     toggleFilterDrawer(false);
     actions.setSubmitting(false);
@@ -73,10 +82,18 @@ function BalanceSheetHeader({
         onClose: handleDrawerClose,
       }}
     >
-      <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={handleSubmit}>
+      <Formik<BalanceSheetFormValues>
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+      >
         <Form>
           <Tabs animate={true} vertical={true} renderActiveTabPanelOnly={true}>
-            <Tab id="general" title={<T id={'general'} />} panel={<BalanceSheetHeaderGeneralPanal />} />
+            <Tab
+              id="general"
+              title={<T id={'general'} />}
+              panel={<BalanceSheetHeaderGeneralPanal />}
+            />
             <Tab
               id="comparison"
               title={<T id={'balance_sheet.comparisons'} />}
@@ -105,15 +122,16 @@ function BalanceSheetHeader({
   );
 }
 
-export default compose(
+export const BalanceSheetHeader = FF.pipe(
+  BalanceSheetHeaderInner,
+  withBalanceSheetActions,
   withBalanceSheet(({ balanceSheetDrawerFilter }) => ({
     balanceSheetDrawerFilter,
   })),
-  withBalanceSheetActions,
-)(BalanceSheetHeader);
+);
 
 const BalanceSheetFinancialHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 520px;
   }
 `;

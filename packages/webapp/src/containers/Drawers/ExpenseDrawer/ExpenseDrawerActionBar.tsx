@@ -1,26 +1,42 @@
+import {
+  Button,
+  Classes,
+  NavbarGroup,
+  Intent,
+  NavbarDivider,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-import { Button, Classes, NavbarGroup, Intent, NavbarDivider } from '@blueprintjs/core';
-import { Icon, DrawerActionsBar, Can, FormattedMessage as T } from '@/components';
-import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { useExpenseDrawerContext } from './ExpenseDrawerProvider';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
-import { compose } from '@/utils';
+import {
+  Icon,
+  DrawerActionsBar,
+  Can,
+  FormattedMessage as T,
+} from '@/components';
+import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+interface ExpenseDrawerActionBarInnerProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Expense drawer action bar.
  */
-function ExpenseDrawerActionBar({
-  // #withAlertsDialog
+function ExpenseDrawerActionBarInner({
   openAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
+}: ExpenseDrawerActionBarInnerProps) {
   const history = useHistory();
 
   // Expense drawer context.
@@ -28,13 +44,13 @@ function ExpenseDrawerActionBar({
 
   // Handle the expense edit action.
   const handleEditExpense = () => {
-    history.push(`/expenses/${expense.id}/edit`);
+    history.push(`/expenses/${expense?.id}/edit`);
     closeDrawer(DRAWERS.EXPENSE_DETAILS);
   };
 
   // Handle the expense delete action.
   const handleDeleteExpense = () => {
-    openAlert('expense-delete', { expenseId: expense.id });
+    openAlert('expense-delete', { expenseId: expense?.id });
   };
 
   return (
@@ -63,4 +79,8 @@ function ExpenseDrawerActionBar({
   );
 }
 
-export default compose(withAlertsActions, withDrawerActions)(ExpenseDrawerActionBar);
+export const ExpenseDrawerActionBar = FF.pipe(
+  ExpenseDrawerActionBarInner,
+  withDrawerActions,
+  withAlertActions,
+);

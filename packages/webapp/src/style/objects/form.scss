@@ -1,3 +1,4 @@
+@import '@/style/_common';
 .form {
   &__floating-footer {
     position: fixed;
@@ -14,14 +15,14 @@
 }
 
 // Form form.
-label.bp4-label {
+label.#{$ns}-label {
   color: #353535;
   font-weight: 400;
 
   .required {
     color: red;
   }
-  .bp4-form-group.bp4-inline & {
+  .#{$ns}-form-group.#{$ns}-inline & {
     margin: 0 10px 0 0;
     line-height: 30px;
   }
@@ -29,46 +30,49 @@ label.bp4-label {
 
 // Form input.
 .#{$ns}-input {
-  box-shadow: 0 0 0 transparent;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-ui-input-border);
   border-radius: 2px;
   height: 32px;
   line-height: 32px;
   color: #333;
 
+  &,
+  .#{$ns}-dark & {
+    box-shadow: 0 0 0 transparent;
+  }
   &:focus,
-  &.bp4-active {
+  &.#{$ns}-active {
     box-shadow: 0 0 0 1px #116cd0;
     border-color: #116cd0;
   }
 
-  &.bp4-disabled,
+  &.#{$ns}-disabled,
   &:disabled {
     background: #e9ecef;
   }
 
-  &.bp4-intent-danger {
+  &.#{$ns}-intent-danger {
     box-shadow: 0 0 0 transparent;
     border-color: #db3737;
 
     &:focus,
-    &.bp4-active {
+    &.#{$ns}-active {
       box-shadow: 0 0 0 1px #db3737;
       border-color: #db3737;
     }
   }
 }
 
-.bp4-input-group{
+.#{$ns}-input-group{
 
-  &.bp4-intent-danger{
+  &.#{$ns}-intent-danger{
     
-    .bp4-input{
+    .#{$ns}-input{
       box-shadow: 0 0 0 transparent;
       border-color: #db3737;
 
       &:focus,
-      &.bp4-active {
+      &.#{$ns}-active {
         box-shadow: 0 0 0 1px #db3737;
         border-color: #db3737;
       }
@@ -90,6 +94,15 @@ label.bp4-label {
   .#{$ns}-label {
     margin-bottom: 6px;
   }
+
+  // Blueprint's dark theme overrides the helper text but not the sub-label,
+  // which keeps the light theme muted color that's unreadable on dark surfaces.
+  .#{$ns}-dark & {
+    .#{$ns}-form-group-sub-label,
+    .#{$ns}-form-helper-text {
+      color: var(--color-muted-text);
+    }
+  }
 }
 
 .#{$ns}-button:not([class*='.#{$ns}-intent-']) {
@@ -102,12 +115,14 @@ label.bp4-label {
   border-radius: 2px;
 
   &,
-  &:hover {
-    background: #fff;
+  &:hover,
+  .#{$ns}-dark &,
+  .#{$ns}-dark &:hover {
     box-shadow: none;
-    border: 1px solid #ced4da;
+    background-color: var(--color-ui-input-background);
+    border: 1px solid var(--color-ui-input-border);
   }
-
+  
   &:focus {
     box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
     border-color: #80bdff;
@@ -123,15 +138,15 @@ label.bp4-label {
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.5;
-    color: #495057;
+    color: var(--color-ui-input-group-prepend-color);
     text-align: center;
     white-space: nowrap;
-    background-color: #e9ecef;
-    border: 1px solid #ced4da;
+    background-color: var(--color-ui-input-group-prepend-background);
+    border: 1px solid var(--color-ui-input-group-prepend-border);
     border-radius: 0.25rem;
     height: 100%;
 
-    .bp4-form-group & {
+    .#{$ns}-form-group & {
       padding: 0.25rem 0.5rem;
       font-size: 0.875rem;
       line-height: 1.5;
@@ -140,12 +155,11 @@ label.bp4-label {
   }
 }
 
-.bp4-form-group {
-  .bp4-input-group {
+.#{$ns}-form-group {
+  .#{$ns}-input-group {
     flex: 1 1 auto;
   }
-
-  .bp4-control-group {
+  .#{$ns}-control-group {
     >.input-group-prepend:first-child .input-group-text {
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
@@ -154,12 +168,12 @@ label.bp4-label {
 }
 
 .#{$ns}-html-select {
-  .bp4-icon-double-caret-vertical {
+  .#{$ns}-icon-double-caret-vertical {
     display: none;
   }
 }
 
-.bp4-datepicker-caption select {
+.#{$ns}-datepicker-caption select {
 
   &,
   &:hover {
@@ -187,7 +201,7 @@ label.bp4-label {
 
 .form-group--select-list {
 
-  .form-group--select-list.bp4-intent-danger & {
+  .form-group--select-list.#{$ns}-intent-danger & {
     & {
       border-color: #db3737;
     }
@@ -199,7 +213,7 @@ label.bp4-label {
     padding-right: 25px;
     justify-content: start;
 
-    &:not([class*="bp4-intent-"]):not(.bp4-minimal) {
+    &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal) {
 
       &,
       &:hover {
@@ -219,41 +233,41 @@ label.bp4-label {
     }
   }
 
-  &.bp4-fill {
+  &.#{$ns}-fill {
     width: 100%;
   }
 
-  .bp4-popover-target.bp4-popover-open {
+  .#{$ns}-popover-target.#{$ns}-popover-open {
 
     .#{$ns}-button {
 
-      &:not([class*="bp4-intent-"]):not(.bp4-minimal):not(:disabled),
-      &:not([class*="bp4-intent-"]):not(.bp4-minimal):hover:not(:disabled) {
+      &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal):not(:disabled),
+      &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal):hover:not(:disabled) {
         background-color: #fafafa;
       }
     }
   }
 
-  .bp4-popover-target {
-    .bp4-icon {
+  .#{$ns}-popover-target {
+    .#{$ns}-icon {
       position: absolute;
       top: 0;
       left: 0;
       margin: 7px;
 
-      +.bp4-button-text {
+      +.#{$ns}-button-text {
         padding-left: 20px;
       }
     }
 
-    .bp4-button {
+    .#{$ns}-button {
       padding-left: 10px;
       color: #333;
     }
   }
 
-  &.bp4-intent-danger {
-    .bp4-button:not(.bp4-minimal) {
+  &.#{$ns}-intent-danger {
+    .#{$ns}-button:not(.#{$ns}-minimal) {
       border-color: #db3737;
     }
   }
@@ -262,220 +276,23 @@ label.bp4-label {
 .select-list--fill-popover {
   position: relative;
 
-  .bp4-transition-container,
-  .bp4-popover {
+  .#{$ns}-popover-transition-container,
+  .#{$ns}-popover {
     min-width: 100%;
   }
 }
 
-.select-list--tooltip-items .bp4-popover-target {
+.select-list--tooltip-items .#{$ns}-popover-target {
   display: block;
 }
-
-@mixin control-checked-colors($selector: ':checked') {
-  input#{$selector}~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background-color: $control-checked-background-color;
-    color: $white;
-  }
-
-  &:hover input#{$selector}~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background-color: $control-checked-background-color-hover;
-    border-color: $control-checked-background-color-active;
-  }
-
-  input:not(:disabled):active#{$selector}~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background-color: $control-checked-background-color-active;
-    border-color: $control-checked-background-color-active;
-  }
-
-  input:disabled#{$selector}~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background: rgba($control-checked-background-color, 0.5);
-  }
-}
-
-///@extend
-.#{$ns}-control {
-  input:checked~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background-color: transparent;
-    background-image: none;
-  }
-
-  &:hover input:checked~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background-color: transparent;
-  }
-
-  input:not(:disabled):active:checked~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background: transparent;
-  }
-
-  input:disabled:checked~.#{$ns}-control-indicator {
-    box-shadow: none;
-    background: transparent;
-  }
-
-  &.#{$ns}-disabled {
-    cursor: not-allowed;
-    color: $pt-text-color-disabled;
-  }
-
-  &.#{$ns}-inline {
-    display: inline-block;
-    margin-right: $pt-grid-size * 2;
-  }
-
-  .#{$ns}-control-indicator {
-    box-shadow: 0 0 0 transparent;
-    background-clip: padding-box;
-    background-color: transparent;
-    background-image: none;
-    width: 18px;
-    height: 18px;
-
-    &::before {
-      width: 18px;
-      height: 18px;
-    }
-  }
-
-  &.bp4-large .#{$ns}-control-indicator {
-    width: 20px;
-    height: 20px;
-
-    &::before {
-      width: 20px;
-      height: 20px;
-    }
-  }
-
-  &:hover .#{$ns}-control-indicator {
-    background-color: transparent;
-  }
-
-  input:not(:disabled):active~.#{$ns}-control-indicator {
-    box-shadow: 0 0 0 transparent;
-    background: transparent;
-  }
-
-  /*
-    Checkbox
-
-    Markup:
-    <label class="#{$ns}-control #{$ns}-checkbox {{.modifier}}">
-      <input type="checkbox" {{:modifier}} />
-      <span class="#{$ns}-control-indicator"></span>
-      Checkbox
-    </label>
-
-    :checked  - Checked
-    :disabled - Disabled. Also add <code>.#{$ns}-disabled</code> to <code>.#{$ns}-control</code> to change text color (not shown below).
-    :indeterminate - Indeterminate. Note that this style can only be achieved via JavaScript
-                     <code>input.indeterminate = true</code>.
-    .#{$ns}-align-right - Right-aligned indicator
-    .#{$ns}-large - Large
-
-    Styleguide checkbox
-  */
-  &.#{$ns}-checkbox {
-    &:hover input:indeterminate~.#{$ns}-control-indicator {
-      // box-shadow: 0 0 0 transparent;
-    }
-
-    @mixin indicator-inline-icon($icon) {
-      &::before {
-        // embed SVG icon image as backgroud-image above gradient.
-        // the SVG image content is inlined into the CSS, so use this sparingly.
-        height: 100%;
-        width: 100%;
-      }
-    }
-
-    @include control-checked-colors(':checked');
-
-    // make :indeterminate look like :checked _for Checkbox only_
-    @include control-checked-colors(':indeterminate');
-
-    .#{$ns}-control-indicator {
-      border: 1px solid #c6c6c6;
-      border-radius: $pt-border-radius;
-      background-color: #fff;
-    }
-
-    input:checked~.#{$ns}-control-indicator {
-      background-image: escape-svg($form-check-input-checked-bg-image);
-      border-color: $form-check-input-checked-bg-color;
-      background-color: $form-check-input-checked-bg-color;
-    }
-
-    input:indeterminate~.#{$ns}-control-indicator {
-      // background-image: escape-svg($form-check-input-indeterminate-bg-image);
-      border-color: $form-check-input-checked-bg-color;
-      background-color: $form-check-input-checked-bg-color;
-      box-shadow: 0 0 0 0 transparent;
-    }
-  }
-
-  /*
-    Radio
-
-    Markup:
-    <label class="#{$ns}-control #{$ns}-radio {{.modifier}}">
-      <input type="radio" name="docs-radio-regular" {{:modifier}} />
-      <span class="#{$ns}-control-indicator"></span>
-      Radio
-    </label>
-
-    :checked  - Selected
-    :disabled - Disabled. Also add <code>.#{$ns}-disabled</code> to <code>.#{$ns}-control</code> to change text color (not shown below).
-    .#{$ns}-align-right - Right-aligned indicator
-    .#{$ns}-large - Large
-
-    Styleguide radio
-  */
-  &.#{$ns}-radio {
-    .#{$ns}-control-indicator {
-      border: 2px solid #cecece;
-      background-color: #fff;
-
-      &::before {
-        height: 14px;
-        width: 14px;
-      }
-    }
-
-    input:checked~.#{$ns}-control-indicator {
-      border-color: $form-check-input-checked-bg-color;
-
-      &::before {
-        background-image: radial-gradient($form-check-input-checked-bg-color 40%,
-            transparent 40%);
-      }
-    }
-
-    input:checked:disabled~.#{$ns}-control-indicator::before {
-      opacity: 0.5;
-    }
-
-    input:focus~.#{$ns}-control-indicator {
-      -moz-outline-radius: $control-indicator-size;
-    }
-  }
-}
-
-.bp4-menu-item::before,
-.bp4-menu-item>.bp4-icon {
+.#{$ns}-menu-item::before,
+.#{$ns}-menu-item>.#{$ns}-icon {
   color: #4b5d6b;
 }
 
-.bp4-control-group {
+.#{$ns}-control-group {
   .input-prepend {
-    &:not(.bp4-fixed) {
+    &:not(.#{$ns}-fixed) {
       flex: 0;
     }
 
@@ -492,17 +309,17 @@ label.bp4-label {
       color: #495057;
       text-align: center;
       white-space: nowrap;
-      background-color: #e9ecef;
-      border: 1px solid #ced4da;
+      background-color: var(--color-ui-input-group-prepend-background);
+      border: 1px solid var(--color-ui-input-group-prepend-border);
       border-radius: 0 3px 3px 0;
 
-      .bp4-icon {
+      .#{$ns}-icon {
         color: #848da0;
       }
     }
   }
 }
 
-.bp4-control.bp4-checkbox .bp4-control-indicator{
+.#{$ns}-control.#{$ns}-checkbox .#{$ns}-control-indicator{
   border-color: #666;
 }

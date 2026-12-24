@@ -1,71 +1,116 @@
-import React, { useMemo } from 'react';
-import intl from 'react-intl-universal';
-import classNames from 'classnames';
-import { Formik, Form } from 'formik';
 import { Intent } from '@blueprintjs/core';
+import { Formik, Form, FormikHelpers } from 'formik';
+import { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { CLASSES } from '@/constants/classes';
 import { CreateCustomerForm, EditCustomerForm } from './CustomerForm.schema';
-import { compose, transformToForm, saveInvoke } from '@/utils';
+import { CustomerFormContent } from './CustomerFormContent';
 import { useCustomerFormContext } from './CustomerFormProvider';
-import { defaultInitialValues } from './utils';
-
+import {
+  CustomerFormValues,
+  defaultInitialValues,
+  transformCustomerToForm,
+  transformFormToCreateRequest,
+  transformFormToEditRequest,
+  transformValuesToForm,
+} from './utils';
+import type { Customer } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
-import CustomerFormPrimarySection from './CustomerFormPrimarySection';
-import CustomerFormAfterPrimarySection from './CustomerFormAfterPrimarySection';
-import CustomersTabs from './CustomersTabs';
-import CustomerFloatingActions from './CustomerFloatingActions';
+import { inferDisplayNameFormat } from '@/components/Select/displayNameUtils';
+import { NS } from '@/constants/classes';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { saveInvoke } from '@/utils';
 
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
+type CustomerFormSubmitPayload = {
+  noRedirect?: boolean;
+};
 
-import '@/style/pages/Customers/Form.scss';
+type CustomerFormFormikRootProps = {
+  initialValues?: Partial<CustomerFormValues>;
+  onSubmitSuccess?: (
+    values: CustomerFormValues,
+    formArgs: FormikHelpers<CustomerFormValues>,
+    submitPayload: CustomerFormSubmitPayload,
+    createdCustomer?: Customer,
+  ) => void;
+  onSubmitError?: (
+    values: CustomerFormValues,
+    formArgs: FormikHelpers<CustomerFormValues>,
+    submitPayload: CustomerFormSubmitPayload,
+    errorData?: unknown,
+  ) => void;
+  onCancel?: () => void;
+  className?: string;
+};
 
-/**
- * Customer form.
- */
-function CustomerFormFormik({
-  organization: { base_currency },
+const EMPTY_INITIAL_VALUES: Partial<CustomerFormValues> = {};
 
-  // #ownProps
-  initialValues: initialCustomerValues,
+/** Manages the customer form for new and existing records. */
+function CustomerFormFormikRoot({
+  initialValues: initialCustomerValues = EMPTY_INITIAL_VALUES,
   onSubmitSuccess,
   onSubmitError,
-  onCancel,
-  className,
-}) {
-  const { customer, submitPayload, contactDuplicate, editCustomerMutate, createCustomerMutate, isNewMode } =
-    useCustomerFormContext();
+  // `onCancel` is accepted for compatibility but currently not used.
+  onCancel: _onCancel,
+  className: _className,
+}: CustomerFormFormikRootProps) {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
-  /**
-   * Initial values in create and edit mode.
-   */
-  const initialValues = useMemo(
-    () => ({
+  const {
+    customer,
+    submitPayload,
+    contactDuplicate,
+    editCustomerMutate,
+    createCustomerMutate,
+    isNewMode,
+  } = useCustomerFormContext();
+
+  const initialValues = useMemo<CustomerFormValues>(() => {
+    const merged: CustomerFormValues = {
       ...defaultInitialValues,
-      currency_code: base_currency,
-      ...transformToForm(contactDuplicate || customer, defaultInitialValues),
-      ...initialCustomerValues,
-    }),
-    [customer, contactDuplicate, base_currency, initialCustomerValues],
-  );
+      ...transformCustomerToForm(
+        contactDuplicate ?? customer,
+        defaultInitialValues,
+      ),
+      ...transformValuesToForm(initialCustomerValues, defaultInitialValues),
+    };
+    // Fall back to the organization base currency only if nothing else provided one.
+    if (!merged.currencyCode && baseCurrency) {
+      merged.currencyCode = baseCurrency;
+    }
+    // Infer the selected display-name format from the existing display name.
+    if (merged.displayName && !merged.displayNameFormat) {
+      merged.displayNameFormat = inferDisplayNameFormat(merged);
+    }
+    return merged;
+  }, [customer, contactDuplicate, baseCurrency, initialCustomerValues]);
 
-  // Handles the form submit.
-  const handleFormSubmit = (values, formArgs) => {
+  /** Submits the customer form for creation or editing. */
+  const handleFormSubmit = (
+    values: CustomerFormValues,
+    formArgs: FormikHelpers<CustomerFormValues>,
+  ) => {
     const { setSubmitting, resetForm } = formArgs;
-    const formValues = { ...values };
 
-    const onSuccess = () => {
+    /** Reports the created customer to the parent when the save completes. */
+    const onSuccess = (createdCustomer: Customer | void) => {
       AppToaster.show({
         message: intl.get(
-          isNewMode ? 'the_customer_has_been_created_successfully' : 'the_item_customer_has_been_edited_successfully',
+          isNewMode
+            ? 'the_customer_has_been_created_successfully'
+            : 'the_item_customer_has_been_edited_successfully',
         ),
         intent: Intent.SUCCESS,
       });
       setSubmitting(false);
       resetForm();
-
-      saveInvoke(onSubmitSuccess, values, formArgs, submitPayload);
+      saveInvoke(
+        onSubmitSuccess,
+        values,
+        formArgs,
+        submitPayload,
+        createdCustomer,
+      );
     };
 
     const onError = () => {
@@ -74,45 +119,42 @@ function CustomerFormFormik({
     };
 
     if (isNewMode) {
-      createCustomerMutate(formValues).then(onSuccess).catch(onError);
+      createCustomerMutate(transformFormToCreateRequest(values))
+        .then(onSuccess)
+        .catch(onError);
     } else {
-      editCustomerMutate([customer.id, formValues]).then(onSuccess).catch(onError);
+      if (!customer) return;
+      editCustomerMutate([customer.id, transformFormToEditRequest(values)])
+        .then(onSuccess)
+        .catch(onError);
     }
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM, CLASSES.PAGE_FORM_CUSTOMER, className)}>
-      <Formik
-        validationSchema={isNewMode ? CreateCustomerForm : EditCustomerForm}
-        initialValues={initialValues}
-        onSubmit={handleFormSubmit}
-      >
-        <Form>
-          <CustomerFormHeaderPrimary>
-            <CustomerFormPrimarySection />
-          </CustomerFormHeaderPrimary>
-
-          <div className={'page-form__after-priamry-section'}>
-            <CustomerFormAfterPrimarySection />
-          </div>
-
-          <div className={classNames(CLASSES.PAGE_FORM_TABS)}>
-            <CustomersTabs />
-          </div>
-
-          <CustomerFloatingActions onCancel={onCancel} />
-        </Form>
-      </Formik>
-    </div>
+    <Formik<CustomerFormValues>
+      validationSchema={isNewMode ? CreateCustomerForm : EditCustomerForm}
+      initialValues={initialValues}
+      onSubmit={handleFormSubmit}
+    >
+      <Form>
+        <CustomerFormFields>
+          <CustomerFormContent />
+        </CustomerFormFields>
+      </Form>
+    </Formik>
   );
 }
 
-export const CustomerFormHeaderPrimary = styled.div`
-  padding: 10px 0 0;
-  margin: 0 0 20px;
-  overflow: hidden;
-  border-bottom: 1px solid #e4e4e4;
-  max-width: 1000px;
+const CustomerFormFields = styled.div`
+  .${NS}-form-content, .${NS}-form-content {
+    min-width: 300px;
+  }
+  .${NS}-form-group {
+    margin-bottom: 20px;
+  }
+  .${NS}-form-group.${NS}-inline label.${NS}-label {
+    min-width: 140px;
+  }
 `;
 
-export default compose(withCurrentOrganization())(CustomerFormFormik);
+export const CustomerFormFormik = CustomerFormFormikRoot;

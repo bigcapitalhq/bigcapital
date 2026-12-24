@@ -4,7 +4,7 @@ import { MaterialProgressBar } from '@/components';
 /**
  * Financnail progress bar.
  */
-export default function FinancialLoadingBar() {
+export function FinancialLoadingBar() {
   return (
     <div className={'financial-progressbar'}>
       <MaterialProgressBar />

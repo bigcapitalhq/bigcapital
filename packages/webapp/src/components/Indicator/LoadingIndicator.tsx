@@ -1,7 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+// @ts-nocheck
 import { Spinner } from '@blueprintjs/core';
+import React, { useState, useEffect, useMemo } from 'react';
 
-export function LoadingIndicator({ loading, spinnerSize = 40, children, mount = false }) {
+export function LoadingIndicator({
+  loading,
+  spinnerSize = 40,
+  children,
+  mount = false,
+}) {
   const [rendered, setRendered] = useState(mount);
 
   useEffect(() => {
@@ -16,7 +22,7 @@ export function LoadingIndicator({ loading, spinnerSize = 40, children, mount = 
 
   const loadingComponent = useMemo(
     () => (
-      <div className="dashboard__loading-indicator">
+      <div class="dashboard__loading-indicator">
         <Spinner size={spinnerSize} value={null} />
       </div>
     ),
@@ -32,7 +38,10 @@ export function LoadingIndicator({ loading, spinnerSize = 40, children, mount = 
 
   // Render children component or not in loading and in mount mode rendering
   // anyway.
-  const renderComponent = useMemo(() => (!loading || mount ? renderChildren : null), [renderChildren, loading, mount]);
+  const renderComponent = useMemo(
+    () => (!loading || mount ? renderChildren : null),
+    [renderChildren, loading, mount],
+  );
   const maybeRenderComponent = rendered && children && renderComponent;
   const maybeRenderLoadingSpinner = loading && loadingComponent;
 

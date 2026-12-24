@@ -1,9 +1,15 @@
+import {
+  Alignment,
+  NavbarGroup,
+  NavbarDivider,
+  Classes,
+} from '@blueprintjs/core';
 import React from 'react';
-
-import { Alignment, NavbarGroup, NavbarDivider, Classes } from '@blueprintjs/core';
-import { useSetPrimaryBranchToForm, useSetPrimaryWarehouseToForm } from './utils';
-import { Features } from '@/constants';
-import { useFeatureCan } from '@/hooks/state';
+import { useCreditNoteFormContext } from './CreditNoteFormProvider';
+import {
+  useSetPrimaryBranchToForm,
+  useSetPrimaryWarehouseToForm,
+} from './utils';
 import {
   BranchSelect,
   FeatureCan,
@@ -13,13 +19,13 @@ import {
   FormWarehouseSelectButton,
   FormBranchSelectButton,
 } from '@/components';
-import { useCreditNoteFormContext } from './CreditNoteFormProvider';
+import { Features } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
 
 /**
  * Credit note form topbar .
- * @returns {JSX.Element}
  */
-export default function CreditNoteFormTopbar() {
+export function CreditNoteFormTopbar() {
   // Features guard.
   const { featureCan } = useFeatureCan();
 
@@ -40,7 +46,9 @@ export default function CreditNoteFormTopbar() {
         <FeatureCan feature={Features.Branches}>
           <CreditNoteFormSelectBranch />
         </FeatureCan>
-        {featureCan(Features.Warehouses) && featureCan(Features.Branches) && <NavbarDivider />}
+        {featureCan(Features.Warehouses) && featureCan(Features.Branches) && (
+          <NavbarDivider />
+        )}
         <FeatureCan feature={Features.Warehouses}>
           <CreditFormSelectWarehouse />
         </FeatureCan>
@@ -57,7 +65,7 @@ function CreditNoteFormSelectBranch() {
     <DetailsBarSkeletonBase className={Classes.SKELETON} />
   ) : (
     <BranchSelect
-      name={'branch_id'}
+      name={'branchId'}
       branches={branches}
       input={FormBranchSelectButton}
       popoverProps={{ minimal: true }}
@@ -74,7 +82,7 @@ function CreditFormSelectWarehouse() {
     <DetailsBarSkeletonBase className={Classes.SKELETON} />
   ) : (
     <WarehouseSelect
-      name={'warehouse_id'}
+      name={'warehouseId'}
       warehouses={warehouses}
       input={FormWarehouseSelectButton}
       popoverProps={{ minimal: true }}

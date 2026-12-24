@@ -1,21 +1,40 @@
-import React from 'react';
+import { useFormikContext } from 'formik';
 import styled from 'styled-components';
-import { T, TotalLines, TotalLine, TotalLineBorderStyle, TotalLineTextStyle } from '@/components';
-import { useEstimateTotals } from './utils';
+import { AdjustmentTotalLine } from '../../Invoices/InvoiceForm/AdjustmentTotalLine';
+import { DiscountTotalLine } from '../../Invoices/InvoiceForm/DiscountTotalLine';
+import {
+  useEstimateAdjustmentFormatted,
+  useEstimateDiscountFormatted,
+  useEstimateSubtotalFormatted,
+  useEstimateTotalFormatted,
+} from './utils';
+import type { EstimateFormValues } from './utils';
+import { T, TotalLines, TotalLine, TotalLineTextStyle } from '@/components';
+import { NS } from '@/constants/classes';
 
 export function EstimateFormFooterRight() {
-  const { formattedSubtotal, formattedTotal } = useEstimateTotals();
+  const {
+    values: { currencyCode },
+  } = useFormikContext<EstimateFormValues>();
+  const subtotalFormatted = useEstimateSubtotalFormatted();
+  const totalFormatted = useEstimateTotalFormatted();
+  const discountAmountFormatted = useEstimateDiscountFormatted();
+  const adjustmentAmountFormatted = useEstimateAdjustmentFormatted();
 
   return (
     <EstimateTotalLines labelColWidth={'180px'} amountColWidth={'180px'}>
       <TotalLine
         title={<T id={'estimate_form.label.subtotal'} />}
-        value={formattedSubtotal}
-        borderStyle={TotalLineBorderStyle.None}
+        value={subtotalFormatted}
       />
+      <DiscountTotalLine
+        currencyCode={currencyCode}
+        discountAmount={discountAmountFormatted}
+      />
+      <AdjustmentTotalLine adjustmentAmount={adjustmentAmountFormatted} />
       <TotalLine
         title={<T id={'estimate_form.label.total'} />}
-        value={formattedTotal}
+        value={totalFormatted}
         textStyle={TotalLineTextStyle.Bold}
       />
     </EstimateTotalLines>
@@ -23,6 +42,11 @@ export function EstimateFormFooterRight() {
 }
 
 const EstimateTotalLines = styled(TotalLines)`
+  --x-color-text: #555;
+
+  .${NS}-dark & {
+    --x-color-text: var(--color-light-gray4);
+  }
   width: 100%;
-  color: #555555;
+  color: var(--x-color-text);
 `;

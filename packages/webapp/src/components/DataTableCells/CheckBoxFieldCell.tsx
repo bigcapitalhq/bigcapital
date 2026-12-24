@@ -1,7 +1,8 @@
-import React from 'react';
+// @ts-nocheck
+import { Classes, Checkbox, FormGroup, Intent } from '@blueprintjs/core';
 import classNames from 'classnames';
 import { get } from 'lodash';
-import { Classes, Checkbox, FormGroup, Intent } from '@blueprintjs/core';
+import React from 'react';
 import { CellType } from '@/constants';
 
 const CheckboxEditableCell = ({
@@ -29,7 +30,10 @@ const CheckboxEditableCell = ({
   const disabled = disabledAccessor ? get(original, disabledAccessor) : false;
 
   return (
-    <FormGroup intent={error ? Intent.DANGER : null} className={classNames(Classes.FILL)}>
+    <FormGroup
+      intent={error ? Intent.DANGER : null}
+      className={classNames(Classes.FILL)}
+    >
       <Checkbox
         value={value}
         onChange={onChange}

@@ -1,69 +1,93 @@
-import React from 'react';
-import styled from 'styled-components';
-import { FormattedMessage as T } from '@/components';
-import { Formik, Form } from 'formik';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-
-import FinancialStatementHeader from '@/containers/FinancialStatements/FinancialStatementHeader';
-import APAgingSummaryHeaderGeneral from './APAgingSummaryHeaderGeneral';
-import APAgingSummaryHeaderDimensions from './APAgingSummaryHeaderDimensions';
-
-import withAPAgingSummary from './withAPAgingSummary';
-import withAPAgingSummaryActions from './withAPAgingSummaryActions';
-
-import { transformToForm, compose } from '@/utils';
-import { useFeatureCan } from '@/hooks/state';
+import { Formik, Form } from 'formik';
+import * as FF from 'fp-ts/function';
+import styled from 'styled-components';
+import { APAgingSummaryHeaderDimensions } from './APAgingSummaryHeaderDimensions';
+import { APAgingSummaryHeaderGeneral } from './APAgingSummaryHeaderGeneral';
+import {
+  getAPAgingSummaryQuerySchema,
+  getDefaultAPAgingSummaryQuery,
+} from './common';
+import { withAPAgingSummary } from './withAPAgingSummary';
+import {
+  withAPAgingSummaryActions,
+  WithAPAgingSummaryActionsProps,
+} from './withAPAgingSummaryActions';
+import type { FormikHelpers } from 'formik';
+import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
-import { getAPAgingSummaryQuerySchema, getDefaultAPAgingSummaryQuery } from './common';
+import { NS } from '@/constants/classes';
+import { FinancialStatementHeader } from '@/containers/FinancialStatements/FinancialStatementHeader';
+import { useFeatureCan } from '@/hooks/state';
+import { transformToForm } from '@/utils';
 
-/**
- * AP Aging Summary Report - Drawer Header.
- */
-function APAgingSummaryHeader({
-  // #ownProps
+type APAgingSummaryFormValues = ReturnType<
+  typeof getDefaultAPAgingSummaryQuery
+>;
+
+interface APAgingSummaryHeaderOwnProps {
+  pageFilter: APAgingSummaryFormValues;
+  onSubmitFilter: (values: APAgingSummaryFormValues) => void;
+}
+
+type APAgingSummaryHeaderProps = APAgingSummaryHeaderOwnProps & {
+  isFilterDrawerOpen: boolean;
+} & Pick<WithAPAgingSummaryActionsProps, 'toggleAPAgingSummaryFilterDrawer'>;
+
+function APAgingSummaryHeaderInner({
   pageFilter,
   onSubmitFilter,
-
-  // #withAPAgingSummaryActions
   toggleAPAgingSummaryFilterDrawer: toggleFilterDrawerDisplay,
-
-  // #withAPAgingSummary
   isFilterDrawerOpen,
-}) {
-  // Validation schema.
+}: APAgingSummaryHeaderProps) {
   const validationSchema = getAPAgingSummaryQuerySchema();
-
-  // Initial values.
   const defaultValues = getDefaultAPAgingSummaryQuery();
+  const initialValues = transformToForm(
+    { ...defaultValues, ...pageFilter },
+    defaultValues,
+  ) as APAgingSummaryFormValues;
 
-  // Formik initial values.
-  const initialValues = transformToForm({ ...defaultValues, ...pageFilter }, defaultValues);
-  // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: APAgingSummaryFormValues,
+    { setSubmitting }: FormikHelpers<APAgingSummaryFormValues>,
+  ) => {
     onSubmitFilter(values);
     toggleFilterDrawerDisplay(false);
     setSubmitting(false);
   };
-  // Handle cancel button click.
   const handleCancelClick = () => {
     toggleFilterDrawerDisplay(false);
   };
-  // Handle the drawer closing.
   const handleDrawerClose = () => {
     toggleFilterDrawerDisplay(false);
   };
-  // Detarmines whether the feature is enabled.
+
   const { featureCan } = useFeatureCan();
   const isBranchesFeatureCan = featureCan(Features.Branches);
 
   return (
-    <APAgingDrawerHeader isOpen={isFilterDrawerOpen} drawerProps={{ onClose: handleDrawerClose }}>
-      <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={handleSubmit}>
+    <APAgingDrawerHeader
+      isOpen={isFilterDrawerOpen}
+      drawerProps={{ onClose: handleDrawerClose }}
+    >
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+      >
         <Form>
           <Tabs animate={true} vertical={true} renderActiveTabPanelOnly={true}>
-            <Tab id={'general'} title={<T id={'general'} />} panel={<APAgingSummaryHeaderGeneral />} />
+            <Tab
+              id={'general'}
+              title={<T id={'general'} />}
+              panel={<APAgingSummaryHeaderGeneral />}
+            />
             {isBranchesFeatureCan && (
-              <Tab id="dimensions" title={<T id={'dimensions'} />} panel={<APAgingSummaryHeaderDimensions />} />
+              <Tab
+                id="dimensions"
+                title={<T id={'dimensions'} />}
+                panel={<APAgingSummaryHeaderDimensions />}
+              />
             )}
           </Tabs>
           <div className={'financial-header-drawer__footer'}>
@@ -80,15 +104,16 @@ function APAgingSummaryHeader({
   );
 }
 
-export default compose(
-  withAPAgingSummaryActions,
+export const APAgingSummaryHeader = FF.pipe(
+  APAgingSummaryHeaderInner,
   withAPAgingSummary(({ APAgingSummaryFilterDrawer }) => ({
     isFilterDrawerOpen: APAgingSummaryFilterDrawer,
   })),
-)(APAgingSummaryHeader);
+  withAPAgingSummaryActions,
+);
 
 const APAgingDrawerHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 520px;
   }
 `;

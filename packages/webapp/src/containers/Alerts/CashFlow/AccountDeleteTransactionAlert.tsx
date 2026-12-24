@@ -1,85 +1,88 @@
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
-import { AppToaster, FormattedMessage as T, FormattedHTMLMessage } from '@/components';
-
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { AppToaster, FormattedHTMLMessage } from '@/components';
+import { DRAWERS } from '@/constants/drawers';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
+import { showBankTransactionError } from '@/containers/CashFlow/transactionActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useDeleteCashflowTransaction } from '@/hooks/query';
 
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
+interface AccountDeleteTransactionAlertPayload {
+  referenceId: number;
+}
 
-import { compose } from '@/utils';
-import { DRAWERS } from '@/constants/drawers';
+interface AccountDeleteTransactionAlertProps
+  extends WithAlertActionsProps,
+    WithDrawerActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: AccountDeleteTransactionAlertPayload;
+}
 
 /**
  * Account delete transaction alert.
  */
-function AccountDeleteTransactionAlert({
+function AccountDeleteTransactionAlertInner({
   name,
-
-  // #withAlertStoreConnect
   isOpen,
   payload: { referenceId },
-
-  // #withAlertActions
   closeAlert,
-
-  // #withDrawerActions
   closeDrawer,
-}) {
-  const { mutateAsync: deleteTransactionMutate, isLoading } = useDeleteCashflowTransaction();
+}: AccountDeleteTransactionAlertProps): React.ReactElement {
+  const { mutateAsync: deleteTransactionMutate, isPending: isLoading } =
+    useDeleteCashflowTransaction();
 
-  // handle cancel delete alert
+  /** Dismisses the confirmation without changing the transaction. */
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
 
-  // handleConfirm delete transaction.
-  const handleConfirmTransactioneDelete = () => {
-    deleteTransactionMutate(referenceId)
-      .then(() => {
-        AppToaster.show({
-          message: intl.get('cash_flow_transaction.delete.alert_message'),
-          intent: Intent.SUCCESS,
-        });
-        closeDrawer(DRAWERS.CASHFLOW_TRNASACTION_DETAILS);
-      })
-      .catch(
-        ({
-          response: {
-            data: { errors },
-          },
-        }) => {
-          if (errors.find((e) => e.type === 'CANNOT_DELETE_TRANSACTION_CONVERTED_FROM_UNCATEGORIZED')) {
-            AppToaster.show({
-              message: 'Cannot delete transaction converted from uncategorized transaction but you uncategorize it.',
-              intent: Intent.DANGER,
-            });
-          }
-        },
-      )
-      .finally(() => {
-        closeAlert(name);
+  /** Closes the drawer only when the server confirms the deletion. */
+  const handleConfirmDelete = async () => {
+    try {
+      await deleteTransactionMutate(referenceId);
+      AppToaster.show({
+        message: intl.get('cash_flow_transaction.delete.alert_message'),
+        intent: Intent.SUCCESS,
       });
+      closeDrawer(DRAWERS.CASHFLOW_TRNASACTION_DETAILS);
+    } catch (error) {
+      showBankTransactionError(error);
+    } finally {
+      closeAlert(name);
+    }
   };
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'delete'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('delete')}
       icon="trash"
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelDeleteAlert}
-      onConfirm={handleConfirmTransactioneDelete}
+      onConfirm={handleConfirmDelete}
       loading={isLoading}
     >
       <p>
-        <FormattedHTMLMessage id={'cash_flow_transaction_once_delete_this_transaction_you_will_able_to_restore_it'} />
+        <FormattedHTMLMessage
+          id={
+            'cash_flow_transaction_once_delete_this_transaction_you_will_able_to_restore_it'
+          }
+        />
       </p>
     </Alert>
   );
 }
 
-export default compose(withAlertStoreConnect(), withAlertActions, withDrawerActions)(AccountDeleteTransactionAlert);
+export const AccountDeleteTransactionAlert = FF.pipe(
+  AccountDeleteTransactionAlertInner,
+  withDrawerActions,
+  withAlertActions,
+  withAlertStoreConnect(),
+);

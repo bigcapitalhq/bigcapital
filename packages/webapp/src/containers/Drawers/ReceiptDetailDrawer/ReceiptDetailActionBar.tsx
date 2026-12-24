@@ -1,33 +1,56 @@
+import {
+  Button,
+  NavbarGroup,
+  Classes,
+  NavbarDivider,
+  Intent,
+} from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-
-import { Button, NavbarGroup, Classes, NavbarDivider, Intent } from '@blueprintjs/core';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import { Can, Icon, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { ReceiptMoreMenuItems } from './components';
 import { useReceiptDetailDrawerContext } from './ReceiptDetailDrawerProvider';
+import {
+  Can,
+  Icon,
+  FormattedMessage as T,
+  DrawerActionsBar,
+} from '@/components';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
-import { safeCallback, compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+import { safeCallback } from '@/utils';
+
+interface ReceiptDetailActionBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Receipt details actions bar.
- * @returns {React.JSX}
  */
-function ReceiptDetailActionBar({
+function ReceiptDetailActionBarInner({
   // #withDialogActions
   openDialog,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
+  openDrawer,
+}: ReceiptDetailActionBarInnerProps) {
   const history = useHistory();
   const { receiptId } = useReceiptDetailDrawerContext();
 
@@ -49,8 +72,9 @@ function ReceiptDetailActionBar({
   const handleNotifyViaSMS = () => {
     openDialog('notify-receipt-via-sms', { receiptId });
   };
+  // Handle receipt mail action.
   const handleReceiptMail = () => {
-    openDialog(DialogsName.ReceiptMail, { receiptId });
+    openDrawer(DRAWERS.RECEIPT_SEND_MAIL, { receiptId });
   };
 
   return (
@@ -64,14 +88,14 @@ function ReceiptDetailActionBar({
             onClick={safeCallback(onEditReceipt)}
           />
           <NavbarDivider />
-        </Can>
-        <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleReceiptMail}
           />
+        </Can>
+        <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}
@@ -101,4 +125,9 @@ function ReceiptDetailActionBar({
   );
 }
 
-export default compose(withDialogActions, withDrawerActions, withAlertsActions)(ReceiptDetailActionBar);
+export const ReceiptDetailActionBar = FF.pipe(
+  ReceiptDetailActionBarInner,
+  withAlertActions,
+  withDrawerActions,
+  withDialogActions,
+);

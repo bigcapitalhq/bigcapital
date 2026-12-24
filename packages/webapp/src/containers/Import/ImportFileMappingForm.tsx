@@ -1,16 +1,24 @@
-
 import { Intent } from '@blueprintjs/core';
-import { useImportFileMapping } from '@/hooks/query/import';
 import { Form, Formik, FormikHelpers } from 'formik';
-import { useImportFileContext } from './ImportFileProvider';
-import { AppToaster } from '@/components';
-import { ImportFileMappingFormProps } from './_types';
 import {
   transformValueToReq,
   useImportFileMappingInitialValues,
 } from './_utils';
+import { useImportFileContext } from './ImportFileProvider';
+import type {
+  ImportFileMappingFormProps,
+  ImportFileMappingFormValues,
+} from './_types';
+import { AppToaster } from '@/components';
+import { useImportFileMapping } from '@/hooks/query/import';
 
-export function ImportFileMappingForm({ children }: ImportFileMappingFormProps) {
+interface ImportErrorResponse {
+  errors: Array<{ type: string }>;
+}
+
+export function ImportFileMappingForm({
+  children,
+}: ImportFileMappingFormProps) {
   const { mutateAsync: submitImportFileMapping } = useImportFileMapping();
   const { importId, setStep } = useImportFileContext();
 
@@ -28,8 +36,8 @@ export function ImportFileMappingForm({ children }: ImportFileMappingFormProps) 
         setSubmitting(false);
         setStep(2);
       })
-      .catch(({ response: { data } }) => {
-        if (data.errors.find((e: { type: string; }) => e.type === 'DUPLICATED_FROM_MAP_ATTR')) {
+      .catch(({ data }: { data: ImportErrorResponse }) => {
+        if (data.errors.find((e) => e.type === 'DUPLICATED_FROM_MAP_ATTR')) {
           AppToaster.show({
             message: 'Selected the same sheet columns to multiple fields.',
             intent: Intent.DANGER,

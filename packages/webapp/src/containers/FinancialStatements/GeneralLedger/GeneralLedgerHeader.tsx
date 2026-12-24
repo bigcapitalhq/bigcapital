@@ -1,26 +1,47 @@
-import React from 'react';
-import moment from 'moment';
-import styled from 'styled-components';
-import { Formik, Form } from 'formik';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-
+import { Formik, Form } from 'formik';
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import styled from 'styled-components';
+import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import {
+  getDefaultGeneralLedgerQuery,
+  getGeneralLedgerQuerySchema,
+} from './common';
+import { GeneralLedgerHeaderDimensionsPanel } from './GeneralLedgerHeaderDimensionsPanel';
+import { GLHeaderGeneralPane as GeneralLedgerHeaderGeneralPane } from './GeneralLedgerHeaderGeneralPane';
+import { withGeneralLedger } from './withGeneralLedger';
+import { withGeneralLedgerActions } from './withGeneralLedgerActions';
+import type { WithGeneralLedgerProps } from './withGeneralLedger';
+import type { WithGeneralLedgerActionsProps } from './withGeneralLedgerActions';
+import type { FormikHelpers } from 'formik';
 import { FormattedMessage as T } from '@/components';
-import { getDefaultGeneralLedgerQuery, getGeneralLedgerQuerySchema } from './common';
-import { compose, transformToForm, saveInvoke } from '@/utils';
-
-import FinancialStatementHeader from '../FinancialStatementHeader';
-import GeneralLedgerHeaderGeneralPane from './GeneralLedgerHeaderGeneralPane';
-import GeneralLedgerHeaderDimensionsPanel from './GeneralLedgerHeaderDimensionsPanel';
-
-import withGeneralLedger from './withGeneralLedger';
-import withGeneralLedgerActions from './withGeneralLedgerActions';
-import { useFeatureCan } from '@/hooks/state';
 import { Features } from '@/constants';
+import { NS } from '@/constants/classes';
+import { useFeatureCan } from '@/hooks/state';
+
+type GeneralLedgerFormValues = Omit<
+  ReturnType<typeof getDefaultGeneralLedgerQuery>,
+  'fromDate' | 'toDate'
+> & {
+  fromDate: Date;
+  toDate: Date;
+};
+
+interface GeneralLedgerHeaderOwnProps {
+  onSubmitFilter: (values: GeneralLedgerFormValues) => void;
+  pageFilter: ReturnType<typeof getDefaultGeneralLedgerQuery>;
+}
+
+type GeneralLedgerHeaderProps = GeneralLedgerHeaderOwnProps &
+  Pick<WithGeneralLedgerProps, 'generalLedgerFilterDrawer'> &
+  Pick<WithGeneralLedgerActionsProps, 'toggleGeneralLedgerFilterDrawer'>;
 
 /**
  * Geenral Ledger (GL) - Header.
  */
-function GeneralLedgerHeader({
+function GeneralLedgerHeaderInner({
   // #ownProps
   onSubmitFilter,
   pageFilter,
@@ -29,29 +50,25 @@ function GeneralLedgerHeader({
   toggleGeneralLedgerFilterDrawer: toggleDisplayFilterDrawer,
 
   // #withGeneralLedger
-  isFilterDrawerOpen,
-}) {
-  // Default values.
-  const defaultValues = getDefaultGeneralLedgerQuery();
-
+  generalLedgerFilterDrawer,
+}: GeneralLedgerHeaderProps) {
   // Initial values.
-  const initialValues = transformToForm(
-    {
-      ...defaultValues,
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  );
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
   // Validation schema.
   const validationSchema = getGeneralLedgerQuerySchema();
 
   // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
-    saveInvoke(onSubmitFilter, values);
+  const handleSubmit = (
+    values: GeneralLedgerFormValues,
+    actions: FormikHelpers<GeneralLedgerFormValues>,
+  ) => {
+    onSubmitFilter(values);
     toggleDisplayFilterDrawer(false);
-    setSubmitting(false);
+    actions.setSubmitting(false);
   };
   // Handle cancel button click.
   const handleCancelClick = () => {
@@ -68,13 +85,28 @@ function GeneralLedgerHeader({
   const isBranchesFeatureCan = featureCan(Features.Branches);
 
   return (
-    <GeneralLedgerDrawerHeader isOpen={isFilterDrawerOpen} drawerProps={{ onClose: handleDrawerClose }}>
-      <Formik validationSchema={validationSchema} initialValues={initialValues} onSubmit={handleSubmit}>
+    <GeneralLedgerDrawerHeader
+      isOpen={generalLedgerFilterDrawer}
+      drawerProps={{ onClose: handleDrawerClose }}
+    >
+      <Formik
+        validationSchema={validationSchema}
+        initialValues={initialValues}
+        onSubmit={handleSubmit}
+      >
         <Form>
           <Tabs animate={true} vertical={true} renderActiveTabPanelOnly={true}>
-            <Tab id="general" title={<T id={'general'} />} panel={<GeneralLedgerHeaderGeneralPane />} />
+            <Tab
+              id="general"
+              title={<T id={'general'} />}
+              panel={<GeneralLedgerHeaderGeneralPane />}
+            />
             {isBranchesFeatureCan && (
-              <Tab id="dimensions" title={<T id={'dimensions'} />} panel={<GeneralLedgerHeaderDimensionsPanel />} />
+              <Tab
+                id="dimensions"
+                title={<T id={'dimensions'} />}
+                panel={<GeneralLedgerHeaderDimensionsPanel />}
+              />
             )}
           </Tabs>
 
@@ -93,15 +125,16 @@ function GeneralLedgerHeader({
   );
 }
 
-export default compose(
-  withGeneralLedger(({ generalLedgerFilterDrawer }) => ({
-    isFilterDrawerOpen: generalLedgerFilterDrawer,
-  })),
+export const GeneralLedgerHeader = FF.pipe(
+  GeneralLedgerHeaderInner,
   withGeneralLedgerActions,
-)(GeneralLedgerHeader);
+  withGeneralLedger(({ generalLedgerFilterDrawer }) => ({
+    generalLedgerFilterDrawer,
+  })),
+);
 
 const GeneralLedgerDrawerHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 520px;
   }
 `;

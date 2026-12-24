@@ -1,4 +1,4 @@
-
+// @ts-nocheck
 import { addSeparators } from './addSeparators';
 
 type Props = {
@@ -40,7 +40,13 @@ type Props = {
  * Format value with decimal separator, group separator and prefix
  */
 export const formatValue = (props: Props): string => {
-  const { value: _value, groupSeparator = ',', decimalSeparator = '.', turnOffSeparators = false, prefix } = props;
+  const {
+    value: _value,
+    groupSeparator = ',',
+    decimalSeparator = '.',
+    turnOffSeparators = false,
+    prefix,
+  } = props;
 
   if (_value === '' || _value === undefined) {
     return '';
@@ -52,13 +58,18 @@ export const formatValue = (props: Props): string => {
     return '-';
   }
 
-  const isNegative = /^-\d+/.test(value);
-  const hasDecimalSeparator = decimalSeparator && value.includes(decimalSeparator);
+  const isNegative = RegExp('^-\\d+').test(value);
+  const hasDecimalSeparator =
+    decimalSeparator && value.includes(decimalSeparator);
 
   const valueOnly = isNegative ? value.replace('-', '') : value;
-  const [int, decimals] = hasDecimalSeparator ? valueOnly.split(decimalSeparator) : [valueOnly];
+  const [int, decimals] = hasDecimalSeparator
+    ? valueOnly.split(decimalSeparator)
+    : [valueOnly];
 
-  const formattedInt = turnOffSeparators ? int : addSeparators(int, groupSeparator);
+  const formattedInt = turnOffSeparators
+    ? int
+    : addSeparators(int, groupSeparator);
 
   const includePrefix = prefix ? prefix : '';
   const includeNegative = isNegative ? '-' : '';

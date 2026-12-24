@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -8,24 +7,46 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
 import classNames from 'classnames';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import { useVendorsTransactionsContext } from './VendorsTransactionsProvider';
-import withVendorsTransaction from './withVendorsTransaction';
-import withVendorsTransactionsActions from './withVendorsTransactionsActions';
-
-import { compose, saveInvoke } from '@/utils';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { VendorTransactionsExportMenu } from './components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { useVendorsTransactionsContext } from './VendorsTransactionsProvider';
+import {
+  withVendorsTransaction,
+  WithVendorsTransactionProps,
+} from './withVendorsTransaction';
+import {
+  withVendorsTransactionsActions,
+  WithVendorsTransactionsActionsProps,
+} from './withVendorsTransactionsActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface VendorsTransactionsActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type VendorsTransactionsActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithVendorsTransactionsActionsProps,
+  'toggleVendorsTransactionsFilterDrawer'
+> &
+  WithDialogActionsProps &
+  VendorsTransactionsActionsBarOwnProps;
 
 /**
  * vendors transactions actions bar.
  */
-function VendorsTransactionsActionsBar({
+function VendorsTransactionsActionsBarInner({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
@@ -38,8 +59,9 @@ function VendorsTransactionsActionsBar({
 
   //#withDialogActions
   openDialog,
-}) {
-  const { isVendorsTransactionsLoading, refetch } = useVendorsTransactionsContext();
+}: VendorsTransactionsActionsBarProps) {
+  const { isVendorsTransactionsLoading, refetch } =
+    useVendorsTransactionsContext();
 
   // Handle filter toggle click.
   const handleFilterToggleClick = () => {
@@ -52,7 +74,7 @@ function VendorsTransactionsActionsBar({
   };
 
   // Handle number format form submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
 
@@ -74,7 +96,13 @@ function VendorsTransactionsActionsBar({
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
           icon={<Icon icon="cog-16" iconSize={16} />}
-          text={isFilterDrawerOpen ? <T id={'hide_customizer'} /> : <T id={'customize_report'} />}
+          text={
+            isFilterDrawerOpen ? (
+              <T id={'hide_customizer'} />
+            ) : (
+              <T id={'customize_report'} />
+            )
+          }
           onClick={handleFilterToggleClick}
           active={isFilterDrawerOpen}
         />
@@ -95,18 +123,6 @@ function VendorsTransactionsActionsBar({
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -134,10 +150,11 @@ function VendorsTransactionsActionsBar({
     </DashboardActionsBar>
   );
 }
-export default compose(
+export const VendorsTransactionsActionsBar = FF.pipe(
+  VendorsTransactionsActionsBarInner,
+  withDialogActions,
+  withVendorsTransactionsActions,
   withVendorsTransaction(({ vendorsTransactionsDrawerFilter }) => ({
     isFilterDrawerOpen: vendorsTransactionsDrawerFilter,
   })),
-  withVendorsTransactionsActions,
-  withDialogActions,
-)(VendorsTransactionsActionsBar);
+);

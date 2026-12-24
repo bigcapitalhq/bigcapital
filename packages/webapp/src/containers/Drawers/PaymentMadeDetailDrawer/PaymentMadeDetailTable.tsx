@@ -1,21 +1,25 @@
 import React from 'react';
-
-import { CommercialDocEntriesTable } from '@/components';
-
-import { usePaymentMadeEntriesColumns } from './utils';
 import { usePaymentMadeDetailContext } from './PaymentMadeDetailProvider';
-
+import { usePaymentMadeEntriesColumns } from './utils';
+import { CommercialDocEntriesTable } from '@/components';
 import { TableStyle } from '@/constants';
 
 /**
  * Payment made read-only details table.
  */
-export default function PaymentMadeDetailTable() {
+export function PaymentMadeDetailTable() {
+  // Payment made details context.
+  const { paymentMade } = usePaymentMadeDetailContext();
+  const entries = paymentMade?.entries ?? [];
+
   // Retrieve payment made entries columns.
   const columns = usePaymentMadeEntriesColumns();
 
-  // Payment made details context.
-  const { paymentMade } = usePaymentMadeDetailContext();
-
-  return <CommercialDocEntriesTable columns={columns} data={paymentMade.entries} styleName={TableStyle.Constrant} />;
+  return (
+    <CommercialDocEntriesTable
+      columns={columns}
+      data={entries}
+      styleName={TableStyle.Constrant}
+    />
+  );
 }

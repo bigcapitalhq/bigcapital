@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   Intent,
   Button,
@@ -9,75 +8,86 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
-import { FormattedMessage as T } from '@/components';
-import { useHistory } from 'react-router-dom';
-import { CLASSES } from '@/constants/classes';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
-import { If, Icon } from '@/components';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { useBillFormContext } from './BillFormProvider';
+import type { BillFormValues } from './utils';
+import { Group, FormattedMessage as T } from '@/components';
+import { If, Icon } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { CLASSES } from '@/constants/classes';
 
 /**
  * Bill floating actions bar.
  */
-export default function BillFloatingActions() {
+export function BillFloatingActions() {
   const history = useHistory();
 
   // Formik context.
-  const { resetForm, submitForm, isSubmitting } = useFormikContext();
+  const { resetForm, submitForm, isSubmitting } =
+    useFormikContext<BillFormValues>();
 
   // Bill form context.
   const { bill, setSubmitPayload } = useBillFormContext();
 
   // Handle submit as open button click.
-  const handleSubmitOpenBtnClick = (event) => {
+  const handleSubmitOpenBtnClick = (_event: React.MouseEvent) => {
     setSubmitPayload({ redirect: true, status: true });
     submitForm();
   };
 
   // Handle submit, open and another new button click.
-  const handleSubmitOpenAndNewBtnClick = (event) => {
+  const handleSubmitOpenAndNewBtnClick = (_event: React.MouseEvent) => {
     setSubmitPayload({ redirect: false, status: true, resetForm: true });
     submitForm();
   };
 
   // Handle submit as open & continue editing button click.
-  const handleSubmitOpenContinueEditingBtnClick = (event) => {
+  const handleSubmitOpenContinueEditingBtnClick = (
+    _event: React.MouseEvent,
+  ) => {
     setSubmitPayload({ redirect: false, status: true });
     submitForm();
   };
 
   // Handle submit as draft button click.
-  const handleSubmitDraftBtnClick = (event) => {
+  const handleSubmitDraftBtnClick = (_event: React.MouseEvent) => {
     setSubmitPayload({ redirect: true, status: false });
     submitForm();
   };
 
   // handle submit as draft & new button click.
-  const handleSubmitDraftAndNewBtnClick = (event) => {
+  const handleSubmitDraftAndNewBtnClick = (_event: React.MouseEvent) => {
     setSubmitPayload({ redirect: false, status: false, resetForm: true });
     submitForm();
   };
 
   // Handle submit as draft & continue editing button click.
-  const handleSubmitDraftContinueEditingBtnClick = (event) => {
+  const handleSubmitDraftContinueEditingBtnClick = (
+    _event: React.MouseEvent,
+  ) => {
     setSubmitPayload({ redirect: false, status: false });
     submitForm();
   };
 
   // Handle cancel button click.
-  const handleCancelBtnClick = (event) => {
+  const handleCancelBtnClick = (_event: React.MouseEvent) => {
     history.goBack();
   };
 
-  const handleClearBtnClick = (event) => {
+  const handleClearBtnClick = (_event: React.MouseEvent) => {
     resetForm();
   };
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}>
+    <PageForm.FooterActions
+      spacing={10}
+      className={classNames(CLASSES.PAGE_FORM_FLOATING_ACTIONS)}
+    >
       {/* ----------- Save And Open ----------- */}
-      <If condition={!bill || !bill?.is_open}>
+      <If condition={!bill || !bill?.isOpen}>
         <ButtonGroup>
           <Button
             disabled={isSubmitting}
@@ -89,8 +99,14 @@ export default function BillFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'open_and_new'} />} onClick={handleSubmitOpenAndNewBtnClick} />
-                <MenuItem text={<T id={'open_continue_editing'} />} onClick={handleSubmitOpenContinueEditingBtnClick} />
+                <MenuItem
+                  text={<T id={'open_and_new'} />}
+                  onClick={handleSubmitOpenAndNewBtnClick}
+                />
+                <MenuItem
+                  text={<T id={'open_continue_editing'} />}
+                  onClick={handleSubmitOpenContinueEditingBtnClick}
+                />
               </Menu>
             }
             minimal={true}
@@ -115,7 +131,10 @@ export default function BillFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitDraftAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitDraftAndNewBtnClick}
+                />
                 <MenuItem
                   text={<T id={'save_continue_editing'} />}
                   onClick={handleSubmitDraftContinueEditingBtnClick}
@@ -126,12 +145,15 @@ export default function BillFloatingActions() {
             interactionKind={PopoverInteractionKind.CLICK}
             position={Position.BOTTOM_LEFT}
           >
-            <Button disabled={isSubmitting} rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />} />
+            <Button
+              disabled={isSubmitting}
+              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+            />
           </Popover>
         </ButtonGroup>
       </If>
       {/* ----------- Save and New ----------- */}
-      <If condition={bill && bill?.is_open}>
+      <If condition={Boolean(bill?.isOpen)}>
         <ButtonGroup>
           <Button
             loading={isSubmitting}
@@ -143,7 +165,10 @@ export default function BillFloatingActions() {
           <Popover
             content={
               <Menu>
-                <MenuItem text={<T id={'save_and_new'} />} onClick={handleSubmitOpenAndNewBtnClick} />
+                <MenuItem
+                  text={<T id={'save_and_new'} />}
+                  onClick={handleSubmitOpenAndNewBtnClick}
+                />
               </Menu>
             }
             minimal={true}
@@ -167,7 +192,12 @@ export default function BillFloatingActions() {
         text={bill ? <T id={'reset'} /> : <T id={'clear'} />}
       />
       {/* ----------- Cancel ----------- */}
-      <Button className={'ml1'} disabled={isSubmitting} onClick={handleCancelBtnClick} text={<T id={'cancel'} />} />
-    </div>
+      <Button
+        className={'ml1'}
+        disabled={isSubmitting}
+        onClick={handleCancelBtnClick}
+        text={<T id={'cancel'} />}
+      />
+    </PageForm.FooterActions>
   );
 }
