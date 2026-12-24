@@ -45,6 +45,7 @@ export class SetupPlaidItemTenantService {
     const context = {
       ...this.clsService.get(),
       organizationId: tenant.organizationId,
+      tenantId: tenant.id,
       userId: undefined,
     };
     return this.clsService.runWith(context, () => callback(tenant.id));

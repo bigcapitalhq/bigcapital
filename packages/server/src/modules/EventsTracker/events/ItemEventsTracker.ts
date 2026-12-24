@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import type {
@@ -11,7 +11,6 @@ import type {
 } from '@/interfaces/Item';
 import { EventTrackerService } from '../EventTracker.service';
 import { events } from '@/common/events/events';
-import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import {
   ITEM_EVENT_CREATED,
   ITEM_EVENT_EDITED,
@@ -42,8 +41,6 @@ function hasReorderedImages({
 
 @Injectable()
 export class ItemEventsTracker {
-  private readonly logger = new Logger(ItemEventsTracker.name);
-
   /** Use the shared tracker for workspace and user attribution. */
   constructor(public readonly posthog: EventTrackerService) {}
 
@@ -134,16 +131,7 @@ export class ItemEventsTracker {
     event: string,
     properties: Record<string, number | boolean>,
   ) {
-    runAfterTransaction(
-      trx,
-      /** Isolate tracking and identity lookup failures from the item operation. */
-      async () => {
-        try {
-          await this.posthog.trackEvent({ event, properties });
-        } catch {
-          this.logger.warn(`Could not track PostHog event "${event}".`);
-        }
-      },
-    );
+    // The shared tracker isolates tracking and identity lookup failures from the item operation.
+    this.posthog.trackEventAfterCommit(trx, { event, properties });
   }
 }
