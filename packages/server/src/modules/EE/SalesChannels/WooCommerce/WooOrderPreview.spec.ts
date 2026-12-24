@@ -10,7 +10,7 @@ import {
   previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import { snapshotOrder } from './WooOrderPreview';
-import type { WooOrder } from './WooCommerce.types';
+import type { WooOrder, WooRefund } from './WooCommerce.types';
 
 const range = previewWindow({ fromDate: '2026-03-01', toDate: '2026-03-31' });
 const context: ChannelContext = {
@@ -335,6 +335,182 @@ it(
   'combines independently discovered refunds without double counting',
   refundDiscovery,
 );
+
+/** Supplies a dated credit with no gateway payout unless WooCommerce confirms it. */
+function refund(id: number, amount: string): WooRefund {
+  return {
+    id,
+    parent_id: 123,
+    date_created_gmt: '2026-03-18T01:00:00',
+    amount,
+    refunded_payment: false,
+    line_items: [],
+  };
+}
+
+/** Covers the local paid cash order, a manual partial credit and a later confirmed balance. */
+function cashRefunds() {
+  const input = order();
+  input.currency = 'LYD';
+  input.status = 'completed';
+  input.payment_method = 'cod';
+  input.transaction_id = '';
+  input.fee_lines = [];
+  input.total = '1000';
+  input.total_tax = '0';
+  input.discount_total = '0';
+  input.tax_lines = [];
+  input.coupon_lines = [];
+  Object.assign(input.line_items[0], {
+    quantity: 1,
+    subtotal: '1000',
+    total: '1000',
+    total_tax: '0',
+    subtotal_tax: '0',
+    taxes: [],
+  });
+  const original = snapshotOrder(input, [], context.timezone);
+  input.refunds = [{ id: 19, total: '-432.00000000' }];
+  const first = refund(19, '432');
+  const partial = snapshotOrder(input, [first, first], context.timezone);
+  expect(partial.issues).toEqual([]);
+  expect(partial.financialHash).toBe(original.financialHash);
+  expect(partial.sourceHash).not.toBe(original.sourceHash);
+  expect(partial.refundTotal).toBe(432);
+  expect(partial.refunds).toEqual([
+    {
+      id: '19',
+      date: '2026-03-17',
+      amount: 432,
+      paid: false,
+      lines: [{ lineIndex: 0, amount: 432, tax: 0 }],
+    },
+  ]);
+  input.status = 'refunded';
+  input.refunds.unshift({ id: 20, total: '-568' });
+  const second = { ...refund(20, '568'), refunded_payment: true };
+  const full = snapshotOrder(input, [second, first], context.timezone);
+  expect(full.issues).toEqual([]);
+  expect(full.financialHash).toBe(original.financialHash);
+  expect(full.refundTotal).toBe(1000);
+  expect(full.refunds[0]).toEqual(partial.refunds[0]);
+  expect(full.refunds[1]).toMatchObject({ amount: 568, paid: true });
+  expect(snapshotOrder(input, [first, second], context.timezone)).toEqual(full);
+  const confirmed = { ...first, refunded_payment: true };
+  expect(
+    snapshotOrder(input, [confirmed, second], context.timezone).sourceHash,
+  ).not.toBe(full.sourceHash);
+}
+it(
+  'keeps the original sale identity through partial and full cash refunds',
+  cashRefunds,
+);
+
+/** Preserves discounted merchandise, shipping and customer fee tax allocations down to the minor unit. */
+function itemizedRefunds() {
+  const input = dinarOrder('LYD');
+  const credit = refund(40, '50.514');
+  credit.line_items = [
+    {
+      ...input.line_items[0],
+      id: 91,
+      quantity: -1,
+      total: '-45',
+      total_tax: '-4.50',
+      taxes: [{ id: 11, total: '-4.5' }],
+      meta_data: [{ key: '_refunded_item_id', value: '1' }],
+    },
+  ];
+  credit.shipping_lines = [
+    {
+      ...input.shipping_lines[0],
+      id: 92,
+      total: '-0.010',
+      total_tax: '-0.001',
+      taxes: [{ id: 11, total: '-0.001' }],
+    },
+  ];
+  credit.tax_lines = [
+    {
+      ...input.tax_lines[0],
+      tax_total: '-4.50',
+      shipping_tax_total: '-0.001',
+    },
+  ];
+  credit.fee_lines = [{ ...input.fee_lines[0], id: 93, total: '-1.003' }];
+  input.refunds = [
+    { id: 40, total: '-50.514' },
+    { id: 41, total: '-49.511' },
+  ];
+  input.status = 'refunded';
+  const result = snapshotOrder(
+    input,
+    [credit, refund(41, '49.511')],
+    context.timezone,
+  );
+  expect(result.issues).toEqual([]);
+  expect(result.refunds[0].lines).toEqual([
+    { lineIndex: 0, amount: 45, tax: 4.5 },
+    { lineIndex: 1, amount: 0.01, tax: 0.001 },
+    { lineIndex: 2, amount: 1.003, tax: 0 },
+  ]);
+  expect(result.refunds[1].lines).toEqual([
+    { lineIndex: 0, amount: 45.01, tax: 4.501 },
+  ]);
+}
+it(
+  'reconciles itemized and full balance refunds across income categories',
+  itemizedRefunds,
+);
+
+/** Rejects missing, inconsistent and excessive amounts without rounding or inventing an allocation. */
+function invalidRefunds() {
+  const input = order();
+  const full = refund(42, '100');
+  input.status = 'refunded';
+  input.refunds = [{ id: 42, total: '-100' }];
+  expect(snapshotOrder(input, [full], context.timezone).issues).toEqual([]);
+  for (const details of [
+    [],
+    [{ ...full, amount: '99.99' }],
+    [{ ...full, parent_id: 1 }],
+    [{ ...full, date_created_gmt: '2026-03-14T00:00:00' }],
+    [full, refund(43, '0.01')],
+    [full, { ...full, refunded_payment: true }],
+  ]) {
+    expect(
+      snapshotOrder(input, details, context.timezone).issues,
+    ).toContainEqual(expect.stringMatching(/refund/i));
+  }
+  input.status = 'completed';
+  input.refunds = [];
+  const line = {
+    ...input.line_items[0],
+    id: 90,
+    quantity: -1,
+    total: '-11.00',
+    total_tax: '-1.10',
+    taxes: [{ id: 11, total: '-1.10' }],
+  };
+  const credit = { ...refund(42, '12.10'), line_items: [line] };
+  expect(snapshotOrder(input, [credit], context.timezone).issues).toEqual([]);
+  for (const change of [
+    { quantity: -3 },
+    { total_tax: '-1.11' },
+    { taxes: [{ id: 88, total: '-1.10' }] },
+    { meta_data: [{ key: '_refunded_item_id', value: '999' }] },
+  ]) {
+    const detail = { ...credit, line_items: [{ ...line, ...change }] };
+    expect(
+      snapshotOrder(input, [detail], context.timezone).issues,
+    ).toContainEqual(expect.stringMatching(/refund/i));
+  }
+  const repeated = [credit, { ...credit, id: 43 }, { ...credit, id: 44 }];
+  expect(
+    snapshotOrder(input, repeated, context.timezone).issues,
+  ).toContainEqual(expect.stringMatching(/quantity/));
+}
+it('blocks conflicting, ambiguous or excessive refunds', invalidRefunds);
 
 /** Rejects reversed and oversized windows while including the end of the final day. */
 function dateBounds() {

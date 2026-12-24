@@ -96,6 +96,32 @@
   }
 }
 
+.refunds {
+  margin-bottom: 14px;
+}
+
+.refund {
+  padding-block: 10px;
+  border-top: 1px solid var(--color-card-border);
+}
+
+.refundSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+
+  strong {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.returnForm {
+  margin-top: 12px;
+}
+
 .tableScroll {
   overflow-x: auto;
 }

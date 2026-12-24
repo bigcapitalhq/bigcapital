@@ -12,6 +12,7 @@ import type { Job } from 'bullmq';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
+import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/commands/CreateRefundCreditNote.service';
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
 import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
 import {
@@ -25,6 +26,7 @@ import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   WooCommerceClient,
   type WooOrder,
+  type WooRefund,
 } from '@/modules/EE/SalesChannels/WooCommerce';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { app, orgainzationId } from './init-app-test';
@@ -1026,6 +1028,227 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     }
     expect(await db('sales_invoices').where({ customerId })).toHaveLength(1);
     expect(await db('payment_receives').where({ customerId })).toHaveLength(1);
+
+    // Bring in a taxable credit by webhook, then the remaining balance through the scheduler.
+    const partial: WooRefund = {
+      id: randomInt(100000000, 1000000000),
+      parent_id: sale.id,
+      date_created_gmt: sale.date_paid_gmt,
+      amount: '22.00',
+      refunded_payment: true,
+      line_items: [
+        {
+          ...sale.line_items[0],
+          id: 99,
+          quantity: -1,
+          total: '-20',
+          total_tax: '-2',
+          taxes: [{ id: 7, total: '-2' }],
+        },
+      ],
+    };
+    const details = jest
+      .spyOn(client, 'refundsById')
+      .mockResolvedValue([partial]);
+    const partialSale = {
+      ...sale,
+      refunds: [{ id: partial.id, total: '-22' }],
+    };
+    reread.mockResolvedValue(partialSale);
+    const change = { orderId: String(sale.id), marker: 'c'.repeat(64) };
+    if (currency === 'LYD' && !cashOnDelivery) {
+      // The provider can confirm payment after the manual credit was already synced.
+      details.mockResolvedValueOnce([{ ...partial, refunded_payment: false }]);
+      await runSync(change);
+      const [open] = (await state()).records[0].refunds;
+      expect(open.creditNoteId).toEqual(expect.any(Number));
+      expect(open.refundPaymentId).toBeUndefined();
+      await runSync(change);
+      expect((await state()).records[0].refunds[0]).toMatchObject({
+        creditNoteId: open.creditNoteId,
+        refundPaymentId: expect.any(Number),
+      });
+    }
+    if (!currency && !cashOnDelivery) {
+      // A failed refund payment must roll back its credit without losing the synced refund.
+      const failedPayment = jest
+        .spyOn(
+          CreateRefundCreditNoteService.prototype,
+          'createCreditNoteRefund',
+        )
+        .mockRejectedValueOnce(new ConflictException('Return failed.'));
+      await runSync(change);
+      expect(failedPayment).toHaveBeenCalledTimes(1);
+      failedPayment.mockRestore();
+      const pending = (await state()).records[0];
+      expect(pending.issues).toContainEqual(expect.stringMatching(/pending/i));
+      expect(await db('credit_notes').where({ customerId })).toHaveLength(0);
+      expect(
+        await db('sales_channel_refunds').where({ recordId: record.id }),
+      ).toHaveLength(0);
+      await post(path, {
+        action: 'syncRefunds',
+        revision: pending.revision,
+        confirmed: true,
+      }).expect(200);
+    }
+    await runSync(change);
+    const afterPartial = (await state()).records[0];
+    expect(afterPartial.issues).toEqual([]);
+    expect(afterPartial.refunds).toEqual([
+      expect.objectContaining({
+        id: String(partial.id),
+        amount: 22,
+        creditNoteId: expect.any(Number),
+        refundPaymentId: expect.any(Number),
+      }),
+    ]);
+    await runSync(change);
+    expect((await state()).records[0].refunds).toEqual(afterPartial.refunds);
+    const outstanding = sale.currency === 'LYD' ? '88.011' : '88';
+    const rest = {
+      ...partial,
+      id: partial.id + 1,
+      amount: outstanding,
+      line_items: [],
+    };
+    const fullyRefunded = {
+      ...sale,
+      status: 'refunded',
+      refunds: [
+        ...partialSale.refunds,
+        { id: rest.id, total: '-' + outstanding },
+      ],
+    };
+    orders.mockResolvedValue([fullyRefunded]);
+    refunds.mockResolvedValue([rest]);
+    await db('sales_channels')
+      .where({ id: channelId })
+      .update({ syncCursor: Math.floor(Date.now() / 1000) - 900 });
+    await runSync();
+    const completed = (await state()).records[0];
+    expect(completed.issues).toEqual([]);
+    expect(completed.refundTotal).toBe(total);
+    expect(completed.refunds).toHaveLength(2);
+    expect(completed.refunds[0]).toEqual(afterPartial.refunds[0]);
+    expect((await previewOrder()).refunds).toEqual(completed.refunds);
+    // A provider edit cannot silently erase a credit or restore the original balance.
+    orders.mockResolvedValueOnce([sale]);
+    refunds.mockResolvedValueOnce([]);
+    expect((await previewOrder()).issues).toContainEqual(
+      expect.stringMatching(/disappeared/i),
+    );
+    expect((await previewOrder()).refunds).toEqual(completed.refunds);
+    for (const refund of completed.refunds) {
+      const credit = await db('credit_notes')
+        .where({ id: refund.creditNoteId })
+        .first();
+      expect(credit).toMatchObject({
+        customerId,
+        amount: refund.amount,
+        refundedAmount: refund.amount,
+      });
+      const returned = await db('refund_credit_note_transactions')
+        .where({ id: refund.refundPaymentId })
+        .first();
+      expect(returned).toMatchObject({
+        creditNoteId: credit.id,
+        fromAccountId: depositAccountId,
+        amount: refund.amount,
+      });
+      for (const [type, id, basis] of [
+        ['CreditNote', credit.id, 'accrual'],
+        ['RefundCreditNote', returned.id, 'cash'],
+        ['RefundCreditNote', returned.id, 'accrual'],
+      ] as const) {
+        const legs = await fetchLegs(type, id, basis);
+        expect(sumCredits(legs)).toBeCloseTo(refund.amount, 3);
+        expect(sumDebits(legs)).toBeCloseTo(refund.amount, 3);
+      }
+    }
+    expect(
+      await db('sales_channel_refunds').where({ recordId: record.id }),
+    ).toHaveLength(2);
+    expect(await db('credit_notes').where({ customerId })).toHaveLength(2);
+    expect(await db('sales_invoices').where({ customerId })).toHaveLength(1);
+    expect(await db('payment_receives').where({ customerId })).toHaveLength(1);
+
+    if (cashOnDelivery) {
+      // A manual refund records the credit with the original sale, pending actual cash confirmation.
+      const id = sale.id + 2;
+      const manual = {
+        ...partial,
+        id: partial.id + 2,
+        parent_id: id,
+        amount: '432',
+        refunded_payment: false,
+        line_items: [],
+      };
+      const cashSale = {
+        ...sale,
+        id,
+        number: String(id),
+        refunds: [{ id: manual.id, total: '-432' }],
+        total: '1000',
+        total_tax: '0',
+        discount_total: '0',
+        shipping_total: '0',
+        shipping_tax: '0',
+        shipping_lines: [],
+        coupon_lines: [],
+        tax_lines: [],
+        line_items: [
+          {
+            ...sale.line_items[0],
+            quantity: 1,
+            total: '1000',
+            subtotal: '1000',
+            subtotal_tax: '0',
+            total_tax: '0',
+            taxes: [],
+          },
+        ],
+      };
+      orders.mockResolvedValue([cashSale]);
+      reread.mockResolvedValue(cashSale);
+      refunds.mockResolvedValue([manual]);
+      details.mockResolvedValue([manual]);
+      const ready = await previewOrder();
+      expect(ready.issues).toEqual([]);
+      const action = route + '/records/' + ready.id + '/action';
+      await post(action, {
+        action: 'post',
+        confirmed: true,
+        revision: ready.revision,
+      }).expect(200);
+      const credited = (await state()).records[0];
+      const creditId = credited.refunds[0].creditNoteId;
+      expect(creditId).toEqual(expect.any(Number));
+      expect(credited.refunds[0].refundPaymentId).toBeUndefined();
+      const confirmation = {
+        action: 'confirmRefund',
+        confirmed: true,
+        revision: credited.revision,
+        refund_id: String(manual.id),
+        refund_date: credited.refunds[0].date,
+      };
+      await post(action, { ...confirmation, confirmed: false }).expect(400);
+      await post(action, { ...confirmation, refund_date: '2000-01-01' }).expect(
+        409,
+      );
+      await post(action, confirmation).expect(200);
+      await post(action, confirmation).expect(200);
+      const settled = (await previewOrder()).refunds[0];
+      expect(settled).toMatchObject({
+        creditNoteId: creditId,
+        refundPaymentId: expect.any(Number),
+      });
+      expect(
+        await db('refund_credit_note_transactions').where({
+          creditNoteId: creditId,
+        }),
+      ).toHaveLength(1);
+    }
   } finally {
     await disconnectTestStore();
   }

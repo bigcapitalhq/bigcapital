@@ -12,6 +12,7 @@ import {
   type previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import type { WooOrder, WooRefund } from './WooCommerce.types';
+import { orderRefunds } from './WooOrderRefunds';
 
 /** Reduces the provider order to accounting facts and conditions that require review. */
 export function snapshotOrder(
@@ -136,22 +137,12 @@ export function snapshotOrder(
     );
   }
 
-  const refunded = new Map<number, BigNumber>();
-  for (const entry of order.refunds)
-    refunded.set(entry.id, amount(entry.total.replace(/^-/, '')));
-  for (const entry of refunds)
-    refunded.set(entry.id, amount(entry.amount).abs());
-  let refundTotal = bignumber(0);
-  for (const value of refunded.values()) refundTotal = refundTotal.plus(value);
-  if (refunded.size || order.status === 'refunded')
-    issues.add(
-      'Refund detected. Review the original sale and record the credit and cash return separately.',
-    );
-  if (!['processing', 'completed'].includes(order.status))
-    issues.add('The order is not processing or completed.');
+  const credits = orderRefunds(order, refunds, lines, timezone, amount, issues);
+  if (!['processing', 'completed', 'refunded'].includes(order.status))
+    issues.add('The order is not processing, completed or refunded.');
   if (!order.date_paid_gmt) issues.add('Waiting for payment confirmation.');
   const cashOnDelivery = order.payment_method === 'cod';
-  if (cashOnDelivery && order.status !== 'completed')
+  if (cashOnDelivery && !['completed', 'refunded'].includes(order.status))
     issues.add(
       'Cash on delivery requires a completed order. Verify collection in WooCommerce and sync orders again.',
     );
@@ -174,14 +165,17 @@ export function snapshotOrder(
     currency: order.currency,
     total: total.toNumber(),
     tax: tax.toNumber(),
-    refundTotal: refundTotal.toNumber(),
+    refundTotal: credits.refundTotal.toNumber(),
     method: order.payment_method,
     transactionId: order.transaction_id,
     lines,
     taxRates,
   };
+  const orderHash = fingerprint(order);
   return {
     ...facts,
+    refunds: credits.refunds,
+    orderHash,
     sourceStatus: order.status,
     issues: [...issues],
     timezone,
@@ -190,12 +184,15 @@ export function snapshotOrder(
       !!window &&
       (moneyDate.valueOf() < window.from.getTime() ||
         moneyDate.valueOf() >= window.to.getTime()),
-    sourceHash: fingerprint(order),
+    sourceHash: credits.evidence.length
+      ? fingerprint(order, credits.evidence)
+      : orderHash,
+    // Match the pre-refund fingerprint stored with previously approved invoices.
     financialHash: fingerprint(
-      facts,
+      { ...facts, refundTotal: 0 },
       order.customer_id,
       order.date_paid_gmt,
-      order.refunds,
+      [],
     ),
   };
 }

@@ -422,6 +422,37 @@ it('fails closed on missing pagination, duplicate records, volume limits and mal
   }
 });
 
+/** Checks that old refund lookups include only the requested IDs and strip copied private metadata. */
+async function readEarlierRefunds() {
+  const original = { key: '_refunded_item_id', value: '10' };
+  const item = {
+    ...order.line_items[0],
+    meta_data: [...order.line_items[0].meta_data, original],
+  };
+  const first = { ...refund, line_items: [item] };
+  const second = { ...refund, id: 91 };
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page([first, second]))
+    .mockResolvedValueOnce(page([first]))
+    .mockResolvedValueOnce(page([first, first]))
+    .mockResolvedValueOnce(page([first, { ...second, id: 92 }]));
+  const ids = [90, 91];
+  const result = await client.refundsById(store, credentials, ids);
+  expect(get.mock.calls[0][0]).toBe(base + 'refunds');
+  expect(get.mock.calls[0][1].params).toMatchObject({
+    include: '90,91',
+    dp: 8,
+    per_page: 50,
+  });
+  expect(result[0].line_items[0].meta_data).toEqual([original]);
+  for (let i = 0; i < 3; i++)
+    await expect(client.refundsById(store, credentials, ids)).rejects.toThrow(
+      /refund/,
+    );
+}
+it('loads complete older refund details in batches', readEarlierRefunds);
+
 /** Protects the approval step from path manipulation and unexpected response IDs. */
 it('accepts only the requested order on a fresh read', async () => {
   const get = jest

@@ -21,6 +21,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { isValid, parseISO } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
+import { OrderRefunds } from './OrderRefunds';
 import { paymentMethodLabel } from './paymentMethods';
 import styles from './SalesChannels.module.scss';
 import type { ChannelDialogProps } from './SalesChannelsPage';
@@ -100,7 +101,12 @@ function useOrderDateFormatter() {
 function needsReview(order: ChannelRecord) {
   return (
     order.status === 'review' ||
-    (order.status === 'posted' && order.issues.length > 0)
+    (order.status === 'posted' &&
+      (order.issues.length > 0 ||
+        !!order.refunds?.some(
+          /** Show unconfirmed returns and failed imports in Needs review. */
+          (refund) => !refund.refundPaymentId,
+        )))
   );
 }
 
@@ -373,6 +379,7 @@ export function OrderDialog({
     !posted &&
     record.status === 'ready' &&
     !record.issues.length &&
+    (!record.refunds?.length || channel.canRefund) &&
     channel.canPost;
   const mapping = channel.mappings;
   const accounts = useAccounts(undefined, { enabled: ready });
@@ -433,6 +440,14 @@ export function OrderDialog({
   /** Formats a line or order total in the source currency. */
   function format(value: number) {
     return money(value, record.currency);
+  }
+  /** Subtracts at currency precision to avoid binary rounding noise in the displayed remainder. */
+  function afterRefunds() {
+    const precision =
+      currencies[record.currency]?.decimal_digits ?? sourceDigits;
+    return format(
+      Number((record.total - record.refundTotal).toFixed(precision)),
+    );
   }
   /** Shows product quantities and separates pre-tax income from sales tax. */
   function orderLine(line: ChannelRecord['lines'][number], index: number) {
@@ -530,9 +545,24 @@ export function OrderDialog({
             {intl.get('sales_channels.refunds')}{' '}
             <strong>{format(record.refundTotal)}</strong>
           </span>
+          {record.refundTotal > 0 && (
+            <span>
+              {intl.get('sales_channels.after_refunds')}{' '}
+              <strong>{afterRefunds()}</strong>
+            </span>
+          )}
         </div>
-        {record.refundTotal > 0 && (
-          <p>{intl.get('sales_channels.refund_hint')}</p>
+        {!!record.refunds?.length && (
+          <OrderRefunds
+            record={record}
+            active={active}
+            canRefund={!!channel.canRefund}
+            format={format}
+            formatDate={formatOrderDate}
+            busy={busy}
+            close={close}
+            submit={submit}
+          />
         )}
         {ready && (
           <>
@@ -541,6 +571,13 @@ export function OrderDialog({
                 customer: customer.data?.displayName ?? '—',
                 account: clearing ?? '—',
               })}
+            </p>
+            <p className={Classes.TEXT_MUTED}>
+              {intl.get(
+                record.refunds?.length
+                  ? 'sales_channels.refund_hint'
+                  : 'sales_channels.future_refunds',
+              )}
             </p>
             <Checkbox
               checked={confirmed}
@@ -600,7 +637,11 @@ export function OrderDialog({
                 onClick={post}
                 data-testId="channel-post"
               >
-                {intl.get('sales_channels.post')}
+                {intl.get(
+                  record.refunds?.length
+                    ? 'sales_channels.post_refunds'
+                    : 'sales_channels.post',
+                )}
               </Button>
             )}
           </>

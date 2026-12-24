@@ -201,6 +201,40 @@ export class WooCommerceClient {
     );
   }
 
+  /** Loads older refunds referenced by orders, one bounded batch of exact IDs at a time. */
+  async refundsById(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    ids: number[],
+  ): Promise<WooRefund[]> {
+    if (ids.length > SCAN_LIMIT)
+      throw new WooCommerceScanLimit(
+        'These orders have too many earlier refunds. Select a shorter date range.',
+      );
+    const results: WooRefund[] = [];
+    for (let offset = 0; offset < ids.length; offset += PAGE_SIZE) {
+      const batch = new Set(ids.slice(offset, offset + PAGE_SIZE));
+      const response = await readWooCommerce(storeUrl, credentials, 'refunds', {
+        include: [...batch].join(','),
+        _fields: refundFields,
+        per_page: PAGE_SIZE,
+      });
+      if (countRecords(response, 1, PAGE_SIZE) !== batch.size)
+        throw new BadGatewayException(
+          'WooCommerce returned incomplete refund details. Sync orders again.',
+        );
+      for (const value of response.data as unknown[]) {
+        const refund = parseRecord(wooRefundSchema, value);
+        if (!batch.delete(refund.id))
+          throw new BadGatewayException(
+            'WooCommerce returned an unexpected refund. Sync orders again.',
+          );
+        results.push(refund);
+      }
+    }
+    return results;
+  }
+
   /** Re-reads the exact order before approving a preview or investigating a late refund. */
   async order(
     storeUrl: string,

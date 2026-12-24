@@ -33,7 +33,11 @@ import { localStoreOrigins } from './WooCommerce.local';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
 import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
-import type { WooCommerceCredentials, WooRefund } from './WooCommerce.types';
+import type {
+  WooCommerceCredentials,
+  WooOrder,
+  WooRefund,
+} from './WooCommerce.types';
 import { snapshotOrder } from './WooOrderPreview';
 import { wooCommerceRules } from './WooCommerceRules';
 
@@ -238,6 +242,44 @@ export class WooCommerceConnector implements ChannelConnector {
     return this.scanWindow(store, previewWindow(body), true);
   }
 
+  /** Combines newly discovered refunds with older details needed to reconcile each order. */
+  private async refundsForOrders(
+    store: SalesChannel,
+    keys: WooCommerceCredentials,
+    orders: WooOrder[],
+    scanned: WooRefund[],
+  ) {
+    const parents = new Map<number, number>();
+    const byOrder = new Map<number, WooRefund[]>();
+    for (const order of orders) {
+      byOrder.set(order.id, []);
+      for (const summary of order.refunds) parents.set(summary.id, order.id);
+    }
+
+    /** Refuse to attach a refund from another order to the current sale. */
+    function add(refund: WooRefund) {
+      const parent = parents.get(refund.id);
+      if (
+        !byOrder.has(refund.parent_id) ||
+        (parent && parent !== refund.parent_id)
+      )
+        throw new BadGatewayException(
+          'WooCommerce returned a refund for a different order.',
+        );
+      byOrder.get(refund.parent_id).push(refund);
+      parents.delete(refund.id);
+    }
+
+    for (const refund of scanned) add(refund);
+    if (parents.size) {
+      const earlier = await this.client.refundsById(store.storeUrl, keys, [
+        ...parents.keys(),
+      ]);
+      for (const refund of earlier) add(refund);
+    }
+    return byOrder;
+  }
+
   /** Re-reads an authenticated notification's order using the current store credentials. */
   async changedOrder(store: SalesChannel, orderId: string) {
     const keys = this.secrets.decryptStore(
@@ -246,7 +288,8 @@ export class WooCommerceConnector implements ChannelConnector {
     );
     const { timezone } = await this.tenancy.getTenantMetadata();
     const order = await this.client.order(store.storeUrl, keys, orderId);
-    return snapshotOrder(order, [], timezone || 'UTC');
+    const refunds = await this.refundsForOrders(store, keys, [order], []);
+    return snapshotOrder(order, refunds.get(order.id), timezone || 'UTC');
   }
 
   /** Scans both WooCommerce streams and fetches parents of refunds on older orders. */
@@ -265,13 +308,8 @@ export class WooCommerceConnector implements ChannelConnector {
       this.client.orders(store.storeUrl, keys, from, to),
       this.client.refunds(store.storeUrl, keys, from, to),
     ]);
-    const byOrder = new Map<number, WooRefund[]>();
     const missing = new Set<number>();
-    for (const refund of refunds) {
-      if (!byOrder.has(refund.parent_id)) byOrder.set(refund.parent_id, []);
-      byOrder.get(refund.parent_id).push(refund);
-      missing.add(refund.parent_id);
-    }
+    for (const refund of refunds) missing.add(refund.parent_id);
     for (const order of orders) missing.delete(order.id);
     if (missing.size > 20)
       throw new WooCommerceScanLimit(
@@ -279,26 +317,21 @@ export class WooCommerceConnector implements ChannelConnector {
       );
     for (const id of missing)
       orders.push(await this.client.order(store.storeUrl, keys, String(id)));
+    const byOrder = await this.refundsForOrders(store, keys, orders, refunds);
     return orders.map(
       /** Preserve refund evidence even if the parent order reports an older state. */
       (order) =>
         snapshotOrder(
           order,
-          byOrder.get(order.id) ?? [],
+          byOrder.get(order.id),
           timezone || 'UTC',
           manual ? window : undefined,
         ),
     );
   }
 
-  /** Revalidates the Woo order before entering the tenant posting transaction. */
+  /** Revalidates both the sale and the refund evidence before taking accounting locks. */
   async currentSourceHash(store: SalesChannel, orderId: string) {
-    const credentials = this.secrets.decryptStore(
-      store,
-      this.tenancy.getOrganizationId(),
-    );
-    return fingerprint(
-      await this.client.order(store.storeUrl, credentials, orderId),
-    );
+    return (await this.changedOrder(store, orderId)).sourceHash;
   }
 }

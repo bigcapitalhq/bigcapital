@@ -40,7 +40,7 @@ export class WooCommerceSyncService {
       if (change) {
         if (!store.webhookRoute) return;
         const order = await this.woo.changedOrder(store, change.orderId);
-        await this.channels.savePreview(store, [order], {
+        await this.channels.savePreview(store, [order], this.woo, {
           marker: change.marker,
         });
         return;
@@ -64,7 +64,7 @@ export class WooCommerceSyncService {
         until,
         overlap,
       );
-      await this.channels.savePreview(store, orders, {
+      await this.channels.savePreview(store, orders, this.woo, {
         cursor: end,
         marker: end === until ? store.pendingWebhook : undefined,
       });

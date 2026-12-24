@@ -33,6 +33,8 @@ import {
 } from '@/constants/tables';
 import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetailDrawer';
 import { index as PaymentReceiveDetailDrawer } from '@/containers/Drawers/PaymentReceiveDetailDrawer';
+import { index as RefundCreditNoteDetailDrawer } from '@/containers/Drawers/RefundCreditNoteDetailDrawer';
+import { CreditNotesListDrawers } from '@/containers/Sales/CreditNotes/CreditNotesLanding/CreditNotesListDrawers';
 import { ConnectorAccess } from '@/ee/sales-channels/ConnectorAccess';
 import {
   authorizationErrorMessage,
@@ -102,7 +104,7 @@ function StorePanel() {
     setPanel('disconnect');
   }
 
-  /** Opens the date picker for a fresh read-only scan. */
+  /** Opens the date picker to sync orders and refunds in a chosen period. */
   function preview() {
     setPanel('preview');
   }
@@ -140,9 +142,18 @@ function StorePanel() {
           : action.type === 'status'
             ? action.status
             : action.type;
+      const postedRefunds =
+        action.type === 'record' &&
+        action.action === 'post' &&
+        channel.data?.records.some(
+          /** A refunded sale issues credit notes alongside the invoice and payment. */
+          (order) => order.id === action.id && !!order.refunds?.length,
+        );
       AppToaster.show({
         intent: Intent.SUCCESS,
-        message: intl.get('sales_channels.done.' + key),
+        message: intl.get(
+          'sales_channels.done.' + (postedRefunds ? 'post_refunds' : key),
+        ),
       });
     } catch (error) {
       AppToaster.show({
@@ -341,6 +352,8 @@ function StorePanel() {
       )}
       <InvoiceDetailDrawer name={DRAWERS.INVOICE_DETAILS} />
       <PaymentReceiveDetailDrawer name={DRAWERS.PAYMENT_RECEIVED_DETAILS} />
+      <CreditNotesListDrawers />
+      <RefundCreditNoteDetailDrawer name={DRAWERS.REFUND_CREDIT_NOTE_DETAILS} />
     </section>
   );
 }

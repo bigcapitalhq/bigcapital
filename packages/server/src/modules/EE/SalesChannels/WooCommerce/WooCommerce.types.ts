@@ -86,15 +86,32 @@ export const wooOrderSchema = z.object({
   refunds: z.array(z.object({ id: identifier, total: amount })),
 });
 
+// WooCommerce gives each refund line a new ID and stores the original ID here.
+const refundItem = {
+  meta_data: z
+    .array(z.object({ key: z.string(), value: z.unknown() }))
+    .transform(
+      /** Discard copied product metadata, including any personal information. */
+      (metadata) =>
+        metadata.filter(
+          /** Keep only the link to the original order item. */
+          (entry) => entry.key === '_refunded_item_id',
+        ),
+    )
+    .optional(),
+};
+
 export const wooRefundSchema = z.object({
   id: identifier,
   parent_id: identifier,
   date_created_gmt: z.string(),
   amount,
   refunded_payment: z.boolean(),
-  line_items: entries.line_items,
-  shipping_lines: entries.shipping_lines.optional(),
-  fee_lines: entries.fee_lines.optional(),
+  line_items: z.array(entries.line_items.element.extend(refundItem)),
+  shipping_lines: z
+    .array(entries.shipping_lines.element.extend(refundItem))
+    .optional(),
+  fee_lines: z.array(entries.fee_lines.element.extend(refundItem)).optional(),
   tax_lines: entries.tax_lines.optional(),
 });
 

@@ -57355,6 +57355,37 @@
           "confirmNonInventory"
         ]
       },
+      "ChannelRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "The provider confirms a return of funds."
+          },
+          "creditNoteId": {
+            "type": "number"
+          },
+          "refundPaymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "paid"
+        ]
+      },
       "ChannelLineDto": {
         "type": "object",
         "properties": {
@@ -57417,6 +57448,12 @@
           },
           "refundTotal": {
             "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRefundDto"
+            }
           },
           "method": {
             "type": "string"
@@ -57496,6 +57533,9 @@
             "type": "string"
           },
           "canPost": {
+            "type": "boolean"
+          },
+          "canRefund": {
             "type": "boolean"
           },
           "version": {
@@ -57632,11 +57672,20 @@
             "enum": [
               "post",
               "exclude",
-              "restore"
+              "restore",
+              "syncRefunds",
+              "confirmRefund"
             ]
           },
           "confirmed": {
             "type": "boolean"
+          },
+          "refundId": {
+            "type": "string"
+          },
+          "refundDate": {
+            "type": "string",
+            "format": "date"
           }
         },
         "required": [

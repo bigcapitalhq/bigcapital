@@ -38,7 +38,8 @@ export class CreditNoteGLEntries {
     trx?: Knex.Transaction,
   ): Promise<void> => {
     // Retrieve the credit note with associated entries and items.
-    const creditNoteWithItems = await CreditNote.query(trx)
+    const creditNoteWithItems = await this.creditNoteModel()
+      .query(trx)
       .findById(creditNoteId)
       .withGraphFetched('entries.item');
 
@@ -46,21 +47,31 @@ export class CreditNoteGLEntries {
     const ARAccount =
       await this.accountRepository.findOrCreateAccountReceivable(
         creditNoteWithItems.currencyCode,
+        {},
+        trx,
       );
     const discountAccount =
-      await this.accountRepository.findOrCreateDiscountAccount({});
+      await this.accountRepository.findOrCreateDiscountAccount({}, trx);
 
     const adjustmentAccount =
-      await this.accountRepository.findOrCreateOtherChargesAccount({});
+      await this.accountRepository.findOrCreateOtherChargesAccount({}, trx);
 
-    const creditNoteLedger = new CreditNoteAccrualGL(creditNoteWithItems)
+    const ledger = new CreditNoteAccrualGL(creditNoteWithItems)
       .setARAccountId(ARAccount.id)
       .setDiscountAccountId(discountAccount.id)
-      .setAdjustmentAccountId(adjustmentAccount.id)
-      .getCreditNoteLedger();
+      .setAdjustmentAccountId(adjustmentAccount.id);
+    if (
+      creditNoteWithItems.entries.some(
+        /** Only taxable credits need a tax payable account. */
+        (entry) => entry.taxRate > 0,
+      )
+    ) {
+      const tax = await this.accountRepository.findOrCreateTaxPayable({}, trx);
+      ledger.setTaxPayableAccountId(tax.id);
+    }
 
     // Saves the credit note GL entries.
-    await this.ledgerStorage.commit(creditNoteLedger, trx);
+    await this.ledgerStorage.commit(ledger.getCreditNoteLedger(), trx);
   };
 
   /**

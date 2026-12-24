@@ -38,19 +38,38 @@ export class ChannelPreviewDto {
   toDate: string;
 }
 
+const channelActions = [
+  'post',
+  'exclude',
+  'restore',
+  'syncRefunds',
+  'confirmRefund',
+] as const;
+
 export class ChannelActionDto {
   @ApiProperty()
   @Matches(/^[a-f0-9]{64}$/)
   revision: string;
 
-  @ApiProperty({ enum: ['post', 'exclude', 'restore'] })
-  @IsIn(['post', 'exclude', 'restore'])
-  action: 'post' | 'exclude' | 'restore';
+  @ApiProperty({ enum: [...channelActions] })
+  @IsIn(channelActions)
+  action: (typeof channelActions)[number];
 
   @ApiPropertyOptional()
   @IsBoolean()
   @IsOptional()
   confirmed?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,15}$/)
+  refundId?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  refundDate?: string;
 }
 
 export class ChannelGatewayDto {
@@ -141,6 +160,26 @@ export class ChannelLineDto {
   rateId?: string;
 }
 
+export class ChannelRefundDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ format: 'date' })
+  date: string;
+
+  @ApiProperty()
+  amount: number;
+
+  @ApiProperty({ description: 'The provider confirms a return of funds.' })
+  paid: boolean;
+
+  @ApiPropertyOptional()
+  creditNoteId?: number;
+
+  @ApiPropertyOptional()
+  refundPaymentId?: number;
+}
+
 export class ChannelRecordDto {
   @ApiProperty()
   id: number;
@@ -171,6 +210,9 @@ export class ChannelRecordDto {
 
   @ApiProperty()
   refundTotal: number;
+
+  @ApiPropertyOptional({ type: [ChannelRefundDto] })
+  refunds?: ChannelRefundDto[];
 
   @ApiProperty()
   method: string;
@@ -226,6 +268,9 @@ export class SalesChannelDto {
 
   @ApiProperty()
   canPost: boolean;
+
+  @ApiPropertyOptional()
+  canRefund?: boolean;
 
   @ApiProperty()
   version: number;

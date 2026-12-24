@@ -6,6 +6,7 @@ import type {
   ChannelMappingsDto,
   ChannelPreviewDto,
   ChannelRecordDto,
+  ChannelRefundDto,
 } from './SalesChannel.dto';
 import { canPostChannelLine, ChannelSale } from './ChannelPosting.service';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
@@ -21,8 +22,16 @@ export interface ChannelContext {
   mappingIssues: string[];
 }
 
+/** Provider allocations point at the original sale lines, never at current account mappings. */
+export interface ChannelRefund
+  extends Omit<ChannelRefundDto, 'creditNoteId' | 'refundPaymentId'> {
+  lines: { lineIndex: number; amount: number; tax: number }[];
+}
+
 export interface OrderSnapshot
-  extends Omit<ChannelRecordDto, 'id' | 'revision' | 'status'> {
+  extends Omit<ChannelRecordDto, 'id' | 'revision' | 'status' | 'refunds'> {
+  refunds?: ChannelRefund[];
+  orderHash?: string;
   sourceHash: string;
   timezone: string;
   outsideWindow: boolean;

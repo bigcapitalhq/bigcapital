@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { CreditNotesModule } from '../CreditNotes/CreditNotes.module';
+import { CreditNoteRefundsModule } from '../CreditNoteRefunds/CreditNoteRefunds.module';
+import { ChannelRefundService } from './ChannelRefund.service';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.module';
@@ -10,6 +13,8 @@ import { ChannelMappingsService } from './ChannelMappings.service';
 @Module({
   imports: [
     TenancyModule,
+    CreditNotesModule,
+    CreditNoteRefundsModule,
     SaleInvoicesModule,
     PaymentsReceivedModule,
     FeaturesModule,
@@ -18,6 +23,7 @@ import { ChannelMappingsService } from './ChannelMappings.service';
     SalesChannelsService,
     ChannelMappingsService,
     ChannelPostingService,
+    ChannelRefundService,
   ],
   exports: [SalesChannelsService],
 })

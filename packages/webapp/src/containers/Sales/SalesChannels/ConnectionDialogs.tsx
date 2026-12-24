@@ -57,7 +57,7 @@ export function PreviewDialog({ submit, close, busy }: ChannelDialogProps) {
   function updateStart(event: ChangeEvent<HTMLInputElement>) {
     setFrom(event.currentTarget.value);
   }
-  /** Requests a preview with no accounting effects. */
+  /** Syncs the selected period, including refunds on previously posted sales. */
   function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

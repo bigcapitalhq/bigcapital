@@ -6,7 +6,7 @@
 
 The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, incoming notifications, syncing and posting. Losing access leaves stored connections and posted invoices and payments intact.
 
-Bigcapital can connect one WooCommerce store per organization, sync orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. No background job posts orders.
+Bigcapital can connect one WooCommerce store per organization, sync orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. Posting a sale with refunds and confirming a manual return also require permission to create and refund credit notes. Background jobs can record refunds on approved sales. They never approve the original sale.
 
 ### Install for production
 
@@ -27,7 +27,7 @@ The [WooCommerce application authentication endpoint](https://developer.woocomme
 
 ### Automatic sync
 
-Bigcapital queues a sync when you connect or resume a store. The first scan covers the preceding 24 hours. To load older history, use **Sync Orders**. Automatic sync updates the order register only. You still review and approve each invoice and payment.
+Bigcapital queues a sync when you connect or resume a store. The first scan covers the preceding 24 hours. To load older history, use **Sync Orders**. You still review and approve each original invoice and payment. Once approved, a sale is eligible for automatic refund sync.
 
 - **Webhooks** trigger a fresh read of the affected order after Bigcapital verifies the signature and subscription. This also picks up refunds reported on the order.
 - **Every 15 minutes** the server checks modified orders and newly created refunds, including refunds on older orders. This works with or without webhooks. The BullMQ schedule runs at minutes 00, 15, 30 and 45 of each hour using the server's existing Redis queue. Keep the API worker and Redis running.
@@ -56,9 +56,18 @@ For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the d
 2. Review the synced orders or select **Sync Orders** to load up to 31 UTC days. The sync includes orders modified and refunds created in that period. A scan accepts up to 500 orders, 500 refunds and 20 additional parent orders for older refunds. Choose a shorter interval if a limit is reached. A manual sync replaces the displayed period without advancing the scheduled scan. Automatic updates merge into that list. Both preserve exclusions and prior posting links.
 3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
 4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
-5. Check **Needs review** for changes, duplicate references and refunds, including partial refunds on posted orders. Record any appropriate credit, returned payment, processor fees and bank payout separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an exclusion to the review process.
+5. Check **Needs review** for changes, duplicate references and refund discrepancies. Record processor fees and bank payouts separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an exclusion to the review process.
 
-WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. For a manual sync, the paid date must fall within the selected period. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, refunds, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
+WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both also accept a fully refunded order when all refunds reconcile to the original sale. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. For a manual sync, the paid date must fall within the selected period. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
+
+### Partial and full refunds
+
+For existing connections, run **Sync Orders** over the original payment and refund dates to refresh older records. Use **View details** to check each refund and the amount left after refunds.
+
+- **Before the sale is posted**, verify the original collection and choose **Post sale and refunds**. Bigcapital records the gross invoice and payment, each credit note and any confirmed return of funds together. If any part fails, none of those documents are saved.
+- **After the sale is posted**, webhooks, the 15-minute job and **Sync Orders** apply new eligible refunds. The original approver must still be active with permission to change preferences and create and refund credit notes. A user with the required permissions can also select **Retry refund sync**. Each store refund ID can produce one credit and one payment. Repeated deliveries leave those documents in place.
+- **For a confirmed gateway refund**, Bigcapital records a payment against the credit from the original payment account. For a [manual refund](https://woocommerce.com/document/woocommerce-refunds/), the credit stays open. After verifying the customer received the money, choose **Record returned payment** and enter the actual date. This only records the payment in Bigcapital. It never transfers money or requests a refund from WooCommerce.
+- **For an incomplete refund**, check the source order. The connector uses original invoice accounts and taxes. A refund without item details can cover the entire remaining balance or part of one untaxed income category. Inconsistent dates, unmatched lines, excess amounts, changed credits or unexplained taxes require review. No refund moves inventory.
 
 ### Cash on delivery
 
@@ -104,7 +113,7 @@ Target a single store per organization selling in the organization's base curren
 | Stage | Included |
 |---|---|
 | Read-only preview | Orders, variations, shipping, customer-facing fees, coupons, taxes, payment references and individual refunds. Show mappings, possible duplicates and account totals. No financial documents, stock movements or messages. |
-| Private posting pilot | Approved, fully paid sales using mapped non-stock items or explicitly approved income lines. One shared customer per store by default. Record payments to clearing. Hold every refund for review and link any manually posted adjustments. Identify and link existing sales documents. |
+| Private posting pilot | Approved, fully paid sales using mapped non-stock items or explicitly approved income lines. One shared customer per store by default. Record payments to clearing. Record eligible refunds against approved orders and show exceptions for review. Identify and link existing sales documents. |
 | Version 1 release | Scheduled imports, optional automatic posting for proven cases, full and partial refund accounting after tax tests pass, approved refund payments, settlement worksheet with manually confirmed fees and transfers, bank-feed matching and repair controls. |
 | Later releases | Inventory and cost of goods sold (COGS), stock publishing, per-buyer creation, multiple stores, processor files and APIs, unpaid invoices, FX, deposits, split tenders, gift cards, disputes, summary posting and more channels. |
 

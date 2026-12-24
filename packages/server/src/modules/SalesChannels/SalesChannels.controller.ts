@@ -22,6 +22,7 @@ import {
   ChannelStatusDto,
   SalesChannelDto,
 } from './SalesChannel.dto';
+import { canRefund } from './ChannelRefunds';
 import { SalesChannelsService } from './SalesChannels.service';
 import type { ChannelConnector } from './ChannelConnector';
 
@@ -46,7 +47,11 @@ export abstract class ChannelOperations {
   @ApiOkResponse({ type: SalesChannelDto })
   @Get()
   getChannel(@Req() request: ChannelRequest) {
-    return this.channels.getChannel(canPost(request), this.connector);
+    return this.channels.getChannel(
+      canPost(request),
+      this.connector,
+      canRefund(request.ability),
+    );
   }
 
   /** Pauses, resumes or disconnects the store without deleting import history. */
@@ -72,7 +77,7 @@ export abstract class ChannelOperations {
     return this.getChannel(request);
   }
 
-  /** Stages a bounded import window without writing to the books. */
+  /** Syncs a bounded window and applies refunds to previously approved sales. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('preview')
   @HttpCode(200)
@@ -84,7 +89,7 @@ export abstract class ChannelOperations {
     return this.getChannel(request);
   }
 
-  /** Approves, excludes or restores a specific reviewed order. */
+  /** Applies a reviewed order action or confirms an actual manual return of funds. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('records/:id/action')
   @HttpCode(200)
@@ -98,7 +103,12 @@ export abstract class ChannelOperations {
         'Creating invoices and payments requires both permissions.',
       );
     }
-    await this.channels.act(id, body, this.connector);
+    await this.channels.act(
+      id,
+      body,
+      this.connector,
+      canRefund(request.ability),
+    );
     return this.getChannel(request);
   }
 }

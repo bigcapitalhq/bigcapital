@@ -20873,6 +20873,16 @@ export interface components {
             taxes: components["schemas"]["ChannelTaxDto"][];
             confirmNonInventory: boolean;
         };
+        ChannelRefundDto: {
+            id: string;
+            /** Format: date */
+            date: string;
+            amount: number;
+            /** @description The provider confirms a return of funds. */
+            paid: boolean;
+            creditNoteId?: number;
+            refundPaymentId?: number;
+        };
         ChannelLineDto: {
             kind: string;
             description: string;
@@ -20892,6 +20902,7 @@ export interface components {
             total: number;
             tax: number;
             refundTotal: number;
+            refunds?: components["schemas"]["ChannelRefundDto"][];
             method: string;
             transactionId: string;
             revision: string;
@@ -20912,6 +20923,7 @@ export interface components {
             name: string;
             currency: string;
             canPost: boolean;
+            canRefund?: boolean;
             version: number;
             lastSyncAt?: string;
             mappings?: components["schemas"]["ChannelMappingsDto"];
@@ -20946,8 +20958,11 @@ export interface components {
         ChannelActionDto: {
             revision: string;
             /** @enum {string} */
-            action: "post" | "exclude" | "restore";
+            action: "post" | "exclude" | "restore" | "syncRefunds" | "confirmRefund";
             confirmed?: boolean;
+            refundId?: string;
+            /** Format: date */
+            refundDate?: string;
         };
         ViewColumn: Record<string, never>;
         ViewResponseDto: {

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { accountsKeys } from '../accounts/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
+import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
@@ -17,7 +18,12 @@ import { useApiFetcher } from '@/hooks/useRequest';
 
 export type SalesChannel = components['schemas']['SalesChannelDto'];
 export type ChannelRecord = SalesChannel['records'][number];
+export type ChannelRefund = NonNullable<ChannelRecord['refunds']>[number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
+
+type RecordCommand =
+  | { action: 'post' | 'exclude' | 'restore' | 'syncRefunds' }
+  | { action: 'confirmRefund'; refundId: string; refundDate: string };
 
 export type ChannelAction =
   | WooCommerceConnectionAction
@@ -28,12 +34,11 @@ export type ChannelAction =
       version: number;
       status: 'connected' | 'paused' | 'disconnected';
     }
-  | {
+  | ({
       type: 'record';
       id: number;
       revision: string;
-      action: 'post' | 'exclude' | 'restore';
-    };
+    } & RecordCommand);
 
 /** Sends a single versioned command to the authenticated workspace. */
 function sendAction(
@@ -73,9 +78,35 @@ function sendAction(
         id: action.id,
         revision: action.revision,
         action: action.action,
-        confirmed: action.action === 'post',
+        confirmed: action.action !== 'exclude' && action.action !== 'restore',
+        ...(action.action === 'confirmRefund' && {
+          refundId: action.refundId,
+          refundDate: action.refundDate,
+        }),
       });
   }
+}
+
+/** Detects newly linked credits and payments without refreshing ledgers on every poll. */
+function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
+  const links = new Map<number, number | undefined>();
+  for (const record of previous?.records ?? []) {
+    for (const refund of record.refunds ?? []) {
+      if (refund.creditNoteId)
+        links.set(refund.creditNoteId, refund.refundPaymentId);
+    }
+  }
+  for (const record of data.records) {
+    for (const { creditNoteId, refundPaymentId } of record.refunds ?? []) {
+      if (
+        creditNoteId &&
+        (!links.has(creditNoteId) ||
+          links.get(creditNoteId) !== refundPaymentId)
+      )
+        return true;
+    }
+  }
+  return false;
 }
 
 /** Caches the organization’s register, keeps secrets out of the mutation cache and pauses background reads during review. */
@@ -92,6 +123,30 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
   >(null);
   const pending = useRef(false);
   const canRefresh = !dialogOpen && !activeAction;
+
+  /** Refreshes native ledgers after an approval or subsequent refund sync. */
+  function refreshDocuments(data: SalesChannel, posted = false) {
+    if (
+      !posted &&
+      !hasNewRefunds(data, queryClient.getQueryData<SalesChannel>(queryKey))
+    )
+      return;
+    for (const key of [
+      invoicesKeys.all(),
+      paymentReceivesKeys.all(),
+      creditNotesKeys.all(),
+      creditNotesKeys.detail(null).slice(0, 1),
+      creditNotesKeys.refund(null).slice(0, 1),
+      creditNotesKeys.refundTransaction(null).slice(0, 1),
+      accountsKeys.all(),
+      customersKeys.all(),
+      cashflowAccountsKeys.all(),
+      financialReportsKeys.all(),
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: key });
+    }
+  }
+
   const channel = useQuery<SalesChannel>({
     queryKey,
     retry: false,
@@ -109,6 +164,7 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
         .method('get')
         .create();
       const { data } = await get({}, { signal });
+      if (!signal.aborted) refreshDocuments(data);
       return data;
     },
   });
@@ -123,19 +179,11 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
       if (!response) return true;
       const { data } = response;
       await queryClient.cancelQueries({ queryKey });
+      refreshDocuments(
+        data,
+        action.type === 'record' && action.action === 'post',
+      );
       queryClient.setQueryData(queryKey, data);
-      if (action.type === 'record' && action.action === 'post') {
-        for (const key of [
-          invoicesKeys.all(),
-          paymentReceivesKeys.all(),
-          accountsKeys.all(),
-          customersKeys.all(),
-          cashflowAccountsKeys.all(),
-          financialReportsKeys.all(),
-        ]) {
-          void queryClient.invalidateQueries({ queryKey: key });
-        }
-      }
       return true;
     } finally {
       pending.current = false;

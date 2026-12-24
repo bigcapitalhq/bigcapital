@@ -1024,3 +1024,228 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
   expect(posts).toBe(2);
 });
+
+/** Posts a partial credit, confirms the cash date and retries a later refund without reposting the sale. */
+test("sync WooCommerce partial and full refunds on the original sale", async ({
+  page,
+}) => {
+  await page.route(
+    "**/api/organization/current",
+    /** Exercise display and submission with different browser and organization time zones. */
+    async (route) => {
+      const response = await route.fetch();
+      const organization = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...organization,
+          metadata: {
+            ...organization.metadata,
+            date_format: "DD/MM/YY",
+            timezone: "Africa/Tripoli",
+          },
+        },
+      });
+    },
+  );
+  await page.route(
+    /\/api\/customers\/24$/,
+    /** Show the mapped customer on the original sale approval. */
+    (route) => route.fulfill({ json: { id: 24, display_name: "Store sales" } }),
+  );
+  await page.route(
+    /\/api\/accounts(?:\?|$)/,
+    /** Return the original cash account without touching any ledger. */
+    (route) => route.fulfill({ json: [{ id: 33, name: "Delivery till" }] }),
+  );
+
+  const partial = { id: "19", date: "2026-02-16", amount: 432, paid: false };
+  const remainder = { id: "23", date: "2026-02-21", amount: 568, paid: true };
+  const order = {
+    id: 17,
+    order_id: "17",
+    number: "17",
+    status: "ready",
+    source_status: "completed",
+    method: "cod",
+    transaction_id: "",
+    revision: "1".repeat(64),
+    currency: "LYD",
+    date: "2026-02-15",
+    total: 1000,
+    tax: 0,
+    refund_total: 432,
+    refunds: [partial],
+    lines: [
+      {
+        kind: "product",
+        description: "Workshop",
+        amount: 1000,
+        quantity: 1,
+        tax: 0,
+      },
+    ],
+    issues: [],
+  };
+  const state = {
+    configured: true,
+    status: "connected",
+    name: "WooCommerce",
+    store_url: "https://shop.example.com",
+    currency: "LYD",
+    can_post: true,
+    can_refund: false,
+    orders_changed: true,
+    version: 1,
+    mappings: {
+      customer_id: 24,
+      gateways: [{ method: "cod", clearing_account_id: 33 }],
+    },
+    records: [order],
+  };
+  const actions: string[] = [];
+  await page.route(
+    /\/api\/sales-channels\/woocommerce(?:\/|$)/,
+    /** Model a credit first, a separately verified return, then a final provider-confirmed refund. */
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "POST") {
+        expect(request.url()).toMatch(/\/records\/17\/action$/);
+        const body = request.postDataJSON();
+        actions.push(body.action);
+        expect(body.confirmed).toBe(true);
+        expect(body.revision).toBe(order.revision);
+        switch (body.action) {
+          case "post":
+            Object.assign(order, {
+              status: "posted",
+              invoice_id: 51,
+              payment_id: 61,
+            });
+            Object.assign(partial, { credit_note_id: 71 });
+            break;
+          case "confirmRefund":
+            expect(body.refund_id).toBe("19");
+            expect(body.refund_date).toBe("2026-02-17");
+            Object.assign(partial, { refund_payment_id: 81 });
+            order.refunds.push(remainder);
+            order.refund_total = 1000;
+            order.source_status = "refunded";
+            break;
+          case "syncRefunds":
+            Object.assign(remainder, {
+              credit_note_id: 72,
+              refund_payment_id: 82,
+            });
+            break;
+          default:
+            throw new Error("Unexpected refund action");
+        }
+        order.revision = String(actions.length + 1).repeat(64);
+      }
+      await route.fulfill({ json: state });
+    },
+  );
+
+  await page.goto("/sales-channels");
+  const register = page.getByTestId("sales-channels");
+  const row = page.getByTestId("channel-order-17");
+  const dialog = page.getByRole("dialog");
+  const post = page.getByTestId("channel-post");
+  const retry = dialog.getByRole("button", { name: "Retry refund sync" });
+  const record = dialog.getByRole("button", {
+    name: "Record returned payment",
+  });
+  const confirm = dialog.getByRole("button", {
+    name: "Confirm returned payment",
+  });
+  const credit = dialog.getByRole("button", { name: "View credit note" });
+  const payment = dialog.getByRole("button", { name: "View refund payment" });
+
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.click();
+  await expect(dialog).toContainText(
+    "permission to create and refund credit notes",
+  );
+  await expect(post).toHaveCount(0);
+  await dialog.getByText("Close", { exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  state.can_refund = true;
+  state.orders_changed = false;
+  await page
+    .locator(".dashboard__actions-bar--sales-channels")
+    .getByRole("button", { name: "Refresh" })
+    .click();
+  await expect(register).not.toContainText("Sync pending");
+  await row.click();
+  await expect(dialog).toContainText("After refunds LYD 568.000");
+  await expect(dialog).toContainText("Refund #19 · 16/02/26");
+  await expect(dialog).toContainText("No money is sent.");
+  await expect(post).toHaveText("Post sale and refunds");
+  await dialog
+    .getByText("I verified that we collected", { exact: false })
+    .click();
+  await post.click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(
+    page.getByText("Invoice, payment and credit notes recorded."),
+  ).toBeVisible();
+  await expect(register).toContainText("Posted · Review changes");
+  await row.click();
+  await expect(credit).toBeVisible();
+  await expect(payment).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(post).toHaveCount(0);
+  await record.click();
+  const date = dialog.getByLabel("Date funds were returned");
+  await expect(date).toHaveAttribute("min", partial.date);
+  await date.fill("2026-02-15");
+  await expect(confirm).toBeDisabled();
+  await date.fill("2100-01-01");
+  await expect(confirm).toBeDisabled();
+  await date.fill("2026-02-16");
+  const approval = dialog.getByText("I verified that LYD 432.000", {
+    exact: false,
+  });
+  await approval.click();
+  await expect(confirm).toBeEnabled();
+  await date.fill("2026-02-17");
+  await expect(confirm).toBeDisabled();
+  await expect(approval).toContainText("17/02/26");
+  await approval.click();
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+
+  await row.click();
+  await expect(dialog).toContainText("After refunds LYD 0.000");
+  await expect(dialog).toContainText("Refund #23 · 21/02/26");
+  await expect(record).toHaveCount(0);
+  await expect(post).toHaveCount(0);
+  await retry.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(register).not.toContainText("Posted · Review changes");
+  await row.click();
+  await expect(credit).toHaveCount(2);
+  await expect(payment).toHaveCount(2);
+  await expect(retry).toHaveCount(0);
+  await expect(record).toHaveCount(0);
+  await page.route(
+    "**/api/credit-notes/refunds/82",
+    /** Check the second refund link opens its own payment in the native drawer. */
+    (route) =>
+      route.fulfill({
+        json: {
+          id: 82,
+          reference_no: "WooCommerce #17 refund #23",
+          credit_note: { credit_note_number: "CN-72" },
+          formatted_amount: "LYD 568.000",
+          formatted_date: "2026-02-21",
+          from_account: { name: "Delivery till" },
+        },
+      }),
+  );
+  await payment.last().click();
+  await expect(page.getByText("WooCommerce #17 refund #23")).toBeVisible();
+  expect(actions).toEqual(["post", "confirmRefund", "syncRefunds"]);
+});
