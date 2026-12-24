@@ -1,122 +1,82 @@
-// @ts-nocheck
+import { useFormikContext } from 'formik';
 import React from 'react';
-import { Field, ErrorMessage, FastField } from 'formik';
-import { FormGroup, InputGroup } from '@blueprintjs/core';
-import { inputIntent, toSafeNumber } from '@/utils';
-import { Row, Col, MoneyInputGroup, FormattedMessage as T } from '@/components';
-import { useAutofocus } from '@/hooks';
+import intl from 'react-intl-universal';
 import { decrementQuantity } from './utils';
+import type { InventoryAdjustmentFormValues } from './types';
+import {
+  Row,
+  Col,
+  FMoneyInputGroup,
+  FFormGroup,
+  FInputGroup,
+} from '@/components';
+import { useAutofocus } from '@/hooks';
+import { toSafeNumber } from '@/utils';
 
-/**
- * Decrement adjustment fields.
- */
-function DecrementAdjustmentFields() {
-  const decrementFieldRef = useAutofocus();
+export function DecrementAdjustmentFields(): React.ReactElement {
+  const decrementFieldRef = useAutofocus<HTMLInputElement>();
+  const { values, setFieldValue } =
+    useFormikContext<InventoryAdjustmentFormValues>();
 
   return (
     <Row className={'row--decrement-fields'}>
-      {/*------------ Quantity on hand  -----------*/}
       <Col className={'col--quantity-on-hand'}>
-        <FastField name={'quantity_on_hand'}>
-          {({ field, meta: { error, touched } }) => (
-            <FormGroup
-              label={<T id={'qty_on_hand'} />}
-              intent={inputIntent({ error, touched })}
-              helperText={<ErrorMessage name="quantity_on_hand" />}
-            >
-              <InputGroup
-                disabled={true}
-                medium={'true'}
-                intent={inputIntent({ error, touched })}
-                {...field}
-              />
-            </FormGroup>
-          )}
-        </FastField>
+        <FFormGroup name={'quantityOnHand'} label={intl.get('qty_on_hand')}>
+          <FInputGroup name={'quantityOnHand'} disabled={true} />
+        </FFormGroup>
       </Col>
 
       <Col className={'col--sign'}>
         <span>–</span>
       </Col>
 
-      {/*------------ Decrement -----------*/}
       <Col className={'col--decrement'}>
-        <Field name={'quantity'}>
-          {({
-            form: { values, setFieldValue },
-            field,
-            meta: { error, touched },
-          }) => (
-            <FormGroup
-              label={<T id={'decrement'} />}
-              intent={inputIntent({ error, touched })}
-              helperText={<ErrorMessage name="quantity" />}
-              fill={true}
-            >
-              <MoneyInputGroup
-                value={field.value}
-                allowDecimals={false}
-                allowNegativeValue={true}
-                inputRef={(ref) => (decrementFieldRef.current = ref)}
-                onChange={(value) => {
-                  setFieldValue('quantity', value);
-                }}
-                onBlurValue={(value) => {
-                  setFieldValue(
-                    'new_quantity',
-                    decrementQuantity(
-                      toSafeNumber(value),
-                      toSafeNumber(values.quantity_on_hand),
-                    ),
-                  );
-                }}
-                intent={inputIntent({ error, touched })}
-              />
-            </FormGroup>
-          )}
-        </Field>
+        <FFormGroup name={'quantity'} label={intl.get('decrement')}>
+          <FMoneyInputGroup
+            name={'quantity'}
+            allowDecimals={false}
+            allowNegativeValue={true}
+            inputRef={(ref: HTMLInputElement | null) => {
+              decrementFieldRef.current = ref;
+            }}
+            onBlurValue={(value: string) => {
+              setFieldValue(
+                'newQuantity',
+                decrementQuantity(
+                  toSafeNumber(value),
+                  toSafeNumber(values.quantityOnHand),
+                ),
+              );
+            }}
+          />
+        </FFormGroup>
       </Col>
 
       <Col className={'col--sign'}>
         <span>=</span>
       </Col>
-      {/*------------ New quantity -----------*/}
       <Col className={'col--quantity'}>
-        <Field name={'new_quantity'}>
-          {({
-            form: { values, setFieldValue },
-            field,
-            meta: { error, touched },
-          }) => (
-            <FormGroup
-              label={<T id={'new_quantity'} />}
-              intent={inputIntent({ error, touched })}
-              helperText={<ErrorMessage name="new_quantity" />}
-            >
-              <MoneyInputGroup
-                value={field.value}
-                allowDecimals={false}
-                allowNegativeValue={true}
-                onChange={(value) => {
-                  setFieldValue('new_quantity', value);
-                }}
-                onBlurValue={(value) => {
-                  setFieldValue(
-                    'quantity',
-                    decrementQuantity(
-                      toSafeNumber(value),
-                      toSafeNumber(values.quantity_on_hand),
-                    ),
-                  );
-                }}
-                intent={inputIntent({ error, touched })}
-              />
-            </FormGroup>
-          )}
-        </Field>
+        <FFormGroup
+          name={'newQuantity'}
+          label={intl.get('new_quantity')}
+          fastField
+        >
+          <FMoneyInputGroup
+            name={'newQuantity'}
+            allowDecimals={false}
+            allowNegativeValue={true}
+            onBlurValue={(value: string) => {
+              setFieldValue(
+                'quantity',
+                decrementQuantity(
+                  toSafeNumber(value),
+                  toSafeNumber(values.quantityOnHand),
+                ),
+              );
+            }}
+          />
+        </FFormGroup>
       </Col>
     </Row>
   );
 }
-
-export default DecrementAdjustmentFields;

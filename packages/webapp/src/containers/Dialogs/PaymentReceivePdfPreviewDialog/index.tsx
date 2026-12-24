@@ -1,18 +1,22 @@
-// @ts-nocheck
-import React from 'react';
 import classNames from 'classnames';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { T, Dialog, DialogSuspense } from '@/components';
-
 import withDialogRedux from '@/components/DialogReduxConnect';
-
 import { CLASSES } from '@/constants/classes';
-import { compose } from '@/utils';
 
 // Lazy loading the content.
 const PdfPreviewDialogContent = React.lazy(() =>
-  import('./PaymentReceivePdfPreviewContent'),
+  import('./PaymentReceivePdfPreviewContent').then((m) => ({
+    default: m.PaymentReceivePdfPreviewContent,
+  })),
 );
+
+interface PaymentReceivePdfPreviewDialogProps {
+  dialogName: string;
+  payload: { paymentReceiveId: number | null };
+  isOpen: boolean | undefined;
+}
 
 /**
  * Payment receive PDF preview dialog.
@@ -21,11 +25,11 @@ function PaymentReceivePdfPreviewDialog({
   dialogName,
   payload = { paymentReceiveId: null },
   isOpen,
-}) {
+}: PaymentReceivePdfPreviewDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
-      title={<T id={'payment_receive_preview.dialog.title'} />}
+      title={<T id={'payment_received_preview.dialog.title'} />}
       className={classNames(CLASSES.DIALOG_PDF_PREVIEW)}
       autoFocus={true}
       canEscapeKeyClose={true}
@@ -42,4 +46,4 @@ function PaymentReceivePdfPreviewDialog({
   );
 }
 
-export default compose(withDialogRedux())(PaymentReceivePdfPreviewDialog);
+export const index = FF.pipe(PaymentReceivePdfPreviewDialog, withDialogRedux());

@@ -1,55 +1,91 @@
-// @ts-nocheck
-import React from 'react';
+import { Button, ButtonGroup } from '@blueprintjs/core';
+import { useFormikContext } from 'formik';
+import intl from 'react-intl-universal';
+import { useItemFormContext } from './ItemFormProvider';
+import { ItemFormSectionTitle } from './ItemFormSectionTitle';
+import { accountsFieldShouldUpdate } from './utils';
+import type { ItemFormValues } from './types';
 import {
   AccountsSelect,
+  FeatureCan,
   FFormGroup,
+  FInputGroup,
   FormattedMessage as T,
-  Col,
-  Row,
+  Box,
 } from '@/components';
-
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-import { accountsFieldShouldUpdate } from './utils';
+import { Features } from '@/constants';
 import { ACCOUNT_TYPE } from '@/constants/accountTypes';
-import { useItemFormContext } from './ItemFormProvider';
-import { compose } from '@/utils';
 
-/**
- * Item form inventory sections.
- */
-function ItemFormInventorySection({ organization: { base_currency } }) {
+export function ItemFormInventorySection() {
   const { accounts } = useItemFormContext();
+  const { values, setFieldValue } = useFormikContext<ItemFormValues>();
 
   return (
-    <div className="page-form__section page-form__section--inventory">
-      <h3>
-        <T id={'inventory_information'} />
-      </h3>
+    <Box data-section-id="inventory">
+      <ItemFormSectionTitle>Inventory details</ItemFormSectionTitle>
 
-      <Row>
-        <Col xs={6}>
-          {/*------------- Inventory Account ------------- */}
+      {/*------------- Inventory Account ------------- */}
+      <FFormGroup
+        label={intl.get('inventory_account')}
+        name={'inventoryAccountId'}
+        fastField={true}
+        inline={true}
+      >
+        <AccountsSelect
+          name={'inventoryAccountId'}
+          items={accounts}
+          placeholder={<T id={'select_account'} />}
+          filterByTypes={[ACCOUNT_TYPE.INVENTORY]}
+          fastField={true}
+          shouldUpdate={accountsFieldShouldUpdate}
+          accounts={accounts}
+        />
+      </FFormGroup>
+
+      {values.type === 'inventory' && (
+        <FeatureCan feature={Features.BatchTracking}>
           <FFormGroup
-            label={<T id={'inventory_account'} />}
-            name={'inventory_account_id'}
-            items={accounts}
-            fastField={true}
-            shouldUpdate={accountsFieldShouldUpdate}
-            inline={true}
+            name="inventoryTracking"
+            label={intl.get('item.inventory_tracking')}
+            inline
           >
-            <AccountsSelect
-              name={'inventory_account_id'}
-              items={accounts}
-              placeholder={<T id={'select_account'} />}
-              filterByTypes={[ACCOUNT_TYPE.INVENTORY]}
-              fastField={true}
-              shouldUpdate={accountsFieldShouldUpdate}
-            />
+            <ButtonGroup
+              aria-label={intl.get('item.inventory_tracking')}
+              role="group"
+            >
+              {(['none', 'batches'] as const).map((mode) => (
+                <Button
+                  key={mode}
+                  type="button"
+                  active={values.inventoryTracking === mode}
+                  aria-pressed={values.inventoryTracking === mode}
+                  onClick={() => setFieldValue('inventoryTracking', mode)}
+                >
+                  {intl.get(mode === 'none' ? 'none' : 'batch.tab.label')}
+                </Button>
+              ))}
+            </ButtonGroup>
           </FFormGroup>
-        </Col>
-      </Row>
-    </div>
+        </FeatureCan>
+      )}
+
+      {/*------------- Reorder point ------------- */}
+      {values.type === 'inventory' && (
+        <FFormGroup
+          label={intl.get('reorder_point')}
+          name={'reorderPoint'}
+          helperText={intl.get('reorder_point_hint')}
+          inline={true}
+        >
+          <FInputGroup
+            name={'reorderPoint'}
+            type={'number'}
+            min={0}
+            step={0.001}
+            fill={true}
+          />
+        </FFormGroup>
+      )}
+    </Box>
   );
 }
-
-export default compose(withCurrentOrganization())(ItemFormInventorySection);

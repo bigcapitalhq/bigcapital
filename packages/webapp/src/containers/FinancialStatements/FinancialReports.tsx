@@ -1,13 +1,22 @@
-// @ts-nocheck
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useFilterFinancialReports } from './FilterFinancialReports';
 import { For, DashboardInsider } from '@/components';
-import useFilterFinancialReports from './FilterFinancialReports';
 import { financialReportMenus } from '@/constants/financialReportsMenu';
 
 import '@/style/pages/FinancialStatements/FinancialSheets.scss';
 
-function FinancialReportsItem({ title, desc, link }) {
+interface FinancialReportsItemProps {
+  title: React.ReactNode;
+  desc: React.ReactNode;
+  link: string;
+}
+
+function FinancialReportsItem({
+  title,
+  desc,
+  link,
+}: FinancialReportsItemProps) {
   return (
     <div className="financial-reports__item">
       <Link className="title" to={link}>
@@ -18,7 +27,15 @@ function FinancialReportsItem({ title, desc, link }) {
   );
 }
 
-function FinancialReportsSection({ sectionTitle, reports }) {
+interface FinancialReportsSectionProps {
+  sectionTitle: React.ReactNode;
+  reports: FinancialReportsItemProps[];
+}
+
+function FinancialReportsSection({
+  sectionTitle,
+  reports,
+}: FinancialReportsSectionProps) {
   return (
     <div className="financial-reports__section">
       <div className="section-title">{sectionTitle}</div>
@@ -30,10 +47,7 @@ function FinancialReportsSection({ sectionTitle, reports }) {
   );
 }
 
-/**
- * Financial reports.
- */
-export default function FinancialReports() {
+export function FinancialReports() {
   const financialReportMenu = useFilterFinancialReports(financialReportMenus);
 
   return (

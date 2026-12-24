@@ -1,18 +1,24 @@
-// @ts-nocheck
 import React from 'react';
+import { QuickCustomerFormDrawer } from './QuickCustomerFormDrawer';
 import {
   DrawerHeaderContent,
   DrawerBody,
   FormattedMessage as T,
 } from '@/components';
-
-import QuickCustomerFormDrawer from './QuickCustomerFormDrawer';
 import { DRAWERS } from '@/constants/drawers';
+
+interface QuickCreateCustomerDrawerContentProps {
+  displayName?: string;
+  autofillRef?: number;
+}
 
 /**
  * Quick create/edit customer drawer.
  */
-export default function QuickCreateCustomerDrawerContent({ displayName }) {
+export function QuickCreateCustomerDrawerContent({
+  displayName,
+  autofillRef,
+}: QuickCreateCustomerDrawerContentProps) {
   return (
     <React.Fragment>
       <DrawerHeaderContent
@@ -20,7 +26,10 @@ export default function QuickCreateCustomerDrawerContent({ displayName }) {
         title={<T id={'create_a_new_customer'} />}
       />
       <DrawerBody>
-        <QuickCustomerFormDrawer displayName={displayName} />
+        <QuickCustomerFormDrawer
+          displayName={displayName}
+          autofillRef={autofillRef}
+        />
       </DrawerBody>
     </React.Fragment>
   );

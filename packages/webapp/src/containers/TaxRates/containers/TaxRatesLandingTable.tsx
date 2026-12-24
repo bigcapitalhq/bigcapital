@@ -1,74 +1,84 @@
-// @ts-nocheck
-import React from 'react';
+import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
 import { Intent } from '@blueprintjs/core';
-import {
-  DataTable,
-  DashboardContentTable,
-  TableSkeletonHeader,
-  TableSkeletonRows,
-  AppToaster,
-} from '@/components';
-
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withSettings from '@/containers/Settings/withSettings';
-
-import { useTaxRatesTableColumns } from './_utils';
-import { useTaxRatesLandingContext } from './TaxRatesLandingProvider';
-import { TaxRatesLandingEmptyState } from './TaxRatesLandingEmptyState';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
+import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
 import { TaxRatesTableActionsMenu } from './_components';
-
-import { compose } from '@/utils';
-import { DRAWERS } from '@/constants/drawers';
+import { useTaxRatesTableColumns } from './_utils';
+import { TaxRatesLandingEmptyState } from './TaxRatesLandingEmptyState';
+import { useTaxRatesLandingContext } from './TaxRatesLandingProvider';
+import type { TaxRate } from '@bigcapital/sdk-ts';
+import {
+  AppToaster,
+  DashboardContentTable,
+  EmptyStatus,
+  MaterialProgressBar,
+} from '@/components';
+import {
+  getDashboardTableProps,
+  getRowId,
+  onCellDetailClick,
+  TABLE_LOADING_OPTIONS,
+} from '@/components/Datatable/blueprintTable';
 import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
 import {
   useActivateTaxRate,
   useInactivateTaxRate,
-} from '@/hooks/query/taxRates';
+} from '@/hooks/query/tax-rates';
+
+const EMPTY_ROWS: TaxRate[] = [];
+
+interface TaxRatesDataTableProps
+  extends Pick<WithAlertActionsProps, 'openAlert'>,
+    Pick<WithDrawerActionsProps, 'openDrawer'>,
+    Pick<WithDialogActionsProps, 'openDialog'> {}
 
 /**
- * Invoices datatable.
+ * Tax rates table.
  */
 function TaxRatesDataTable({
-  // #withAlertsActions
   openAlert,
-
-  // #withDrawerActions
   openDrawer,
-
-  // #withDialogAction
   openDialog,
-}) {
-  // Invoices list context.
-  const { taxRates, isTaxRatesLoading, isEmptyStatus } =
+}: TaxRatesDataTableProps) {
+  // Tax rates list context.
+  const { taxRates, isTaxRatesLoading, isTaxRatesFetching, isEmptyStatus } =
     useTaxRatesLandingContext();
 
-  // Invoices table columns.
+  // Tax rates table columns.
   const columns = useTaxRatesTableColumns();
 
   const { mutateAsync: activateTaxRateMutate } = useActivateTaxRate();
   const { mutateAsync: inactivateTaxRateMutate } = useInactivateTaxRate();
 
   // Handle delete tax rate.
-  const handleDeleteTaxRate = ({ id }) => {
+  const handleDeleteTaxRate = ({ id }: { id: number }) => {
     openAlert('tax-rate-delete', { taxRateId: id });
   };
   // Handle edit tax rate.
-  const handleEditTaxRate = (taxRate) => {
+  const handleEditTaxRate = (taxRate: TaxRate) => {
     openDialog(DialogsName.TaxRateForm, { id: taxRate.id });
   };
   // Handle view details tax rate.
-  const handleViewDetails = (taxRate) => {
+  const handleViewDetails = (taxRate: TaxRate) => {
     openDrawer(DRAWERS.TAX_RATE_DETAILS, { taxRateId: taxRate.id });
   };
-  // Handle table cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.TAX_RATE_DETAILS, { taxRateId: cell.row.original.id });
-  };
   // Handles activating the given tax rate.
-  const handleActivateTaxRate = (taxRate) => {
+  const handleActivateTaxRate = (taxRate: TaxRate) => {
     activateTaxRateMutate(taxRate.id)
       .then(() => {
         AppToaster.show({
@@ -84,7 +94,7 @@ function TaxRatesDataTable({
       });
   };
   // Handles inactivating the given tax rate.
-  const handleInactivateTaxRate = (taxRate) => {
+  const handleInactivateTaxRate = (taxRate: TaxRate) => {
     inactivateTaxRateMutate(taxRate.id)
       .then(() => {
         AppToaster.show({
@@ -99,50 +109,52 @@ function TaxRatesDataTable({
         });
       });
   };
-  // Display invoice empty status instead of the table.
+  const payload = {
+    onViewDetails: handleViewDetails,
+    onDelete: handleDeleteTaxRate,
+    onEdit: handleEditTaxRate,
+    onActivate: handleActivateTaxRate,
+    onInactivate: handleInactivateTaxRate,
+  };
   if (isEmptyStatus) {
     return <TaxRatesLandingEmptyState />;
   }
 
   return (
     <DashboardContentTable>
-      <DataTable
+      {isTaxRatesFetching && !isTaxRatesLoading && <MaterialProgressBar />}
+      <BlueprintTable
         columns={columns}
-        data={taxRates}
-        loading={isTaxRatesLoading}
-        headerLoading={isTaxRatesLoading}
-        progressBarLoading={isTaxRatesLoading}
-        manualSortBy={false}
-        selectionColumn={false}
-        noInitialFetch={true}
-        sticky={true}
-        pagination={false}
-        manualPagination={false}
-        autoResetSortBy={false}
-        autoResetPage={false}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={TaxRatesTableActionsMenu}
-        onCellClick={handleCellClick}
-        size={'medium'}
-        payload={{
-          onViewDetails: handleViewDetails,
-          onDelete: handleDeleteTaxRate,
-          onEdit: handleEditTaxRate,
-          onActivate: handleActivateTaxRate,
-          onInactivate: handleInactivateTaxRate,
+        data={taxRates ?? EMPTY_ROWS}
+        getRowId={getRowId}
+        enableRowHeader={false}
+        {...getDashboardTableProps(false)}
+        enableSorting
+        getCellProps={({ row, column }) => ({
+          'data-testId': column.id === 'name' ? 'tax-rate-row' : undefined,
+          onClick: onCellDetailClick(() => handleViewDetails(row.original)),
+        })}
+        enableGhostCells
+        loadingOptions={isTaxRatesLoading ? TABLE_LOADING_OPTIONS : undefined}
+        enableBodyContextMenu={!isTaxRatesFetching}
+        bodyContextMenuRenderer={(context) => {
+          const row = context.getTargetRow();
+          return (
+            row && <TaxRatesTableActionsMenu row={row} payload={payload} />
+          );
         }}
       />
+      {!isTaxRatesLoading && taxRates?.length === 0 && (
+        <EmptyStatus title={intl.get('there_is_no_results_in_the_table')} />
+      )}
     </DashboardContentTable>
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withAlertsActions,
-  withDrawerActions,
+export const TaxRatesLandingTable = FF.pipe(
+  TaxRatesDataTable,
   withDialogActions,
-  withSettings(({ invoiceSettings }) => ({
-    invoicesTableSize: invoiceSettings?.tableSize,
-  })),
-)(TaxRatesDataTable);
+  withDrawerActions,
+  withAlertActions,
+  withDashboardActions,
+);

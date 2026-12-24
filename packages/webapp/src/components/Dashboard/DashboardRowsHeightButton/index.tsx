@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import {
   Button,
   PopoverInteractionKind,
@@ -12,18 +10,38 @@ import {
   Position,
 } from '@blueprintjs/core';
 import clsx from 'classnames';
-import { Icon, T } from '@/components';
-
+import React from 'react';
 import Style from './style.module.scss';
+import { Icon, T } from '@/components';
+import { DEFAULT_TABLE_SIZE, getTableSize } from '@/constants/tables';
+
+interface DashboardRowsHeightButtonProps {
+  initialValue?: any;
+  value?: any;
+  showMenuIcons?: boolean;
+  onChange?: (size: any, event?: React.SyntheticEvent) => void;
+}
 
 /**
  * Dashboard rows height button control.
  */
-export function DashboardRowsHeightButton({ initialValue, value, onChange }) {
-  const [localSize, setLocalSize] = React.useState(initialValue);
+export function DashboardRowsHeightButton({
+  initialValue = DEFAULT_TABLE_SIZE,
+  value,
+  showMenuIcons = false,
+  onChange,
+}: DashboardRowsHeightButtonProps) {
+  const [localSize, setLocalSize] = React.useState(
+    getTableSize(value ?? initialValue),
+  );
+
+  // Keep the local size in sync when the stored preference finishes loading.
+  React.useEffect(() => {
+    setLocalSize(getTableSize(value ?? initialValue));
+  }, [value, initialValue]);
 
   // Handle menu item click.
-  const handleItemClick = (size) => (event) => {
+  const handleItemClick = (size: string) => (event: React.SyntheticEvent) => {
     setLocalSize(size);
     onChange && onChange(size, event);
   };
@@ -37,10 +55,12 @@ export function DashboardRowsHeightButton({ initialValue, value, onChange }) {
         <Menu className={Style.menu}>
           <MenuDivider title={<T id={'dashboard.rows_height'} />} />
           <MenuItem
+            icon={showMenuIcons ? <Icon icon="table-row-small" /> : undefined}
             onClick={handleItemClick('small')}
             text={<T id={'dashboard.row_small'} />}
           />
           <MenuItem
+            icon={showMenuIcons ? <Icon icon="table-row-medium" /> : undefined}
             onClick={handleItemClick('medium')}
             text={<T id={'dashboard.row_medium'} />}
           />
@@ -48,7 +68,7 @@ export function DashboardRowsHeightButton({ initialValue, value, onChange }) {
       }
       placement="bottom-start"
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       interactionKind={PopoverInteractionKind.CLICK}
     >
@@ -65,7 +85,3 @@ export function DashboardRowsHeightButton({ initialValue, value, onChange }) {
     </Popover>
   );
 }
-
-DashboardRowsHeightButton.defaultProps = {
-  initialValue: 'medium',
-};

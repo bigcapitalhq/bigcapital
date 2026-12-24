@@ -1,34 +1,26 @@
-// @ts-nocheck
-import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { createSelector } from 'reselect';
-import { setFeatureDashboardMeta } from '@/store/dashboard/dashboard.actions';
-
-const featuresSelector = createSelector(
-  (state) => state.dashboard.features,
-  (features) => features,
-);
-
-export const useFeatureCan = () => {
-  const features = useSelector(featuresSelector);
-
-  return {
-    featureCan: (feature) => {
-      return !!features[feature];
-    },
-  };
-};
+import { useCallback, useMemo } from 'react';
+import { useDashboardMeta } from '../query/users/queries';
 
 /**
- * Sets features.
+ * Retrieves the dashboard features accessibility.
  */
-export const useSetFeatureDashboardMeta = () => {
-  const dispatch = useDispatch();
+export const useFeatureCan = () => {
+  const { data: dashboardMeta } = useDashboardMeta();
 
-  return React.useCallback(
-    (features) => {
-      dispatch(setFeatureDashboardMeta(features));
-    },
-    [dispatch],
+  const features = useMemo(() => {
+    return (dashboardMeta?.features ?? []).reduce<Record<string, boolean>>(
+      (featuresMap, feature) => {
+        featuresMap[feature.name] = feature.isAccessible;
+        return featuresMap;
+      },
+      {},
+    );
+  }, [dashboardMeta?.features]);
+
+  const featureCan = useCallback(
+    (feature: string) => !!features[feature],
+    [features],
   );
+
+  return { featureCan };
 };

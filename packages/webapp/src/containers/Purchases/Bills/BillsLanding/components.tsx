@@ -1,38 +1,37 @@
-// @ts-nocheck
+import { Intent, Menu, MenuItem, MenuDivider, Tag } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
+import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
-import {
-  Intent,
-  Menu,
-  MenuItem,
-  MenuDivider,
-  Tag,
-  ProgressBar,
-} from '@blueprintjs/core';
-import clsx from 'classnames';
-import {
-  FormatDateCell,
-  FormattedMessage as T,
-  Icon,
-  If,
-  Choose,
-  Can,
-} from '@/components';
-import {
-  formattedAmount,
-  safeCallback,
-  calculateStatus,
-} from '@/utils';
+import type { BillsListResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FormatDate, Icon, If, Can } from '@/components';
+import { CLASSES, Features } from '@/constants';
 import {
   BillAction,
   PaymentMadeAction,
   AbilitySubject,
 } from '@/constants/abilityOption';
-import { CLASSES } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
+import { formattedAmount, safeCallback } from '@/utils';
 
-/**
- * Actions menu.
- */
+export type BillTableRow = NonNullable<BillsListResponse['data']>[number];
+
+interface BillActionsPayload {
+  onEdit: (bill: BillTableRow) => void;
+  onOpen: (bill: BillTableRow) => void;
+  onDelete: (bill: BillTableRow) => void;
+  onQuick: (bill: BillTableRow) => void;
+  onConvert: (bill: BillTableRow) => void;
+  onViewDetails: (bill: BillTableRow) => void;
+  onAllocateLandedCost: (bill: BillTableRow) => void;
+}
+
+interface ActionsMenuProps {
+  row: { original: BillTableRow };
+  payload: BillActionsPayload;
+}
+
 export function ActionsMenu({
   payload: {
     onEdit,
@@ -44,7 +43,10 @@ export function ActionsMenu({
     onAllocateLandedCost,
   },
   row: { original },
-}) {
+}: ActionsMenuProps) {
+  const { featureCan } = useFeatureCan();
+  const isLandedCostEnabled = featureCan(Features.LandedCost);
+
   return (
     <Menu>
       <MenuItem
@@ -65,7 +67,7 @@ export function ActionsMenu({
           onClick={safeCallback(onConvert, original)}
         />
 
-        <If condition={!original.is_open}>
+        <If condition={!original.isOpen}>
           <MenuItem
             icon={<Icon icon={'check'} iconSize={18} />}
             text={intl.get('mark_as_open')}
@@ -74,7 +76,7 @@ export function ActionsMenu({
         </If>
       </Can>
       <Can I={PaymentMadeAction.Create} a={AbilitySubject.PaymentMade}>
-        <If condition={original.is_open && !original.is_fully_paid}>
+        <If condition={!!(original.isOpen && !original.isFullyPaid)}>
           <MenuItem
             icon={<Icon icon="quick-payment-16" iconSize={16} />}
             text={intl.get('add_payment')}
@@ -82,11 +84,13 @@ export function ActionsMenu({
           />
         </If>
       </Can>
-      <MenuItem
-        icon={<Icon icon="receipt-24" iconSize={16} />}
-        text={intl.get('allocate_landed_coast')}
-        onClick={safeCallback(onAllocateLandedCost, original)}
-      />
+      {isLandedCostEnabled && (
+        <MenuItem
+          icon={<Icon icon="receipt-24" iconSize={16} />}
+          text={intl.get('allocate_landed_coast')}
+          onClick={safeCallback(onAllocateLandedCost, original)}
+        />
+      )}
       <Can I={BillAction.Delete} a={AbilitySubject.Bill}>
         <MenuDivider />
         <MenuItem
@@ -100,124 +104,106 @@ export function ActionsMenu({
   );
 }
 
-/**
- * Status accessor.
- */
-export function StatusAccessor(bill) {
+function getBillStatusTags(bill: BillTableRow) {
+  if (!bill.isOpen) {
+    return [{ text: intl.get('draft'), intent: Intent.NONE }];
+  }
+  if (bill.isFullyPaid) {
+    return [{ text: intl.get('paid'), intent: Intent.SUCCESS }];
+  }
+
+  const due = bill.isOverdue
+    ? {
+        text: intl.get('overdue_by', { overdue: bill.overdueDays }),
+        intent: Intent.DANGER,
+      }
+    : {
+        text: intl.get('due_in', { due: bill.remainingDays }),
+        intent: Intent.WARNING,
+      };
+
+  if (!bill.isPartiallyPaid) {
+    return [due];
+  }
+  return [
+    due,
+    {
+      text: intl.get('day_partially_paid', {
+        due: formattedAmount(bill.dueAmount, bill.currencyCode),
+      }),
+      intent: Intent.PRIMARY,
+    },
+  ];
+}
+
+export function StatusAccessor(bill: BillTableRow) {
   return (
-    <div className={'status-accessor'}>
-      <Choose>
-        <Choose.When condition={bill.is_fully_paid && bill.is_open}>
-          <span className={'fully-paid-icon'}>
-            <Icon icon="small-tick" iconSize={18} />
-          </span>
-          <span className="fully-paid-text">
-            <T id={'paid'} />
-          </span>
-        </Choose.When>
-        <Choose.When condition={bill.is_open}>
-          <Choose>
-            <Choose.When condition={bill.is_overdue}>
-              <span className={'overdue-status'}>
-                {intl.get('overdue_by', { overdue: bill.overdue_days })}
-              </span>
-            </Choose.When>
-            <Choose.Otherwise>
-              <span className={'due-status'}>
-                {intl.get('due_in', { due: bill.remaining_days })}
-              </span>
-            </Choose.Otherwise>
-          </Choose>
-          <If condition={bill.is_partially_paid}>
-            <span className="partial-paid">
-              {intl.get('day_partially_paid', {
-                due: formattedAmount(bill.due_amount, bill.currency_code),
-              })}
-            </span>
-            <ProgressBar
-              animate={false}
-              stripes={false}
-              intent={Intent.PRIMARY}
-              value={calculateStatus(bill.balance, bill.amount)}
-            />
-          </If>
-        </Choose.When>
-        <Choose.Otherwise>
-          <Tag minimal={true} round={true}>
-            <T id={'draft'} />
-          </Tag>
-        </Choose.Otherwise>
-      </Choose>
+    <div className="status-accessor">
+      {getBillStatusTags(bill).map(({ text, intent }) => (
+        <Tag key={intent} round minimal intent={intent}>
+          {text}
+        </Tag>
+      ))}
     </div>
   );
 }
 
-/**
- * Retrieve bills table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, BillTableRow>();
+
 export function useBillsTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'bill_date',
-        Header: intl.get('bill_date'),
-        accessor: 'bill_date',
-        Cell: FormatDateCell,
-        width: 110,
-        className: 'bill_date',
-        clickable: true,
-      },
-      {
-        id: 'vendor',
-        Header: intl.get('vendor_name'),
-        accessor: 'vendor.display_name',
-        width: 180,
-        className: 'vendor',
-        clickable: true,
-      },
-      {
-        id: 'bill_number',
-        Header: intl.get('bill_number'),
-        accessor: (row) => (row.bill_number ? `${row.bill_number}` : null),
-        width: 100,
-        className: 'bill_number',
-        clickable: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('amount'),
-        accessor: 'total_formatted',
-        width: 120,
-        align: 'right',
-        clickable: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'status',
-        Header: intl.get('status'),
-        accessor: StatusAccessor,
-        width: 160,
-        className: 'status',
-        clickable: true,
-      },
-      {
-        id: 'due_date',
-        Header: intl.get('due_date'),
-        accessor: 'due_date',
-        Cell: FormatDateCell,
-        width: 110,
-        className: 'due_date',
-        clickable: true,
-      },
-      {
-        id: 'reference_no',
-        Header: intl.get('reference_no'),
-        accessor: 'reference_no',
-        width: 90,
-        className: 'reference_no',
-        clickable: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedBillDate', {
+          id: 'bill_date',
+          header: intl.get('bill_date'),
+          size: 150,
+        }),
+        column.accessor((row) => row.vendor?.displayName, {
+          id: 'vendor',
+          header: intl.get('vendor_name'),
+          size: 200,
+        }),
+        column.accessor('billNumber', {
+          id: 'bill_number',
+          header: intl.get('bill_number'),
+          size: 140,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('totalFormatted', {
+          id: 'amount',
+          header: intl.get('amount'),
+          size: 150,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor(
+          (bill) =>
+            getBillStatusTags(bill)
+              .map(({ text }) => text)
+              .join(', '),
+          {
+            id: 'status',
+            header: intl.get('status'),
+            size: 200,
+            cell: ({ row }) => StatusAccessor(row.original),
+          },
+        ),
+        column.accessor('dueDate', {
+          id: 'due_date',
+          header: intl.get('due_date'),
+          size: 140,
+          cell: ({ getValue }) => <FormatDate value={getValue()} />,
+        }),
+        column.accessor('referenceNo', {
+          id: 'reference_no',
+          header: intl.get('reference_no'),
+          size: 140,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

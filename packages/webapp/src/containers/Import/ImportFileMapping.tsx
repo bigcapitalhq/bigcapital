@@ -1,16 +1,18 @@
-import { useCallback, useMemo } from 'react';
-import clsx from 'classnames';
 import { Button, Intent, Position } from '@blueprintjs/core';
+import clsx from 'classnames';
 import { useFormikContext } from 'formik';
-import { Box, FSelect, Group, Hint } from '@/components';
+import { useCallback, useMemo } from 'react';
+import { ImportStepperStep } from './_types';
+import { getFieldKey } from './_utils';
+import { ImportFileContainer } from './ImportFileContainer';
+import styles from './ImportFileMapping.module.scss';
+import { ImportFileMapBootProvider } from './ImportFileMappingBoot';
 import { ImportFileMappingForm } from './ImportFileMappingForm';
 import { EntityColumnField, useImportFileContext } from './ImportFileProvider';
+import type { ImportFileMappingFormValues } from './_types';
+import { Box, FSelect, Group, Hint } from '@/components';
 import { CLASSES } from '@/constants';
-import { ImportFileContainer } from './ImportFileContainer';
-import { ImportStepperStep } from './_types';
-import { ImportFileMapBootProvider } from './ImportFileMappingBoot';
-import styles from './ImportFileMapping.module.scss';
-import { getFieldKey } from './_utils';
+import { NS } from '@/constants/classes';
 
 export function ImportFileMapping() {
   const { importId, entityColumns } = useImportFileContext();
@@ -24,8 +26,9 @@ export function ImportFileMapping() {
             Bigcapital fields.
           </p>
 
-          {entityColumns.map((entityColumn, index) => (
+          {entityColumns.map((entityColumn) => (
             <ImportFileMappingGroup
+              key={entityColumn.groupKey || entityColumn.groupLabel}
               groupKey={entityColumn.groupKey}
               groupLabel={entityColumn.groupLabel}
               fields={entityColumn.fields}
@@ -41,13 +44,9 @@ export function ImportFileMapping() {
 interface ImportFileMappingGroupProps {
   groupKey: string;
   groupLabel: string;
-  fields: any;
+  fields: EntityColumnField[];
 }
 
-/**
- * Mapping fields group
- * @returns {React.ReactNode}
- */
 function ImportFileMappingGroup({
   groupKey,
   groupLabel,
@@ -57,7 +56,7 @@ function ImportFileMappingGroup({
     <Box className={styles.group}>
       {groupLabel && <h3 className={styles.groupTitle}>{groupLabel}</h3>}
 
-      <table className={clsx('bp4-html-table', styles.table)}>
+      <table className={clsx(`${NS}-html-table`, styles.table)}>
         <thead>
           <tr>
             <th className={styles.label}>Bigcapital Fields</th>
@@ -76,10 +75,6 @@ interface ImportFileMappingFieldsProps {
   fields: EntityColumnField[];
 }
 
-/**
- * Import mapping fields.
- * @returns {React.ReactNode}
- */
 function ImportFileMappingFields({ fields }: ImportFileMappingFieldsProps) {
   const { sheetColumns } = useImportFileContext();
 
@@ -120,7 +115,7 @@ function ImportFileMappingFields({ fields }: ImportFileMappingFieldsProps) {
 }
 
 function ImportFileMappingFloatingActions() {
-  const { isSubmitting } = useFormikContext();
+  const { isSubmitting } = useFormikContext<ImportFileMappingFormValues>();
   const { setStep } = useImportFileContext();
 
   const handleCancelBtnClick = () => {

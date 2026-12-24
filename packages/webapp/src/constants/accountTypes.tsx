@@ -1,12 +1,11 @@
-// @ts-nocheck
 export const ACCOUNT_TYPE = {
   CASH: 'cash',
   BANK: 'bank',
   ACCOUNTS_RECEIVABLE: 'accounts-receivable',
   INVENTORY: 'inventory',
-  OTHER_CURRENT_ASSET: 'other-ACCOUNT_PARENT_TYPE.CURRENT_ASSET',
+  OTHER_CURRENT_ASSET: 'other-current-asset',
   FIXED_ASSET: 'fixed-asset',
-  NON_CURRENT_ASSET: 'non-ACCOUNT_PARENT_TYPE.CURRENT_ASSET',
+  NON_CURRENT_ASSET: 'non-current-asset',
 
   ACCOUNTS_PAYABLE: 'accounts-payable',
   CREDIT_CARD: 'credit-card',
@@ -21,12 +20,12 @@ export const ACCOUNT_TYPE = {
   COST_OF_GOODS_SOLD: 'cost-of-goods-sold',
   EXPENSE: 'expense',
   OTHER_EXPENSE: 'other-expense',
-};
+} as const;
 
 export const ACCOUNT_PARENT_TYPE = {
   CURRENT_ASSET: 'current-asset',
   FIXED_ASSET: 'fixed-asset',
-  NON_CURRENT_ASSET: 'non-ACCOUNT_PARENT_TYPE.CURRENT_ASSET',
+  NON_CURRENT_ASSET: 'non-current-asset',
 
   CURRENT_LIABILITY: 'current-liability',
   LOGN_TERM_LIABILITY: 'long-term-liability',
@@ -35,21 +34,32 @@ export const ACCOUNT_PARENT_TYPE = {
   EQUITY: 'equity',
   EXPENSE: 'expense',
   INCOME: 'income',
-};
+} as const;
 
 export const ACCOUNT_ROOT_TYPE = {
   ASSET: 'asset',
   LIABILITY: 'liability',
   EQUITY: 'equity',
-  EXPENSE: 'expene',
+  EXPENSE: 'expense',
   INCOME: 'income',
-};
+} as const;
 
 export const ACCOUNT_NORMAL = {
   CREDIT: 'credit',
   DEBIT: 'debit',
-};
-export const ACCOUNT_TYPES = [
+} as const;
+
+export interface AccountTypeOption {
+  label: string;
+  key: (typeof ACCOUNT_TYPE)[keyof typeof ACCOUNT_TYPE];
+  normal: (typeof ACCOUNT_NORMAL)[keyof typeof ACCOUNT_NORMAL];
+  parentType: (typeof ACCOUNT_PARENT_TYPE)[keyof typeof ACCOUNT_PARENT_TYPE];
+  rootType: (typeof ACCOUNT_ROOT_TYPE)[keyof typeof ACCOUNT_ROOT_TYPE];
+  balanceSheet: boolean;
+  incomeSheet: boolean;
+}
+
+export const ACCOUNT_TYPES: AccountTypeOption[] = [
   {
     label: 'Cash',
     key: ACCOUNT_TYPE.CASH,
@@ -223,4 +233,4 @@ export const ACCOUNT_TYPES = [
   },
 ];
 
-export const FOREIGN_CURRENCY_ACCOUNTS = ['cash', 'bank'];
+export const FOREIGN_CURRENCY_ACCOUNTS: string[] = ['cash', 'bank'];

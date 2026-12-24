@@ -1,17 +1,15 @@
 // @ts-nocheck
-import React from 'react';
-import moment from 'moment';
-import { setLocale } from 'yup';
-import intl from 'react-intl-universal';
+import * as FF from 'fp-ts/function';
 import { find } from 'lodash';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
 import rtlDetect from 'rtl-detect';
-import * as R from 'ramda';
-
-import { AppIntlProvider } from './AppIntlProvider';
-import { useSplashLoading } from '@/hooks/state';
-
+import { setLocale } from 'yup';
 import { useWatchImmediate } from '../hooks';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
+import { AppIntlProvider } from './AppIntlProvider';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { useSplashLoading } from '@/hooks/state';
 
 const SUPPORTED_LOCALES = [
   { name: 'English', value: 'en' },
@@ -36,22 +34,29 @@ function getCurrentLocal() {
 /**
  * Loads the localization data of the given locale.
  */
-function loadLocales(currentLocale: string) {
-  const localePath = `/lang/${currentLocale}/index.json`; // Adjust the path as needed
-  return fetch(localePath)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Locale data for ${currentLocale} not found.`);
-      }
-      return response.json();
-    });
+async function loadLocales(currentLocale) {
+  return await import(`../lang/${currentLocale}/index.json`).then(
+    (module) => module.default,
+  );
 }
 
 /**
  * Loads the localization data of yup validation library.
  */
-function loadYupLocales(currentLocale) {
-  return import(`../lang/${currentLocale}/locale`);
+async function loadYupLocales(currentLocale) {
+  return await import(`../lang/${currentLocale}/locale.tsx`).then(
+    (module) => module.locale,
+  );
+}
+
+/**
+ * Dynamically loads the moment.js locale bundle for the given locale.
+ */
+async function loadMomentLocale(currentLocale) {
+  if (currentLocale === 'ar') {
+    // Use the ES module locale so Vite loads it into the app's Moment instance.
+    await import('moment/dist/locale/ar-ly');
+  }
 }
 
 /**
@@ -91,6 +96,7 @@ function useAppLoadLocales(currentLocale) {
           },
         });
       })
+      .then(() => loadMomentLocale(currentLocale))
       .then(() => {
         moment.locale(transformMomentLocale(currentLocale));
         setIsLoading(false);
@@ -116,8 +122,8 @@ function useAppYupLoadLocales(currentLocale) {
 
   React.useEffect(() => {
     loadYupLocales(currentLocale)
-      .then(({ locale }) => {
-        setLocale(locale);
+      .then((results) => {
+        setLocale(results);
         setIsLoading(false);
       })
       .then(() => {});
@@ -161,4 +167,4 @@ function AppIntlLoader({ children }) {
   );
 }
 
-export default R.compose(withDashboardActions)(AppIntlLoader);
+export default FF.pipe(AppIntlLoader, withDashboardActions);

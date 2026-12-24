@@ -1,50 +1,46 @@
-// @ts-nocheck
-import React from 'react';
-
-import SetupSubscription from './SetupSubscription/SetupSubscription';
-import SetupOrganizationPage from './SetupOrganizationPage';
-import SetupInitializingForm from './SetupInitializingForm';
-import SetupCongratsPage from './SetupCongratsPage';
+import { css } from '@emotion/css';
+import { x } from '@xstyled/emotion';
+import { SetupCongratsPage } from './SetupCongratsPage';
+import { SetupInitializingForm } from './SetupInitializingForm';
+import { SetupOrganizationPage } from './SetupOrganizationPage';
 import { Stepper } from '@/components/Stepper';
-import styles from './SetupWizardContent.module.scss';
 
 interface SetupWizardContentProps {
   stepIndex: number;
   stepId: string;
 }
 
+const itemsClassName = css`
+  padding: 40px 40px 20px;
+`;
+
 /**
  * Setup wizard content.
  */
-export default function SetupWizardContent({
+export function SetupWizardContent({
   stepIndex,
   stepId,
 }: SetupWizardContentProps) {
   return (
-    <div className="setup-page__content">
+    <x.div w="100%" overflow="auto">
       <Stepper
         active={stepIndex}
         classNames={{
-          content: styles.content,
-          items: styles.items,
+          items: itemsClassName,
         }}
       >
-        <Stepper.Step label={'Subscription'}>
-          <SetupSubscription />
-        </Stepper.Step>
-
         <Stepper.Step label={'Organization'}>
-          <SetupOrganizationPage id="organization" />
+          <SetupOrganizationPage />
         </Stepper.Step>
 
-        <Stepper.Step label={'Initiializing'}>
-          <SetupInitializingForm id={'initializing'} />
+        <Stepper.Step label={'Initializing'}>
+          <SetupInitializingForm />
         </Stepper.Step>
 
         <Stepper.Step label={'Congrats'}>
-          <SetupCongratsPage id="congrats" />
+          <SetupCongratsPage />
         </Stepper.Step>
       </Stepper>
-    </div>
+    </x.div>
   );
 }

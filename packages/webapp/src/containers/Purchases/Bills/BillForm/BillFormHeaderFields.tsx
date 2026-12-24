@@ -1,200 +1,174 @@
-// @ts-nocheck
-import React from 'react';
-import styled from 'styled-components';
+import { Position } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { useTheme } from '@emotion/react';
+import { Theme } from '@xstyled/emotion';
 import classNames from 'classnames';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-import { FormGroup, InputGroup, Classes, Position } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-
-import { FeatureCan, FormattedMessage as T } from '@/components';
-import { CLASSES } from '@/constants/classes';
+import { useFormikContext } from 'formik';
+import * as FF from 'fp-ts/function';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
+import styled from 'styled-components';
+import { useBillFormContext } from './BillFormProvider';
+import { BillExchangeRateInputField } from './components';
+import { vendorsFieldShouldUpdate, type BillFormValues } from './utils';
+import { Stack, FormattedMessage as T } from '@/components';
 import {
   FFormGroup,
   FieldRequiredHint,
   Icon,
   VendorDrawerLink,
   VendorsSelect,
+  FDateInput,
+  FInputGroup,
 } from '@/components';
+import { CLASSES } from '@/constants/classes';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useDateInputFormatter } from '@/hooks';
 
-import { useBillFormContext } from './BillFormProvider';
-import { vendorsFieldShouldUpdate } from './utils';
-import {
-  BillExchangeRateInputField,
-  BillProjectSelectButton,
-} from './components';
-import { ProjectsSelect } from '@/containers/Projects/components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import {
-  momentFormatter,
-  compose,
-  tansformDateValue,
-  handleDateChange,
-  inputIntent,
-} from '@/utils';
-import { Features } from '@/constants';
+const getBillFieldsStyle = (theme: Theme) => css`
+  .${theme.bpPrefix}-form-group {
+    margin-bottom: 0;
+
+    &.${theme.bpPrefix}-inline {
+      max-width: 450px;
+    }
+    .${theme.bpPrefix}-label {
+      min-width: 150px;
+      font-weight: 500;
+    }
+    .${theme.bpPrefix}-form-content {
+      width: 100%;
+    }
+  }
+`;
 
 /**
- * Fill form header.
+ * Renders the bill form header.
  */
 function BillFormHeader() {
-  // Bill form context.
-  const { vendors, projects } = useBillFormContext();
+  const theme = useTheme();
+  const billFieldsClassName = getBillFieldsStyle(theme);
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
+    <Stack spacing={18} flex={1} className={billFieldsClassName}>
       {/* ------- Vendor name ------ */}
       <BillFormVendorField />
 
       {/* ----------- Exchange rate ----------- */}
       <BillExchangeRateInputField
-        name={'exchange_rate'}
         formGroupProps={{ label: ' ', inline: true }}
       />
 
       {/* ------- Bill date ------- */}
-      <FastField name={'bill_date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'bill_date'} />}
-            inline={true}
-            labelInfo={<FieldRequiredHint />}
-            className={classNames(CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="bill_date" />}
-          >
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('bill_date', formattedDate);
-              })}
-              popoverProps={{ position: Position.BOTTOM, minimal: true }}
-              inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'billDate'}
+        label={intl.get('bill_date')}
+        inline
+        labelInfo={<FieldRequiredHint />}
+        className={classNames(CLASSES.FILL)}
+        fastField
+      >
+        <FDateInput
+          name={'billDate'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM, minimal: true }}
+          inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
       {/* ------- Due date ------- */}
-      <FastField name={'due_date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'due_date'} />}
-            inline={true}
-            className={classNames(
-              'form-group--due-date',
-              'form-group--select-list',
-              CLASSES.FILL,
-            )}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="due_date" />}
-          >
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('due_date', formattedDate);
-              })}
-              popoverProps={{ position: Position.BOTTOM, minimal: true }}
-              inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'dueDate'}
+        label={intl.get('due_date')}
+        inline
+        fastField
+      >
+        <FDateInput
+          name={'dueDate'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM, minimal: true }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
       {/* ------- Bill number ------- */}
-      <FastField name={'bill_number'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'bill_number'} />}
-            inline={true}
-            className={('form-group--bill_number', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="bill_number" />}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'billNumber'}
+        label={intl.get('bill_number')}
+        inline
+        fastField
+      >
+        <FInputGroup name={'billNumber'} />
+      </FFormGroup>
 
       {/* ------- Reference ------- */}
-      <FastField name={'reference_no'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference'} />}
-            inline={true}
-            className={classNames('form-group--reference', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference" />}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
-
-      {/*------------ Project name -----------*/}
-      <FeatureCan feature={Features.Projects}>
-        <FFormGroup
-          name={'project_id'}
-          label={<T id={'bill.project_name.label'} />}
-          inline={true}
-          className={classNames('form-group--select-list', Classes.FILL)}
-        >
-          <ProjectsSelect
-            name={'project_id'}
-            projects={projects}
-            input={BillProjectSelectButton}
-            popoverFill={true}
-          />
-        </FFormGroup>
-      </FeatureCan>
-    </div>
+      <FFormGroup
+        name={'referenceNo'}
+        label={intl.get('reference')}
+        inline={true}
+        fastField
+      >
+        <FInputGroup name={'referenceNo'} />
+      </FFormGroup>
+    </Stack>
   );
 }
+
+type VendorOption = { id: number; currencyCode?: string };
 
 /**
  * Vendor select field of bill form.
  * @returns {JSX.Element}
  */
 function BillFormVendorField() {
-  const { values, setFieldValue } = useFormikContext();
+  const { values, setFieldValue } = useFormikContext<BillFormValues>();
+  // The bill form context supplies the refreshed vendor list.
   const { vendors } = useBillFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
-      name={'vendor_id'}
-      label={<T id={'vendor_name'} />}
+      name={'vendorId'}
+      label={intl.get('vendor_name')}
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
       shouldUpdate={vendorsFieldShouldUpdate}
-      shouldUpdateDeps={{ items: vendors }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
-      <VendorsSelect
-        name={'vendor_id'}
-        items={vendors}
-        placeholder={<T id={'select_vender_account'} />}
-        onItemChange={(contact) => {
-          setFieldValue('vendor_id', contact.id);
-          setFieldValue('currency_code', contact?.currency_code);
-        }}
-        allowCreate={true}
-        fastField={true}
-        shouldUpdate={vendorsFieldShouldUpdate}
-        shouldUpdateDeps={{ items: vendors }}
-      />
-      {values.vendor_id && (
-        <VendorButtonLink vendorId={values.vendor_id}>
-          <T id={'view_vendor_details'} />
-        </VendorButtonLink>
-      )}
+      <>
+        <VendorsSelect
+          name={'vendorId'}
+          items={vendors}
+          placeholder={<T id={'select_vender_account'} />}
+          onItemChange={(contact: VendorOption) => {
+            setFieldValue('vendorId', contact.id);
+            setFieldValue('currencyCode', contact?.currencyCode);
+          }}
+          allowCreate={true}
+          fastField={true}
+          shouldUpdate={vendorsFieldShouldUpdate}
+          shouldUpdateDeps={shouldUpdateDeps}
+          buttonProps={{ 'data-testId': 'bill-vendor-select' }}
+        />
+        {values.vendorId && (
+          <VendorButtonLink vendorId={Number(values.vendorId)}>
+            <T id={'view_vendor_details'} />
+          </VendorButtonLink>
+        )}
+      </>
     </FFormGroup>
   );
 }
 
-export default compose(withDialogActions)(BillFormHeader);
+export const BillFormHeaderFields = FF.pipe(BillFormHeader, withDialogActions);
 
 const VendorButtonLink = styled(VendorDrawerLink)`
   font-size: 11px;

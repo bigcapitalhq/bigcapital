@@ -1,8 +1,8 @@
 // @ts-nocheck
 import React from 'react';
 import styled from 'styled-components';
-
 import { Icon } from '@/components';
+import { NS } from '@/constants/classes';
 
 /**
  * SMS Message preview.
@@ -44,4 +44,12 @@ const SMSMessagePreviewBase = styled.div`
   position: relative;
   width: 265px;
   margin: 0 auto;
+
+  svg {
+    fill: #adadad;
+  }
+
+  .${NS}-dark & svg {
+    fill: var(--color-gray1);
+  }
 `;

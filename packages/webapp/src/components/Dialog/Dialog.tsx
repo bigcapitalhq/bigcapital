@@ -1,9 +1,9 @@
 // @ts-nocheck
-import React from 'react';
 import { Dialog } from '@blueprintjs/core';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { compose } from '@/utils';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { DialogProvider } from './DialogProvider';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import '@/style/components/Dialog/Dialog.scss';
 
 function DialogComponent(props) {
@@ -15,11 +15,11 @@ function DialogComponent(props) {
   };
   return (
     <Dialog {...props} onClose={handleClose}>
-      {children}
+      <DialogProvider value={props}>{children}</DialogProvider>
     </Dialog>
   );
 }
 
-const DialogRoot = compose(withDialogActions)(DialogComponent);
+const DialogRoot = FF.pipe(DialogComponent, withDialogActions);
 
 export { DialogRoot as Dialog };

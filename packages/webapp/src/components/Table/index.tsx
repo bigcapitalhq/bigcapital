@@ -1,5 +1,6 @@
 // @ts-nocheck
 import styled from 'styled-components';
+import { NS } from '@/constants/classes';
 
 export const Table = styled.table`
   width: 100%;
@@ -24,11 +25,19 @@ export const TD = styled.td`
 export const TRDarkSingleLine = styled(TR)`
   ${TD} {
     border-bottom: 1px solid #000;
+
+    .${NS}-dark & {
+      border-bottom-color: var(--color-dark-gray5);
+    }
   }
 `;
 
 export const TRDarkDoubleLines = styled(TR)`
   ${TD} {
     border-bottom: 3px double #000;
+
+    .${NS}-dark & {
+      border-bottom-color: var(--color-dark-gray5);
+    }
   }
 `;

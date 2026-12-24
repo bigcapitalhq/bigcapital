@@ -1,34 +1,55 @@
-// @ts-nocheck
+import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
+import * as FF from 'fp-ts/function';
 import React from 'react';
-
-import {
-  TableFastCell,
-  DataTable,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-} from '@/components';
-import { useAccountsTableColumns, rowClassNames } from './utils';
-import { ActionsMenu } from './components';
-import { AccountDialogAction } from '@/containers/Dialogs/AccountDialog/utils';
-
+import intl from 'react-intl-universal';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import { useAccountsChartContext } from './AccountsChartProvider';
-import { useMemorizedColumnsWidths } from '@/hooks';
-
-import { TABLES } from '@/constants/tables';
+import { ActionsMenu } from './components';
+import { stopExpanderPropagation, useAccountsTableColumns } from './utils';
+import { withAccounts } from './withAccounts';
+import { withAccountsTableActions } from './withAccountsTableActions';
+import type { AccountTableRow } from './components';
+import type { WithAccountsProps } from './withAccounts';
+import type { WithAccountsTableActionsProps } from './withAccountsTableActions';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
+import { EmptyStatus, MaterialProgressBar } from '@/components';
+import {
+  getDashboardTableProps,
+  getRowId,
+  onCellDetailClick,
+  TABLE_LOADING_OPTIONS,
+  useTableRowSelection,
+} from '@/components/Datatable/blueprintTable';
 import { DialogsName } from '@/constants/dialogs';
-
-import withSettings from '@/containers/Settings/withSettings';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import { compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { AccountDialogAction } from '@/containers/Dialogs/AccountDialog/utils';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useFilteredRowExpansion, useMemorizedColumnsWidths } from '@/hooks';
+
+interface AccountsDataTableProps
+  extends WithAlertActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps,
+    WithAccountsTableActionsProps,
+    Pick<WithAccountsProps, 'accountsSelectedRows'> {}
+
+type AccountsTableProps = BP_TableProps<AccountTableRow>;
+
+const EMPTY_ACCOUNTS: AccountTableRow[] = [];
+/** Supplies the children returned for each branch of the chart. */
+const getSubRows = (account: AccountTableRow) => account.children;
+const rowExpanderButtonProps = { onClick: stopExpanderPropagation };
 
 /**
- * Accounts data-table.
+ * Renders the account hierarchy with row selection and account actions.
  */
-function AccountsDataTable({
+function AccountsDataTableInner({
   // #withAlertsDialog
   openAlert,
 
@@ -38,106 +59,139 @@ function AccountsDataTable({
   // #withDrawerActions
   openDrawer,
 
-  // #withSettings
-  accountsTableSize,
-}) {
-  const { isAccountsLoading, isAccountsFetching, accounts } =
-    useAccountsChartContext();
+  // #withAccountsTableActions
+  setAccountsSelectedRows,
 
-  // Retrieve accounts table columns.
+  // #withAccounts
+  accountsSelectedRows,
+}: AccountsDataTableProps) {
+  const {
+    isAccountsLoading,
+    isAccountsFetching,
+    accounts,
+    accountsSettings,
+    isFiltered,
+  } = useAccountsChartContext();
+  const data = accounts ?? EMPTY_ACCOUNTS;
+  const isEmpty = !isAccountsLoading && data.length === 0;
+  const isSmall = isSmallTableSize(accountsSettings?.tableSize);
+  const loadingOptions = isAccountsLoading ? TABLE_LOADING_OPTIONS : undefined;
+
+  const expansion = useFilteredRowExpansion(data, isFiltered);
+
   const columns = useAccountsTableColumns();
+  const [columnSizing, setColumnSizing] = useMemorizedColumnsWidths(
+    TABLES.ACCOUNTS,
+  );
+  const tableState = { columnSizing };
+  const { rowSelection, onRowSelectionChange } = useTableRowSelection(
+    accountsSelectedRows,
+    setAccountsSelectedRows,
+  );
 
-  // Handle delete action account.
-  const handleDeleteAccount = (account) => {
+  /** Opens the deletion confirmation for the selected account. */
+  const handleDeleteAccount = (account: AccountTableRow) => {
     openAlert('account-delete', { accountId: account.id });
   };
 
-  // Handle activate action account.
-  const handleActivateAccount = (account) => {
+  /** Opens the activation confirmation for an inactive account. */
+  const handleActivateAccount = (account: AccountTableRow) => {
     openAlert('account-activate', { accountId: account.id });
   };
 
-  // Handle inactivate action account.
-  const handleInactivateAccount = (account) => {
+  /** Opens the deactivation confirmation for an active account. */
+  const handleInactivateAccount = (account: AccountTableRow) => {
     openAlert('account-inactivate', { accountId: account.id });
   };
 
-  // Handle edit account action.
-  const handleEditAccount = (account) => {
+  /** Opens the account form with the selected account's details. */
+  const handleEditAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.Edit,
       accountId: account.id,
     });
   };
 
-  // Handle view detail account.
-  const handleViewDetailAccount = ({ id }) => {
+  /** Opens the details drawer for the clicked account. */
+  const handleViewDetailAccount = ({ id }: AccountTableRow) => {
     openDrawer(DRAWERS.ACCOUNT_DETAILS, { accountId: id });
   };
 
-  // Handle new child button click.
-  const handleNewChildAccount = (account) => {
+  /** Prefills a new sub-account with its parent's ID and account type. */
+  const handleNewChildAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.NewChild,
       parentAccountId: account.id,
-      accountType: account.account_type,
+      accountType: account.accountType,
     });
   };
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.ACCOUNT_DETAILS, { accountId: cell.row.original.id });
+  const payload = {
+    onEdit: handleEditAccount,
+    onDelete: handleDeleteAccount,
+    onActivate: handleActivateAccount,
+    onInactivate: handleInactivateAccount,
+    onNewChild: handleNewChildAccount,
+    onViewDetails: handleViewDetailAccount,
   };
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.ACCOUNTS);
+
+  /** Identifies account cells and opens the correct row at any depth. */
+  const getCellProps: AccountsTableProps['getCellProps'] = ({
+    row,
+    column,
+  }) => ({
+    'data-testId': column.id === 'name' ? 'account-row' : undefined,
+    'data-account-id': row.original.id,
+    className: row.original.active ? undefined : 'inactive',
+    onClick: onCellDetailClick(() => handleViewDetailAccount(row.original)),
+  });
+
+  /** Builds the context menu for the account under the pointer. */
+  const bodyContextMenuRenderer: AccountsTableProps['bodyContextMenuRenderer'] =
+    (context) => {
+      const row = context.getTargetRow();
+      return row && <ActionsMenu account={row.original} payload={payload} />;
+    };
 
   return (
-    <DataTable
-      noInitialFetch={true}
-      columns={columns}
-      data={accounts}
-      selectionColumn={true}
-      expandable={true}
-      sticky={true}
-      loading={isAccountsLoading}
-      headerLoading={isAccountsLoading}
-      progressBarLoading={isAccountsFetching}
-      rowClassNames={rowClassNames}
-      autoResetExpanded={false}
-      autoResetSortBy={false}
-      autoResetSelectedRows={false}
-      expandColumnSpace={1}
-      expandToggleColumn={2}
-      selectionColumnWidth={45}
-      TableCellRenderer={TableFastCell}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      ContextMenu={ActionsMenu}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={accountsTableSize == 'small' ? 40 : 42}
-      vListOverscanRowCount={0}
-      onCellClick={handleCellClick}
-      initialColumnsWidths={initialColumnsWidths}
-      onColumnResizing={handleColumnResizing}
-      size={accountsTableSize}
-      payload={{
-        onEdit: handleEditAccount,
-        onDelete: handleDeleteAccount,
-        onActivate: handleActivateAccount,
-        onInactivate: handleInactivateAccount,
-        onNewChild: handleNewChildAccount,
-        onViewDetails: handleViewDetailAccount,
-      }}
-    />
+    <>
+      {isAccountsFetching && !isAccountsLoading && <MaterialProgressBar />}
+      <BlueprintTable<AccountTableRow>
+        data={data}
+        columns={columns}
+        getRowId={getRowId}
+        getSubRows={getSubRows}
+        autoResetExpanded={false}
+        {...expansion}
+        rowExpanderButtonProps={rowExpanderButtonProps}
+        enableRowHeader={false}
+        enableRowVirtualization
+        htmlProps={{ className: isSmall ? 'table-size--small' : undefined }}
+        {...getDashboardTableProps(isSmall)}
+        enableSorting
+        state={tableState}
+        onColumnSizingChange={setColumnSizing}
+        showRowSelectionCheckboxes
+        enableSubRowSelection={false}
+        rowSelection={rowSelection}
+        onRowSelectionChange={onRowSelectionChange}
+        getCellProps={getCellProps}
+        enableBodyContextMenu={!isAccountsFetching}
+        bodyContextMenuRenderer={bodyContextMenuRenderer}
+        enableGhostCells
+        loadingOptions={loadingOptions}
+      />
+      {isEmpty && (
+        <EmptyStatus title={intl.get('there_is_no_results_in_the_table')} />
+      )}
+    </>
   );
 }
 
-export default compose(
-  withAlertsActions,
-  withDrawerActions,
+export const AccountsDataTable = FF.pipe(
+  AccountsDataTableInner,
+  withAccounts(({ accountsSelectedRows }) => ({ accountsSelectedRows })),
+  withAccountsTableActions,
   withDialogActions,
-  withSettings(({ accountsSettings }) => ({
-    accountsTableSize: accountsSettings.tableSize,
-  })),
-)(AccountsDataTable);
+  withDrawerActions,
+  withAlertActions,
+);

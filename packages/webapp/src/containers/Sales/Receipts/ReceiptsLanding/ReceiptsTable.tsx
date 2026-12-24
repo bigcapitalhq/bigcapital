@@ -1,30 +1,40 @@
-// @ts-nocheck
-import React, { useCallback } from 'react';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { useHistory } from 'react-router-dom';
-
-import { compose } from '@/utils';
 import {
-  DataTable,
-  DashboardContentTable,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-} from '@/components';
-import { TABLES } from '@/constants/tables';
-
-import ReceiptsEmptyStatus from './ReceiptsEmptyStatus';
-
-import withReceipts from './withReceipts';
-import withReceiptsActions from './withReceiptsActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withSettings from '@/containers/Settings/withSettings';
-
+  useReceiptsTableColumns,
+  ActionsMenu,
+  ReceiptTableRow,
+} from './components';
+import { ReceiptsEmptyStatus } from './ReceiptsEmptyStatus';
 import { useReceiptsListContext } from './ReceiptsListProvider';
-import { useReceiptsTableColumns, ActionsMenu } from './components';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { withReceipts } from './withReceipts';
+import { withReceiptsActions } from './withReceiptsActions';
+import type { WithReceiptsProps } from './withReceipts';
+import type { WithReceiptsActionsProps } from './withReceiptsActions';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+
+const Table = createDashboardListTable({
+  tableName: TABLES.RECEIPTS,
+  rowName: 'receipt',
+  identifierColumn: 'receipt_number',
+  ActionsMenu,
+});
+
+interface ReceiptsDataTableProps
+  extends Pick<WithReceiptsProps, 'receiptTableState' | 'receiptSelectedRows'>,
+    WithReceiptsActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps,
+    WithDialogActionsProps {}
 
 /**
  * Sale receipts datatable.
@@ -32,11 +42,13 @@ import { DialogsName } from '@/constants/dialogs';
 function ReceiptsDataTable({
   // #withReceiptsActions
   setReceiptsTableState,
+  setReceiptsSelectedRows,
 
   // #withReceipts
   receiptTableState,
+  receiptSelectedRows,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
@@ -44,10 +56,7 @@ function ReceiptsDataTable({
 
   // #withDialogAction
   openDialog,
-
-  // #withSettings
-  receiptsTableSize,
-}) {
+}: ReceiptsDataTableProps) {
   const history = useHistory();
 
   // Receipts list context.
@@ -57,112 +66,80 @@ function ReceiptsDataTable({
     isReceiptsFetching,
     isReceiptsLoading,
     isEmptyStatus,
+    receiptSettings,
   } = useReceiptsListContext();
 
   // Receipts table columns.
   const columns = useReceiptsTableColumns();
 
   // Handle receipt edit action.
-  const handleEditReceipt = ({ id }) => {
+  const handleEditReceipt = ({ id }: ReceiptTableRow) => {
     history.push(`/receipts/${id}/edit`);
   };
 
   // Handles receipt delete action.
-  const handleDeleteReceipt = (receipt) => {
+  const handleDeleteReceipt = (receipt: ReceiptTableRow) => {
     openAlert('receipt-delete', { receiptId: receipt.id });
   };
 
   // Handles receipt close action.
-  const handleCloseReceipt = (receipt) => {
+  const handleCloseReceipt = (receipt: ReceiptTableRow) => {
     openAlert('receipt-close', { receiptId: receipt.id });
   };
 
   // Handle view detail receipt.
-  const handleViewDetailReceipt = ({ id }) => {
+  const handleViewDetailReceipt = ({ id }: ReceiptTableRow) => {
     openDrawer(DRAWERS.RECEIPT_DETAILS, { receiptId: id });
   };
 
   // Handle print receipt.
-  const handlePrintInvoice = ({ id }) => {
+  const handlePrintInvoice = ({ id }: ReceiptTableRow) => {
     openDialog('receipt-pdf-preview', { receiptId: id });
   };
 
   // Handle send mail receipt.
-  const handleSendMailReceipt = ({ id }) => {
-    openDialog(DialogsName.ReceiptMail, { receiptId: id });
+  const handleSendMailReceipt = ({ id }: ReceiptTableRow) => {
+    openDrawer(DRAWERS.RECEIPT_SEND_MAIL, { receiptId: id });
   };
-
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.RECEIPTS);
-
-  // Handles the datable fetch data once the state changing.
-  const handleDataTableFetchData = useCallback(
-    ({ sortBy, pageIndex, pageSize }) => {
-      setReceiptsTableState({
-        pageIndex,
-        pageSize,
-        sortBy,
-      });
-    },
-    [setReceiptsTableState],
-  );
 
   if (isEmptyStatus) {
     return <ReceiptsEmptyStatus />;
   }
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.RECEIPT_DETAILS, { receiptId: cell.row.original.id });
+
+  const actions = {
+    onEdit: handleEditReceipt,
+    onDelete: handleDeleteReceipt,
+    onClose: handleCloseReceipt,
+    onViewDetails: handleViewDetailReceipt,
+    onPrint: handlePrintInvoice,
+    onSendMail: handleSendMailReceipt,
   };
 
   return (
-    <DashboardContentTable>
-      <DataTable
-        columns={columns}
-        data={receipts}
-        loading={isReceiptsLoading}
-        headerLoading={isReceiptsLoading}
-        progressBarLoading={isReceiptsFetching}
-        onFetchData={handleDataTableFetchData}
-        manualSortBy={true}
-        selectionColumn={true}
-        noInitialFetch={true}
-        sticky={true}
-        pagination={true}
-        pagesCount={pagination.pagesCount}
-        manualPagination={true}
-        autoResetSortBy={false}
-        autoResetPage={false}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={ActionsMenu}
-        onCellClick={handleCellClick}
-        initialColumnsWidths={initialColumnsWidths}
-        onColumnResizing={handleColumnResizing}
-        size={receiptsTableSize}
-        payload={{
-          onEdit: handleEditReceipt,
-          onDelete: handleDeleteReceipt,
-          onClose: handleCloseReceipt,
-          onViewDetails: handleViewDetailReceipt,
-          onPrint: handlePrintInvoice,
-          onSendMail: handleSendMailReceipt,
-        }}
-      />
-    </DashboardContentTable>
+    <Table
+      columns={columns}
+      data={receipts}
+      total={pagination?.total}
+      loading={isReceiptsLoading}
+      fetching={isReceiptsFetching}
+      compact={isSmallTableSize(receiptSettings?.tableSize)}
+      query={receiptTableState}
+      setQuery={setReceiptsTableState}
+      selectedIds={receiptSelectedRows}
+      setSelectedIds={setReceiptsSelectedRows}
+      actions={actions}
+    />
   );
 }
 
-export default compose(
-  withAlertsActions,
-  withReceiptsActions,
-  withDrawerActions,
-  withDialogActions,
-  withReceipts(({ receiptTableState }) => ({
+export const ReceiptsTable = FF.pipe(
+  ReceiptsDataTable,
+  withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
     receiptTableState,
+    receiptSelectedRows,
   })),
-  withSettings(({ receiptSettings }) => ({
-    receiptsTableSize: receiptSettings?.tableSize,
-  })),
-)(ReceiptsDataTable);
+  withDialogActions,
+  withDrawerActions,
+  withReceiptsActions,
+  withAlertActions,
+);

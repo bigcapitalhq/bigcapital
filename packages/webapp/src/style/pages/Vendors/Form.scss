@@ -4,6 +4,16 @@
   $self: '.page-form';
   padding: 20px;
 
+  --x-border: #e4e4e4;
+  --x-color-tabs-border: #f0f0f0;
+  --x-color-tabs-tab-item-text: #888;
+
+  .#{$ns}-dark & {
+    --x-border: var(--color-dark-gray3);
+    --x-color-tabs-border: var(--color-dark-gray3);
+    --x-color-tabs-tab-item-text: var(--color-light-gray1);
+  }
+
   #{$self}__header {
     padding: 0;
   }
@@ -11,24 +21,24 @@
     padding: 10px 0 0;
     margin: 0 0 20px;
     overflow: hidden;
-    border-bottom: 1px solid #e4e4e4;
+    border-bottom: 1px solid var(--x-border);
     max-width: 1000px;
   }
 
-  .bp4-form-group {
+  .#{$ns}-form-group {
     max-width: 500px;
 
-    .bp4-control {
+    .#{$ns}-control {
       margin-top: 8px;
       margin-bottom: 8px;
     }
 
-    &.bp4-inline {
-      .bp4-label {
+    &.#{$ns}-inline {
+      .#{$ns}-label {
         min-width: 150px;
       }
     }
-    .bp4-form-content {
+    .#{$ns}-form-content {
       width: 100%;
     }
   }
@@ -36,7 +46,7 @@
   .form-group--contact_name {
     max-width: 600px;
 
-    .bp4-control-group > * {
+    .#{$ns}-control-group > * {
       flex-shrink: unset;
 
       &:not(:last-child) {
@@ -52,16 +62,16 @@
     }
   }
 
-  .bp4-form-group {
+  .#{$ns}-form-group {
     margin-bottom: 14px;
   }
 
-  .bp4-tab-panel {
+  .#{$ns}-tab-panel {
     margin-top: 26px;
   }
 
   .form-group--phone-number {
-    .bp4-control-group > * {
+    .#{$ns}-control-group > * {
       flex-shrink: unset;
       padding-right: 5px;
       padding-left: 5px;
@@ -88,20 +98,20 @@
     // Tab panels.
     .tab-panel {
       &--address {
-        .bp4-form-group {
+        .#{$ns}-form-group {
           max-width: 440px;
 
-          &.bp4-inline {
-            .bp4-label {
+          &.#{$ns}-inline {
+            .#{$ns}-label {
               min-width: 145px;
             }
           }
 
-          .bp4-form-content {
+          .#{$ns}-form-content {
             width: 100%;
           }
 
-          textarea.bp4-input {
+          textarea.#{$ns}-input {
             max-width: 100%;
             width: 100%;
             min-height: 50px;
@@ -110,7 +120,7 @@
       }
       &--note {
         .form-group--note {
-          .bp4-form-group {
+          .#{$ns}-form-group {
             max-width: 600px;
           }
           textarea {
@@ -126,8 +136,8 @@
     }
   }
 
-  .bp4-tabs {
-    .bp4-tab-list {
+  .#{$ns}-tabs {
+    .#{$ns}-tab-list {
       position: relative;
 
       &:before {
@@ -136,16 +146,16 @@
         bottom: 0;
         width: 100%;
         height: 2px;
-        background: #f0f0f0;
+        background: var(--x-color-tabs-border);
       }
 
       > *:not(:last-child) {
         margin-right: 25px;
       }
 
-      &.bp4-large > .bp4-tab {
+      &.#{$ns}-large > .#{$ns}-tab {
         font-size: 15px;
-        color: #555;
+        color: var(--x-color-tabs-tab-item-text);
 
         &[aria-selected='true'],
         &:not([aria-disabled='true']):hover {
@@ -153,10 +163,5 @@
         }
       }
     }
-  }
-
-  #{$self}__floating-actions {
-    // margin-left: -40px;
-    // margin-right: -40px;
   }
 }

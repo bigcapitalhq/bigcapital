@@ -1,72 +1,80 @@
-// import browserslist from 'browserslist';
-// import { browserslistToTargets } from 'lightningcss';
-import { defineConfig } from 'vite'
-import tsconfigPaths from 'vite-tsconfig-paths'
+import react from '@vitejs/plugin-react';
+import legacy from '@vitejs/plugin-legacy';
+import path from 'node:path';
+import { defineConfig, loadEnv, type PluginOption } from 'vite';
+import fixReactVirtualized from 'esbuild-plugin-react-virtualized';
 
-export default defineConfig({
-  define: {
-    global: 'window'
-  },
-  server: {
-    port: 4000,
-    proxy: {
-      // Use a wildcard pattern to match all API requests
-      '/api': {
-        target: 'http://localhost:3000', // Target backend base URL
-        changeOrigin: true, // Needed for virtual hosted sites
-        secure: false, // If the backend uses self-signed certificates
-        // rewrite: (path) => path.replace(/^\/api/, ''), // Rewrite URL path
-      },
-    },
-  },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        additionalData: `
-          
-        `
-        // @import "./src/styles/_animations.scss";
-        // @import "./src/styles/_variables.scss";
-        // @import "./src/styles/_mixins.scss";
-        // @import "./src/styles/_helpers.scss";
-      }
+const allowedEnvPrefixes = ['VITE_', 'REACT_APP_', 'PUBLIC_URL'];
+
+const pickClientEnv = (env: Record<string, string>) =>
+  Object.keys(env).reduce<Record<string, string>>((acc, key) => {
+    if (allowedEnvPrefixes.some((prefix) => key.startsWith(prefix))) {
+      acc[key] = env[key];
     }
-  },
-  // build: {
-  //   cssMinify: 'lightningcss',
-  // },
-  // css: {
-  //   transformer: 'lightningcss',
-  //   lightningcss: {
-  //     targets: browserslistToTargets(browserslist('>= 0.25%')),
-  //   },
-  // },
-  // build: {
-  //   rollupOptions: {
-  //     external: ['']
-  //   }
-  // },
-  build: {
-    rollupOptions: {
-      output: {
-        // Enhances chunking by separating vendor code
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            return 'vendors';
-          }
+
+    return acc;
+  }, {});
+
+// https://vitejs.dev/config/
+export default defineConfig(({ mode }) => {
+  const rootDir = __dirname;
+  const env = loadEnv(mode, rootDir, '');
+  const clientEnv = pickClientEnv(env);
+  const port = Number(env.PORT) || 4000;
+  const plugins: PluginOption[] = [
+    react(),
+    legacy({
+      targets: ['defaults', 'not IE 11'],
+      additionalLegacyPolyfills: ['regenerator-runtime/runtime'],
+    }),
+  ];
+
+  return {
+    plugins,
+    root: rootDir,
+    resolve: {
+      alias: {
+        '@': path.resolve(rootDir, 'src'),
+        '@public': path.resolve(rootDir, 'public'),
+        path: 'path-browserify',
+      },
+      dedupe: [
+        'react',
+        'react-dom',
+        '@emotion/react',
+        '@emotion/css',
+        '@xstyled/emotion',
+      ],
+    },
+    define: {
+      'process.env': {
+        NODE_ENV: mode,
+        PUBLIC_URL: clientEnv.PUBLIC_URL ?? '/',
+        ...clientEnv,
+      },
+    },
+    server: {
+      host: true,
+      port,
+      proxy: {
+        '/api': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/socket': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
+          changeOrigin: true,
+          ws: true,
         },
       },
     },
-  },
-  resolve: {
-    alias: [
-      {
-        find: /^~.+/,
-        replacement: (val: string) => {
-          return val.replace(/^~/, "");
-        },
+    build: {
+      outDir: 'dist',
+    },
+    optimizeDeps: {
+      esbuildOptions: {
+        plugins: [fixReactVirtualized as any],
       },
-    ],
-  },
-  plugins: [tsconfigPaths()],
+    },
+  };
 });

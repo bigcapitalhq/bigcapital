@@ -1,7 +1,3 @@
-// @ts-nocheck
-import React from 'react';
-import styled from 'styled-components';
-import intl from 'react-intl-universal';
 import {
   Button,
   Position,
@@ -10,30 +6,67 @@ import {
   Intent,
   Divider,
   Classes,
+  Popover,
 } from '@blueprintjs/core';
-import { Popover2 } from '@blueprintjs/popover2';
-
-import { Hint, Icon, If, FormattedMessage as T } from '@/components';
+import React from 'react';
+import intl from 'react-intl-universal';
+import styled from 'styled-components';
 import { useTransactionsLockingContext } from './TransactionsLockingProvider';
-import { safeInvoke } from '@/utils';
+import type { TransactionsLockingMeta } from '@bigcapital/sdk-ts';
+import { Hint, Icon, If, FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
+
+export interface TransactionLockingHandlers {
+  onLock?: (module: string, event: React.MouseEvent) => void;
+  onEditLock?: (
+    module: string,
+    isEnabled: boolean,
+    event: React.MouseEvent,
+  ) => void;
+  onCancelLock?: (module: string, event: React.MouseEvent) => void;
+  onUnlockPartial?: (module: string, event: React.MouseEvent) => void;
+  onCancelUnlockPartial?: (module: string, event: React.MouseEvent) => void;
+}
+
+export interface TransactionsLockingItemModuleProps
+  extends TransactionLockingHandlers {
+  module: TransactionsLockingMeta;
+}
+
+export interface TransactionLockingContentProps
+  extends TransactionLockingHandlers {
+  name: string;
+  module: string;
+  description: string;
+  isEnabled: boolean;
+  isPartialUnlock: boolean;
+  lockToDate: string;
+  lockReason: string;
+  unlockReason: string;
+  unlockFromDate: string;
+  unlockToDate: string;
+}
 
 /**
  * Transaction locking module item.
  * @returns {React.JSX}
  */
-export function TransactionsLockingItemModule({ module, ...rest }) {
+export function TransactionsLockingItemModule({
+  module,
+  ...rest
+}: TransactionsLockingItemModuleProps) {
   return (
     <TransactionLockingContent
-      name={module.formatted_module}
+      name={module.formattedModule}
       module={module.module}
       description={module.description}
-      isEnabled={module.is_enabled}
-      isPartialUnlock={module.is_partial_unlock}
-      lockToDate={module.formatted_lock_to_date}
-      lockReason={module.lock_reason}
-      unlockReason={module.unlock_reason}
-      unlockFromDate={module.formatted_unlock_from_date}
-      unlockToDate={module.formatted_unlock_to_date}
+      isEnabled={module.isEnabled}
+      isPartialUnlock={module.isPartialUnlock}
+      lockToDate={module.formattedLockToDate}
+      lockReason={module.lockReason}
+      unlockReason={module.unlockReason}
+      unlockFromDate={module.formattedUnlockFromDate}
+      unlockToDate={module.formattedUnlockToDate}
       {...rest}
     />
   );
@@ -43,26 +76,40 @@ export function TransactionsLockingItemModule({ module, ...rest }) {
  * Transactions locking items modules list.
  * @returns {React.JSX}
  */
-export function TransactionsLockingList({ ...rest }) {
-  const {
-    transactionsLocking: { modules },
-  } = useTransactionsLockingContext();
+export function TransactionsLockingList({
+  ...rest
+}: Omit<TransactionsLockingItemModuleProps, 'module'>) {
+  const { transactionsLocking } = useTransactionsLockingContext();
+  const modules = transactionsLocking?.modules ?? [];
 
-  return modules.map((module) => (
-    <TransactionsLockingItemModule module={module} {...rest} />
-  ));
+  return (
+    <>
+      {modules.map((module) => (
+        <TransactionsLockingItemModule
+          key={module.module}
+          module={module}
+          {...rest}
+        />
+      ))}
+    </>
+  );
 }
 
 /**
  * Transactions locking full module item.
  * @returns {React.JSX}
  */
-export function TransactionsLockingFull({ ...rest }) {
-  const {
-    transactionsLocking: { all },
-  } = useTransactionsLockingContext();
+export function TransactionsLockingFull({
+  ...rest
+}: Omit<TransactionsLockingItemModuleProps, 'module'>) {
+  const { transactionsLocking } = useTransactionsLockingContext();
 
-  return <TransactionsLockingItemModule module={all} {...rest} />;
+  if (!transactionsLocking) {
+    return null;
+  }
+  return (
+    <TransactionsLockingItemModule module={transactionsLocking.all} {...rest} />
+  );
 }
 
 /**
@@ -83,9 +130,9 @@ export function TransactionLockingSkeletonList() {
  * Transactions locking skeleton item.
  * @returns {React.JSX}
  */
-export const TransactionLockingItemSkeleton = ({}) => {
+export const TransactionLockingItemSkeleton = () => {
   return (
-    <TransactionLockingWrapp>
+    <TransactionLockingWrapp isEnabled={false}>
       <TransLockingInner>
         <TransLockingIcon>
           <Icon icon="lock" iconSize={24} />
@@ -105,37 +152,30 @@ export const TransactionLockingItemSkeleton = ({}) => {
   );
 };
 
-const TransactionsLockingItemContext = React.createContext();
+const TransactionsLockingItemContext = React.createContext<
+  TransactionLockingContentProps | undefined
+>(undefined);
 
-const useTransactionsLockingItemContext = () =>
-  React.useContext(TransactionsLockingItemContext);
+const useTransactionsLockingItemContext =
+  (): TransactionLockingContentProps => {
+    const context = React.useContext(TransactionsLockingItemContext);
+
+    if (!context) {
+      throw new Error(
+        'useTransactionsLockingItemContext must be used within a TransactionLockingContent',
+      );
+    }
+    return context;
+  };
 
 /**
  * Transactions locking item.
  * @returns {React.JSX}
  */
-export const TransactionLockingContent = (props) => {
-  const {
-    name,
-    description,
-    module,
-
-    isEnabled,
-    lockToDate,
-    lockReason,
-
-    // Unlock props.
-    isPartialUnlock,
-    unlockToDate,
-    unlockFromDate,
-    unlockReason,
-
-    onLock,
-    onCancelLock,
-    onEditLock,
-    onUnlockPartial,
-    onCancelUnlockPartial,
-  } = props;
+export const TransactionLockingContent = (
+  props: TransactionLockingContentProps,
+) => {
+  const { isEnabled } = props;
 
   return (
     <TransactionsLockingItemContext.Provider value={props}>
@@ -196,7 +236,7 @@ function TransactionsLockingItemContent() {
             )}
           </TransLockingItemDesc>
 
-          <If condition={lockReason}>
+          <If condition={!!lockReason}>
             <TransLockingReason>
               {intl.formatHTMLMessage(
                 { id: 'transactions_locking.lock_reason' },
@@ -219,7 +259,7 @@ function TransactionsLockingItemContent() {
             )}
           </TransLockingItemDesc>
 
-          <If condition={unlockReason}>
+          <If condition={!!unlockReason}>
             <TransLockingReason>
               {intl.formatHTMLMessage(
                 { id: 'transactions_locking.unlock_reason' },
@@ -251,21 +291,21 @@ function TransactionsLockingItemActions() {
     onCancelUnlockPartial,
   } = useTransactionsLockingItemContext();
 
-  const handleLockClick = (event) => {
-    safeInvoke(onLock, module, event);
+  const handleLockClick = (event: React.MouseEvent) => {
+    onLock?.(module, event);
   };
-  const handleEditBtn = (event) => {
-    safeInvoke(onEditLock, module, isEnabled, event);
+  const handleEditBtn = (event: React.MouseEvent) => {
+    onEditLock?.(module, isEnabled, event);
   };
-  const handleUnlockPartial = (event) => {
-    safeInvoke(onUnlockPartial, module, event);
+  const handleUnlockPartial = (event: React.MouseEvent) => {
+    onUnlockPartial?.(module, event);
   };
 
-  const handleUnlockFull = (event) => {
-    safeInvoke(onCancelLock, module, event);
+  const handleUnlockFull = (event: React.MouseEvent) => {
+    onCancelLock?.(module, event);
   };
-  const handleCancelPartialUnlock = (event) => {
-    safeInvoke(onCancelUnlockPartial, module, event);
+  const handleCancelPartialUnlock = (event: React.MouseEvent) => {
+    onCancelUnlockPartial?.(module, event);
   };
 
   return (
@@ -291,7 +331,7 @@ function TransactionsLockingItemActions() {
           <T id={'edit'} />
         </Button>
         <Divider />
-        <Popover2
+        <Popover
           content={
             <Menu>
               <MenuItem
@@ -319,26 +359,26 @@ function TransactionsLockingItemActions() {
           <Button small={true} minimal={true} intent={Intent.PRIMARY}>
             <T id={'transactions_locking.unlock'} />
           </Button>
-        </Popover2>
+        </Popover>
       </If>
     </TransLockingActions>
   );
 }
 
-const TransactionLockingWrapp = styled.div`
+const TransactionLockingWrapp = styled.div<{ isEnabled: boolean }>`
   display: flex;
   align-items: center;
   border-radius: 6px;
-  border: 1px solid #c4d2d7;
+  border: 1px solid var(--color-transaction-locking-item-border);
   padding: 16px 18px;
   margin-bottom: 25px;
-  background: #fff;
+  background: var(--color-transaction-locking-item-background);
   box-shadow: 0 4px 20px -5px rgb(0 8 36 / 5%);
 
   ${(props) =>
     props.isEnabled &&
     `
-    border-color: #fc8483; 
+    border-color: var(--color-transaction-locking-item-enabled-border);
 
     ${TransLockingIcon} {
       color: #ef6d6d;
@@ -364,15 +404,20 @@ const TransLockingItemDesc = styled.p`
 `;
 
 const TransLockingIcon = styled.div`
-  border: 1px solid #d2dde2;
+  --x-text-color: #93a1ba;
+
+  .${NS}-dark & {
+    --x-text-color: rgba(255, 255, 255, 0.6);
+  }
+  border: 1px solid var(--color-transaction-locking-item-icon-border);
   height: 45px;
   width: 45px;
   text-align: center;
   line-height: 45px;
   border-radius: 8px;
-  color: #93a1ba;
+  color: var(--x-text-color);
 
-  .bp4-icon {
+  .${NS}-icon {
     position: relative;
     top: 1px;
   }
@@ -381,7 +426,7 @@ const TransLockingIcon = styled.div`
 export const TransLockingActions = styled.div`
   display: flex;
 
-  .bp4-divider {
+  .${NS}-divider {
     margin: 2px;
   }
 `;
@@ -395,15 +440,24 @@ export const TransLockingContent = styled.div`
 
 export const TransLockingReason = styled.div`
   font-size: 13px;
+  --x-text-color: #777;
 
+  .${NS}-dark & {
+    --x-text-color: rgba(255, 255, 255, 0.6);
+  }
   strong {
-    color: #777;
+    color: var(--x-text-color);
   }
 `;
 
 const TransUnlockWrap = styled.div`
+  -x-border-color: #ddd;
+
+  .${NS}-dark & {
+    --x-border-color: rgba(255, 255, 255, 0.1);
+  }
   padding-top: 10px;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--x-border-color);
   margin-top: 10px;
 
   ${TransLockingReason} {

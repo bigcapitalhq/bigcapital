@@ -1,58 +1,66 @@
-// @ts-nocheck
-import React, { useMemo } from 'react';
-import { Formik, Form } from 'formik';
 import { Intent } from '@blueprintjs/core';
-import intl from 'react-intl-universal';
-import * as R from 'ramda';
-import { isEmpty, omit } from 'lodash';
+import { css } from '@emotion/css';
 import classNames from 'classnames';
+import { Formik, Form, type FormikHelpers } from 'formik';
+import { sumBy, round, isEmpty } from 'lodash';
+import { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-
-import { CLASSES } from '@/constants/classes';
+import { JournalSyncIncrementSettingsToForm } from './components';
 import {
   CreateJournalSchema,
   EditJournalSchema,
 } from './MakeJournalEntries.schema';
+import { MakeJournalEntriesField } from './MakeJournalEntriesField';
+import { MakeJournalEntriesHeader } from './MakeJournalEntriesHeader';
+import { MakeJournalFormDialogs } from './MakeJournalFormDialogs';
+import { MakeJournalFloatingAction as MakeJournalFormFloatingActions } from './MakeJournalFormFloatingActions';
+import { MakeJournalFormFooter } from './MakeJournalFormFooter';
+import { MakeJournalFormTopBar } from './MakeJournalFormTopBar';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
-import MakeJournalEntriesHeader from './MakeJournalEntriesHeader';
-import MakeJournalFormFloatingActions from './MakeJournalFormFloatingActions';
-import MakeJournalEntriesField from './MakeJournalEntriesField';
-import MakeJournalFormFooter from './MakeJournalFormFooter';
-import MakeJournalFormDialogs from './MakeJournalFormDialogs';
-import MakeJournalFormTopBar from './MakeJournalFormTopBar';
-
-import withSettings from '@/containers/Settings/withSettings';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-
-import { AppToaster } from '@/components';
-import { compose, orderingLinesIndexes, transactionNumber } from '@/utils';
 import {
   transformErrors,
   transformToEditForm,
+  transformTemplateToForm,
+  transformFormValuesToRequest,
   defaultManualJournal,
+  type MakeJournalEntry,
+  type MakeJournalFormValues,
+  type MakeJournalErrorResponse,
 } from './utils';
-import { JournalSyncIncrementSettingsToForm } from './components';
+import { AppToaster } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { CLASSES } from '@/constants/classes';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { transactionNumber } from '@/utils';
 
 /**
  * Journal entries form.
  */
-function MakeJournalEntriesForm({
-  // #withSettings
-  journalNextNumber,
-  journalNumberPrefix,
-  journalAutoIncrement,
+function MakeJournalEntriesFormInner() {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
   // Journal form context.
   const {
     createJournalMutate,
     editJournalMutate,
     isNewMode,
     manualJournal,
+    template,
     submitPayload,
+    manualJournalsSettings,
   } = useMakeJournalFormContext();
+
+  // Auto-increment settings derived from the manual journals settings group.
+  const journalNextNumber = manualJournalsSettings?.nextNumber as
+    | number
+    | undefined;
+  const journalNumberPrefix = manualJournalsSettings?.numberPrefix as
+    | string
+    | undefined;
+  const journalAutoIncrement = manualJournalsSettings?.autoIncrement as
+    | boolean
+    | undefined;
 
   const history = useHistory();
 
@@ -61,42 +69,57 @@ function MakeJournalEntriesForm({
     journalNumberPrefix,
     journalNextNumber,
   );
-
   // Form initial values.
-  const initialValues = useMemo(
-    () => ({
-      ...(!isEmpty(manualJournal)
-        ? {
-            ...transformToEditForm(manualJournal),
-          }
-        : {
-            ...defaultManualJournal,
-            // If the auto-increment mode is enabled, take the next journal
-            // number from the settings.
-            ...(journalAutoIncrement && {
-              journal_number: journalNumber,
-            }),
-            currency_code: base_currency,
-          }),
-    }),
-    [manualJournal, base_currency, journalNumber, journalAutoIncrement],
-  );
+  const initialValues = useMemo<MakeJournalFormValues>(() => {
+    if (!isEmpty(manualJournal)) {
+      return transformToEditForm(manualJournal);
+    }
+    const defaultValues: MakeJournalFormValues = {
+      ...defaultManualJournal,
+      // If the auto-increment mode is enabled, take the next journal
+      // number from the settings.
+      ...(journalAutoIncrement && {
+        journalNumber,
+      }),
+      currencyCode: baseCurrency ?? '',
+    };
+    return template
+      ? { ...defaultValues, ...transformTemplateToForm(template) }
+      : defaultValues;
+  }, [
+    manualJournal,
+    baseCurrency,
+    journalNumber,
+    journalAutoIncrement,
+    template,
+  ]);
 
   // Handle the form submiting.
-  const handleSubmit = (values, { setErrors, setSubmitting, resetForm }) => {
+  const handleSubmit = (
+    values: MakeJournalFormValues,
+    {
+      setErrors,
+      setSubmitting,
+      resetForm,
+    }: FormikHelpers<MakeJournalFormValues>,
+  ) => {
     setSubmitting(true);
     const entries = values.entries.filter(
       (entry) => entry.debit || entry.credit,
     );
-    const getTotal = (type = 'credit') => {
-      return entries.reduce((total, item) => {
-        return item[type] ? item[type] + total : total;
-      }, 0);
+    // Updated getTotal function using lodash
+    const getTotal = (type: 'credit' | 'debit'): number => {
+      return round(
+        sumBy(entries, (entry: MakeJournalEntry) =>
+          parseFloat(String(entry[type] || 0)),
+        ),
+        2,
+      );
     };
     const totalCredit = getTotal('credit');
     const totalDebit = getTotal('debit');
 
-    // Validate the total credit should be eqials total debit.
+    // Validate the total credit should be equals total debit.
     if (totalCredit !== totalDebit) {
       AppToaster.show({
         message: intl.get('should_total_of_credit_and_debit_be_equal'),
@@ -112,31 +135,24 @@ function MakeJournalEntriesForm({
       setSubmitting(false);
       return;
     }
-    const form = {
-      ...omit(values, ['journal_number_manually']),
-      ...(values.journal_number_manually && {
-        journal_number: values.journal_number,
-      }),
-      entries: R.compose(orderingLinesIndexes)(entries),
-      publish: submitPayload.publish,
-    };
+    const form = transformFormValuesToRequest(values, !!submitPayload.publish);
     // Handle the request error.
     const handleError = ({
-      response: {
-        data: { errors },
-      },
+      data: { errors },
+    }: {
+      data: { errors: MakeJournalErrorResponse[] };
     }) => {
-      transformErrors(errors, { setErrors });
+      transformErrors(errors, { setErrors, entries: form.entries });
       setSubmitting(false);
     };
     // Handle the request success.
-    const handleSuccess = (errors) => {
+    const handleSuccess = () => {
       AppToaster.show({
         message: intl.get(
           isNewMode
             ? 'the_journal_has_been_created_successfully'
             : 'the_journal_has_been_edited_successfully',
-          { number: values.journal_number },
+          { number: values.journalNumber },
         ),
         intent: Intent.SUCCESS,
       });
@@ -149,7 +165,7 @@ function MakeJournalEntriesForm({
         resetForm();
       }
     };
-    if (isNewMode) {
+    if (isNewMode || !manualJournal) {
       createJournalMutate(form).then(handleSuccess).catch(handleError);
     } else {
       editJournalMutate([manualJournal.id, form])
@@ -171,29 +187,36 @@ function MakeJournalEntriesForm({
         validationSchema={isNewMode ? CreateJournalSchema : EditJournalSchema}
         onSubmit={handleSubmit}
       >
-        <Form>
-          <MakeJournalFormTopBar />
-          <MakeJournalEntriesHeader />
-          <MakeJournalEntriesField />
-          <MakeJournalFormFooter />
-          <MakeJournalFormFloatingActions />
+        <Form
+          className={css({
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+          })}
+        >
+          <PageForm flex={1}>
+            <PageForm.Body>
+              <MakeJournalFormTopBar />
+              <MakeJournalEntriesHeader />
+              <MakeJournalEntriesField />
+              <MakeJournalFormFooter />
+            </PageForm.Body>
 
-          {/* --------- Dialogs --------- */}
-          <MakeJournalFormDialogs />
+            <PageForm.Footer>
+              <MakeJournalFormFloatingActions />
+            </PageForm.Footer>
 
-          {/* --------- Effects --------- */}
-          <JournalSyncIncrementSettingsToForm />
+            {/* --------- Dialogs --------- */}
+            <MakeJournalFormDialogs />
+
+            {/* --------- Effects --------- */}
+            <JournalSyncIncrementSettingsToForm />
+          </PageForm>
         </Form>
       </Formik>
     </div>
   );
 }
 
-export default compose(
-  withSettings(({ manualJournalsSettings }) => ({
-    journalNextNumber: manualJournalsSettings?.nextNumber,
-    journalNumberPrefix: manualJournalsSettings?.numberPrefix,
-    journalAutoIncrement: manualJournalsSettings?.autoIncrement,
-  })),
-  withCurrentOrganization(),
-)(MakeJournalEntriesForm);
+export const MakeJournalEntriesForm = MakeJournalEntriesFormInner;

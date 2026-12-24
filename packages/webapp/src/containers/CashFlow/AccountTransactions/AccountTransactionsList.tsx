@@ -1,29 +1,54 @@
-// @ts-nocheck
-import React, { Suspense } from 'react';
 import { Spinner } from '@blueprintjs/core';
-
-import '@/style/pages/CashFlow/AccountTransactions/List.scss';
-
-import { DashboardPageContent } from '@/components';
-
-import AccountTransactionsActionsBar from './AccountTransactionsActionsBar';
+import * as FF from 'fp-ts/function';
+import React, { Suspense, lazy } from 'react';
+import { Redirect } from 'react-router-dom';
+import { withBanking } from '../withBanking';
+import { AccountTransactionsActionsBar } from './AccountTransactionsActionsBar';
+import { AccountTransactionsAside } from './AccountTransactionsAside';
+import { AccountTransactionsDetailsBar } from './AccountTransactionsDetailsBar';
+import { AccountTransactionsFilterTabs } from './AccountTransactionsFilterTabs';
 import {
   AccountTransactionsProvider,
   useAccountTransactionsContext,
 } from './AccountTransactionsProvider';
-import { AccountTransactionsDetailsBar } from './AccountTransactionsDetailsBar';
-import { AccountTransactionsProgressBar } from './components';
-import { AccountTransactionsFilterTabs } from './AccountTransactionsFilterTabs';
+import { AccountTransactionsLoadingBar } from './components';
+import { BankFeedBulkActionsProvider } from './components/BankFeedBulkAction';
+import type { WithBankingProps } from '../withBanking';
+import { DashboardPageContent } from '@/components';
+import { AppContentShell } from '@/components/AppShell';
+import { CashFlowDrawers } from '@/containers/CashFlow/CashFlowDrawers';
+
+interface AccountTransactionsListRootProps
+  extends Pick<WithBankingProps, 'openMatchingTransactionAside'> {}
 
 /**
  * Account transactions list.
  */
-function AccountTransactionsList() {
+function AccountTransactionsListRoot({
+  // #withBanking
+  openMatchingTransactionAside,
+}: AccountTransactionsListRootProps) {
   return (
     <AccountTransactionsProvider>
+      <CashFlowDrawers />
+
+      <AppContentShell hideAside={!openMatchingTransactionAside}>
+        <BankFeedBulkActionsProvider>
+          <AccountTransactionsMain />
+        </BankFeedBulkActionsProvider>
+        <AccountTransactionsAside />
+      </AppContentShell>
+    </AccountTransactionsProvider>
+  );
+}
+
+/** Hosts the account toolbar and the active table in the same scrolling pane. */
+function AccountTransactionsMain() {
+  return (
+    <AppContentShell.Main>
       <AccountTransactionsActionsBar />
+      <AccountTransactionsLoadingBar />
       <AccountTransactionsDetailsBar />
-      <AccountTransactionsProgressBar />
 
       <DashboardPageContent>
         <AccountTransactionsFilterTabs />
@@ -32,26 +57,41 @@ function AccountTransactionsList() {
           <AccountTransactionsContent />
         </Suspense>
       </DashboardPageContent>
-    </AccountTransactionsProvider>
+    </AppContentShell.Main>
   );
 }
 
-export default AccountTransactionsList;
-
-const AccountsTransactionsAll = React.lazy(
-  () => import('./AccountsTransactionsAll'),
+export const AccountTransactionsList = FF.pipe(
+  AccountTransactionsListRoot,
+  withBanking(
+    ({ selectedUncategorizedTransactionId, openMatchingTransactionAside }) => ({
+      selectedUncategorizedTransactionId,
+      openMatchingTransactionAside,
+    }),
+  ),
 );
 
-const AccountsTransactionsUncategorized = React.lazy(
-  () => import('./AllTransactionsUncategorized'),
+const AccountsTransactionsAll = lazy(() =>
+  import('./AccountsTransactionsAll').then((m) => ({
+    default: m.AccountTransactionsAll,
+  })),
+);
+const AccountsTransactionsUncategorized = lazy(() =>
+  import('./AllTransactionsUncategorized').then((m) => ({
+    default: m.AllTransactionsUncategorized,
+  })),
 );
 
+/** Starts a fresh feed and selection when switching bank accounts. */
 function AccountTransactionsContent() {
-  const { filterTab } = useAccountTransactionsContext();
+  const { accountId, filterTab } = useAccountTransactionsContext();
 
+  if (filterTab === 'reconciliation') {
+    return <Redirect to={`/bank-accounts/${accountId}/reconciliations`} />;
+  }
   return filterTab === 'uncategorized' ? (
-    <AccountsTransactionsUncategorized />
+    <AccountsTransactionsUncategorized key={accountId} />
   ) : (
-    <AccountsTransactionsAll />
+    <AccountsTransactionsAll key={accountId} />
   );
 }

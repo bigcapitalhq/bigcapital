@@ -1,47 +1,76 @@
-// @ts-nocheck
-import React, { useCallback } from 'react';
 import classNames from 'classnames';
-
-import { CLASSES } from '@/constants/classes';
-import { DataTableEditable } from '@/components';
-
+import React, { useCallback } from 'react';
 import { useEditableItemsEntriesColumns } from './components';
+import {
+  type BatchAvailabilityAdjustment,
+  ItemEntriesTableProvider,
+  useItemEntriesTableContext,
+} from './ItemEntriesTableProvider';
 import {
   useFetchItemRow,
   useComposeRowsOnEditTableCell,
   useComposeRowsOnRemoveTableRow,
   useComposeRowsOnNewRow,
+  useComposeRowsOnUpdateTableRow,
 } from './utils';
-import {
-  ItemEntriesTableProvider,
-  useItemEntriesTableContext,
-} from './ItemEntriesTableProvider';
+import type { ItemEntry } from '@/interfaces/ItemEntries';
+import type { Item, TaxRate } from '@bigcapital/sdk-ts';
+import { DataTableEditable } from '@/components';
+import { Features } from '@/constants';
+import { CLASSES } from '@/constants/classes';
+import { useAccounts } from '@/hooks/query';
+import { useFeatureCan } from '@/hooks/state';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
-import { ItemEntry } from '@/interfaces/ItemEntries';
 
 interface ItemsEntriesTableProps {
-  initialValue?: ItemEntry;
+  initialValue?: ItemEntry[];
   value?: ItemEntry[];
   onChange?: (entries: ItemEntry[]) => void;
-  taxRates?: any[];
+  taxRates?: TaxRate[];
   minLinesNumber?: number;
   enableTaxRates?: boolean;
+  items?: Item[];
+  itemType?: string;
+  errors?: unknown;
+  linesNumber?: number;
+  currencyCode?: string;
+  isInclusiveTax?: boolean;
+  landedCost?: boolean;
+  defaultEntry?: ItemEntry;
+  accountField?: 'sellAccountId' | 'costAccountId';
+  batchMode?: 'purchase' | 'sale' | 'return';
+  warehouseId?: number | string;
+  batchAvailabilityAdjustment?: BatchAvailabilityAdjustment;
 }
 
 /**
  * Items entries table.
  */
-function ItemsEntriesTable(props: ItemsEntriesTableProps) {
+export function ItemsEntriesTable(props: ItemsEntriesTableProps) {
   const { value, initialValue, onChange } = props;
 
-  const [localValue, handleChange] = useUncontrolled({
+  const { featureCan } = useFeatureCan();
+  const isSalesTaxFeatureCan = featureCan(Features.SalesTax);
+
+  const [localValue, handleChange] = useUncontrolled<ItemEntry[]>({
     value,
     initialValue,
     finalValue: [],
     onChange,
   });
+
   return (
-    <ItemEntriesTableProvider value={{ ...props, localValue, handleChange }}>
+    <ItemEntriesTableProvider
+      value={{
+        ...props,
+        batchMode: featureCan(Features.BatchTracking)
+          ? props.batchMode
+          : undefined,
+        enableTaxRates: props.enableTaxRates !== false && isSalesTaxFeatureCan,
+        localValue,
+        handleChange,
+      }}
+    >
       <ItemEntriesTableRoot />
     </ItemEntriesTableProvider>
   );
@@ -54,7 +83,6 @@ function ItemsEntriesTable(props: ItemsEntriesTableProps) {
 function ItemEntriesTableRoot() {
   const {
     localValue,
-    defaultEntry,
     handleChange,
     items,
     errors,
@@ -62,7 +90,14 @@ function ItemEntriesTableRoot() {
     landedCost,
     taxRates,
     itemType,
+    batchMode,
+    accountField = 'sellAccountId',
+    warehouseId,
+    batchAvailabilityAdjustment,
   } = useItemEntriesTableContext();
+
+  // Fetches the accounts list.
+  const { data: accounts } = useAccounts();
 
   // Editiable items entries columns.
   const columns = useEditableItemsEntriesColumns();
@@ -70,6 +105,7 @@ function ItemEntriesTableRoot() {
   const composeRowsOnEditCell = useComposeRowsOnEditTableCell();
   const composeRowsOnDeleteRow = useComposeRowsOnRemoveTableRow();
   const composeRowsOnNewRow = useComposeRowsOnNewRow();
+  const composeRowsOnUpdateRow = useComposeRowsOnUpdateTableRow();
 
   // Handle the fetch item row details.
   const { setItemRow, cellsLoading, isItemFetching } = useFetchItemRow({
@@ -83,21 +119,46 @@ function ItemEntriesTableRoot() {
   });
   // Handles the editor data update.
   const handleUpdateData = useCallback(
-    (rowIndex, columnId, value) => {
-      if (columnId === 'item_id') {
-        setItemRow({ rowIndex, columnId, itemId: value });
+    (rowIndex: number, columnId: string, value: unknown) => {
+      if (columnId === 'itemId') {
+        const item = items?.find((item) => item.id === value);
+        setItemRow(item ? { rowIndex, columnId, itemId: item.id } : null);
+        if (item) {
+          handleChange(
+            composeRowsOnUpdateRow(rowIndex, {
+              itemId: item.id,
+              [accountField]: item[accountField] ?? '',
+            }),
+          );
+          return;
+        }
       }
-      const newRows = composeRowsOnEditCell(rowIndex, columnId, value);
-      handleChange(newRows);
+      handleChange(composeRowsOnEditCell(rowIndex, columnId, value));
     },
-    [localValue, defaultEntry, handleChange],
+    [
+      accountField,
+      composeRowsOnEditCell,
+      composeRowsOnUpdateRow,
+      handleChange,
+      items,
+      setItemRow,
+    ],
   );
 
   // Handle table rows removing by index.
-  const handleRemoveRow = (rowIndex) => {
+  const handleRemoveRow = (rowIndex: number) => {
     const newRows = composeRowsOnDeleteRow(rowIndex);
     handleChange(newRows);
   };
+
+  // Handle updating a full row at once (used by the batch cell).
+  const handleUpdateRow = useCallback(
+    (rowIndex: number, patch: Partial<ItemEntry>) => {
+      const newRows = composeRowsOnUpdateRow(rowIndex, patch);
+      handleChange(newRows);
+    },
+    [composeRowsOnUpdateRow, handleChange],
+  );
 
   return (
     <DataTableEditable
@@ -107,15 +168,20 @@ function ItemEntriesTableRoot() {
       sticky={true}
       progressBarLoading={isItemFetching}
       cellsLoading={isItemFetching}
-      cellsLoadingCoords={cellsLoading}
+      cellsLoadingCoords={cellsLoading ?? undefined}
       payload={{
         items,
+        accounts: accounts ?? [],
         taxRates,
         errors: errors || [],
         updateData: handleUpdateData,
+        updateRow: handleUpdateRow,
         removeRow: handleRemoveRow,
-        autoFocus: ['item_id', 0],
+        autoFocus: ['itemId', 0],
         currencyCode,
+        batchMode,
+        warehouseId,
+        batchAvailabilityAdjustment,
       }}
     />
   );
@@ -124,11 +190,16 @@ function ItemEntriesTableRoot() {
 ItemsEntriesTable.defaultProps = {
   defaultEntry: {
     index: 0,
-    item_id: '',
+    itemId: '',
     description: '',
     quantity: '',
     rate: '',
     discount: '',
+    sellAccountId: '',
+    costAccountId: '',
+    batchId: null,
+    batch: null,
+    batches: [],
   },
   initialEntries: [],
   taxRates: [],
@@ -136,6 +207,5 @@ ItemsEntriesTable.defaultProps = {
   linesNumber: 1,
   minLinesNumber: 1,
   enableTaxRates: true,
+  accountField: 'sellAccountId',
 };
-
-export default ItemsEntriesTable;

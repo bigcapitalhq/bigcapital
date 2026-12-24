@@ -1,11 +1,25 @@
-// @ts-nocheck
-import React, { useEffect, Suspense } from 'react';
-import { CLASSES } from '@/constants/classes';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import { compose } from '@/utils';
 import { Spinner } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import React, { useEffect, Suspense } from 'react';
+import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
+import type { WithUniversalSearchActionsProps } from '@/containers/UniversalSearch/withUniversalSearchActions';
+import { CLASSES } from '@/constants/classes';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { withUniversalSearchActions } from '@/containers/UniversalSearch/withUniversalSearchActions';
 
-import withUniversalSearchActions from '@/containers/UniversalSearch/withUniversalSearchActions';
+interface DashboardPageOwnProps {
+  pageTitle?: string;
+  backLink?: boolean | string;
+  sidebarExpand?: boolean;
+  Component: React.ComponentType;
+  name?: string;
+  hint?: string;
+  defaultSearchResource?: string;
+}
+
+type DashboardPageProps = DashboardPageOwnProps &
+  WithDashboardActionsProps &
+  WithUniversalSearchActionsProps;
 
 /**
  * Dashboard pages wrapper.
@@ -29,7 +43,7 @@ function DashboardPage({
   // #withUniversalSearch
   setResourceTypeUniversalSearch,
   resetResourceTypeUniversalSearch,
-}) {
+}: DashboardPageProps) {
   // Hydrate the given page title.
   useEffect(() => {
     pageTitle && changePageTitle(pageTitle);
@@ -88,7 +102,7 @@ function DashboardPage({
       <Suspense
         fallback={
           <div className="dashboard__fallback-loading">
-            <Spinner size={40} value={null} />
+            <Spinner size={40} />
           </div>
         }
       >
@@ -98,8 +112,8 @@ function DashboardPage({
   );
 }
 
-export default compose(
-  withDashboardActions,
-  // withUniversalSearch,
+export default FF.pipe(
+  DashboardPage,
   withUniversalSearchActions,
-)(DashboardPage);
+  withDashboardActions,
+);

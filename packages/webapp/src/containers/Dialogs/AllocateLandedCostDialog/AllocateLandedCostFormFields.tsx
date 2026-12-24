@@ -1,227 +1,217 @@
-// @ts-nocheck
-import React from 'react';
+import { Classes, Radio, Spinner } from '@blueprintjs/core';
+import { x } from '@xstyled/emotion';
+import { useFormikContext } from 'formik';
 import intl from 'react-intl-universal';
-import { FastField, Field, ErrorMessage } from 'formik';
-import {
-  Classes,
-  FormGroup,
-  RadioGroup,
-  Radio,
-  InputGroup,
-} from '@blueprintjs/core';
-import classNames from 'classnames';
-import { FormattedMessage as T, If } from '@/components';
-import { inputIntent, handleStringChange } from '@/utils';
-import { FieldRequiredHint, ListSelect } from '@/components';
-import { CLASSES } from '@/constants/classes';
-import allocateLandedCostType from '@/constants/allocateLandedCostType';
-
-import AllocateLandedCostFormBody from './AllocateLandedCostFormBody';
-import {
-  transactionsSelectShouldUpdate,
-  allocateCostToEntries,
-  resetAllocatedCostEntries,
-} from './utils';
 import { useAllocateLandedConstDialogContext } from './AllocateLandedCostDialogProvider';
+import { AllocateLandedCostFormBody } from './AllocateLandedCostFormBody';
+import { allocateCostToEntries, resetAllocatedCostEntries } from './utils';
+import type {
+  AllocateLandedCostFormEntry,
+  AllocateLandedCostFormValues,
+  LandedCostTransaction,
+  LandedCostTransactionEntry,
+} from './types';
+import {
+  If,
+  FFormGroup,
+  FSelect,
+  FRadioGroup,
+  FInputGroup,
+  FieldRequiredHint,
+} from '@/components';
+import { AllocateLandedCostType } from '@/constants/allocateLandedCostType';
+import { handleStringChange } from '@/utils';
+
+type TransactionTypeOption = { name: string; value: string };
 
 /**
  * Allocate landed cost form fields.
  */
-export default function AllocateLandedCostFormFields() {
+export function AllocateLandedCostFormFields() {
   // Allocated landed cost dialog.
-  const { costTransactionEntries, landedCostTransactions } =
-    useAllocateLandedConstDialogContext();
+  const {
+    costTransactionEntries,
+    landedCostTransactions,
+    isLandedCostTransactionsLoading,
+  } = useAllocateLandedConstDialogContext();
+
+  // FIXME: original code destructured `form` from useFormikContext and never used it — dropped.
+  const { values, setFieldValue } =
+    useFormikContext<AllocateLandedCostFormValues>();
+
+  // Handle transaction type select change.
+  const handleTransactionTypeChange = (type: TransactionTypeOption) => {
+    const { items } = values;
+
+    setFieldValue('transactionType', type.value);
+    setFieldValue('transactionId', '');
+    setFieldValue('transactionEntryId', '');
+    setFieldValue('amount', '');
+    setFieldValue('items', resetAllocatedCostEntries(items));
+  };
+
+  // Handle transaction select change.
+  const handleTransactionChange = (transaction: LandedCostTransaction) => {
+    const { items } = values;
+    setFieldValue('transactionId', transaction.id);
+    setFieldValue('transactionEntryId', '');
+    setFieldValue('amount', '');
+    setFieldValue('items', resetAllocatedCostEntries(items));
+  };
+
+  // Handle transaction entry select change.
+  const handleTransactionEntryChange = (entry: LandedCostTransactionEntry) => {
+    const { id, unallocatedCostAmount: unallocatedAmount } = entry;
+    const { items, allocationMethod } = values;
+
+    setFieldValue('amount', unallocatedAmount ?? 0);
+    setFieldValue('transactionEntryId', id);
+    setFieldValue(
+      'items',
+      allocateCostToEntries(
+        unallocatedAmount ?? 0,
+        allocationMethod,
+        items as unknown as AllocateLandedCostFormEntry[],
+      ),
+    );
+  };
 
   return (
     <div className={Classes.DIALOG_BODY}>
-      {/*------------Transaction type -----------*/}
-      <FastField
-        name={'transaction_type'}
-        transactions={allocateLandedCostType}
-        shouldUpdate={transactionsSelectShouldUpdate}
+      {/*------------Transaction type ----------- */}
+      <FFormGroup
+        name={'transactionType'}
+        label={intl.get('transaction_type')}
+        labelInfo={<FieldRequiredHint />}
+        inline
+        fastField
       >
-        {({
-          form: { values, setFieldValue },
-          field: { value },
-          meta: { error, touched },
-        }) => (
-          <FormGroup
-            label={<T id={'transaction_type'} />}
-            labelInfo={<FieldRequiredHint />}
-            helperText={<ErrorMessage name="transaction_type" />}
-            intent={inputIntent({ error, touched })}
-            inline={true}
-            className={classNames(CLASSES.FILL, 'form-group--transaction_type')}
-          >
-            <ListSelect
-              items={allocateLandedCostType}
-              onItemSelect={(type) => {
-                const { items } = values;
+        <FSelect
+          name={'transactionType'}
+          items={AllocateLandedCostType}
+          onItemChange={handleTransactionTypeChange}
+          filterable={false}
+          valueAccessor={'value'}
+          textAccessor={'name'}
+          popoverProps={{ minimal: true }}
+          fastField
+        />
+      </FFormGroup>
 
-                setFieldValue('transaction_type', type.value);
-                setFieldValue('transaction_id', '');
-                setFieldValue('transaction_entry_id', '');
-
-                setFieldValue('amount', '');
-                setFieldValue('items', resetAllocatedCostEntries(items));
-              }}
-              filterable={false}
-              selectedItem={value}
-              selectedItemProp={'value'}
-              textProp={'name'}
-              popoverProps={{ minimal: true }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
-
-      {/*------------ Transaction  -----------*/}
-      <Field
-        name={'transaction_id'}
-        transactions={landedCostTransactions}
-        shouldUpdate={transactionsSelectShouldUpdate}
+      {/*------------ Transaction  ----------- */}
+      <FFormGroup
+        name={'transactionId'}
+        label={intl.get('transaction_id')}
+        labelInfo={<FieldRequiredHint />}
+        inline
       >
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'transaction_id'} />}
-            labelInfo={<FieldRequiredHint />}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="transaction_id" />}
-            className={classNames(CLASSES.FILL, 'form-group--transaction_id')}
-            inline={true}
-          >
-            <ListSelect
-              items={landedCostTransactions}
-              onItemSelect={({ id }) => {
-                const { items } = form.values;
-                form.setFieldValue('transaction_id', id);
-                form.setFieldValue('transaction_entry_id', '');
-
-                form.setFieldValue('amount', '');
-                form.setFieldValue('items', resetAllocatedCostEntries(items));
-              }}
-              filterable={false}
-              selectedItem={value}
-              selectedItemProp={'id'}
-              textProp={'name'}
-              labelProp={'formatted_unallocated_cost_amount'}
-              defaultText={intl.get(
-                'landed_cost.dialog.label_select_transaction',
-              )}
-              popoverProps={{ minimal: true }}
-            />
-          </FormGroup>
-        )}
-      </Field>
-
-      {/*------------ Transaction line  -----------*/}
-      <If condition={costTransactionEntries.length > 0}>
-        <Field
-          name={'transaction_entry_id'}
-          transactions={costTransactionEntries}
-          shouldUpdate={transactionsSelectShouldUpdate}
-        >
-          {({ form, field: { value }, meta: { error, touched } }) => (
-            <FormGroup
-              label={<T id={'transaction_line'} />}
-              intent={inputIntent({ error, touched })}
-              helperText={<ErrorMessage name="transaction_entry_id" />}
-              className={classNames(
-                CLASSES.FILL,
-                'form-group--transaction_entry_id',
-              )}
-              inline={true}
+        <x.div position="relative" w="100%">
+          <FSelect
+            name={'transactionId'}
+            items={landedCostTransactions || []}
+            onItemChange={handleTransactionChange}
+            filterable={false}
+            valueAccessor={'id'}
+            textAccessor={'name'}
+            labelAccessor={'formattedUnallocatedCostAmount'}
+            placeholder={intl.get(
+              'landed_cost.dialog.label_select_transaction',
+            )}
+            popoverProps={{ minimal: true }}
+            disabled={isLandedCostTransactionsLoading}
+          />
+          {isLandedCostTransactionsLoading && (
+            <x.div
+              position="absolute"
+              right="35px"
+              top="50%"
+              transform="translateY(-50%)"
+              pointerEvents="none"
             >
-              <ListSelect
-                items={costTransactionEntries}
-                onItemSelect={(entry) => {
-                  const { id, unallocated_cost_amount: unallocatedAmount } =
-                    entry;
-                  const { items, allocation_method } = form.values;
-
-                  form.setFieldValue('amount', unallocatedAmount);
-                  form.setFieldValue('transaction_entry_id', id);
-                  form.setFieldValue(
-                    'items',
-                    allocateCostToEntries(
-                      unallocatedAmount,
-                      allocation_method,
-                      items,
-                    ),
-                  );
-                }}
-                filterable={false}
-                selectedItem={value}
-                selectedItemProp={'id'}
-                textProp={'name'}
-                labelProp={'formatted_unallocated_cost_amount'}
-                defaultText={intl.get(
-                  'landed_cost.dialog.label_select_transaction_entry',
-                )}
-                popoverProps={{ minimal: true }}
-              />
-            </FormGroup>
+              <Spinner size={16} />
+            </x.div>
           )}
-        </Field>
+        </x.div>
+      </FFormGroup>
+
+      {/*------------ Transaction line  ----------- */}
+      <If condition={(costTransactionEntries?.length ?? 0) > 0}>
+        <FFormGroup
+          name={'transactionEntryId'}
+          label={intl.get('transaction_line')}
+          inline
+          fastField
+        >
+          <FSelect
+            name={'transactionEntryId'}
+            items={costTransactionEntries}
+            onItemChange={handleTransactionEntryChange}
+            filterable={false}
+            valueAccessor={'id'}
+            textAccessor={'name'}
+            labelAccessor={'formattedUnallocatedCostAmount'}
+            placeholder={intl.get(
+              'landed_cost.dialog.label_select_transaction_entry',
+            )}
+            popoverProps={{ minimal: true }}
+            fastField
+          />
+        </FFormGroup>
       </If>
 
-      {/*------------ Amount -----------*/}
-      <FastField name={'amount'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'amount'} />}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="amount" />}
-            className={'form-group--amount'}
-            inline={true}
-          >
-            <InputGroup
-              {...field}
-              onBlur={(e) => {
-                const amount = e.target.value;
-                const { allocation_method, items } = form.values;
+      {/*------------ Amount ----------- */}
+      <FFormGroup
+        name={'amount'}
+        label={intl.get('amount')}
+        inline={true}
+        fastField
+      >
+        <FInputGroup
+          name={'amount'}
+          onBlur={(e) => {
+            const amount = e.target.value;
+            const { allocationMethod, items } = values;
 
-                form.setFieldValue(
-                  'items',
-                  allocateCostToEntries(amount, allocation_method, items),
-                );
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+            setFieldValue(
+              'items',
+              allocateCostToEntries(
+                amount,
+                allocationMethod,
+                items as unknown as AllocateLandedCostFormEntry[],
+              ),
+            );
+          }}
+        />
+      </FFormGroup>
 
-      {/*------------ Allocation method -----------*/}
-      <Field name={'allocation_method'}>
-        {({ form, field: { value }, meta: { touched, error } }) => (
-          <FormGroup
-            medium={true}
-            label={<T id={'allocation_method'} />}
-            labelInfo={<FieldRequiredHint />}
-            className={'form-group--allocation_method'}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="allocation_method" />}
-            inline={true}
-          >
-            <RadioGroup
-              onChange={handleStringChange((_value) => {
-                const { amount, items } = form.values;
+      {/*------------ Allocation method ----------- */}
+      <FFormGroup
+        name={'allocationMethod'}
+        label={intl.get('allocation_method')}
+        inline
+        fastField
+      >
+        <FRadioGroup
+          name={'allocationMethod'}
+          onChange={handleStringChange((_value: string) => {
+            const { amount, items } = values;
 
-                form.setFieldValue('allocation_method', _value);
-                form.setFieldValue(
-                  'items',
-                  allocateCostToEntries(amount, _value, items),
-                );
-              })}
-              selectedValue={value}
-              inline={true}
-            >
-              <Radio label={<T id={'quantity'} />} value="quantity" />
-              <Radio label={<T id={'valuation'} />} value="value" />
-            </RadioGroup>
-          </FormGroup>
-        )}
-      </Field>
+            setFieldValue('allocationMethod', _value);
+            setFieldValue(
+              'items',
+              allocateCostToEntries(
+                amount,
+                _value,
+                items as unknown as AllocateLandedCostFormEntry[],
+              ),
+            );
+          })}
+          inline={true}
+        >
+          <Radio label={intl.get('quantity')} value="quantity" />
+          <Radio label={intl.get('valuation')} value="value" />
+        </FRadioGroup>
+      </FFormGroup>
 
       {/*------------ Allocate Landed cost Table -----------*/}
       <AllocateLandedCostFormBody />

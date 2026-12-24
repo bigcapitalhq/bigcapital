@@ -1,36 +1,54 @@
 // @ts-nocheck
-import React from 'react';
 import { Button } from '@blueprintjs/core';
-import { Select } from '@blueprintjs-formik/select';
-import styled from 'styled-components';
+import {
+  FormikSelect,
+  Select,
+  type SelectOptionProps,
+} from '@blueprintjs-formik/select';
 import clsx from 'classnames';
+import React from 'react';
+import styled from 'styled-components';
+import { NS } from '@/constants/classes';
 
-export function FSelect({ ...props }) {
-  const input = ({ activeItem, text, label, value }) => {
-    return (
-      <SelectButton
-        text={text || props.placeholder || 'Select an item ...'}
-        disabled={props.disabled || false}
-        {...props.buttonProps}
-        className={clsx({ 'is-selected': !!text }, props.className)}
-      />
-    );
-  };
-  return <Select input={input} fill={true} {...props} />;
+function selectInput(props) {
+  return ({ text }) => (
+    <SelectButton
+      text={text || props.placeholder || 'Select an item ...'}
+      disabled={props.disabled || false}
+      {...props.buttonProps}
+      className={clsx({ 'is-selected': !!text }, props.className)}
+    />
+  );
 }
 
-const SelectButton = styled(Button)`
+export function FSelect<T extends object = SelectOptionProps>(props) {
+  return <FormikSelect<T> input={selectInput(props)} fill {...props} />;
+}
+
+export function BPSelect<T extends object = SelectOptionProps>(props) {
+  return <Select<T> input={selectInput(props)} fill {...props} />;
+}
+
+export const SelectButton = styled(Button)`
+  --x-color-select-background: #fff;
+  --x-color-select-border: #ced4da;
+  --x-color-select-caret: #8d8d8d;
+
+  .${NS}-dark & {
+    --x-color-select-background: rgba(17, 20, 24, 0.3);
+    --x-color-select-border: rgba(255, 255, 255, 0.15);
+    --x-color-select-caret: rgba(255, 255, 255, 0.25);
+  }
   outline: none;
   box-shadow: 0 0 0 transparent;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--x-color-select-border);
   position: relative;
   padding-right: 30px;
 
-  &.bp4-small {
+  &.${NS}-small {
     padding-right: 24px;
   }
-
-  &:not(.is-selected):not([class*='bp4-intent-']):not(.bp4-minimal) {
+  &:not(.is-selected):not([class*='${NS}-intent-']):not(.${NS}-minimal) {
     color: #8f99a8;
   }
   &:after {
@@ -38,10 +56,9 @@ const SelectButton = styled(Button)`
     display: inline-block;
     width: 0;
     height: 0;
-
     border-left: 4px solid transparent;
     border-right: 4px solid transparent;
-    border-top: 5px solid #8d8d8d;
+    border-top: 5px solid var(--x-color-select-caret);
 
     position: absolute;
     right: 0;
@@ -50,13 +67,13 @@ const SelectButton = styled(Button)`
     margin-right: 12px;
     border-radius: 1px;
   }
-  &:not([class*='bp4-intent-']):not(.bp4-disabled) {
+  &:not([class*='${NS}-intent-']):not(.${NS}-disabled) {
     &,
     &:hover {
-      background: #fff;
+      background: var(--x-color-select-background);
     }
   }
-  .bp4-intent-danger & {
+  .${NS}-intent-danger & {
     border-color: #db3737;
   }
 `;

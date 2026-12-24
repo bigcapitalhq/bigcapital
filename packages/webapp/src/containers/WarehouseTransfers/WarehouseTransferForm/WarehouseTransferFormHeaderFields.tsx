@@ -1,42 +1,70 @@
-// @ts-nocheck
+import { Position, ControlGroup } from '@blueprintjs/core';
+import classNames from 'classnames';
+import { useFormikContext } from 'formik';
+import * as FF from 'fp-ts/function';
 import React from 'react';
-import {
-  FormGroup,
-  InputGroup,
-  Position,
-  ControlGroup,
-} from '@blueprintjs/core';
-import { FastField, Field, ErrorMessage } from 'formik';
-import { DateInput } from '@blueprintjs/datetime';
+import intl from 'react-intl-universal';
+import { useObserveTransferNoSettings } from './utils';
+import { useWarehouseTransferFormContext } from './WarehouseTransferFormProvider';
+import type { WarehouseTransferFormValues } from './types';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   FFormGroup,
   FormattedMessage as T,
   WarehouseSelect,
+  FDateInput,
+  FInputGroup,
 } from '@/components';
-import { momentFormatter, compose, tansformDateValue } from '@/utils';
-import classNames from 'classnames';
-
-import { CLASSES } from '@/constants/classes';
 import { FieldRequiredHint, Icon, InputPrependButton } from '@/components';
-import { inputIntent, handleDateChange } from '@/utils';
-import { useWarehouseTransferFormContext } from './WarehouseTransferFormProvider';
-import { useObserveTransferNoSettings } from './utils';
-import withSettings from '@/containers/Settings/withSettings';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { CLASSES } from '@/constants/classes';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useDateInputFormatter } from '@/hooks';
+
+/** Blueprint FormGroup/InputGroup support `fastField`/`asyncControl`; package typings omit them. */
+interface FFormGroupFieldProps {
+  name: string;
+  label?: React.ReactNode;
+  labelInfo?: React.ReactNode;
+  inline?: boolean;
+  fill?: boolean;
+  fastField?: boolean;
+  items?: unknown;
+  children: React.ReactElement;
+}
+const FFormGroupField = FFormGroup as unknown as React.FC<FFormGroupFieldProps>;
+
+interface FInputGroupFieldProps {
+  name: string;
+  minimal?: boolean;
+  asyncControl?: boolean;
+  fastField?: boolean;
+  fill?: boolean;
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
+}
+const FInputGroupField =
+  FInputGroup as unknown as React.FC<FInputGroupFieldProps>;
+
+interface WarehouseTransferFormHeaderFieldsProps {
+  openDialog: WithDialogActionsProps['openDialog'];
+}
 
 /**
  * Warehouse transfer form header fields.
  */
-function WarehouseTransferFormHeaderFields({
+function WarehouseTransferFormHeaderFieldsInner({
   // #withDialogActions
   openDialog,
-
-  // #withSettings
-  warehouseTransferAutoIncrement,
-  warehouseTransferNextNumber,
-  warehouseTransferNumberPrefix,
-}) {
-  const { warehouses } = useWarehouseTransferFormContext();
+}: WarehouseTransferFormHeaderFieldsProps) {
+  const { warehouses, warehouseTransferSettings } =
+    useWarehouseTransferFormContext();
+  const warehouseTransferAutoIncrement =
+    warehouseTransferSettings?.autoIncrement as boolean | undefined;
+  const warehouseTransferNextNumber = warehouseTransferSettings?.nextNumber as
+    | number
+    | undefined;
+  const warehouseTransferNumberPrefix =
+    warehouseTransferSettings?.numberPrefix as string | undefined;
+  const { values } = useFormikContext<WarehouseTransferFormValues>();
 
   // Handle warehouse transfer number changing.
   const handleTransferNumberChange = () => {
@@ -44,10 +72,13 @@ function WarehouseTransferFormHeaderFields({
   };
 
   // Handle transfer no. field blur.
-  const handleTransferNoBlur = (form, field) => (event) => {
+  const handleTransferNoBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     const newValue = event.target.value;
 
-    if (field.value !== newValue && warehouseTransferAutoIncrement) {
+    if (
+      values.transactionNumber !== newValue &&
+      warehouseTransferAutoIncrement
+    ) {
       openDialog('warehouse-transfer-no-form', {
         initialFormValues: {
           manualTransactionNo: newValue,
@@ -59,119 +90,106 @@ function WarehouseTransferFormHeaderFields({
 
   // Syncs transfer number settings with form.
   useObserveTransferNoSettings(
-    warehouseTransferNumberPrefix,
-    warehouseTransferNextNumber,
+    String(warehouseTransferNumberPrefix ?? ''),
+    Number(warehouseTransferNextNumber ?? 0),
   );
+
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
       {/* ----------- Date ----------- */}
-      <FastField name={'date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'date'} />}
-            inline={true}
-            labelInfo={<FieldRequiredHint />}
-            className={classNames('form-group--date', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="date" />}
-          >
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('date', formattedDate);
-              })}
-              popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-              inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroupField
+        name={'date'}
+        label={intl.get('date')}
+        inline
+        labelInfo={<FieldRequiredHint />}
+        fill
+        fastField
+      >
+        <FDateInput
+          name={'date'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
+          inputProps={{
+            leftIcon: <Icon icon={'date-range'} />,
+          }}
+          fill
+          fastField
+        />
+      </FFormGroupField>
 
       {/* ----------- Transfer number ----------- */}
-      <Field name={'transaction_number'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'warehouse_transfer.label.transfer_no'} />}
-            // labelInfo={<FieldRequiredHint />}
-            inline={true}
-            className={classNames('form-group--transfer-no', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="transfer_number" />}
-          >
-            <ControlGroup fill={true}>
-              <InputGroup
-                minimal={true}
-                value={field.value}
-                asyncControl={true}
-                onBlur={handleTransferNoBlur(form, field)}
-              />
-              <InputPrependButton
-                buttonProps={{
-                  onClick: handleTransferNumberChange,
-                  icon: <Icon icon={'settings-18'} />,
-                }}
-                tooltip={true}
-                tooltipProps={{
-                  content: (
-                    <T
-                      id={
-                        'warehouse_transfer.setting_your_auto_generated_transfer_no'
-                      }
-                    />
-                  ),
-                  position: Position.BOTTOM_LEFT,
-                }}
-              />
-            </ControlGroup>
-          </FormGroup>
-        )}
-      </Field>
+      <FFormGroupField
+        name={'transactionNumber'}
+        label={intl.get('warehouse_transfer.label.transfer_no')}
+        inline
+        fill
+      >
+        <ControlGroup fill={true}>
+          <FInputGroupField
+            name={'transactionNumber'}
+            minimal={true}
+            asyncControl={true}
+            onBlur={handleTransferNoBlur}
+          />
+          <InputPrependButton
+            buttonProps={{
+              onClick: handleTransferNumberChange,
+              icon: <Icon icon={'settings-18'} />,
+            }}
+            tooltip={true}
+            tooltipProps={{
+              content: (
+                <T
+                  id={
+                    'warehouse_transfer.setting_your_auto_generated_transfer_no'
+                  }
+                />
+              ),
+              position: Position.BOTTOM_LEFT,
+            }}
+          />
+        </ControlGroup>
+      </FFormGroupField>
 
       {/* ----------- Form Warehouse ----------- */}
-      <FFormGroup
-        name={'from_warehouse_id'}
+      <FFormGroupField
+        name={'fromWarehouseId'}
         items={warehouses}
-        label={<T id={'warehouse_transfer.label.from_warehouse'} />}
+        label={intl.get('warehouse_transfer.label.from_warehouse')}
         inline={true}
         labelInfo={<FieldRequiredHint />}
       >
         <WarehouseSelect
-          name={'from_warehouse_id'}
-          warehouses={warehouses}
+          name={'fromWarehouseId'}
+          warehouses={warehouses ?? []}
           placeholder={<T id={'select_warehouse_transfer'} />}
           allowCreate={true}
           fill={true}
         />
-      </FFormGroup>
+      </FFormGroupField>
 
       {/* ----------- To Warehouse ----------- */}
-      <FFormGroup
-        name={'to_warehouse_id'}
-        label={<T id={'warehouse_transfer.label.to_warehouse'} />}
+      <FFormGroupField
+        name={'toWarehouseId'}
+        label={intl.get('warehouse_transfer.label.to_warehouse')}
         inline={true}
         labelInfo={<FieldRequiredHint />}
       >
         <WarehouseSelect
-          name={'to_warehouse_id'}
-          warehouses={warehouses}
+          name={'toWarehouseId'}
+          warehouses={warehouses ?? []}
           placeholder={<T id={'select_warehouse_transfer'} />}
           fill={true}
           allowCreate={true}
         />
-      </FFormGroup>
+      </FFormGroupField>
     </div>
   );
 }
 
-export default compose(
+export const WarehouseTransferFormHeaderFields = FF.pipe(
+  WarehouseTransferFormHeaderFieldsInner,
   withDialogActions,
-  withSettings(({ warehouseTransferSettings }) => ({
-    warehouseTransferAutoIncrement: warehouseTransferSettings?.autoIncrement,
-    warehouseTransferNextNumber: warehouseTransferSettings?.nextNumber,
-    warehouseTransferNumberPrefix: warehouseTransferSettings?.numberPrefix,
-  })),
-)(WarehouseTransferFormHeaderFields);
+);

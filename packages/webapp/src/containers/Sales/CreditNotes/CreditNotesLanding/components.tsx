@@ -1,24 +1,45 @@
-// @ts-nocheck
+import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
+import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
-import clsx from 'classnames';
-import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
-import { CLASSES } from '@/constants/classes';
-import {
-  FormatDateCell,
-  FormattedMessage as T,
-  Choose,
-  If,
-  Icon,
-  Can,
-} from '@/components';
-import { safeCallback } from '@/utils';
+import type { CreditNotesListResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { If, Icon, Can } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
+import { CLASSES } from '@/constants/classes';
+import { safeCallback } from '@/utils';
+
+export type CreditNoteTableRow = NonNullable<
+  CreditNotesListResponse['data']
+>[number];
+
+interface CreditNoteActionsPayload {
+  onEdit: (creditNote: CreditNoteTableRow) => void;
+  onDelete: (creditNote: CreditNoteTableRow) => void;
+  onRefund: (creditNote: CreditNoteTableRow) => void;
+  onOpen: (creditNote: CreditNoteTableRow) => void;
+  onReconcile: (creditNote: CreditNoteTableRow) => void;
+  onViewDetails: (creditNote: CreditNoteTableRow) => void;
+  onSendMail: (creditNote: CreditNoteTableRow) => void;
+}
+
+interface ActionsMenuProps {
+  row: { original: CreditNoteTableRow };
+  payload: CreditNoteActionsPayload;
+}
 
 export function ActionsMenu({
-  payload: { onEdit, onDelete, onRefund, onOpen, onReconcile, onViewDetails },
+  payload: {
+    onEdit,
+    onDelete,
+    onRefund,
+    onOpen,
+    onReconcile,
+    onViewDetails,
+    onSendMail,
+  },
   row: { original },
-}) {
+}: ActionsMenuProps) {
   return (
     <Menu>
       <MenuItem
@@ -33,7 +54,7 @@ export function ActionsMenu({
           text={intl.get('credit_note.action.edit_credit_note')}
           onClick={safeCallback(onEdit, original)}
         />
-        <If condition={original.is_draft}>
+        <If condition={!!original.isDraft}>
           <MenuItem
             icon={<Icon icon={'check'} iconSize={18} />}
             text={intl.get('credit_note.action.make_as_open')}
@@ -43,7 +64,7 @@ export function ActionsMenu({
       </Can>
 
       <Can I={CreditNoteAction.Refund} a={AbilitySubject.CreditNote}>
-        <If condition={!original.is_closed && original.is_published}>
+        <If condition={!!(!original.isClosed && original.isPublished)}>
           <MenuItem
             icon={<Icon icon="quick-payment-16" />}
             text={intl.get('credit_note.action.refund_credit_note')}
@@ -52,11 +73,16 @@ export function ActionsMenu({
         </If>
       </Can>
       <Can I={CreditNoteAction.Edit} a={AbilitySubject.CreditNote}>
-        <If condition={!original.is_closed && original.is_published}>
+        <If condition={!!(!original.isClosed && original.isPublished)}>
           <MenuItem
             text={intl.get('credit_note.action.reconcile_with_invoices')}
             icon={<Icon icon="receipt-24" iconSize={16} />}
             onClick={safeCallback(onReconcile, original)}
+          />
+          <MenuItem
+            icon={<Icon icon={'envelope'} iconSize={16} />}
+            text={intl.get('credit_note.action.send_mail')}
+            onClick={safeCallback(onSendMail, original)}
           />
         </If>
       </Can>
@@ -73,108 +99,76 @@ export function ActionsMenu({
   );
 }
 
-/**
- * Status accessor.
- */
-export function StatusAccessor(creditNote) {
+function getCreditNoteStatus(creditNote: CreditNoteTableRow) {
+  if (creditNote.isOpen)
+    return { text: intl.get('open'), intent: Intent.WARNING };
+  if (creditNote.isClosed)
+    return { text: intl.get('closed'), intent: Intent.SUCCESS };
+  if (creditNote.isDraft)
+    return { text: intl.get('draft'), intent: Intent.NONE };
+}
+
+export function StatusAccessor(creditNote: CreditNoteTableRow) {
+  const status = getCreditNoteStatus(creditNote);
   return (
     <div>
-      <Choose>
-        <Choose.When condition={creditNote.is_open}>
-          <Tag intent={Intent.WARNING} minimal={true} round={true}>
-            <T id={'open'} />
-          </Tag>
-        </Choose.When>
-
-        <Choose.When condition={creditNote.is_closed}>
-          <Tag intent={Intent.SUCCESS} minimal={true} round={true}>
-            <T id={'closed'} />
-          </Tag>
-        </Choose.When>
-
-        <Choose.When condition={creditNote.is_draft}>
-          <Tag intent={Intent.NONE} minimal={true} round={true}>
-            <T id={'draft'} />
-          </Tag>
-        </Choose.When>
-      </Choose>
+      {status && (
+        <Tag intent={status.intent} round minimal>
+          {status.text}
+        </Tag>
+      )}
     </div>
   );
 }
 
-/**
- * Retrieve credit note table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, CreditNoteTableRow>();
+
 export function useCreditNoteTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'credit_date',
-        Header: intl.get('credit_note.column.credit_date'),
-        accessor: 'formatted_credit_note_date',
-        Cell: FormatDateCell,
-        width: 110,
-        className: 'credit_date',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'customer',
-        Header: intl.get('customer_name'),
-        accessor: 'customer.display_name',
-        width: 180,
-        className: 'customer',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'credit_number',
-        Header: intl.get('credit_note.column.credit_note_no'),
-        accessor: 'credit_note_number',
-        width: 100,
-        className: 'credit_number',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('amount'),
-        accessor: 'formatted_amount',
-        width: 120,
-        align: 'right',
-        clickable: true,
-        textOverview: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'balance',
-        Header: intl.get('balance'),
-        accessor: 'formatted_credits_remaining',
-        width: 120,
-        align: 'right',
-        clickable: true,
-        textOverview: true,
-        disableSortBy: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'status',
-        Header: intl.get('status'),
-        accessor: StatusAccessor,
-        width: 160, // 160
-        className: 'status',
-        clickable: true,
-      },
-      {
-        id: 'reference_no',
-        Header: intl.get('reference_no'),
-        accessor: 'reference_no', // or note
-        width: 90,
-        className: 'reference_no',
-        clickable: true,
-        textOverview: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedCreditNoteDate', {
+          id: 'credit_date',
+          header: intl.get('credit_note.column.credit_date'),
+          size: 135,
+        }),
+        column.accessor((row) => row.customer?.displayName, {
+          id: 'customer',
+          header: intl.get('customer_name'),
+          size: 250,
+        }),
+        column.accessor('creditNoteNumber', {
+          id: 'credit_number',
+          header: intl.get('credit_note.column.credit_note_no'),
+          size: 150,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('formattedAmount', {
+          id: 'amount',
+          header: intl.get('amount'),
+          size: 160,
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+        column.accessor('formattedCreditsRemainingAmount', {
+          id: 'balance',
+          header: intl.get('balance'),
+          size: 160,
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+          enableSorting: false,
+        }),
+        column.accessor((row) => getCreditNoteStatus(row)?.text, {
+          id: 'status',
+          header: intl.get('status'),
+          size: 160,
+          cell: ({ row }) => StatusAccessor(row.original),
+        }),
+        column.accessor('referenceNo', {
+          id: 'reference_no',
+          header: intl.get('reference_no'),
+          size: 150,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

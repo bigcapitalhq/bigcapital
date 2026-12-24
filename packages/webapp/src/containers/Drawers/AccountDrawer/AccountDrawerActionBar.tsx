@@ -1,48 +1,65 @@
-// @ts-nocheck
-import React from 'react';
 import {
   Button,
   Classes,
   NavbarGroup,
   Intent,
   NavbarDivider,
+  Popover,
+  Menu,
+  MenuItem,
+  PopoverInteractionKind,
+  Position,
 } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { useAccountDrawerContext } from './AccountDrawerProvider';
 import {
-  DashboardActionsBar,
   Icon,
   Can,
   FormattedMessage as T,
+  DrawerActionsBar,
 } from '@/components';
-
+import { CLASSES } from '@/constants';
 import { AccountAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
 import { AccountDialogAction } from '@/containers/Dialogs/AccountDialog/utils';
-import { useAccountDrawerContext } from './AccountDrawerProvider';
-import { compose, safeCallback } from '@/utils';
+import { safeCallback } from '@/utils';
+
+interface AccountDrawerActionBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps {}
 
 /**
  * Account drawer action bar.
  */
-function AccountDrawerActionBar({
+function AccountDrawerActionBarInner({
   // #withDialog
   openDialog,
 
   // #withAlertsDialog
   openAlert,
-}) {
+}: AccountDrawerActionBarInnerProps) {
   // Account drawer context.
   const { account } = useAccountDrawerContext();
+
+  if (!account) {
+    return null;
+  }
 
   // Handle new child button click.
   const onNewChildAccount = () => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.NewChild,
       parentAccountId: account.id,
-      accountType: account.account_type,
+      accountType: account.accountType,
     });
   };
   // Handle edit account action.
@@ -56,9 +73,17 @@ function AccountDrawerActionBar({
   const onDeleteAccount = () => {
     openAlert('account-delete', { accountId: account.id });
   };
+  // Handle inactivate button click.
+  const handleInactivateBtnClick = () => {
+    openAlert('account-inactivate', { accountId: account.id });
+  };
+  // Handle activate button click.
+  const handleActivateBtnClick = () => {
+    openAlert('account-activate', { accountId: account.id });
+  };
 
   return (
-    <DashboardActionsBar>
+    <DrawerActionsBar>
       <NavbarGroup>
         <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
           <Button
@@ -85,11 +110,49 @@ function AccountDrawerActionBar({
             onClick={safeCallback(onDeleteAccount)}
           />
         </Can>
+        {!account.active && (
+          <>
+            <NavbarDivider />
+            <Button
+              className={CLASSES.MINIMAL}
+              text={'Activate'}
+              intent={Intent.SUCCESS}
+              onClick={handleActivateBtnClick}
+            />
+          </>
+        )}
+        {!!account.active && (
+          <>
+            <NavbarDivider />
+            <Popover
+              minimal={true}
+              interactionKind={PopoverInteractionKind.CLICK}
+              position={Position.BOTTOM_LEFT}
+              modifiers={{
+                offset: { options: { offset: [0, 4] } },
+              }}
+              content={
+                <Menu>
+                  <MenuItem
+                    onClick={handleInactivateBtnClick}
+                    text={'Inactivate'}
+                  />
+                </Menu>
+              }
+            >
+              <Button
+                icon={<Icon icon="more-vert" iconSize={16} />}
+                minimal={true}
+              />
+            </Popover>
+          </>
+        )}
       </NavbarGroup>
-    </DashboardActionsBar>
+    </DrawerActionsBar>
   );
 }
-export default compose(
+export const AccountDrawerActionBar = FF.pipe(
+  AccountDrawerActionBarInner,
+  withAlertActions,
   withDialogActions,
-  withAlertsActions,
-)(AccountDrawerActionBar);
+);

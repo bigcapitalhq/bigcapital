@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -10,21 +8,35 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { GeneralLedgerSheetExportMenu } from './components';
 import { useGeneralLedgerContext } from './GeneralLedgerProvider';
-import { compose } from '@/utils';
-
-import withGeneralLedger from './withGeneralLedger';
-import withGeneralLedgerActions from './withGeneralLedgerActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { withGeneralLedger } from './withGeneralLedger';
+import { withGeneralLedgerActions } from './withGeneralLedgerActions';
+import type { WithGeneralLedgerActionsProps } from './withGeneralLedgerActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
+
+interface GeneralLedgerActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type GeneralLedgerActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<WithGeneralLedgerActionsProps, 'toggleGeneralLedgerFilterDrawer'> &
+  WithDialogActionsProps &
+  GeneralLedgerActionsBarOwnProps;
 
 /**
  * General ledger - Actions bar.
  */
-function GeneralLedgerActionsBar({
+function GeneralLedgerActionsBarInner({
   // #withGeneralLedger
   isFilterDrawerOpen,
 
@@ -33,8 +45,12 @@ function GeneralLedgerActionsBar({
 
   // #withDialogActions
   openDialog,
-}) {
-  const { sheetRefresh } = useGeneralLedgerContext();
+
+  // #ownProps
+  numberFormat,
+  onNumberFormatSubmit,
+}: GeneralLedgerActionsBarProps) {
+  const { sheetRefresh, isLoading } = useGeneralLedgerContext();
 
   // Handle customize button click.
   const handleCustomizeClick = () => {
@@ -44,6 +60,11 @@ function GeneralLedgerActionsBar({
   // Handle re-calculate button click.
   const handleRecalcReport = () => {
     sheetRefresh();
+  };
+
+  // Handle number format form submit.
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
+    saveInvoke(onNumberFormatSubmit, values);
   };
 
   // Handle the print button click.
@@ -78,16 +99,23 @@ function GeneralLedgerActionsBar({
         <NavbarDivider />
 
         <Popover
+          content={
+            <NumberFormatDropdown
+              numberFormat={numberFormat}
+              onSubmit={handleNumberFormatSubmit}
+              submitDisabled={isLoading}
+            />
+          }
+          minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_LEFT}
         >
           <Button
             className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
+            text={<T id={'format'} />}
+            icon={<Icon icon="numbers" width={23} height={16} />}
           />
         </Popover>
-
         <NavbarDivider />
 
         <Button
@@ -113,10 +141,11 @@ function GeneralLedgerActionsBar({
   );
 }
 
-export default compose(
+export const GeneralLedgerActionsBar = FF.pipe(
+  GeneralLedgerActionsBarInner,
+  withDialogActions,
+  withGeneralLedgerActions,
   withGeneralLedger(({ generalLedgerFilterDrawer }) => ({
     isFilterDrawerOpen: generalLedgerFilterDrawer,
   })),
-  withGeneralLedgerActions,
-  withDialogActions,
-)(GeneralLedgerActionsBar);
+);

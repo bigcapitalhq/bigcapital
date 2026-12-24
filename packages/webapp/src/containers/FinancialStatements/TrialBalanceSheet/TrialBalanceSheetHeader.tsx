@@ -1,29 +1,38 @@
-// @ts-nocheck
-import React from 'react';
-import * as Yup from 'yup';
-import styled from 'styled-components';
-import moment from 'moment';
-import { Formik, Form } from 'formik';
-import intl from 'react-intl-universal';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
+import styled from 'styled-components';
+import * as Yup from 'yup';
+import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { TrialBalanceSheetHeaderDimensionsPanel } from './TrialBalanceSheetHeaderDimensionsPanel';
+import { TrialBalanceSheetHeaderGeneralPanel } from './TrialBalanceSheetHeaderGeneralPanel';
+import { withTrialBalance, WithTrialBalanceProps } from './withTrialBalance';
+import {
+  withTrialBalanceActions,
+  WithTrialBalanceActionsProps,
+} from './withTrialBalanceActions';
+import type { getDefaultTrialBalanceQuery } from './utils';
 import { FormattedMessage as T } from '@/components';
-
-import FinancialStatementHeader from '../FinancialStatementHeader';
-import TrialBalanceSheetHeaderGeneralPanel from './TrialBalanceSheetHeaderGeneralPanel';
-import TrialBalanceSheetHeaderDimensionsPanel from './TrialBalanceSheetHeaderDimensionsPanel';
-
-import withTrialBalance from './withTrialBalance';
-import withTrialBalanceActions from './withTrialBalanceActions';
-
-import { compose, transformToForm } from '@/utils';
-import { useFeatureCan } from '@/hooks/state';
 import { Features } from '@/constants';
+import { NS } from '@/constants/classes';
+import { useFeatureCan } from '@/hooks/state';
+
+interface TrialBalanceSheetHeaderOwnProps {
+  pageFilter: ReturnType<typeof getDefaultTrialBalanceQuery>;
+  onSubmitFilter: (values: Record<string, unknown>) => void;
+}
+
+type TrialBalanceSheetHeaderProps = TrialBalanceSheetHeaderOwnProps &
+  WithTrialBalanceProps &
+  Pick<WithTrialBalanceActionsProps, 'toggleTrialBalanceFilterDrawer'>;
 
 /**
  * Trial balance sheet header.
  */
-function TrialBalanceSheetHeader({
+function TrialBalanceSheetHeaderInner({
   // #ownProps
   pageFilter,
   onSubmitFilter,
@@ -33,7 +42,7 @@ function TrialBalanceSheetHeader({
 
   // #withTrialBalanceActions
   toggleTrialBalanceFilterDrawer: toggleFilterDrawer,
-}) {
+}: TrialBalanceSheetHeaderProps) {
   // Form validation schema.
   const validationSchema = Yup.object().shape({
     fromDate: Yup.date().required().label(intl.get('from_date')),
@@ -42,29 +51,23 @@ function TrialBalanceSheetHeader({
       .required()
       .label(intl.get('to_date')),
   });
-  // Detarmines whether the feature is enabled.
+  // Determines whether the feature is enabled.
   const { featureCan } = useFeatureCan();
 
   const isBranchesFeatureCan = featureCan(Features.Branches);
 
-  // Default values.
-  const defaultValues = {
-    fromDate: moment().toDate(),
-    toDate: moment().toDate(),
-    branchesIds: [],
+  const initialValues = {
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+    basis: pageFilter.basis,
+    branchesIds: pageFilter.branchesIds,
+    filterByOption: pageFilter.filterByOption,
   };
-
-  // Initial values.
-  const initialValues = transformToForm(
-    {
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  );
   // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: typeof initialValues,
+    { setSubmitting }: FormikHelpers<typeof initialValues>,
+  ) => {
     onSubmitFilter(values);
     setSubmitting(false);
     toggleFilterDrawer(false);
@@ -119,15 +122,16 @@ function TrialBalanceSheetHeader({
   );
 }
 
-export default compose(
+export const TrialBalanceSheetHeader = FF.pipe(
+  TrialBalanceSheetHeaderInner,
+  withTrialBalanceActions,
   withTrialBalance(({ trialBalanceDrawerFilter }) => ({
     trialBalanceDrawerFilter,
   })),
-  withTrialBalanceActions,
-)(TrialBalanceSheetHeader);
+);
 
 const TrialBalanceSheetDrawerHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 450px;
   }
 `;

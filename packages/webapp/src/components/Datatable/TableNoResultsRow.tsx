@@ -1,11 +1,7 @@
-// @ts-nocheck
 import React, { useContext } from 'react';
 import intl from 'react-intl-universal';
 import TableContext from './TableContext';
 
-/**
- * Table no-results row text.
- */
 export default function TableNoResultsRow() {
   const {
     props: { noResults },

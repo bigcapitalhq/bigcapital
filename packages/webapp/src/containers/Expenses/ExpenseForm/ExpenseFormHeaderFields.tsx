@@ -1,53 +1,75 @@
-// @ts-nocheck
-import React from 'react';
-import { InputGroup, FormGroup, Position, Classes } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { FastField, ErrorMessage } from 'formik';
-import { CustomersSelect, FormattedMessage as T } from '@/components';
+import { FormGroup, Position, Classes } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { useTheme } from '@emotion/react';
 import classNames from 'classnames';
-import { CLASSES } from '@/constants/classes';
-import {
-  momentFormatter,
-  tansformDateValue,
-  inputIntent,
-  handleDateChange,
-} from '@/utils';
+import { FastField, ErrorMessage } from 'formik';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
+import { ExpensesExchangeRateInputField } from './components';
+import { SUPPORTED_EXPENSE_PAYMENT_ACCOUNT_TYPES } from './constants';
+import { useExpenseFormContext } from './ExpenseFormPageProvider';
 import { customersFieldShouldUpdate, accountsFieldShouldUpdate } from './utils';
+import type { Theme } from '@xstyled/emotion';
 import {
-  CurrencySelectList,
-  CustomerSelectField,
+  CustomersSelect,
+  FInputGroup,
+  Stack,
+  FormattedMessage as T,
+} from '@/components';
+import {
   FFormGroup,
+  FSelect,
   AccountsSelect,
   FieldRequiredHint,
   Hint,
 } from '@/components';
-import { ExpensesExchangeRateInputField } from './components';
-import { ACCOUNT_PARENT_TYPE } from '@/constants/accountTypes';
-import { useExpenseFormContext } from './ExpenseFormPageProvider';
+import { DateInput } from '@/components/Forms/DateInput';
+import { useDateInputFormatter } from '@/hooks';
+import { tansformDateValue, inputIntent, handleDateChange } from '@/utils';
+
+const getFieldsStyle = (theme: Theme) => css`
+  .${theme.bpPrefix}-form-group {
+    margin-bottom: 0;
+
+    &.${theme.bpPrefix}-inline {
+      max-width: 450px;
+    }
+    .${theme.bpPrefix}-label {
+      min-width: 150px;
+      font-weight: 500;
+    }
+    .${theme.bpPrefix}-form-content {
+      width: 100%;
+    }
+  }
+`;
 
 /**
  * Expense form header.
  */
-export default function ExpenseFormHeader() {
+export function ExpenseFormHeader() {
   const { currencies, accounts, customers } = useExpenseFormContext();
+  const theme = useTheme() as unknown as Theme;
+  const fieldsClassName = getFieldsStyle(theme);
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
-      <FastField name={'payment_date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
+    <Stack spacing={18} flex={1} className={fieldsClassName}>
+      <FastField name={'paymentDate'}>
+        {({ form, field: { value }, meta: { error, touched } }: any) => (
           <FormGroup
-            label={<T id={'payment_date'} />}
+            label={intl.get('payment_date')}
             labelInfo={<Hint />}
             className={classNames('form-group--select-list', Classes.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="payment_date" />}
+            intent={inputIntent({ error, touched }) as any}
+            helperText={<ErrorMessage name="paymentDate" />}
             inline={true}
           >
             <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
+              {...dateInputFormatter}
               value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('payment_date', formattedDate);
+              onChange={handleDateChange((formattedDate: string) => {
+                form.setFieldValue('paymentDate', formattedDate);
               })}
               popoverProps={{ position: Position.BOTTOM, minimal: true }}
             />
@@ -56,104 +78,107 @@ export default function ExpenseFormHeader() {
       </FastField>
 
       <FFormGroup
-        name={'payment_account_id'}
+        name={'paymentAccountId'}
+        // @ts-expect-error FFormGroup does not declare the account comparator's `items` prop.
         items={accounts}
-        label={<T id={'payment_account'} />}
+        label={intl.get('payment_account')}
         labelInfo={<FieldRequiredHint />}
         inline={true}
         fastField={true}
         shouldUpdate={accountsFieldShouldUpdate}
       >
         <AccountsSelect
-          name={'payment_account_id'}
+          name={'paymentAccountId'}
           items={accounts}
           placeholder={<T id={'select_payment_account'} />}
-          filterByParentTypes={[ACCOUNT_PARENT_TYPE.CURRENT_ASSET]}
+          filterByTypes={SUPPORTED_EXPENSE_PAYMENT_ACCOUNT_TYPES}
           allowCreate={true}
           fastField={true}
           shouldUpdate={accountsFieldShouldUpdate}
           fill={true}
+          buttonProps={{ 'data-testId': 'expense-payment-account-select' }}
         />
       </FFormGroup>
 
-      <FastField name={'currency_code'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'currency'} />}
-            className={classNames(
-              'form-group--select-list',
-              'form-group--currency',
-              Classes.FILL,
-            )}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="currency_code" />}
-            inline={true}
-          >
-            <CurrencySelectList
-              currenciesList={currencies}
-              selectedCurrencyCode={value}
-              onCurrencySelected={(currencyItem) => {
-                form.setFieldValue('currency_code', currencyItem.currency_code);
-              }}
-              defaultSelectText={value}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'currencyCode'}
+        label={intl.get('currency')}
+        className={classNames(Classes.FILL)}
+        inline={true}
+        fastField={true}
+      >
+        <FSelect
+          name={'currencyCode'}
+          items={currencies}
+          valueAccessor={'currencyCode'}
+          textAccessor={'currencyCode'}
+          labelAccessor={'currencyCode'}
+          popoverProps={{ minimal: true }}
+          fill={true}
+          fastField={true}
+        />
+      </FFormGroup>
 
       {/* ----------- Exchange rate ----------- */}
       <ExpensesExchangeRateInputField
-        name={'exchange_rate'}
+        name={'exchangeRate'}
         formGroupProps={{ label: ' ', inline: true }}
       />
 
-      <FastField name={'reference_no'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference_no'} />}
-            className={classNames('form-group--ref_no', Classes.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference_no" />}
-            inline={true}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
+      {/* ----------- Reference No. ----------- */}
+      <FFormGroup
+        name={'referenceNo'}
+        label={intl.get('reference_no')}
+        inline={true}
+        fastField
+      >
+        <FInputGroup
+          name={'referenceNo'}
+          data-testId={'expense-reference-no-input'}
+          fastField
+        />
+      </FFormGroup>
 
       {/* ----------- Customer ----------- */}
-      <ExpenseFormCustomerSelect />
-    </div>
+      <ExpenseFormCustomerSelect customers={customers} />
+    </Stack>
   );
 }
+
+type ExpenseFormCustomerSelectProps = {
+  customers: Record<string, any>[];
+};
 
 /**
  * Customer select field of expense form.
  * @returns {React.ReactNode}
  */
-function ExpenseFormCustomerSelect() {
-  const { customers } = useExpenseFormContext();
+function ExpenseFormCustomerSelect({
+  customers,
+}: ExpenseFormCustomerSelectProps) {
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   return (
-    <FormGroup
-      label={<T id={'customer'} />}
+    <FFormGroup
+      label={intl.get('customer')}
       labelInfo={<Hint />}
       inline={true}
-      name={'customer_id'}
+      // Bind the group to the payee and the refreshed customer options.
+      name={'payeeId'}
       fastField={true}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
       shouldUpdate={customersFieldShouldUpdate}
     >
       <CustomersSelect
-        name={'customer_id'}
+        name={'payeeId'}
         items={customers}
         placeholder={<T id={'select_customer_account'} />}
         allowCreate={true}
         popoverFill={true}
         fastField={true}
-        shouldUpdateDeps={{ items: customers }}
+        shouldUpdateDeps={shouldUpdateDeps}
         shouldUpdate={customersFieldShouldUpdate}
       />
-    </FormGroup>
+    </FFormGroup>
   );
 }

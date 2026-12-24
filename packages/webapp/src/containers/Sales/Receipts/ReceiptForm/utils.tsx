@@ -1,61 +1,113 @@
-// @ts-nocheck
+import { useFormikContext } from 'formik';
+import { omit, first } from 'lodash';
+import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
-import moment from 'moment';
-import * as R from 'ramda';
-import { omit, first } from 'lodash';
-import { useFormikContext } from 'formik';
+import { useReceiptFormContext } from './ReceiptFormProvider';
+import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
+import type { SaleReceipt, CreateSaleReceiptBody } from '@bigcapital/sdk-ts';
+import {
+  transformAttachmentsToForm,
+  transformAttachmentsToRequest,
+} from '@/containers/Attachments/utils';
+import { convertBrandingTemplatesToOptions } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
+import {
+  updateItemsEntriesTotal,
+  ensureEntriesHaveEmptyLine,
+  getEntriesTotal,
+  isItemOrDescriptionEntry,
+} from '@/containers/Entries/utils';
+import { getEntryBatchRequest } from '@/ee/batches/components/utils';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import {
   defaultFastFieldShouldUpdate,
   repeatValue,
   transformToForm,
   formattedAmount,
+  toSafeNumber,
 } from '@/utils';
-import { useReceiptFormContext } from './ReceiptFormProvider';
-import {
-  updateItemsEntriesTotal,
-  ensureEntriesHaveEmptyLine,
-} from '@/containers/Entries/utils';
-import { useCurrentOrganization } from '@/hooks/state';
-import { getEntriesTotal } from '@/containers/Entries/utils';
 
 export const MIN_LINES_NUMBER = 1;
 
-export const defaultReceiptEntry = {
+export type ReceiptEntry = {
+  batchId?: number | null;
+  batches?: ItemEntryBatchAllocation[];
+  index: number;
+  itemId: string | number;
+  rate: string | number;
+  discount: string | number;
+  quantity: string | number;
+  description: string;
+  amount: string | number;
+  sellAccountId: string | number;
+};
+
+export type ReceiptFormValues = {
+  customerId: string | number;
+  depositAccountId: string | number;
+  receiptNumber: string;
+  // Holds the receipt number that entered manually only.
+  receiptNumberManually: string;
+  receiptDate: string;
+  referenceNo: string;
+  receiptMessage: string;
+  termsConditions: string;
+  closed: boolean | '';
+  branchId: string | number;
+  warehouseId: string | number;
+  exchangeRate: number;
+  currencyCode: string;
+  entries: ReceiptEntry[];
+  attachments: unknown[];
+  pdfTemplateId: string | number;
+  discount: string | number;
+  discountType: 'amount' | 'percentage';
+  adjustment: string | number;
+};
+
+export const defaultReceiptEntry: ReceiptEntry = {
+  batchId: null,
+  batches: [],
   index: 0,
-  item_id: '',
+  itemId: '',
   rate: '',
   discount: '',
   quantity: '',
   description: '',
   amount: '',
+  sellAccountId: '',
 };
 
 const defaultReceiptEntryReq = {
   index: 0,
-  item_id: '',
+  itemId: '',
   rate: '',
   discount: '',
   quantity: '',
   description: '',
+  sellAccountId: '',
 };
 
-export const defaultReceipt = {
-  customer_id: '',
-  deposit_account_id: '',
-  receipt_number: '',
-  // Holds the receipt number that entered manually only.
-  receipt_number_manually: '',
-  receipt_date: moment(new Date()).format('YYYY-MM-DD'),
-  reference_no: '',
-  receipt_message: '',
-  terms_conditions: '',
+export const defaultReceipt: ReceiptFormValues = {
+  customerId: '',
+  depositAccountId: '',
+  receiptNumber: '',
+  receiptNumberManually: '',
+  receiptDate: moment(new Date()).format('YYYY-MM-DD'),
+  referenceNo: '',
+  receiptMessage: '',
+  termsConditions: '',
   closed: '',
-  branch_id: '',
-  warehouse_id: '',
-  exchange_rate: 1,
-  currency_code: '',
+  branchId: '',
+  warehouseId: '',
+  exchangeRate: 1,
+  currencyCode: '',
   entries: [...repeatValue(defaultReceiptEntry, MIN_LINES_NUMBER)],
+  attachments: [],
+  pdfTemplateId: '',
+  discount: '',
+  discountType: 'amount',
+  adjustment: '',
 };
 
 const ERRORS = {
@@ -63,10 +115,24 @@ const ERRORS = {
   SALE_RECEIPT_NO_IS_REQUIRED: 'SALE_RECEIPT_NO_IS_REQUIRED',
 };
 
+type FastFieldShouldUpdateProps = {
+  shouldUpdateDeps?: { items?: unknown[] };
+  items?: unknown;
+  [key: string]: unknown;
+};
+
+type ReceiptFormErrors = { type: string };
+
+type SetErrors = (
+  errors: Partial<Record<keyof ReceiptFormValues, string>>,
+) => void;
+
 /**
  * Transform to form in edit mode.
  */
-export const transformToEditForm = (receipt) => {
+export function transformToEditForm(
+  receipt: Partial<SaleReceipt> & { entries: SaleReceipt['entries'] },
+): ReceiptFormValues {
   const initialEntries = [
     ...receipt.entries.map((entry) => ({
       ...transformToForm(entry, defaultReceiptEntry),
@@ -76,21 +142,27 @@ export const transformToEditForm = (receipt) => {
       Math.max(MIN_LINES_NUMBER - receipt.entries.length, 0),
     ),
   ];
-  const entries = R.compose(
-    ensureEntriesHaveEmptyLine(defaultReceiptEntry),
-    updateItemsEntriesTotal,
-  )(initialEntries);
+  const entries = updateItemsEntriesTotal(
+    ensureEntriesHaveEmptyLine(defaultReceiptEntry)(initialEntries),
+  );
+
+  const attachments = transformAttachmentsToForm(receipt);
 
   return {
-    ...transformToForm(receipt, defaultReceipt),
+    ...defaultReceipt,
+    ...(transformToForm(receipt, defaultReceipt) as Partial<ReceiptFormValues>),
     entries,
+    attachments,
   };
-};
+}
 
 /**
  * Detarmines entries fast field should update.
  */
-export const entriesFieldShouldUpdate = (newProps, oldProps) => {
+export const entriesFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.items !== oldProps.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -100,7 +172,10 @@ export const entriesFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Detarmines accounts fast field should update.
  */
-export const accountsFieldShouldUpdate = (newProps, oldProps) => {
+export const accountsFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.items !== oldProps.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -110,9 +185,12 @@ export const accountsFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Detarmines customers fast field should update.
  */
-export const customersFieldShouldUpdate = (newProps, oldProps) => {
+export const customersFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
-    newProps.shouldUpdateDeps.items !== oldProps.shouldUpdateDeps.items ||
+    newProps.shouldUpdateDeps?.items !== oldProps.shouldUpdateDeps?.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
@@ -120,121 +198,220 @@ export const customersFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Transform response error to fields.
  */
-export const handleErrors = (errors, { setErrors }) => {
+export const handleErrors = (
+  errors: ReceiptFormErrors[],
+  { setErrors }: { setErrors: SetErrors },
+) => {
   if (errors.some((e) => e.type === ERRORS.SALE_RECEIPT_NUMBER_NOT_UNIQUE)) {
     setErrors({
-      receipt_number: intl.get('sale_receipt_number_not_unique'),
+      receiptNumber: intl.get('sale_receipt_number_not_unique'),
     });
   }
   if (errors.some((e) => e.type === ERRORS.SALE_RECEIPT_NO_IS_REQUIRED)) {
     setErrors({
-      receipt_number: intl.get('receipt.field.error.receipt_number_required'),
+      receiptNumber: intl.get('receipt.field.error.receipt_number_required'),
     });
   }
 };
 
 /**
  * Transformes the form values to request body.
- * @param {*} values
- * @returns
+ *
+ * `as unknown as CreateSaleReceiptBody` mirrors `InvoiceForm/utils.tsx`:
+ * the SDK request type reuses the response `ItemEntryDto`, which carries
+ * server-computed fields the client never sends. Coercing every field would
+ * change the runtime payload, so we assemble the body as-is and assert the
+ * type.
  */
-export const transformFormValuesToRequest = (values) => {
+export const transformFormValuesToRequest = (
+  values: ReceiptFormValues,
+): CreateSaleReceiptBody => {
   const entries = values.entries.filter(
-    (item) => item.item_id && item.quantity,
+    (item) => isItemOrDescriptionEntry(item) && item.quantity,
   );
+  const attachments = transformAttachmentsToRequest(values);
 
   return {
-    ...omit(values, ['receipt_number_manually', 'receipt_number']),
-    ...(values.receipt_number_manually && {
-      receipt_number: values.receipt_number,
+    ...omit(values, ['receiptNumberManually', 'receiptNumber']),
+    ...(values.receiptNumberManually && {
+      receiptNumber: values.receiptNumber,
     }),
     entries: entries.map((entry) => ({
       ...transformToForm(entry, defaultReceiptEntryReq),
+      ...getEntryBatchRequest(entry),
     })),
     closed: false,
-  };
+    attachments,
+  } as unknown as CreateSaleReceiptBody;
 };
 
 export const useSetPrimaryWarehouseToForm = () => {
-  const { setFieldValue } = useFormikContext();
-  const { warehouses, isWarehousesSuccess } = useReceiptFormContext();
+  const { setFieldValue } = useFormikContext<ReceiptFormValues>();
+  const { warehouses, isWarehousesSuccess, isNewMode } =
+    useReceiptFormContext();
 
   React.useEffect(() => {
-    if (isWarehousesSuccess) {
+    if (isWarehousesSuccess && isNewMode) {
       const primaryWarehouse =
         warehouses.find((b) => b.primary) || first(warehouses);
 
       if (primaryWarehouse) {
-        setFieldValue('warehouse_id', primaryWarehouse.id);
+        setFieldValue('warehouseId', primaryWarehouse.id);
       }
     }
-  }, [isWarehousesSuccess, setFieldValue, warehouses]);
+  }, [isWarehousesSuccess, setFieldValue, warehouses, isNewMode]);
 };
 
 export const useSetPrimaryBranchToForm = () => {
-  const { setFieldValue } = useFormikContext();
-  const { branches, isBranchesSuccess } = useReceiptFormContext();
+  const { setFieldValue } = useFormikContext<ReceiptFormValues>();
+  const { branches, isBranchesSuccess, isNewMode } = useReceiptFormContext();
 
   React.useEffect(() => {
-    if (isBranchesSuccess) {
+    if (isBranchesSuccess && isNewMode) {
       const primaryBranch = branches.find((b) => b.primary) || first(branches);
 
       if (primaryBranch) {
-        setFieldValue('branch_id', primaryBranch.id);
+        setFieldValue('branchId', primaryBranch.id);
       }
     }
-  }, [isBranchesSuccess, setFieldValue, branches]);
+  }, [isBranchesSuccess, setFieldValue, branches, isNewMode]);
 };
 
 /**
- * Retreives the Receipt totals.
+ * Retrieves the receipt subtotal.
+ * @returns {number}
  */
-export const useReceiptTotals = () => {
+export const useReceiptSubtotal = () => {
   const {
-    values: { entries, currency_code: currencyCode },
-  } = useFormikContext();
+    values: { entries },
+  } = useFormikContext<ReceiptFormValues>();
 
   // Retrieves the invoice entries total.
-  const total = React.useMemo(() => getEntriesTotal(entries), [entries]);
+  const subtotal = React.useMemo(() => getEntriesTotal(entries), [entries]);
 
-  // Retrieves the formatted total money.
-  const formattedTotal = React.useMemo(
-    () => formattedAmount(total, currencyCode),
-    [total, currencyCode],
-  );
-  // Retrieves the formatted subtotal.
-  const formattedSubtotal = React.useMemo(
-    () => formattedAmount(total, currencyCode, { money: false }),
-    [total, currencyCode],
-  );
-  // Retrieves the payment total.
-  const paymentTotal = React.useMemo(() => 0, []);
+  return subtotal;
+};
 
-  // Retireves the formatted payment total.
-  const formattedPaymentTotal = React.useMemo(
-    () => formattedAmount(paymentTotal, currencyCode),
-    [paymentTotal, currencyCode],
-  );
-  // Retrieves the formatted due total.
-  const dueTotal = React.useMemo(
-    () => total - paymentTotal,
-    [total, paymentTotal],
-  );
-  // Retrieves the formatted due total.
-  const formattedDueTotal = React.useMemo(
-    () => formattedAmount(dueTotal, currencyCode),
-    [dueTotal, currencyCode],
-  );
+/**
+ * Retrieves the formatted subtotal.
+ * @returns {string}
+ */
+export const useReceiptSubtotalFormatted = () => {
+  const subtotal = useReceiptSubtotal();
+  const { values } = useFormikContext<ReceiptFormValues>();
 
-  return {
-    total,
-    paymentTotal,
-    dueTotal,
-    formattedTotal,
-    formattedSubtotal,
-    formattedPaymentTotal,
-    formattedDueTotal,
-  };
+  return formattedAmount(subtotal, values.currencyCode, { money: true });
+};
+
+/**
+ * Retrieves the receipt discount amount.
+ * @returns {number}
+ */
+export const useReceiptDiscountAmount = () => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const subtotal = useReceiptSubtotal();
+  const discount = toSafeNumber(values.discount);
+
+  return values?.discountType === 'percentage'
+    ? (subtotal * discount) / 100
+    : discount;
+};
+
+/**
+ * Retrieves the formatted discount amount.
+ * @returns {string}
+ */
+export const useReceiptDiscountAmountFormatted = () => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const discount = useReceiptDiscountAmount();
+
+  return formattedAmount(discount, values.currencyCode);
+};
+
+/**
+ * Retrieves the receipt adjustment amount.
+ * @returns {number}
+ */
+export const useReceiptAdjustmentAmount = () => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const adjustment = toSafeNumber(values.adjustment);
+
+  return adjustment;
+};
+
+/**
+ * Retrieves the formatted adjustment amount.
+ * @returns {string}
+ */
+export const useReceiptAdjustmentFormatted = () => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const adjustment = useReceiptAdjustmentAmount();
+
+  return formattedAmount(adjustment, values.currencyCode);
+};
+
+/**
+ * Retrieves the receipt total.
+ * @returns {number}
+ */
+export const useReceiptTotal = () => {
+  const subtotal = useReceiptSubtotal();
+  const adjustmentAmount = useReceiptAdjustmentAmount();
+  const discountAmount = useReceiptDiscountAmount();
+
+  return subtotal - discountAmount + adjustmentAmount;
+};
+
+/**
+ * Retrieves the formatted receipt total.
+ * @returns {string}
+ */
+export const useReceiptTotalFormatted = () => {
+  const total = useReceiptTotal();
+  const { values } = useFormikContext<ReceiptFormValues>();
+
+  return formattedAmount(total, values.currencyCode);
+};
+
+/**
+ * Retrieves the receipt paid amount.
+ * @returns {number}
+ */
+export const useReceiptPaidAmount = () => {
+  return toSafeNumber(0);
+};
+
+/**
+ * Retrieves the formatted receipt paid amount.
+ * @returns {string}
+ */
+export const useReceiptPaidAmountFormatted = () => {
+  const paidAmount = useReceiptPaidAmount();
+  const { values } = useFormikContext<ReceiptFormValues>();
+
+  return formattedAmount(paidAmount, values.currencyCode);
+};
+
+/**
+ * Retrieves the receipt due amount.
+ * @returns {number}
+ */
+export const useReceiptDueAmount = () => {
+  const total = useReceiptTotal();
+  const paidAmount = useReceiptPaidAmount();
+
+  return total - paidAmount;
+};
+
+/**
+ * Retrieves the formatted receipt due amount.
+ * @returns {string}
+ */
+export const useReceiptDueAmountFormatted = () => {
+  const dueAmount = useReceiptDueAmount();
+  const { values } = useFormikContext<ReceiptFormValues>();
+
+  return formattedAmount(dueAmount, values.currencyCode);
 };
 
 /**
@@ -242,23 +419,40 @@ export const useReceiptTotals = () => {
  * @returns {boolean}
  */
 export const useReceiptIsForeignCustomer = () => {
-  const { values } = useFormikContext();
-  const currentOrganization = useCurrentOrganization();
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
   const isForeignCustomer = React.useMemo(
-    () => values.currency_code !== currentOrganization.base_currency,
-    [values.currency_code, currentOrganization.base_currency],
+    () => values.currencyCode !== baseCurrency,
+    [values.currencyCode, baseCurrency],
   );
   return isForeignCustomer;
 };
 
-export const resetFormState = ({ initialValues, values, resetForm }) => {
+export const resetFormState = ({
+  initialValues,
+  values,
+  resetForm,
+}: {
+  initialValues: ReceiptFormValues;
+  values: ReceiptFormValues;
+  resetForm: (next?: { values: ReceiptFormValues }) => void;
+}) => {
   resetForm({
     values: {
-      // Reset the all values except the warehouse and brand id.
+      // Reset the all values except the warehouse and branch id.
       ...initialValues,
-      warehouse_id: values.warehouse_id,
-      brand_id: values.brand_id,
+      warehouseId: values.warehouseId,
+      branchId: values.branchId,
     },
   });
+};
+
+export const useReceiptFormBrandingTemplatesOptions = () => {
+  const { brandingTemplates } = useReceiptFormContext();
+
+  return React.useMemo(
+    () => convertBrandingTemplatesToOptions(brandingTemplates ?? []),
+    [brandingTemplates],
+  );
 };

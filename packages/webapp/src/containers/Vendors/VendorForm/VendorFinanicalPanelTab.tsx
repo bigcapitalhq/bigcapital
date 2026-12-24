@@ -1,9 +1,13 @@
-// @ts-nocheck
-import React from 'react';
-import classNames from 'classnames';
-import { FormGroup, ControlGroup, Position, Classes } from '@blueprintjs/core';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-import { Features } from '@/constants';
+import { ControlGroup, Position } from '@blueprintjs/core';
+import { ErrorMessage, useFormikContext } from 'formik';
+import intl from 'react-intl-universal';
+import {
+  openingBalanceFieldShouldUpdate,
+  useIsVendorForeignCurrency,
+  useSetPrimaryBranchToForm,
+} from './utils';
+import { useVendorFormContext } from './VendorFormProvider';
+import type { VendorFormValues } from './utils';
 import {
   FFormGroup,
   InputPrependText,
@@ -12,23 +16,18 @@ import {
   FeatureCan,
   Row,
   Col,
-  FormattedMessage as T,
   FMoneyInputGroup,
   ExchangeRateInputGroup,
   FDateInput,
 } from '@/components';
-import {
-  openingBalanceFieldShouldUpdate,
-  useIsVendorForeignCurrency,
-  useSetPrimaryBranchToForm,
-} from './utils';
-import { useVendorFormContext } from './VendorFormProvider';
-import { useCurrentOrganization } from '@/hooks/state';
+import { Features } from '@/constants';
+import { useDateInputFormatter } from '@/hooks';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
 /**
- * Vendor Finaniceal Panel Tab.
+ * Vendor Financial Panel Tab (legacy layout — kept for reference; not in the active form layout).
  */
-export default function VendorFinanicalPanelTab() {
+export function VendorFinanicalPanelTab() {
   const { currencies, branches } = useVendorFormContext();
 
   // Sets the primary branch to form.
@@ -39,27 +38,18 @@ export default function VendorFinanicalPanelTab() {
       <Row>
         <Col xs={6}>
           {/*------------ Currency  -----------*/}
-          <FastField name={'currency_code'}>
-            {({ form, field: { value }, meta: { error, touched } }) => (
-              <FormGroup
-                label={<T id={'currency'} />}
-                className={classNames(
-                  'form-group--select-list',
-                  'form-group--balance-currency',
-                  Classes.FILL,
-                )}
-                inline={true}
-              >
-                <CurrencySelectList
-                  currenciesList={currencies}
-                  selectedCurrencyCode={value}
-                  onCurrencySelected={(currency) => {
-                    form.setFieldValue('currency_code', currency.currency_code);
-                  }}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'currencyCode'}
+            label={intl.get('currency')}
+            fastField
+            inline
+          >
+            <CurrencySelectList
+              name="currencyCode"
+              items={currencies}
+              fastField
+            />
+          </FFormGroup>
 
           {/*------------ Opening balance -----------*/}
           <VendorOpeningBalanceField />
@@ -71,12 +61,12 @@ export default function VendorFinanicalPanelTab() {
           {/*------------ Opening branch  -----------*/}
           <FeatureCan feature={Features.Branches}>
             <FFormGroup
-              label={<T id={'vendor.label.opening_branch'} />}
-              name={'opening_balance_branch_id'}
+              label={intl.get('vendor.label.opening_branch')}
+              name={'openingBalanceBranchId'}
               inline={true}
             >
               <BranchSelect
-                name={'opening_balance_branch_id'}
+                name={'openingBalanceBranchId'}
                 branches={branches}
                 popoverProps={{ minimal: true }}
               />
@@ -90,29 +80,30 @@ export default function VendorFinanicalPanelTab() {
 
 /**
  * Vendor opening balance field.
- * @returns {JSX.Element}
  */
 function VendorOpeningBalanceField() {
   const { vendorId } = useVendorFormContext();
-  const { values } = useFormikContext();
+  const { values } = useFormikContext<VendorFormValues>();
 
   // Cannot continue if the vendor id is defined.
   if (vendorId) return null;
 
   return (
     <FFormGroup
-      name={'opening_balance'}
-      label={<T id={'opening_balance'} />}
-      inline={true}
+      name={'openingBalance'}
+      label={intl.get('opening_balance')}
+      // Keep the opening balance prefix in sync with the selected currency.
       shouldUpdate={openingBalanceFieldShouldUpdate}
-      shouldUpdateDeps={{ currencyCode: values.currency_code }}
-      fastField={true}
+      shouldUpdateDeps={{ currencyCode: values.currencyCode }}
+      inline
+      fastField
     >
       <ControlGroup>
-        <InputPrependText text={values.currency_code} />
+        <InputPrependText text={values.currencyCode} />
         <FMoneyInputGroup
-          name={'opening_balance'}
+          name={'openingBalance'}
           inputGroupProps={{ fill: true }}
+          fastField
         />
       </ControlGroup>
     </FFormGroup>
@@ -121,28 +112,29 @@ function VendorOpeningBalanceField() {
 
 /**
  * Vendor opening balance at date field.
- * @returns {JSX.Element}
  */
 function VendorOpeningBalanceAtField() {
   const { vendorId } = useVendorFormContext();
+  const dateInputFormatter = useDateInputFormatter();
 
   // Cannot continue if the vendor id is defined.
   if (vendorId) return null;
 
   return (
     <FFormGroup
-      name={'opening_balance_at'}
-      label={<T id={'opening_balance_at'} />}
-      inline={true}
-      helperText={<ErrorMessage name="opening_balance_at" />}
+      name={'openingBalanceAt'}
+      label={intl.get('opening_balance_at')}
+      helperText={<ErrorMessage name="openingBalanceAt" />}
+      inline
+      fastField
     >
       <FDateInput
-        name={'opening_balance_at'}
+        name={'openingBalanceAt'}
         popoverProps={{ position: Position.BOTTOM, minimal: true }}
-        disabled={vendorId}
-        formatDate={(date) => date.toLocaleDateString()}
-        parseDate={(str) => new Date(str)}
-        fill={true}
+        disabled={Boolean(vendorId)}
+        {...dateInputFormatter}
+        fill
+        fastField
       />
     </FFormGroup>
   );
@@ -150,13 +142,12 @@ function VendorOpeningBalanceAtField() {
 
 /**
  * Vendor opening balance exchange rate field if the vendor has foreign currency.
- * @returns {JSX.Element}
  */
 function VendorOpeningBalanceExchangeRateField() {
-  const { values } = useFormikContext();
+  const { values } = useFormikContext<VendorFormValues>();
   const { vendorId } = useVendorFormContext();
   const isForeignVendor = useIsVendorForeignCurrency();
-  const currentOrganization = useCurrentOrganization();
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
   // Cannot continue if the current vendor does not have foreign currency.
   if (!isForeignVendor || vendorId) {
@@ -165,13 +156,14 @@ function VendorOpeningBalanceExchangeRateField() {
   return (
     <FFormGroup
       label={' '}
-      name={'opening_balance_exchange_rate'}
-      inline={true}
+      name={'openingBalanceExchangeRate'}
+      inline
+      fastField
     >
       <ExchangeRateInputGroup
-        fromCurrency={values.currency_code}
-        toCurrency={currentOrganization.base_currency}
-        name={'opening_balance_exchange_rate'}
+        fromCurrency={values.currencyCode}
+        toCurrency={baseCurrency ?? ''}
+        name={'openingBalanceExchangeRate'}
       />
     </FFormGroup>
   );

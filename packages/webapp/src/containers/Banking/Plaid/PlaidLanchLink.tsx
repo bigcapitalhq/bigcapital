@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useEffect } from 'react';
 import {
   usePlaidLink,
@@ -12,6 +11,7 @@ import {
 import { logEvent, logExit, logSuccess } from './_utils';
 import { usePlaidExchangeToken } from '@/hooks/query';
 import { useResetBankingPlaidToken } from '@/hooks/state/banking';
+import { showPlaidConnectionError } from '@/hooks/utils/useOpenPlaidConnect';
 
 interface PlaidLaunchLinkProps {
   token: string;
@@ -34,6 +34,7 @@ export function LaunchLink(props: PlaidLaunchLinkProps) {
   const { mutateAsync: exchangeAccessToken } = usePlaidExchangeToken();
 
   // define onSuccess, onExit and onEvent functions as configs for Plaid Link creation
+  /** Discards the link token even if the organization loses access before exchange. */
   const onSuccess = async (
     publicToken: string,
     metadata: PlaidLinkOnSuccessMetadata,
@@ -48,9 +49,9 @@ export function LaunchLink(props: PlaidLaunchLinkProps) {
       // regular link mode: exchange public token for access token
     } else {
       await exchangeAccessToken({
-        public_token: publicToken,
-        institution_id: metadata.institution.institution_id,
-      });
+        publicToken: publicToken,
+        institutionId: metadata.institution!.institution_id,
+      }).catch(showPlaidConnectionError);
     }
     // resetError();
     resetPlaidToken();
@@ -62,7 +63,7 @@ export function LaunchLink(props: PlaidLaunchLinkProps) {
     metadata: PlaidLinkOnExitMetadata,
   ) => {
     // log and save error and metatdata
-    logExit(error, metadata, props.userId);
+    logExit(error, metadata);
     if (error != null) {
       // setError(error.error_code, error.display_message || error.error_message);
     }

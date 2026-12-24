@@ -1,14 +1,16 @@
-// @ts-nocheck
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { ReportDataTable, FinancialSheet } from '@/components';
+import { getReportRowTestId } from '../reportTestIds';
 import { useInventoryItemDetailsColumns } from './components';
 import { useInventoryItemDetailsContext } from './InventoryItemDetailsProvider';
-
-import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+import { ReportDataTable, FinancialSheet } from '@/components';
 import { TableStyle } from '@/constants';
+import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+
+interface InventoryItemDetailsTableProps {
+  companyName: string;
+}
 
 /**
  * Inventory item detail table.
@@ -16,12 +18,12 @@ import { TableStyle } from '@/constants';
 export function InventoryItemDetailsTable({
   // #ownProps
   companyName,
-}) {
-  const {
-    inventoryItemDetails: { tableRows },
-    isInventoryItemDetailsLoading,
-    query,
-  } = useInventoryItemDetailsContext();
+}: InventoryItemDetailsTableProps) {
+  const { inventoryItemDetails } = useInventoryItemDetailsContext();
+
+  // Null-safe access for SDK opaque type.
+  const tableRows = (inventoryItemDetails as any)?.tableRows ?? [];
+  const meta = (inventoryItemDetails as any)?.meta;
 
   const columns = useInventoryItemDetailsColumns();
 
@@ -34,15 +36,14 @@ export function InventoryItemDetailsTable({
     <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('inventory_item_details')}
-      loading={isInventoryItemDetailsLoading}
-      fromDate={query.fromDate}
-      toDate={query.toDate}
+      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
       fullWidth={true}
     >
       <InventoryItemDetailsDataTable
         columns={columns}
         data={tableRows}
         rowClassNames={tableRowTypesToClassnames}
+        rowTestId={getReportRowTestId('inventory-item-details')}
         noInitialFetch={true}
         expandable={true}
         expanded={expandedRows}
@@ -56,6 +57,13 @@ export function InventoryItemDetailsTable({
 }
 
 const InventoryItemDetailsDataTable = styled(ReportDataTable)`
+  --color-table-text: var(--color-light-gray1);
+  --color-table-total-text: var(--color-light-gray4);
+  --color-table-border: #ececec;
+  --color-report-table-border: var(--color-dark-gray4);
+  --color-table-total-border: #ddd;
+  --color-table-total-border: var(--color-dark-gray4);
+
   .table {
     .tbody {
       .tr .td {
@@ -64,20 +72,17 @@ const InventoryItemDetailsDataTable = styled(ReportDataTable)`
       }
 
       .tr:not(.no-results) .td:not(:first-of-type) {
-        border-left: 1px solid #ececec;
+        border-left: 1px solid var(--color-report-table-border);
       }
-
       .tr:last-child .td {
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid var(--color-table-total-border);
       }
-
       .tr.row_type {
         &--ITEM {
           .td {
             &.transaction_type {
               border-left-color: transparent;
             }
-
             &.date {
               .cell-inner {
                 white-space: nowrap;
@@ -86,7 +91,7 @@ const InventoryItemDetailsDataTable = styled(ReportDataTable)`
             }
           }
           &:not(:first-child).is-expanded .td {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-table-total-border);
           }
         }
 
@@ -94,6 +99,10 @@ const InventoryItemDetailsDataTable = styled(ReportDataTable)`
         &--OPENING_ENTRY,
         &--CLOSING_ENTRY {
           font-weight: 500;
+
+          .td {
+            color: var(--color-table-total-text);
+          }
         }
 
         &--ITEM {

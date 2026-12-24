@@ -1,22 +1,27 @@
-// @ts-nocheck
+import { useMemo } from 'react';
 import styled from 'styled-components';
-import { ContentTabs } from '@/components/ContentTabs/ContentTabs';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { ContentTabs } from '@/components/ContentTabs/ContentTabs';
 
 const AccountContentTabs = styled(ContentTabs)`
   margin: 15px 15px 0 15px;
 `;
 
 export function AccountTransactionsFilterTabs() {
-  const { filterTab, setFilterTab, currentAccount } =
+  const { filterTab, setFilterTab, bankAccountMetaSummary } =
     useAccountTransactionsContext();
 
-  const handleChange = (value) => {
+  const handleChange = (value: string) => {
     setFilterTab(value);
   };
 
-  const hasUncategorizedTransx = Boolean(
-    currentAccount.uncategorized_transactions,
+  // Detarmines whether show the uncategorized transactions tab.
+  const hasUncategorizedTransx = useMemo(
+    () =>
+      (bankAccountMetaSummary?.totalUncategorizedTransactions ?? 0) > 0 ||
+      (bankAccountMetaSummary?.totalExcludedTransactions ?? 0) > 0 ||
+      (bankAccountMetaSummary?.totalPendingTransactions ?? 0) > 0,
+    [bankAccountMetaSummary],
   );
 
   return (
@@ -31,8 +36,8 @@ export function AccountTransactionsFilterTabs() {
           id={'uncategorized'}
           title={
             <>
-              <span style={{ color: '#ff0000' }}>
-                {currentAccount.uncategorized_transactions}
+              <span style={{ color: 'var(--color-danger)' }}>
+                {bankAccountMetaSummary?.totalUncategorizedTransactions ?? 0}
               </span>{' '}
               Uncategorized Transactions
             </>

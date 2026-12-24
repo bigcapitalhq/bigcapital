@@ -1,17 +1,27 @@
-// @ts-nocheck
+import { useFormikContext } from 'formik';
 import React from 'react';
 import styled from 'styled-components';
 import {
-  T,
-  TotalLines,
-  TotalLine,
-  TotalLineBorderStyle,
-  TotalLineTextStyle,
-} from '@/components';
-import { useVendorCrditNoteTotals } from './utils';
+  useVendorCreditAdjustmentAmountFormatted,
+  useVendorCreditDiscountAmountFormatted,
+  useVendorCreditSubtotalFormatted,
+  useVendorCreditTotalFormatted,
+  type VendorCreditFormValues,
+} from './utils';
+import { T, TotalLines, TotalLine, TotalLineTextStyle } from '@/components';
+import { NS } from '@/constants/classes';
+import { AdjustmentTotalLine } from '@/containers/Sales/Invoices/InvoiceForm/AdjustmentTotalLine';
+import { DiscountTotalLine } from '@/containers/Sales/Invoices/InvoiceForm/DiscountTotalLine';
 
 export function VendorCreditNoteFormFooterRight() {
-  const { formattedSubtotal, formattedTotal } = useVendorCrditNoteTotals();
+  const {
+    values: { currencyCode },
+  } = useFormikContext<VendorCreditFormValues>();
+  const totalFormatted = useVendorCreditTotalFormatted();
+  const subtotalFormatted = useVendorCreditSubtotalFormatted();
+
+  const discountAmountFormatted = useVendorCreditDiscountAmountFormatted();
+  const adjustmentAmountFormatted = useVendorCreditAdjustmentAmountFormatted();
 
   return (
     <VendorCreditNoteTotalLines
@@ -20,12 +30,16 @@ export function VendorCreditNoteFormFooterRight() {
     >
       <TotalLine
         title={<T id={'vendor_credit_form.label.subtotal'} />}
-        value={formattedSubtotal}
-        borderStyle={TotalLineBorderStyle.None}
+        value={subtotalFormatted}
       />
+      <DiscountTotalLine
+        currencyCode={currencyCode}
+        discountAmount={discountAmountFormatted}
+      />
+      <AdjustmentTotalLine adjustmentAmount={adjustmentAmountFormatted} />
       <TotalLine
         title={<T id={'vendor_credit_form.label.total'} />}
-        value={formattedTotal}
+        value={totalFormatted}
         textStyle={TotalLineTextStyle.Bold}
       />
     </VendorCreditNoteTotalLines>
@@ -33,6 +47,11 @@ export function VendorCreditNoteFormFooterRight() {
 }
 
 const VendorCreditNoteTotalLines = styled(TotalLines)`
+  --x-color-text: #555;
+
+  .${NS}-dark & {
+    --x-color-text: var(--color-light-gray4);
+  }
   width: 100%;
-  color: #555555;
+  color: var(--x-color-text);
 `;

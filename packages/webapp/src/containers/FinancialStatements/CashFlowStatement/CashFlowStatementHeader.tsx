@@ -1,51 +1,61 @@
-// @ts-nocheck
-import React from 'react';
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { FormattedMessage as T } from '@/components';
-import intl from 'react-intl-universal';
-import moment from 'moment';
-import * as Yup from 'yup';
 import { Formik, Form } from 'formik';
-
-import FinancialStatementHeader from '../FinancialStatementHeader';
-import CashFlowStatementGeneralPanel from './CashFlowStatementGeneralPanel';
-import CashFlowStatementDimensionsPanel from './CashFlowStatementDimensionsPanel';
-
-import withCashFlowStatement from './withCashFlowStatement';
-import withCashFlowStatementActions from './withCashFlowStatementActions';
-
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
+import * as Yup from 'yup';
+import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { CashFlowStatementDimensionsPanel } from './CashFlowStatementDimensionsPanel';
+import { CashFlowStatementHeaderGeneralPanel as CashFlowStatementGeneralPanel } from './CashFlowStatementGeneralPanel';
 import { getDefaultCashFlowSheetQuery } from './utils';
-import { compose, transformToForm } from '@/utils';
-import { useFeatureCan } from '@/hooks/state';
+import {
+  withCashFlowStatement,
+  WithCashFlowStatementProps,
+} from './withCashFlowStatement';
+import {
+  withCashFlowStatementActions,
+  WithCashFlowStatementActionsProps,
+} from './withCashFlowStatementActions';
+import type { FormikHelpers } from 'formik';
+import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
 
-/**
- * Cash flow statement header.
- */
-function CashFlowStatementHeader({
-  // #ownProps
+type CashFlowSheetQuery = ReturnType<typeof getDefaultCashFlowSheetQuery>;
+
+type CashFlowSheetFormValues = Omit<
+  CashFlowSheetQuery,
+  'fromDate' | 'toDate'
+> & {
+  fromDate: Date;
+  toDate: Date;
+};
+
+interface CashFlowStatementHeaderOwnProps {
+  onSubmitFilter: (values: CashFlowSheetFormValues) => void;
+  pageFilter: CashFlowSheetQuery;
+}
+
+type CashFlowStatementHeaderProps = CashFlowStatementHeaderOwnProps &
+  Pick<WithCashFlowStatementProps, 'cashFlowStatementDrawerFilter'> &
+  Pick<
+    WithCashFlowStatementActionsProps,
+    'toggleCashFlowStatementFilterDrawer'
+  >;
+
+function CashFlowStatementHeaderInner({
   onSubmitFilter,
   pageFilter,
-
-  // #withCashFlowStatement
-  isFilterDrawerOpen,
-
-  // #withCashStatementActions
+  cashFlowStatementDrawerFilter: isFilterDrawerOpen,
   toggleCashFlowStatementFilterDrawer,
-}) {
-  // Filter form default values.
-  const defaultValues = getDefaultCashFlowSheetQuery();
+}: CashFlowStatementHeaderProps) {
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
 
-  // Initial form values.
-  const initialValues = transformToForm(
-    {
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  );
-  // Validation schema.
   const validationSchema = Yup.object().shape({
     dateRange: Yup.string().optional(),
     fromDate: Yup.date().required().label(intl.get('fromDate')),
@@ -56,20 +66,20 @@ function CashFlowStatementHeader({
     displayColumnsType: Yup.string(),
   });
 
-  // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: CashFlowSheetFormValues,
+    { setSubmitting }: FormikHelpers<CashFlowSheetFormValues>,
+  ) => {
     onSubmitFilter(values);
     toggleCashFlowStatementFilterDrawer(false);
     setSubmitting(false);
   };
 
-  // Handle drawer close action.
   const handleDrawerClose = () => {
     toggleCashFlowStatementFilterDrawer(false);
   };
 
   const { featureCan } = useFeatureCan();
-
   const isBranchesFeatureCan = featureCan(Features.Branches);
 
   return (
@@ -112,9 +122,10 @@ function CashFlowStatementHeader({
   );
 }
 
-export default compose(
-  withCashFlowStatement(({ cashFlowStatementDrawerFilter }) => ({
-    isFilterDrawerOpen: cashFlowStatementDrawerFilter,
-  })),
+export const CashFlowStatementHeader = FF.pipe(
+  CashFlowStatementHeaderInner,
   withCashFlowStatementActions,
-)(CashFlowStatementHeader);
+  withCashFlowStatement(({ cashFlowStatementDrawerFilter }) => ({
+    cashFlowStatementDrawerFilter,
+  })),
+);

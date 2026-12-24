@@ -1,9 +1,10 @@
+import React from 'react';
 
-import PropTypes from 'prop-types';
+export interface ForProps<T> {
+  render: (item: T, index: number) => React.ReactNode;
+  of: T[];
+}
 
-export const For = ({ render, of }) => of.map((item, index) => render(item, index));
-
-For.propTypes = {
-  of: PropTypes.array.isRequired,
-  render: PropTypes.func.isRequired,
-};
+export function For<T>({ render, of }: ForProps<T>) {
+  return <>{of.map((item, index) => render(item, index))}</>;
+}

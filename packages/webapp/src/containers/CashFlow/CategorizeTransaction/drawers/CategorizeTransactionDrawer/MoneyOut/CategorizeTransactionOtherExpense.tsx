@@ -1,26 +1,32 @@
-// @ts-nocheck
 import { Position } from '@blueprintjs/core';
+import React from 'react';
+import { useCategorizeTransactionBoot } from '../CategorizeTransactionBoot';
+import { CategorizeTransactionBranchField } from '../CategorizeTransactionBranchField';
 import {
   AccountsSelect,
   FDateInput,
   FFormGroup,
   FInputGroup,
   FTextArea,
+  Icon,
 } from '@/components';
-import { useCategorizeTransactionBoot } from '../CategorizeTransactionBoot';
+import { useDateInputFormatter } from '@/hooks';
 
-export default function CategorizeTransactionOtherExpense() {
+export function CategorizeTransactionOtherExpense() {
   const { accounts } = useCategorizeTransactionBoot();
+  const dateInputFormatter = useDateInputFormatter();
 
+  if (!accounts) {
+    return null;
+  }
   return (
     <>
       <FFormGroup name={'date'} label={'Date'} fastField inline>
         <FDateInput
           name={'date'}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
-          formatDate={(date) => date.toLocaleDateString()}
-          parseDate={(str) => new Date(str)}
-          inputProps={{ fill: true }}
+          {...dateInputFormatter}
+          inputProps={{ fill: true, leftElement: <Icon icon={'date-range'} /> }}
         />
       </FFormGroup>
 
@@ -57,17 +63,19 @@ export default function CategorizeTransactionOtherExpense() {
       </FFormGroup>
 
       <FFormGroup name={'referenceNo'} label={'Reference No.'} fastField inline>
-        <FInputGroup name={'reference_no'} fill />
+        <FInputGroup name={'referenceNo'} fill />
       </FFormGroup>
 
       <FFormGroup name={'description'} label={'Description'} fastField inline>
         <FTextArea
           name={'description'}
-          growVertically={true}
+          autoResize={true}
           large={true}
           fill={true}
         />
       </FFormGroup>
+
+      <CategorizeTransactionBranchField />
     </>
   );
 }

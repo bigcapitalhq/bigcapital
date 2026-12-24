@@ -1,13 +1,12 @@
-// @ts-nocheck
 import React, { useEffect } from 'react';
+import { HomepageContent } from './HomepageContent.js';
+import { HomepageProvider } from './HomepageProvider';
+import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import { DashboardInsider } from '@/components/Dashboard';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { useCurrentOrganizationName } from '@/hooks/query';
 
-import HomepageContent from './HomepageContent';
-
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-
-import { compose } from '@/utils';
+type DashboardHomepageProps = WithDashboardActionsProps;
 
 /**
  * Dashboard homepage.
@@ -15,22 +14,20 @@ import { compose } from '@/utils';
 function DashboardHomepage({
   // #withDashboardActions
   changePageTitle,
+}: DashboardHomepageProps) {
+  const organizationName = useCurrentOrganizationName();
 
-  // #withCurrentOrganization
-  organization,
-}) {
   useEffect(() => {
-    changePageTitle(organization.name);
-  }, [organization.name, changePageTitle]);
+    changePageTitle(organizationName);
+  }, [organizationName, changePageTitle]);
 
   return (
     <DashboardInsider name="homepage">
-      <HomepageContent />
+      <HomepageProvider>
+        <HomepageContent />
+      </HomepageProvider>
     </DashboardInsider>
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withCurrentOrganization(({ organization }) => ({ organization })),
-)(DashboardHomepage);
+export const Homepage = withDashboardActions(DashboardHomepage);

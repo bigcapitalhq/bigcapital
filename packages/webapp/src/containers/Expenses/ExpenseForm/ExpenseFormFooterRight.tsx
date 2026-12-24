@@ -1,6 +1,6 @@
-// @ts-nocheck
 import React from 'react';
 import styled from 'styled-components';
+import { useExpenseSubtotalFormatted, useExpenseTotalFormatted } from './utils';
 import {
   T,
   TotalLines,
@@ -8,21 +8,22 @@ import {
   TotalLineBorderStyle,
   TotalLineTextStyle,
 } from '@/components';
-import { useExpensesTotals } from './utils';
+import { NS } from '@/constants/classes';
 
 export function ExpenseFormFooterRight() {
-  const { formattedSubtotal, formattedTotal } = useExpensesTotals();
+  const totalFormatted = useExpenseTotalFormatted();
+  const subtotalFormatted = useExpenseSubtotalFormatted();
 
   return (
     <ExpensesTotalLines>
       <TotalLine
         title={<T id={'expense.label.subtotal'} />}
-        value={formattedSubtotal}
+        value={subtotalFormatted}
         borderStyle={TotalLineBorderStyle.None}
       />
       <TotalLine
         title={<T id={'expense.label.total'} />}
-        value={formattedTotal}
+        value={totalFormatted}
         textStyle={TotalLineTextStyle.Bold}
       />
     </ExpensesTotalLines>
@@ -30,6 +31,11 @@ export function ExpenseFormFooterRight() {
 }
 
 const ExpensesTotalLines = styled(TotalLines)`
+  --x-color-text: #555555;
+
+  .${NS}-dark & {
+    --x-color-text: var(--color-light-gray4);
+  }
   width: 100%;
-  color: #555555;
+  color: var(--x-color-text);
 `;

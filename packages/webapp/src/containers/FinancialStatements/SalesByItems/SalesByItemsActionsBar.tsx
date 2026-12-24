@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -10,20 +8,36 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import withSalesByItems from './withSalesByItems';
-import withSalesByItemsActions from './withSalesByItemsActions';
-
-import { compose, saveInvoke } from '@/utils';
-import { useSalesByItemsContext } from './SalesByItemProvider';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { SalesByItemsSheetExportMenu } from './components';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+import { useSalesByItemsContext } from './SalesByItemProvider';
+import { withSalesByItems } from './withSalesByItems';
+import {
+  withSalesByItemsActions,
+  WithSalesByItemsActionsProps,
+} from './withSalesByItemsActions';
+import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
 
-function SalesByItemsActionsBar({
+interface SalesByItemsActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type SalesByItemsActionsBarProps = {
+  salesByItemsDrawerFilter: boolean;
+} & Pick<WithSalesByItemsActionsProps, 'toggleSalesByItemsFilterDrawer'> &
+  WithDialogActionsProps &
+  SalesByItemsActionsBarOwnProps;
+
+function SalesByItemsActionsBarInner({
   // #withSalesByItems
   salesByItemsDrawerFilter,
 
@@ -36,7 +50,7 @@ function SalesByItemsActionsBar({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
+}: SalesByItemsActionsBarProps) {
   const { refetchSheet, isLoading } = useSalesByItemsContext();
 
   // Handle filter toggle click.
@@ -49,7 +63,7 @@ function SalesByItemsActionsBar({
   };
 
   // Handle number format submit.
-  const handleNumberFormatSubmit = (values) => {
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
     saveInvoke(onNumberFormatSubmit, values);
   };
 
@@ -102,18 +116,6 @@ function SalesByItemsActionsBar({
           />
         </Popover>
 
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
-          />
-        </Popover>
-
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="print-16" iconSize={16} />}
@@ -137,10 +139,11 @@ function SalesByItemsActionsBar({
   );
 }
 
-export default compose(
+export const SalesByItemsActionsBar = FF.pipe(
+  SalesByItemsActionsBarInner,
+  withDialogActions,
+  withSalesByItemsActions,
   withSalesByItems(({ salesByItemsDrawerFilter }) => ({
     salesByItemsDrawerFilter,
   })),
-  withSalesByItemsActions,
-  withDialogActions,
-)(SalesByItemsActionsBar);
+);

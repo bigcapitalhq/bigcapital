@@ -1,9 +1,13 @@
-// @ts-nocheck
 import React from 'react';
-import { getFooterLinks } from '@/constants/footerLinks';
 import { For } from '@/components';
+import { getFooterLinks } from '@/constants/footerLinks';
 
-function FooterLinkItem({ title, link }) {
+interface FooterLinkItemProps {
+  title: string;
+  link: string;
+}
+
+function FooterLinkItem({ title, link }: FooterLinkItemProps) {
   return (
     <div className="">
       <a href={link} target="_blank" rel="noopener noreferrer">

@@ -1,9 +1,16 @@
-// @ts-nocheck
 import React from 'react';
+import type { FinancialSection } from '@/containers/FinancialStatements/FilterFinancialReports';
 import { FormattedMessage as T } from '@/components';
-import { ReportsAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  ReportsAction,
+  AbilitySubject,
+  AuditLogAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
+} from '@/constants/abilityOption';
+import { Features } from '@/constants/features';
 
-export const financialReportMenus = [
+export const financialReportMenus: FinancialSection[] = [
   {
     sectionTitle: <T id={'financial_accounting'} />,
     reports: [
@@ -56,6 +63,13 @@ export const financialReportMenus = [
         ability: ReportsAction.READ_GENERAL_LEDGET,
       },
       {
+        title: <T id="report.reconciliation_status.title" />,
+        desc: <T id="report.reconciliation_status.description" />,
+        link: '/financial-reports/reconciliation-status',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_RECONCILIATION_STATUS,
+      },
+      {
         title: <T id={'receivable_aging_summary'} />,
         desc: (
           <T id={'summarize_total_unpaid_balances_of_customers_invoices'} />
@@ -85,6 +99,14 @@ export const financialReportMenus = [
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_PROFIT_LOSS,
       },
+      {
+        title: <T id={'budget_vs_actual_report'} />,
+        desc: <T id={'budget_vs_actual_report_desc'} />,
+        link: '/financial-reports/budget-vs-actual',
+        ...BUDGET_VS_ACTUAL_PERMISSION,
+        additionalPermissions: [BUDGET_VIEW_PERMISSION],
+        feature: Features.Budgeting,
+      },
     ],
   },
   {
@@ -102,6 +124,13 @@ export const financialReportMenus = [
         link: '/financial-reports/purchases-by-items',
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+      },
+      {
+        title: <T id="report.expense_details.title" />,
+        desc: <T id="report.expense_details.description" />,
+        link: '/financial-reports/expense-details',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_EXPENSE_DETAILS,
       },
       {
         title: <T id={'sales_by_items'} />,
@@ -171,6 +200,28 @@ export const financialReportMenus = [
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_INVENTORY_ITEM_DETAILS,
       },
+      {
+        title: <T id={'batch_details'} />,
+        desc: <T id={'batch_details_desc'} />,
+        link: '/financial-reports/batch-details',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_BATCH_DETAILS,
+        feature: Features.BatchTracking,
+      },
+      {
+        title: <T id={'inventory_valuation'} />,
+        desc: <T id={'summerize_your_transactions_for_each_inventory_item'} />,
+        link: '/financial-reports/inventory-valuation',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_INVENTORY_VALUATION_SUMMARY,
+      },
+      {
+        title: <T id={'inventory_summary'} />,
+        desc: <T id={'summerize_the_stock_movements_of_each_inventory_item'} />,
+        link: '/financial-reports/inventory-summary',
+        subject: AbilitySubject.Report,
+        ability: ReportsAction.READ_INVENTORY_SUMMARY,
+      },
     ],
   },
   {
@@ -182,6 +233,20 @@ export const financialReportMenus = [
         link: '/financial-reports/sales-tax-liability-summary',
         subject: AbilitySubject.Report,
         ability: ReportsAction.READ_SALES_TAX_LIABILITY_SUMMARY,
+        feature: Features.SalesTax,
+      },
+    ],
+  },
+  {
+    sectionTitle: <T id={'system_reports'} />,
+    reports: [
+      {
+        title: <T id={'audit_log_report'} />,
+        desc: <T id={'audit_log_report_desc'} />,
+        link: '/financial-reports/audit-log',
+        subject: AbilitySubject.AuditLog,
+        ability: AuditLogAction.View,
+        feature: Features.AuditLogs,
       },
     ],
   },

@@ -1,16 +1,13 @@
-// @ts-nocheck
+import { Button, Intent, Tooltip } from '@blueprintjs/core';
 import React, { useState } from 'react';
-import { Button, Intent } from '@blueprintjs/core';
-import { Form } from 'formik';
-import { Tooltip2 } from '@blueprintjs/popover2';
-
+import intl from 'react-intl-universal';
+import { AuthForm, AuthSubmitButton } from './_components';
 import { FFormGroup, FInputGroup, FCheckbox, T } from '@/components';
-import { AuthSubmitButton } from './_components';
 
 /**
  * Login form.
  */
-export default function LoginForm({ isSubmitting }) {
+export function LoginForm({ isSubmitting }: { isSubmitting: boolean }) {
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
   // Handle password revealer changing.
@@ -19,7 +16,7 @@ export default function LoginForm({ isSubmitting }) {
   };
 
   const lockButton = (
-    <Tooltip2 content={`${showPassword ? 'Hide' : 'Show'} Password`}>
+    <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
         icon={showPassword ? 'unlock' : 'lock'}
         intent={Intent.WARNING}
@@ -27,16 +24,16 @@ export default function LoginForm({ isSubmitting }) {
         onClick={handleLockClick}
         small={true}
       />
-    </Tooltip2>
+    </Tooltip>
   );
 
   return (
-    <Form>
-      <FFormGroup name={'crediential'} label={<T id={'email_address'} />}>
+    <AuthForm>
+      <FFormGroup name={'crediential'} label={intl.get('email_address')}>
         <FInputGroup name={'crediential'} large={true} />
       </FFormGroup>
 
-      <FFormGroup name={'password'} label={<T id={'password'} />}>
+      <FFormGroup name={'password'} label={intl.get('password')}>
         <FInputGroup
           name={'password'}
           large={true}
@@ -58,6 +55,6 @@ export default function LoginForm({ isSubmitting }) {
       >
         <T id={'log_in'} />
       </AuthSubmitButton>
-    </Form>
+    </AuthForm>
   );
 }

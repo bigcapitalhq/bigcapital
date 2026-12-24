@@ -1,3 +1,4 @@
+@import '@/style/_common';
 
 .previewList {
   list-style: none;
@@ -7,6 +8,9 @@
     border-top: 1px solid #d9d9da;
     padding: 6px 0;
 
+    :global(.#{$ns}-dark) &{
+      border-top-color: rgba(255, 255, 255, 0.1);
+    }
     &:last-child{ 
       padding-bottom: 0;
     }
@@ -31,6 +35,10 @@ table.skippedTable {
 
     tr:hover td{
       background: #F6F7F9;
+
+      :global(.#{$ns}-dark) &{
+        background: var(--color-dark-gray2);
+      }
     }
   }
 }

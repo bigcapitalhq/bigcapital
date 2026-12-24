@@ -1,36 +1,36 @@
-// @ts-nocheck
+import * as FF from 'fp-ts/function';
 import React from 'react';
-import { DashboardContentTable, DashboardPageContent } from '@/components';
-
-import '@/style/pages/SaleEstimate/List.scss';
-
-import EstimatesActionsBar from './EstimatesActionsBar';
-import EstimatesViewTabs from './EstimatesViewTabs';
-import EstimatesDataTable from './EstimatesDataTable';
-
-import withEstimates from './withEstimates';
-import withEstimatesActions from './withEstimatesActions';
-
+import { EstimatesActionsBar } from './EstimatesActionsBar';
+import { EstimatesDataTable } from './EstimatesDataTable';
+import { EstimatesListDialogs } from './EstimatesListDialogs';
+import { EstimatesListDrawers } from './EstimatesListDrawers';
 import { EstimatesListProvider } from './EstimatesListProvider';
-import { compose, transformTableStateToQuery } from '@/utils';
+import { withEstimates } from './withEstimates';
+import { withEstimatesActions } from './withEstimatesActions';
+import type { WithEstimatesProps } from './withEstimates';
+import type { WithEstimatesActionsProps } from './withEstimatesActions';
+import { DashboardPageContent } from '@/components';
+import { transformTableStateToQuery } from '@/utils';
 
-/**
- * Sale estimates list page.
- */
-function EstimatesList({
-  // #withEstimate
+interface EstimatesListProps
+  extends Pick<
+      WithEstimatesProps,
+      'estimatesTableState' | 'estimatesTableStateChanged'
+    >,
+    WithEstimatesActionsProps {}
+
+function EstimatesListInner({
   estimatesTableState,
   estimatesTableStateChanged,
-
-  // #withEstimatesActions
   resetEstimatesTableState,
-}) {
-  // Resets the estimates table state once the page unmount.
+  resetEstimatesSelectedRows,
+}: EstimatesListProps) {
   React.useEffect(
     () => () => {
       resetEstimatesTableState();
+      resetEstimatesSelectedRows();
     },
-    [resetEstimatesTableState],
+    [resetEstimatesSelectedRows, resetEstimatesTableState],
   );
 
   return (
@@ -39,19 +39,21 @@ function EstimatesList({
       tableStateChanged={estimatesTableStateChanged}
     >
       <EstimatesActionsBar />
+      <EstimatesListDrawers />
+      <EstimatesListDialogs />
 
       <DashboardPageContent>
-        <EstimatesViewTabs />
         <EstimatesDataTable />
       </DashboardPageContent>
     </EstimatesListProvider>
   );
 }
 
-export default compose(
+export const EstimatesList = FF.pipe(
+  EstimatesListInner,
+  withEstimatesActions,
   withEstimates(({ estimatesTableState, estimatesTableStateChanged }) => ({
     estimatesTableState,
     estimatesTableStateChanged,
   })),
-  withEstimatesActions,
-)(EstimatesList);
+);

@@ -1,5 +1,9 @@
-import _ from 'lodash';
-import deepdash from 'deepdash';
+import * as _ from 'lodash';
+
+// `deepdash` ships CJS (`module.exports = apply`) but ESM-flavoured typings,
+// and the package is consumed here as a lodash mixin applicator.
+type DeepdashLodash = typeof _ & Record<string, any>;
+const addDeepdash = require('deepdash') as (lodash: typeof _) => DeepdashLodash;
 
 const {
   condense,
@@ -16,6 +20,7 @@ const {
   mapDeep,
   mapKeysDeep,
   mapValuesDeep,
+  mapValues,
   omitDeep,
   pathMatches,
   pathToString,
@@ -24,20 +29,20 @@ const {
   reduceDeep,
   someDeep,
   iteratee,
-} = deepdash(_);
+} = addDeepdash(_);
 
 const mapValuesDeepReverse = (nodes, callback, config?) => {
   const clonedNodes = _.clone(nodes);
   const nodesPaths = paths(nodes, config);
   const reversedPaths = _.reverse(nodesPaths);
 
-  reversedPaths.forEach((pathStack: string[], i) => {
+  reversedPaths.forEach((pathStack: string[], _i) => {
     const node = _.get(clonedNodes, pathStack);
     const pathString = pathToString(pathStack);
     const children = _.get(
       clonedNodes,
       `${pathString}.${config.childrenPath}`,
-      []
+      [],
     );
     const mappedNode = callback(node, children);
 
@@ -73,8 +78,8 @@ const filterNodesDeep = (predicate, nodes) => {
         childrenPath: 'children',
         pathFormat: 'array',
         callbackAfterIterate: true,
-      }
-    )
+      },
+    ),
   );
 };
 
@@ -95,7 +100,7 @@ const flatNestedTree = (obj, mapper, options) => {
       childrenPath: 'children',
       pathFormat: 'array',
       ...options,
-    }
+    },
   );
 };
 
@@ -115,6 +120,7 @@ export {
   mapDeep,
   mapKeysDeep,
   mapValuesDeep,
+  mapValues,
   omitDeep,
   pathMatches,
   pathToString,

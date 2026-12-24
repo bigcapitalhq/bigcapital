@@ -1,74 +1,61 @@
-// @ts-nocheck
-import { FastField } from 'formik';
-import { DateInput } from '@blueprintjs/datetime';
-import { FormGroup, Position, Checkbox } from '@blueprintjs/core';
+import { Position } from '@blueprintjs/core';
+import intl from 'react-intl-universal';
+import { filterCustomersOptions } from '../constants';
+import { FinancialStatementsFilter } from '../FinancialStatementsFilter';
+import { useCustomersBalanceSummaryGeneralContext } from './CustomersBalanceSummaryGeneralProvider';
 import {
-  FormattedMessage as T,
   Row,
   Col,
   FieldHint,
   CustomersMultiSelect,
   FFormGroup,
+  FDateInput,
+  FCheckbox,
 } from '@/components';
-import {
-  momentFormatter,
-  tansformDateValue,
-  inputIntent,
-  handleDateChange,
-} from '@/utils';
-import { filterCustomersOptions } from '../constants';
-import { useCustomersBalanceSummaryGeneralContext } from './CustomersBalanceSummaryGeneralProvider';
-import FinancialStatementsFilter from '../FinancialStatementsFilter';
+import { useDateInputFormatter } from '@/hooks';
 
 /**
  * Customers balance header - General panel - Content
  */
-export default function CustomersBalanceSummaryGeneralPanelContent() {
+export function CustomersBalanceSummaryGeneralPanelContent() {
   const { customers } = useCustomersBalanceSummaryGeneralContext();
+  const dateInputFormatter = useDateInputFormatter();
 
   return (
     <div>
       <Row>
         <Col xs={5}>
-          <FastField name={'asDate'}>
-            {({ form, field: { value }, meta: { error } }) => (
-              <FormGroup
-                label={<T id={'as_date'} />}
-                labelInfo={<FieldHint />}
-                fill={true}
-                intent={inputIntent({ error })}
-              >
-                <DateInput
-                  {...momentFormatter('YYYY/MM/DD')}
-                  value={tansformDateValue(value)}
-                  onChange={handleDateChange((selectedDate) => {
-                    form.setFieldValue('asDate', selectedDate);
-                  })}
-                  popoverProps={{ position: Position.BOTTOM, minimal: true }}
-                  minimal={true}
-                  fill={true}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'asDate'}
+            label={intl.get('as_date')}
+            labelInfo={<FieldHint />}
+            fastField
+          >
+            <FDateInput
+              name={'asDate'}
+              {...dateInputFormatter}
+              popoverProps={{ position: Position.BOTTOM, minimal: true }}
+              fill={true}
+              fastField
+            />
+          </FFormGroup>
         </Col>
       </Row>
 
       <Row>
         <Col xs={5}>
-          <FastField name={'percentage_column'} type={'checkbox'}>
-            {({ field }) => (
-              <FormGroup labelInfo={<FieldHint />}>
-                <Checkbox
-                  inline={true}
-                  name={'percentage'}
-                  small={true}
-                  label={<T id={'percentage_of_column'} />}
-                  {...field}
-                />
-              </FormGroup>
-            )}
-          </FastField>
+          <FFormGroup
+            name={'percentageColumn'}
+            labelInfo={<FieldHint />}
+            fastField
+          >
+            <FCheckbox
+              name={'percentageColumn'}
+              inline={true}
+              label={intl.get('percentage_of_column')}
+              fastField
+            />
+          </FFormGroup>
         </Col>
       </Row>
 
@@ -76,7 +63,7 @@ export default function CustomersBalanceSummaryGeneralPanelContent() {
         <Col xs={5}>
           <FinancialStatementsFilter
             items={filterCustomersOptions}
-            label={<T id={'customers.label_filter_customers'} />}
+            label={intl.get('customers.label_filter_customers')}
             initialSelectedItem={'with-transactions'}
           />
         </Col>
@@ -86,9 +73,12 @@ export default function CustomersBalanceSummaryGeneralPanelContent() {
         <Col xs={5}>
           <FFormGroup
             name={'customersIds'}
-            label={<T id={'specific_customers'} />}
+            label={intl.get('specific_customers')}
           >
-            <CustomersMultiSelect name={'customersIds'} items={customers} />
+            <CustomersMultiSelect
+              name={'customersIds'}
+              items={customers ?? []}
+            />
           </FFormGroup>
         </Col>
       </Row>
