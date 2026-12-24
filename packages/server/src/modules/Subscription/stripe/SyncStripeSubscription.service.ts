@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
 import type {
@@ -183,6 +184,16 @@ export class SyncStripeSubscriptionService {
         events.subscription.onSubscriptionSubscribed,
         payload,
       );
+    }
+    // Scheduling cancellation and payment retries leave the subscription active.
+    if (wasProviderActive && !isActiveAfter) {
+      trackWorkflow(this.eventEmitter, 'Subscription expired', {
+        tenantId: payload.tenantId,
+        properties: {
+          subscriptionSlug: payload.subscriptionSlug,
+          plan: plan.slug,
+        },
+      });
     }
     if (previous && Number(previous.planId) !== Number(plan.id)) {
       await this.eventEmitter.emitAsync(

@@ -1,4 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ClsService } from 'nestjs-cls';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
@@ -16,9 +19,12 @@ export const MAX_CONSECUTIVE_FAILURES = 5;
 export class GenerateDueRecurringJournals {
   private readonly logger = new Logger(GenerateDueRecurringJournals.name);
 
+  /** Run scheduled journals and report automatic pauses against the workspace. */
   constructor(
     private readonly generateRecurringJournal: GenerateRecurringJournal,
     private readonly tenancyContext: TenancyContext,
+    private readonly eventEmitter: EventEmitter2,
+    private readonly cls: ClsService,
     private readonly featuresManager: FeaturesManager,
 
     @Inject(RecurringJournal.name)
@@ -40,6 +46,8 @@ export class GenerateDueRecurringJournals {
     }
 
     const tenantMetadata = await this.tenancyContext.getTenantMetadata();
+    // The job borrows a workspace member's permissions, but automation performs the writes.
+    this.cls.set('systemActorTenantId', tenantMetadata?.tenantId);
     const today = getTodayDate(tenantMetadata?.timezone);
 
     const dueProfiles = await this.recurringJournalModel()
@@ -89,12 +97,20 @@ export class GenerateDueRecurringJournals {
     const failureCount = Number(profile.failureCount) + 1;
     const shouldPause = failureCount >= MAX_CONSECUTIVE_FAILURES;
 
-    await this.recurringJournalModel()
+    const updated = await this.recurringJournalModel()
       .query()
       .patchAndFetchById(recurringJournalId, {
         failureCount,
         lastError: message,
         status: shouldPause ? RecurringJournalStatus.Paused : profile.status,
       });
+    if (
+      updated?.status === RecurringJournalStatus.Paused &&
+      profile.status !== RecurringJournalStatus.Paused
+    ) {
+      trackWorkflow(this.eventEmitter, 'Recurring schedule paused', {
+        properties: { transactionType: 'journal', source: 'automation' },
+      });
+    }
   }
 }

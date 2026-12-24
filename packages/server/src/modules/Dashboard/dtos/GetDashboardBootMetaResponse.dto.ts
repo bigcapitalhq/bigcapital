@@ -81,6 +81,13 @@ export class GetDashboardBootMetaResponseDto {
 
   @ApiProperty({
     description:
+      'Whether this installation accepts dashboard interaction events',
+    example: false,
+  })
+  analyticsEnabled: boolean;
+
+  @ApiProperty({
+    description:
       'Whether this server has an active self-hosted Enterprise license',
     example: false,
   })

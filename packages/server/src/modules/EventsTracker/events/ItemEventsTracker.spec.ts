@@ -79,6 +79,7 @@ describe('Item image tracking', () => {
     expect(capture).toHaveBeenCalledWith({
       event,
       distinctId: 'tenant-22-user-11',
+      groups: { organization: '22' },
       properties: { ...properties, userId: 11, tenantId: 22 },
     });
   }

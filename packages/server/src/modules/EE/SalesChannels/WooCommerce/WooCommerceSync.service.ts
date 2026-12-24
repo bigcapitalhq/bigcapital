@@ -1,9 +1,14 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import * as moment from 'moment-timezone';
 import { DatabaseColumn } from '@/models/DatabaseColumn';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
+import {
+  runChannelSync,
+  type ChannelSyncResult,
+} from '@/modules/SalesChannels/ChannelSync';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { WooCommerceScanLimit } from './WooCommerce.client';
@@ -27,6 +32,7 @@ export class WooCommerceSyncService {
     private readonly channels: SalesChannelsService,
     private readonly queue: WooCommerceSyncQueue,
     private readonly tenancy: TenancyContext,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /** Converts the inclusive organization date to the UTC second used by WooCommerce. */
@@ -60,12 +66,20 @@ export class WooCommerceSyncService {
       Math.min(store.syncCursor ?? until, until - daySeconds);
     if (start >= until) return;
     // A quiet store can return its entire history in a single scan.
-    const more = await this.scanAndSave(store, start, until, 0, until);
+    const more = await runChannelSync(
+      this.eventEmitter,
+      { provider: store.provider, source: 'manual', syncType: 'orders' },
+      /** Defer the completion event to the worker when history requires more windows. */
+      async () =>
+        (await this.scanAndSave(store, start, until, 0, until))
+          ? 'more'
+          : 'completed',
+    );
     if (more) await this.woo.requestSync();
   }
 
-  /** Refreshes one notification or returns whether another batch of history remains. */
-  async sync(change?: WooCommerceSyncChange): Promise<boolean> {
+  /** Distinguishes completed scans from inactive stores and continuations of a larger sync. */
+  async sync(change?: WooCommerceSyncChange): Promise<ChannelSyncResult> {
     const db = this.tenantDb();
     // Tenant migrations can roll out independently of the API and the workers.
     const migrated = await DatabaseColumn.findColumn(
@@ -73,7 +87,7 @@ export class WooCommerceSyncService {
       SalesChannel,
       'syncCursor',
     );
-    if (!migrated) return false;
+    if (!migrated) return 'skipped';
 
     const until = Math.floor(Date.now() / 1000);
     for (let index = 0; index < maxWindowsPerJob; index++) {
@@ -81,14 +95,14 @@ export class WooCommerceSyncService {
         provider: 'woocommerce',
         status: 'connected',
       });
-      if (!store?.credentials) return false;
+      if (!store?.credentials) return 'skipped';
       if (change) {
-        if (!store.webhookRoute) return false;
+        if (!store.webhookRoute) return 'skipped';
         const order = await this.woo.changedOrder(store, change.orderId);
         await this.channels.savePreview(store, [order], this.woo, {
           marker: change.marker,
         });
-        return false;
+        return 'completed';
       }
 
       // Stock recovery and order polling have independent progress and retry budgets.
@@ -100,23 +114,23 @@ export class WooCommerceSyncService {
         start ?? 0,
         store.syncCursor ?? start ?? until - daySeconds,
       );
-      if (cursor >= until) return false;
+      if (cursor >= until) return 'skipped';
       if (store.syncCursor == null && start == null) {
         // Fix the first starting point even if the store is unreachable for several days.
         const initialized = await SalesChannel.query(db)
           .where({ id: store.id, version: store.version, status: 'connected' })
           .whereNull('syncCursor')
           .patch({ syncCursor: cursor });
-        if (!initialized) return false;
+        if (!initialized) return 'skipped';
       }
       const overlap =
         index === 0 && store.syncCursor != null
           ? Math.min(overlapSeconds, cursor - (start ?? 0))
           : 0;
       if (!(await this.scanAndSave(store, cursor, until, overlap)))
-        return false;
+        return 'completed';
     }
-    return true;
+    return 'more';
   }
 
   /** Advances the cursor only after both streams and any linked refund parents are saved. */

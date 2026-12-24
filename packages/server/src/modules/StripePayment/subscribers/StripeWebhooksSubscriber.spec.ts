@@ -1,6 +1,6 @@
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ClsService } from 'nestjs-cls';
+import { ClsModule, ClsService } from 'nestjs-cls';
 import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
 import { SystemUser } from '@/modules/System/models/SystemUser';
@@ -36,14 +36,13 @@ describe('Stripe invoice payment checkout webhook', () => {
     };
 
     module = await Test.createTestingModule({
-      imports: [EventEmitterModule.forRoot()],
+      imports: [ClsModule.forRoot(), EventEmitterModule.forRoot()],
       providers: [
         StripeWebhooksSubscriber,
         {
           provide: CreatePaymentReceiveStripePayment,
           useValue: { createPaymentReceived },
         },
-        { provide: ClsService, useValue: { set: jest.fn() } },
         { provide: SystemUser.name, useValue: { query: () => userQuery } },
         { provide: TenantModel.name, useValue: { query: () => tenantQuery } },
         { provide: PaymentIntegration.name, useValue: {} },
@@ -72,6 +71,28 @@ describe('Stripe invoice payment checkout webhook', () => {
       stripeCheckoutSessionId: 'cs_invoice',
       stripePaymentIntentId: 'pi_invoice',
     });
+  });
+
+  /** Stripe events must be attributed to the verified workspace without leaking context. */
+  it('isolates the verified automation identity from the calling context', async () => {
+    const cls = module.get(ClsService);
+    createPaymentReceived.mockImplementationOnce(
+      /** The underlying write still has the local member required by accounting code. */
+      async () => {
+        expect(cls.get('systemActorTenantId')).toBe(13);
+        expect(cls.get('userId')).toBe(7);
+      },
+    );
+    await cls.run(
+      /** Confirm that processing leaves the previous identity untouched. */
+      async () => {
+        cls.set('userId', 123);
+        await emitCheckout(checkoutSession);
+        expect(cls.get('systemActorTenantId')).toBeUndefined();
+        expect(cls.get('userId')).toBe(123);
+      },
+    );
+    expect(createPaymentReceived).toHaveBeenCalledTimes(1);
   });
 
   it('propagates payment failures to the webhook controller for retry', async () => {

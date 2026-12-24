@@ -1,10 +1,11 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import {
   getDefaultGeneralLedgerQuery,
   getGeneralLedgerQuerySchema,
@@ -89,7 +90,7 @@ function GeneralLedgerHeaderInner({
       isOpen={generalLedgerFilterDrawer}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         validationSchema={validationSchema}
         initialValues={initialValues}
         onSubmit={handleSubmit}
@@ -120,7 +121,7 @@ function GeneralLedgerHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </GeneralLedgerDrawerHeader>
   );
 }

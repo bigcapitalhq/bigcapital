@@ -38,7 +38,10 @@ export class CreatePdfTemplateService {
       });
 
       // Triggers `onPdfTemplateCreated` event.
-      await this.eventEmitter.emitAsync(events.pdfTemplate.onCreated, {});
+      await this.eventEmitter.emitAsync(events.pdfTemplate.onCreated, {
+        customized: Object.keys(sanitizedAttributes).length > 0,
+        trx,
+      });
 
       return pdfTemplate;
     });

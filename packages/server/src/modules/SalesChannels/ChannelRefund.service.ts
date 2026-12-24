@@ -85,7 +85,7 @@ export class ChannelRefundService {
     }
   }
 
-  /** Continues an approved import only while the original approver is still authorized. */
+  /** Returns the number of new refund claims made under the original approver's permissions. */
   async automatic(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -108,18 +108,18 @@ export class ChannelRefundService {
       !canRefund(ability)
     )
       return;
-    await this.cls.run(
+    return this.cls.run(
       /** Restrict the posting identity and native model bindings to this order. */
       async () => {
         this.cls.set('userId', row.actionBy);
         if (!(await this.tenancy.getSystemUser())?.active) return;
         await this.cls.resolveProxyProviders();
-        await this.apply(trx, row, snapshot, reference);
+        return this.apply(trx, row, snapshot, reference);
       },
     );
   }
 
-  /** Reuses existing credits, creating only the missing legs of a verified refund. */
+  /** Creates missing legs of a verified refund and counts only newly claimed refunds. */
   async apply(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -168,6 +168,7 @@ export class ChannelRefundService {
         );
     }
     const original = await this.originalSale(trx, row, order, reference);
+    let newClaims = 0;
     for (const refund of order.refunds) {
       if (confirmation && confirmation.refundId !== refund.id) continue;
       if (
@@ -200,6 +201,7 @@ export class ChannelRefundService {
           creditNoteId,
           creditBy: actor,
         });
+        newClaims++;
       }
       const credit = await CreditNote.query(trx)
         .select('id')
@@ -281,6 +283,7 @@ export class ChannelRefundService {
         paymentDate,
       });
     }
+    return newClaims;
   }
 
   /** Reverse the original document accounts even after a change to the store mappings. */

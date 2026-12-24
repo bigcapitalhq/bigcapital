@@ -34,6 +34,7 @@ import {
   useAuthActions,
   useFeatureCan,
 } from '@/hooks/state';
+import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import { firstLettersArgs } from '@/utils';
 
@@ -133,6 +134,7 @@ function SidebarHeadJSX({
   // #withDrawerActions
   openDrawer,
 }: SidebarHeadProps) {
+  const track = useTrackInteraction();
   const metadata = useCurrentOrganizationMetadata();
   const { data: dashboard } = useDashboardMeta();
   const showUpgrade =
@@ -170,8 +172,20 @@ function SidebarHeadJSX({
     switchOrganization(organizationId);
   };
 
+  /** Record the Enterprise offer only when its menu opens. */
+  function onMenuOpened() {
+    if (showUpgrade)
+      track('Upgrade prompt viewed', { surface: 'enterprise-menu' });
+  }
+
+  /** Count both portal and preference navigation from the Enterprise offer. */
+  function trackUpgrade() {
+    track('Upgrade clicked', { surface: 'enterprise-menu' });
+  }
+
   /** Opens the license form for users who can manage preferences. */
   function openEnterprisePreferences() {
+    trackUpgrade();
     history.push('/preferences/enterprise');
   }
 
@@ -183,6 +197,7 @@ function SidebarHeadJSX({
     <div className="sidebar__head">
       <div className="sidebar__head-organization">
         <Popover
+          onOpened={onMenuOpened}
           modifiers={POPOVER_MODIFIERS}
           rootBoundary="viewport"
           content={
@@ -359,6 +374,7 @@ function SidebarHeadJSX({
                     {...(canManageLicense
                       ? { onClick: openEnterprisePreferences }
                       : {
+                          onClick: trackUpgrade,
                           href: 'https://license.bigcapital.app/',
                           target: '_blank',
                           rel: 'noopener noreferrer',

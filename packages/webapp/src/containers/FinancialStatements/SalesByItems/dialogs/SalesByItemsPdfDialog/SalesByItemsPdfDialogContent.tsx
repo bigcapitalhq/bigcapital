@@ -5,6 +5,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useSalesByItemsPdfExport } from '@/hooks/query';
 
 interface SalesByItemsPdfDialogContentProps {
@@ -16,6 +17,7 @@ export function SalesByItemsPdfDialogContent({
 }: SalesByItemsPdfDialogContentProps) {
   const { httpQuery } = useSalesByItemsContext();
   const { isLoading, pdfUrl } = useSalesByItemsPdfExport(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -32,6 +34,7 @@ export function SalesByItemsPdfDialogContent({
         <AnchorButton
           href={pdfUrl}
           download={'sales_by_items.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

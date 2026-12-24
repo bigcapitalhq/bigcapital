@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useCashflowSheetPdf } from '@/hooks/query';
 
 export function CashflowSheetPdfDialogContent() {
   const { httpQuery } = useCashFlowStatementContext();
   const { isLoading, pdfUrl } = useCashflowSheetPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function CashflowSheetPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'invoice.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

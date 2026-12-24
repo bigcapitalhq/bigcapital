@@ -8,6 +8,7 @@ import { ImportAls } from '../Import/ImportALS';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { EventTrackerModule } from './EventTracker.module';
+import { trackWorkflow, WORKFLOW_EVENT } from './workflow-events';
 import { POSTHOG_PROVIDER } from './PostHog.constants';
 
 const tenancy = {
@@ -80,6 +81,7 @@ describe('EventTrackerModule', () => {
     expect(capture).toHaveBeenCalledWith({
       event: 'Customer created',
       distinctId: 'tenant-22-user-11',
+      groups: { organization: '22' },
       properties: { tenantId: 22, userId: 11 },
     });
   });
@@ -101,6 +103,7 @@ describe('EventTrackerModule', () => {
     expect(capture).toHaveBeenCalledWith({
       event: 'Account created',
       distinctId: 'tenant-22-system',
+      groups: { organization: '22' },
       properties: {
         tenantId: 22,
         actorType: 'system',
@@ -110,6 +113,7 @@ describe('EventTrackerModule', () => {
     expect(capture).toHaveBeenCalledWith({
       event: 'Subscription payment failed',
       distinctId: 'tenant-33-system',
+      groups: { organization: '33' },
       properties: expect.objectContaining({
         tenantId: 33,
         actorType: 'system',
@@ -156,5 +160,120 @@ describe('EventTrackerModule', () => {
       },
     );
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  /** Use the workspace from the accepted membership or new workspace, independent of the current session. */
+  it('attributes collaboration without collecting invite tokens or workspace metadata', async () => {
+    await cls.run(
+      /** Exercise initial invitation, resend and acceptance against distinct workspaces. */
+      async () => {
+        cls.set('userId', 11);
+        await emit(events.inviteUser.sendInviteTenantSynced, {
+          invite: { token: 'secret' },
+        });
+        await emit(events.inviteUser.resendInvite);
+        await emit(events.inviteUser.acceptInvite, {
+          inviteToken: { tenantId: 44, token: 'secret' },
+          user: { id: 12 },
+        });
+        await emit(events.workspace.created, {
+          tenantId: 55,
+          userId: 11,
+          buildDTO: { name: 'private' },
+        });
+      },
+    );
+    expect(capture.mock.calls).toEqual([
+      [
+        {
+          event: 'User invited',
+          distinctId: 'tenant-22-user-11',
+          properties: { tenantId: 22, userId: 11 },
+          groups: { organization: '22' },
+        },
+      ],
+      [
+        {
+          event: 'Invitation accepted',
+          distinctId: 'tenant-44-user-12',
+          properties: { tenantId: 44, userId: 12 },
+          groups: { organization: '44' },
+        },
+      ],
+      [
+        {
+          event: 'Workspace created',
+          distinctId: 'tenant-55-user-11',
+          properties: { tenantId: 55, userId: 11 },
+          groups: { organization: '55' },
+        },
+      ],
+    ]);
+  });
+
+  /** A job can use a service account for writes while the workspace owns the action. */
+  it('uses verified system identity ahead of a placeholder user and drops rolled back work', async () => {
+    await cls.run(
+      /** Simulate automated work inside two independent transactions. */
+      async () => {
+        cls.set('userId', 11);
+        cls.set('systemActorTenantId', 22);
+        const trx = { executionPromise: Promise.reject(new Error('rollback')) };
+        await emit(WORKFLOW_EVENT, {
+          event: 'Document linked',
+          tenantId: 44,
+          trx,
+        });
+        trackWorkflow(
+          moduleRef.get(EventEmitter2),
+          'Recurring transaction generated',
+          { properties: { source: 'automation' } },
+        );
+        await setImmediate();
+      },
+    );
+    expect(capture.mock.calls).toEqual([
+      [
+        {
+          event: 'Recurring transaction generated',
+          distinctId: 'tenant-22-system',
+          groups: { organization: '22' },
+          properties: {
+            tenantId: 22,
+            actorType: 'system',
+            source: 'automation',
+            $process_person_profile: false,
+          },
+        },
+      ],
+    ]);
+  });
+
+  /** First activity metrics must only see events after writes have committed. */
+  it('skips rollbacks and document preview side effects', async () => {
+    const imports = moduleRef.get(ImportAls);
+    await cls.run(
+      /** Reuse the same authenticated request for a dry run, a rollback and a committed change. */
+      async () => {
+        cls.set('userId', 11);
+        const bus = moduleRef.get(EventEmitter2);
+        imports.runPreview(
+          /** Suppress file links made by rolled-back import trials. */
+          () => trackWorkflow(bus, 'Document linked'),
+        );
+        await emit(events.expenses.onCreated, {
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        await emit(events.customers.onCreated, {
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        trackWorkflow(bus, 'Document uploaded');
+        await setImmediate();
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Document uploaded' }),
+    );
   });
 });

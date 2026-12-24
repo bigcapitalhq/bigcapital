@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ReportExportInterceptor } from './ReportExport.interceptor';
 import { PurchasesByItemsModule } from './modules/PurchasesByItems/PurchasesByItems.module';
 import { ExpenseDetailsModule } from './modules/ExpenseDetails/ExpenseDetails.module';
 import { CustomerBalanceSummaryModule } from './modules/CustomerBalanceSummary/CustomerBalanceSummary.module';
@@ -22,6 +24,7 @@ import { BalanceSheetModule } from './modules/BalanceSheet/BalanceSheet.module';
 import { ReconciliationStatusModule } from './modules/ReconciliationStatus/ReconciliationStatus.module';
 
 @Module({
+  providers: [{ provide: APP_INTERCEPTOR, useClass: ReportExportInterceptor }],
   imports: [
     BalanceSheetModule,
     PurchasesByItemsModule,

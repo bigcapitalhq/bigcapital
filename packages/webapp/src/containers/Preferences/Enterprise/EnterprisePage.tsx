@@ -14,6 +14,10 @@ import {
   useAuthOrganizationId,
   useChangePreferencesPageTitle,
 } from '@/hooks/state';
+import {
+  useInteractionView,
+  useTrackInteraction,
+} from '@/hooks/useTrackInteraction';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /** Shows license management only to self-hosted users who can edit preferences. */
@@ -22,6 +26,24 @@ export default function EnterprisePage() {
   const ability = useAbilityContext();
   const organizationId = useAuthOrganizationId();
   const changeTitle = useChangePreferencesPageTitle();
+  const track = useTrackInteraction();
+  const canManage = ability.can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
+  useInteractionView(
+    'Upgrade prompt viewed',
+    meta?.isBigcapitalCloud === false &&
+      !meta.enterpriseLicenseActive &&
+      canManage,
+    'license',
+  );
+
+  /** Distinguish license acquisition from portal visits by existing subscribers. */
+  function onPortalClick() {
+    if (!meta?.enterpriseLicenseActive)
+      track('Upgrade clicked', { surface: 'license' });
+  }
 
   /** Sets the heading for the Enterprise preferences page. */
   function setPageTitle() {
@@ -30,10 +52,7 @@ export default function EnterprisePage() {
   useEffect(setPageTitle, [changeTitle]);
 
   if (isPending) return <PreferencesPageLoader />;
-  if (
-    meta?.isBigcapitalCloud !== false ||
-    !ability.can(PreferencesAbility.Mutate, AbilitySubject.Preferences)
-  ) {
+  if (meta?.isBigcapitalCloud !== false || !canManage) {
     return <Redirect to="/preferences/general" />;
   }
 
@@ -68,6 +87,7 @@ export default function EnterprisePage() {
             {!active && <>{intl.get('enterprise.get_license_prefix')} </>}
             <a
               className={`${Classes.BUTTON} ${Classes.SMALL} ${Classes.MINIMAL} ${Classes.INTENT_PRIMARY}`}
+              onClick={onPortalClick}
               href="https://license.bigcapital.app/"
               target="_blank"
               rel="noopener noreferrer"

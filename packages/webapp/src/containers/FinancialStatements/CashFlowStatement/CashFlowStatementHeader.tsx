@@ -1,11 +1,12 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { CashFlowStatementDimensionsPanel } from './CashFlowStatementDimensionsPanel';
 import { CashFlowStatementHeaderGeneralPanel as CashFlowStatementGeneralPanel } from './CashFlowStatementGeneralPanel';
 import { getDefaultCashFlowSheetQuery } from './utils';
@@ -87,7 +88,7 @@ function CashFlowStatementHeaderInner({
       isOpen={isFilterDrawerOpen}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -117,7 +118,7 @@ function CashFlowStatementHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </FinancialStatementHeader>
   );
 }

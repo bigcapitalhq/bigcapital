@@ -61,7 +61,15 @@ export class EventTrackerService {
     if (!this.canTrack) return;
 
     try {
-      this.posthog.capture(event);
+      const tenantId = event.properties?.tenantId;
+      this.posthog.capture(
+        tenantId == null
+          ? event
+          : {
+              ...event,
+              groups: { ...event.groups, organization: String(tenantId) },
+            },
+      );
     } catch (_error) {
       // Tracking must never break the business flow.
     }
@@ -95,6 +103,13 @@ export class EventTrackerService {
     event: Omit<EventMessage, 'distinctId'>,
   ): Promise<void> {
     if (!this.canTrack) return;
+
+    // Webhooks can temporarily assume a workspace member for permission checks.
+    const systemTenantId = this.cls.get<number>('systemActorTenantId');
+    if (systemTenantId != null) {
+      this.trackEventForTenant(systemTenantId, event);
+      return;
+    }
 
     if (this.cls.get<number>('userId') == null) {
       // Only verified jobs supply a system tenant ID. Public requests may also have an organization ID.

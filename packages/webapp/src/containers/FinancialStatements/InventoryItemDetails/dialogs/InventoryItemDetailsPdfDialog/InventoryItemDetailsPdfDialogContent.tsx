@@ -6,6 +6,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useInventoryItemDetailsPdf } from '@/hooks/query';
 
 interface InventoryItemDetailsPdfDialogContentProps {
@@ -17,6 +18,7 @@ export function InventoryItemDetailsPdfDialogContent({
 }: InventoryItemDetailsPdfDialogContentProps) {
   const { httpQuery } = useInventoryItemDetailsContext();
   const { isLoading, pdfUrl } = useInventoryItemDetailsPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -33,6 +35,7 @@ export function InventoryItemDetailsPdfDialogContent({
         <AnchorButton
           href={pdfUrl}
           download={'inventory-item-details.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

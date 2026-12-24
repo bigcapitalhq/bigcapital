@@ -1,10 +1,11 @@
 import { Button, Intent, Tab, Tabs } from '@blueprintjs/core';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
 import { FinancialStatementHeader } from '../../FinancialStatements/FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { SalesTaxLiabilitySummaryHeaderGeneral } from './SalesTaxLiabilitySummaryHeaderGeneralPanel';
 import { getSalesTaxLiabilitySummaryQueryValidation } from './utils';
 import {
@@ -83,7 +84,7 @@ function SalesTaxLiabilitySummaryHeaderInner({
         onClose: handleDrawerClose,
       }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -106,7 +107,7 @@ function SalesTaxLiabilitySummaryHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </SalesTaxSummaryFinancialHeader>
   );
 }

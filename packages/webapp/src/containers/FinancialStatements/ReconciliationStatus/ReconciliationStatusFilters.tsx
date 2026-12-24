@@ -6,10 +6,11 @@ import {
   Tab,
   Tabs,
 } from '@blueprintjs/core';
-import { Form, Formik } from 'formik';
+import { Form } from 'formik';
 import intl from 'react-intl-universal';
 import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { formatReportDate } from '../utils/formatReportDate';
 import type { ReconciliationStatusTableResponse } from '@bigcapital/sdk-ts';
 import { Col, FormattedMessage as T, Row } from '@/components';
@@ -43,7 +44,7 @@ export function ReconciliationStatusFilters({
 }: ReconciliationStatusFiltersProps) {
   return (
     <FinancialStatementHeader isOpen={isOpen} drawerProps={{ onClose }}>
-      <Formik<FilterFormValues>
+      <ReportFilterForm<FilterFormValues>
         initialValues={filters}
         enableReinitialize
         validateOnMount
@@ -145,7 +146,7 @@ export function ReconciliationStatusFilters({
             </Form>
           );
         }}
-      </Formik>
+      </ReportFilterForm>
     </FinancialStatementHeader>
   );
 }

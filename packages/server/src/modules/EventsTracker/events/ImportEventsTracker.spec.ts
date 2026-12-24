@@ -168,6 +168,7 @@ describe('Import tracking', () => {
         {
           event: 'Import file uploaded',
           distinctId,
+          groups: { organization: '22' },
           properties: { ...identity, format: 'csv', columnCount: 2 },
         },
       ],
@@ -175,6 +176,7 @@ describe('Import tracking', () => {
         {
           event: 'Import columns mapped',
           distinctId,
+          groups: { organization: '22' },
           properties: { ...identity, mappedColumnsCount: 1 },
         },
       ],
@@ -182,6 +184,7 @@ describe('Import tracking', () => {
         {
           event: 'Import previewed',
           distinctId,
+          groups: { organization: '22' },
           uuid: expect.any(String),
           properties: { ...identity, ...counts, readyCount: 2 },
         },
@@ -190,6 +193,7 @@ describe('Import tracking', () => {
         {
           event: 'Import committed',
           distinctId,
+          groups: { organization: '22' },
           properties: { ...identity, ...counts, createdCount: 2 },
         },
       ],
@@ -217,7 +221,11 @@ describe('Import tracking', () => {
       },
     );
     const identity = { tenantId: 22, userId: 11 };
-    const failure = { event: 'Import failed', distinctId: 'tenant-22-user-11' };
+    const failure = {
+      groups: { organization: '22' },
+      event: 'Import failed',
+      distinctId: 'tenant-22-user-11',
+    };
     expect(capture.mock.calls).toEqual([
       [
         {

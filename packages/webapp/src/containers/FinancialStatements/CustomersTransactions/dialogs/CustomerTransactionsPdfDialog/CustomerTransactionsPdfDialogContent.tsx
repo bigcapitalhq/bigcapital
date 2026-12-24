@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useCustomersTransactionsPdfExport } from '@/hooks/query';
 
 export function CustomerTransactionsPdfDialogContent() {
   const { httpQuery } = useCustomersTransactionsContext();
   const { isLoading, pdfUrl } = useCustomersTransactionsPdfExport(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function CustomerTransactionsPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'customer-transactions.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

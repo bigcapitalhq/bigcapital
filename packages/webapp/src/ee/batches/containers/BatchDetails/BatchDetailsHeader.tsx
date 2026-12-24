@@ -1,5 +1,5 @@
 import { Button, Intent, Tab, Tabs } from '@blueprintjs/core';
-import { Form, Formik } from 'formik';
+import { Form } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -16,6 +16,7 @@ import {
 } from '@/components';
 import { NS } from '@/constants/classes';
 import { FinancialStatementHeader } from '@/containers/FinancialStatements/FinancialStatementHeader';
+import { ReportFilterForm } from '@/containers/FinancialStatements/ReportFilterForm';
 import { useItems } from '@/hooks/query';
 import { transformToForm } from '@/utils';
 
@@ -98,7 +99,7 @@ export function BatchDetailsHeader({
 
   return (
     <BatchDetailsDrawerHeader isOpen={isOpen} drawerProps={{ onClose }}>
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         enableReinitialize={true}
         onSubmit={(values, { setSubmitting }) => {
@@ -125,7 +126,7 @@ export function BatchDetailsHeader({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </BatchDetailsDrawerHeader>
   );
 }

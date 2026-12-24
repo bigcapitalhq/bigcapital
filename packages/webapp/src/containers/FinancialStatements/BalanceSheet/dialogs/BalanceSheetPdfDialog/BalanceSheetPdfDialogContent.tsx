@@ -6,6 +6,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useBalanceSheetPdf } from '@/hooks/query';
 
 export function BalanceSheetPdfDialogContent() {
@@ -13,6 +14,7 @@ export function BalanceSheetPdfDialogContent() {
   const { isLoading, isLoaded, pdfUrl } = useBalanceSheetPdf(
     httpQuery as BalanceSheetPdfQuery,
   );
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -31,6 +33,7 @@ export function BalanceSheetPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'invoice.pdf'}
+          onClick={trackDownload}
           disabled={!isLoaded}
           small
           minimal

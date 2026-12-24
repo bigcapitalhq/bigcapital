@@ -10,6 +10,7 @@ import {
 } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
+import { useReportPrintPreview } from './useReportPrintPreview';
 import type { useReportExport } from '@/hooks/query/FinancialReports/use-report-export';
 import { FormattedMessage as T, Icon, PdfDocumentPreview } from '@/components';
 import { CLASSES } from '@/constants/classes';
@@ -99,6 +100,7 @@ function ReportPdfDialog({
   onClose: () => void;
 }) {
   const { pdfUrl, filename, isLoaded, isError } = usePdfDocument(fetchPdf);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   useEffect(() => {
     if (pdfUrl) {
@@ -128,6 +130,7 @@ function ReportPdfDialog({
         <AnchorButton
           href={pdfUrl || undefined}
           download={filename}
+          onClick={trackDownload}
           disabled={!isLoaded}
           minimal
           outlined

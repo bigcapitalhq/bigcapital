@@ -100,6 +100,7 @@ describe('PostHogModule', () => {
 
     expect(capture).toHaveBeenCalledWith({
       distinctId: 'tenant-22-user-11',
+      groups: { organization: '22' },
       event: 'Account created',
       properties: { tenantId: 22, userId: 11 },
     });

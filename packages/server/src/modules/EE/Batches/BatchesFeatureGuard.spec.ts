@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Features } from '@/common/types/Features';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { BatchesFeatureGuard } from './BatchesFeatureGuard';
@@ -8,7 +9,10 @@ describe('BatchesFeatureGuard', () => {
     const featuresManager = {
       accessible: jest.fn().mockResolvedValue(accessible),
     };
-    const guard = new BatchesFeatureGuard(featuresManager as any);
+    const guard = new BatchesFeatureGuard(
+      featuresManager as any,
+      new EventEmitter2(),
+    );
     return { guard, featuresManager };
   };
 

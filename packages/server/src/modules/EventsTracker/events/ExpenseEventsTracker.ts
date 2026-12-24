@@ -17,9 +17,10 @@ import {
 export class ExpenseEventsTracker {
   constructor(public readonly posthog: EventTrackerService) {}
 
+  /** Record a new expense only after the surrounding transaction succeeds. */
   @OnEvent(events.expenses.onCreated)
-  public handleTrackExpenseCreatedEvent({}: IExpenseCreatedPayload) {
-    this.posthog.trackEvent({
+  public handleTrackExpenseCreatedEvent({ trx }: IExpenseCreatedPayload) {
+    this.posthog.trackEventAfterCommit(trx, {
       event: EXPENSE_CREATED,
       properties: {},
     });

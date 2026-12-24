@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -10,6 +12,7 @@ import { StripePlanSyncService } from './StripePlanSyncService';
 
 @Injectable()
 export class CreateStripeCheckoutSessionService {
+  /** Prepare hosted checkout for the authenticated workspace. */
   constructor(
     private readonly stripeBilling: StripeBillingService,
     private readonly stripePlanSync: StripePlanSyncService,
@@ -21,6 +24,7 @@ export class CreateStripeCheckoutSessionService {
 
     @Inject(PlanSubscription.name)
     private readonly planSubscriptionModel: typeof PlanSubscription,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -99,6 +103,9 @@ export class CreateStripeCheckoutSessionService {
       );
     }
 
+    trackWorkflow(this.eventEmitter, 'Checkout started', {
+      properties: { checkoutType: 'subscription', plan: syncedPlan.slug },
+    });
     return { url: session.url, sessionId: session.id };
   }
 }

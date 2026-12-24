@@ -1,11 +1,13 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DelayedError, type Job } from 'bullmq';
 import { ClsService } from 'nestjs-cls';
 import { Features } from '@/common/types/Features';
 import { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
+import { runChannelSync } from '@/modules/SalesChannels/ChannelSync';
 import { SETTINGS_PROVIDER } from '@/modules/Settings/Settings.types';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
@@ -37,6 +39,7 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     private readonly queue: WooCommerceSyncQueue,
     private readonly syncService: WooCommerceSyncService,
     private readonly stock: WooCommerceStockService,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     super();
   }
@@ -110,8 +113,18 @@ export class WooCommerceSyncProcessor extends WorkerHost {
           );
           await this.cls.resolveProxyProviders([SETTINGS_PROVIDER]);
           if (await this.features.accessible(Features.WOOCOMMERCE)) {
-            if (job.name === STOCK_JOB) return await this.stock.sync();
-            return await this.syncService.sync(change);
+            const stock = job.name === STOCK_JOB;
+            return await runChannelSync(
+              this.eventEmitter,
+              {
+                provider: 'woocommerce',
+                source: change ? 'webhook' : 'worker',
+                syncType: stock ? 'stock' : 'orders',
+                finalAttempt: job.attemptsMade + 1 >= (job.opts?.attempts ?? 1),
+              },
+              /** Let the current workspace own both the sync and its final analytics event. */
+              () => (stock ? this.stock.sync() : this.syncService.sync(change)),
+            );
           }
         } finally {
           await db.destroy();

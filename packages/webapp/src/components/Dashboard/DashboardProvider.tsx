@@ -3,6 +3,11 @@ import React, { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import { DashboardAbilityProvider, AppToaster } from '../../components';
 import { useDashboardMetaBoot } from './DashboardBoot';
+import { useAuthOrganizationId } from '@/hooks/state/authentication';
+import {
+  InteractionContext,
+  useInteractionSender,
+} from '@/hooks/useTrackInteraction';
 
 interface DashboardProviderProps {
   children?: React.ReactNode;
@@ -14,7 +19,21 @@ interface DashboardProviderProps {
 export default function DashboardProvider({
   children,
 }: DashboardProviderProps) {
-  const { isLoading } = useDashboardMetaBoot();
+  const { isLoading, isSuccess, meta } = useDashboardMetaBoot();
+  const track = useInteractionSender(meta?.analyticsEnabled === true);
+  const organizationId = useAuthOrganizationId();
+
+  useEffect(
+    /** Confirm the requested destination loaded successfully before counting a switch. */
+    () => {
+      if (!isSuccess) return;
+      const target = sessionStorage.getItem('switchedWorkspaceId');
+      if (!target) return;
+      sessionStorage.removeItem('switchedWorkspaceId');
+      if (target === organizationId) track('Workspace switched');
+    },
+    [isSuccess, organizationId, track],
+  );
 
   // Show toast when user has switched workspaces
   useEffect(() => {
@@ -36,5 +55,9 @@ export default function DashboardProvider({
   if (isLoading) {
     return null;
   }
-  return <DashboardAbilityProvider>{children}</DashboardAbilityProvider>;
+  return (
+    <InteractionContext.Provider value={track}>
+      <DashboardAbilityProvider>{children}</DashboardAbilityProvider>
+    </InteractionContext.Provider>
+  );
 }

@@ -1,3 +1,5 @@
+import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
+import { WORKFLOW_EVENT } from '@/modules/EventsTracker/workflow-events';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
@@ -21,11 +23,13 @@ import { SalesChannelsController } from './SalesChannels/WooCommerce/WooCommerce
 describe('Enterprise controller feature checks', () => {
   let app: INestApplication;
   const accessible = jest.fn();
+  const capture = jest.fn();
 
   /** Starts the real controllers with only their data sources and permissions mocked. */
   beforeAll(async () => {
     const authorized = { canActivate: jest.fn().mockReturnValue(true) };
     const module = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
       controllers: [
         AuditLogsController,
         BatchDetailsReportController,
@@ -57,6 +61,7 @@ describe('Enterprise controller feature checks', () => {
     app = module.createNestApplication();
     app.useGlobalFilters(new ServiceErrorFilter());
     await app.init();
+    app.get(EventEmitter2).on(WORKFLOW_EVENT, capture);
   });
 
   /** Releases the HTTP server after the controller checks. */
@@ -70,10 +75,19 @@ describe('Enterprise controller feature checks', () => {
     'requires the current tenant to have access to %s',
     /** Verifies that the same route follows the feature manager on each request. */
     async (path, feature) => {
+      capture.mockClear();
       accessible.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
       await request(app.getHttpServer()).get(path).expect(403);
       expect(accessible).toHaveBeenLastCalledWith(feature);
       await request(app.getHttpServer()).get(path).expect(200, []);
+      expect(capture.mock.calls).toEqual([
+        [
+          {
+            event: 'Feature restriction encountered',
+            properties: { feature, source: 'api' },
+          },
+        ],
+      ]);
       expect(accessible).toHaveBeenLastCalledWith(feature);
     },
   );

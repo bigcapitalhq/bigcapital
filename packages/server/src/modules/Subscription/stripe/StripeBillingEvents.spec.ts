@@ -3,6 +3,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import type Stripe from 'stripe';
 import { EventTrackerService } from '@/modules/EventsTracker/EventTracker.service';
 import { SubscriptionEventsTracker } from '@/modules/EventsTracker/events/SubscriptionEventsTracker';
+import { WORKFLOW_EVENT } from '@/modules/EventsTracker/workflow-events';
+import { PlanSubscription } from '../models/PlanSubscription';
+import { CreateStripeCheckoutSessionService } from './CreateStripeCheckoutSession.service';
 import {
   SUBSCRIPTION_CANCELLED,
   SUBSCRIPTION_PAYMENT_FAILED,
@@ -46,6 +49,49 @@ describe('Stripe subscription tracking', () => {
     trackEventForTenant.mockClear();
   });
 
+  /** Checkout records the synced plan only after Stripe supplies a usable hosted session. */
+  it('distinguishes a subscription checkout from an invoice payment', async () => {
+    const workflow = jest.fn();
+    const emitter = new EventEmitter2();
+    emitter.on(WORKFLOW_EVENT, workflow);
+    const create = jest
+      .fn()
+      .mockResolvedValueOnce({ id: 'private-id', url: null })
+      .mockResolvedValueOnce({ id: 'private-id', url: 'private-url' });
+    const checkout = new CreateStripeCheckoutSessionService(
+      {
+        assertBillingAvailable: jest.fn(),
+        getOrCreateCustomer: jest.fn().mockResolvedValue({ id: 'private' }),
+        stripe: { checkout: { sessions: { create } } },
+      } as never,
+      {
+        ensurePlanSynced: jest.fn().mockResolvedValue({ slug: 'plus' }),
+      } as never,
+      {
+        getTenant: jest.fn().mockResolvedValue({ id: 42 }),
+        getSystemUser: jest.fn().mockResolvedValue({ id: 11 }),
+      } as never,
+      { get: jest.fn().mockReturnValue('https://app.test') } as never,
+      modelWithQuery({
+        findOne: jest.fn().mockReturnThis(),
+        throwIfNotFound: jest.fn().mockResolvedValue({ id: 1 }),
+      }),
+      modelWithQuery({ findOne: jest.fn() }),
+      emitter,
+    );
+    await expect(checkout.execute('plus')).rejects.toThrow();
+    expect(workflow).not.toHaveBeenCalled();
+    await checkout.execute('plus');
+    expect(workflow.mock.calls).toEqual([
+      [
+        {
+          event: 'Checkout started',
+          properties: { checkoutType: 'subscription', plan: 'plus' },
+        },
+      ],
+    ]);
+  });
+
   /** Simulate Objection updating the same instance as the pre-sync subscription. */
   it('tracks activation, plan changes, cancellation and resumption only on transitions', async () => {
     const previous = {
@@ -54,7 +100,11 @@ describe('Stripe subscription tracking', () => {
       planId: 1,
       cancelAtPeriodEnd: false,
       stripeSubscriptionId: 'sub_1',
-      active: jest.fn().mockReturnValueOnce(false).mockReturnValue(true),
+      stripeStatus: 'incomplete',
+      /** Mirror the local model's access check after each provider update. */
+      active() {
+        return PlanSubscription.isStripeActive(this.stripeStatus);
+      },
       $query: jest.fn(),
     };
     previous.$query.mockReturnValue({
@@ -62,6 +112,8 @@ describe('Stripe subscription tracking', () => {
       patchAndFetch: (patch: object) => Object.assign(previous, patch),
     });
     const plan = { id: 1, slug: 'basic' };
+    const workflow = jest.fn();
+    moduleRef.get(EventEmitter2).on(WORKFLOW_EVENT, workflow);
     const sync = new SyncStripeSubscriptionService(
       moduleRef.get(EventEmitter2),
       modelWithQuery({ findOne: jest.fn().mockResolvedValue(plan) }),
@@ -92,11 +144,24 @@ describe('Stripe subscription tracking', () => {
     // A scheduled cancellation taking effect must never count as a resumption.
     subscription.cancel_at_period_end = true;
     await syncCurrent();
+    subscription.status = 'past_due';
+    await syncCurrent();
+    expect(workflow).not.toHaveBeenCalled();
     subscription.status = 'canceled';
     subscription.cancel_at_period_end = false;
     await syncCurrent();
+    await syncCurrent();
 
     const properties = { subscriptionSlug: 'main' };
+    expect(workflow.mock.calls).toEqual([
+      [
+        {
+          event: 'Subscription expired',
+          tenantId: 42,
+          properties: { ...properties, plan: 'plus' },
+        },
+      ],
+    ]);
     expect(trackEventForTenant.mock.calls).toEqual([
       [42, { event: SUBSCRIPTION_SUBSCRIBED, properties }],
       [

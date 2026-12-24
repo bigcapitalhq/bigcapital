@@ -33,6 +33,7 @@ import { AppToaster } from '@/components';
 import { useCurrentOrganizationName } from '@/hooks/query/organization';
 import { useCreateStripePortalSession } from '@/hooks/query/subscription';
 import { useAlertActions } from '@/hooks/state';
+import { useInteractionView } from '@/hooks/useTrackInteraction';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /** Display the organization's access independently from the selected offer. */
@@ -118,6 +119,11 @@ function GoCheckoutCard({
   const [cycle, setCycle] = useState('year');
   const price = cycle === 'year' ? (annual ?? monthly) : (monthly ?? annual);
   const { upgrade, isPending } = useUpgradeToGoCheckout(price);
+  useInteractionView(
+    'Upgrade prompt viewed',
+    !!price && canManage,
+    'go-checkout',
+  );
   const savings = getAnnualSavings(monthly?.amount, annual);
 
   if (!price) return null;

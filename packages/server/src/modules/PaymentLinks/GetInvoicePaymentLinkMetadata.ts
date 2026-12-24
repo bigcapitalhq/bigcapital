@@ -1,5 +1,8 @@
 import { ClsService } from 'nestjs-cls';
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { v5 as uuidv5 } from 'uuid';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import { TransformerInjectable } from '../Transformer/TransformerInjectable.service';
@@ -10,6 +13,7 @@ import { TenantModel } from '../System/models/TenantModel';
 
 @Injectable()
 export class GetInvoicePaymentLinkMetadata {
+  /** Resolve the link's owner before querying the invoice and recording access. */
   constructor(
     private readonly transformer: TransformerInjectable,
     private readonly clsService: ClsService,
@@ -22,6 +26,7 @@ export class GetInvoicePaymentLinkMetadata {
 
     @Inject(TenantModel.name)
     private readonly systemTenantModel: typeof TenantModel,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -59,9 +64,21 @@ export class GetInvoicePaymentLinkMetadata {
       .withGraphFetched('pdfTemplate')
       .throwIfNotFound();
 
-    return this.transformer.transform(
+    const metadata = await this.transformer.transform(
       invoice,
       new GetInvoicePaymentLinkMetaTransformer(),
     );
+
+    // Count the first successful open of each shared link, including automatic refetches just once.
+    if (paymentLink.publicity === 'public') {
+      trackWorkflow(this.eventEmitter, 'Payment link opened', {
+        tenantId: tenant.id,
+        uuid: uuidv5(
+          `urn:bigcapital:tenant:${tenant.id}:payment-link-opened:${paymentLink.id}`,
+          uuidv5.URL,
+        ),
+      });
+    }
+    return metadata;
   }
 }

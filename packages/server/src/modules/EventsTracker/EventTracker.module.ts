@@ -23,9 +23,14 @@ import { ReportsEventsTracker } from './events/ReportsEventsTracker';
 import { SubscriptionEventsTracker } from './events/SubscriptionEventsTracker';
 import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEventsTracker';
 import { ImportEventsTracker } from './events/ImportEventsTracker';
+import { WorkflowEventsTracker } from './events/WorkflowEventsTracker';
+import { BankingEventsTracker } from './events/BankingEventsTracker';
+import { FeatureAdoptionEventsTracker } from './events/FeatureAdoptionEventsTracker';
+import { InteractionController } from './Interaction.controller';
 
 @Module({
   imports: [PostHogModule],
+  controllers: [InteractionController],
   providers: [
     SaleInvoiceEventsTracker,
     SaleEstimateEventsTracker,
@@ -50,6 +55,9 @@ import { ImportEventsTracker } from './events/ImportEventsTracker';
     SubscriptionEventsTracker,
     TransactionsLockingEventsTracker,
     ImportEventsTracker,
+    FeatureAdoptionEventsTracker,
+    BankingEventsTracker,
+    WorkflowEventsTracker,
   ],
 })
 export class EventTrackerModule {}

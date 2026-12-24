@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Inject } from '@nestjs/common';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { FeaturesManager } from '../Features/FeaturesManager';
@@ -15,11 +16,14 @@ interface IDashboardBootMeta {
   abilities: IRoleAbility[];
   features: IFeatureAllItem[];
   isBigcapitalCloud: boolean;
+  analyticsEnabled: boolean;
   enterpriseLicenseActive: boolean;
 }
 
 export class DashboardService {
+  /** Provide a boolean tracking preference without exposing the server's PostHog key. */
   constructor(
+    private readonly config: ConfigService,
     private readonly featuresManager: FeaturesManager,
     private readonly tenancyContext: TenancyContext,
 
@@ -43,6 +47,7 @@ export class DashboardService {
       features,
       enterpriseLicenseActive,
       isBigcapitalCloud: isCloudDeployment(),
+      analyticsEnabled: !!this.config.get<string>('posthog.apiKey')?.trim(),
     };
   };
 

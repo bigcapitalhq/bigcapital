@@ -22,6 +22,7 @@ import { FormattedMessage as T } from '@/components';
 import { If, Icon, AppToaster } from '@/components';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ViewFormContainer } from '@/containers/Views/ViewForm.container';
+import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 import { transfromToSnakeCase } from '@/utils';
 
 export interface ViewRole {
@@ -108,6 +109,7 @@ function ViewFormInner({
   changePageSubtitle,
 }: ViewFormInnerProps) {
   const history = useHistory();
+  const track = useTrackInteraction();
 
   useEffect(() => {
     changePageSubtitle(resourceMetadata.label);
@@ -233,16 +235,20 @@ function ViewFormInner({
           setSubmitting(false);
         });
       } else {
-        requestSubmitView(payload).then(() => {
-          AppToaster.show({
-            message: 'the_view_has_been_submit',
-            intent: Intent.SUCCESS,
-          });
-          history.push(
-            `${resourceMetadata.baseRoute}/${viewMeta?.id}/custom_view`,
-          );
-          setSubmitting(false);
-        });
+        requestSubmitView(payload).then(
+          /** Count saved views separately from edits without disclosing the user's filters. */
+          () => {
+            track('Custom view created');
+            AppToaster.show({
+              message: 'the_view_has_been_submit',
+              intent: Intent.SUCCESS,
+            });
+            history.push(
+              `${resourceMetadata.baseRoute}/${viewMeta?.id}/custom_view`,
+            );
+            setSubmitting(false);
+          },
+        );
       }
     },
   });

@@ -1,9 +1,10 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { InventoryValuationHeaderDimensionsPanel } from './InventoryValuationHeaderDimensionsPanel';
 import { InventoryValuationHeaderGeneralPanel } from './InventoryValuationHeaderGeneralPanel';
 import {
@@ -102,7 +103,7 @@ function InventoryValuationHeaderInner({
       isOpen={!!inventoryValuationDrawerFilter}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -131,7 +132,7 @@ function InventoryValuationHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </InventoryValuationDrawerHeader>
   );
 }

@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { CreateRecurringInvoice } from './commands/CreateRecurringInvoice.service';
 import { EditRecurringInvoice } from './commands/EditRecurringInvoice.service';
@@ -20,6 +22,7 @@ import { GetRecurringInvoiceInvoicesQueryDto } from './dtos/GetRecurringInvoiceI
 
 @Injectable()
 export class RecurringInvoicesApplication {
+  /** Coordinate schedule commands, queueing and tracking of completed user actions. */
   constructor(
     private readonly createRecurringInvoiceService: CreateRecurringInvoice,
     private readonly editRecurringInvoiceService: EditRecurringInvoice,
@@ -33,6 +36,7 @@ export class RecurringInvoicesApplication {
     private readonly getRecurringInvoiceStateService: GetRecurringInvoiceState,
     private readonly recurringInvoicesQueue: RecurringInvoicesQueue,
     private readonly tenancyContext: TenancyContext,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -46,6 +50,9 @@ export class RecurringInvoicesApplication {
         recurringInvoiceDTO,
       );
 
+    trackWorkflow(this.eventEmitter, 'Recurring schedule created', {
+      properties: { transactionType: 'invoice', source: 'manual' },
+    });
     await this.enqueueImmediateRun();
     return recurringInvoice;
   }
@@ -73,18 +80,28 @@ export class RecurringInvoicesApplication {
     );
   }
 
-  public pauseRecurringInvoice(recurringInvoiceId: number) {
-    return this.pauseRecurringInvoiceService.pauseRecurringInvoice(
-      recurringInvoiceId,
-    );
+  /** Record a manual pause only when the schedule was successfully updated. */
+  public async pauseRecurringInvoice(recurringInvoiceId: number) {
+    const recurringInvoice =
+      await this.pauseRecurringInvoiceService.pauseRecurringInvoice(
+        recurringInvoiceId,
+      );
+    trackWorkflow(this.eventEmitter, 'Recurring schedule paused', {
+      properties: { transactionType: 'invoice', source: 'manual' },
+    });
+    return recurringInvoice;
   }
 
+  /** Record reactivation before enqueuing the resumed schedule. */
   public async resumeRecurringInvoice(recurringInvoiceId: number) {
     const recurringInvoice =
       await this.resumeRecurringInvoiceService.resumeRecurringInvoice(
         recurringInvoiceId,
       );
 
+    trackWorkflow(this.eventEmitter, 'Recurring schedule resumed', {
+      properties: { transactionType: 'invoice', source: 'manual' },
+    });
     await this.enqueueImmediateRun();
     return recurringInvoice;
   }

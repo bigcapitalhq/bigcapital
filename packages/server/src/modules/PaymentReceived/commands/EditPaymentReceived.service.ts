@@ -14,6 +14,7 @@ import { Customer } from '@/modules/Customers/models/Customer';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { EditPaymentReceivedDto } from '../dtos/PaymentReceived.dto';
+import type { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 
 @Injectable()
 export class EditPaymentReceivedService {
@@ -57,12 +58,13 @@ export class EditPaymentReceivedService {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the edit operation against the locked payment receive
       // and invoices rows.
-      const { oldPaymentReceive, paymentReceiveObj } = await this.validate(
-        paymentReceiveId,
-        paymentReceiveDTO,
-        tenant?.metadata.baseCurrency,
-        trx,
-      );
+      const { oldPaymentReceive, paymentReceiveObj, invoicesBeforePayment } =
+        await this.validate(
+          paymentReceiveId,
+          paymentReceiveDTO,
+          tenant?.metadata.baseCurrency,
+          trx,
+        );
       // Triggers `onPaymentReceiveEditing` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onEditing, {
         trx,
@@ -79,6 +81,7 @@ export class EditPaymentReceivedService {
         });
       // Triggers `onPaymentReceiveEdited` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onEdited, {
+        invoicesBeforePayment,
         paymentReceiveId,
         paymentReceive,
         oldPaymentReceive,
@@ -96,7 +99,7 @@ export class EditPaymentReceivedService {
    * @param {EditPaymentReceivedDto} paymentReceiveDTO - Payment receive edit DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the payment receive and invoice rows (FOR UPDATE).
-   * @returns {Promise<{ oldPaymentReceive: PaymentReceived, paymentReceiveObj: PaymentReceived }>}
+   * @returns The previous and updated payments and the locked invoices before applying the edit.
    */
   async validate(
     paymentReceiveId: number,
@@ -106,6 +109,7 @@ export class EditPaymentReceivedService {
   ): Promise<{
     oldPaymentReceive: PaymentReceived;
     paymentReceiveObj: PaymentReceived;
+    invoicesBeforePayment: SaleInvoice[];
   }> {
     // Validate the payment receive existance (locks the payment row).
     const oldPaymentReceive = await this.paymentReceiveModel()
@@ -160,18 +164,19 @@ export class EditPaymentReceivedService {
     );
     // Validate payment receive invoices IDs existance and associated
     // to the given customer id (locks the invoice rows).
-    await this.validators.validateInvoicesIDsExistance(
-      oldPaymentReceive.customerId,
-      paymentReceiveDTO.entries,
-      trx,
-    );
+    const invoicesBeforePayment =
+      await this.validators.validateInvoicesIDsExistance(
+        oldPaymentReceive.customerId,
+        paymentReceiveDTO.entries,
+        trx,
+      );
     // Validate invoice payment amount against the locked rows.
     await this.validators.validateInvoicesPaymentsAmount(
       paymentReceiveDTO.entries,
       oldPaymentReceive.entries,
       trx,
     );
-    return { oldPaymentReceive, paymentReceiveObj };
+    return { oldPaymentReceive, paymentReceiveObj, invoicesBeforePayment };
   }
 
   /**

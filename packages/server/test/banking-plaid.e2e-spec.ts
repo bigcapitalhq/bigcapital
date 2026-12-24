@@ -157,6 +157,7 @@ describe('Plaid sync workspace resolution', () => {
       { updateTransactions: jest.fn() } as any,
       service,
       gateway,
+      app.get(EventEmitter2),
     );
 
     await worker.process({ data: { plaidItemId } } as Job);
@@ -264,6 +265,7 @@ describe('Plaid sync workspace resolution', () => {
       { updateTransactions } as any,
       service,
       { emitNewTransactionsData: jest.fn() } as any,
+      app.get(EventEmitter2),
     );
 
     await worker.process({ data: { plaidItemId } } as Job);

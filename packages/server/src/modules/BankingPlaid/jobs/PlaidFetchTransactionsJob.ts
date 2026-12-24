@@ -1,6 +1,8 @@
 import { UseCls } from 'nestjs-cls';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Scope } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { Job } from 'bullmq';
 import {
   PlaidFetchTransitonsEventPayload,
@@ -15,10 +17,12 @@ import { SocketGateway } from '../../Socket/Socket.gateway';
   scope: Scope.REQUEST,
 })
 export class PlaidFetchTransactionsProcessor extends WorkerHost {
+  /** Keep sync notifications and analytics bound to the verified owner of the Plaid item. */
   constructor(
     private readonly plaidFetchTransactionsService: PlaidUpdateTransactions,
     private readonly setupPlaidItemService: SetupPlaidItemTenantService,
     private readonly socketGateway: SocketGateway,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     super();
   }
@@ -30,10 +34,34 @@ export class PlaidFetchTransactionsProcessor extends WorkerHost {
 
     await this.setupPlaidItemService.setupPlaidTenant(
       plaidItemId,
+      /** Report the final outcome of the whole item sync, excluding skipped items and intermediate retries. */
       async (tenantId) => {
-        await this.plaidFetchTransactionsService.updateTransactions(
-          plaidItemId,
-        );
+        try {
+          const counts =
+            await this.plaidFetchTransactionsService.updateTransactions(
+              plaidItemId,
+            );
+          if (counts) {
+            const { addedCount, modifiedCount, removedCount } = counts;
+            trackWorkflow(this.eventEmitter, 'Bank sync completed', {
+              tenantId,
+              properties: {
+                provider: 'plaid',
+                addedCount,
+                modifiedCount,
+                removedCount,
+              },
+            });
+          }
+        } catch (error) {
+          if (job.attemptsMade + 1 >= (job.opts?.attempts ?? 1)) {
+            trackWorkflow(this.eventEmitter, 'Bank sync failed', {
+              tenantId,
+              properties: { provider: 'plaid' },
+            });
+          }
+          throw error;
+        }
         this.socketGateway.emitNewTransactionsData(tenantId);
       },
     );
