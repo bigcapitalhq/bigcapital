@@ -76,9 +76,11 @@ export abstract class AgingSummaryReport extends AgingReport {
     dueAmount: number,
     overdueDays: number,
   ): IAgingPeriodTotal[] {
-    const newAgingPeriods = agingPeriods.map((agingPeriod) => {
+    const newAgingPeriods = agingPeriods.map((agingPeriod, index) => {
+      // The query decides what is overdue, so the first period has no lower limit
+      // and an overdue document always counts towards the total.
       const isInAgingPeriod =
-        agingPeriod.beforeDays <= overdueDays &&
+        (index === 0 || agingPeriod.beforeDays <= overdueDays) &&
         (!agingPeriod.toDays || overdueDays <= agingPeriod.toDays);
 
       const total: number = isInAgingPeriod
