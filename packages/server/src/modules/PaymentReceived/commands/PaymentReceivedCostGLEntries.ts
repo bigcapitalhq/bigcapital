@@ -254,7 +254,10 @@ export class PaymentReceivedCostGLEntries {
       .where('payment_date', '>=', moment(startingDate).format('YYYY-MM-DD'))
       .withGraphFetched('entries.invoice');
 
-    await this.commitPaymentsCost(payments, trx);
+    const ledger = await this.getPaymentsCostLedger(payments, trx);
+    if (!ledger.getEntries().length) return;
+    // Commit the ledger entries to the storage.
+    await this.ledgerStorage.commit(ledger, trx);
   };
 
   /** Includes earlier allocations even when only a later payment is being rebuilt. */
@@ -292,16 +295,5 @@ export class PaymentReceivedCostGLEntries {
           .GLEntries(),
       ),
     );
-  }
-
-  /** Writes the selected receipts using their full allocation history. */
-  private async commitPaymentsCost(
-    payments: PaymentReceived[],
-    trx?: Knex.Transaction,
-  ) {
-    const ledger = await this.getPaymentsCostLedger(payments, trx);
-    if (!ledger.getEntries().length) return;
-    // Commit the ledger entries to the storage.
-    await this.ledgerStorage.commit(ledger, trx);
   }
 }
