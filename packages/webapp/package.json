@@ -64,6 +64,7 @@
     "basscss": "^8.0.2",
     "camelcase": "^5.3.1",
     "classnames": "^2.3.2",
+    "client-zip": "2.6.0",
     "cross-env": "^7.0.2",
     "date-fns": "^4.1.0",
     "deepdash": "^5.3.9",

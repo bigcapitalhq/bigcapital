@@ -24,6 +24,7 @@ import {
   TaxRateAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
+  DOCUMENTS_VIEW_PERMISSION,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import {
@@ -629,6 +630,12 @@ export const SidebarMenu: SidebarMenuItem[] = [
         ],
       },
     ],
+  },
+  {
+    text: <T id="documents.title" />,
+    type: ISidebarMenuItemType.Link,
+    href: '/documents',
+    permission: DOCUMENTS_VIEW_PERMISSION,
   },
   // ---------------
   // # Reports

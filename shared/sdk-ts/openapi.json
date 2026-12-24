@@ -5986,6 +5986,67 @@
       }
     },
     "/api/attachments": {
+      "get": {
+        "operationId": "AttachmentsController_getAttachments",
+        "summary": "List uploaded documents, newest first",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 150,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentsListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Attachments"
+        ]
+      },
       "post": {
         "operationId": "AttachmentsController_uploadAttachment",
         "summary": "Upload attachment to S3",
@@ -6027,6 +6088,60 @@
           },
           "400": {
             "description": "Bad request - no file was provided in the upload"
+          }
+        },
+        "tags": [
+          "Attachments"
+        ]
+      }
+    },
+    "/api/attachments/{id}/links": {
+      "get": {
+        "operationId": "AttachmentsController_getAttachmentLinks",
+        "summary": "List visible transactions linked to an attachment",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Attachment storage key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentTransactionDto"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -37933,6 +38048,96 @@
       "EditPdfTemplateDto": {
         "type": "object",
         "properties": {}
+      },
+      "AttachmentDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "originName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "modelRefs": {
+            "description": "Distinct types of records linked to the document",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "originName",
+          "mimeType",
+          "size",
+          "createdAt",
+          "modelRefs"
+        ]
+      },
+      "AttachmentsListDto": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentDocumentDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "documents",
+          "total"
+        ]
+      },
+      "AttachmentTransactionDto": {
+        "type": "object",
+        "properties": {
+          "modelRef": {
+            "type": "string",
+            "enum": [
+              "Bill",
+              "BillPayment",
+              "CreditNote",
+              "Expense",
+              "ManualJournal",
+              "PaymentReceived",
+              "SaleEstimate",
+              "SaleInvoice",
+              "SaleReceipt",
+              "VendorCredit"
+            ]
+          },
+          "modelId": {
+            "type": "number"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Transaction number or record ID when unnumbered"
+          }
+        },
+        "required": [
+          "modelRef",
+          "modelId",
+          "reference"
+        ]
       },
       "UploadAttachmentDto": {
         "type": "object",
