@@ -5915,6 +5915,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/records/bulk-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_bulkAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-channels/woocommerce/records/{id}/action": {
         parameters: {
             query?: never;
@@ -20999,6 +21015,15 @@ export interface components {
             fromDate: string;
             /** Format: date */
             toDate: string;
+        };
+        ChannelSelectionDto: {
+            revision: string;
+            id: number;
+        };
+        ChannelBulkActionDto: {
+            /** @enum {string} */
+            action: "exclude" | "restore";
+            records: components["schemas"]["ChannelSelectionDto"][];
         };
         ChannelActionDto: {
             revision: string;
@@ -39784,6 +39809,34 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChannelPreviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_bulkAction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelBulkActionDto"];
             };
         };
         responses: {

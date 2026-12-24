@@ -14,6 +14,7 @@ import { fn } from 'objection';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
 import {
   ChannelActionDto,
+  ChannelBulkActionDto,
   ChannelMappingsDto,
   ChannelPreviewDto,
   ChannelRecordDto,
@@ -564,6 +565,56 @@ export class SalesChannelsService {
     return row;
   }
 
+  /** Records the operator and database time for a posting or exclusion decision. */
+  private actionAudit() {
+    return {
+      actionBy: this.cls.get<number>('userId'),
+      actionAt: fn.now(0),
+    };
+  }
+
+  /** Validates the entire selection under lock before changing any order's exclusion state. */
+  async bulkAction(body: ChannelBulkActionDto, connector: ChannelConnector) {
+    const revisions = new Map<number, string>();
+    for (const { id, revision } of body.records) revisions.set(id, revision);
+    const excluded = body.action === 'exclude';
+    await this.tenantDb().transaction(
+      /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
+      async (trx) => {
+        const store = await this.activeStore(trx, connector.provider, true);
+        const selection = SalesChannelRecord.query(trx)
+          .where({ channelId: store.id, previewId: store.previewId })
+          .whereIn('id', [...revisions.keys()]);
+        const rows = await selection
+          .clone()
+          .select('id', 'snapshot', 'excluded', 'invoiceId', 'paymentId')
+          .orderBy('id')
+          .forUpdate();
+        if (rows.length !== body.records.length)
+          throw new ConflictException(
+            'Some orders are no longer in the displayed list. Refresh and try again.',
+          );
+        const context = await this.mappings.resolve(
+          trx,
+          savedMappings(store),
+          connector.rules,
+        );
+        for (const row of rows) {
+          if (row.invoiceId || row.paymentId)
+            throw new ConflictException('Posted sales cannot be excluded.');
+          if (
+            !!row.excluded === excluded ||
+            revision(store, row, context) !== revisions.get(row.id)
+          )
+            throw new ConflictException(
+              'The selected orders have changed. Review your selection and try again.',
+            );
+        }
+        await selection.patch({ ...this.actionAudit(), excluded });
+      },
+    );
+  }
+
   /** Applies a reviewed order decision while protecting the provider's source and payment identities. */
   async act(
     id: number,
@@ -575,6 +626,11 @@ export class SalesChannelsService {
     const db = this.tenantDb();
     const store = await this.activeStore(db, provider);
     const prior = await this.record(db, store, id);
+    if (body.action === 'exclude' || body.action === 'restore')
+      return this.bulkAction(
+        { action: body.action, records: [{ id, revision: body.revision }] },
+        connector,
+      );
     if (body.action === 'post' && prior.invoiceId) return;
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
@@ -586,28 +642,22 @@ export class SalesChannelsService {
       throw new BadRequestException(
         'Specify the refund and actual payment date.',
       );
-    let freshHash: string;
-    if (body.action === 'post' || refundAction) {
-      if (body.confirmed !== true)
-        throw new BadRequestException(
-          'Confirm the sale or refund before posting.',
-        );
-      if (!connector.postingEnabled())
-        throw new ForbiddenException(
-          connector.rules.name + ' posting is disabled.',
-        );
-      freshHash = await connector.currentSourceHash(store, prior.orderId);
-    }
+    if (body.confirmed !== true)
+      throw new BadRequestException(
+        'Confirm the sale or refund before posting.',
+      );
+    if (!connector.postingEnabled())
+      throw new ForbiddenException(
+        connector.rules.name + ' posting is disabled.',
+      );
+    const freshHash = await connector.currentSourceHash(store, prior.orderId);
     await db.transaction(
       /** Persist the approval, sale, payment and durable import claim together. */
       async (trx) => {
         const current = await this.activeStore(trx, provider, true);
         checkVersion(current, store.version);
         const row = await this.record(trx, current, id, true);
-        if (row.invoiceId && !refundAction) {
-          if (body.action === 'post') return;
-          throw new ConflictException('Posted sales cannot be excluded.');
-        }
+        if (row.invoiceId && body.action === 'post') return;
         const context = await this.mappings.resolve(
           trx,
           savedMappings(current),
@@ -632,16 +682,6 @@ export class SalesChannelsService {
               ? { refundId: body.refundId, refundDate: body.refundDate }
               : undefined,
           );
-          return;
-        }
-        const audit = {
-          actionBy: this.cls.get<number>('userId'),
-          actionAt: fn.now(0),
-        };
-        if (body.action !== 'post') {
-          await SalesChannelRecord.query(trx)
-            .where({ id })
-            .patch({ ...audit, excluded: body.action === 'exclude' });
           return;
         }
         if (snapshot.refunds?.length && !canRefund)
@@ -694,7 +734,7 @@ export class SalesChannelsService {
         await SalesChannelRecord.query(trx)
           .where({ id })
           .patch({
-            ...audit,
+            ...this.actionAudit(),
             ...links,
             paymentClaim,
             postedHash: snapshot.financialHash,

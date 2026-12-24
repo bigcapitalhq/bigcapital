@@ -12,7 +12,11 @@ import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
 import type { OrderFilters } from './OrderRegister';
-import type { SalesChannel } from '@/hooks/query/sales-channels/queries';
+import type {
+  ChannelBulkAction,
+  ChannelRecord,
+  SalesChannel,
+} from '@/hooks/query/sales-channels/queries';
 import type { ItemRenderer } from '@blueprintjs/select';
 import type { KeyboardEvent } from 'react';
 import {
@@ -28,6 +32,9 @@ interface SalesChannelsActionsBarProps {
   busy: boolean;
   syncingOrders: boolean;
   fetching: boolean;
+  selected: ChannelRecord[];
+  onBulkAction: (command: ChannelBulkAction) => void;
+  onClearSelection: () => void;
   actions: {
     connect: () => void;
     disconnect: () => void;
@@ -41,6 +48,71 @@ interface SalesChannelsActionsBarProps {
   onFiltersChange: (filters: OrderFilters) => void;
   tableSize: string;
   onTableSizeChange: (size: string) => void;
+}
+
+/** Show each action with the number of checked orders it will change. */
+function OrderBulkActions({
+  selected,
+  busy,
+  onBulkAction,
+  onClearSelection,
+}: Pick<
+  SalesChannelsActionsBarProps,
+  'selected' | 'busy' | 'onBulkAction' | 'onClearSelection'
+>) {
+  const exclude: ChannelBulkAction['records'] = [];
+  const restore: ChannelBulkAction['records'] = [];
+  for (const { id, revision, status } of selected) {
+    const group = status === 'excluded' ? restore : exclude;
+    group.push({ id, revision });
+  }
+
+  /** Exclude only selected orders that are still in the active register. */
+  function excludeOrders() {
+    onBulkAction({ action: 'exclude', records: exclude });
+  }
+
+  /** Restore only selected orders that were previously excluded. */
+  function unexcludeOrders() {
+    onBulkAction({ action: 'restore', records: restore });
+  }
+
+  return (
+    <>
+      <NavbarDivider />
+      {exclude.length > 0 && (
+        <Button
+          minimal
+          icon="disable"
+          intent={Intent.DANGER}
+          disabled={busy}
+          onClick={excludeOrders}
+          text={intl.get('sales_channels.bulk_exclude', {
+            count: exclude.length,
+          })}
+        />
+      )}
+      {restore.length > 0 && (
+        <Button
+          minimal
+          icon="undo"
+          intent={Intent.PRIMARY}
+          disabled={busy}
+          onClick={unexcludeOrders}
+          text={intl.get('sales_channels.bulk_restore', {
+            count: restore.length,
+          })}
+        />
+      )}
+      <Button
+        minimal
+        icon="cross"
+        aria-label={intl.get('sales_channels.clear_selection')}
+        disabled={busy}
+        onClick={onClearSelection}
+      />
+    </>
+  );
 }
 
 /** Uses the same localized status label in the trigger and its list of options. */
@@ -67,6 +139,9 @@ export function SalesChannelsActionsBar({
   busy,
   syncingOrders,
   fetching,
+  selected,
+  onBulkAction,
+  onClearSelection,
   actions,
   filters,
   onFiltersChange,
@@ -172,6 +247,14 @@ export function SalesChannelsActionsBar({
               onChange={onTableSizeChange}
             />
           </>
+        )}
+        {selected.length > 0 && (
+          <OrderBulkActions
+            selected={selected}
+            busy={busy}
+            onBulkAction={onBulkAction}
+            onClearSelection={onClearSelection}
+          />
         )}
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>

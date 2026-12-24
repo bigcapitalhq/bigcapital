@@ -14,8 +14,10 @@ import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
 import { SalesChannelsActionsBar } from './SalesChannelsActionsBar';
+import type { OrderFilters } from './OrderRegister';
 import type {
   ChannelAction,
+  ChannelBulkAction,
   ChannelRecord,
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
@@ -90,6 +92,10 @@ function StorePanel() {
       dialogOpen: panel !== null,
     });
   const [filters, setFilters] = useState({ search: '', status: 'all' });
+  const [selection, setSelection] = useState<{
+    source: ChannelRecord[];
+    orders: ChannelRecord[];
+  }>();
   const [tableSize, setTableSize] = useLocalStorage<string>(
     TABLES.SALES_CHANNELS + '.table_size',
     DEFAULT_TABLE_SIZE,
@@ -98,6 +104,17 @@ function StorePanel() {
   /** Refreshes the saved register without reading from WooCommerce. */
   function retry() {
     void channel.refetch();
+  }
+
+  /** Deselect orders before a filter change can hide them. */
+  function changeFilters(next: OrderFilters) {
+    clearSelection();
+    setFilters(next);
+  }
+
+  /** Remove all checked orders, including selections on other pages. */
+  function clearSelection() {
+    setSelection(undefined);
   }
 
   /** Opens the connection form for first-time approval or reconnection. */
@@ -136,6 +153,16 @@ function StorePanel() {
       if (!(await update(action))) return;
       if (action.type !== 'sync') setPanel(null);
       if (action.type === 'authorize') return;
+      if (action.type === 'bulk') {
+        clearSelection();
+        AppToaster.show({
+          intent: Intent.SUCCESS,
+          message: intl.get('sales_channels.done.bulk_' + action.action, {
+            count: action.records.length,
+          }),
+        });
+        return;
+      }
       if (action.type === 'finish') {
         AppToaster.show({
           intent: action.approved ? Intent.SUCCESS : Intent.NONE,
@@ -171,7 +198,12 @@ function StorePanel() {
         intent: Intent.DANGER,
         message: errorMessage(error, action),
       });
-      if ((error as ApiError).status === 409 || action.type === 'record') {
+      if (
+        (error as ApiError).status === 409 ||
+        action.type === 'record' ||
+        action.type === 'bulk'
+      ) {
+        if ((error as ApiError).status === 409) clearSelection();
         setPanel(null);
         retry();
       }
@@ -206,6 +238,19 @@ function StorePanel() {
   const paused = store.status === 'paused';
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
+  // A refreshed register must never silently replace the revisions the user selected.
+  const selected =
+    syncing && selection?.source === store.records ? selection.orders : [];
+
+  /** Bind the selected orders to the register in which they were checked. */
+  function selectOrders(orders: ChannelRecord[]) {
+    setSelection(orders.length ? { source: store.records, orders } : undefined);
+  }
+
+  /** Submit the reviewed revisions for one bulk decision. */
+  function bulkAction(command: ChannelBulkAction) {
+    void submit({ type: 'bulk', ...command });
+  }
 
   /** Changes the connection state without removing the stored credentials. */
   function togglePause() {
@@ -223,6 +268,9 @@ function StorePanel() {
         busy={busy}
         syncingOrders={syncingOrders}
         fetching={channel.isFetching}
+        selected={selected}
+        onBulkAction={bulkAction}
+        onClearSelection={clearSelection}
         actions={{
           connect,
           disconnect,
@@ -233,7 +281,7 @@ function StorePanel() {
           refresh: retry,
         }}
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={changeFilters}
         tableSize={tableSize}
         onTableSizeChange={setTableSize}
       />
@@ -330,6 +378,10 @@ function StorePanel() {
         {store.records.length > 0 ? (
           <OrderRegister
             records={store.records}
+            active={syncing}
+            busy={busy}
+            selected={selected}
+            onSelect={selectOrders}
             filters={filters}
             compact={isSmallTableSize(tableSize)}
             open={setPanel}

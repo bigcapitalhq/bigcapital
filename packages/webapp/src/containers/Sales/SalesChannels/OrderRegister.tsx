@@ -31,11 +31,17 @@ import type {
   BP_TableFeatures,
 } from '@bigcapitalhq/blueprintjs-react-table';
 import type { ChangeEvent } from 'react';
-import { DashboardContentTable, EmptyStatus, Icon } from '@/components';
+import {
+  AppToaster,
+  DashboardContentTable,
+  EmptyStatus,
+  Icon,
+} from '@/components';
 import {
   getDashboardTableProps,
   getRowId,
   onCellDetailClick,
+  useTableRowSelection,
 } from '@/components/Datatable/blueprintTable';
 import {
   AbilitySubject,
@@ -53,7 +59,8 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 const OrderTable = withPagination<ChannelRecord>(BP_Table);
 const column = createColumnHelper<BP_TableFeatures, ChannelRecord>();
-const pageSizes = [25, 50, 100];
+const maxSelection = 100;
+const pageSizes = [25, 50, maxSelection];
 
 // Match the catalog precision requested from WooCommerce, including amounts held for review.
 const sourceDigits = Math.max(
@@ -142,9 +149,18 @@ export interface OrderFilters {
 
 interface RegisterProps {
   records: ChannelRecord[];
+  active: boolean;
+  busy: boolean;
+  selected: ChannelRecord[];
+  onSelect: (orders: ChannelRecord[]) => void;
   filters: OrderFilters;
   compact: boolean;
   open: (record: ChannelRecord) => void;
+}
+
+/** Protect an order as soon as either accounting document is linked. */
+function isPosted(order: ChannelRecord) {
+  return order.status === 'posted' || !!order.invoiceId || !!order.paymentId;
 }
 
 /** Filters the latest preview by status and search text across all pages. */
@@ -288,6 +304,10 @@ const pageButtonProps: BP_PaginatedTableProps<ChannelRecord>['paginationButtonPr
 /** Sorts and pages the orders matching the current filters. */
 export function OrderRegister({
   records,
+  active,
+  busy,
+  selected,
+  onSelect,
   filters,
   compact,
   open,
@@ -306,6 +326,39 @@ export function OrderRegister({
     () => filterPreview(records, filters),
     [records, filters],
   );
+
+  /** Retain the original order revisions while selecting across pages. */
+  function selectOrders(ids: number[]) {
+    if (busy || !active) return;
+    if (ids.length > maxSelection) {
+      AppToaster.show({
+        intent: Intent.WARNING,
+        message: intl.get('sales_channels.selection_limit', {
+          count: maxSelection,
+        }),
+      });
+      return;
+    }
+    const checked = new Set(ids);
+    onSelect(
+      rows.filter(
+        /** Ignore any posted order even if a range selection includes its row. */
+        (order) => checked.has(order.id) && !isPosted(order),
+      ),
+    );
+  }
+
+  const selection = useTableRowSelection(
+    selected.map(
+      /** Match the stable order IDs used by the table. */
+      (order) => order.id,
+    ),
+    selectOrders,
+  );
+
+  /** Apply the same exclusion rules as the single-order dialog. */
+  const canSelect: BP_PaginatedTableProps<ChannelRecord>['enableRowSelection'] =
+    (row) => active && !busy && !isPosted(row.original);
 
   /** Opens the order from any data cell while preserving modified clicks for selection. */
   const getCellProps: BP_PaginatedTableProps<ChannelRecord>['getCellProps'] = ({
@@ -332,6 +385,9 @@ export function OrderRegister({
         getRowId={getRowId}
         getCellProps={getCellProps}
         {...getDashboardTableProps(compact)}
+        {...selection}
+        enableRowSelection={canSelect}
+        showRowSelectionCheckboxes={active}
         enableRowHeader={false}
         enableSorting
         enableGhostCells
@@ -372,8 +428,7 @@ export function OrderDialog({
   const { openDrawer } = useDrawerActions();
   const ability = useAbilityContext();
   const active = channel.configured && channel.status === 'connected';
-  const posted =
-    record.status === 'posted' || !!record.invoiceId || !!record.paymentId;
+  const posted = isPosted(record);
   const ready =
     active &&
     !posted &&

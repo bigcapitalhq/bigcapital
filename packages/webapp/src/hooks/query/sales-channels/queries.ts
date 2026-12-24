@@ -20,6 +20,7 @@ export type SalesChannel = components['schemas']['SalesChannelDto'];
 export type ChannelRecord = SalesChannel['records'][number];
 export type ChannelRefund = NonNullable<ChannelRecord['refunds']>[number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
+export type ChannelBulkAction = components['schemas']['ChannelBulkActionDto'];
 
 type RecordCommand =
   | { action: 'post' | 'exclude' | 'restore' | 'syncRefunds' }
@@ -28,6 +29,7 @@ type RecordCommand =
 export type ChannelAction =
   | WooCommerceConnectionAction
   | { type: 'sync' }
+  | ({ type: 'bulk' } & ChannelBulkAction)
   | { type: 'mappings'; values: ChannelMappings }
   | {
       type: 'preferences';
@@ -82,6 +84,11 @@ function sendAction(
         version: action.version,
         status: action.status,
       });
+    case 'bulk':
+      return api
+        .path('/api/sales-channels/woocommerce/records/bulk-action')
+        .method('post')
+        .create()({ action: action.action, records: action.records });
     case 'record':
       return api
         .path('/api/sales-channels/woocommerce/records/{id}/action')

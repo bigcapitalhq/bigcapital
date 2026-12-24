@@ -17,6 +17,7 @@ import { SaleInvoiceAction } from '../SaleInvoices/SaleInvoice.types';
 import { PaymentReceiveAction } from '../PaymentReceived/types/PaymentReceived.types';
 import {
   ChannelActionDto,
+  ChannelBulkActionDto,
   ChannelMappingsDto,
   ChannelPreviewDto,
   ChannelStatusDto,
@@ -86,6 +87,18 @@ export abstract class ChannelOperations {
     @Req() request: ChannelRequest,
   ) {
     await this.channels.preview(body, this.connector);
+    return this.getChannel(request);
+  }
+
+  /** Excludes or restores a selection of unposted orders in one transaction. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('records/bulk-action')
+  @HttpCode(200)
+  async bulkAction(
+    @Body() body: ChannelBulkActionDto,
+    @Req() request: ChannelRequest,
+  ) {
+    await this.channels.bulkAction(body, this.connector);
     return this.getChannel(request);
   }
 

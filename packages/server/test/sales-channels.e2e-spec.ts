@@ -85,6 +85,7 @@ async function runSync(change?: WooCommerceSyncChange, name = SYNC_JOB) {
 }
 
 const route = '/sales-channels/woocommerce';
+const bulkAction = route + '/records/bulk-action';
 const authorize = route + '/authorize';
 const finish = authorize + '/finish';
 const storeUrl = 'https://sales-channels-e2e.example.test';
@@ -665,6 +666,89 @@ async function scheduledSync() {
 it(
   'merges scheduled changes, retries failures and catches up without webhooks',
   scheduledSync,
+);
+
+/** Limit each bulk decision to the local order and revision the user reviewed. */
+function selectedOrder({ id, revision }: SalesChannelDto['records'][number]) {
+  return { id, revision };
+}
+
+/** Exercise reversible bulk decisions without posting or contacting the store again. */
+async function bulkOrderDecisions() {
+  const initial = await state();
+  if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
+  const date = new Date().toISOString().slice(0, 10);
+  const orders = [
+    paidOrder('USD', date),
+    paidOrder('USD', date),
+    paidOrder('USD', date),
+  ];
+  mockWebhooks();
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'orders').mockResolvedValue(orders);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  const lookup = jest.spyOn(client, 'order').mockResolvedValue(orders[0]);
+  const { callback, approval } = await beginAuthorization(initial.version);
+  await deliverKeys(callback).expect(200);
+  await post(finish, approval).expect(200);
+  try {
+    const preview = await post(route + '/preview', {
+      from_date: date,
+      to_date: date,
+    }).expect(200);
+    const original = snakeToCamel<SalesChannelDto>(preview.body).records;
+    expect(original).toHaveLength(3);
+    const records = original.slice(0, 2).map(selectedOrder);
+    await post(bulkAction, { action: 'post', records }).expect(400);
+    await post(bulkAction, { action: 'exclude', records: [] }).expect(400);
+    await post(bulkAction, {
+      action: 'exclude',
+      records: [records[0], records[0]],
+    }).expect(400);
+    await post(bulkAction, {
+      action: 'exclude',
+      records: Array.from(
+        { length: 101 },
+        /** Distinct IDs isolate the batch size limit from duplicate validation. */
+        (_, index) => ({ id: index + 1, revision: records[0].revision }),
+      ),
+    }).expect(400);
+
+    const excluded = await post(bulkAction, {
+      action: 'exclude',
+      records,
+    }).expect(200);
+    const result = snakeToCamel<SalesChannelDto>(excluded.body).records;
+    expect(result).toMatchObject([
+      { id: records[0].id, status: 'excluded' },
+      { id: records[1].id, status: 'excluded' },
+      original[2],
+    ]);
+    const [first, second, untouched] = result.map(selectedOrder);
+    // A stale decision or an ineligible order must leave the entire selection untouched.
+    for (const invalid of [records[1], untouched]) {
+      await post(bulkAction, {
+        action: 'restore',
+        records: [first, invalid],
+      }).expect(409);
+      expect((await state()).records).toEqual(result);
+    }
+    const restored = await post(bulkAction, {
+      action: 'restore',
+      records: [first, second],
+    }).expect(200);
+    expect(snakeToCamel<SalesChannelDto>(restored.body).records).toEqual(
+      original,
+    );
+    expect(lookup).not.toHaveBeenCalled();
+  } finally {
+    await disconnectTestStore();
+  }
+}
+it(
+  'excludes and restores only selected orders and rejects stale batches atomically',
+  bulkOrderDecisions,
 );
 
 /** Verifies the same organization-local lower bound across manual, scheduled and webhook reads. */
@@ -1473,6 +1557,12 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     }
 
     if (!currency && !cashOnDelivery) {
+      await post(bulkAction, {
+        action: 'exclude',
+        records: [selectedOrder(posted)],
+      }).expect(409);
+      expect((await state()).records[0]).toEqual(posted);
+
       // Even unchanged document totals must not hide an edited payment allocation.
       const allocation = PaymentReceivedEntry.query(db).where({
         paymentReceiveId: posted.paymentId,

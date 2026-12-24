@@ -623,12 +623,10 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
   );
 });
 
-/** Keeps the sales channel toolbar and order rows in sync across the full preview. */
-test("filter, refresh and sort WooCommerce orders across pages", async ({
-  page,
-}) => {
-  const records = Array.from(
-    { length: 26 },
+/** Create multiple pages of orders for register filtering and selection. */
+function registerOrders(length = 26) {
+  return Array.from(
+    { length },
     /** Fill the preview with enough orders to reach the next page. */
     (_, index) => ({
       id: index + 1,
@@ -645,9 +643,147 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
       transaction_id: "txn_" + (index + 1),
       issues: [],
       lines: [],
-      revision: "1".repeat(64),
+      revision: (index + 1).toString(16).padStart(64, "0"),
     }),
   );
+}
+
+/** Keep bulk decisions limited to checked, unposted orders and their reviewed revisions. */
+test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
+  const records = registerOrders(102);
+  for (const order of records.slice(0, 26))
+    order.transaction_id = "batch_" + order.id;
+  records[0].status = "review";
+  records[1].status = "posted";
+  records[2].status = "excluded";
+  const store = {
+    configured: true,
+    status: "connected",
+    name: "WooCommerce",
+    store_url: "https://shop.example.com",
+    currency: "USD",
+    version: 1,
+    records,
+  };
+  const requests: unknown[] = [];
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Return a register with both active and excluded orders. */
+    (route) => route.fulfill({ json: store }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/records/bulk-action",
+    /** Apply each batch and issue a new revision for the next decision. */
+    (route) => {
+      const body = route.request().postDataJSON();
+      requests.push(body);
+      for (const { id } of body.records) {
+        const order = records[id - 1];
+        order.status = body.action === "exclude" ? "excluded" : "waiting";
+        order.revision = "a".repeat(64);
+      }
+      return route.fulfill({ json: store });
+    },
+  );
+  await page.goto("/sales-channels");
+  const bar = page.locator(".dashboard__actions-bar--sales-channels");
+  const register = page.getByTestId("sales-channels");
+  const selectAll = register.getByLabel("Select all rows");
+  /** The built-in checkboxes use the row's position on the visible page. */
+  function checkbox(position: number) {
+    return register.getByLabel("Select row " + position, { exact: true });
+  }
+  await expect(checkbox(2)).toBeDisabled({ timeout: 30_000 });
+  await register.locator(".bp6-table-row-selection-header-cell label").click();
+  await expect(
+    page.getByText("Select up to 100 orders at a time."),
+  ).toBeVisible();
+  await expect(selectAll).not.toBeChecked();
+  await expect(
+    bar.getByRole("button", { name: "Clear selection" }),
+  ).toHaveCount(0);
+  expect(requests).toHaveLength(0);
+
+  // Select all eligible orders across both pages of the filtered register.
+  await bar.getByRole("button", { name: "Search...", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search..." }).fill("batch_");
+  await page.keyboard.press("Escape");
+  await selectAll.press("Space");
+  await expect(selectAll).toBeChecked();
+  await expect(checkbox(2)).not.toBeChecked();
+  await expect(
+    bar.getByRole("button", { name: "Exclude (24)", exact: true }),
+  ).toBeVisible();
+  await expect(
+    bar.getByRole("button", { name: "Unexclude (1)" }),
+  ).toBeVisible();
+  await bar.getByRole("button", { name: "Clear selection" }).click();
+  await expect(checkbox(1)).not.toBeChecked();
+  await register.locator(".bp6-table-row-selection-cell label").first().click();
+  await expect(selectAll).toHaveJSProperty("indeterminate", true);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByTestId("channel-order-26")).toBeVisible();
+  await checkbox(1).press("Space");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const selected = [1, 26].map(
+    /** Expect the exact pair of identifiers and revisions from the register. */
+    (id) => ({ id, revision: records[id - 1].revision }),
+  );
+  await bar.getByRole("button", { name: "Exclude (2)", exact: true }).click();
+  await expect(page.getByText("2 orders excluded.")).toBeVisible();
+  expect(requests).toEqual([{ action: "exclude", records: selected }]);
+  await expect(
+    bar.getByRole("button", { name: "Clear selection" }),
+  ).toHaveCount(0);
+
+  const status = bar.getByRole("combobox", { name: "Status" });
+  await status.click();
+  await page.getByRole("option", { name: "Excluded", exact: true }).click();
+  await expect(page.getByTestId("channel-order-3")).toBeVisible();
+  await selectAll.press("Space");
+  await checkbox(2).press("Space");
+  await bar.getByRole("button", { name: "Unexclude (2)" }).click();
+  await expect(page.getByText("2 orders restored.")).toBeVisible();
+  expect(requests[1]).toEqual({
+    action: "restore",
+    records: [
+      { id: 1, revision: "a".repeat(64) },
+      { id: 26, revision: "a".repeat(64) },
+    ],
+  });
+  await expect(page.getByTestId("channel-order-1")).toHaveCount(0);
+  await expect(page.getByTestId("channel-order-3")).toBeVisible();
+  await checkbox(1).press("Space");
+  await status.click();
+  await page.getByRole("option", { name: "All statuses", exact: true }).click();
+  await expect(checkbox(3)).not.toBeChecked();
+  await checkbox(1).press("Space");
+  await checkbox(3).press("Space");
+  await page.route(
+    "**/api/sales-channels/woocommerce/records/bulk-action",
+    /** Another user posts the selected order before the bulk request arrives. */
+    (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        action: "exclude",
+        records: [{ id: 1, revision: "a".repeat(64) }],
+      });
+      records[0].status = "posted";
+      return route.fulfill({
+        status: 409,
+        json: { message: "The selected orders have changed." },
+      });
+    },
+  );
+  await bar.getByRole("button", { name: "Exclude (1)", exact: true }).click();
+  await expect(checkbox(1)).toBeDisabled();
+  await expect(checkbox(3)).not.toBeChecked();
+});
+
+/** Keeps the sales channel toolbar and order rows in sync across the full preview. */
+test("filter, refresh and sort WooCommerce orders across pages", async ({
+  page,
+}) => {
+  const records = registerOrders();
   Object.assign(records[0], {
     status: "review",
     issues: ["Select a clearing account."],

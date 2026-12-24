@@ -2,11 +2,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   Matches,
   Min,
@@ -38,19 +41,47 @@ export class ChannelPreviewDto {
   toDate: string;
 }
 
+const exclusionActions = ['exclude', 'restore'] as const;
 const channelActions = [
   'post',
-  'exclude',
-  'restore',
+  ...exclusionActions,
   'syncRefunds',
   'confirmRefund',
 ] as const;
 
-export class ChannelActionDto {
+class ChannelRevisionDto {
   @ApiProperty()
   @Matches(/^[a-f0-9]{64}$/)
   revision: string;
+}
 
+export class ChannelSelectionDto extends ChannelRevisionDto {
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  id: number;
+}
+
+export class ChannelBulkActionDto {
+  @ApiProperty({ enum: [...exclusionActions] })
+  @IsIn(exclusionActions)
+  action: (typeof exclusionActions)[number];
+
+  @ApiProperty({ type: [ChannelSelectionDto], minItems: 1, maxItems: 100 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique(
+    /** Each order can have only one reviewed revision in a selection. */
+    (record: ChannelSelectionDto) => record?.id,
+  )
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => ChannelSelectionDto)
+  records: ChannelSelectionDto[];
+}
+
+export class ChannelActionDto extends ChannelRevisionDto {
   @ApiProperty({ enum: [...channelActions] })
   @IsIn(channelActions)
   action: (typeof channelActions)[number];
