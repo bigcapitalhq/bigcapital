@@ -135,7 +135,7 @@ function CashFlowAccountsActionsBarInner({
             <Button
               className={Classes.MINIMAL}
               text={<T id="banking.label.connect_bank" />}
-              icon={<CreditCard2Icon />}
+              icon={requiresSubscription ? 'lock' : <CreditCard2Icon />}
               onClick={handleConnectToBank}
               disabled={isPlaidLoading || (isCloud && isLoading)}
             />
