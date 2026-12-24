@@ -1,11 +1,12 @@
-import { bignumber } from 'mathjs';
+import { bignumber, type BigNumber } from 'mathjs';
 import * as moment from 'moment';
 import { Knex } from 'knex';
 import { Inject, Injectable } from '@nestjs/common';
-import { chain, groupBy, map, mapValues, sumBy, uniq } from 'lodash';
+import { chain, groupBy, isEqual, map, mapValues, sumBy, uniq } from 'lodash';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { InventoryCostLotTracker } from '@/modules/InventoryCost/models/InventoryCostLotTracker';
 import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
+import { ILedgerEntry } from '@/modules/Ledger/types/Ledger.types';
 import { Ledger } from '@/modules/Ledger/Ledger';
 import { SalesTransactionLockingGuard } from '@/modules/TransactionsLocking/guards/SalesTransactionLockingGuard';
 import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
@@ -164,11 +165,25 @@ export class PaymentReceivedCostGLEntries {
     payment: PaymentReceived | null,
     trx: Knex.Transaction,
   ) {
-    const affected = [...oldPayment.entries, ...(payment?.entries ?? [])];
+    const changes = new Map<number, BigNumber>();
+    for (const { invoiceId, paymentAmount } of oldPayment.entries) {
+      const amount = changes.get(invoiceId) ?? bignumber(0);
+      changes.set(invoiceId, amount.minus(paymentAmount));
+    }
+    for (const { invoiceId, paymentAmount } of payment?.entries ?? []) {
+      const amount = changes.get(invoiceId) ?? bignumber(0);
+      changes.set(invoiceId, amount.plus(paymentAmount));
+    }
+    const affected: number[] = [];
+    for (const [id, change] of changes) {
+      if (!change.isZero()) affected.push(id);
+    }
+    if (!affected.length) return;
+
     const laterIds = this.paymentEntryModel()
       .query(trx)
       .select('payment_receive_id')
-      .whereIn('invoice_id', map(affected, 'invoiceId'))
+      .whereIn('invoice_id', affected)
       .where('payment_receive_id', '>', oldPayment.id);
     const payments = await this.paymentReceivedModel()
       .query(trx)
@@ -176,9 +191,6 @@ export class PaymentReceivedCostGLEntries {
       .withGraphFetched('entries.invoice');
     if (!payments.length) return;
 
-    for (const receipt of payments) {
-      await this.salesLockingGuard.transactionLockingGuard(receipt.paymentDate);
-    }
     const rows = await this.accountTransactionModel()
       .query(trx)
       .where('reference_type', 'PaymentReceive')
@@ -186,11 +198,41 @@ export class PaymentReceivedCostGLEntries {
       .where('costable', true)
       .forUpdate()
       .withGraphFetched('account');
-    await this.ledgerStorage.delete(
-      Ledger.fromTransactions(rows).reverse(),
-      trx,
-    );
-    await this.commitPaymentsCost(payments, trx);
+    const ledger = await this.getPaymentsCostLedger(payments, trx);
+    const stored = groupBy(rows, 'referenceId');
+    const calculated = groupBy(ledger.getEntries(), 'transactionId');
+    const removed: AccountTransaction[] = [];
+    const added: ILedgerEntry[] = [];
+
+    for (const receipt of payments) {
+      const before = stored[receipt.id] ?? [];
+      const after = calculated[receipt.id] ?? [];
+      if (
+        isEqual(before.map(this.costKey).sort(), after.map(this.costKey).sort())
+      ) {
+        continue;
+      }
+      await this.salesLockingGuard.transactionLockingGuard(receipt.paymentDate);
+      removed.push(...before);
+      added.push(...after);
+    }
+    if (removed.length) {
+      await this.ledgerStorage.delete(
+        Ledger.fromTransactions(removed).reverse(),
+        trx,
+      );
+    }
+    if (added.length) await this.ledgerStorage.commit(new Ledger(added), trx);
+  }
+
+  /** Compares cost postings independently of row order and database IDs. */
+  private costKey({
+    accountId,
+    itemId,
+    debit,
+    credit,
+  }: Pick<ILedgerEntry, 'accountId' | 'itemId' | 'debit' | 'credit'>) {
+    return [accountId, itemId, Number(debit), Number(credit)].join(':');
   }
 
   /**
