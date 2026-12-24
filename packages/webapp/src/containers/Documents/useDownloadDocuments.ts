@@ -6,6 +6,7 @@ import type { ApiFetcher, AttachmentDocument } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { downloadFile } from '@/hooks/useDownloadFile';
 import { useApiFetcher } from '@/hooks/useRequest';
+import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 
 /** Keep archive entries at the root and preserve files with duplicate names. */
 function archiveName(original: string, used: Set<string>) {
@@ -42,6 +43,7 @@ async function* archiveEntries(
 
 /** Save a single original file or one ZIP containing the complete selection. */
 export function useDownloadDocuments() {
+  const track = useTrackInteraction();
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useMutation({
     retry: false,
@@ -51,11 +53,13 @@ export function useDownloadDocuments() {
         const [file] = files;
         const blob = await fetchAttachmentBlob(fetcher, file.key);
         downloadFile(blob, file.originName);
+        track('Document downloaded');
         return;
       }
       const { downloadZip } = await import('client-zip');
       const zip = await downloadZip(archiveEntries(fetcher, files)).blob();
       downloadFile(zip, 'documents.zip', 'application/zip');
+      track('Documents bulk downloaded', { count: files.length });
     },
     /** Preserve the selection for retry if the download fails. */
     onError() {

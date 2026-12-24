@@ -6,6 +6,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useProfitLossSheetPdf } from '@/hooks/query';
 
 export function ProfitLossSheetPdfDialogContent() {
@@ -13,6 +14,7 @@ export function ProfitLossSheetPdfDialogContent() {
   const { isLoading, pdfUrl } = useProfitLossSheetPdf(
     httpQuery as ProfitLossPdfQuery,
   );
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -29,6 +31,7 @@ export function ProfitLossSheetPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'profit_loss_sheet.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

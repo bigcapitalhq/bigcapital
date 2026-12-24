@@ -1,5 +1,7 @@
 import { StripePaymentService } from '../StripePayment/StripePaymentService';
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { ClsService } from 'nestjs-cls';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
@@ -14,6 +16,7 @@ const origin = 'http://localhost';
 
 @Injectable()
 export class CreateInvoiceCheckoutSession {
+  /** Resolve the link and create a hosted checkout on behalf of its owner. */
   constructor(
     private readonly stripePaymentService: StripePaymentService,
     private readonly configService: ConfigService,
@@ -27,6 +30,7 @@ export class CreateInvoiceCheckoutSession {
 
     @Inject(TenantModel.name)
     private readonly systemTenantModel: typeof TenantModel,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -79,6 +83,12 @@ export class CreateInvoiceCheckoutSession {
       tenantId: paymentLink.tenantId,
       paymentLinkId: paymentLink.id,
     });
+    if (session.url) {
+      trackWorkflow(this.eventEmitter, 'Checkout started', {
+        tenantId: tenant.id,
+        properties: { checkoutType: 'invoice' },
+      });
+    }
     return {
       sessionId: session.id,
       publishableKey: this.configService.get('stripePayment.publishableKey'),

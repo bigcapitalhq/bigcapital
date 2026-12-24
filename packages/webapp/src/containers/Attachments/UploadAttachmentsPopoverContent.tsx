@@ -12,6 +12,7 @@ import {
   useGetPresignedUrlAttachment,
   useUploadAttachments,
 } from '@/hooks/query/attachments';
+import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
 import { formatBytes } from '@/utils/format-bytes';
 
@@ -204,6 +205,7 @@ export function UploadAttachmentsPopoverContent({
 }
 
 const ViewButton = ({ fileKey }: { fileKey: string }) => {
+  const track = useTrackInteraction();
   const [isLoading, setLoading] = useState<boolean>(false);
   const { mutateAsync: getAttachmentPresignedUrl } =
     useGetPresignedUrlAttachment();
@@ -212,7 +214,7 @@ const ViewButton = ({ fileKey }: { fileKey: string }) => {
     setLoading(true);
 
     getAttachmentPresignedUrl(key).then((data) => {
-      window.open(data.presignedUrl);
+      if (window.open(data.presignedUrl)) track('Document previewed');
       setLoading(false);
     });
   };

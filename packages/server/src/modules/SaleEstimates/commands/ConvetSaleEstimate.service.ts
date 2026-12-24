@@ -27,7 +27,7 @@ export class ConvertSaleEstimate {
   ): Promise<void> {
     // Retrieve details of the given sale estimate.
     const _saleEstimate = await this.saleEstimateModel()
-      .query()
+      .query(trx)
       .findById(estimateId)
       .throwIfNotFound();
 
@@ -40,7 +40,7 @@ export class ConvertSaleEstimate {
     // Triggers `onSaleEstimateConvertedToInvoice` event.
     await this.eventPublisher.emitAsync(
       events.saleEstimate.onConvertedToInvoice,
-      {},
+      { trx, alreadyLinked: _saleEstimate.convertedToInvoiceId === invoiceId },
     );
   }
 }

@@ -17,9 +17,12 @@ import {
 export class CustomerEventsTracker {
   constructor(public readonly posthog: EventTrackerService) {}
 
+  /** Record a new customer only after the surrounding transaction succeeds. */
   @OnEvent(events.customers.onCreated)
-  public handleTrackCustomerCreatedEvent({}: ICustomerEventCreatedPayload) {
-    this.posthog.trackEvent({
+  public handleTrackCustomerCreatedEvent({
+    trx,
+  }: ICustomerEventCreatedPayload) {
+    this.posthog.trackEventAfterCommit(trx, {
       event: CUSTOMER_CREATED,
       properties: {},
     });

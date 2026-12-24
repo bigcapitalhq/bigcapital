@@ -6,11 +6,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useTransactionsByVendorsPdf } from '@/hooks/query';
 
 export function VendorTransactionsPdfDialogContent() {
   const { httpQuery } = useVendorsTransactionsContext();
   const { isLoading, pdfUrl } = useTransactionsByVendorsPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -27,6 +29,7 @@ export function VendorTransactionsPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'invoice.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

@@ -1,6 +1,7 @@
 import { AttachmentLinkDTO } from '@/modules/Attachments/Attachments.types';
 import { Knex } from 'knex';
 import { PaymentReceived } from '../models/PaymentReceived';
+import type { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { IDynamicListFilter } from '@/modules/DynamicListing/DynamicFilter/DynamicFilter.types';
 import {
   CommonMailOptions,
@@ -105,6 +106,7 @@ export interface IPaymentReceivedCreatingPayload {
 }
 
 export interface IPaymentReceivedCreatedPayload {
+  invoicesBeforePayment: SaleInvoice[];
   suppressCustomerNotifications?: boolean;
   // tenantId: number;
   paymentReceive: PaymentReceived;
@@ -115,6 +117,7 @@ export interface IPaymentReceivedCreatedPayload {
 }
 
 export interface IPaymentReceivedEditedPayload {
+  invoicesBeforePayment: SaleInvoice[];
   paymentReceiveId: number;
   paymentReceive: PaymentReceived;
   oldPaymentReceive: PaymentReceived;

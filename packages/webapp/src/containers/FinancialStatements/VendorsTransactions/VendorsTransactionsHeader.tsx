@@ -1,9 +1,10 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import {
   getVendorTransactionsQuerySchema,
   getVendorsTransactionsDefaultQuery,
@@ -82,7 +83,7 @@ function VendorsTransactionsHeaderInner({
       isOpen={isFilterDrawerOpen}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -105,7 +106,7 @@ function VendorsTransactionsHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </FinancialStatementHeader>
   );
 }

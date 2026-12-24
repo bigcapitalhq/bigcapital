@@ -6,6 +6,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useInventoryValuationPdf } from '@/hooks/query';
 
 interface InventoryValuationSheetPdfDialogContentProps {
@@ -17,6 +18,7 @@ export function InventoryValuationSheetPdfDialogContent({
 }: InventoryValuationSheetPdfDialogContentProps) {
   const { httpQuery } = useInventoryValuationContext();
   const { isLoading, pdfUrl } = useInventoryValuationPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -33,6 +35,7 @@ export function InventoryValuationSheetPdfDialogContent({
         <AnchorButton
           href={pdfUrl}
           download={'inventory-valuation-summary.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

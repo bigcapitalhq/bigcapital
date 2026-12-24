@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Knex } from 'knex';
+import { isEqual } from 'lodash';
 import { EditPdfTemplateDto } from '../dtos/PdfTemplate.dto';
 import { sanitizePdfTemplateAttributes } from '../utils/sanitizePdfTemplateAttributes';
 import { PdfTemplateModel } from '../models/PdfTemplate';
@@ -28,7 +29,7 @@ export class EditPdfTemplateService {
     templateId: number,
     editTemplateDTO: EditPdfTemplateDto,
   ) {
-    const _oldPdfTemplate = await this.pdfTemplateModel()
+    const oldPdfTemplate = await this.pdfTemplateModel()
       .query()
       .findById(templateId)
       .throwIfNotFound();
@@ -54,6 +55,8 @@ export class EditPdfTemplateService {
       // Triggers `onPdfTemplatedEdited` event.
       await this.eventEmitter.emitAsync(events.pdfTemplate.onEdited, {
         templateId,
+        customized: !isEqual(oldPdfTemplate.attributes, sanitizedAttributes),
+        trx,
       });
       return pdfTemplate;
     });

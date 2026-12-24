@@ -6,6 +6,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useJournalSheetPdf } from '@/hooks/query';
 
 interface JournalPdfDialogContentProps {
@@ -17,6 +18,7 @@ export function JournalPdfDialogContent({
 }: JournalPdfDialogContentProps) {
   const { httpQuery } = useJournalSheetContext();
   const { isLoading, pdfUrl } = useJournalSheetPdf(httpQuery as any);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -33,6 +35,7 @@ export function JournalPdfDialogContent({
         <AnchorButton
           href={pdfUrl}
           download={'journal.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

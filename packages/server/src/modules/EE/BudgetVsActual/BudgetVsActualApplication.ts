@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { budgetEvents } from '@/modules/EE/Budgets/Budgets.events';
 import { BudgetVsActualExportInjectable } from './BudgetVsActualExportInjectable';
 import { BudgetVsActualPdfInjectable } from './BudgetVsActualPdfInjectable';
 import { BudgetVsActualService } from './BudgetVsActualService';
@@ -11,12 +13,22 @@ import {
 
 @Injectable()
 export class BudgetVsActualApplication {
+  /** Dispatch report requests and distinguish interactive views from file exports. */
   constructor(
     private readonly budgetVsActualService: BudgetVsActualService,
     private readonly budgetVsActualTable: BudgetVsActualTableInjectable,
     private readonly budgetVsActualExport: BudgetVsActualExportInjectable,
     private readonly budgetVsActualPdf: BudgetVsActualPdfInjectable,
+    private readonly eventPublisher: EventEmitter2,
   ) {}
+
+  /** Notify subscribers only after the requested interactive report has rendered. */
+  private async reportViewed(query: IBudgetVsActualQuery) {
+    // Triggers `onBudgetVsActualViewed` event.
+    await this.eventPublisher.emitAsync(budgetEvents.onBudgetVsActualViewed, {
+      query,
+    });
+  }
 
   /**
    * Retrieves the budget vs actual report.
@@ -27,6 +39,7 @@ export class BudgetVsActualApplication {
     query: IBudgetVsActualQuery,
   ): Promise<IBudgetVsActualResponse> {
     const report = await this.budgetVsActualService.budgetVsActual(query);
+    await this.reportViewed(query);
     return { data: report.data, query: report.query, meta: report.meta };
   }
 
@@ -35,8 +48,12 @@ export class BudgetVsActualApplication {
    * @param {IBudgetVsActualQuery} query - The report query.
    * @returns {Promise<IBudgetVsActualTable>}
    */
-  public table(query: IBudgetVsActualQuery): Promise<IBudgetVsActualTable> {
-    return this.budgetVsActualTable.table(query);
+  public async table(
+    query: IBudgetVsActualQuery,
+  ): Promise<IBudgetVsActualTable> {
+    const table = await this.budgetVsActualTable.table(query);
+    await this.reportViewed(query);
+    return table;
   }
 
   /**

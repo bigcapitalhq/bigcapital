@@ -15,6 +15,7 @@ import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { Inject, Injectable } from '@nestjs/common';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { CreatePaymentReceivedDto } from '../dtos/PaymentReceived.dto';
+import type { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 
 @Injectable()
 export class CreatePaymentReceivedService {
@@ -49,7 +50,7 @@ export class CreatePaymentReceivedService {
     // Creates a payment receive transaction under UOW envirment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the payment receive operation against the locked invoice rows.
-      const { paymentReceiveObj } = await this.validate(
+      const { paymentReceiveObj, invoicesBeforePayment } = await this.validate(
         paymentReceiveDTO,
         tenant?.metadata.baseCurrency,
         trx,
@@ -68,6 +69,7 @@ export class CreatePaymentReceivedService {
         });
       // Triggers `onPaymentReceiveCreated` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onCreated, {
+        invoicesBeforePayment,
         suppressCustomerNotifications: options?.suppressCustomerNotifications,
         paymentReceive,
         paymentReceiveId: paymentReceive.id,
@@ -86,13 +88,16 @@ export class CreatePaymentReceivedService {
    * @param {CreatePaymentReceivedDto} paymentReceiveDTO - Payment receive create DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the invoice rows (FOR UPDATE).
-   * @returns {Promise<{ paymentReceiveObj: PaymentReceived }>}
+   * @returns The validated payment and the locked invoices before applying it.
    */
   async validate(
     paymentReceiveDTO: CreatePaymentReceivedDto,
     baseCurrency: string,
     trx: Knex.Transaction,
-  ): Promise<{ paymentReceiveObj: PaymentReceived }> {
+  ): Promise<{
+    paymentReceiveObj: PaymentReceived;
+    invoicesBeforePayment: SaleInvoice[];
+  }> {
     // Validate customer existance.
     const paymentCustomer = await this.customer()
       .query(trx)
@@ -123,18 +128,19 @@ export class CreatePaymentReceivedService {
       baseCurrency,
     );
     // Validate payment receive invoices IDs existance (locks the invoice rows).
-    await this.validators.validateInvoicesIDsExistance(
-      paymentReceiveDTO.customerId,
-      paymentReceiveDTO.entries,
-      trx,
-    );
+    const invoicesBeforePayment =
+      await this.validators.validateInvoicesIDsExistance(
+        paymentReceiveDTO.customerId,
+        paymentReceiveDTO.entries,
+        trx,
+      );
     // Validate invoice payment amount against the locked rows.
     await this.validators.validateInvoicesPaymentsAmount(
       paymentReceiveDTO.entries,
       [],
       trx,
     );
-    return { paymentReceiveObj };
+    return { paymentReceiveObj, invoicesBeforePayment };
   }
 
   /**

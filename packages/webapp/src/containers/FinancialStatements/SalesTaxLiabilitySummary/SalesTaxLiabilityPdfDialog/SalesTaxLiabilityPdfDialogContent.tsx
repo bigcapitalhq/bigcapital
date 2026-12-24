@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useSalesTaxLiabilitySummaryPdf } from '@/hooks/query';
 
 export function SalesTaxLiabilityPdfDialogContent() {
   const { query } = useSalesTaxLiabilitySummaryContext();
   const { isLoading, pdfUrl } = useSalesTaxLiabilitySummaryPdf(query);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function SalesTaxLiabilityPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'sales-tax-liability-summary.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

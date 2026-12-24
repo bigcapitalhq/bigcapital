@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Features } from '@/common/types/Features';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { LandedCostFeatureGuard } from './LandedCostFeatureGuard';
@@ -8,7 +9,10 @@ describe('LandedCostFeatureGuard', () => {
     const featuresManager = {
       accessible: jest.fn().mockResolvedValue(accessible),
     };
-    const guard = new LandedCostFeatureGuard(featuresManager as any);
+    const guard = new LandedCostFeatureGuard(
+      featuresManager as any,
+      new EventEmitter2(),
+    );
     return { guard, featuresManager };
   };
 

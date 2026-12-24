@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import {
   Body,
   Controller,
@@ -24,7 +26,9 @@ import { SetMessageFeedbackDto } from './dtos/set-message-feedback.dto';
 @SkipSerialize()
 @UseGuards(AuthorizationGuard, AiAccessGuard)
 export class AiConversationsController {
+  /** Track newly persisted conversations without capturing their titles. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private readonly conversationService: AiConversationService,
     private readonly clsService: ClsService,
   ) {}
@@ -47,6 +51,7 @@ export class AiConversationsController {
     const conversation = await this.conversationService.create(
       this.getUserId(),
     );
+    trackWorkflow(this.eventEmitter, 'AI conversation started');
     return {
       id: conversation.id,
       title: conversation.title,

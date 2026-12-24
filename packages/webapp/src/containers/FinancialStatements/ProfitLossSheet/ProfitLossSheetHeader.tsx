@@ -1,9 +1,10 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import styled from 'styled-components';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { ProfitLossSheetHeaderComparisonPanel } from './ProfitLossSheetHeaderComparisonPanel';
 import { ProfitLossSheetHeaderDimensionsPanel } from './ProfitLossSheetHeaderDimensionsPanel';
 import { ProfitLossSheetHeaderGeneralPane } from './ProfitLossSheetHeaderGeneralPane';
@@ -72,7 +73,7 @@ function ProfitLossSheetHeaderInner({
       isOpen={profitLossDrawerFilter}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik<FormValues>
+      <ReportFilterForm<FormValues>
         validationSchema={validationSchema}
         initialValues={initialValues}
         onSubmit={handleSubmit}
@@ -107,7 +108,7 @@ function ProfitLossSheetHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </ProfitLossSheetHeaderStyled>
   );
 }

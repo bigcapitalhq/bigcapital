@@ -5,6 +5,7 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useTrialBalanceSheetPdf } from '@/hooks/query';
 
 interface TrialBalanceSheetPdfDialogContentProps {
@@ -17,6 +18,7 @@ export function TrialBalanceSheetPdfDialogContent(
 ) {
   const { httpQuery } = useTrialBalanceSheetContext();
   const { isLoading, pdfUrl } = useTrialBalanceSheetPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -33,6 +35,7 @@ export function TrialBalanceSheetPdfDialogContent(
         <AnchorButton
           href={pdfUrl}
           download={'trial_balance_sheet.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

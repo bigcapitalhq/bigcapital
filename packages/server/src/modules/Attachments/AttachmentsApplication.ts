@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import type { Ability } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
 import { UploadDocument } from './UploadDocument';
@@ -15,7 +17,9 @@ import type {
 
 @Injectable()
 export class AttachmentsApplication {
+  /** Report successful document changes without passing storage metadata to analytics. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private readonly uploadDocumentService: UploadDocument,
     private readonly deleteDocumentService: DeleteAttachment,
     private readonly getDocumentService: GetAttachment,
@@ -40,8 +44,10 @@ export class AttachmentsApplication {
    * @param {} file
    * @returns {Promise<Document>}
    */
-  public upload(file: UploadedAttachment) {
-    return this.uploadDocumentService.upload(file);
+  public async upload(file: UploadedAttachment) {
+    const document = await this.uploadDocumentService.upload(file);
+    trackWorkflow(this.eventEmitter, 'Document uploaded');
+    return document;
   }
 
   /**
@@ -49,8 +55,9 @@ export class AttachmentsApplication {
    * @param {string} documentKey
    * @returns {Promise<void>}
    */
-  public delete(documentKey: string) {
-    return this.deleteDocumentService.delete(documentKey);
+  public async delete(documentKey: string) {
+    await this.deleteDocumentService.delete(documentKey);
+    trackWorkflow(this.eventEmitter, 'Document deleted');
   }
 
   /**

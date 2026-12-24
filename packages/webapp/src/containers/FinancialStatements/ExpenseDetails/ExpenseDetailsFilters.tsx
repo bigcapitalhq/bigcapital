@@ -6,10 +6,11 @@ import {
   Tab,
   Tabs,
 } from '@blueprintjs/core';
-import { Form, Formik } from 'formik';
+import { Form } from 'formik';
 import intl from 'react-intl-universal';
 import { FinancialStatementDateRange } from '../FinancialStatementDateRange';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { formatReportDate } from '../utils/formatReportDate';
 import type {
   ExpenseDetailsReportQuery,
@@ -40,7 +41,7 @@ export function ExpenseDetailsFilters({
 }: ExpenseDetailsFiltersProps) {
   return (
     <FinancialStatementHeader isOpen={isOpen} drawerProps={{ onClose }}>
-      <Formik<FilterFormValues>
+      <ReportFilterForm<FilterFormValues>
         initialValues={{
           fromDate: query.fromDate ?? '',
           toDate: query.toDate ?? '',
@@ -145,7 +146,7 @@ export function ExpenseDetailsFilters({
             </div>
           </Form>
         )}
-      </Formik>
+      </ReportFilterForm>
     </FinancialStatementHeader>
   );
 }

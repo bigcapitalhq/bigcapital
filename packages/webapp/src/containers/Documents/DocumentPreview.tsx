@@ -9,6 +9,10 @@ import { MIME_TYPES } from '@/components/Dropzone/mine-types';
 import { useDateInputFormatter } from '@/hooks';
 import { useAttachmentBlob } from '@/hooks/query/attachments';
 import { downloadFile } from '@/hooks/useDownloadFile';
+import {
+  useInteractionView,
+  useTrackInteraction,
+} from '@/hooks/useTrackInteraction';
 import { formatBytes } from '@/utils/format-bytes';
 
 const TEXT_PREVIEW_BYTES = 64 * 1024;
@@ -29,11 +33,21 @@ interface DocumentPreviewProps {
 function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const isPdf =
     blob.type === MIME_TYPES.pdf && navigator.pdfViewerEnabled !== false;
   const isImage = imageTypes.has(blob.type);
   const isText = ['text/plain', 'text/csv'].includes(file.mimeType);
   const [text, setText] = useState<string>();
+  useInteractionView(
+    'Document previewed',
+    !failed && (loaded || text !== undefined),
+  );
+
+  /** Count a preview only after the browser has displayed a supported document. */
+  function markLoaded() {
+    setLoaded(true);
+  }
 
   useEffect(
     /** Keep the preview URL alive only while this file is visible. */
@@ -78,15 +92,27 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   if (!url) return <Spinner size={32} />;
   if (isPdf)
     return (
-      <iframe title={file.originName} src={url + '#navpanes=0&view=FitH'} />
+      <iframe
+        onLoad={markLoaded}
+        title={file.originName}
+        src={url + '#navpanes=0&view=FitH'}
+      />
     );
-  return <img alt={file.originName} src={url} onError={markFailed} />;
+  return (
+    <img
+      onLoad={markLoaded}
+      alt={file.originName}
+      src={url}
+      onError={markFailed}
+    />
+  );
 }
 
 /** Display the selected file alongside its stored metadata and download action. */
 export function DocumentPreview({ file, onClose }: DocumentPreviewProps) {
   const { data, isError, refetch } = useAttachmentBlob(file.key);
   const { formatDate } = useDateInputFormatter();
+  const track = useTrackInteraction();
 
   /** Reload the selected file without closing the preview. */
   function retry() {
@@ -95,7 +121,9 @@ export function DocumentPreview({ file, onClose }: DocumentPreviewProps) {
 
   /** Save the authenticated response using its original filename. */
   function download() {
-    if (data) downloadFile(data, file.originName);
+    if (!data) return;
+    downloadFile(data, file.originName);
+    track('Document downloaded');
   }
 
   return (

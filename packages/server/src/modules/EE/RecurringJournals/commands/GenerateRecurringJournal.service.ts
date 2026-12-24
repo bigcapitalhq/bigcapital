@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Knex } from 'knex';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
@@ -20,11 +22,13 @@ interface IGeneratedRecurringJournal {
 
 @Injectable()
 export class GenerateRecurringJournal {
+  /** Generate journals and attribute scheduled and manual runs to the correct actors. */
   constructor(
     private readonly createManualJournal: CreateManualJournalService,
     private readonly autoIncrementOrders: AutoIncrementOrdersService,
     private readonly tenancyContext: TenancyContext,
     private readonly uow: UnitOfWork,
+    private readonly eventEmitter: EventEmitter2,
 
     @Inject(RecurringJournal.name)
     private readonly recurringJournalModel: TenantModelProxy<
@@ -56,6 +60,9 @@ export class GenerateRecurringJournal {
       }
       if (result.generated) {
         generatedCount++;
+        trackWorkflow(this.eventEmitter, 'Recurring transaction generated', {
+          properties: { transactionType: 'journal', source: 'automation' },
+        });
       }
     }
 
@@ -162,12 +169,17 @@ export class GenerateRecurringJournal {
         trx,
       );
 
-      return this.manualJournalModel()
+      const journal = await this.manualJournalModel()
         .query(trx)
         .patchAndFetchById(manualJournal.id, {
           recurringJournalId,
           recurringJournalDate: null,
         });
+      trackWorkflow(this.eventEmitter, 'Recurring transaction generated', {
+        trx,
+        properties: { transactionType: 'journal', source: 'manual' },
+      });
+      return journal;
     });
   }
 

@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useGeneralLedgerPdf } from '@/hooks/query';
 
 export function GeneralLedgerPdfDialogContent() {
   const { httpQuery } = useGeneralLedgerContext();
   const { isLoading, pdfUrl } = useGeneralLedgerPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function GeneralLedgerPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'general-ledger.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

@@ -2,8 +2,13 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
+import type {
+  SubscriptionEventPayload,
+  SubscriptionPlanChangedPayload,
+} from '../types';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 
 @Injectable()
@@ -96,6 +101,11 @@ export class SyncStripeSubscriptionService {
           : null,
     };
 
+    // Instance patchAndFetch mutates the model, so preserve the fields used to detect changes.
+    const previousState = previous && {
+      planId: previous.planId,
+      cancelAtPeriodEnd: previous.cancelAtPeriodEnd,
+    };
     let localSubscription: PlanSubscription;
     if (!previous) {
       localSubscription = await this.planSubscriptionModel.query().insert({
@@ -116,7 +126,7 @@ export class SyncStripeSubscriptionService {
     }
 
     await this.emitSubscriptionEvents({
-      previous,
+      previous: previousState,
       next: localSubscription,
       wasProviderActive,
       isActiveAfter,
@@ -158,36 +168,56 @@ export class SyncStripeSubscriptionService {
     isActiveAfter,
     plan,
   }: {
-    previous?: PlanSubscription;
+    previous?: Pick<PlanSubscription, 'planId' | 'cancelAtPeriodEnd'>;
     next: PlanSubscription;
     wasProviderActive: boolean;
     isActiveAfter: boolean;
     plan: Plan;
   }) {
-    const subscriptionSlug = next.slug || 'main';
+    const payload: SubscriptionEventPayload = {
+      tenantId: next.tenantId,
+      subscriptionSlug: next.slug || 'main',
+    };
 
     if (!wasProviderActive && isActiveAfter) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionSubscribed,
-        { subscriptionSlug },
+        payload,
       );
+    }
+    // Scheduling cancellation and payment retries leave the subscription active.
+    if (wasProviderActive && !isActiveAfter) {
+      trackWorkflow(this.eventEmitter, 'Subscription expired', {
+        tenantId: payload.tenantId,
+        properties: {
+          subscriptionSlug: payload.subscriptionSlug,
+          plan: plan.slug,
+        },
+      });
     }
     if (previous && Number(previous.planId) !== Number(plan.id)) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionPlanChanged,
-        { newPlanSlug: plan.slug, subscriptionSlug },
+        {
+          ...payload,
+          newPlanSlug: plan.slug,
+        } satisfies SubscriptionPlanChangedPayload,
       );
     }
     if (previous && !previous.cancelAtPeriodEnd && next.cancelAtPeriodEnd) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionCancelled,
-        { subscriptionSlug },
+        payload,
       );
     }
-    if (previous && previous.cancelAtPeriodEnd && !next.cancelAtPeriodEnd) {
+    if (
+      previous?.cancelAtPeriodEnd &&
+      !next.cancelAtPeriodEnd &&
+      isActiveAfter
+    ) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionResumed,
-        { subscriptionSlug },
+        payload,
       );
     }
   }

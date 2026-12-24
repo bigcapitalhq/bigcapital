@@ -8,6 +8,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import * as moment from 'moment-timezone';
 import type { Knex } from 'knex';
 import { UniqueViolationError } from 'objection';
@@ -61,6 +63,7 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly channels: SalesChannelsService,
     private readonly hooks: WooCommerceWebhooksService,
     private readonly syncQueue: WooCommerceSyncQueue,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /** Reports approval readiness and suggests the first allowed store for local development. */
@@ -264,6 +267,12 @@ export class WooCommerceConnector implements ChannelConnector {
       if (error instanceof UniqueViolationError)
         throw new ConflictException('This workspace already has a store.');
       throw error;
+    }
+    // Rotating keys on a connected store isn't a new connection.
+    if (current?.status !== 'connected') {
+      trackWorkflow(this.eventEmitter, 'WooCommerce store connected', {
+        properties: { reconnected: !!current },
+      });
     }
     await this.hooks.retire(current, body);
     await this.requestSync();

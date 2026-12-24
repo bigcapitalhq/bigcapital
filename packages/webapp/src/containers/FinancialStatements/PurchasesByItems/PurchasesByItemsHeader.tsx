@@ -1,9 +1,10 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { PurchasesByItemsGeneralPanel } from './PurchasesByItemsGeneralPanel';
 import {
   getDefaultPurchasesByItemsQuery,
@@ -89,7 +90,7 @@ function PurchasesByItemsHeaderInner({
       isOpen={purchasesByItemsDrawerFilter}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -111,7 +112,7 @@ function PurchasesByItemsHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </PurchasesByItemsDrawerHeader>
   );
 }

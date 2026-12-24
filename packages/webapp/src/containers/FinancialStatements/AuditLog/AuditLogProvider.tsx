@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo } from 'react';
 import type { AuditLogsResponse } from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAuditLogsInfinityQuery } from '@/hooks/query';
+import { useInteractionView } from '@/hooks/useTrackInteraction';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
 interface AuditLogQuery {
@@ -76,6 +77,7 @@ function AuditLogProvider({ query, children }: AuditLogProviderProps) {
     refetch,
   } = useAuditLogsInfinityQuery(httpQuery);
 
+  useInteractionView('Audit log viewed', !!auditLogsPages);
   const auditLogs = useFlattenInfinityPages<
     AuditLogsResponse,
     Record<string, any>

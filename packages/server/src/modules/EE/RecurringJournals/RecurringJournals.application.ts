@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { CreateRecurringJournal } from './commands/CreateRecurringJournal.service';
 import { EditRecurringJournal } from './commands/EditRecurringJournal.service';
@@ -19,6 +21,7 @@ import { GetRecurringJournalJournalsQueryDto } from './dtos/GetRecurringJournalJ
 
 @Injectable()
 export class RecurringJournalsApplication {
+  /** Coordinate schedule commands, queueing and tracking of completed user actions. */
   constructor(
     private readonly createRecurringJournalService: CreateRecurringJournal,
     private readonly editRecurringJournalService: EditRecurringJournal,
@@ -31,6 +34,7 @@ export class RecurringJournalsApplication {
     private readonly getRecurringJournalJournalsService: GetRecurringJournalJournals,
     private readonly recurringJournalsQueue: RecurringJournalsQueue,
     private readonly tenancyContext: TenancyContext,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -44,6 +48,9 @@ export class RecurringJournalsApplication {
         recurringJournalDTO,
       );
 
+    trackWorkflow(this.eventEmitter, 'Recurring schedule created', {
+      properties: { transactionType: 'journal', source: 'manual' },
+    });
     await this.enqueueImmediateRun();
     return recurringJournal;
   }
@@ -71,18 +78,28 @@ export class RecurringJournalsApplication {
     );
   }
 
-  public pauseRecurringJournal(recurringJournalId: number) {
-    return this.pauseRecurringJournalService.pauseRecurringJournal(
-      recurringJournalId,
-    );
+  /** Record a manual pause only when the schedule was successfully updated. */
+  public async pauseRecurringJournal(recurringJournalId: number) {
+    const recurringJournal =
+      await this.pauseRecurringJournalService.pauseRecurringJournal(
+        recurringJournalId,
+      );
+    trackWorkflow(this.eventEmitter, 'Recurring schedule paused', {
+      properties: { transactionType: 'journal', source: 'manual' },
+    });
+    return recurringJournal;
   }
 
+  /** Record reactivation before enqueuing the resumed schedule. */
   public async resumeRecurringJournal(recurringJournalId: number) {
     const recurringJournal =
       await this.resumeRecurringJournalService.resumeRecurringJournal(
         recurringJournalId,
       );
 
+    trackWorkflow(this.eventEmitter, 'Recurring schedule resumed', {
+      properties: { transactionType: 'journal', source: 'manual' },
+    });
     await this.enqueueImmediateRun();
     return recurringJournal;
   }

@@ -67,19 +67,26 @@ export class StripeWebhooksSubscriber {
       .modify('active')
       .throwIfNotFound();
 
-    this.clsService.set('organizationId', tenant.organizationId);
-    this.clsService.set('userId', user.id);
+    await this.clsService.run(
+      { ifNested: 'inherit' },
+      /** The payment write requires a member, but Stripe performed the action. */
+      () => {
+        this.clsService.set('organizationId', tenant.organizationId);
+        this.clsService.set('userId', user.id);
+        this.clsService.set('systemActorTenantId', tenant.id);
 
-    await this.createPaymentReceiveStripePayment.createPaymentReceived({
-      saleInvoiceId,
-      paidAmount: amount / 100,
-      stripeEventId: event.id,
-      stripeCheckoutSessionId: session.id,
-      stripePaymentIntentId:
-        typeof paymentIntent === 'string'
-          ? paymentIntent
-          : (paymentIntent?.id ?? null),
-    });
+        return this.createPaymentReceiveStripePayment.createPaymentReceived({
+          saleInvoiceId,
+          paidAmount: amount / 100,
+          stripeEventId: event.id,
+          stripeCheckoutSessionId: session.id,
+          stripePaymentIntentId:
+            typeof paymentIntent === 'string'
+              ? paymentIntent
+              : (paymentIntent?.id ?? null),
+        });
+      },
+    );
   }
 
   /**

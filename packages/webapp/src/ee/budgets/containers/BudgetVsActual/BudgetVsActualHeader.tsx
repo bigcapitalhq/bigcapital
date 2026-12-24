@@ -1,5 +1,5 @@
 import { Button, Intent, Tab, Tabs } from '@blueprintjs/core';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
@@ -20,6 +20,7 @@ import {
 } from './withBudgetVsActualActions';
 import { FormattedMessage as T } from '@/components';
 import { FinancialStatementHeader } from '@/containers/FinancialStatements/FinancialStatementHeader';
+import { ReportFilterForm } from '@/containers/FinancialStatements/ReportFilterForm';
 import { useBudget, useBudgets } from '@/hooks/query';
 import { transformToForm } from '@/utils';
 
@@ -104,7 +105,7 @@ function BudgetVsActualHeaderInner({
         onClose: handleDrawerClose,
       }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -127,7 +128,7 @@ function BudgetVsActualHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </BudgetVsActualFinancialHeader>
   );
 }

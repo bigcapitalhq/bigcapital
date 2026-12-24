@@ -1,9 +1,10 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { ARAgingSummaryHeaderDimensions } from './ARAgingSummaryHeaderDimensions';
 import { ARAgingSummaryHeaderGeneral } from './ARAgingSummaryHeaderGeneral';
 import {
@@ -79,7 +80,7 @@ function ARAgingSummaryHeaderInner({
       isOpen={isFilterDrawerOpen}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -109,7 +110,7 @@ function ARAgingSummaryHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </ARAgingDrawerHeader>
   );
 }

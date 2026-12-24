@@ -1,11 +1,12 @@
 import { Tabs, Tab, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
+import { Form } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import { FinancialStatementHeader } from '../FinancialStatementHeader';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { RealizedGainOrLossGeneralPanel } from './RealizedGainOrLossGeneralPanel';
 import { withRealizedGainOrLoss } from './withRealizedGainOrLoss';
 import {
@@ -76,7 +77,7 @@ function RealizedGainOrLossHeaderInner({
       isOpen={isFilterDrawerOpen}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -99,7 +100,7 @@ function RealizedGainOrLossHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </FinancialStatementHeader>
   );
 }

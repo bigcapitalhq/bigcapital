@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import * as bluebird from 'bluebird';
 import { difference } from 'lodash';
 import {
@@ -14,7 +16,9 @@ import { ModuleRef } from '@nestjs/core';
 
 @Injectable()
 export class UnlinkAttachment {
+  /** Track only document links that were actually removed. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private moduleRef: ModuleRef,
 
     @Inject(DocumentModel.name)
@@ -52,12 +56,13 @@ export class UnlinkAttachment {
       .findOne('key', filekey);
 
     // Delete the document link.
-    await this.documentLinkModel()
+    const removed = await this.documentLinkModel()
       .query(trx)
       .where('modelRef', modelRef)
       .where('modelId', modelId)
       .where('documentId', document.id)
       .delete();
+    if (removed) trackWorkflow(this.eventEmitter, 'Document unlinked', { trx });
   }
 
   /**
@@ -73,13 +78,17 @@ export class UnlinkAttachment {
     modelId: number,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    await bluebird.each(filekeys, (fieldKey: string) => {
-      try {
-        this.unlink(fieldKey, modelRef, modelId, trx);
-      } catch {
-        // Ignore catching exceptions on bulk action.
-      }
-    });
+    await bluebird.each(
+      filekeys,
+      /** Wait for each unlink before its enclosing transaction completes. */
+      async (fieldKey: string) => {
+        try {
+          await this.unlink(fieldKey, modelRef, modelId, trx);
+        } catch {
+          // Ignore catching exceptions on bulk action.
+        }
+      },
+    );
   }
 
   /**

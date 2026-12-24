@@ -9,6 +9,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import type { Knex } from 'knex';
 import { fn } from 'objection';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
@@ -22,6 +24,7 @@ import {
   SalesChannelDto,
 } from './SalesChannel.dto';
 import { ChannelRefundService } from './ChannelRefund.service';
+import { runChannelSync } from './ChannelSync';
 import { presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
@@ -95,6 +98,7 @@ export class SalesChannelsService {
     private readonly mappings: ChannelMappingsService,
     private readonly posting: ChannelPostingService,
     private readonly refunds: ChannelRefundService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /** Resolves the store in a consistent lock order before any mutation. */
@@ -374,8 +378,16 @@ export class SalesChannelsService {
   /** Replaces the visible preview atomically and retains claims from every earlier run. */
   async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
     const store = await this.activeStore(this.tenantDb(), connector.provider);
-    const snapshots = await connector.scan(store, body);
-    await this.savePreview(store, snapshots, connector);
+    await runChannelSync(
+      this.eventEmitter,
+      { provider: connector.provider, source: 'preview', syncType: 'orders' },
+      /** Count the requested period only after its register and refund updates commit. */
+      async () => {
+        const snapshots = await connector.scan(store, body);
+        await this.savePreview(store, snapshots, connector);
+        return 'completed';
+      },
+    );
   }
 
   /** Rejects newly discovered older sales while still following refunds on existing orders. */
@@ -484,10 +496,11 @@ export class SalesChannelsService {
       if (saved.sourceHash !== byOrder.get(row.orderId).sourceHash) continue;
       try {
         const reference = connector.invoiceReference(store.id, row.orderId);
-        await trx.transaction(
+        const created = await trx.transaction(
           /** Keep the credit and payment atomic without rejecting unrelated orders. */
           (nested) => this.refunds.automatic(nested, row, saved, reference),
         );
+        this.trackRefunds(store.provider, trx, created, 'automatic');
       } catch (error) {
         this.logger.warn(
           'Could not sync refunds on channel record ' +
@@ -498,6 +511,22 @@ export class SalesChannelsService {
               : 'Review the refund before retrying.'),
         );
       }
+    }
+  }
+
+  /** Bind new claims to the outer commit, even when a refund ran inside a savepoint. */
+  private trackRefunds(
+    provider: SalesChannelProvider,
+    trx: Knex.Transaction,
+    count: number | undefined,
+    source: 'automatic' | 'manual',
+  ) {
+    if (provider !== 'woocommerce' || !count) return;
+    for (let index = 0; index < count; index++) {
+      trackWorkflow(this.eventEmitter, 'WooCommerce refund synced', {
+        trx,
+        properties: { source },
+      });
     }
   }
 
@@ -663,7 +692,7 @@ export class SalesChannelsService {
             throw new ConflictException(
               'Sync the order and check its original payment first.',
             );
-          await this.refunds.apply(
+          const created = await this.refunds.apply(
             trx,
             row,
             snapshot,
@@ -672,6 +701,7 @@ export class SalesChannelsService {
               ? { refundId: body.refundId, refundDate: body.refundDate }
               : undefined,
           );
+          this.trackRefunds(provider, trx, created, 'manual');
           return;
         }
         if (snapshot.refunds?.length && !canRefund)
@@ -716,7 +746,13 @@ export class SalesChannelsService {
         const links = await this.posting.post(sale, trx);
         if (snapshot.refunds?.length) {
           Object.assign(row, links, { postedHash: snapshot.financialHash });
-          await this.refunds.apply(trx, row, snapshot, sale.reference);
+          const created = await this.refunds.apply(
+            trx,
+            row,
+            snapshot,
+            sale.reference,
+          );
+          this.trackRefunds(provider, trx, created, 'manual');
         }
         await SalesChannelRecord.query(trx)
           .where({ id })
@@ -726,6 +762,11 @@ export class SalesChannelsService {
             paymentClaim,
             postedHash: snapshot.financialHash,
           });
+        if (provider === 'woocommerce') {
+          trackWorkflow(this.eventEmitter, 'WooCommerce order imported', {
+            trx,
+          });
+        }
       },
     );
   }

@@ -1,55 +1,87 @@
 import { ImportFileUploadService } from './ImportFileUpload';
 import { ImportFileMapping } from './ImportFileMapping';
-import { ImportMappingAttr } from './interfaces';
-import { ImportFileProcess } from './ImportFileProcess';
+import type {
+  ImportColumnsMappedPayload,
+  ImportFileUploadedPayload,
+  ImportFormat,
+  ImportMappingAttr,
+  ImportPreviewedPayload,
+} from './interfaces';
 import { ImportFilePreview } from './ImportFilePreview';
 import { ImportSampleService } from './ImportSample';
 import { ImportFileMeta } from './ImportFileMeta';
 import { ImportFileProcessCommit } from './ImportFileProcessCommit';
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 
 @Injectable()
 export class ImportResourceApplication {
+  /** Publish file-level milestones only after each import operation succeeds. */
   constructor(
     private readonly importFileService: ImportFileUploadService,
     private readonly importMappingService: ImportFileMapping,
-    private readonly importProcessService: ImportFileProcess,
-    private readonly ImportFilePreviewService: ImportFilePreview,
+    private readonly importFilePreviewService: ImportFilePreview,
     private readonly importSampleService: ImportSampleService,
     private readonly importMetaService: ImportFileMeta,
     private readonly importProcessCommit: ImportFileProcessCommit,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
-   * Reads the imported file and stores the import file meta under unqiue id.
+   * Stores the uploaded file and reports its validated resource and column count.
    * @param {string} resource - Resource name.
-   * @param {string} fileName - File name.
+   * @param {string} filename - File name.
+   * @param format - Format associated with the accepted MIME type.
    * @returns {Promise<ImportFileUploadPOJO>}
    */
   public async import(
     resource: string,
     filename: string,
     params: Record<string, any>,
+    format: ImportFormat,
   ) {
-    return this.importFileService.import(resource, filename, params);
+    const result = await this.importFileService.import(
+      resource,
+      filename,
+      params,
+    );
+    this.eventEmitter.emit(events.import.onFileUploaded, {
+      importId: result.import.importId,
+      resource: result.import.resource,
+      format,
+      columnCount: result.sheetColumns.length,
+    } satisfies ImportFileUploadedPayload);
+    return result;
   }
 
   /**
-   * Mapping the excel sheet columns with resource columns.
-   * @param {number} importId - Import id.
-   * @param {ImportMappingAttr} maps
+   * Saves the column mapping and reports its size without sharing column names.
+   * @param {string} importId - Import id.
+   * @param {ImportMappingAttr[]} maps
    */
   public async mapping(importId: string, maps: ImportMappingAttr[]) {
-    return this.importMappingService.mapping(importId, maps);
+    const result = await this.importMappingService.mapping(importId, maps);
+    this.eventEmitter.emit(events.import.onColumnsMapped, {
+      importId: result.import.importId,
+      resource: result.import.resource,
+      mappedColumnsCount: maps.length,
+    } satisfies ImportColumnsMappedPayload);
+    return result;
   }
 
   /**
-   * Preview the mapped results before process importing.
-   * @param {number} importId - Import id.
+   * Publishes the preview after rollback and outside the trial import's async scope.
+   * @param {string} importId - Import id.
    * @returns {Promise<ImportFilePreviewPOJO>}
    */
   public async preview(importId: string) {
-    return this.ImportFilePreviewService.preview(importId);
+    const meta = await this.importFilePreviewService.preview(importId);
+    this.eventEmitter.emit(events.import.onPreviewed, {
+      importId,
+      meta,
+    } satisfies ImportPreviewedPayload);
+    return meta;
   }
 
   /**

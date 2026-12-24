@@ -103,3 +103,15 @@ it('returns a binary preview for a tenant-prefixed key', async () => {
   expect(response.set).toHaveBeenCalledWith('Content-Type', 'image/png');
   expect(response.send).toHaveBeenCalledWith(bytes);
 });
+
+/** The unlink action must remove a relation and never invoke the link handler. */
+it('routes a document unlink to the removal service', async () => {
+  const app = { unlink: jest.fn(), link: jest.fn() };
+  const controller = new AttachmentsController(app as never, null, null);
+  await controller.unlinkDocument(
+    { modelRef: 'SaleInvoice', modelId: 5 },
+    'tenant/file',
+  );
+  expect(app.unlink).toHaveBeenCalledWith('tenant/file', 'SaleInvoice', 5);
+  expect(app.link).not.toHaveBeenCalled();
+});

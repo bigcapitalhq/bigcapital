@@ -1,10 +1,11 @@
 import { Tab, Tabs, Button, Intent } from '@blueprintjs/core';
-import { Formik, Form, FormikHelpers } from 'formik';
+import { Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
 import * as Yup from 'yup';
+import { ReportFilterForm } from '../ReportFilterForm';
 import { JournalSheetHeaderGeneralPanel } from './JournalSheetHeaderGeneral';
 import { withJournal } from './withJournal';
 import { withJournalActions } from './withJournalActions';
@@ -78,7 +79,7 @@ function JournalHeaderInner({
       isOpen={journalSheetDrawerFilter}
       drawerProps={{ onClose: handleDrawerClose }}
     >
-      <Formik
+      <ReportFilterForm
         initialValues={initialValues}
         onSubmit={handleSubmit}
         validationSchema={validationSchema}
@@ -101,7 +102,7 @@ function JournalHeaderInner({
             </Button>
           </div>
         </Form>
-      </Formik>
+      </ReportFilterForm>
     </JournalDrawerHeader>
   );
 }

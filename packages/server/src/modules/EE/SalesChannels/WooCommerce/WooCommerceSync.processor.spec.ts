@@ -1,4 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  WORKFLOW_EVENT,
+  type WorkflowPayload,
+} from '@/modules/EventsTracker/workflow-events';
 import { DelayedError, type Job, type Queue } from 'bullmq';
 import { ClsService } from 'nestjs-cls';
 import { Features } from '@/common/types/Features';
@@ -34,7 +39,12 @@ function fixture() {
   const queue = new WooCommerceSyncQueue(bull as unknown as Queue);
   const cls = new ClsService(new AsyncLocalStorage());
   jest.spyOn(cls, 'resolveProxyProviders').mockResolvedValue(undefined);
-  const tenant = { isReady: true, isActive: true, organizationId: 'shop' };
+  const tenant = {
+    id: 22,
+    isReady: true,
+    isActive: true,
+    organizationId: 'shop',
+  };
   const query = {
     select: jest.fn().mockReturnThis(),
     whereNotNull: jest.fn().mockReturnThis(),
@@ -49,6 +59,14 @@ function fixture() {
   const accessible = jest.fn().mockResolvedValue(true);
   const syncStore = jest.fn();
   const syncStock = jest.fn();
+  const emitter = new EventEmitter2();
+  const capture = jest.fn();
+  emitter.on(
+    WORKFLOW_EVENT,
+    /** Check analytics while still inside the verified worker context. */
+    (payload: WorkflowPayload) =>
+      capture(cls.get('tenantId'), cls.get('userId'), payload),
+  );
   const processor = new WooCommerceSyncProcessor(
     {
       query: jest.fn().mockReturnValue(query),
@@ -60,6 +78,7 @@ function fixture() {
     queue,
     { sync: syncStore } as unknown as WooCommerceSyncService,
     { sync: syncStock } as unknown as WooCommerceStockService,
+    emitter,
   );
   return {
     bull,
@@ -73,13 +92,15 @@ function fixture() {
     accessible,
     syncStore,
     syncStock,
+    capture,
     processor,
   };
 }
 
 /** Verifies stock jobs never carry item quantities or invoke order processing. */
 it('serializes stock updates per workspace and yields between batches', async () => {
-  const { queue, bull, processor, syncStock, syncStore, db } = fixture();
+  const { queue, bull, processor, syncStock, syncStore, db, capture } =
+    fixture();
   await queue.enqueueStock('shop');
   expect(bull.add).toHaveBeenCalledWith(
     STOCK_JOB,
@@ -93,7 +114,7 @@ it('serializes stock updates per workspace and yields between batches', async ()
     token: 'active',
     moveToDelayed: jest.fn(),
   } as unknown as Job<WooCommerceSyncJob>;
-  syncStock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  syncStock.mockResolvedValueOnce('more').mockResolvedValueOnce('completed');
   await expect(processor.process(job)).rejects.toBeInstanceOf(DelayedError);
   expect(job.moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'active');
   await processor.process(job);
@@ -101,6 +122,16 @@ it('serializes stock updates per workspace and yields between batches', async ()
   expect(syncStock).toHaveBeenCalledTimes(2);
   expect(syncStore).not.toHaveBeenCalled();
   expect(db.destroy).toHaveBeenCalledTimes(2);
+  expect(capture.mock.calls).toEqual([
+    [
+      22,
+      undefined,
+      {
+        event: 'WooCommerce sync completed',
+        properties: { source: 'worker', syncType: 'stock' },
+      },
+    ],
+  ]);
 });
 
 /** Covers the same scheduler identity on restart and an isolated test application bootstrap. */
@@ -118,21 +149,56 @@ it('registers one quarter-hour schedule across server starts', async () => {
 
 /** Continue a historical import without waiting for the next scheduled scan. */
 it('yields between order batches while retaining the unique workspace job', async () => {
-  const { processor, syncStore, syncStock, db } = fixture();
+  const { processor, syncStore, syncStock, db, capture } = fixture();
   const job = {
     ...sync,
     data: { organizationId: 'shop' },
     token: 'active',
     moveToDelayed: jest.fn(),
   } as unknown as Job<WooCommerceSyncJob>;
-  syncStore.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  syncStore.mockResolvedValueOnce('more').mockResolvedValueOnce('completed');
   await expect(processor.process(job)).rejects.toBeInstanceOf(DelayedError);
+  expect(capture).not.toHaveBeenCalled();
   expect(job.moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'active');
   await processor.process(job);
   expect(job.moveToDelayed).toHaveBeenCalledTimes(1);
   expect(syncStore).toHaveBeenCalledTimes(2);
   expect(syncStock).not.toHaveBeenCalled();
   expect(db.destroy).toHaveBeenCalledTimes(2);
+  expect(capture.mock.calls).toEqual([
+    [
+      22,
+      undefined,
+      {
+        event: 'WooCommerce sync completed',
+        properties: { source: 'worker', syncType: 'orders' },
+      },
+    ],
+  ]);
+});
+
+/** Missing credentials, ignored deliveries and transient errors must not inflate totals. */
+it('reports only terminal failures and keeps webhook identifiers private', async () => {
+  const { processor, syncStore, capture } = fixture();
+  syncStore
+    .mockResolvedValueOnce('skipped')
+    .mockRejectedValue(new Error('private'));
+  await processor.process(sync);
+  await expect(processor.process(sync)).rejects.toThrow();
+  expect(capture).not.toHaveBeenCalled();
+  await expect(
+    processor.process({ ...sync, attemptsMade: 2 } as Job<WooCommerceSyncJob>),
+  ).rejects.toThrow();
+  expect(capture.mock.calls).toEqual([
+    [
+      22,
+      undefined,
+      {
+        event: 'WooCommerce sync failed',
+        properties: { source: 'webhook', syncType: 'orders' },
+      },
+    ],
+  ]);
 });
 
 /** Restricts queue payloads to identifiers and separates events from routine polling. */
@@ -206,6 +272,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
     /** Inspect the application context used by both remote reads and database writes. */
     async () => {
       expect(cls.get('userId')).toBeUndefined();
+      expect(cls.get('tenantId')).toBe(22);
       expect(cls.get('organizationId')).toBe('shop');
       expect(cls.getProxy(TENANCY_DB_CONNECTION)()).toBe(db);
       expect(cls.resolveProxyProviders).toHaveBeenCalledWith([
@@ -221,6 +288,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
       cls.set('userId', 42);
       await processor.process(sync);
       expect(cls.get('organizationId')).toBe('unrelated');
+      expect(cls.get('tenantId')).toBeUndefined();
       expect(cls.get('userId')).toBe(42);
       expect(cls.getProxy(TENANCY_DB_CONNECTION)).toBeUndefined();
     },

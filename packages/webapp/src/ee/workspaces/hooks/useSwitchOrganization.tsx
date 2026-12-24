@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useDispatch } from 'react-redux';
+import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { setOrganizationId } from '@/store/authentication/authentication.actions';
 import { setCookie } from '@/utils';
 
@@ -9,11 +10,15 @@ import { setCookie } from '@/utils';
  * Redux state, clearing the query cache, and reloading the app.
  */
 export function useSwitchOrganization() {
+  const currentOrganizationId = useAuthOrganizationId();
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
 
   return useCallback(
+    /** Remember only a different destination and confirm the switch after boot. */
     (organizationId: string, workspaceName?: string) => {
+      if (currentOrganizationId !== organizationId)
+        sessionStorage.setItem('switchedWorkspaceId', organizationId);
       // Store workspace name for toast message after reload
       if (workspaceName) {
         sessionStorage.setItem('switchedWorkspaceName', workspaceName);
@@ -23,6 +28,6 @@ export function useSwitchOrganization() {
       queryClient.removeQueries();
       window.location.assign('/');
     },
-    [dispatch, queryClient],
+    [currentOrganizationId, dispatch, queryClient],
   );
 }

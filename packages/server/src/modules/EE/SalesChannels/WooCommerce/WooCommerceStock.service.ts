@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { fn, ref, type FunctionBuilder } from 'objection';
 import { Item } from '@/modules/Items/models/Item';
+import type { ChannelSyncResult } from '@/modules/SalesChannels/ChannelSync';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -148,23 +149,23 @@ export class WooCommerceStockService {
     );
   }
 
-  /** Sends one bounded batch and signals when the queue should continue with another. */
-  async sync(): Promise<boolean> {
+  /** Sends a bounded batch and distinguishes incomplete writes from idle work and continuations. */
+  async sync(): Promise<ChannelSyncResult> {
     const db = this.tenantDb();
     const store = await SalesChannel.query(db).findOne({
       provider: 'woocommerce',
       status: 'connected',
     });
-    if (!store?.credentials || store.stockSyncVersion == null) return false;
+    if (!store?.credentials || store.stockSyncVersion == null) return 'skipped';
     const items = await this.pending(store);
-    if (!items.length) return false;
+    if (!items.length) return 'skipped';
     const credentials = this.secrets.decryptStore(
       store,
       this.tenancy.getOrganizationId(),
     );
     let failures = 0;
     for (const item of items) {
-      if (!(await this.current(store))) return false;
+      if (!(await this.current(store))) return 'skipped';
       const balance: StockBalance = {
         itemId: item.id,
         sku: item.code ?? '',
@@ -209,9 +210,10 @@ export class WooCommerceStockService {
       this.logger.warn(
         `WooCommerce stock sync will retry ${failures} failed item(s).`,
       );
-    if (!(await this.current(store))) return false;
+    if (!(await this.current(store))) return 'skipped';
     // A movement can arrive while the unique job is active and its duplicate is coalesced.
     // Even a full batch of deferred failures can have eligible items behind it.
-    return !!(await this.pending(store).first());
+    if (await this.pending(store).first()) return 'more';
+    return failures ? 'failed' : 'completed';
   }
 }

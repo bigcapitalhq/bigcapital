@@ -38,9 +38,9 @@ export class PlaidUpdateTransactions {
   ) {}
 
   /**
-   * Handles sync the Plaid item to Bigcaptial under UOW.
+   * Syncs a Plaid item atomically and returns null for a skipped item.
    * @param {string} plaidItemId - Plaid item id.
-   * @returns {Promise<{ addedCount: number; modifiedCount: number; removedCount: number; }>}
+   * @returns Counts for a completed sync, including successful empty reads.
    */
   public async updateTransactions(plaidItemId: string) {
     return this.uow.withTransaction((trx: Knex.Transaction) => {
@@ -56,7 +56,7 @@ export class PlaidUpdateTransactions {
    *  - Turn on the accounts feed flag.
    * @param {string} plaidItemId - The Plaid ID for the item.
    * @param {Knex.Transaction} trx - Knex transaction.
-   * @returns {Promise<{ addedCount: number; modifiedCount: number; removedCount: number; }>}
+   * @returns Counts for a completed sync or null for a missing or paused item.
    */
   public async updateTransactionsWork(
     plaidItemId: string,
@@ -65,7 +65,7 @@ export class PlaidUpdateTransactions {
     addedCount: number;
     modifiedCount: number;
     removedCount: number;
-  }> {
+  } | null> {
     // Lock the Plaid item row (FOR UPDATE) to serialize concurrent syncs for
     // the same item across the webhook and the background job, then use the
     // locked row's cursor so the second run only fetches the pending delta.
@@ -77,7 +77,7 @@ export class PlaidUpdateTransactions {
     // Can't continue if the Plaid item is not found or the feeds syncing is
     // paused (re-checked under the lock to avoid a race with pausing).
     if (!plaidItem || plaidItem.isPaused) {
-      return { addedCount: 0, modifiedCount: 0, removedCount: 0 };
+      return null;
     }
     // Fetch new transactions from plaid api.
     const { added, modified, removed, cursor, accessToken } =

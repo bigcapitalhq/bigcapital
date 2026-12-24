@@ -19,9 +19,9 @@ export class GetPaymentLinkInvoicePdf {
   ) {}
 
   /**
-   * Retrieves the sale invoice PDF of the given payment link id.
-   * @param {number} paymentLinkId
-   * @returns {Promise<Buffer, string>}
+   * Retrieves the linked invoice PDF and records a successful download.
+   * @param paymentLinkId - The payment link to authorize.
+   * @returns The PDF buffer and filename.
    */
   async getPaymentLinkInvoicePdf(
     paymentLinkId: string,
@@ -45,6 +45,6 @@ export class GetPaymentLinkInvoicePdf {
     );
     this.clsService.set('organizationId', tenant.organizationId);
 
-    return this.getSaleInvoicePdfService.getSaleInvoicePdf(saleInvoiceId);
+    return this.getSaleInvoicePdfService.downloadSaleInvoicePdf(saleInvoiceId);
   }
 }

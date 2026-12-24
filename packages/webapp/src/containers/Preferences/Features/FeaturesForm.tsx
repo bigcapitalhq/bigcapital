@@ -11,6 +11,10 @@ import {
   FSwitch,
 } from '@/components';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
+import {
+  useInteractionView,
+  useTrackInteraction,
+} from '@/hooks/useTrackInteraction';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 /** Shows locked features as off without changing the stored Formik value. */
@@ -55,6 +59,19 @@ export function FeaturesForm() {
   const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
   const ability = useAbilityContext();
 
+  const track = useTrackInteraction();
+  const offer = isSelfHosted && lockedFeatures.size > 0;
+  useInteractionView(
+    'Feature restriction encountered',
+    lockedFeatures.size > 0,
+    'features',
+  );
+  useInteractionView('Upgrade prompt viewed', offer, 'features');
+
+  /** Track intentional navigation to license activation. */
+  function onUpgrade() {
+    track('Upgrade clicked', { surface: 'features' });
+  }
   /** Returns to the previous page without saving edits. */
   const handleCloseClick = () => {
     history.go(-1);
@@ -69,7 +86,7 @@ export function FeaturesForm() {
             PreferencesAbility.Mutate,
             AbilitySubject.Preferences,
           ) && (
-            <Link to="/preferences/enterprise">
+            <Link to="/preferences/enterprise" onClick={onUpgrade}>
               <T id="enterprise.activate" />
             </Link>
           )}

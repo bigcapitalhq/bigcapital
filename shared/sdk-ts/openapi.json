@@ -56773,6 +56773,11 @@
             "description": "Whether the app is running on Bigcapital Cloud",
             "example": true
           },
+          "analyticsEnabled": {
+            "type": "boolean",
+            "description": "Whether this installation accepts dashboard interaction events",
+            "example": false
+          },
           "enterpriseLicenseActive": {
             "type": "boolean",
             "description": "Whether this server has an active self-hosted Enterprise license",
@@ -56783,6 +56788,7 @@
           "abilities",
           "features",
           "isBigcapitalCloud",
+          "analyticsEnabled",
           "enterpriseLicenseActive"
         ]
       },

@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { I18nService } from 'nestjs-i18n';
-import { budgetEvents } from '@/modules/EE/Budgets/Budgets.events';
 import type { BudgetType } from '@/modules/EE/Budgets/types/Budgets.types';
 import { AccountingBasisService } from '@/modules/FinancialStatements/common/AccountingBasisService';
 import { BudgetVsActual } from './BudgetVsActual';
@@ -21,7 +19,6 @@ export class BudgetVsActualService {
     private readonly moduleRef: ModuleRef,
     private readonly budgetVsActualMeta: BudgetVsActualMeta,
     private readonly actualStatement: BudgetVsActualActualStatement,
-    private readonly eventPublisher: EventEmitter2,
     private readonly i18n: I18nService,
     private readonly accountingBasisService: AccountingBasisService,
   ) {}
@@ -67,11 +64,6 @@ export class BudgetVsActualService {
         )
       : undefined;
     const data = reportInstance.reportData(actualStatement);
-
-    // Triggers `onBudgetVsActualViewed` event.
-    await this.eventPublisher.emitAsync(budgetEvents.onBudgetVsActualViewed, {
-      query,
-    });
 
     return {
       data,

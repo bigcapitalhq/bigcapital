@@ -1,5 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Knex } from 'knex';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import * as moment from 'moment';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { CreateSaleInvoice } from '@/modules/SaleInvoices/commands/CreateSaleInvoice.service';
@@ -31,11 +33,13 @@ interface IGeneratedRecurringInvoice {
 export class GenerateRecurringInvoice {
   private readonly logger = new Logger(GenerateRecurringInvoice.name);
 
+  /** Generate invoices and attribute scheduled and manual runs to the correct actors. */
   constructor(
     private readonly createSaleInvoice: CreateSaleInvoice,
     private readonly sendSaleInvoiceMail: SendSaleInvoiceMail,
     private readonly tenancyContext: TenancyContext,
     private readonly uow: UnitOfWork,
+    private readonly eventEmitter: EventEmitter2,
 
     @Inject(RecurringInvoice.name)
     private readonly recurringInvoiceModel: TenantModelProxy<
@@ -152,6 +156,10 @@ export class GenerateRecurringInvoice {
     );
 
     if (result?.generated && result.invoiceId) {
+      // The invoice has already committed, even if its email cannot be queued.
+      trackWorkflow(this.eventEmitter, 'Recurring transaction generated', {
+        properties: { transactionType: 'invoice', source: 'automation' },
+      });
       await this.sendInvoiceEmailIfNeeded(recurringInvoiceId, result.invoiceId);
     }
 
@@ -187,6 +195,10 @@ export class GenerateRecurringInvoice {
           recurringInvoiceDate: null,
         });
 
+        trackWorkflow(this.eventEmitter, 'Recurring transaction generated', {
+          trx,
+          properties: { transactionType: 'invoice', source: 'manual' },
+        });
         return invoice;
       },
     );

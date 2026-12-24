@@ -14,19 +14,23 @@ import {
   FinancialStatement,
 } from '@/components';
 import { AbilitySubject, AuditLogAction } from '@/constants/abilityOption';
+import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 
 /**
  * Audit Log Report Content
  */
 function AuditLogReportContent() {
+  const track = useTrackInteraction();
   const { query, setLocationQuery } = useAuditLogQuery();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   const handleFilterSubmit = useCallback(
+    /** Observe explicit filter submissions without recording search terms or dates. */
     (filter: Record<string, unknown>) => {
       setLocationQuery(filter);
+      track('Audit log filtered');
     },
-    [setLocationQuery],
+    [setLocationQuery, track],
   );
 
   const toggleFilterDrawer = useCallback((toggle?: boolean) => {

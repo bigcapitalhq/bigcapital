@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useBudgetVsActualPdf } from '@/hooks/query';
 
 export function BudgetVsActualPdfDialogContent() {
   const { query } = useBudgetVsActualContext();
   const { isLoading, pdfUrl } = useBudgetVsActualPdf(query);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function BudgetVsActualPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'budget-vs-actual.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

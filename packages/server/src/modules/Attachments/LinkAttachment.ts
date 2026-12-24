@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import { ModuleRef } from '@nestjs/core';
 import * as bluebird from 'bluebird';
 import { Knex } from 'knex';
@@ -15,7 +17,9 @@ import { DocumentModel } from './models/Document.model';
 
 @Injectable()
 export class LinkAttachment {
+  /** Share the same post-commit tracking for direct links and transaction attachments. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private moduleRef: ModuleRef,
 
     @Inject(DocumentLink.name)
@@ -66,6 +70,7 @@ export class LinkAttachment {
       modelId,
       documentId: foundFile.id,
     });
+    trackWorkflow(this.eventEmitter, 'Document linked', { trx });
   }
 
   /**

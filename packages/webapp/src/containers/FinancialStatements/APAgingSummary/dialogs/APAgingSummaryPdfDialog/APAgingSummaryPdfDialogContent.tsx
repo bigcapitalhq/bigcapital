@@ -5,11 +5,13 @@ import {
   PdfDocumentPreview,
   FormattedMessage as T,
 } from '@/components';
+import { useReportPrintPreview } from '@/containers/FinancialStatements/useReportPrintPreview';
 import { useAPAgingSummaryPdf } from '@/hooks/query';
 
 export function APAgingSummaryPdfDialogContent() {
   const { httpQuery } = useAPAgingSummaryContext();
   const { isLoading, pdfUrl } = useAPAgingSummaryPdf(httpQuery);
+  const trackDownload = useReportPrintPreview(pdfUrl);
 
   return (
     <DialogContent>
@@ -26,6 +28,7 @@ export function APAgingSummaryPdfDialogContent() {
         <AnchorButton
           href={pdfUrl}
           download={'AP_aging_summary.pdf'}
+          onClick={trackDownload}
           minimal={true}
           outlined={true}
         >

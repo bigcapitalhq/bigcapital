@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
 import {
   BadRequestException,
   ForbiddenException,
@@ -64,7 +66,9 @@ export interface IAiStreamChatResult {
 export class AiAssistantService {
   private readonly logger = new Logger(AiAssistantService.name);
 
+  /** Observe accepted questions and terminal stream outcomes independently of message content. */
   constructor(
+    private readonly eventEmitter: EventEmitter2,
     private readonly configService: ConfigService,
     private readonly clsService: ClsService,
     private readonly tenancyContext: TenancyContext,
@@ -153,6 +157,7 @@ export class AiAssistantService {
         conversation,
         lastUserMessage,
       );
+      trackWorkflow(this.eventEmitter, 'AI question submitted');
     }
 
     const metadata = await this.tenancyContext.getTenantMetadata();
