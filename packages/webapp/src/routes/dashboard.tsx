@@ -8,6 +8,7 @@ import {
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
   ManualJournalAction,
+  PreferencesAbility,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
@@ -890,6 +891,23 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('new_vendor'),
     backLink: true,
     defaultSearchResource: RESOURCES_TYPES.VENDOR,
+  },
+
+  {
+    path: '/sales-channels',
+    component: lazy(
+      /** Loads the store integration only when its register is opened. */
+      () => import('@/containers/Sales/SalesChannels/SalesChannelsPage'),
+    ),
+    name: 'sales-channels',
+    breadcrumb: intl.get('sales_channels.title'),
+    pageTitle: intl.get('sales_channels.title'),
+    permissions: [
+      {
+        ability: PreferencesAbility.Mutate,
+        subject: AbilitySubject.Preferences,
+      },
+    ],
   },
 
   // Estimates

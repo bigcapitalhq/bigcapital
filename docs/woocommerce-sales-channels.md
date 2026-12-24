@@ -1,0 +1,113 @@
+# WooCommerce sales channel
+
+## Using the pilot
+
+The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, incoming notifications, syncing and posting. Losing access leaves stored connections and posted invoices and payments intact.
+
+Bigcapital can connect one WooCommerce store per organization, sync orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. Posting a sale with refunds and confirming a manual return also require permission to create and refund credit notes. Background jobs can record refunds on approved sales. They never approve the original sale.
+
+### Install for production
+
+1. Generate a dedicated key with `openssl rand -base64 32`. Set `SALES_CHANNELS_ENCRYPTION_KEY` in the server's secret store or the root `.env`. Keep it private, backed up and identical across replicas. Losing it requires reconnecting the store. Without a valid key the page shows setup instructions and connections are disabled.
+2. With Node 22 and dependencies installed, run `pnpm run build:server` and then `pnpm run tenants:migrate:latest` for existing organizations. Deploy the new webapp and restart the server. New tenants receive the tables during onboarding.
+3. Set `BASE_URL` to the HTTPS address people use to open Bigcapital. By default, WooCommerce posts credentials to `${BASE_URL}/api/sales-channels/woocommerce/authorize/callback`. If your API uses a different address, set `WOOCOMMERCE_AUTH_CALLBACK_URL` to the full HTTPS endpoint. Forward that POST and the webhook POSTs at `/api/sales-channels/woocommerce/webhooks/:route` directly to the server without redirects or a sign-in challenge. The webhook URL defaults to the same API prefix as the callback. To override it, set `WOOCOMMERCE_WEBHOOK_URL` to the full HTTPS webhook base without the final route identifier. Preserve request bytes, content types and `X-WC-Webhook-*` headers. Keep request bodies out of proxy and tracing logs. Each API replica needs access to the same Redis service and encryption key.
+4. Enable pretty permalinks in WordPress for the standard WooCommerce approval URL. The store must serve the [orders](https://developer.woocommerce.com/docs/apis/rest-api/v3/orders/) and [global refunds](https://developer.woocommerce.com/docs/apis/rest-api/v3/refunds/) endpoints with WordPress pagination headers. Instant updates also require the [webhooks API](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/). Use its final public HTTPS URL, including any WordPress subdirectory. Redirects and private network addresses are rejected.
+
+### Connect a store
+
+1. Open **Sales → Sales channels → Connect WooCommerce**. Enter the store URL, optionally edit the display name and choose **Continue to WooCommerce**.
+2. Sign in to the store with an account that can read orders and manage webhooks. Confirm the store address and choose **Approve** for **Read/Write** access. WooCommerce grants broad API permissions. Bigcapital uses write access to create and remove its order webhooks. If you enable stock sync, the account must also be able to read and update products. **Deny** leaves the current connection unchanged.
+3. Return in the same tab and workspace. Bigcapital checks order and refund access, then tries to install **Order created** and **Order updated** webhooks and verify both setup pings. A new connection can sync on schedule if WooCommerce rejects webhook setup or cannot deliver the pings. A failed attempt to replace existing webhooks leaves the original connection intact. Start again if the ten-minute approval expires.
+
+The [WooCommerce application authentication endpoint](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) sends the generated API credentials directly to the server. The merchant never copies keys. Redis holds the encrypted pair until the initiating administrator finishes or the request expires. Bigcapital encrypts the saved credentials and webhook secret and signs API requests using OAuth 1.0a. The store server must preserve the `Authorization` header.
+
+**Existing connections** keep working. Select **Reconnect store** to approve webhooks for the same URL. Bigcapital attempts to remove previous subscriptions after a successful replacement or disconnect. Revoke unused keys under **WooCommerce → Settings → Advanced → REST API** and check **Advanced → Webhooks** for old Bigcapital subscriptions if cleanup could not reach the store.
+
+### Transaction start date and order sync
+
+Open the store’s three-dot menu and select **Connector Preferences → Transaction Start Date**. Choose the first day to import and save. Bigcapital uses midnight in the organization's timezone and includes the selected day. The order date is the payment date, or the creation date while payment is pending.
+
+New connections start on the previous calendar day. Existing stores keep their saved progress. If the date is blank, the initial scan covers the preceding 24 hours. Choosing an earlier date loads older transactions. Moving it forward keeps existing orders, posting links and exclusions, and Bigcapital continues to follow refunds on those orders.
+
+Bigcapital starts a sync when you connect, resume, or save a different start date for an active store. Select **Sync Orders** to rescan from the saved date through the present in one click. A store without a saved date checks the last 24 hours and any missed changes. Larger imports continue in the background. You still review and approve each original invoice and payment. Once approved, a sale is eligible for automatic refund sync.
+
+- **Webhooks** trigger a fresh read of the affected order after Bigcapital verifies the signature and subscription. This also picks up refunds reported on the order.
+- **Every 15 minutes** the server checks modified orders and newly created refunds, including refunds on older orders. This works with or without webhooks. The BullMQ schedule runs at minutes 00, 15, 30 and 45 of each hour using the server's existing Redis queue. Keep the API worker and Redis running.
+- **Recovery** starts from the last successfully scanned boundary with up to a one-minute overlap. The worker scans up to 31 days at a time, automatically shortening busy intervals to stay within the limits of 500 orders, 500 refunds and 20 additional parent orders. It yields after eight intervals and resumes in the background. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
+- **Sales channels** shows the last sync time and whether webhooks are enabled. The visible page refreshes the saved register every 30 seconds when no dialog or action is active. Opening the page or clicking **Refresh** reads Bigcapital's saved data.
+
+### Optional stock sync
+
+Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. The switch starts off for new and existing connections. It works with the same WooCommerce approval and Redis worker in development and production.
+
+**Check the opening quantities first.** Enabling the switch sends current Bigcapital stock to WooCommerce, replacing the store’s quantity for each match. Bigcapital uses the total quantity on hand across warehouses, rounded down to whole units with a minimum of zero.
+
+- Bigcapital first matches an active, sellable inventory item’s **Item code** to an exact WooCommerce SKU. Enable stock management on the simple product or individual variation. Variations that share parent stock are skipped.
+- If either side lacks a SKU, Bigcapital can match a unique **Item name** to the full WooCommerce product or variation name. It ignores capitalization and surrounding spaces. It skips partial matches, ambiguous names, conflicting SKUs and products whose SKU belongs to another item. If a search returns more than 500 candidates, use a unique SKU.
+- A committed purchase, sale, adjustment or reversal queues a fresh check. The worker sends the latest quantity, so repeated events do not add or subtract units twice. The 15-minute scan picks up missed changes and retries failed updates. Unmatched items are checked again daily or when their local name, code or balance changes. Renaming an item matched by SKU leaves the published quantity alone.
+- WooCommerce orders and refunds never change Bigcapital inventory. A scheduled check leaves a WooCommerce-only stock change alone until the next local balance change or a fresh opt-in. Keep Bigcapital quantities current to avoid overwriting stock sold through the store.
+- Turning the switch off stops stock updates and leaves order and refund sync running. Pausing the connection suspends both. You can change the switch while paused. Disconnecting clears the stock preference. Disabling sync does not reverse quantities already sent.
+
+### Optional local WordPress development
+
+For a self-hosted Bigcapital checkout and a Docker WordPress test store on the same computer, leave the WooCommerce variables blank. Use the usual development database migrations, `pnpm run dev:server` and `pnpm run dev:webapp`. The API listens on port 3000 and the webapp on port 4000.
+
+1. With the WordPress container running, run [`./bin/woocommerce-dev/start.sh`](../bin/woocommerce-dev/start.sh) once. It defaults to `wordpress-5050-wordpress-1`. For a different installation, pass the WordPress container name, API port and Docker network in that order. The helper uses Docker, OpenSSL and the standard WordPress image layout.
+2. Open [Sales channels](http://localhost:4000/sales-channels). **Connect WooCommerce** suggests `http://localhost:5050`. Use `http://wordpress` if that is the store's site address and the hostname resolves to loopback. **Reconnect store** keeps the saved address.
+3. Choose **Continue to WooCommerce**, then **Approve**. WordPress sends the credentials, setup pings and signed notifications through `https://bc-woo-callback.test` on its private Docker network. The browser returns directly to the same local Bigcapital tab.
+
+The HTTPS approval callback is needed when connecting or reconnecting. Once authorized, the scheduled worker can read the local store even while webhook delivery is unavailable. No additional environment variable or operating-system cron entry is needed.
+
+The helper installs a WordPress must-use plugin for plain permalinks and pins a local certificate only for the approval and webhook routes. The relay publishes no host ports. Run `./bin/woocommerce-dev/start.sh --remove` to remove it, the plugin and the local certificate. To renew the one-year certificate, remove the helper and start it again. Supply the same container name if you used a custom one.
+
+The server recognizes its development script or an explicit `NODE_ENV=development`. An empty or example `BASE_URL` defaults to `http://localhost:4000` in self-hosted development. With the loopback webapp, an empty `SALES_CHANNELS_ENCRYPTION_KEY` uses a separate key derived from the existing `APP_JWT_SECRET`. Changing that secret or switching keys requires reconnecting the test store. A configured dedicated key always takes precedence.
+
+For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the defaults with a comma-separated list of exact single-label HTTP origins. Requests use `127.0.0.1`, the original Host header, plain permalinks and [WooCommerce OAuth 1.0a](https://developer.woocommerce.com/docs/apis/rest-api/authentication/). Use test data only because the loopback HTTP connection is unencrypted. Cloud and production deployments ignore these development settings. A remote store needs a reachable HTTPS callback for approval. Only instant updates require a reachable webhook endpoint.
+
+### Import a sale
+
+1. [Connect the store](#connect-a-store) for the current organization. Its original URL stays associated with the organization to preserve order identity.
+2. Review the synced orders or select **Sync Orders** to refresh the register. To include older sales, change the [transaction start date](#transaction-start-date-and-order-sync) in **Connector Preferences**. Manual and automatic updates merge into the same list.
+3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
+4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
+5. Check **Needs review** for changes, duplicate references and refund discrepancies. Record processor fees and bank payouts separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an excluded sale to review.
+
+WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both also accept a fully refunded order when all refunds reconcile to the original sale. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
+
+### Exclude or restore multiple orders
+
+Select up to 100 unposted orders using the table checkboxes. Choose **Exclude** to set aside orders already recorded elsewhere or **Unexclude** to return excluded orders to review. For a mixed selection, each button shows how many orders it affects. Posted orders cannot be selected. If a selected order changes during review, refresh the list and try again. The action updates all affected orders together.
+
+### Partial and full refunds
+
+To refresh older records, set **Transaction Start Date** on or before the original payment date and select **Sync Orders**. Use **View details** to check each refund and the amount left after refunds. Linked credit notes cannot be edited directly because the native credit form would discard the original tax amounts.
+
+- **Before the sale is posted**, verify the original collection and choose **Post sale and refunds**. Bigcapital records the gross invoice and payment, each credit note and any confirmed return of funds together. If any part fails, none of those documents are saved.
+- **After the sale is posted**, webhooks, the 15-minute job and **Sync Orders** apply new eligible refunds. The original approver must still be active with permission to change preferences and create and refund credit notes. A user with the required permissions can also select **Retry refund sync**. Each store refund ID can produce one credit and one payment. Repeated deliveries leave those documents in place.
+- **For a confirmed gateway refund**, Bigcapital records a payment against the credit from the original payment account. For a [manual refund](https://woocommerce.com/document/woocommerce-refunds/), the credit stays open. After verifying the customer received the money, choose **Record returned payment** and enter the actual date. This only records the payment in Bigcapital. It never transfers money or requests a refund from WooCommerce.
+- **For an incomplete refund**, check the source order. The connector uses original invoice accounts and taxes. A refund without item details can cover the entire remaining balance or part of one untaxed income category. Inconsistent dates, unmatched lines, excess amounts, changed credits or unexplained taxes require review. No refund moves inventory.
+
+### Cash on delivery
+
+Match the collected amount and date against the cash receipt or delivery records before approving the order. If the money has already been recorded, exclude the order. If collection is still pending, leave it unposted. When WooCommerce leaves the transaction ID blank, Bigcapital uses the channel ID and permanent order ID to generate a payment reference such as `WooCommerce 1 #123 COD`. The same reference is used for duplicate checks and retries. This does not change the WooCommerce order.
+
+### Currency precision
+
+The connector reads the currency on each order and uses Bigcapital's currency definitions. For example, JPY uses whole yen, USD uses two decimal places and LYD uses three. A single WooCommerce response can contain several currencies, so the connector requests enough digits for the entire catalog. Extra trailing zeros are harmless. Each row shows the order total and any refunds in the original currency, preserving extra digits for review.
+
+Run **Sync Orders** again after upgrading to replace any amounts previously returned with only two decimals. The invoice tax migration widens the tax total to match the three decimal places available in invoice balances, payments and ledger entries. Until it is applied, only orders requiring a third decimal in the invoice tax total are held for that migration. An amount that exceeds the currency's precision or cannot be stored exactly in the ledger stays in **Needs review**. No currency conversion or rounding adjustment is performed.
+
+## Worked example
+
+Assume a two-decimal currency, one gateway, zero opening balance and an approved 10% rate on goods and shipping. An order contains 100.00 of goods, a 10.00 coupon, 10.00 shipping and 10.00 tax. The buyer pays **110.00**. The merchant later refunds 20.00 plus 2.00 tax. The processor retains 3.00 and deposits **85.00**. The first four entries come from posting the sale and syncing the refund. Record the fee and payout separately using the processor statement.
+
+| Event | Debit | Credit | Clearing balance |
+|---|---|---|---:|
+| Invoice issued | Accounts receivable 110 | Sales 90, shipping 10, tax payable 10 | 0 |
+| Payment collected | Gateway clearing 110 | Accounts receivable 110 | 110 |
+| Credit note issued | Sales 20, tax payable 2 | Accounts receivable 22 | 110 |
+| Refund confirmed | Accounts receivable 22 | Gateway clearing 22 | 88 |
+| Verified processing fee | Processing expense 3 | Gateway clearing 3 | 85 |
+| Payout transferred | Operating bank 85 | Gateway clearing 85 | 0 |
+
+**Expected result.** Net sales including shipping are 80.00, tax payable is 8.00, processing expense is 3.00, and both receivables and clearing close at zero. The bank deposit matches the transfer without adding revenue. Until the refund is paid, the customer retains 22.00 of available credit.

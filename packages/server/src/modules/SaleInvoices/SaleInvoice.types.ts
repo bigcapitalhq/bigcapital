@@ -85,6 +85,7 @@ export interface ISaleInvoiceWriteoffDTO {
 export type InvoiceNotificationType = 'details' | 'reminder';
 
 export interface ISaleInvoiceCreatedPayload {
+  suppressCustomerNotifications?: boolean;
   saleInvoice: SaleInvoice;
   saleInvoiceDTO: CreateSaleInvoiceDto;
   saleInvoiceId: number;

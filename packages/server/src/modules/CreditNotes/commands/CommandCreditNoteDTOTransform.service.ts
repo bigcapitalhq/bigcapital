@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { omit } from 'lodash';
 import * as moment from 'moment';
+import '@/utils/moment-mysql';
 import * as composeAsync from 'async/compose';
 import * as R from 'ramda';
 import { ERRORS } from '../constants';
@@ -45,6 +47,7 @@ export class CommandCreditNoteDTOTransform {
     creditNoteDTO: CreateCreditNoteDto | EditCreditNoteDto,
     customerCurrencyCode: string,
     oldCreditNote?: CreditNote,
+    trx?: Knex.Transaction,
   ): Promise<CreditNote> => {
     // Retrieve the total amount of the given items entries.
     const amount = this.itemsEntriesService.getTotalItemsEntries(
@@ -65,7 +68,8 @@ export class CommandCreditNoteDTOTransform {
     )(entriesWithDefaults);
 
     // Retrieves the next credit note number.
-    const autoNextNumber = this.creditNoteAutoIncrement.getNextCreditNumber();
+    const autoNextNumber =
+      await this.creditNoteAutoIncrement.getNextCreditNumber(trx);
 
     // Determines the credit note number.
     const creditNoteNumber =

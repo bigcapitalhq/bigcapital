@@ -1,0 +1,120 @@
+import type { Knex } from 'knex';
+import { ImportAls } from '@/modules/Import/ImportALS';
+import type { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
+import type { Item } from '@/modules/Items/models/Item';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
+import { WooCommerceStockSubscriber } from './WooCommerceStock.subscriber';
+import type { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
+
+/** Release the model spy before exercising another transaction. */
+afterEach(function restoreSalesChannel() {
+  jest.restoreAllMocks();
+});
+
+/** Simulates the commit boundary without starting a worker or connecting to Redis. */
+function fixture() {
+  const enqueueStock = jest.fn();
+  const first = jest.fn().mockResolvedValue({ id: 1 });
+  const query = {
+    select: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    whereNotNull: jest.fn().mockReturnThis(),
+    first,
+  };
+  const db = {} as Knex;
+  jest
+    .spyOn(SalesChannel, 'query')
+    .mockReturnValue(query as unknown as ReturnType<typeof SalesChannel.query>);
+  const imports = new ImportAls();
+  const subscriber = new WooCommerceStockSubscriber(
+    jest.fn().mockReturnValue(db),
+    {
+      getOrganizationId: jest.fn().mockReturnValue('shop'),
+    } as unknown as TenancyContext,
+    imports,
+    { enqueueStock } as unknown as WooCommerceSyncQueue,
+  );
+  const movement = {
+    itemId: 7,
+    direction: 'IN',
+    quantity: 2,
+  } as InventoryTransaction;
+  return { subscriber, imports, enqueueStock, first, movement, db };
+}
+
+/** Waits for the transaction hook to finish its asynchronous work. */
+function flush() {
+  return new Promise<void>(
+    /** Let all already scheduled promise callbacks finish. */
+    (resolve) => setImmediate(resolve),
+  );
+}
+
+/** Checks that an edit never publishes the interim reversal. */
+it('checks preferences once after commit and skips a disabled store', async () => {
+  const { subscriber, movement, enqueueStock, first, db } = fixture();
+  const trx = {
+    executionPromise: Promise.resolve(),
+  } as unknown as Knex.Transaction;
+  subscriber.onMovement({
+    oldInventoryTransactions: [movement],
+    transactionType: 'Bill',
+    transactionId: 1,
+    trx,
+  });
+  subscriber.onMovement({ inventoryTransactions: [movement], trx });
+  expect(first).not.toHaveBeenCalled();
+  await flush();
+  expect(SalesChannel.query).toHaveBeenCalledWith(db);
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(enqueueStock).toHaveBeenCalledWith('shop');
+  first.mockResolvedValue(undefined);
+  subscriber.onMovement({ inventoryTransactions: [movement], trx: undefined });
+  await flush();
+  expect(first).toHaveBeenCalledTimes(2);
+  expect(enqueueStock).toHaveBeenCalledTimes(1);
+});
+
+/** Prevents a failed document, trial import or warehouse transfer from triggering a stock check. */
+it('ignores rollbacks, previews and zero-net inventory events', async () => {
+  const { subscriber, movement, imports, first } = fixture();
+  const trx = {
+    executionPromise: Promise.reject(new Error('rolled back')),
+  } as unknown as Knex.Transaction;
+  subscriber.onMovement({ inventoryTransactions: [movement], trx });
+  imports.runPreview(
+    /** Preview imports intentionally roll back with no error. */
+    () =>
+      subscriber.onMovement({
+        inventoryTransactions: [movement],
+        trx: undefined,
+      }),
+  );
+  const outbound = { ...movement, direction: 'OUT' } as InventoryTransaction;
+  subscriber.onMovement({
+    inventoryTransactions: [movement, outbound],
+    trx: undefined,
+  });
+  await flush();
+  expect(first).not.toHaveBeenCalled();
+});
+
+/** Name-only inventory can start matching when created or renamed. */
+it('checks uncoded inventory on creation and rename but skips unrelated edits', async () => {
+  const { subscriber, enqueueStock } = fixture();
+  const item = {
+    id: 7,
+    name: 'Blue shirt',
+    code: null,
+    type: 'inventory',
+    active: true,
+    sellable: true,
+  } as Item;
+  const event = { item, itemId: item.id, trx: undefined };
+  subscriber.onItem(event);
+  subscriber.onItem({ ...event, oldItem: { ...item, name: 'Shirt' } as Item });
+  subscriber.onItem({ ...event, oldItem: { ...item, sellPrice: 6 } as Item });
+  await flush();
+  expect(enqueueStock).toHaveBeenCalledTimes(2);
+});

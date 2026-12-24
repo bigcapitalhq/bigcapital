@@ -4,6 +4,7 @@ import { Knex } from 'knex';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
 import { SaleInvoice } from '../models/SaleInvoice';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
+import { attachInvoiceSalesChannels } from './attachInvoiceSalesChannels';
 import { CommandSaleInvoiceValidators } from '../commands/CommandSaleInvoiceValidators.service';
 import { events } from '@/common/events/events';
 import { Features } from '@/common/types/Features';
@@ -58,6 +59,9 @@ export class GetSaleInvoice {
       new SaleInvoiceTransformer(),
       { includeBatches: Boolean(isBatchTrackingEnabled) },
     );
+    await attachInvoiceSalesChannels(trx ?? this.saleInvoiceModel().knex(), [
+      transformed,
+    ]);
     const eventPayload = {
       saleInvoiceId,
     };

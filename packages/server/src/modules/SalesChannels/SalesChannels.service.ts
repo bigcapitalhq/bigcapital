@@ -1,0 +1,732 @@
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { ClsService } from 'nestjs-cls';
+import type { Knex } from 'knex';
+import { fn } from 'objection';
+import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
+import {
+  ChannelActionDto,
+  ChannelBulkActionDto,
+  ChannelMappingsDto,
+  ChannelPreviewDto,
+  ChannelRecordDto,
+  ChannelStatusDto,
+  SalesChannelDto,
+} from './SalesChannel.dto';
+import { ChannelRefundService } from './ChannelRefund.service';
+import { presentRefunds, type RefundLink } from './ChannelRefunds';
+import { ChannelPostingService } from './ChannelPosting.service';
+import { ChannelMappingsService } from './ChannelMappings.service';
+import { paymentReference } from './ChannelPayments';
+import {
+  fingerprint,
+  planOrder,
+  ChannelContext,
+  OrderSnapshot,
+} from './ChannelOrderPreview';
+import {
+  isMissingChannelSchema,
+  SalesChannel,
+  SalesChannelProvider,
+} from './models/SalesChannel';
+import { SalesChannelRecord } from './models/SalesChannelRecord';
+import { SalesChannelRefund } from './models/SalesChannelRefund';
+import type { ChannelConnector } from './ChannelConnector';
+
+interface RegisterRow extends SalesChannelRecord {
+  invoiceReference: string | null;
+  paymentReference: string | null;
+  paidAmount: number | null;
+  paymentAmount: number | null;
+  allocatedAmount: number | null;
+  deliveredAt: Date | null;
+}
+
+/** Binds a decision to the reviewed order, register, store settings, currency and timezone. */
+function revision(
+  store: SalesChannel,
+  record: SalesChannelRecord,
+  context: Pick<ChannelContext, 'currency' | 'timezone'>,
+): string {
+  return fingerprint(
+    store.version,
+    store.previewId,
+    record.id,
+    record.snapshot,
+    !!record.excluded,
+    context.currency,
+    context.timezone,
+  );
+}
+
+/** Disallows stale settings writes from other tabs or in-flight requests. */
+export function checkVersion(
+  store: SalesChannel | undefined,
+  expected: number,
+) {
+  if ((store?.version ?? 0) !== expected)
+    throw new ConflictException(
+      'Store settings changed. Refresh the channel and try again.',
+    );
+}
+
+/** Returns a typed mapping version without exposing the stored credential envelope. */
+function savedMappings(store?: SalesChannel): ChannelMappingsDto | undefined {
+  if (store?.mappings)
+    return { ...JSON.parse(store.mappings), version: store.version };
+}
+
+@Injectable()
+export class SalesChannelsService {
+  private readonly logger = new Logger(SalesChannelsService.name);
+
+  /** Keeps all configuration and posting identities in the active workspace database. */
+  constructor(
+    @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
+    private readonly cls: ClsService,
+    private readonly mappings: ChannelMappingsService,
+    private readonly posting: ChannelPostingService,
+    private readonly refunds: ChannelRefundService,
+  ) {}
+
+  /** Resolves the store in a consistent lock order before any mutation. */
+  private async store(
+    db: Knex,
+    provider: SalesChannelProvider,
+    lock = false,
+  ): Promise<SalesChannel | undefined> {
+    const query = SalesChannel.query(db).where({ provider });
+    if (lock) query.forUpdate();
+    return query.first();
+  }
+
+  /** Prevents a paused, disconnected or replaced store from accepting pending work. */
+  private async activeStore(
+    db: Knex,
+    provider: SalesChannelProvider,
+    lock = false,
+  ): Promise<SalesChannel> {
+    const store = await this.store(db, provider, lock);
+    if (store?.status !== 'connected' || !store.credentials)
+      throw new ConflictException('Connect or resume the store first.');
+    return store;
+  }
+
+  /** Returns a fresh projection of the latest preview against the current mappings. */
+  async getChannel(
+    canPost: boolean,
+    connector: ChannelConnector,
+    canRefund: boolean,
+  ): Promise<SalesChannelDto> {
+    const { provider } = connector;
+    const db = this.tenantDb();
+    const store = await this.store(db, provider);
+    const mappings = savedMappings(store);
+    const context = await this.mappings.resolve(db, mappings, connector.rules);
+    const result: SalesChannelDto = {
+      ...connector.settings(),
+      canPost,
+      canRefund,
+      currency: context.currency,
+      status: store?.status ?? 'disconnected',
+      name: store?.name ?? '',
+      storeUrl: store?.storeUrl ?? '',
+      version: store?.version ?? 0,
+      webhooksEnabled: !!store?.webhookRoute,
+      stockSyncEnabled: store?.stockSyncVersion != null,
+      transactionStartDate: store?.transactionStartDate ?? undefined,
+      ordersChanged: !!store?.pendingWebhook,
+      lastSyncAt: store?.lastSyncAt?.toISOString(),
+      mappings,
+      records: [],
+    };
+    if (!store?.previewId) return result;
+    const rows = await SalesChannelRecord.query(db)
+      .alias('r')
+      .leftJoinRelated('[invoice, payment, allocation]')
+      .where({ 'r.channelId': store.id, 'r.previewId': store.previewId })
+      .select(
+        'r.*',
+        'invoice.referenceNo as invoiceReference',
+        'invoice.deliveredAt',
+        'invoice.paymentAmount as paidAmount',
+        'payment.referenceNo as paymentReference',
+        'payment.amount as paymentAmount',
+        'allocation.paymentAmount as allocatedAmount',
+      )
+      .orderBy('r.id', 'desc')
+      .castTo<RegisterRow[]>();
+    const refundClaims = new Map<number, RefundLink[]>();
+    const postedIds = rows
+      .filter(
+        /** Only a posted sale can have a credit in this workspace. */
+        (row) => !!row.invoiceId,
+      )
+      .map(
+        /** Include claims even if the store no longer returns a refund. */
+        (row) => row.id,
+      );
+    if (postedIds.length) {
+      try {
+        const claims = await SalesChannelRefund.query(db)
+          .alias('r')
+          .leftJoinRelated('[creditNote, refundPayment]')
+          .whereIn('r.recordId', postedIds)
+          .select(
+            'r.recordId',
+            'r.refundId',
+            'r.creditHash',
+            'r.creditNoteId',
+            'r.refundPaymentId',
+            'creditNote.amount as creditAmount',
+            'creditNote.refundedAmount',
+            'creditNote.invoicesAmount',
+            'refundPayment.amount as returnedAmount',
+            'refundPayment.creditNoteId as returnedCreditId',
+          )
+          .castTo<RefundLink[]>();
+        for (const claim of claims) {
+          if (!refundClaims.has(claim.recordId))
+            refundClaims.set(claim.recordId, []);
+          refundClaims.get(claim.recordId).push(claim);
+        }
+      } catch (error) {
+        // Tenants awaiting the refund migration can still view their invoices.
+        if (!isMissingChannelSchema(error)) throw error;
+        result.canRefund = false;
+      }
+    }
+    const references: string[] = [];
+    const claims: string[] = [];
+    const snapshots: OrderSnapshot[] = [];
+    // A matching payment may have arrived in a different sync batch.
+    const transactions = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const row of rows) {
+      const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+      snapshots.push(snapshot);
+      if (snapshot.transactionId && transactions.has(snapshot.transactionId))
+        duplicates.add(snapshot.transactionId);
+      transactions.add(snapshot.transactionId);
+      if (row.invoiceId) continue;
+      const reference = connector.invoiceReference(store.id, row.orderId);
+      const transaction = paymentReference(snapshot, reference);
+      references.push(reference);
+      if (transaction) {
+        references.push(transaction);
+        claims.push(connector.transactionClaim(transaction));
+      }
+    }
+    const existing = await this.posting.findDuplicateReferences(references);
+    const claimed = new Set<string>();
+    if (claims.length) {
+      const matches = await SalesChannelRecord.query(db)
+        .whereIn('paymentClaim', claims)
+        .select('paymentClaim');
+      for (const match of matches) claimed.add(match.paymentClaim);
+    }
+    for (const [index, row] of rows.entries()) {
+      const snapshot = snapshots[index];
+      if (duplicates.has(snapshot.transactionId)) {
+        const issue = 'Multiple orders share the same payment reference.';
+        if (!snapshot.issues.includes(issue)) snapshot.issues.push(issue);
+      }
+      const reference = connector.invoiceReference(store.id, row.orderId);
+      const transaction = paymentReference(snapshot, reference);
+      const duplicate =
+        existing.has(reference) ||
+        existing.has(transaction) ||
+        claimed.has(connector.transactionClaim(transaction));
+      result.records.push(
+        this.present(
+          store,
+          row,
+          snapshot,
+          context,
+          duplicate,
+          connector,
+          refundClaims.get(row.id) ?? [],
+        ),
+      );
+    }
+    return result;
+  }
+
+  /** Keeps later refunds and financial edits visible without making the sale importable again. */
+  private present(
+    store: SalesChannel,
+    row: RegisterRow,
+    snapshot: OrderSnapshot,
+    context: ChannelContext,
+    duplicate: boolean,
+    connector: ChannelConnector,
+    claims: RefundLink[],
+  ): ChannelRecordDto {
+    let issues = [...snapshot.issues];
+    let status: ChannelRecordDto['status'];
+    const reference = connector.invoiceReference(store.id, row.orderId);
+    if (row.invoiceId) {
+      status = 'posted';
+      if (row.postedHash !== snapshot.financialHash)
+        issues.push(
+          'The source has changed since posting. Review the linked invoice and payment.',
+        );
+      else if (
+        !row.deliveredAt ||
+        row.invoiceReference !== reference ||
+        row.paymentReference !== paymentReference(snapshot, reference) ||
+        row.paidAmount !== snapshot.total ||
+        row.paymentAmount !== snapshot.total ||
+        row.allocatedAmount !== snapshot.total
+      )
+        issues.push(
+          'The linked invoice or payment has changed or is missing. Check the original posting before making adjustments.',
+        );
+    } else if (row.excluded) {
+      status = 'excluded';
+    } else {
+      issues = planOrder(snapshot, context, reference).issues;
+      if (duplicate)
+        issues.push(
+          'An invoice, receipt or payment reference may already be in use.',
+        );
+      const waiting = connector.isWaiting(snapshot.sourceStatus);
+      status = waiting ? 'waiting' : issues.length ? 'review' : 'ready';
+    }
+    return {
+      id: row.id,
+      orderId: snapshot.orderId,
+      number: snapshot.number,
+      sourceStatus: snapshot.sourceStatus,
+      date: snapshot.date,
+      currency: snapshot.currency,
+      total: snapshot.total,
+      tax: snapshot.tax,
+      refundTotal: snapshot.refundTotal,
+      refunds: presentRefunds(snapshot, claims, issues, !!row.invoiceId),
+      method: snapshot.method,
+      transactionId: snapshot.transactionId,
+      lines: snapshot.lines,
+      status,
+      issues,
+      revision: revision(store, row, context),
+      invoiceId: row.invoiceId ?? undefined,
+      paymentId: row.paymentId ?? undefined,
+    };
+  }
+
+  /** Applies a configuration change once, invalidating all pending approvals. */
+  async updateVersion(
+    provider: SalesChannelProvider,
+    version: number,
+    changes: Partial<SalesChannel>,
+  ) {
+    const count = await SalesChannel.query(this.tenantDb())
+      .where({ provider, version })
+      .patch({ ...changes, version: version + 1 });
+    if (!count)
+      throw new ConflictException(
+        'Store settings changed. Refresh the channel and try again.',
+      );
+  }
+
+  /** Removes credentials on disconnect while retaining the permanent duplicate checks. */
+  async changeStatus(
+    { version, status }: ChannelStatusDto,
+    connector: ChannelConnector,
+  ) {
+    const { provider } = connector;
+    if (status === 'disconnected') return connector.disconnect(version);
+    const store = await this.store(this.tenantDb(), provider);
+    checkVersion(store, version);
+    if (!store?.credentials)
+      throw new ConflictException('Reconnect the store with a valid key.');
+    await this.updateVersion(provider, version, { status });
+    if (status === 'connected' && store.status === 'paused')
+      await connector.requestSync();
+  }
+
+  /** Accepts only existing, compatible accounting targets in this tenant. */
+  async saveMappings(body: ChannelMappingsDto, connector: ChannelConnector) {
+    const { provider } = connector;
+    const db = this.tenantDb();
+    checkVersion(await this.activeStore(db, provider), body.version);
+    const { mappingIssues } = await this.mappings.resolve(
+      db,
+      body,
+      connector.rules,
+    );
+    if (mappingIssues.length)
+      throw new BadRequestException(mappingIssues.join(' '));
+    await this.updateVersion(provider, body.version, {
+      mappings: JSON.stringify(body),
+    });
+  }
+
+  /** Replaces the visible preview atomically and retains claims from every earlier run. */
+  async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
+    const store = await this.activeStore(this.tenantDb(), connector.provider);
+    const snapshots = await connector.scan(store, body);
+    await this.savePreview(store, snapshots, connector);
+  }
+
+  /** Rejects newly discovered older sales while still following refunds on existing orders. */
+  private async eligibleOrders(
+    trx: Knex.Transaction,
+    store: SalesChannel,
+    snapshots: OrderSnapshot[],
+  ) {
+    const start = store.transactionStartDate;
+    if (!start) return snapshots;
+    // A provider can report an older transaction as modified today, including via webhook.
+    const earlierIds: string[] = [];
+    for (const order of snapshots) {
+      // Use the organization-local payment or creation date shown in the register.
+      if (order.date < start) earlierIds.push(order.orderId);
+    }
+    if (!earlierIds.length) return snapshots;
+    // Limit the lookup to orders outside the current import period.
+    const rows = await SalesChannelRecord.query(trx)
+      .select('orderId')
+      .where({ channelId: store.id })
+      .whereIn('orderId', earlierIds);
+    const known = new Set<string>();
+    for (const row of rows) known.add(row.orderId);
+    return snapshots.filter(
+      /** A later start date leaves existing sales and their refund history intact. */
+      (order) => order.date >= start || known.has(order.orderId),
+    );
+  }
+
+  /** Commits a complete manual preview or an incremental sync together with its progress. */
+  async savePreview(
+    store: SalesChannel,
+    incoming: OrderSnapshot[],
+    connector: ChannelConnector,
+    sync?: { cursor?: number; marker?: string },
+  ) {
+    const previewId = (sync && store.previewId) || randomUUID();
+    const marker = sync ? sync.marker : store.pendingWebhook;
+    await this.tenantDb().transaction(
+      /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
+      async (trx) => {
+        const current = await this.activeStore(trx, store.provider, true);
+        checkVersion(current, store.version);
+        if (
+          current.id !== store.id ||
+          current.previewId !== store.previewId ||
+          current.syncRevision !== store.syncRevision
+        )
+          throw new ConflictException('A newer sync has already finished.');
+
+        const snapshots = await this.eligibleOrders(trx, current, incoming);
+        const updates = sync
+          ? await this.changedSnapshots(trx, store, snapshots)
+          : snapshots;
+        for (const snapshot of updates) {
+          await SalesChannelRecord.query(trx)
+            .insert({
+              channelId: store.id,
+              orderId: snapshot.orderId,
+              previewId,
+              snapshot: JSON.stringify(snapshot),
+            })
+            .onConflict(['channelId', 'orderId'])
+            .merge(['snapshot', 'previewId']);
+        }
+        const refunded = snapshots.filter(
+          /** Revisit unchanged evidence as well so a previously blocked credit can recover. */
+          (order) => order.refunds?.length && !order.issues.length,
+        );
+        if (refunded.length)
+          await this.syncRefunds(trx, store, refunded, connector);
+        await SalesChannel.query(trx)
+          .where({ id: store.id })
+          .patch({
+            previewId,
+            lastSyncAt: new Date(),
+            ...(sync && { syncRevision: current.syncRevision + 1 }),
+            ...(sync?.cursor !== undefined && { syncCursor: sync.cursor }),
+            // Keep notifications that arrived while the store was being scanned.
+            ...(marker &&
+              marker === current.pendingWebhook && {
+                pendingWebhook: null,
+              }),
+          });
+      },
+    );
+  }
+
+  /** A failed refund rolls back to its savepoint and remains visible for review and retry. */
+  private async syncRefunds(
+    trx: Knex.Transaction,
+    store: SalesChannel,
+    orders: OrderSnapshot[],
+    connector: ChannelConnector,
+  ) {
+    const byOrder = new Map<string, OrderSnapshot>();
+    for (const order of orders) byOrder.set(order.orderId, order);
+    const posted = await SalesChannelRecord.query(trx)
+      .where({ channelId: store.id, excluded: false })
+      .whereNotNull('invoiceId')
+      .whereIn('orderId', [...byOrder.keys()])
+      .forUpdate();
+    for (const row of posted) {
+      const saved: OrderSnapshot = JSON.parse(row.snapshot);
+      if (saved.sourceHash !== byOrder.get(row.orderId).sourceHash) continue;
+      try {
+        const reference = connector.invoiceReference(store.id, row.orderId);
+        await trx.transaction(
+          /** Keep the credit and payment atomic without rejecting unrelated orders. */
+          (nested) => this.refunds.automatic(nested, row, saved, reference),
+        );
+      } catch (error) {
+        this.logger.warn(
+          'Could not sync refunds on channel record ' +
+            row.id +
+            ': ' +
+            (error instanceof ConflictException
+              ? error.message
+              : 'Review the refund before retrying.'),
+        );
+      }
+    }
+  }
+
+  /** Avoids disturbing reviewed rows when overlapping reads return the same order and refund evidence. */
+  private async changedSnapshots(
+    trx: Knex,
+    store: SalesChannel,
+    snapshots: OrderSnapshot[],
+  ) {
+    if (!snapshots.length || !store.previewId) return snapshots;
+    const rows = await SalesChannelRecord.query(trx)
+      .select('orderId', 'snapshot')
+      .where({ channelId: store.id, previewId: store.previewId })
+      .whereIn(
+        'orderId',
+        snapshots.map(
+          /** Restrict the read to the incoming order IDs. */
+          (order) => order.orderId,
+        ),
+      );
+    const previous = new Map<string, OrderSnapshot>();
+    for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
+
+    return snapshots.filter(
+      /** Clear obsolete manual period warnings and preserve independently discovered refunds. */
+      (order) => {
+        const prior = previous.get(order.orderId);
+        if (!prior || prior.timezone !== order.timezone) return true;
+        // A later scan window can omit refunds discovered independently of an unchanged parent.
+        if (
+          prior.refundTotal > order.refundTotal &&
+          (prior.orderHash ?? prior.sourceHash) ===
+            (order.orderHash ?? order.sourceHash)
+        )
+          return false;
+        return (
+          prior.outsideWindow !== order.outsideWindow ||
+          prior.sourceHash !== order.sourceHash ||
+          prior.refundTotal !== order.refundTotal
+        );
+      },
+    );
+  }
+
+  /** Finds an order in the current preview only, optionally locking its posting claim. */
+  private async record(
+    db: Knex,
+    store: SalesChannel,
+    id: number,
+    lock = false,
+  ): Promise<SalesChannelRecord> {
+    const query = SalesChannelRecord.query(db).where({
+      channelId: store.id,
+      previewId: store.previewId,
+      id,
+    });
+    if (lock) query.forUpdate();
+    const row = await query.first();
+    if (!row)
+      throw new NotFoundException(
+        'This order is no longer in the displayed list.',
+      );
+    return row;
+  }
+
+  /** Records the operator and database time for a posting or exclusion decision. */
+  private actionAudit() {
+    return {
+      actionBy: this.cls.get<number>('userId'),
+      actionAt: fn.now(0),
+    };
+  }
+
+  /** Validates the entire selection under lock before changing any order's exclusion state. */
+  async bulkAction(body: ChannelBulkActionDto, connector: ChannelConnector) {
+    const revisions = new Map<number, string>();
+    for (const { id, revision } of body.records) revisions.set(id, revision);
+    const excluded = body.action === 'exclude';
+    await this.tenantDb().transaction(
+      /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
+      async (trx) => {
+        const store = await this.activeStore(trx, connector.provider, true);
+        const selection = SalesChannelRecord.query(trx)
+          .where({ channelId: store.id, previewId: store.previewId })
+          .whereIn('id', [...revisions.keys()]);
+        const rows = await selection
+          .clone()
+          .select('id', 'snapshot', 'excluded', 'invoiceId', 'paymentId')
+          .orderBy('id')
+          .forUpdate();
+        if (rows.length !== body.records.length)
+          throw new ConflictException(
+            'Some orders are no longer in the displayed list. Refresh and try again.',
+          );
+        const context = await this.mappings.organizationSettings();
+        for (const row of rows) {
+          if (row.invoiceId || row.paymentId)
+            throw new ConflictException('Posted sales cannot be excluded.');
+          if (
+            !!row.excluded === excluded ||
+            revision(store, row, context) !== revisions.get(row.id)
+          )
+            throw new ConflictException(
+              'The selected orders have changed. Review your selection and try again.',
+            );
+        }
+        await selection.patch({ ...this.actionAudit(), excluded });
+      },
+    );
+  }
+
+  /** Applies a reviewed order decision while protecting the provider's source and payment identities. */
+  async act(
+    id: number,
+    body: ChannelActionDto,
+    connector: ChannelConnector,
+    canRefund: boolean,
+  ) {
+    if (body.action === 'exclude' || body.action === 'restore')
+      return this.bulkAction(
+        { action: body.action, records: [{ id, revision: body.revision }] },
+        connector,
+      );
+    const { provider } = connector;
+    const db = this.tenantDb();
+    const store = await this.activeStore(db, provider);
+    const prior = await this.record(db, store, id);
+    if (body.action === 'post' && prior.invoiceId) return;
+    const refundAction =
+      body.action === 'syncRefunds' || body.action === 'confirmRefund';
+    if (refundAction && !canRefund)
+      throw new ForbiddenException(
+        'Creating credits and recording refunds requires both permissions.',
+      );
+    if (body.action === 'confirmRefund' && (!body.refundDate || !body.refundId))
+      throw new BadRequestException(
+        'Specify the refund and actual payment date.',
+      );
+    if (body.confirmed !== true)
+      throw new BadRequestException(
+        'Confirm the sale or refund before posting.',
+      );
+    const freshHash = await connector.currentSourceHash(store, prior.orderId);
+    await db.transaction(
+      /** Persist the approval, sale, payment and durable import claim together. */
+      async (trx) => {
+        const current = await this.activeStore(trx, provider, true);
+        checkVersion(current, store.version);
+        const row = await this.record(trx, current, id, true);
+        if (row.invoiceId && body.action === 'post') return;
+        const context = await this.mappings.resolve(
+          trx,
+          savedMappings(current),
+          connector.rules,
+        );
+        if (revision(current, row, context) !== body.revision)
+          throw new ConflictException(
+            'This review is out of date. Sync orders again.',
+          );
+        const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+        if (refundAction) {
+          if (!row.invoiceId || snapshot.sourceHash !== freshHash)
+            throw new ConflictException(
+              'Sync the order and check its original payment first.',
+            );
+          await this.refunds.apply(
+            trx,
+            row,
+            snapshot,
+            connector.invoiceReference(current.id, row.orderId),
+            body.action === 'confirmRefund'
+              ? { refundId: body.refundId, refundDate: body.refundDate }
+              : undefined,
+          );
+          return;
+        }
+        if (snapshot.refunds?.length && !canRefund)
+          throw new ForbiddenException(
+            'Creating credits and recording refunds requires both permissions.',
+          );
+        if (row.excluded || snapshot.sourceHash !== freshHash)
+          throw new ConflictException(
+            'The order is excluded or has changed. Sync orders again and review the order.',
+          );
+        // The register can gain another order without invalidating this order's revision.
+        if (snapshot.transactionId) {
+          const duplicate = await SalesChannelRecord.query(trx)
+            .select('id')
+            .where({ channelId: current.id, previewId: current.previewId })
+            .whereNot('id', row.id)
+            .where(
+              SalesChannelRecord.transactionIdExpression(),
+              snapshot.transactionId,
+            )
+            .first();
+          if (duplicate)
+            throw new ConflictException(
+              'Multiple orders share the same payment reference.',
+            );
+        }
+        const { issues, sale } = planOrder(
+          snapshot,
+          context,
+          connector.invoiceReference(current.id, row.orderId),
+        );
+        if (issues.length) throw new ConflictException(issues.join(' '));
+        const paymentClaim = connector.transactionClaim(sale.transactionId);
+        if (
+          await SalesChannelRecord.query(trx)
+            .select('id')
+            .findOne({ paymentClaim })
+        )
+          throw new ConflictException(
+            'This payment has already been imported.',
+          );
+        const links = await this.posting.post(sale, trx);
+        if (snapshot.refunds?.length) {
+          Object.assign(row, links, { postedHash: snapshot.financialHash });
+          await this.refunds.apply(trx, row, snapshot, sale.reference);
+        }
+        await SalesChannelRecord.query(trx)
+          .where({ id })
+          .patch({
+            ...this.actionAudit(),
+            ...links,
+            paymentClaim,
+            postedHash: snapshot.financialHash,
+          });
+      },
+    );
+  }
+}

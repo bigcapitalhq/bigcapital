@@ -115,6 +115,7 @@ describe('Enterprise feature access', () => {
       Features.AUDIT_LOGS,
       Features.MANUAL_JOURNAL_TEMPLATES,
       Features.WORKSPACES,
+      Features.WOOCOMMERCE,
     ]) {
       expect(snapshot.features).toContainEqual({
         name,
@@ -230,7 +231,9 @@ describe('Enterprise feature access', () => {
       Features.AUDIT_LOGS,
       Features.MANUAL_JOURNAL_TEMPLATES,
       Features.WORKSPACES,
+      Features.WOOCOMMERCE,
     ]) {
+      await expect(features.accessible(key)).resolves.toBe(true);
       save.mockClear();
       await features.turnOff(key);
       expect(save).toHaveBeenCalledTimes(1);

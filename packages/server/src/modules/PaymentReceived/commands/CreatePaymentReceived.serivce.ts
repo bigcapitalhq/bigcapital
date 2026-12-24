@@ -37,10 +37,12 @@ export class CreatePaymentReceivedService {
    * with associated invoices payment and journal transactions.
    * @param {IPaymentReceivedCreateDTO} paymentReceiveDTO - Payment receive create DTO.
    * @param {Knex.Transaction} trx - Database transaction.
+   * @param options - Internal notification policy for imported payments.
    */
   public async createPaymentReceived(
     paymentReceiveDTO: CreatePaymentReceivedDto,
     trx?: Knex.Transaction,
+    options?: { suppressCustomerNotifications?: boolean },
   ) {
     const tenant = await this.tenancyContext.getTenant(true);
 
@@ -66,6 +68,7 @@ export class CreatePaymentReceivedService {
         });
       // Triggers `onPaymentReceiveCreated` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onCreated, {
+        suppressCustomerNotifications: options?.suppressCustomerNotifications,
         paymentReceive,
         paymentReceiveId: paymentReceive.id,
         paymentReceiveDTO,
