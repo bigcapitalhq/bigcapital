@@ -18,7 +18,8 @@ import {
   Tag,
 } from '@blueprintjs/core';
 import { createColumnHelper } from '@tanstack/react-table';
-import { useMemo, useState } from 'react';
+import { isValid, parseISO } from 'date-fns';
+import { useCallback, useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { paymentMethodLabel } from './paymentMethods';
 import styles from './SalesChannels.module.scss';
@@ -43,7 +44,7 @@ import {
 import { currencies } from '@/constants/currencies';
 import { DRAWERS } from '@/constants/drawers';
 import { TABLES } from '@/constants/tables';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { useDateInputFormatter, useMemorizedColumnsWidths } from '@/hooks';
 import { useAccounts } from '@/hooks/query/accounts';
 import { useCustomer } from '@/hooks/query/customers';
 import { useDrawerActions } from '@/hooks/state/dashboard';
@@ -60,35 +61,16 @@ const sourceDigits = Math.max(
     (currency) => currency.decimal_digits,
   ),
 );
-const sourceDecimal = new Intl.NumberFormat('en-US', {
-  useGrouping: false,
-  minimumFractionDigits: sourceDigits,
-  maximumFractionDigits: sourceDigits,
-});
-
-interface CurrencyTotals {
-  sales: bigint;
-  refunds: bigint;
-  tax: bigint;
-}
-
-/** Accumulates source decimals without introducing floating-point tails into the summary. */
-function sourceUnits(amount: number) {
-  return BigInt(sourceDecimal.format(amount).replace('.', ''));
-}
 
 /** Uses the catalog precision while keeping extra source digits visible for review. */
-function money(amount: number | bigint, currency: string) {
+function money(amount: number, currency: string) {
   const locale = intl.getInitOptions().currentLocale;
-  const value =
-    typeof amount === 'bigint'
-      ? (`${amount}e-${sourceDigits}` as `${number}`)
-      : amount;
+  // Display each source amount directly to avoid floating-point errors from adding decimals.
   if (!/^[A-Z]{3}$/.test(currency))
     return (
       new Intl.NumberFormat(locale, {
         maximumFractionDigits: sourceDigits,
-      }).format(value) +
+      }).format(amount) +
       ' ' +
       currency
     );
@@ -98,17 +80,20 @@ function money(amount: number | bigint, currency: string) {
     currencyDisplay: 'code',
     minimumFractionDigits: currencies[currency]?.decimal_digits,
     maximumFractionDigits: sourceDigits,
-  }).format(value);
+  }).format(amount);
 }
 
-/** Formats accounting dates in UTC so a browser offset cannot move a sale across dates. */
-function orderDate(date: string) {
-  const stamp = Date.parse(date);
-  return Number.isNaN(stamp)
-    ? '—'
-    : new Date(stamp).toLocaleDateString(intl.getInitOptions().currentLocale, {
-        timeZone: 'UTC',
-      });
+/** Formats the order's accounting day using the current organization's date preference. */
+function useOrderDateFormatter() {
+  const { formatDate } = useDateInputFormatter();
+  return useCallback(
+    /** Parse the date as a calendar day so a browser offset cannot move the sale to another day. */
+    (value: string) => {
+      const date = parseISO(value);
+      return isValid(date) ? formatDate(date) : '—';
+    },
+    [formatDate],
+  );
 }
 
 /** Includes posted orders with later changes in the review filter. */
@@ -156,18 +141,15 @@ interface RegisterProps {
   open: (record: ChannelRecord) => void;
 }
 
-/** Filters the latest preview and keeps sales and refund totals separate by currency. */
+/** Filters the latest preview by status and search text across all pages. */
 function filterPreview(
   records: ChannelRecord[],
   { search, status }: OrderFilters,
 ) {
   const term = search.trim().toLowerCase();
   const rows: ChannelRecord[] = [];
-  const totals = new Map<string, CurrencyTotals>();
-  let reviewCount = 0;
 
   for (const order of records) {
-    if (needsReview(order)) reviewCount++;
     if (
       status !== 'all' &&
       order.status !== status &&
@@ -190,22 +172,16 @@ function filterPreview(
     )
       continue;
     rows.push(order);
-    const total = totals.get(order.currency) ?? {
-      sales: BigInt(0),
-      refunds: BigInt(0),
-      tax: BigInt(0),
-    };
-    total.sales += sourceUnits(order.total);
-    total.refunds += sourceUnits(order.refundTotal);
-    total.tax += sourceUnits(order.tax);
-    totals.set(order.currency, total);
   }
 
-  return { rows, totals, reviewCount };
+  return rows;
 }
 
 /** Shows the original order total before deducting any refunds. */
-function orderColumns(open: RegisterProps['open']) {
+function orderColumns(
+  open: RegisterProps['open'],
+  formatOrderDate: (date: string) => string,
+) {
   return column.columns([
     column.accessor('number', {
       header: intl.get('sales_channels.order'),
@@ -215,9 +191,10 @@ function orderColumns(open: RegisterProps['open']) {
     }),
     column.accessor('date', {
       header: intl.get('date'),
-      size: 115,
-      /** Displays the UTC date while sorting by the source date. */
-      cell: ({ getValue }) => orderDate(getValue()),
+      size: 155,
+      meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+      /** Displays the organization's date format while sorting by the source date. */
+      cell: ({ getValue }) => formatOrderDate(getValue()),
     }),
     column.accessor(
       /** Sorts and copies the displayed payment method. */
@@ -226,10 +203,12 @@ function orderColumns(open: RegisterProps['open']) {
         id: 'method',
         header: intl.get('sales_channels.method'),
         size: 160,
+        meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
         /** Isolates gateway identifiers in translated layouts. */
         cell: ({ getValue }) => <bdi>{getValue()}</bdi>,
       },
     ),
+    // Show the store's order total even when the order has not been posted.
     column.accessor('total', {
       header: intl.get('sales_channels.total'),
       size: 155,
@@ -300,7 +279,7 @@ const pageButtonProps: BP_PaginatedTableProps<ChannelRecord>['paginationButtonPr
     'aria-label': intl.get('sales_channels.' + action),
   });
 
-/** Sorts and pages the filtered orders while keeping totals across every matching page. */
+/** Sorts and pages the orders matching the current filters. */
 export function OrderRegister({
   records,
   filters,
@@ -310,12 +289,13 @@ export function OrderRegister({
   const [columnSizing, setColumnSizing] = useMemorizedColumnsWidths(
     TABLES.SALES_CHANNELS,
   );
+  const formatOrderDate = useOrderDateFormatter();
   const columns = useMemo(
     /** Keeps column definitions stable when a dialog opens or the filters change. */
-    () => orderColumns(open),
-    [open],
+    () => orderColumns(open, formatOrderDate),
+    [open, formatOrderDate],
   );
-  const { rows, totals, reviewCount } = useMemo(
+  const rows = useMemo(
     /** Preserves the current page when unrelated store controls change. */
     () => filterPreview(records, filters),
     [records, filters],
@@ -338,40 +318,8 @@ export function OrderRegister({
     };
   };
 
-  /** Labels preview amounts as store totals, including unposted records. */
-  function summary([currency, total]: [string, CurrencyTotals]) {
-    return (
-      <div key={currency} className={styles.summary}>
-        <span>
-          {intl.get('sales_channels.total')}{' '}
-          <strong>{money(total.sales, currency)}</strong>
-        </span>
-        <span>
-          {intl.get('sales_channels.tax')}{' '}
-          <strong>{money(total.tax, currency)}</strong>
-        </span>
-        <span>
-          {intl.get('sales_channels.refunds')}{' '}
-          <strong>{money(total.refunds, currency)}</strong>
-        </span>
-      </div>
-    );
-  }
-
   return (
     <DashboardContentTable>
-      <div className={styles.caption}>
-        <div>
-          <h3>{intl.get('sales_channels.orders')}</h3>
-          <div className={Classes.TEXT_MUTED}>
-            {intl.get('sales_channels.counts', {
-              total: records.length,
-              review: reviewCount,
-            })}
-          </div>
-        </div>
-        <div className={styles.totals}>{Array.from(totals, summary)}</div>
-      </div>
       <OrderTable
         columns={columns}
         data={rows}
@@ -412,6 +360,8 @@ export function OrderDialog({
   mappings,
 }: OrderProps) {
   const [confirmed, setConfirmed] = useState(false);
+  const formatOrderDate = useOrderDateFormatter();
+  const formattedDate = formatOrderDate(record.date);
   const cashOnDelivery = record.method === 'cod';
   const { openDrawer } = useDrawerActions();
   const ability = useAbilityContext();
@@ -521,7 +471,7 @@ export function OrderDialog({
         <div className={styles.group}>
           <OrderStatus order={record} />
           <span>
-            {orderDate(record.date)} · {record.sourceStatus}
+            {formattedDate} · {record.sourceStatus}
           </span>
           {channel.storeUrl && (
             <a href={orderUrl} target="_blank" rel="noopener noreferrer">
@@ -602,7 +552,7 @@ export function OrderDialog({
                   : 'sales_channels.confirm_post',
                 {
                   amount: format(record.total),
-                  date: orderDate(record.date),
+                  date: formattedDate,
                 },
               )}
             />

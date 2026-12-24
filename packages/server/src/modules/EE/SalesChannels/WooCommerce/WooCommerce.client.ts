@@ -263,7 +263,7 @@ export class WooCommerceClient {
       const total = countRecords(response, page, PAGE_SIZE);
       if (total > SCAN_LIMIT) {
         throw new WooCommerceScanLimit(
-          'This preview exceeds ' +
+          'This sync exceeds ' +
             SCAN_LIMIT +
             ' ' +
             resource +

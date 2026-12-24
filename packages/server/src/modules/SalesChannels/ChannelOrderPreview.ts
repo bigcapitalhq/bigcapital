@@ -60,7 +60,7 @@ export function planOrder(
   const collectionIssue = context.rules.orderIssue?.(order);
   if (collectionIssue) issues.add(collectionIssue);
   if (order.timezone !== context.timezone)
-    issues.add('The organization timezone changed. Refresh the preview.');
+    issues.add('The organization timezone changed. Sync orders again.');
   if (order.outsideWindow)
     issues.add(
       'The payment falls outside the selected date range. Review the original period.',

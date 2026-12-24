@@ -341,9 +341,7 @@ export class SalesChannelsService {
           current.previewId !== store.previewId ||
           current.syncRevision !== store.syncRevision
         )
-          throw new ConflictException(
-            'A newer sync or preview has already finished.',
-          );
+          throw new ConflictException('A newer sync has already finished.');
 
         const updates = sync
           ? await this.changedSnapshots(trx, store, snapshots)
@@ -426,7 +424,7 @@ export class SalesChannelsService {
     const row = await query.first();
     if (!row)
       throw new NotFoundException(
-        'This order is no longer in the current preview.',
+        'This order is no longer in the displayed list.',
       );
     return row;
   }
@@ -467,7 +465,7 @@ export class SalesChannelsService {
         );
         if (revision(current, row, context) !== body.revision)
           throw new ConflictException(
-            'This review is out of date. Refresh the preview.',
+            'This review is out of date. Sync orders again.',
           );
         const audit = {
           actionBy: this.cls.get<number>('userId'),
@@ -482,7 +480,7 @@ export class SalesChannelsService {
         const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
         if (row.excluded || snapshot.sourceHash !== freshHash)
           throw new ConflictException(
-            'The order is excluded or has changed. Review a new preview.',
+            'The order is excluded or has changed. Sync orders again and review the order.',
           );
         // The register can gain another order without invalidating this order's revision.
         if (snapshot.transactionId) {

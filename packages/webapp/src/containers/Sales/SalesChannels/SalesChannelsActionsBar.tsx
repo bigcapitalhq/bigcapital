@@ -1,8 +1,6 @@
 import {
   Alignment,
   Button,
-  HTMLSelect,
-  InputGroup,
   Intent,
   Menu,
   MenuItem,
@@ -10,12 +8,18 @@ import {
   NavbarGroup,
   Popover,
 } from '@blueprintjs/core';
+import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
 import type { OrderFilters } from './OrderRegister';
 import type { SalesChannel } from '@/hooks/query/sales-channels/queries';
-import type { ChangeEvent } from 'react';
-import { DashboardActionsBar, DashboardRowsHeightButton } from '@/components';
+import type { ItemRenderer } from '@blueprintjs/select';
+import type { KeyboardEvent } from 'react';
+import {
+  DashboardActionsBar,
+  DashboardRowsHeightButton,
+  DashboardSearchButton,
+} from '@/components';
 
 const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
 
@@ -37,9 +41,22 @@ interface SalesChannelsActionsBarProps {
   onTableSizeChange: (size: string) => void;
 }
 
-/** Builds a localized filter option. */
-function statusOption(value: string) {
-  return { value, label: intl.get('sales_channels.' + value) };
+/** Uses the same localized status label in the trigger and its list of options. */
+function statusLabel(status: string) {
+  return intl.get('sales_channels.' + status);
+}
+
+/** Dismisses the unfiltered Select on Escape while keyboard focus remains on its trigger. */
+function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
+  const { currentTarget, key } = event;
+  if (
+    key === 'Escape' &&
+    currentTarget.getAttribute('aria-expanded') === 'true'
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    currentTarget.click();
+  }
 }
 
 /** Keeps store actions and order filters available above the saved preview. */
@@ -59,39 +76,46 @@ export function SalesChannelsActionsBar({
   const hasOrders = channel.records.length > 0;
 
   /** Resets pagination when the search changes by filtering the full preview. */
-  function searchOrders(event: ChangeEvent<HTMLInputElement>) {
-    onFiltersChange({ ...filters, search: event.currentTarget.value });
+  function searchOrders(search: string) {
+    onFiltersChange({ ...filters, search });
   }
 
   /** Applies a status filter to all records in the preview. */
-  function filterOrders(event: ChangeEvent<HTMLSelectElement>) {
-    onFiltersChange({ ...filters, status: event.currentTarget.value });
+  function filterOrders(status: string) {
+    onFiltersChange({ ...filters, status });
   }
+
+  /** Marks the selected status separately from the option highlighted by keyboard navigation. */
+  const renderStatus: ItemRenderer<string> = (
+    status,
+    { handleClick, handleFocus, id, modifiers, ref },
+  ) => (
+    <MenuItem
+      key={status}
+      id={id}
+      ref={ref}
+      roleStructure="listoption"
+      active={modifiers.active}
+      selected={filters.status === status}
+      text={statusLabel(status)}
+      onClick={handleClick}
+      onFocus={handleFocus}
+    />
+  );
 
   return (
     <DashboardActionsBar name="sales-channels" className={styles.actions}>
       <NavbarGroup>
         {connected && (
-          <>
-            <Button
-              minimal
-              icon="import"
-              onClick={actions.preview}
-              disabled={disabled}
-              data-testId="channel-preview"
-            >
-              {intl.get('sales_channels.preview')}
-            </Button>
-            <Button
-              minimal
-              icon="settings"
-              onClick={actions.mappings}
-              disabled={disabled}
-              data-testId="channel-mappings"
-            >
-              {intl.get('sales_channels.mappings')}
-            </Button>
-          </>
+          <Button
+            minimal
+            icon="table-sync"
+            onClick={actions.preview}
+            disabled={disabled}
+            data-testId="channel-preview"
+          >
+            {intl.get('sales_channels.preview')}
+          </Button>
         )}
         {channel.status === 'paused' && (
           <Button
@@ -120,6 +144,24 @@ export function SalesChannelsActionsBar({
         )}
         {hasOrders && (
           <>
+            <Select
+              items={statuses}
+              filterable={false}
+              itemRenderer={renderStatus}
+              onItemSelect={filterOrders}
+              menuProps={{ 'aria-label': intl.get('sales_channels.status') }}
+              popoverProps={{ minimal: true, placement: 'bottom-start' }}
+              popoverTargetProps={{
+                'aria-label': intl.get('sales_channels.status'),
+                onKeyDown: handleStatusKeyDown,
+              }}
+            >
+              <Button
+                minimal
+                endIcon="caret-down"
+                text={statusLabel(filters.status)}
+              />
+            </Select>
             <NavbarDivider />
             <DashboardRowsHeightButton
               value={tableSize}
@@ -130,22 +172,11 @@ export function SalesChannelsActionsBar({
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
         {hasOrders && (
-          <div className={styles.filters}>
-            <HTMLSelect
-              value={filters.status}
-              aria-label={intl.get('sales_channels.status')}
-              onChange={filterOrders}
-              options={statuses.map(statusOption)}
-            />
-            <InputGroup
-              leftIcon="search"
-              type="search"
-              placeholder={intl.get('sales_channels.search')}
-              aria-label={intl.get('sales_channels.search')}
-              value={filters.search}
-              onChange={searchOrders}
-            />
-          </div>
+          <DashboardSearchButton
+            value={filters.search}
+            onChange={searchOrders}
+            isLoading={fetching}
+          />
         )}
         {channel.status !== 'disconnected' && (
           <Popover
@@ -153,6 +184,15 @@ export function SalesChannelsActionsBar({
             placement="bottom-end"
             content={
               <Menu>
+                {connected && (
+                  <MenuItem
+                    icon="settings"
+                    onClick={actions.mappings}
+                    text={intl.get('sales_channels.mappings')}
+                    disabled={disabled}
+                    data-testId="channel-mappings"
+                  />
+                )}
                 <MenuItem
                   icon="link"
                   onClick={actions.connect}
@@ -179,6 +219,7 @@ export function SalesChannelsActionsBar({
               minimal
               icon="more"
               aria-label={intl.get('sales_channels.settings')}
+              aria-haspopup="menu"
               disabled={busy}
               data-testId="channel-settings"
             />

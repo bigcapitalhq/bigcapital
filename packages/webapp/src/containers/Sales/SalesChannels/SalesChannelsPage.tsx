@@ -232,9 +232,6 @@ function StorePanel() {
             </Callout>
           )}
           <header className={styles.header}>
-            <div className={styles.brand}>
-              <Icon icon="shop" size={24} />
-            </div>
             <div className={styles.title}>
               <div className={styles.group}>
                 <h2>{store.name || 'WooCommerce'}</h2>

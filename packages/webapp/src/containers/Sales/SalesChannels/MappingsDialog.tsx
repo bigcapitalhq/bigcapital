@@ -5,11 +5,12 @@ import {
   Dialog,
   DialogBody,
   FormGroup,
-  HTMLSelect,
   Intent,
+  MenuItem,
   Spinner,
 } from '@blueprintjs/core';
-import { useState } from 'react';
+import { Select } from '@blueprintjs/select';
+import { useId, useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { ChannelFooter } from './ConnectionDialogs';
 import { paymentMethodLabel } from './paymentMethods';
@@ -20,6 +21,7 @@ import type {
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
 import type { FormEvent } from 'react';
+import { FieldRequiredHint, SelectButton } from '@/components';
 import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 import { Features } from '@/constants/features';
 import { useAccounts } from '@/hooks/query/accounts';
@@ -29,7 +31,7 @@ import { useTaxRates } from '@/hooks/query/tax-rates';
 import { useFeatureCan } from '@/hooks/state/feature';
 
 interface Choice {
-  value: number;
+  value: number | null;
   label: string;
 }
 
@@ -37,8 +39,14 @@ interface FieldProps {
   name: string;
   label: string;
   options: Choice[];
-  selected?: number;
+  selected?: Choice;
+  onChange: (name: string, value: Choice['value']) => void;
   optional?: boolean;
+}
+
+/** Searches the full display label, including any account code or tax percentage. */
+function matchesChoice(query: string, choice: Choice) {
+  return choice.label.toLowerCase().includes(query.trim().toLowerCase());
 }
 
 /** Keeps required and intentionally unmapped options distinct. */
@@ -47,26 +55,74 @@ function MappingField({
   label,
   options,
   selected,
+  onChange,
   optional,
 }: FieldProps) {
+  const id = useId();
+  const unmapped = { value: null, label: intl.get('sales_channels.unmapped') };
+  const current = selected ?? (optional ? unmapped : undefined);
+
+  /** Submits the chosen ID or explicitly clears an optional mapping. */
+  function select(choice: Choice) {
+    onChange(name, choice.value);
+  }
+
   return (
-    <FormGroup label={label} labelFor={name}>
-      <HTMLSelect
-        id={name}
-        name={name}
+    <FormGroup
+      label={label}
+      labelFor={id}
+      labelInfo={!optional && <FieldRequiredHint />}
+    >
+      <input type="hidden" name={name} value={selected?.value ?? ''} />
+      <Select
         fill
-        required={!optional}
-        defaultValue={selected ?? ''}
-        options={[
-          {
-            value: '',
-            label: intl.get(
-              optional ? 'sales_channels.unmapped' : 'sales_channels.choose',
-            ),
-          },
-          ...options,
-        ]}
-      />
+        items={optional ? [unmapped, ...options] : options}
+        itemsEqual="value"
+        itemPredicate={matchesChoice}
+        onItemSelect={select}
+        resetOnClose
+        placeholder={intl.get('search')}
+        inputProps={{ 'aria-label': label }}
+        menuProps={{ 'aria-label': label }}
+        noResults={<MenuItem disabled text={intl.get('no_results')} />}
+        popoverProps={{
+          minimal: true,
+          matchTargetWidth: true,
+          captureDismiss: true,
+        }}
+        itemRenderer={
+          /** Keep the saved choice marked while navigating search results. */
+          (choice, { handleClick, handleFocus, id, modifiers, ref }) => (
+            <MenuItem
+              key={choice.value ?? 'unmapped'}
+              id={id}
+              ref={ref}
+              roleStructure="listoption"
+              active={modifiers.active}
+              selected={choice.value === current?.value}
+              text={choice.label}
+              onClick={handleClick}
+              onFocus={handleFocus}
+            />
+          )
+        }
+      >
+        <SelectButton
+          id={id}
+          type="button"
+          aria-label={label}
+          aria-describedby={id + '-value'}
+          fill
+          alignText="start"
+          ellipsizeText
+          className={selected ? 'is-selected' : undefined}
+          text={
+            <span id={id + '-value'}>
+              {current?.label ?? intl.get('sales_channels.choose')}
+            </span>
+          }
+        />
+      </Select>
     </FormGroup>
   );
 }
@@ -101,6 +157,7 @@ export function MappingsDialog({
   submit,
 }: ChannelDialogProps) {
   const [channel] = useState(current);
+  const [edits, setEdits] = useState<Record<string, Choice['value']>>({});
   const { featureCan } = useFeatureCan();
   const branchesEnabled = featureCan(Features.Branches);
   const taxesEnabled = featureCan(Features.SalesTax);
@@ -119,18 +176,29 @@ export function MappingsDialog({
     (branchesEnabled && branches.isError) ||
     (taxesEnabled && rates.isError);
   const prior = channel.mappings;
-  const { gateways, taxes } = mappingKeys(channel);
-  const buyers: Choice[] = [];
+  const { gateways, taxes } = useMemo(
+    /** Read the payment methods and tax IDs once for the reviewed orders. */
+    () => mappingKeys(channel),
+    [channel],
+  );
+  const buyers = useMemo(
+    /** Keep the customer list stable when editing other mappings. */
+    () => {
+      const options: Choice[] = [];
+      for (const buyer of customers.data?.data ?? []) {
+        if (buyer.active && buyer.currencyCode === channel.currency)
+          options.push({ value: buyer.id, label: buyer.displayName });
+      }
+      return options;
+    },
+    [customers.data, channel.currency],
+  );
   const income: Choice[] = [];
   const banks: Choice[] = [];
   const cash: Choice[] = [];
   const taxOptions: Choice[] = [];
   const branchOptions: Choice[] = [];
 
-  for (const buyer of customers.data?.data ?? []) {
-    if (buyer.active && buyer.currencyCode === channel.currency)
-      buyers.push({ value: buyer.id, label: buyer.displayName });
-  }
   for (const account of accounts.data ?? []) {
     if (!account.active || account.currencyCode !== channel.currency) continue;
     const choice = {
@@ -155,9 +223,39 @@ export function MappingsDialog({
   for (const branch of branches.data ?? [])
     branchOptions.push({ value: branch.id, label: branch.name });
 
+  /** Keeps an explicit choice to leave a mapping for review separate from an untouched field. */
+  function changeMapping(name: string, value: Choice['value']) {
+    setEdits({ ...edits, [name]: value });
+  }
+
+  /** Resolves both saved and edited IDs against the currently eligible choices. */
+  function bind(name: string, options: Choice[], saved?: number) {
+    const value = edits[name] === undefined ? saved : edits[name];
+    const selected = options.find(
+      /** Ignore mappings whose account or contact is no longer available. */
+      (choice) => choice.value === value,
+    );
+    return { name, options, selected, onChange: changeMapping };
+  }
+
+  const customer = bind('customerId', buyers, prior?.customerId);
+  const branch = bind('branchId', branchOptions, prior?.branchId);
+  const sales = bind('salesAccountId', income, prior?.salesAccountId);
+  const shipping = bind('shippingAccountId', income, prior?.shippingAccountId);
+  const fee = bind('feeAccountId', income, prior?.feeAccountId);
+  const incomplete =
+    loading ||
+    failed ||
+    !customer.selected ||
+    (branchesEnabled && !branch.selected) ||
+    !sales.selected ||
+    !shipping.selected ||
+    !fee.selected;
+
   /** Submits only user-selected gateway and tax bindings under the reviewed version. */
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (incomplete) return;
     const form = new FormData(event.currentTarget);
     const values: ChannelMappings = {
       version: channel.version,
@@ -190,9 +288,11 @@ export function MappingsDialog({
       <MappingField
         key={method}
         label={paymentMethodLabel(method)}
-        name={'gateway-' + method}
-        options={method === 'cod' ? [...cash, ...banks] : banks}
-        selected={id}
+        {...bind(
+          'gateway-' + method,
+          method === 'cod' ? [...cash, ...banks] : banks,
+          id,
+        )}
         optional
       />
     );
@@ -204,9 +304,7 @@ export function MappingsDialog({
       <MappingField
         key={rateId}
         label={intl.get('sales_channels.rate', { id: rateId })}
-        name={'tax-' + rateId}
-        options={taxOptions}
-        selected={id}
+        {...bind('tax-' + rateId, taxOptions, id)}
         optional
       />
     );
@@ -245,37 +343,24 @@ export function MappingsDialog({
               )}
               <div className={styles.fields}>
                 <MappingField
-                  name="customerId"
                   label={intl.get('sales_channels.customer')}
-                  options={buyers}
-                  selected={prior?.customerId}
+                  {...customer}
                 />
                 {branchesEnabled && (
                   <MappingField
-                    name="branchId"
                     label={intl.get('sales_channels.branch')}
-                    options={branchOptions}
-                    selected={prior?.branchId}
+                    {...branch}
                   />
                 )}
                 <MappingField
-                  name="salesAccountId"
                   label={intl.get('sales_channels.product')}
-                  options={income}
-                  selected={prior?.salesAccountId}
+                  {...sales}
                 />
                 <MappingField
-                  name="shippingAccountId"
                   label={intl.get('sales_channels.shipping')}
-                  options={income}
-                  selected={prior?.shippingAccountId}
+                  {...shipping}
                 />
-                <MappingField
-                  name="feeAccountId"
-                  label={intl.get('sales_channels.fee')}
-                  options={income}
-                  selected={prior?.feeAccountId}
-                />
+                <MappingField label={intl.get('sales_channels.fee')} {...fee} />
               </div>
               <h4>{intl.get('sales_channels.clearing')}</h4>
               <p className={Classes.TEXT_MUTED}>
@@ -309,7 +394,7 @@ export function MappingsDialog({
           busy={busy}
           close={close}
           label={intl.get('save')}
-          disabled={loading || failed}
+          disabled={incomplete}
         />
       </form>
     </Dialog>

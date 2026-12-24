@@ -153,7 +153,7 @@ export function snapshotOrder(
   const cashOnDelivery = order.payment_method === 'cod';
   if (cashOnDelivery && order.status !== 'completed')
     issues.add(
-      'Cash on delivery requires a completed order. Verify collection in WooCommerce and refresh the preview.',
+      'Cash on delivery requires a completed order. Verify collection in WooCommerce and sync orders again.',
     );
   if (!cashOnDelivery && order.payment_method !== 'woocommerce_payments')
     issues.add(

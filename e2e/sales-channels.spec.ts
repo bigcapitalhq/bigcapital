@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// A transaction's calendar date must survive a browser west of UTC.
+test.use({ timezoneId: "America/Los_Angeles" });
+
 /** Gives each store connection test an administrator with both accounting settings enabled. */
 test.beforeEach(async ({ page }) => {
   await page.route(
@@ -470,7 +473,7 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
   );
 });
 
-/** Keeps the sales channel toolbar and totals in sync with the full order preview. */
+/** Keeps the sales channel toolbar and order rows in sync across the full preview. */
 test("filter, refresh and sort WooCommerce orders across pages", async ({
   page,
 }) => {
@@ -523,32 +526,70 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
 
   await page.goto("/sales-channels");
   const bar = page.locator(".dashboard__actions-bar--sales-channels");
-  const search = bar.getByRole("searchbox", {
-    name: "Search orders or issues",
+  const searchButton = bar.getByRole("button", {
+    name: "Search...",
+    exact: true,
+  });
+  const search = page.getByRole("searchbox", {
+    name: "Search...",
+    exact: true,
   });
   const status = bar.getByRole("combobox", { name: "Status" });
+  const register = page.getByTestId("sales-channels");
   const first = page.getByTestId("channel-order-1");
   const last = page.getByTestId("channel-order-26");
   await expect(first).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("USD 260.00", { exact: true })).toBeVisible();
+  await expect(
+    register.getByRole("heading", { name: "Orders", exact: true }),
+  ).toHaveCount(0);
+  await expect(register).not.toContainText("26 orders · 2 need review");
+  await expect(register).not.toContainText("USD 260.00");
+  const updatedAmount = register.getByText("USD 12.00", { exact: true });
+  await expect(updatedAmount).toHaveCount(0);
   records[0].total = 12;
   await bar.getByRole("button", { name: "Refresh" }).click();
-  await expect(page.getByText("USD 262.00", { exact: true })).toBeVisible();
+  await expect(updatedAmount).toBeVisible();
 
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(first).toBeHidden();
   await expect(last).toBeVisible();
-  await status.selectOption("review");
+  await expect(status).toHaveText("All statuses");
+  const statusList = page.getByRole("listbox", { name: "Status" });
+  await bar.getByTestId("channel-preview").focus();
+  await page.keyboard.press("Tab");
+  await expect(status.getByRole("button")).toBeFocused();
+  await status.getByRole("button").press("ArrowDown");
+  await expect(statusList).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(statusList).toBeHidden();
+  await status.click();
+  await page.getByRole("option", { name: "Needs review", exact: true }).click();
+  await expect(status).toHaveText("Needs review");
   await expect(first).toBeVisible();
   await expect(last).toBeVisible();
-  await expect(page.getByText("USD 22.00", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("channel-order-2")).toBeHidden();
+  await expect(searchButton.locator('[data-icon="search"]')).toBeVisible();
+  await expect(search).toBeHidden();
+  await searchButton.click();
+  await expect(search).toBeFocused();
   await search.fill("refund");
   await expect(first).toBeHidden();
   await expect(last).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeHidden();
+  await searchButton.click();
+  await expect(search).toHaveValue("refund");
   await search.fill("unmatched");
   await expect(page.getByText("No matching orders.")).toBeVisible();
-  await search.clear();
-  await status.selectOption("all");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await expect(first).toBeVisible();
+  await expect(last).toBeVisible();
+  await page.keyboard.press("Escape");
+  await status.click();
+  await page.getByRole("option", { name: "All statuses", exact: true }).click();
+  await expect(status).toHaveText("All statuses");
   await expect(first).toBeVisible();
   await expect(last).toBeHidden();
 
@@ -576,6 +617,21 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
 test("review WooCommerce sales and approve eligible WooPayments and cash orders", async ({
   page,
 }) => {
+  await page.route(
+    "**/api/organization/current",
+    /** Choose a day-first organization format without changing the test workspace. */
+    async (route) => {
+      const response = await route.fetch();
+      const organization = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...organization,
+          metadata: { ...organization.metadata, date_format: "DD/MM/YY" },
+        },
+      });
+    },
+  );
   await page.route(
     "**/api/branches",
     /** Supplies the branch for the imported sale. */
@@ -806,20 +862,31 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const bar = page.locator(".dashboard__actions-bar--sales-channels");
   await expect(register).toBeVisible({ timeout: 30_000 });
   await expect(register).toContainText("Sync pending");
-  await bar.getByTestId("channel-preview").click();
+  const syncOrders = bar.getByTestId("channel-preview");
+  await expect(syncOrders).toHaveText("Sync Orders");
+  await syncOrders.click();
+  await expect(dialog.getByRole("heading")).toHaveText("Sync Orders");
+  await expect(save).toHaveText("Sync Orders");
+  await expect(dialog).not.toContainText(/preview/i);
   await dialog.getByLabel("From").fill("2026-02-01");
   await dialog.getByLabel("Through").fill("2026-02-28");
   await save.click();
   await expect(register).toContainText("Posted · Review changes");
   await expect(register).not.toContainText("Sync pending");
+  await expect(register.getByText("15/02/26", { exact: true })).toHaveCount(
+    state.records.length,
+  );
   await expect(register.getByText("JPY 120", { exact: true })).toBeVisible();
   await expect(register).toContainText("USD 120.00");
   await expect(register).toContainText("IQD 120.000");
   await expect(register).toContainText("CLF 120.0001");
-  await expect(register).toContainText("JPY 120.00000001");
-  await expect(register).toContainText("LYD 360.018");
+  await expect(register).toContainText("JPY 0.00000001");
+  await expect(register.getByText("LYD 120.006", { exact: true })).toHaveCount(
+    3,
+  );
   await expect(register).toContainText("Cash on delivery");
   await page.getByTestId("channel-order-2").click();
+  await expect(dialog).toContainText("15/02/26 · processing");
   await expect(dialog).toContainText("A refund needs review.");
   await expect(dialog).toContainText("LYD 30.001");
   await expect(page.getByTestId("channel-post")).toHaveCount(0);
@@ -833,37 +900,77 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await page.getByTestId("channel-order-1").click();
   await dialog.getByText("Restore order").click();
   await expect(dialog).toHaveCount(0);
-  await bar.getByTestId("channel-mappings").click();
-  await dialog.getByLabel("Store customer").selectOption("24");
-  await dialog.getByLabel("Branch").selectOption("11");
-  await dialog.getByLabel("Tax ID 23").selectOption("12");
+  await expect(
+    bar.getByRole("button", { name: "Account mappings" }),
+  ).toHaveCount(0);
+  await bar.getByTestId("channel-settings").click();
+  const mappings = page.getByRole("menuitem", { name: "Account mappings" });
+  await mappings.click();
+
+  /** Finds the labelled trigger even when its selected value changes. */
+  function mappingField(label: string) {
+    return dialog.getByRole("button", { name: label, exact: true });
+  }
+
+  /** Chooses a mapping from the open list and checks its displayed value. */
+  async function selectMapping(label: string, value: string) {
+    const field = mappingField(label);
+    await field.click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+    await expect(field).toHaveText(value);
+    await expect(page.getByRole("listbox")).toBeHidden();
+  }
+
+  await expect(mappingField("Store customer")).toBeVisible();
+  await expect(dialog.locator("select")).toHaveCount(0);
+  await dialog.getByText("I will post only", { exact: false }).click();
+  await expect(save).toBeDisabled();
+  await selectMapping("Store customer", customer.display_name);
+  await selectMapping("Branch", "Main");
+  await selectMapping("Tax ID 23", "VAT · 20%");
+  await selectMapping("Tax ID 23", "Leave for review");
+  await selectMapping("Tax ID 23", "VAT · 20%");
   for (const label of [
     "Sales income",
     "Shipping income",
     "Customer fee income",
   ]) {
-    await dialog.getByLabel(label).selectOption("31");
+    await selectMapping(label, sales.name);
   }
-  const wooPayments = dialog.getByLabel("WooPayments", { exact: true });
-  await expect(
-    wooPayments.getByRole("option", { name: cash.name }),
-  ).toHaveCount(0);
-  await wooPayments.selectOption("32");
-  const cod = dialog.getByLabel("Cash on delivery", { exact: true });
-  await expect(cod.getByRole("option", { name: bank.name })).toHaveCount(1);
-  await cod.selectOption("33");
-  await dialog.getByText("I will post only", { exact: false }).click();
+  await expect(save).toBeEnabled();
+  const bankOption = page.getByRole("option", { name: bank.name });
+  const cashOption = page.getByRole("option", { name: cash.name });
+  await mappingField("WooPayments").click();
+  await expect(bankOption).toBeVisible();
+  await expect(cashOption).toHaveCount(0);
+  await bankOption.click();
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await mappingField("Cash on delivery").click();
+  await expect(bankOption).toBeVisible();
+  await page.getByRole("combobox", { expanded: true }).fill("till");
+  await expect(bankOption).toHaveCount(0);
+  await cashOption.click();
   await save.click();
   await expect(register).toContainText("Ready to post");
+  await bar.getByTestId("channel-settings").click();
+  await mappings.click();
+  await expect(mappingField("Store customer")).toHaveText(
+    customer.display_name,
+  );
+  await expect(mappingField("Tax ID 23")).toHaveText("VAT · 20%");
+  await expect(mappingField("WooPayments")).toHaveText(bank.name);
+  await expect(mappingField("Cash on delivery")).toHaveText(cash.name);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByTestId("channel-order-1").click();
   await expect(dialog).toContainText("Woo clearing");
   await expect(dialog).toContainText("LYD 100.005");
   await expect(dialog).toContainText("LYD 20.001");
-  await expect(
-    dialog.getByText("I verified that", { exact: false }),
-  ).toContainText("LYD 120.006");
+  const approval = dialog.getByText("I verified that", { exact: false });
+  await expect(approval).toContainText("LYD 120.006");
+  await expect(approval).toContainText("belongs on 15/02/26");
   await expect(page.getByTestId("channel-post")).toBeDisabled();
-  await dialog.getByText("I verified that", { exact: false }).click();
+  await approval.click();
   await page.getByTestId("channel-post").click();
   await expect(dialog).toHaveCount(0);
   await page.getByTestId("channel-order-1").click();
@@ -881,6 +988,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     exact: false,
   });
   await expect(confirmation).toContainText("LYD 120.006");
+  await expect(confirmation).toContainText("in one cash payment on 15/02/26");
   await expect(confirmation).toContainText("haven’t been recorded yet");
   await expect(page.getByTestId("channel-post")).toBeDisabled();
   await confirmation.click();
@@ -897,6 +1005,12 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(register).not.toContainText("Order webhooks enabled");
   await expect(register).not.toContainText("Syncs every 15 minutes");
   await expect(page.getByTestId("channel-preview")).toHaveCount(0);
+  await bar.getByTestId("channel-settings").click();
+  const disconnect = page.getByRole("menuitem", { name: "Disconnect store" });
+  await expect(disconnect).toBeVisible();
+  await expect(mappings).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(disconnect).toBeHidden();
   await bar.getByText("Resume connection").click();
   await expect(bar.getByTestId("channel-preview")).toBeVisible();
   await expect(register).toContainText("Order webhooks enabled");

@@ -35,17 +35,6 @@
   }
 }
 
-.filters {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-end: 8px;
-
-  :global(.#{$ns}-input-group) {
-    width: 220px;
-  }
-}
-
 .store {
   display: grid;
   gap: 12px;
@@ -55,7 +44,6 @@
 }
 
 .header,
-.caption,
 .summary,
 .group {
   display: flex;
@@ -66,14 +54,6 @@
 
 .header {
   gap: 12px;
-}
-
-.brand {
-  background: #7f54b3;
-  color: white;
-  border-radius: 8px;
-  padding: 10px;
-  display: flex;
 }
 
 .title {
@@ -98,29 +78,6 @@
   p {
     margin: 5px auto 18px;
     max-width: 460px;
-  }
-}
-
-.caption {
-  justify-content: space-between;
-  padding: 12px 16px;
-  line-height: 1.5;
-}
-
-.totals {
-  display: grid;
-  grid-template-columns: repeat(3, max-content);
-  column-gap: 24px;
-  max-height: 16vh;
-  overflow: auto;
-
-  .summary {
-    display: contents;
-  }
-
-  span {
-    display: flex;
-    justify-content: space-between;
   }
 }
 
