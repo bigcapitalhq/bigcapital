@@ -1,17 +1,19 @@
-// @ts-nocheck
-import React from 'react';
+import { Position, ControlGroup } from '@blueprintjs/core';
+import { css } from '@emotion/css';
+import { Theme, useTheme } from '@emotion/react';
+import { useFormikContext } from 'formik';
+import * as FF from 'fp-ts/function';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import classNames from 'classnames';
+import { VendorCreditNoteExchangeRateInputField } from './components';
 import {
-  FormGroup,
-  InputGroup,
-  Position,
-  ControlGroup,
-} from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
-import { FastField, ErrorMessage, useFormikContext } from 'formik';
-import { CLASSES } from '@/constants/classes';
-
+  vendorsFieldShouldUpdate,
+  useObserveVendorCreditNoSettings,
+  type VendorCreditFormValues,
+} from './utils';
+import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   FFormGroup,
   FieldRequiredHint,
@@ -20,47 +22,67 @@ import {
   FormattedMessage as T,
   VendorDrawerLink,
   VendorsSelect,
+  Stack,
+  FDateInput,
+  FInputGroup,
 } from '@/components';
-import {
-  vendorsFieldShouldUpdate,
-  useObserveVendorCreditNoSettings,
-} from './utils';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useDateInputFormatter } from '@/hooks';
 
-import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
-import { VendorCreditNoteExchangeRateInputField } from './components';
-import {
-  momentFormatter,
-  compose,
-  tansformDateValue,
-  inputIntent,
-  handleDateChange,
-} from '@/utils';
+const getFieldsStyle = (theme: Theme & { bpPrefix?: string }) => css`
+  .${theme.bpPrefix}-form-group {
+    margin-bottom: 0;
 
-import withSettings from '@/containers/Settings/withSettings';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
+    &.${theme.bpPrefix}-inline {
+      max-width: 500px;
+    }
+    .${theme.bpPrefix}-label {
+      min-width: 150px;
+      font-weight: 500;
+    }
+    .${theme.bpPrefix}-form-content {
+      width: 100%;
+    }
+  }
+`;
+
+interface VendorCreditNoteFormHeaderFieldsInnerProps
+  extends Pick<WithDialogActionsProps, 'openDialog'> {}
 
 /**
  * Vendor Credit note form header fields.
  */
-function VendorCreditNoteFormHeaderFields({
-  // #withDialogActions
+function VendorCreditNoteFormHeaderFieldsInner({
   openDialog,
+}: VendorCreditNoteFormHeaderFieldsInnerProps) {
+  const theme = useTheme();
+  const fieldsClassName = getFieldsStyle(theme);
+  const dateInputFormatter = useDateInputFormatter();
+  const { values } = useFormikContext<VendorCreditFormValues>();
+  const { vendorCreditSettings } = useVendorCreditNoteFormContext();
+  const vendorcreditAutoIncrement = vendorCreditSettings?.autoIncrement as
+    | boolean
+    | undefined;
+  const vendorcreditNextNumber = vendorCreditSettings?.nextNumber as
+    | number
+    | undefined;
+  const vendorcreditNumberPrefix = vendorCreditSettings?.numberPrefix as
+    | string
+    | undefined;
 
-  // #withSettings
-  vendorcreditAutoIncrement,
-  vendorcreditNumberPrefix,
-  vendorcreditNextNumber,
-}) {
   // Handle vendor credit number changing.
   const handleVendorCreditNumberChange = () => {
     openDialog('vendor-credit-form');
   };
 
   // Handle vendor credit no. field blur.
-  const handleVendorCreditNoBlur = (form, field) => (event) => {
+  const handleVendorCreditNoBlur: React.FocusEventHandler<HTMLInputElement> = (
+    event,
+  ) => {
     const newValue = event.target.value;
+    const oldValue = values.vendorCreditNumber;
 
-    if (field.value !== newValue && vendorcreditAutoIncrement) {
+    if (oldValue !== newValue && vendorcreditAutoIncrement) {
       openDialog('vendor-credit-form', {
         initialFormValues: {
           manualTransactionNo: newValue,
@@ -76,150 +98,127 @@ function VendorCreditNoteFormHeaderFields({
   );
 
   return (
-    <div className={classNames(CLASSES.PAGE_FORM_HEADER_FIELDS)}>
+    <Stack spacing={18} flex={1} className={fieldsClassName}>
       {/* ----------- Vendor name ----------- */}
       <VendorCreditFormVendorSelect />
 
       {/* ----------- Exchange rate ----------- */}
       <VendorCreditNoteExchangeRateInputField
-        name={'exchange_rate'}
+        name={'exchangeRate'}
         formGroupProps={{ label: ' ', inline: true }}
       />
       {/* ------- Vendor Credit date ------- */}
-      <FastField name={'vendor_credit_date'}>
-        {({ form, field: { value }, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'credit_note.label_credit_note_date'} />}
-            inline={true}
-            labelInfo={<FieldRequiredHint />}
-            className={classNames(
-              'form-group--vendor_credit_date',
-              CLASSES.FILL,
-            )}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="vendor_credit_date" />}
-          >
-            <DateInput
-              {...momentFormatter('YYYY/MM/DD')}
-              value={tansformDateValue(value)}
-              onChange={handleDateChange((formattedDate) => {
-                form.setFieldValue('vendor_credit_date', formattedDate);
-              })}
-              popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-              inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
-              }}
-            />
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'vendorCreditDate'}
+        label={intl.get('credit_note.label_credit_note_date')}
+        inline
+        labelInfo={<FieldRequiredHint />}
+        fastField
+      >
+        <FDateInput
+          name={'vendorCreditDate'}
+          {...dateInputFormatter}
+          popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
+          inputProps={{ leftIcon: <Icon icon={'date-range'} />, fill: true }}
+          fill
+          fastField
+        />
+      </FFormGroup>
 
       {/* ----------- Vendor Credit No # ----------- */}
-      <FastField name={'vendor_credit_number'}>
-        {({ form, field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'credit_note.label_credit_note'} />}
-            inline={true}
-            labelInfo={<FieldRequiredHint />}
-            className={('form-group--vendor_credit_number', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="vendor_credit_number" />}
-          >
-            <ControlGroup fill={true}>
-              <InputGroup
-                minimal={true}
-                value={field.value}
-                asyncControl={true}
-                onBlur={handleVendorCreditNoBlur(form, field)}
-              />
-              <InputPrependButton
-                buttonProps={{
-                  onClick: handleVendorCreditNumberChange,
-                  icon: <Icon icon={'settings-18'} />,
-                }}
-                tooltip={true}
-                tooltipProps={{
-                  content: (
-                    <T
-                      id={'setting_your_auto_generated_vendor_credit_number'}
-                    />
-                  ),
-                  position: Position.BOTTOM_LEFT,
-                }}
-              />
-            </ControlGroup>
-          </FormGroup>
-        )}
-      </FastField>
+      <FFormGroup
+        name={'vendorCreditNumber'}
+        label={intl.get('credit_note.label_credit_note')}
+        inline={true}
+        labelInfo={<FieldRequiredHint />}
+        fastField
+      >
+        <ControlGroup fill={true}>
+          <FInputGroup
+            name={'vendorCreditNumber'}
+            asyncControl={true}
+            onBlur={handleVendorCreditNoBlur}
+          />
+          <InputPrependButton
+            buttonProps={{
+              onClick: handleVendorCreditNumberChange,
+              icon: <Icon icon={'settings-18'} />,
+            }}
+            tooltip={true}
+            tooltipProps={{
+              content: (
+                <T id={'setting_your_auto_generated_vendor_credit_number'} />
+              ),
+              position: Position.BOTTOM_LEFT,
+            }}
+          />
+        </ControlGroup>
+      </FFormGroup>
+
       {/* ----------- Reference ----------- */}
-      <FastField name={'reference_no'}>
-        {({ field, meta: { error, touched } }) => (
-          <FormGroup
-            label={<T id={'reference_no'} />}
-            inline={true}
-            className={classNames('form-group--reference', CLASSES.FILL)}
-            intent={inputIntent({ error, touched })}
-            helperText={<ErrorMessage name="reference_no" />}
-          >
-            <InputGroup minimal={true} {...field} />
-          </FormGroup>
-        )}
-      </FastField>
-    </div>
+      <FFormGroup
+        name={'referenceNo'}
+        label={intl.get('reference_no')}
+        inline={true}
+        fastField
+      >
+        <FInputGroup name={'referenceNo'} />
+      </FFormGroup>
+    </Stack>
   );
 }
 
+type VendorOption = { id: number; currencyCode: string };
+
 /**
  * Vendor select field of vendor credit form.
- * @returns {React.ReactNode}
  */
 function VendorCreditFormVendorSelect() {
-  const { values, setFieldValue } = useFormikContext();
+  const { values, setFieldValue } = useFormikContext<VendorCreditFormValues>();
 
   // Vendor Credit form context.
   const { vendors } = useVendorCreditNoteFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
-      name={'vendor_id'}
-      label={<T id={'vendor_name'} />}
+      name={'vendorId'}
+      label={intl.get('vendor_name')}
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
       shouldUpdate={vendorsFieldShouldUpdate}
-      shouldUpdateDeps={{ items: vendors }}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
-      <VendorsSelect
-        name={'vendor_id'}
-        items={vendors}
-        placeholder={<T id={'select_vender_account'} />}
-        onItemChange={(contact) => {
-          setFieldValue('vendor_id', contact.id);
-          setFieldValue('currency_code', contact?.currency_code);
-        }}
-        popoverFill={true}
-        allowCreate={true}
-        fastField={true}
-        shouldUpdate={vendorsFieldShouldUpdate}
-        shouldUpdateDeps={{ items: vendors }}
-      />
-      {values.vendor_id && (
-        <VendorButtonLink vendorId={values.vendor_id}>
-          <T id={'view_vendor_details'} />
-        </VendorButtonLink>
-      )}
+      <>
+        <VendorsSelect
+          name={'vendorId'}
+          items={vendors}
+          placeholder={<T id={'select_vender_account'} />}
+          onItemChange={(contact: VendorOption) => {
+            setFieldValue('vendorId', contact.id);
+            setFieldValue('currencyCode', contact?.currencyCode);
+          }}
+          popoverFill={true}
+          allowCreate={true}
+          fastField={true}
+          shouldUpdate={vendorsFieldShouldUpdate}
+          shouldUpdateDeps={shouldUpdateDeps}
+        />
+        {values.vendorId && (
+          <VendorButtonLink vendorId={Number(values.vendorId)}>
+            <T id={'view_vendor_details'} />
+          </VendorButtonLink>
+        )}
+      </>
     </FFormGroup>
   );
 }
 
-export default compose(
+export const VendorCreditNoteFormHeaderFields = FF.pipe(
+  VendorCreditNoteFormHeaderFieldsInner,
   withDialogActions,
-  withSettings(({ vendorsCreditNoteSetting }) => ({
-    vendorcreditAutoIncrement: vendorsCreditNoteSetting?.autoIncrement,
-    vendorcreditNextNumber: vendorsCreditNoteSetting?.nextNumber,
-    vendorcreditNumberPrefix: vendorsCreditNoteSetting?.numberPrefix,
-  })),
-)(VendorCreditNoteFormHeaderFields);
+);
 
 const VendorButtonLink = styled(VendorDrawerLink)`
   font-size: 11px;

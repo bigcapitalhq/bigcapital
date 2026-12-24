@@ -1,17 +1,14 @@
-// @ts-nocheck
-import React from 'react';
 import { Icon, For, FormattedMessage as T } from '@/components';
-
 import { getFooterLinks } from '@/constants/footerLinks';
 import { useAuthActions } from '@/hooks/state';
 
 /**
  * Footer item link.
  */
-function FooterLinkItem({ title, link }) {
+function FooterLinkItem({ title, link }: { title: string; link: string }) {
   return (
-    <div class="content__links-item">
-      <a href={link} target="_blank">
+    <div className="content__links-item">
+      <a href={link} target="_blank" rel="noreferrer">
         {title}
       </a>
     </div>
@@ -56,7 +53,7 @@ function SetupLeftSectionHeader() {
       </p>
 
       <div className={'content__organization'}>
-        <span class="signout">
+        <span className="signout">
           <a onClick={onClickLogout} href="#">
             <T id={'sign_out'} />
           </a>
@@ -69,7 +66,7 @@ function SetupLeftSectionHeader() {
 /**
  * Wizard setup left section.
  */
-export default function SetupLeftSection() {
+export function SetupLeftSection() {
   return (
     <section className={'setup-page__left-section'}>
       <div className={'content'}>

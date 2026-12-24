@@ -1,50 +1,84 @@
-// @ts-nocheck
-import { useMemo } from 'react';
-import intl from 'react-intl-universal';
 import { Intent } from '@blueprintjs/core';
 import { defaultTo, includes } from 'lodash';
+import { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { DEFAULT_ITEM_UNIT } from './constants';
+import { transformItemFormData } from './ItemForm.schema';
+import type { ItemFormValues } from './types';
+import type { CreateItemBody, Item } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
+import { useSettingsItems } from '@/hooks/query';
+import { useWatch } from '@/hooks/utils';
 import {
   transformToForm,
   transformTableStateToQuery,
   defaultFastFieldShouldUpdate,
 } from '@/utils';
-import { useSettingsSelector } from '@/hooks/state';
-import { transformItemFormData } from './ItemForm.schema';
-import { useWatch } from '@/hooks/utils';
 
-const defaultInitialValues = {
-  active: 1,
+type ItemError = { type: string };
+
+/**
+ * Error types for item operations.
+ */
+export const ItemErrorType = {
+  ItemNameExists: 'ITEM_NAME_EXISTS',
+  InventoryAccountCannotModified: 'INVENTORY_ACCOUNT_CANNOT_MODIFIED',
+  TypeCannotChangeWithItemHasTransactions:
+    'TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS',
+  ItemHasAssociatedTransactions: 'ITEM_HAS_ASSOCIATED_TRANSACTINS',
+  ItemHasAssociatedInventoryAdjustment:
+    'ITEM_HAS_ASSOCIATED_INVENTORY_ADJUSTMENT',
+  ItemHasAssociatedTransactionsPlural: 'ITEM_HAS_ASSOCIATED_TRANSACTIONS',
+} as const;
+
+const defaultInitialValues: ItemFormValues = {
+  active: true,
   name: '',
   type: 'service',
   code: '',
-  cost_price: '',
-  sell_price: '',
-  cost_account_id: '',
-  sell_account_id: '',
-  sell_tax_rate_id: '',
-  inventory_account_id: '',
-  category_id: '',
-  sellable: 1,
+  inventoryTracking: 'none',
+  reorderPoint: '',
+  unit: DEFAULT_ITEM_UNIT,
+  costPrice: '',
+  sellPrice: '',
+  costAccountId: '',
+  sellAccountId: '',
+  sellTaxRateId: '',
+  inventoryAccountId: '',
+  categoryId: '',
+  sellable: true,
   purchasable: true,
-  sell_description: '',
-  purchase_description: '',
-  purchase_tax_rate_id: '',
+  sellDescription: '',
+  purchaseDescription: '',
+  purchaseTaxRateId: '',
+  imageDraft: null,
+  removedImageIds: [],
+};
+
+type ItemsSettings = {
+  preferredCostAccount?: number | string | null;
+  preferredSellAccount?: number | string | null;
+  preferredInventoryAccount?: number | string | null;
 };
 
 /**
  * Initial values in create and edit mode.
  */
-export const useItemFormInitialValues = (item, initialValues) => {
-  const { items: itemsSettings } = useSettingsSelector();
+export const useItemFormInitialValues = (
+  item: Item | undefined,
+  initialValues?: Partial<ItemFormValues>,
+): ItemFormValues => {
+  const { data: itemsSettings } = useSettingsItems() as {
+    data?: ItemsSettings;
+  };
 
   return useMemo(
     () => ({
       ...defaultInitialValues,
-      cost_account_id: defaultTo(itemsSettings?.preferredCostAccount, ''),
-      sell_account_id: defaultTo(itemsSettings?.preferredSellAccount, ''),
-      inventory_account_id: defaultTo(
+      costAccountId: defaultTo(itemsSettings?.preferredCostAccount, ''),
+      sellAccountId: defaultTo(itemsSettings?.preferredSellAccount, ''),
+      inventoryAccountId: defaultTo(
         itemsSettings?.preferredInventoryAccount,
         '',
       ),
@@ -53,18 +87,55 @@ export const useItemFormInitialValues = (item, initialValues) => {
        * values such as `notes` come back from the API as null, so remove those
        * as well.
        */
-      ...transformToForm(
+      ...(transformToForm(
         transformItemFormData(item, defaultInitialValues),
         defaultInitialValues,
-      ),
-      ...initialValues,
+      ) as Partial<ItemFormValues>),
+      ...(initialValues ?? {}),
     }),
     [item, itemsSettings, initialValues],
   );
 };
 
-export const transitionItemTypeKeyToLabel = (itemTypeKey) => {
-  const table = {
+type ItemFormRequestOptions = {
+  itemImagesEnabled: boolean;
+  savedImages?: Item['images'];
+};
+
+/** Build the item save request without sending draft images or preview URLs. */
+export function transformFormValuesToRequest(
+  values: ItemFormValues,
+  { itemImagesEnabled, savedImages }: ItemFormRequestOptions,
+) {
+  const { imageDraft, removedImageIds: removed, ...fields } = values;
+  if (!itemImagesEnabled || (imageDraft === null && removed.length === 0)) {
+    return fields;
+  }
+
+  // Sync the pending image changes with the item so a failed link leaves the form intact.
+  const savedIds = new Set<number>();
+  for (const image of savedImages ?? []) savedIds.add(image.id);
+
+  const imageOrder: number[] = [];
+  const removedImageIds = [...removed];
+  const imageLinks: NonNullable<CreateItemBody['imageLinks']> = [];
+  // Only send IDs and the generic API type. The first ID in imageOrder is the table thumbnail.
+  for (const { id, replaces } of imageDraft ?? []) {
+    imageOrder.push(id);
+    if (replaces) removedImageIds.push(replaces.id);
+    if (!savedIds.has(id)) imageLinks.push({ id, type: 'other' });
+  }
+
+  return {
+    ...fields,
+    ...(imageDraft && { imageOrder }),
+    ...(imageLinks.length > 0 && { imageLinks }),
+    ...(removedImageIds.length > 0 && { removedImageIds }),
+  };
+}
+
+export const transitionItemTypeKeyToLabel = (itemTypeKey: string): string => {
+  const table: Record<string, string> = {
     service: intl.get('service'),
     inventory: intl.get('inventory'),
   };
@@ -72,9 +143,11 @@ export const transitionItemTypeKeyToLabel = (itemTypeKey) => {
 };
 
 // handle delete errors.
-export const handleDeleteErrors = (errors) => {
+export const handleDeleteErrors = (errors: ItemError[]): void => {
   if (
-    errors.find((error) => error.type === 'ITEM_HAS_ASSOCIATED_TRANSACTINS')
+    errors.find(
+      (error) => error.type === ItemErrorType.ItemHasAssociatedTransactions,
+    )
   ) {
     AppToaster.show({
       message: intl.get('the_item_has_associated_transactions'),
@@ -84,7 +157,8 @@ export const handleDeleteErrors = (errors) => {
 
   if (
     errors.find(
-      (error) => error.type === 'ITEM_HAS_ASSOCIATED_INVENTORY_ADJUSTMENT',
+      (error) =>
+        error.type === ItemErrorType.ItemHasAssociatedInventoryAdjustment,
     )
   ) {
     AppToaster.show({
@@ -96,7 +170,8 @@ export const handleDeleteErrors = (errors) => {
   }
   if (
     errors.find(
-      (error) => error.type === 'TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS',
+      (error) =>
+        error.type === ItemErrorType.TypeCannotChangeWithItemHasTransactions,
     )
   ) {
     AppToaster.show({
@@ -107,7 +182,10 @@ export const handleDeleteErrors = (errors) => {
     });
   }
   if (
-    errors.find((error) => error.type === 'ITEM_HAS_ASSOCIATED_TRANSACTIONS')
+    errors.find(
+      (error) =>
+        error.type === ItemErrorType.ItemHasAssociatedTransactionsPlural,
+    )
   ) {
     AppToaster.show({
       message: intl.get('item.error.you_could_not_delete_item_has_associated'),
@@ -116,10 +194,15 @@ export const handleDeleteErrors = (errors) => {
   }
 };
 
+type FastFieldShouldUpdateProps = Record<string, unknown>;
+
 /**
  * Detarmines accounts fast field should update.
  */
-export const accountsFieldShouldUpdate = (newProps, oldProps) => {
+export const accountsFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.items !== oldProps.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -129,7 +212,10 @@ export const accountsFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Detarmines categories fast field should update.
  */
-export const categoriesFieldShouldUpdate = (newProps, oldProps) => {
+export const categoriesFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.categories !== oldProps.categories ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -139,7 +225,10 @@ export const categoriesFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Sell price fast field should update.
  */
-export const sellPriceFieldShouldUpdate = (newProps, oldProps) => {
+export const sellPriceFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.sellable !== oldProps.sellable ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -149,7 +238,10 @@ export const sellPriceFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Sell account fast field should update.
  */
-export const sellAccountFieldShouldUpdate = (newProps, oldProps) => {
+export const sellAccountFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.items !== oldProps.items ||
     newProps.sellable !== oldProps.sellable ||
@@ -160,14 +252,20 @@ export const sellAccountFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Sell description fast field should update.
  */
-export const sellDescriptionFieldShouldUpdate = (newProps, oldProps) => {
+export const sellDescriptionFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.sellable !== oldProps.sellable ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
 
-export const costAccountFieldShouldUpdate = (newProps, oldProps) => {
+export const costAccountFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.accounts !== oldProps.accounts ||
     newProps.purchasable !== oldProps.purchasable ||
@@ -175,28 +273,39 @@ export const costAccountFieldShouldUpdate = (newProps, oldProps) => {
   );
 };
 
-export const costPriceFieldShouldUpdate = (newProps, oldProps) => {
+export const costPriceFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.purchasable !== oldProps.purchasable ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
 
-export const purchaseDescFieldShouldUpdate = (newProps, oldProps) => {
+export const purchaseDescFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
     newProps.purchasable !== oldProps.purchasable ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
 
-export const taxRateFieldShouldUpdate = (newProps, oldProps) => {
+export const taxRateFieldShouldUpdate = (
+  newProps: FastFieldShouldUpdateProps,
+  oldProps: FastFieldShouldUpdateProps,
+): boolean => {
   return (
-    newProps.shouldUpdateDeps.taxRates !== oldProps.shouldUpdateDeps.taxRates ||
+    newProps.shouldUpdateDeps !== oldProps.shouldUpdateDeps ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
 
-export function transformItemsTableState(tableState) {
+export function transformItemsTableState(
+  tableState: Record<string, unknown> & { inactiveMode?: boolean },
+) {
   return {
     ...transformTableStateToQuery(tableState),
     inactive_mode: tableState.inactiveMode,
@@ -206,18 +315,35 @@ export function transformItemsTableState(tableState) {
 /**
  * Transform API errors.
  */
-export const transformSubmitRequestErrors = (error) => {
-  const {
-    response: {
-      data: { errors },
-    },
-  } = error;
-  const fields = {};
+export const transformSubmitRequestErrors = (error: {
+  data: { errors: ItemError[] };
+}): Record<string, string> => {
+  const errors = error.data?.errors ?? [];
+  const fields: Record<string, string> = {};
 
-  if (errors.find((e) => e.type === 'ITEM.NAME.ALREADY.EXISTS')) {
+  for (const { type } of errors) {
+    if (
+      type === 'ITEM_IMAGE_NOT_FOUND' ||
+      type === 'ITEM_IMAGE_INVALID_TYPE' ||
+      type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+    ) {
+      AppToaster.show({
+        message: intl.get(
+          type === 'ITEM_IMAGES_LIMIT_EXCEEDED'
+            ? 'item_image_limit_reached'
+            : 'item_images_link_failed',
+        ),
+        intent: Intent.DANGER,
+      });
+      break;
+    }
+  }
+  if (errors.find((e) => e.type === ItemErrorType.ItemNameExists)) {
     fields.name = intl.get('the_name_used_before');
   }
-  if (errors.find((e) => e.type === 'INVENTORY_ACCOUNT_CANNOT_MODIFIED')) {
+  if (
+    errors.find((e) => e.type === ItemErrorType.InventoryAccountCannotModified)
+  ) {
     AppToaster.show({
       message: intl.get('cannot_change_item_inventory_account'),
       intent: Intent.DANGER,
@@ -225,7 +351,7 @@ export const transformSubmitRequestErrors = (error) => {
   }
   if (
     errors.find(
-      (e) => e.type === 'TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS',
+      (e) => e.type === ItemErrorType.TypeCannotChangeWithItemHasTransactions,
     )
   ) {
     AppToaster.show({
@@ -238,18 +364,25 @@ export const transformSubmitRequestErrors = (error) => {
   return fields;
 };
 
+type ItemQuery = {
+  // react-query error is typed as `unknown` or `Error`; we inspect for axios shape at runtime.
+  error: unknown;
+  isError: boolean;
+};
+
 /**
  * Watches and handles item response not found error.
- * @param {*} itemQuery
  */
-export function useWatchItemError(itemQuery) {
+export function useWatchItemError(itemQuery: ItemQuery): void {
   const { error, isError } = itemQuery;
 
   // History context.
   const history = useHistory();
 
   useWatch(() => {
-    if (isError && includes([400, 404], error.response.status)) {
+    const status = (error as { response?: { status?: number } } | null)
+      ?.response?.status;
+    if (isError && includes([400, 404], status)) {
       AppToaster.show({
         message: 'The given item not found.',
         intent: Intent.DANGER,

@@ -1,32 +1,25 @@
-// @ts-nocheck
-import intl from 'react-intl-universal';
-import classNames from 'classnames';
-import { Formik, Form } from 'formik';
 import { Intent } from '@blueprintjs/core';
-import { sumBy, isEmpty } from 'lodash';
+import { css } from '@emotion/css';
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-
-import { CLASSES } from '@/constants/classes';
+import {
+  ReceiptSyncAutoExRateToForm,
+  ReceiptSyncIncrementSettingsToForm,
+} from './components';
 import {
   EditReceiptFormSchema,
   CreateReceiptFormSchema,
 } from './ReceiptForm.schema';
-
+import { ReceiptFormDialogs } from './ReceiptFormDialogs';
+import { ReceiptFormFloatingActions } from './ReceiptFormFloatingActions';
+import { ReceiptFormFooter } from './ReceiptFormFooter';
+import { ReceiptFormHeader as ReceiptFromHeader } from './ReceiptFormHeader';
 import { useReceiptFormContext } from './ReceiptFormProvider';
-
-import ReceiptFromHeader from './ReceiptFormHeader';
-import ReceiptItemsEntriesEditor from './ReceiptItemsEntriesEditor';
-import ReceiptFormFloatingActions from './ReceiptFormFloatingActions';
-import ReceiptFormFooter from './ReceiptFormFooter';
-import ReceiptFormDialogs from './ReceiptFormDialogs';
-import ReceiptFormTopBar from './ReceiptFormTopbar';
-
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withCurrentOrganization from '@/containers/Organization/withCurrentOrganization';
-
-import { AppToaster } from '@/components';
-import { compose, orderingLinesIndexes, transactionNumber } from '@/utils';
+import { ReceiptFormTopBar } from './ReceiptFormTopbar';
+import { ReceiptItemsEntriesEditor } from './ReceiptItemsEntriesEditor';
 import {
   transformToEditForm,
   defaultReceipt,
@@ -34,26 +27,22 @@ import {
   transformFormValuesToRequest,
   resetFormState,
 } from './utils';
-import {
-  ReceiptSyncAutoExRateToForm,
-  ReceiptSyncIncrementSettingsToForm,
-} from './components';
+import type { ReceiptFormValues } from './utils';
+import { AppToaster } from '@/components';
+import { PageForm } from '@/components/PageForm';
+import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
+import { isItemOrDescriptionEntry } from '@/containers/Entries/utils';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { orderingLinesIndexes, safeSumBy, transactionNumber } from '@/utils';
+
+type ReceiptFormRootProps = Record<string, never>;
 
 /**
  * Receipt form.
  */
-function ReceiptForm({
-  // #withSettings
-  receiptNextNumber,
-  receiptNumberPrefix,
-  receiptAutoIncrement,
-  receiptTermsConditions,
-  receiptMessage,
-  preferredDepositAccount,
+function ReceiptFormRoot({}: ReceiptFormRootProps) {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
-  // #withCurrentOrganization
-  organization: { base_currency },
-}) {
   const history = useHistory();
 
   // Receipt form context.
@@ -63,7 +52,24 @@ function ReceiptForm({
     createReceiptMutate,
     submitPayload,
     isNewMode,
+    saleReceiptState,
+    receiptSettings,
   } = useReceiptFormContext();
+
+  const receiptNextNumber = receiptSettings?.nextNumber as number | undefined;
+  const receiptNumberPrefix = receiptSettings?.numberPrefix as
+    | string
+    | undefined;
+  const receiptAutoIncrement = receiptSettings?.autoIncrement as
+    | boolean
+    | undefined;
+  const receiptTermsConditions = receiptSettings?.termsConditions as
+    | string
+    | undefined;
+  const receiptMessage = receiptSettings?.receiptMessage as string | undefined;
+  const preferredDepositAccount = receiptSettings?.preferredDepositAccount as
+    | string
+    | undefined;
 
   // The next receipt number.
   const nextReceiptNumber = transactionNumber(
@@ -71,30 +77,29 @@ function ReceiptForm({
     receiptNextNumber,
   );
   // Initial values in create and edit mode.
-  const initialValues = {
-    ...(!isEmpty(receipt)
-      ? { ...transformToEditForm(receipt) }
-      : {
-          ...defaultReceipt,
-          ...(receiptAutoIncrement && {
-            receipt_number: nextReceiptNumber,
-          }),
-          deposit_account_id: parseInt(preferredDepositAccount),
-          entries: orderingLinesIndexes(defaultReceipt.entries),
-          currency_code: base_currency,
-          receipt_message: receiptMessage,
-          terms_conditions: receiptTermsConditions,
+  const initialValues: ReceiptFormValues = !isEmpty(receipt)
+    ? transformToEditForm(receipt)
+    : {
+        ...defaultReceipt,
+        ...(receiptAutoIncrement && {
+          receiptNumber: nextReceiptNumber,
         }),
-  };
+        depositAccountId: parseInt(preferredDepositAccount ?? ''),
+        entries: orderingLinesIndexes(defaultReceipt.entries),
+        currencyCode: baseCurrency ?? '',
+        receiptMessage: receiptMessage ?? '',
+        termsConditions: receiptTermsConditions ?? '',
+        pdfTemplateId: saleReceiptState?.defaultTemplateId ?? '',
+      };
   // Handle the form submit.
   const handleFormSubmit = (
-    values,
-    { setErrors, setSubmitting, resetForm },
+    values: ReceiptFormValues,
+    { setErrors, setSubmitting, resetForm }: FormikHelpers<ReceiptFormValues>,
   ) => {
     const entries = values.entries.filter(
-      (item) => item.item_id && item.quantity,
+      (item) => isItemOrDescriptionEntry(item) && item.quantity,
     );
-    const totalQuantity = sumBy(entries, (entry) => parseInt(entry.quantity));
+    const totalQuantity = safeSumBy(entries, 'quantity');
 
     if (totalQuantity === 0) {
       AppToaster.show({
@@ -106,41 +111,41 @@ function ReceiptForm({
     }
     const form = {
       ...transformFormValuesToRequest(values),
-      closed: submitPayload.status,
+      closed: !!submitPayload?.status,
     };
     // Handle the request success.
-    const onSuccess = (response) => {
+    const onSuccess = () => {
       AppToaster.show({
         message: intl.get(
           isNewMode
             ? 'the_receipt_has_been_created_successfully'
             : 'the_receipt_has_been_edited_successfully',
-          { number: values.receipt_number },
+          { number: values.receiptNumber },
         ),
         intent: Intent.SUCCESS,
       });
       setSubmitting(false);
 
-      if (submitPayload.redirect) {
+      if (submitPayload?.redirect) {
         history.push('/receipts');
       }
-      if (submitPayload.resetForm) {
-        resetFormState();
+      if (submitPayload?.resetForm) {
+        resetFormState({ resetForm, initialValues, values });
       }
     };
 
     // Handle the request error.
     const onError = ({
-      response: {
-        data: { errors },
-      },
+      data: { errors },
+    }: {
+      data: { errors: Array<{ type: string }> };
     }) => {
       if (errors) {
         handleErrors(errors, { setErrors });
       }
       setSubmitting(false);
     };
-    if (!isNewMode) {
+    if (!isNewMode && receipt) {
       editReceiptMutate([receipt.id, form]).then(onSuccess).catch(onError);
     } else {
       createReceiptMutate(form).then(onSuccess).catch(onError);
@@ -148,48 +153,43 @@ function ReceiptForm({
   };
 
   return (
-    <div
-      className={classNames(
-        CLASSES.PAGE_FORM,
-        CLASSES.PAGE_FORM_STRIP_STYLE,
-        CLASSES.PAGE_FORM_RECEIPT,
-      )}
+    <Formik<ReceiptFormValues>
+      validationSchema={
+        isNewMode ? CreateReceiptFormSchema : EditReceiptFormSchema
+      }
+      initialValues={initialValues}
+      onSubmit={handleFormSubmit}
     >
-      <Formik
-        validationSchema={
-          isNewMode ? CreateReceiptFormSchema : EditReceiptFormSchema
-        }
-        initialValues={initialValues}
-        onSubmit={handleFormSubmit}
+      <Form
+        className={css({
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+        })}
       >
-        <Form>
-          <ReceiptFormTopBar />
-          <ReceiptFromHeader />
-          <ReceiptItemsEntriesEditor />
-          <ReceiptFormFooter />
-          <ReceiptFormFloatingActions />
+        <PageForm flex={1}>
+          <PageForm.Body>
+            <ReceiptFormTopBar />
+            <ReceiptFromHeader />
+            <ReceiptItemsEntriesEditor />
+            <ReceiptFormFooter />
+          </PageForm.Body>
 
-          {/*---------- Dialogs ---------*/}
-          <ReceiptFormDialogs />
+          <PageForm.Footer>
+            <ReceiptFormFloatingActions />
+          </PageForm.Footer>
+        </PageForm>
 
-          {/*---------- Effects ---------*/}
-          <ReceiptSyncIncrementSettingsToForm />
-          <ReceiptSyncAutoExRateToForm />
-        </Form>
-      </Formik>
-    </div>
+        {/*---------- Dialogs ---------*/}
+        <ReceiptFormDialogs />
+
+        {/*---------- Effects ---------*/}
+        <ReceiptSyncIncrementSettingsToForm />
+        <ReceiptSyncAutoExRateToForm />
+      </Form>
+    </Formik>
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withSettings(({ receiptSettings }) => ({
-    receiptNextNumber: receiptSettings?.nextNumber,
-    receiptNumberPrefix: receiptSettings?.numberPrefix,
-    receiptAutoIncrement: receiptSettings?.autoIncrement,
-    receiptMessage: receiptSettings?.receiptMessage,
-    receiptTermsConditions: receiptSettings?.termsConditions,
-    preferredDepositAccount: receiptSettings?.preferredDepositAccount,
-  })),
-  withCurrentOrganization(),
-)(ReceiptForm);
+export const ReceiptForm = FF.pipe(ReceiptFormRoot, withDashboardActions);

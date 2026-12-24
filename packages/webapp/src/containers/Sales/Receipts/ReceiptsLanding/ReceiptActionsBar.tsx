@@ -1,15 +1,26 @@
-// @ts-nocheck
-import React, { useState } from 'react';
 import {
   Button,
   Classes,
   NavbarDivider,
   NavbarGroup,
   Intent,
+  MenuDivider,
+  MenuItem,
   Alignment,
 } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
+import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { useBulkDeleteReceiptsDialog } from './hooks/use-bulk-delete-receipts-dialog';
+import { useReceiptsListContext } from './ReceiptsListProvider';
+import { withReceipts } from './withReceipts';
+import { withReceiptsActions } from './withReceiptsActions';
+import type { WithReceiptsProps } from './withReceipts';
+import type { WithReceiptsActionsProps } from './withReceiptsActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
   Icon,
   AdvancedFilterPopover,
@@ -17,45 +28,70 @@ import {
   FormattedMessage as T,
   DashboardRowsHeightButton,
 } from '@/components';
-
 import {
   Can,
   If,
   DashboardActionsBar,
+  DashboardSearchButton,
+  DashboardPreferencesButton,
   DashboardActionViewsList,
 } from '@/components';
-
-import withReceipts from './withReceipts';
-import withReceiptsActions from './withReceiptsActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
-
-import { useReceiptsListContext } from './ReceiptsListProvider';
+import {
+  SaleReceiptAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
+import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useSaveSettings } from '@/hooks/query';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshReceipts } from '@/hooks/query/receipts';
-import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-import { compose } from '@/utils';
+interface ReceiptActionsBarProps
+  extends Pick<WithReceiptsProps, 'receiptSelectedRows'>,
+    WithReceiptsActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps {
+  searchKeyword?: string;
+  receiptsFilterConditions: any[];
+}
 
 /**
  * Receipts actions bar.
  */
-function ReceiptActionsBar({
+function ReceiptActionsBarInner({
+  searchKeyword = '',
   // #withReceiptsActions
   setReceiptsTableState,
 
   // #withReceipts
   receiptsFilterConditions,
+  receiptSelectedRows = [],
 
-  // #withSettings
-  receiptsTableSize,
+  // #withDialogActions
+  openDialog,
 
-  // #withSettingsActions
-  addSetting,
-}) {
+  // #withDrawerActions
+  openDrawer,
+}: ReceiptActionsBarProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
+
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
   // Sale receipts list context.
-  const { receiptsViews, fields } = useReceiptsListContext();
+  const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
+    useReceiptsListContext();
+  const receiptsTableSize = receiptSettings?.tableSize as string | undefined;
+
+  // Exports pdf document.
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
 
   // Handle new receipt button click.
   const onClickNewReceipt = () => {
@@ -65,7 +101,7 @@ function ReceiptActionsBar({
   // Sale receipt refresh action.
   const { refresh } = useRefreshReceipts();
 
-  const handleTabChange = (view) => {
+  const handleTabChange = (view: { slug?: string } | null) => {
     setReceiptsTableState({
       viewSlug: view ? view.slug : null,
     });
@@ -77,14 +113,57 @@ function ReceiptActionsBar({
   };
 
   // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('salesReceipts', 'tableSize', size);
+  const handleTableRowSizeChange = (size: any) => {
+    saveSettings({
+      options: [{ group: 'salesReceipts', key: 'tableSize', value: size }],
+    });
   };
 
   // Handle the import button click.
   const handleImportBtnClick = () => {
     history.push('/receipts/import');
   };
+
+  // Handle the export button click.
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'sale_receipt' });
+  };
+  // Handle print button click.
+  const handlePrintButtonClick = () => {
+    downloadExportPdf({ resource: 'SaleReceipt' });
+  };
+  // Handle customize button click.
+  const handleCustomizeBtnClick = () => {
+    openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleReceipt' });
+  };
+
+  /** Opens receipt preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/receipts');
+  };
+
+  const { openBulkDeleteDialog, isValidatingBulkDeleteReceipts } =
+    useBulkDeleteReceiptsDialog();
+
+  if (!isEmpty(receiptSelectedRows)) {
+    const handleBulkDelete = () => {
+      openBulkDeleteDialog(receiptSelectedRows);
+    };
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteReceipts}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
+  }
 
   return (
     <DashboardActionsBar>
@@ -111,7 +190,7 @@ function ReceiptActionsBar({
             conditions: receiptsFilterConditions,
             defaultFieldKey: 'reference_no',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: any) => {
               setReceiptsTableState({ filterRoles: filterConditions });
             },
           }}
@@ -131,10 +210,10 @@ function ReceiptActionsBar({
         </If>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={'16'} />}
+          icon={<Icon icon={'print-16'} iconSize={16} />}
           text={<T id={'print'} />}
+          onClick={handlePrintButtonClick}
         />
-
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon={'file-import-16'} />}
@@ -143,17 +222,46 @@ function ReceiptActionsBar({
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={'16'} />}
+          icon={<Icon icon={'file-export-16'} iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={receiptsTableSize}
           onChange={handleTableRowSizeChange}
         />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
+        />
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -164,13 +272,14 @@ function ReceiptActionsBar({
   );
 }
 
-export default compose(
-  withReceiptsActions,
-  withSettingsActions,
-  withReceipts(({ receiptTableState }) => ({
+export const ReceiptActionsBar = FF.pipe(
+  ReceiptActionsBarInner,
+  withDrawerActions,
+  withDialogActions,
+  withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
+    searchKeyword: receiptTableState.searchKeyword,
     receiptsFilterConditions: receiptTableState.filterRoles,
+    receiptSelectedRows,
   })),
-  withSettings(({ receiptSettings }) => ({
-    receiptsTableSize: receiptSettings?.tableSize,
-  })),
-)(ReceiptActionsBar);
+  withReceiptsActions,
+);

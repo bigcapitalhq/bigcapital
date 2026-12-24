@@ -1,14 +1,23 @@
-// @ts-nocheck
-import React from 'react';
-import * as R from 'ramda';
-import intl from 'react-intl-universal';
-import moment from 'moment';
-import { AppToaster } from '@/components';
 import { Intent } from '@blueprintjs/core';
 import { useFormikContext } from 'formik';
+import * as FF from 'fp-ts/function';
 import { first, sumBy } from 'lodash';
+import moment from 'moment';
+import React from 'react';
+import intl from 'react-intl-universal';
 import { useExpenseFormContext } from './ExpenseFormPageProvider';
-
+import type {
+  ExpenseEntry,
+  ExpenseErrorResponse,
+  ExpenseFormValues,
+} from './types';
+import type { Expense } from '@bigcapital/sdk-ts';
+import { AppToaster } from '@/components';
+import {
+  transformAttachmentsToForm,
+  transformAttachmentsToRequest,
+} from '@/containers/Attachments/utils';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import {
   defaultFastFieldShouldUpdate,
   transformToForm,
@@ -17,7 +26,6 @@ import {
   orderingLinesIndexes,
   formattedAmount,
 } from '@/utils';
-import { useCurrentOrganization } from '@/hooks/state';
 
 const ERROR = {
   EXPENSE_ALREADY_PUBLISHED: 'EXPENSE.ALREADY.PUBLISHED',
@@ -27,32 +35,34 @@ const ERROR = {
 
 export const MIN_LINES_NUMBER = 1;
 
-export const defaultExpenseEntry = {
+export const defaultExpenseEntry: ExpenseEntry = {
   amount: '',
-  expense_account_id: '',
+  expenseAccountId: '',
   description: '',
-  landed_cost: 0,
-  project_id: '',
+  landedCost: 0,
 };
 
-export const defaultExpense = {
-  payment_account_id: '',
-  beneficiary: '',
-  payment_date: moment(new Date()).format('YYYY-MM-DD'),
+export const defaultExpense: ExpenseFormValues = {
+  paymentAccountId: '',
+  payeeId: null,
+  paymentDate: moment(new Date()).format('YYYY-MM-DD'),
   description: '',
-  reference_no: '',
-  currency_code: '',
+  referenceNo: '',
+  currencyCode: '',
   publish: '',
-  branch_id: '',
-  exchange_rate: 1,
+  branchId: '',
+  exchangeRate: 1,
   categories: [...repeatValue(defaultExpenseEntry, MIN_LINES_NUMBER)],
+  attachments: [],
 };
 
-/**
- * Transform API errors in toasts messages.
- */
-export const transformErrors = (errors, { setErrors }) => {
-  const hasError = (errorType) => errors.some((e) => e.type === errorType);
+/** Shows the errors returned when an expense cannot be saved. */
+export const transformErrors = (
+  errors: ExpenseErrorResponse[],
+  { setErrors }: { setErrors: (errors: any) => void },
+) => {
+  const hasError = (errorType: string) =>
+    errors.some((e) => e.type === errorType);
 
   if (hasError(ERROR.EXPENSE_ALREADY_PUBLISHED)) {
     setErrors(
@@ -75,11 +85,11 @@ export const transformErrors = (errors, { setErrors }) => {
  * Transformes the expense to form initial values in edit mode.
  */
 export const transformToEditForm = (
-  expense,
-  defaultExpense,
-  linesNumber = 4,
-) => {
-  const expenseEntry = defaultExpense.categories[0];
+  expense: Expense,
+  defaultValues: ExpenseFormValues,
+  linesNumber = MIN_LINES_NUMBER,
+): ExpenseFormValues => {
+  const expenseEntry = defaultValues.categories[0];
   const initialEntries = [
     ...expense.categories.map((category) => ({
       ...transformToForm(category, expenseEntry),
@@ -89,20 +99,24 @@ export const transformToEditForm = (
       Math.max(linesNumber - expense.categories.length, 0),
     ),
   ];
-  const categories = R.compose(
+  const categories = FF.pipe(
+    initialEntries,
     ensureEntriesHasEmptyLine(MIN_LINES_NUMBER, expenseEntry),
-  )(initialEntries);
+  ) as unknown as ExpenseEntry[];
+
+  const attachments = transformAttachmentsToForm(expense);
 
   return {
-    ...transformToForm(expense, defaultExpense),
+    ...transformToForm(expense, defaultValues),
     categories,
-  };
+    attachments,
+  } as ExpenseFormValues;
 };
 
 /**
  * Detarmine cusotmers fast-field should update.
  */
-export const customersFieldShouldUpdate = (newProps, oldProps) => {
+export const customersFieldShouldUpdate = (newProps: any, oldProps: any) => {
   return (
     newProps.shouldUpdateDeps.items !== oldProps.shouldUpdateDeps.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -112,7 +126,7 @@ export const customersFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Detarmine accounts fast-field should update.
  */
-export const accountsFieldShouldUpdate = (newProps, oldProps) => {
+export const accountsFieldShouldUpdate = (newProps: any, oldProps: any) => {
   return (
     newProps.items !== oldProps.items ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
@@ -122,64 +136,87 @@ export const accountsFieldShouldUpdate = (newProps, oldProps) => {
 /**
  * Filter expense entries that has no amount or expense account.
  */
-export const filterNonZeroEntries = (categories) => {
+export const filterNonZeroEntries = (categories: ExpenseEntry[]) => {
   return categories.filter(
-    (category) => category.amount && category.expense_account_id,
+    (category) => category.amount && category.expenseAccountId,
   );
 };
 
 /**
  * Transformes the form values to request body.
  */
-export const transformFormValuesToRequest = (values) => {
+export const transformFormValuesToRequest = (values: ExpenseFormValues) => {
   const categories = filterNonZeroEntries(values.categories);
+  const attachments = transformAttachmentsToRequest(values);
 
   return {
     ...values,
-    categories: R.compose(orderingLinesIndexes)(categories),
+    categories: FF.pipe(categories, orderingLinesIndexes),
+    attachments,
   };
 };
 
 export const useSetPrimaryBranchToForm = () => {
-  const { setFieldValue } = useFormikContext();
-  const { branches, isBranchesSuccess } = useExpenseFormContext();
+  const { setFieldValue } = useFormikContext<ExpenseFormValues>();
+  const { branches, isBranchesSuccess, isNewMode } = useExpenseFormContext();
 
   React.useEffect(() => {
-    if (isBranchesSuccess) {
+    if (isBranchesSuccess && isNewMode) {
       const primaryBranch = branches.find((b) => b.primary) || first(branches);
 
       if (primaryBranch) {
-        setFieldValue('branch_id', primaryBranch.id);
+        setFieldValue('branchId', primaryBranch.id);
       }
     }
-  }, [isBranchesSuccess, setFieldValue, branches]);
+  }, [isBranchesSuccess, setFieldValue, branches, isNewMode]);
 };
 
 /**
- * Retreives the Journal totals.
+ * Retrieves the expense subtotal.
+ * @returns {number}
  */
-export const useExpensesTotals = () => {
+export const useExpenseSubtotal = () => {
   const {
-    values: { categories, currency_code: currencyCode },
-  } = useFormikContext();
+    values: { categories },
+  } = useFormikContext<ExpenseFormValues>();
 
-  const total = sumBy(categories, 'amount');
+  return React.useMemo(() => sumBy(categories, 'amount'), [categories]);
+};
 
-  // Retrieves the formatted total money.
-  const formattedTotal = React.useMemo(
-    () => formattedAmount(total, currencyCode),
-    [total, currencyCode],
-  );
-  // Retrieves the formatted subtotal.
-  const formattedSubtotal = React.useMemo(
-    () => formattedAmount(total, currencyCode, { money: false }),
-    [total, currencyCode],
-  );
+/**
+ * Retrieves the expense subtotal formatted.
+ * @returns {string}
+ */
+export const useExpenseSubtotalFormatted = () => {
+  const subtotal = useExpenseSubtotal();
+  const {
+    values: { currencyCode },
+  } = useFormikContext<ExpenseFormValues>();
 
-  return {
-    formattedTotal,
-    formattedSubtotal,
-  };
+  return formattedAmount(subtotal, currencyCode);
+};
+
+/**
+ * Retrieves the expense total.
+ * @returns {number}
+ */
+export const useExpenseTotal = () => {
+  const subtotal = useExpenseSubtotal();
+
+  return subtotal;
+};
+
+/**
+ * Retrieves the expense total formatted.
+ * @returns {string}
+ */
+export const useExpenseTotalFormatted = () => {
+  const total = useExpenseTotal();
+  const {
+    values: { currencyCode },
+  } = useFormikContext<ExpenseFormValues>();
+
+  return formattedAmount(total, currencyCode);
 };
 
 /**
@@ -187,12 +224,12 @@ export const useExpensesTotals = () => {
  * @returns {boolean}
  */
 export const useExpensesIsForeign = () => {
-  const { values } = useFormikContext();
-  const currentOrganization = useCurrentOrganization();
+  const { values } = useFormikContext<ExpenseFormValues>();
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
   const isForeignExpenses = React.useMemo(
-    () => values.currency_code !== currentOrganization.base_currency,
-    [values.currency_code, currentOrganization.base_currency],
+    () => values.currencyCode !== baseCurrency,
+    [values.currencyCode, baseCurrency],
   );
   return isForeignExpenses;
 };

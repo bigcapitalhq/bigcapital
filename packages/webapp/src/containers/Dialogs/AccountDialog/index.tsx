@@ -1,20 +1,29 @@
-// @ts-nocheck
+import * as FF from 'fp-ts/function';
 import React, { lazy } from 'react';
-import { FormattedMessage as T } from '@/components';
-import { Dialog, DialogSuspense } from '@/components';
-import withDialogRedux from '@/components/DialogReduxConnect';
-import { compose } from '@/utils';
+import type { AccountDialogPayload } from './types';
+import { Dialog, DialogSuspense, FormattedMessage as T } from '@/components';
+import withDialogRedux, {
+  DialogBaseProps,
+} from '@/components/DialogReduxConnect';
+import styles from '@/style/pages/Accounts/AccountFormDialog.module.scss';
 
-const AccountDialogContent = lazy(() => import('./AccountDialogContent'));
+const AccountDialogContent = lazy(() =>
+  import('./AccountDialogContent').then((m) => ({
+    default: m.AccountDialogContent,
+  })),
+);
 
-/**
- * Account form dialog.
- */
+interface AccountFormDialogProps extends DialogBaseProps {
+  dialogName: string;
+  payload: AccountDialogPayload;
+}
+
+/** Opens the account editor with its scoped dialog layout. */
 function AccountFormDialog({
   dialogName,
-  payload = { action: '', id: null },
+  payload = { action: '', accountId: null },
   isOpen,
-}) {
+}: AccountFormDialogProps): React.ReactElement {
   return (
     <Dialog
       name={dialogName}
@@ -25,16 +34,16 @@ function AccountFormDialog({
           <T id={'new_account'} />
         )
       }
-      className={'dialog--account-form'}
+      className={styles.dialog}
       autoFocus={true}
       canEscapeKeyClose={true}
       isOpen={isOpen}
     >
-      <DialogSuspense>
+      <DialogSuspense testId={'account-form-dialog'}>
         <AccountDialogContent dialogName={dialogName} payload={payload} />
       </DialogSuspense>
     </Dialog>
   );
 }
 
-export default compose(withDialogRedux())(AccountFormDialog);
+export const index = FF.pipe(AccountFormDialog, withDialogRedux());

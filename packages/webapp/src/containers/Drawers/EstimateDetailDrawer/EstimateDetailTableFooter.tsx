@@ -1,7 +1,6 @@
-// @ts-nocheck
 import React from 'react';
 import styled from 'styled-components';
-
+import { useEstimateDetailDrawerContext } from './EstimateDetailDrawerProvider';
 import {
   T,
   TotalLines,
@@ -9,25 +8,46 @@ import {
   TotalLineBorderStyle,
   TotalLineTextStyle,
 } from '@/components';
-import { useEstimateDetailDrawerContext } from './EstimateDetailDrawerProvider';
 
 /**
  * Estimate details panel footer content.
  */
-export default function EstimateDetailTableFooter() {
+export function EstimateDetailTableFooter() {
   const { estimate } = useEstimateDetailDrawerContext();
+
+  if (!estimate) {
+    return null;
+  }
 
   return (
     <EstimateDetailsFooterRoot>
       <EstimateTotalLines labelColWidth={'180px'} amountColWidth={'180px'}>
         <TotalLine
           title={<T id={'estimate.details.subtotal'} />}
-          value={estimate.formatted_subtotal}
+          value={estimate.formattedSubtotal}
           borderStyle={TotalLineBorderStyle.SingleDark}
         />
+        {estimate?.discountAmountFormatted && (
+          <TotalLine
+            title={
+              estimate.discountPercentageFormatted
+                ? `Discount [${estimate.discountPercentageFormatted}]`
+                : 'Discount'
+            }
+            value={estimate.discountAmountFormatted}
+            textStyle={TotalLineTextStyle.Regular}
+          />
+        )}
+        {estimate?.adjustmentFormatted && (
+          <TotalLine
+            title="Adjustment"
+            value={estimate.adjustmentFormatted}
+            textStyle={TotalLineTextStyle.Regular}
+          />
+        )}
         <TotalLine
           title={<T id={'estimate.details.total'} />}
-          value={estimate.formatted_amount}
+          value={estimate.totalFormatted}
           borderStyle={TotalLineBorderStyle.DoubleDark}
           textStyle={TotalLineTextStyle.Bold}
         />

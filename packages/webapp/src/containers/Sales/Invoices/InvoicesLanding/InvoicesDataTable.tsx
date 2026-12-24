@@ -1,183 +1,133 @@
-// @ts-nocheck
-import React, { useCallback } from 'react';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { useHistory } from 'react-router-dom';
-
-import InvoicesEmptyStatus from './InvoicesEmptyStatus';
-
-import { TABLES } from '@/constants/tables';
-import {
-  DataTable,
-  DashboardContentTable,
-  TableSkeletonHeader,
-  TableSkeletonRows,
-} from '@/components';
-
-import withInvoices from './withInvoices';
-import withInvoiceActions from './withInvoiceActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withDashboardActions from '@/containers/Dashboard/withDashboardActions';
-import withSettings from '@/containers/Settings/withSettings';
-
-import { useMemorizedColumnsWidths } from '@/hooks';
 import { useInvoicesTableColumns, ActionsMenu } from './components';
+import { InvoicesEmptyStatus } from './InvoicesEmptyStatus';
 import { useInvoicesListContext } from './InvoicesListProvider';
-
-import { compose } from '@/utils';
+import { withInvoiceActions } from './withInvoiceActions';
+import { withInvoices } from './withInvoices';
+import type { InvoiceTableRow } from './components';
+import type { WithInvoiceActionsProps } from './withInvoiceActions';
+import type { WithInvoicesProps } from './withInvoices';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import { createDashboardListTable } from '@/components/Datatable/DashboardListTable';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import { isSmallTableSize, TABLES } from '@/constants/tables';
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 
-/**
- * Invoices datatable.
- */
-function InvoicesDataTable({
-  // #withInvoicesActions
+const Table = createDashboardListTable({
+  tableName: TABLES.INVOICES,
+  rowName: 'invoice',
+  identifierColumn: 'invoice_no',
+  ActionsMenu,
+});
+
+interface InvoicesDataTableProps
+  extends Pick<
+      WithInvoicesProps,
+      'invoicesTableState' | 'invoicesSelectedRows'
+    >,
+    WithInvoiceActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps,
+    WithDialogActionsProps {}
+
+function InvoicesDataTableInner({
   setInvoicesTableState,
-
-  // #withInvoices
+  setInvoicesSelectedRows,
   invoicesTableState,
-
-  // #withAlertsActions
+  invoicesSelectedRows,
   openAlert,
-
-  // #withDrawerActions
   openDrawer,
-
-  // #withDialogAction
   openDialog,
-
-  // #withSettings
-  invoicesTableSize,
-}) {
+}: InvoicesDataTableProps) {
   const history = useHistory();
 
-  // Invoices list context.
   const {
     invoices,
     pagination,
     isEmptyStatus,
     isInvoicesLoading,
     isInvoicesFetching,
+    invoiceSettings,
   } = useInvoicesListContext();
-
-  // Invoices table columns.
   const columns = useInvoicesTableColumns();
-
-  // Handle delete sale invoice.
-  const handleDeleteInvoice = ({ id }) => {
+  const handleDeleteInvoice = ({ id }: InvoiceTableRow) => {
     openAlert('invoice-delete', { invoiceId: id });
   };
 
-  // Handle cancel/confirm invoice deliver.
-  const handleDeliverInvoice = ({ id }) => {
+  const handleDeliverInvoice = ({ id }: InvoiceTableRow) => {
     openAlert('invoice-deliver', { invoiceId: id });
   };
 
-  // Handle edit sale invoice.
-  const handleEditInvoice = (invoice) => {
+  const handleEditInvoice = (invoice: InvoiceTableRow) => {
     history.push(`/invoices/${invoice.id}/edit`);
   };
 
-  // Handle convert to credit note.
-  const handleConvertToCreitNote = ({ id }) => {
+  const handleConvertToCreditNote = ({ id }: InvoiceTableRow) => {
     history.push(`/credit-notes/new?from_invoice_id=${id}`, { invoiceId: id });
   };
 
-  // handle quick payment receive.
-  const handleQuickPaymentReceive = ({ id }) => {
+  const handleQuickPaymentReceive = ({ id }: InvoiceTableRow) => {
     openDialog('quick-payment-receive', { invoiceId: id });
   };
 
-  // Handle view detail invoice.
-  const handleViewDetailInvoice = ({ id }) => {
+  const handleViewDetailInvoice = ({ id }: InvoiceTableRow) => {
     openDrawer(DRAWERS.INVOICE_DETAILS, { invoiceId: id });
   };
 
-  // Handle print invoices.
-  const handlePrintInvoice = ({ id }) => {
+  const handlePrintInvoice = ({ id }: InvoiceTableRow) => {
     openDialog('invoice-pdf-preview', { invoiceId: id });
   };
 
-  // Handle send mail invoice.
-  const handleSendMailInvoice = ({ id }) => {
-    openDialog(DialogsName.InvoiceMail, { invoiceId: id });
+  const handleSendMailInvoice = ({ id }: InvoiceTableRow) => {
+    openDrawer(DRAWERS.INVOICE_SEND_MAIL, { invoiceId: id });
   };
 
-  // Handle cell click.
-  const handleCellClick = (cell, event) => {
-    openDrawer(DRAWERS.INVOICE_DETAILS, { invoiceId: cell.row.original.id });
-  };
-
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.INVOICES);
-
-  // Handles fetch data once the table state change.
-  const handleDataTableFetchData = useCallback(
-    ({ pageSize, pageIndex, sortBy }) => {
-      setInvoicesTableState({
-        pageSize,
-        pageIndex,
-        sortBy,
-      });
-    },
-    [setInvoicesTableState],
-  );
-
-  // Display invoice empty status instead of the table.
   if (isEmptyStatus) {
     return <InvoicesEmptyStatus />;
   }
 
+  const actions = {
+    onDelete: handleDeleteInvoice,
+    onDeliver: handleDeliverInvoice,
+    onEdit: handleEditInvoice,
+    onQuick: handleQuickPaymentReceive,
+    onViewDetails: handleViewDetailInvoice,
+    onPrint: handlePrintInvoice,
+    onConvert: handleConvertToCreditNote,
+    onSendMail: handleSendMailInvoice,
+  };
+
   return (
-    <DashboardContentTable>
-      <DataTable
-        columns={columns}
-        data={invoices}
-        loading={isInvoicesLoading}
-        headerLoading={isInvoicesLoading}
-        progressBarLoading={isInvoicesFetching}
-        onFetchData={handleDataTableFetchData}
-        manualSortBy={true}
-        selectionColumn={true}
-        noInitialFetch={true}
-        sticky={true}
-        pagination={true}
-        manualPagination={true}
-        pagesCount={pagination.pagesCount}
-        autoResetSortBy={false}
-        autoResetPage={false}
-        TableLoadingRenderer={TableSkeletonRows}
-        TableHeaderSkeletonRenderer={TableSkeletonHeader}
-        ContextMenu={ActionsMenu}
-        onCellClick={handleCellClick}
-        initialColumnsWidths={initialColumnsWidths}
-        onColumnResizing={handleColumnResizing}
-        size={invoicesTableSize}
-        payload={{
-          onDelete: handleDeleteInvoice,
-          onDeliver: handleDeliverInvoice,
-          onEdit: handleEditInvoice,
-          onQuick: handleQuickPaymentReceive,
-          onViewDetails: handleViewDetailInvoice,
-          onPrint: handlePrintInvoice,
-          onConvert: handleConvertToCreitNote,
-          onSendMail: handleSendMailInvoice
-        }}
-      />
-    </DashboardContentTable>
+    <Table
+      columns={columns}
+      data={invoices}
+      total={pagination?.total}
+      loading={isInvoicesLoading}
+      fetching={isInvoicesFetching}
+      compact={isSmallTableSize(invoiceSettings?.tableSize)}
+      query={invoicesTableState}
+      setQuery={setInvoicesTableState}
+      selectedIds={invoicesSelectedRows}
+      setSelectedIds={setInvoicesSelectedRows}
+      actions={actions}
+    />
   );
 }
 
-export default compose(
-  withDashboardActions,
-  withInvoiceActions,
-  withAlertsActions,
-  withDrawerActions,
-  withDialogActions,
-  withInvoices(({ invoicesTableState }) => ({ invoicesTableState })),
-  withSettings(({ invoiceSettings }) => ({
-    invoicesTableSize: invoiceSettings?.tableSize,
+export const InvoicesDataTable = FF.pipe(
+  InvoicesDataTableInner,
+  withInvoices(({ invoicesTableState, invoicesSelectedRows }) => ({
+    invoicesTableState,
+    invoicesSelectedRows,
   })),
-)(InvoicesDataTable);
+  withDialogActions,
+  withDrawerActions,
+  withAlertActions,
+  withInvoiceActions,
+);

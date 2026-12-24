@@ -1,19 +1,18 @@
-// @ts-nocheck
-import React from 'react';
-import { Card, DetailItem, DetailsMenu } from '@/components';
-import { useTaxRateDetailsContext } from './TaxRateDetailsContentBoot';
 import { Intent, Tag } from '@blueprintjs/core';
 import styled from 'styled-components';
+import { useTaxRateDetailsContext } from './TaxRateDetailsContentBoot';
+import { Card, DetailItem, DetailsMenu } from '@/components';
+import { NS } from '@/constants/classes';
 
-export default function TaxRateDetailsContentDetails() {
+export function TaxRateDetailsContentDetails() {
   const { taxRate } = useTaxRateDetailsContext();
 
   return (
     <Card>
       <div>
         <TaxRateHeader>
-          <TaxRateAmount>{taxRate.rate}%</TaxRateAmount>
-          {taxRate.active ? (
+          <TaxRateAmount>{taxRate?.rate}%</TaxRateAmount>
+          {taxRate?.active ? (
             <TaxRateActiveTag round={false} intent={Intent.SUCCESS} minimal>
               Active
             </TaxRateActiveTag>
@@ -24,16 +23,16 @@ export default function TaxRateDetailsContentDetails() {
           )}
         </TaxRateHeader>
         <DetailsMenu direction={'horizantal'} minLabelSize={200}>
-          <DetailItem label={'Tax Rate Name'} children={taxRate.name} />
-          <DetailItem label={'Code'} children={taxRate.code} />
+          <DetailItem label={'Tax Rate Name'} children={taxRate?.name} />
+          <DetailItem label={'Code'} children={taxRate?.code} />
           <DetailItem
             label={'Description'}
-            children={taxRate.description || '-'}
+            children={taxRate?.description || '-'}
           />
           <DetailItem
             label={'Non Recoverable'}
             children={
-              taxRate.is_non_recoverable ? (
+              taxRate?.isNonRecoverable ? (
                 <Tag round={false} intent={Intent.SUCCESS} minimal>
                   Enabled
                 </Tag>
@@ -47,7 +46,7 @@ export default function TaxRateDetailsContentDetails() {
           <DetailItem
             label={'Compound'}
             children={
-              taxRate.is_compound ? (
+              taxRate?.isCompound ? (
                 <Tag round={false} intent={Intent.SUCCESS} minimal>
                   Enabled
                 </Tag>
@@ -74,9 +73,13 @@ const TaxRateHeader = styled(`div`)`
 const TaxRateAmount = styled('div')`
   line-height: 1;
   font-size: 30px;
-  color: #565b71;
   font-weight: 600;
   display: inline-block;
+  color: var(--x-color-amount-text, #565b71);
+
+  .${NS}-dark & {
+    color: rgba(255, 255, 255, 0.9);
+  }
 `;
 
 const TaxRateActiveTag = styled(Tag)`

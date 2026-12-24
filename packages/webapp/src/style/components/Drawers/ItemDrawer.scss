@@ -13,6 +13,28 @@
       }
     }
 
+    .item-drawer__images,
+    .details-menu--vertical {
+      border-bottom: 1px solid var(--color-card-border);
+    }
+
+    .item-drawer__images {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin: -5px 0 18px;
+      padding: 5px 5px 18px;
+    }
+
+    .item-drawer__images-thumb {
+      flex: 0 0 auto;
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(17, 20, 24, 0.18);
+    }
+
     .detail-item--quantity {
       .detail-item__content {
         font-weight: 600;
@@ -20,12 +42,15 @@
         .mines {
           color: #c23030;
         }
+
+        .low-stock {
+          color: #d9822b;
+        }
       }
     }
 
     .details-menu--vertical {
       padding-bottom: 15px;
-      border-bottom: 1px solid #e2e2e2;
     }
 
     .details-menu--horizantal {

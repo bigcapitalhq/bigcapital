@@ -1,64 +1,33 @@
-// @ts-nocheck
-import React, { useCallback, useContext } from 'react';
-import { ContextMenu } from '@/components';
 import classNames from 'classnames';
-import useContextMenu from 'react-use-context-menu';
-
+import React, { useContext } from 'react';
 import TableContext from './TableContext';
-import { saveInvoke, ConditionalWrapper } from '@/utils';
+import type { Row } from 'react-table';
+import { saveInvoke } from '@/utils';
 
-/**
- * Table row context wrapper.
- */
-function TableRowContextMenu({ children, row }) {
-  // Table context.
-  const {
-    props: { ContextMenu: ContextMenuContent },
-    table,
-  } = useContext(TableContext);
-
-  const [
-    bindMenu,
-    bindMenuItem,
-    useContextTrigger,
-    { coords, setVisible, isVisible },
-  ] = useContextMenu();
-
-  const [bindTrigger] = useContextTrigger({
-    collect: () => 'Title',
-  });
-
-  const handleClose = useCallback(() => {
-    setVisible(false);
-  }, [setVisible]);
-
-  return (
-    <div class="tr-context" {...bindTrigger}>
-      {children}
-
-      <ContextMenu
-        bindMenu={bindMenu}
-        isOpen={isVisible}
-        coords={coords}
-        onClosed={handleClose}
-      >
-        <ContextMenuContent {...table} row={row} />
-      </ContextMenu>
-    </div>
-  );
+interface TableRowProps {
+  row: Row<any>;
+  className?: string;
+  style?: React.CSSProperties;
+  TableCellRenderer?: React.ComponentType<any>;
 }
 
-/**
- * Table row.
- */
-export default function TableRow({ row, className, style }) {
+export default function TableRow({ row, className, style }: TableRowProps) {
   const {
+    openRowMenu,
     props: {
       TableCellRenderer,
       rowClassNames,
+      rowTestId,
       ContextMenu: ContextMenuContent,
     },
   } = useContext(TableContext);
+
+  const rowTestIdValue =
+    typeof rowTestId === 'function' ? saveInvoke(rowTestId, row) : rowTestId;
+
+  const cells = row.cells.map((cell, index) => (
+    <TableCellRenderer key={index} cell={cell} row={row} index={index + 1} />
+  ));
 
   return (
     <div
@@ -70,22 +39,28 @@ export default function TableRow({ row, className, style }) {
           className,
         ),
         style,
+        ...(rowTestIdValue ? { 'data-testId': rowTestIdValue } : {}),
       })}
     >
-      <ConditionalWrapper
-        condition={ContextMenuContent}
-        wrapper={TableRowContextMenu}
-        row={row}
-      >
-        {row.cells.map((cell, index) => (
-          <TableCellRenderer
-            key={index}
-            cell={cell}
-            row={row}
-            index={index + 1}
-          />
-        ))}
-      </ConditionalWrapper>
+      {ContextMenuContent ? (
+        <div
+          className="tr-context"
+          onContextMenu={(event) => {
+            if (event.defaultPrevented) {
+              return;
+            }
+            event.preventDefault();
+            openRowMenu({
+              row,
+              offset: { left: event.clientX, top: event.clientY },
+            });
+          }}
+        >
+          {cells}
+        </div>
+      ) : (
+        cells
+      )}
     </div>
   );
 }

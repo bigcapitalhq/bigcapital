@@ -1,12 +1,10 @@
 // @ts-nocheck
-import React, { useCallback, useRef } from 'react';
-import classNames from 'classnames';
 import { FormGroup, Classes, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useCallback, useRef } from 'react';
 import intl from 'react-intl-universal';
-
+import { ItemsSuggest } from '@/components';
 import { CellType } from '@/constants';
-import { ItemsSuggestField } from '@/components';
-
 import { useCellAutoFocus } from '@/hooks';
 
 /**
@@ -25,8 +23,8 @@ export default function ItemsListCell({
 
   // Handle the item selected.
   const handleItemSelected = useCallback(
-    (item) => {
-      updateData(index, id, item.id);
+    (itemId) => {
+      updateData(index, id, itemId);
     },
     [updateData, index, id],
   );
@@ -39,10 +37,10 @@ export default function ItemsListCell({
       className={classNames('form-group--select-list', Classes.FILL)}
       {...formGroupProps}
     >
-      <ItemsSuggestField
+      <ItemsSuggest
         items={items}
-        onItemSelected={handleItemSelected}
-        selectedItemId={initialValue}
+        onItemChange={handleItemSelected}
+        selectedValue={initialValue}
         sellable={filterSellable}
         purchasable={filterPurchasable}
         inputProps={{

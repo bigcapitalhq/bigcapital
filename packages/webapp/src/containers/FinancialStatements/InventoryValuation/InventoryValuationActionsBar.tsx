@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import {
   NavbarGroup,
   Button,
@@ -10,20 +8,39 @@ import {
   Position,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
-
-import NumberFormatDropdown from '@/components/NumberFormatDropdown';
-
-import withInventoryValuation from './withInventoryValuation';
-import withInventoryValuationActions from './withInventoryValuationActions';
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { useInventoryValuationContext } from './InventoryValuationProvider';
-
-import { compose, saveInvoke } from '@/utils';
+import * as FF from 'fp-ts/function';
+import React from 'react';
 import { InventoryValuationExportMenu } from './components';
+import { useInventoryValuationContext } from './InventoryValuationProvider';
+import { withInventoryValuation } from './withInventoryValuation';
+import {
+  withInventoryValuationActions,
+  WithInventoryValuationActionsProps,
+} from './withInventoryValuationActions';
+import { DashboardActionsBar, Icon, FormattedMessage as T } from '@/components';
+import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { DialogsName } from '@/constants/dialogs';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import { saveInvoke } from '@/utils';
 
-function InventoryValuationActionsBar({
+interface InventoryValuationActionsBarOwnProps {
+  numberFormat: Record<string, unknown>;
+  onNumberFormatSubmit: (values: Record<string, unknown>) => void;
+}
+
+type InventoryValuationActionsBarProps = {
+  isFilterDrawerOpen: boolean;
+} & Pick<
+  WithInventoryValuationActionsProps,
+  'toggleInventoryValuationFilterDrawer'
+> &
+  WithDialogActionsProps &
+  InventoryValuationActionsBarOwnProps;
+
+function InventoryValuationActionsBarInner({
   // #withInventoryValuation
   isFilterDrawerOpen,
 
@@ -36,7 +53,7 @@ function InventoryValuationActionsBar({
   // #ownProps
   numberFormat,
   onNumberFormatSubmit,
-}) {
+}: InventoryValuationActionsBarProps) {
   const { refetchSheet, isLoading } = useInventoryValuationContext();
 
   // Handles filter toggle click.
@@ -50,8 +67,8 @@ function InventoryValuationActionsBar({
   };
 
   // Handles number format submit.
-  const handleNumberFormatSubmit = (numberFormat) => {
-    saveInvoke(onNumberFormatSubmit, numberFormat);
+  const handleNumberFormatSubmit = (values: Record<string, unknown>) => {
+    saveInvoke(onNumberFormatSubmit, values);
   };
 
   // Handles the print button click.
@@ -92,26 +109,14 @@ function InventoryValuationActionsBar({
               submitDisabled={isLoading}
             />
           }
-          minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_LEFT}
+          minimal
         >
           <Button
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
             icon={<Icon icon="numbers" width={23} height={16} />}
-          />
-        </Popover>
-
-        <Popover
-          // content={}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_LEFT}
-        >
-          <Button
-            className={classNames(Classes.MINIMAL, 'button--filter')}
-            text={<T id={'filter'} />}
-            icon={<Icon icon="filter-16" iconSize={16} />}
           />
         </Popover>
 
@@ -138,10 +143,11 @@ function InventoryValuationActionsBar({
   );
 }
 
-export default compose(
+export const InventoryValuationActionsBar = FF.pipe(
+  InventoryValuationActionsBarInner,
+  withDialogActions,
+  withInventoryValuationActions,
   withInventoryValuation(({ inventoryValuationDrawerFilter }) => ({
     isFilterDrawerOpen: inventoryValuationDrawerFilter,
   })),
-  withInventoryValuationActions,
-  withDialogActions,
-)(InventoryValuationActionsBar);
+);

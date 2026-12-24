@@ -33,8 +33,9 @@ Contributions via pull requests are much appreciated. Once the approach is agree
 ---
 
 ## Local Setup Prerequisites
-  - The application currently supports **Node.js v18.x**.
-  - `pnpm` packages manager, (from pnpm [guide](https://pnpm.io/installation) pick any installation method).
+
+- **Node.js 22**. If you use nvm, run `nvm install` from the repository root.
+- **pnpm 9**. Install it with `npm install --global pnpm@9`.
 
 ## Contribute to Backend
 
@@ -54,7 +55,7 @@ pnpm install
 - Run all required docker containers in the development, we already configured all containers under `docker-compose.yml`.
 
 ```
-docker-compose up -d
+docker compose up -d
 ```
 
 Wait some seconds, and hit `docker-compose ps` and you should see the same result below.
@@ -75,7 +76,7 @@ pnpm run build:server
 - Run the database migration for system database.
 
 ```
-node packages/server/build/commands.js system:migrate:latest
+pnpm run system:migrate:latest
 ```
 
 And you should get something like that.
@@ -84,7 +85,11 @@ And you should get something like that.
 Batch 1 run: 6 migrations
 ```
 
-- Next, start the webapp application.
+- Optional integrations (such as [Google Sign-In](docs/google-auth.md)) are
+  configured through the same root `.env` file. See the
+  [`docs/`](docs/) directory for integration-specific setup guides.
+
+- Next, start the server.
 
 ```
 pnpm run dev:server
@@ -95,12 +100,6 @@ pnpm run dev:server
 ----
 
 ## Contribute to Frontend
-
-- Clone the `bigcapital` repository and cd into `bigcapital` directory.
-
-```
-git clone https://github.com/bigcapital/bigcapital.git && cd bigcaptial
-```
 
 - Install all npm dependencies of the monorepo, you don't have to change directory to the `frontend` package. just hit that command and will install all packages across all application.
 

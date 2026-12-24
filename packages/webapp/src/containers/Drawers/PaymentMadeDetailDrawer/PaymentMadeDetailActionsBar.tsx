@@ -1,7 +1,3 @@
-// @ts-nocheck
-import React from 'react';
-import { useHistory } from 'react-router-dom';
-
 import {
   Button,
   NavbarGroup,
@@ -9,40 +5,53 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { usePaymentMadeDetailContext } from './PaymentMadeDetailProvider';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
 import {
-  DashboardActionsBar,
   Can,
   Icon,
   FormattedMessage as T,
+  DrawerActionsBar,
 } from '@/components';
 import { PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
-import { compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+interface PaymentMadeDetailActionsBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Payment made - Details panel - actions bar.
  */
-function PaymentMadeDetailActionsBar({
-  // #withAlertsActions
+function PaymentMadeDetailActionsBarInner({
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
-}) {
+}: PaymentMadeDetailActionsBarInnerProps) {
   const history = useHistory();
 
   const { paymentMadeId } = usePaymentMadeDetailContext();
 
   // Handle edit payment made.
   const handleEditPaymentMade = () => {
-    history.push(`/payment-mades/${paymentMadeId}/edit`);
+    history.push(`/payments-made/${paymentMadeId}/edit`);
     closeDrawer(DRAWERS.PAYMENT_MADE_DETAILS);
   };
 
@@ -52,7 +61,7 @@ function PaymentMadeDetailActionsBar({
   };
 
   return (
-    <DashboardActionsBar>
+    <DrawerActionsBar>
       <NavbarGroup>
         <Can I={PaymentMadeAction.Edit} a={AbilitySubject.PaymentMade}>
           <Button
@@ -62,6 +71,7 @@ function PaymentMadeDetailActionsBar({
             onClick={handleEditPaymentMade}
           />
         </Can>
+
         <Can I={PaymentMadeAction.Delete} a={AbilitySubject.PaymentMade}>
           <NavbarDivider />
           <Button
@@ -73,12 +83,13 @@ function PaymentMadeDetailActionsBar({
           />
         </Can>
       </NavbarGroup>
-    </DashboardActionsBar>
+    </DrawerActionsBar>
   );
 }
 
-export default compose(
-  withDialogActions,
+export const PaymentMadeDetailActionsBar = FF.pipe(
+  PaymentMadeDetailActionsBarInner,
+  withAlertActions,
   withDrawerActions,
-  withAlertsActions,
-)(PaymentMadeDetailActionsBar);
+  withDialogActions,
+);

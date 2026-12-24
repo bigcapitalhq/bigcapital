@@ -1,26 +1,35 @@
-// @ts-nocheck
 import React from 'react';
-import { flatten, map } from 'lodash';
+import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import type { AccountTransactionRow } from './components';
+import type { BankingTransactionsListResponse } from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAccountTransactionsInfinity } from '@/hooks/query';
-import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { useFlattenInfinityPages } from '@/hooks/utils';
 
-const AccountTransactionsAllBootContext = React.createContext();
-
-function flattenInfinityPages(data) {
-  return flatten(map(data.pages, (page) => page.transactions));
+export interface AccountTransactionsAllContextValue {
+  cashflowTransactions: AccountTransactionRow[];
+  isCashFlowTransactionsFetching: boolean;
+  isCashFlowTransactionsLoading: boolean;
 }
 
-interface AccountTransactionsAllPoviderProps {
+interface AccountTransactionsAllProviderProps {
   children: React.ReactNode;
 }
 
-/**
- * Account transctions all provider.
- */
+const AccountTransactionsAllBootContext =
+  React.createContext<AccountTransactionsAllContextValue>(
+    {} as AccountTransactionsAllContextValue,
+  );
+
+/** Reads the register's transactions array, which the SDK exposes as unknown rows. */
+function getAccountTransactions(page: BankingTransactionsListResponse) {
+  return (page.transactions ?? []) as AccountTransactionRow[];
+}
+
+/** Supplies all transactions for the current bank account. */
 function AccountTransactionsAllProvider({
   children,
-}: AccountTransactionsAllPoviderProps) {
+}: AccountTransactionsAllProviderProps) {
   const { accountId } = useAccountTransactionsContext();
 
   // Fetch cashflow account transactions list
@@ -30,33 +39,29 @@ function AccountTransactionsAllProvider({
     isLoading: isCashFlowTransactionsLoading,
     isSuccess: isCashflowTransactionsSuccess,
     fetchNextPage: fetchNextTransactionsPage,
-    isFetchingNextPage: isCashflowTransactionsFetchingNextPage,
-    hasNextPage: hasCashflowTransactionsNextPgae,
+    hasNextPage: hasCashflowTransactionsNextPage,
   } = useAccountTransactionsInfinity(accountId, {
-    page_size: 50,
-    account_id: accountId,
+    accountId,
+    pageSize: 50,
   });
   // Memorized the cashflow account transactions.
-  const cashflowTransactions = React.useMemo(
-    () =>
-      isCashflowTransactionsSuccess
-        ? flattenInfinityPages(cashflowTransactionsPages)
-        : [],
-    [cashflowTransactionsPages, isCashflowTransactionsSuccess],
+  const cashflowTransactions = useFlattenInfinityPages(
+    isCashflowTransactionsSuccess ? cashflowTransactionsPages : undefined,
+    getAccountTransactions,
   );
-  // Handle the observer ineraction.
+  /** Fetches another page when the end of the register enters the viewport. */
   const handleObserverInteract = React.useCallback(() => {
-    if (!isCashFlowTransactionsFetching && hasCashflowTransactionsNextPgae) {
+    if (!isCashFlowTransactionsFetching && hasCashflowTransactionsNextPage) {
       fetchNextTransactionsPage();
     }
   }, [
     isCashFlowTransactionsFetching,
-    hasCashflowTransactionsNextPgae,
+    hasCashflowTransactionsNextPage,
     fetchNextTransactionsPage,
   ]);
   // Provider payload.
-  const provider = {
-    cashflowTransactions,
+  const provider: AccountTransactionsAllContextValue = {
+    cashflowTransactions: cashflowTransactions ?? [],
     isCashFlowTransactionsFetching,
     isCashFlowTransactionsLoading,
   };
@@ -64,14 +69,14 @@ function AccountTransactionsAllProvider({
   return (
     <AccountTransactionsAllBootContext.Provider value={provider}>
       {children}
-      <IntersectionObserver
-        onIntersect={handleObserverInteract}
-        enabled={!isCashflowTransactionsFetchingNextPage}
-      />
+      {hasCashflowTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </AccountTransactionsAllBootContext.Provider>
   );
 }
 
+/** Reads the current account's register and loading state. */
 const useAccountTransactionsAllContext = () =>
   React.useContext(AccountTransactionsAllBootContext);
 

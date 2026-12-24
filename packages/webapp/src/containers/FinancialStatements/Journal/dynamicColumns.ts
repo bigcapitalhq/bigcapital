@@ -1,12 +1,68 @@
-// @ts-nocheck
-import { Align } from '@/constants';
-import { getColumnWidth } from '@/utils';
-import * as R from 'ramda';
+import * as FA from 'fp-ts/Array';
+import * as FF from 'fp-ts/function';
+import * as FO from 'fp-ts/Option';
+import React from 'react';
 import { useJournalSheetContext } from './JournalProvider';
+import type { JournalColumnKey } from '@bigcapital/sdk-ts';
+import { Align, CLASSES } from '@/constants';
+import { getColumnWidth } from '@/utils';
+import { firstMatch, when } from '@/utils/fp';
 
-const getTableCellValueAccessor = (index) => `cells[${index}].value`;
+interface DescriptionCellProps {
+  cell: { value: string };
+}
 
-const getReportColWidth = (data, accessor, headerText) => {
+type AlignValue = (typeof Align)[keyof typeof Align];
+
+interface DynamicColumn {
+  key: string;
+  label: string;
+  cellIndex: number;
+  [key: string]: unknown;
+}
+
+type CommonTableColumn = {
+  key: string;
+  Header: string;
+  accessor: string;
+  className: string;
+  textOverview: boolean;
+  align: AlignValue;
+};
+
+type ColumnMapper = (
+  data: unknown[],
+) => (column: DynamicColumn) => CommonTableColumn;
+
+type ColumnDecorator = (column: Record<string, any>) => Record<string, any>;
+
+type ColumnMatcher = (
+  column: Record<string, any>,
+) => FO.Option<Record<string, any>>;
+
+const isColumnKey =
+  (key: JournalColumnKey): FF.Predicate<Record<string, any>> =>
+  (column) =>
+    column.key === key;
+
+/**
+ * Description cell - wraps value in a div with muted text class.
+ */
+function DescriptionCell({ cell: { value } }: DescriptionCellProps) {
+  return React.createElement(
+    'span',
+    { className: `cell ${CLASSES.TEXT_MUTED}` },
+    value,
+  );
+}
+
+const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
+
+const getReportColWidth = (
+  data: unknown[],
+  accessor: string,
+  headerText: string,
+) => {
   return getColumnWidth(
     data,
     accessor,
@@ -18,8 +74,8 @@ const getReportColWidth = (data, accessor, headerText) => {
 /**
  * Common column mapper.
  */
-const commonAccessor = R.curry((data, column) => {
-  const accessor = getTableCellValueAccessor(column.cell_index);
+const commonAccessor: ColumnMapper = (data) => (column) => {
+  const accessor = getTableCellValueAccessor(column.cellIndex);
 
   return {
     key: column.key,
@@ -29,26 +85,29 @@ const commonAccessor = R.curry((data, column) => {
     textOverview: true,
     align: Align.Left,
   };
-});
+};
 
 /**
  * Numeric columns accessor.
  */
-const numericColumnAccessor = R.curry((data, column) => {
-  const accessor = getTableCellValueAccessor(column.cell_index);
-  const width = getReportColWidth(data, accessor, column.label);
+const numericColumnAccessor =
+  (data: unknown[]): ColumnDecorator =>
+  (column) => {
+    const accessor = getTableCellValueAccessor(column.cellIndex);
+    const width = getReportColWidth(data, accessor, column.label);
 
-  return {
-    ...column,
-    align: Align.Right,
-    width,
+    return {
+      ...column,
+      align: Align.Right,
+      money: true,
+      width,
+    };
   };
-});
 
 /**
  * Date column accessor.
  */
-const dateColumnAccessor = (column) => {
+const dateColumnAccessor: ColumnDecorator = (column) => {
   return {
     ...column,
     width: 100,
@@ -58,27 +117,61 @@ const dateColumnAccessor = (column) => {
 /**
  * Transaction type column accessor.
  */
-const transactionTypeColumnAccessor = (column) => {
-  return {
-    ...column,
-    width: 120,
+const transactionTypeColumnAccessor =
+  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
+  (column: Record<string, any>): Record<string, any> => {
+    return {
+      ...column,
+      width: 120,
+      Cell: createTransactionLinkCell(onViewDetail),
+    };
+  };
+
+/**
+ * Transaction number cell - renders the reference number as a link that opens
+ * the underlying transaction detail drawer.
+ */
+const createTransactionLinkCell = (
+  onViewDetail?: (referenceType: string, referenceId: number) => void,
+) => {
+  return function TransactionLinkCell({ cell }: any) {
+    const { value, row } = cell;
+    const { referenceType, referenceId } = row?.original?.meta ?? {};
+
+    if (!referenceType || !referenceId) {
+      return React.createElement('span', null, value);
+    }
+    const handleClick = (event: React.MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      onViewDetail?.(referenceType, referenceId);
+    };
+
+    return React.createElement(
+      'a',
+      { className: CLASSES.TEXT_LINK, onClick: handleClick },
+      value,
+    );
   };
 };
 
 /**
  * Transaction number column accessor.
  */
-const transactionNumberColumnAccessor = (column) => {
-  return {
-    ...column,
-    width: 70,
+const transactionNumberColumnAccessor =
+  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
+  (column: Record<string, any>): Record<string, any> => {
+    return {
+      ...column,
+      width: 70,
+      Cell: createTransactionLinkCell(onViewDetail),
+    };
   };
-};
 
 /**
  * Account code column accessor.
  */
-const accountCodeColumnAccessor = (column) => {
+const accountCodeColumnAccessor: ColumnDecorator = (column) => {
   return {
     ...column,
     width: 70,
@@ -86,49 +179,74 @@ const accountCodeColumnAccessor = (column) => {
 };
 
 /**
- * Dynamic column mapper.
- * @param {} data -
- * @param {} column -
+ * Description column accessor (muted text in wrapped cell).
  */
-const dynamicColumnMapper = R.curry((data, column) => {
-  const _commonAccessor = commonAccessor(data);
-  const _numericColumnAccessor = numericColumnAccessor(data);
+const descriptionColumnAccessor: ColumnDecorator = (column) => {
+  return {
+    ...column,
+    Cell: DescriptionCell,
+  };
+};
 
-  return R.compose(
-    R.when(R.pathEq(['key'], 'date'), dateColumnAccessor),
-    R.when(
-      R.pathEq(['key'], 'transaction_type'),
-      transactionTypeColumnAccessor,
-    ),
-    R.when(
-      R.pathEq(['key'], 'transaction_number'),
-      transactionNumberColumnAccessor,
-    ),
-    R.when(R.pathEq(['key'], 'account_code'), accountCodeColumnAccessor),
-    R.when(R.pathEq(['key'], 'credit'), _numericColumnAccessor),
-    R.when(R.pathEq(['key'], 'debit'), _numericColumnAccessor),
-    _commonAccessor,
-  )(column);
-});
+const dynamicColumnMatchers = (
+  onViewDetail: (referenceType: string, referenceId: number) => void,
+  data: unknown[],
+): ColumnMatcher[] => [
+  when(isColumnKey('date'), dateColumnAccessor),
+  when(
+    isColumnKey('transaction_type'),
+    transactionTypeColumnAccessor(onViewDetail),
+  ),
+  when(
+    isColumnKey('transaction_number'),
+    transactionNumberColumnAccessor(onViewDetail),
+  ),
+  when(isColumnKey('description'), descriptionColumnAccessor),
+  when(isColumnKey('account_code'), accountCodeColumnAccessor),
+  when(isColumnKey('credit'), numericColumnAccessor(data)),
+  when(isColumnKey('debit'), numericColumnAccessor(data)),
+];
 
 /**
- * Composes the fetched dynamic columns from the server to the columns to pass it 
+ * Dynamic column mapper.
+ */
+const dynamicColumnMapper =
+  (onViewDetail: (referenceType: string, referenceId: number) => void) =>
+  (data: unknown[]) =>
+  (column: DynamicColumn): Record<string, any> => {
+    const fallback = commonAccessor(data)(column);
+
+    return FF.pipe(
+      fallback,
+      firstMatch(dynamicColumnMatchers(onViewDetail, data)),
+      FO.match(() => fallback, FF.identity),
+    );
+  };
+
+/**
+ * Composes the fetched dynamic columns from the server to the columns to pass it
  * to the table component.
  */
-export const dynamicColumns = (columns, data) => {
-  return R.map(dynamicColumnMapper(data), columns);
+export const dynamicColumns = (
+  onViewDetail: (referenceType: string, referenceId: number) => void,
+  columns: DynamicColumn[],
+  data: unknown[],
+) => {
+  return FF.pipe(columns, FA.map(dynamicColumnMapper(onViewDetail)(data)));
 };
 
 /**
  * Retrieves the table columns of journal sheet.
  */
-export const useJournalSheetColumns = () => {
+export const useJournalSheetColumns = (
+  onViewDetail: (referenceType: string, referenceId: number) => void,
+) => {
   const { journalSheet } = useJournalSheetContext();
 
   if (!journalSheet) {
     throw new Error('The journal sheet is not loaded');
   }
-  const { table } = journalSheet;
+  const table = (journalSheet as any)?.table;
 
-  return dynamicColumns(table.columns, table.rows);
+  return dynamicColumns(onViewDetail, table.columns, table.rows);
 };

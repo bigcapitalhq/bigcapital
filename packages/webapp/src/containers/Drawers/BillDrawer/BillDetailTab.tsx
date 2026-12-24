@@ -1,21 +1,24 @@
-// @ts-nocheck
 import React from 'react';
-
-import BillDetailHeader from './BillDetailHeader';
-import BillDetailTable from './BillDetailTable';
-import BillDetailFooter from './BillDetailFooter';
-import { CommercialDocBox } from '@/components';
+import { BillDetailFooter } from './BillDetailFooter';
+import { BillDetailHeader } from './BillDetailHeader';
+import { BillDetailTable } from './BillDetailTable';
 import { BillDetailTableFooter } from './BillDetailTableFooter';
+import { useBillDrawerContext } from './BillDrawerProvider';
+import { CommercialDocBox } from '@/components';
+import { BatchMovementsSection } from '@/ee/batches/components';
 
 /**
  * Bill detail panel tab.
  */
-export default function BillDetailTab() {
+export function BillDetailTab() {
+  const { bill } = useBillDrawerContext();
+
   return (
     <CommercialDocBox>
       <BillDetailHeader />
       <BillDetailTable />
       <BillDetailTableFooter />
+      <BatchMovementsSection batches={bill?.batches ?? []} direction={'in'} />
       <BillDetailFooter />
     </CommercialDocBox>
   );

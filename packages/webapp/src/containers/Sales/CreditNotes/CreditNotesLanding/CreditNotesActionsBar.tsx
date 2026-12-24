@@ -1,13 +1,25 @@
-// @ts-nocheck
-import React from 'react';
 import {
   Button,
   Classes,
   NavbarDivider,
   NavbarGroup,
   Alignment,
+  Intent,
+  MenuDivider,
+  MenuItem,
 } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
+import { isEmpty } from 'lodash';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { useCreditNoteListContext } from './CreditNotesListProvider';
+import { useBulkDeleteCreditNotesDialog } from './hooks/use-bulk-delete-credit-notes-dialog';
+import { withCreditNotes } from './withCreditNotes';
+import { withCreditNotesActions } from './withCreditNotesActions';
+import type { WithCreditNotesProps } from './withCreditNotes';
+import type { WithCreditNotesActionsProps } from './withCreditNotesActions';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
   Icon,
   Can,
@@ -17,62 +29,116 @@ import {
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
+  DashboardPreferencesButton,
 } from '@/components';
+import {
+  CreditNoteAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
+import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useSaveSettings } from '@/hooks/query';
+import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-import { useCreditNoteListContext } from './CreditNotesListProvider';
-import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
-import withCreditNotes from './withCreditNotes';
-import withCreditNotesActions from './withCreditNotesActions';
-import withSettings from '@/containers/Settings/withSettings';
-import withSettingsActions from '@/containers/Settings/withSettingsActions';
+interface CreditNotesActionsBarProps
+  extends Pick<WithCreditNotesProps, 'creditNotesSelectedRows'>,
+    WithCreditNotesActionsProps,
+    WithDialogActionsProps,
+    WithDrawerActionsProps {
+  searchKeyword?: string;
+  creditNoteFilterRoles: any[];
+}
 
-import { compose } from '@/utils';
-
-/**
- * Credit note table actions bar.
- */
-function CreditNotesActionsBar({
-  // #withCreditNotes
+function CreditNotesActionsBarInner({
+  searchKeyword = '',
   creditNoteFilterRoles,
-
-  // #withCreditNotesActions
+  creditNotesSelectedRows,
   setCreditNotesTableState,
+  openDialog,
+  openDrawer,
+}: CreditNotesActionsBarProps) {
+  const { mutateAsync: saveSettings } = useSaveSettings();
 
-  // #withSettings
-  creditNoteTableSize,
-
-  // #withSettingsActions
-  addSetting,
-}) {
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
-  // credit note list context.
-  const { CreditNotesView, fields, refresh } = useCreditNoteListContext();
+  const {
+    CreditNotesView,
+    fields,
+    refresh,
+    creditNoteSettings,
+    isCreditNotesFetching,
+  } = useCreditNoteListContext();
+  const creditNoteTableSize = creditNoteSettings?.tableSize as
+    | string
+    | undefined;
 
-  // Handle view tab change.
-  const handleTabChange = (view) => {
+  const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
+
+  const handleTabChange = (view: { slug?: string } | null) => {
     setCreditNotesTableState({ viewSlug: view ? view.slug : null });
   };
 
-  // Handle click a new Credit.
   const handleClickNewCreateNote = () => {
     history.push('/credit-notes/new');
   };
 
-  // Handle click a refresh credit note.
   const handleRefreshBtnClick = () => {
     refresh();
   };
-
-  // Handle table row size change.
-  const handleTableRowSizeChange = (size) => {
-    addSetting('creditNote', 'tableSize', size);
+  const handleTableRowSizeChange = (size: any) => {
+    saveSettings({
+      options: [{ group: 'creditNote', key: 'tableSize', value: size }],
+    });
   };
-
-  // Handle import button click.
   const handleImportBtnClick = () => {
     history.push('/credit-notes/import');
   };
+  const handleExportBtnClick = () => {
+    openDialog(DialogsName.Export, { resource: 'credit_note' });
+  };
+  const handlePrintBtnClick = () => {
+    downloadExportPdf({ resource: 'CreditNote' });
+  };
+  const handleCustomizeBtnClick = () => {
+    openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'CreditNote' });
+  };
+
+  /** Opens credit note preferences from the list toolbar. */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/credit-notes');
+  };
+
+  const { openBulkDeleteDialog, isValidatingBulkDeleteCreditNotes } =
+    useBulkDeleteCreditNotesDialog();
+
+  if (!isEmpty(creditNotesSelectedRows)) {
+    const handleBulkDelete = () => {
+      openBulkDeleteDialog(creditNotesSelectedRows);
+    };
+    return (
+      <DashboardActionsBar>
+        <NavbarGroup>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon="trash-16" iconSize={16} />}
+            text={<T id={'delete'} />}
+            intent={Intent.DANGER}
+            onClick={handleBulkDelete}
+            disabled={isValidatingBulkDeleteCreditNotes}
+          />
+        </NavbarGroup>
+      </DashboardActionsBar>
+    );
+  }
 
   return (
     <DashboardActionsBar>
@@ -97,7 +163,7 @@ function CreditNotesActionsBar({
             conditions: creditNoteFilterRoles,
             defaultFieldKey: 'created_at',
             fields: fields,
-            onFilterChange: (filterConditions) => {
+            onFilterChange: (filterConditions: any) => {
               setCreditNotesTableState({ filterRoles: filterConditions });
             },
           }}
@@ -109,8 +175,9 @@ function CreditNotesActionsBar({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={'16'} />}
+          icon={<Icon icon={'print-16'} iconSize={16} />}
           text={<T id={'print'} />}
+          onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
@@ -120,17 +187,48 @@ function CreditNotesActionsBar({
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={'16'} />}
+          icon={<Icon icon={'file-export-16'} iconSize={16} />}
           text={<T id={'export'} />}
+          onClick={handleExportBtnClick}
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={creditNoteTableSize}
           onChange={handleTableRowSizeChange}
         />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setCreditNotesTableState({ searchKeyword })
+          }
+          isLoading={isCreditNotesFetching}
+        />
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
+        >
+          <MenuItem
+            icon={<Icon icon="pen-18" />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<Icon icon="settings-18" />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
           icon={<Icon icon="refresh-16" iconSize={14} />}
@@ -141,13 +239,14 @@ function CreditNotesActionsBar({
   );
 }
 
-export default compose(
-  withCreditNotesActions,
-  withSettingsActions,
-  withCreditNotes(({ creditNoteTableState }) => ({
+export const CreditNotesActionsBar = FF.pipe(
+  CreditNotesActionsBarInner,
+  withDrawerActions,
+  withDialogActions,
+  withCreditNotes(({ creditNoteTableState, creditNotesSelectedRows }) => ({
+    searchKeyword: creditNoteTableState.searchKeyword,
     creditNoteFilterRoles: creditNoteTableState.filterRoles,
+    creditNotesSelectedRows,
   })),
-  withSettings(({ creditNoteSettings }) => ({
-    creditNoteTableSize: creditNoteSettings?.tableSize,
-  })),
-)(CreditNotesActionsBar);
+  withCreditNotesActions,
+);

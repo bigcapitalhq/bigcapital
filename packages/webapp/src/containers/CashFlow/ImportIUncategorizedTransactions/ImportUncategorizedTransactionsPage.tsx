@@ -1,27 +1,26 @@
-// @ts-nocheck
+import { useHistory, useParams } from 'react-router-dom';
 import { DashboardInsider } from '@/components';
 import { ImportView } from '@/containers/Import/ImportView';
-import { useHistory, useParams } from 'react-router-dom';
 
-export default function ImportUncategorizedTransactions() {
+export function ImportUncategorizedTransactions() {
   const history = useHistory();
-  const params = useParams();
+  const params = useParams<{ id: string }>();
 
   const handleImportSuccess = () => {
     history.push(
-      `/cashflow-accounts/${params.id}/transactions?filter=uncategorized`,
+      `/bank-accounts/${params.id}/transactions?filter=uncategorized`,
     );
   };
   const handleCnacelBtnClick = () => {
     history.push(
-      `/cashflow-accounts/${params.id}/transactions?filter=uncategorized`,
+      `/bank-accounts/${params.id}/transactions?filter=uncategorized`,
     );
   };
 
   return (
     <DashboardInsider name={'import-uncategorized-bank-transactions'}>
       <ImportView
-        resource={'uncategorized_cashflow_transaction'}
+        resource={'uncategorized_bank_transaction'}
         params={{ accountId: params.id }}
         onImportSuccess={handleImportSuccess}
         onCancelClick={handleCnacelBtnClick}

@@ -1,12 +1,12 @@
-// @ts-nocheck
-import React, { useState } from 'react';
-import intl from 'react-intl-universal';
-import { Button, InputGroup, Intent } from '@blueprintjs/core';
+import { Button, Intent, Tooltip } from '@blueprintjs/core';
 import { Form, useFormikContext } from 'formik';
+import { useState } from 'react';
+import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
-import { Tooltip2 } from '@blueprintjs/popover2';
 import styled from 'styled-components';
-
+import { AuthSubmitButton } from './_components';
+import { useInviteAcceptContext } from './InviteAcceptProvider';
+import { InviteAcceptFormValues } from './utils';
 import {
   Col,
   FFormGroup,
@@ -14,24 +14,22 @@ import {
   Row,
   FormattedMessage as T,
 } from '@/components';
-import { useInviteAcceptContext } from './InviteAcceptProvider';
-import { AuthSubmitButton } from './_components';
 
 /**
  * Invite user form.
  */
-export default function InviteUserFormContent() {
+export function InviteUserFormContent() {
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
   const { inviteMeta } = useInviteAcceptContext();
-  const { isSubmitting } = useFormikContext();
+  const { isSubmitting } = useFormikContext<InviteAcceptFormValues>();
 
   // Handle password revealer changing.
   const handleLockClick = () => {
     setShowPassword(!showPassword);
   };
   const lockButton = (
-    <Tooltip2 content={`${showPassword ? 'Hide' : 'Show'} Password`}>
+    <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
         icon={showPassword ? 'unlock' : 'lock'}
         intent={Intent.WARNING}
@@ -39,26 +37,26 @@ export default function InviteUserFormContent() {
         onClick={handleLockClick}
         small={true}
       />
-    </Tooltip2>
+    </Tooltip>
   );
 
   return (
     <Form>
       <Row>
         <Col md={6}>
-          <FFormGroup name={'first_name'} label={<T id={'first_name'} />}>
-            <FInputGroup name={'first_name'} large={true} />
+          <FFormGroup name={'firstName'} label={intl.get('first_name')}>
+            <FInputGroup name={'firstName'} large={true} />
           </FFormGroup>
         </Col>
 
         <Col md={6}>
-          <FFormGroup name={'last_name'} label={<T id={'last_name'} />}>
-            <FInputGroup name={'last_name'} large={true} />
+          <FFormGroup name={'lastName'} label={intl.get('last_name')}>
+            <FInputGroup name={'lastName'} large={true} />
           </FFormGroup>
         </Col>
       </Row>
 
-      <FFormGroup name={'password'} label={<T id={'password'} />}>
+      <FFormGroup name={'password'} label={intl.get('password')}>
         <FInputGroup
           name={'password'}
           large={true}
@@ -69,13 +67,13 @@ export default function InviteUserFormContent() {
 
       <InviteAcceptFooterParagraphs>
         <p>
-          <T id={'you_email_address_is'} /> <b>{inviteMeta.email},</b> <br />
+          <T id={'you_email_address_is'} /> <b>{inviteMeta?.email},</b> <br />
           <T id={'you_will_use_this_address_to_sign_in_to_bigcapital'} />
         </p>
         <p>
           {intl.getHTML('signing_in_or_creating', {
-            terms: (msg) => <Link>{msg}</Link>,
-            privacy: (msg) => <Link>{msg}</Link>,
+            terms: (msg: string) => <Link to={'#'}>{msg}</Link>,
+            privacy: (msg: string) => <Link to={'#'}>{msg}</Link>,
           })}
         </p>
       </InviteAcceptFooterParagraphs>

@@ -1,0 +1,18 @@
+@use '@/style/common' as *;
+
+.quantityActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: calc(var(--bp-surface-spacing) * 0.75);
+
+  span:global(.#{$ns}-popover-target) {
+    display: flex;
+    width: auto;
+
+    > button {
+      width: auto;
+      margin: 0;
+    }
+  }
+}

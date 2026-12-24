@@ -1,51 +1,52 @@
-// @ts-nocheck
+import { Intent } from '@blueprintjs/core';
+import { Formik, type FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Formik } from 'formik';
-import { Intent } from '@blueprintjs/core';
-import { pick } from 'lodash';
-
-import { AppToaster } from '@/components';
 import { CreateQuickPaymentMadeFormSchema } from './QuickPaymentMade.schema';
+import { QuickPaymentMadeFormContent } from './QuickPaymentMadeFormContent';
 import { useQuickPaymentMadeContext } from './QuickPaymentMadeFormProvider';
-import QuickPaymentMadeFormContent from './QuickPaymentMadeFormContent';
+import {
+  defaultPaymentMade,
+  transformBillToForm,
+  transformErrors,
+} from './utils';
+import type { QuickPaymentMadeFormValues } from './types';
+import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
+import { AppToaster } from '@/components';
+import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import { defaultPaymentMade, transformErrors } from './utils';
-import { compose } from '@/utils';
+interface QuickPaymentMadeFormProps extends WithDialogActionsProps {}
 
 /**
  * Quick payment made form.
  */
-function QuickPaymentMadeForm({
-  // #withDialogActions
+function QuickPaymentMadeFormInner({
   closeDialog,
-}) {
-  
-  const {
-    bill,
-    dialogName,
-    createPaymentMadeMutate,
-  } = useQuickPaymentMadeContext();
+}: QuickPaymentMadeFormProps): React.ReactElement {
+  const { bill, dialogName, createPaymentMadeMutate } =
+    useQuickPaymentMadeContext();
 
-  // Initial form values
-  const initialValues = {
+  // Initial form values.
+  const initialValues: QuickPaymentMadeFormValues = {
     ...defaultPaymentMade,
-    ...bill,
-  };
-
+    ...transformBillToForm(bill),
+  } as QuickPaymentMadeFormValues;
   // Handles the form submit.
-  const handleFormSubmit = (values, { setSubmitting, setFieldError }) => {
-    const entries = [values]
-      .filter((entry) => entry.id && entry.payment_amount)
-      .map((entry) => ({
-        bill_id: entry.id,
-        ...pick(entry, ['payment_amount']),
-      }));
-
+  const handleFormSubmit = (
+    values: QuickPaymentMadeFormValues,
+    { setSubmitting, setFieldError }: FormikHelpers<QuickPaymentMadeFormValues>,
+  ) => {
+    const { billId: _billId, ...rest } = values;
+    void _billId;
+    const entries = [
+      {
+        paymentAmount: values.amount,
+        billId: values.billId,
+      },
+    ];
     const form = {
-      ...values,
-      vendor_id: values?.vendor?.id,
+      ...rest,
       entries,
     };
 
@@ -58,16 +59,19 @@ function QuickPaymentMadeForm({
       closeDialog(dialogName);
     };
     // Handle request response errors.
-    const onError = ({
-      response: {
-        data: { errors },
-      },
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
+      setSubmitting(false);
+      const errors = error?.data?.errors;
       if (errors) {
         transformErrors(errors, { setFieldError });
       }
-      setSubmitting(false);
     };
+    // SDK `CreateBillPaymentBody` is loosely typed (`paymentDate: Record<string,
+    // never>`, `entries: string[]`) which doesn't structurally overlap with the
+    // form's specific shape. Runtime sends the correct payload.
+    // @ts-expect-error — SDK body shape too loose to assign without `as unknown as`.
     createPaymentMadeMutate(form).then(onSuccess).catch(onError);
   };
 
@@ -81,4 +85,7 @@ function QuickPaymentMadeForm({
   );
 }
 
-export default compose(withDialogActions)(QuickPaymentMadeForm);
+export const QuickPaymentMadeForm = FF.pipe(
+  QuickPaymentMadeFormInner,
+  withDialogActions,
+);

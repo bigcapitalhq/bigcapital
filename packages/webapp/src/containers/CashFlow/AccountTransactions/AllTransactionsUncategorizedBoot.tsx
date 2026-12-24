@@ -1,21 +1,44 @@
-// @ts-nocheck
-
+import * as FF from 'fp-ts/function';
 import React from 'react';
-import { flatten, map } from 'lodash';
+import { withBanking } from '../withBanking';
+import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import type { UncategorizedTransactionRow } from './UncategorizedTransactions/hooks';
+import type { WithBankingProps } from '../withBanking';
 import { IntersectionObserver } from '@/components';
 import { useAccountUncategorizedTransactionsInfinity } from '@/hooks/query';
-import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { useFlattenInfinityPages } from '@/hooks/utils';
 
-const AccountUncategorizedTransactionsContext = React.createContext();
+export interface AccountUncategorizedTransactionsContextValue {
+  uncategorizedTransactions: UncategorizedTransactionRow[];
+  isUncategorizedTransactionFetching: boolean;
+  isUncategorizedTransactionsLoading: boolean;
+}
 
-function flattenInfinityPagesData(data) {
-  return flatten(map(data.pages, (page) => page.data));
+interface AccountUncategorizedTransactionsBootRootProps
+  extends Pick<WithBankingProps, 'uncategorizedTransactionsFilter'> {
+  children?: React.ReactNode;
+}
+
+const AccountUncategorizedTransactionsContext =
+  React.createContext<AccountUncategorizedTransactionsContextValue>(
+    {} as AccountUncategorizedTransactionsContextValue,
+  );
+
+/** Reads the transaction fields omitted from the SDK's list response schema. */
+function getTransactionRows(page: { data?: unknown[] }) {
+  return (page.data ?? []) as UncategorizedTransactionRow[];
 }
 
 /**
- * Account uncategorized transctions provider.
+ * Account un-categorized transactions provider.
  */
-function AccountUncategorizedTransactionsBoot({ children }) {
+function AccountUncategorizedTransactionsBootRoot({
+  // #withBanking
+  uncategorizedTransactionsFilter,
+
+  // #ownProps
+  children,
+}: AccountUncategorizedTransactionsBootRootProps) {
   const { accountId } = useAccountTransactionsContext();
 
   // Fetches the uncategorized transactions.
@@ -24,21 +47,21 @@ function AccountUncategorizedTransactionsBoot({ children }) {
     isFetching: isUncategorizedTransactionFetching,
     isLoading: isUncategorizedTransactionsLoading,
     isSuccess: isUncategorizedTransactionsSuccess,
-    isFetchingNextPage: isUncategorizedTransactionFetchNextPage,
-    fetchNextPage: fetchNextUncategorizedTransactionsPage,
     hasNextPage: hasUncategorizedTransactionsNextPage,
+    fetchNextPage: fetchNextUncategorizedTransactionsPage,
   } = useAccountUncategorizedTransactionsInfinity(accountId, {
-    page_size: 50,
+    pageSize: 50,
+    minDate: uncategorizedTransactionsFilter?.fromDate,
+    maxDate: uncategorizedTransactionsFilter?.toDate,
   });
   // Memorized the cashflow account transactions.
-  const uncategorizedTransactions = React.useMemo(
-    () =>
-      isUncategorizedTransactionsSuccess
-        ? flattenInfinityPagesData(uncategorizedTransactionsPage)
-        : [],
-    [uncategorizedTransactionsPage, isUncategorizedTransactionsSuccess],
+  const uncategorizedTransactions = useFlattenInfinityPages(
+    isUncategorizedTransactionsSuccess
+      ? uncategorizedTransactionsPage
+      : undefined,
+    getTransactionRows,
   );
-  // Handle the observer ineraction.
+  // Handle the observer inersection.
   const handleObserverInteract = React.useCallback(() => {
     if (
       !isUncategorizedTransactionFetching &&
@@ -52,8 +75,8 @@ function AccountUncategorizedTransactionsBoot({ children }) {
     fetchNextUncategorizedTransactionsPage,
   ]);
   // Provider payload.
-  const provider = {
-    uncategorizedTransactions,
+  const provider: AccountUncategorizedTransactionsContextValue = {
+    uncategorizedTransactions: uncategorizedTransactions ?? [],
     isUncategorizedTransactionFetching,
     isUncategorizedTransactionsLoading,
   };
@@ -61,13 +84,19 @@ function AccountUncategorizedTransactionsBoot({ children }) {
   return (
     <AccountUncategorizedTransactionsContext.Provider value={provider}>
       {children}
-      <IntersectionObserver
-        onIntersect={handleObserverInteract}
-        enabled={!isUncategorizedTransactionFetchNextPage}
-      />
+      {hasUncategorizedTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </AccountUncategorizedTransactionsContext.Provider>
   );
 }
+
+const AccountUncategorizedTransactionsBoot = FF.pipe(
+  AccountUncategorizedTransactionsBootRoot,
+  withBanking(({ uncategorizedTransactionsFilter }) => ({
+    uncategorizedTransactionsFilter,
+  })),
+);
 
 const useAccountUncategorizedTransactionsContext = () =>
   React.useContext(AccountUncategorizedTransactionsContext);

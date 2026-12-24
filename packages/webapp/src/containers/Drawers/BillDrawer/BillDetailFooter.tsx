@@ -1,5 +1,6 @@
-// @ts-nocheck
 import React from 'react';
+import intl from 'react-intl-universal';
+import { useBillDrawerContext } from './BillDrawerProvider';
 import {
   CommercialDocFooter,
   T,
@@ -8,19 +9,19 @@ import {
   DetailItem,
 } from '@/components';
 
-import { useBillDrawerContext } from './BillDrawerProvider';
-
 /**
  * Bill detail footer.
  * @returns {React.JSX}
  */
-export default function BillDetailFooter() {
+export function BillDetailFooter() {
   const { bill } = useBillDrawerContext();
   return (
     <CommercialDocFooter>
       <DetailsMenu direction={'horizantal'} minLabelSize={'180px'}>
-        <If condition={bill.note}>
-          <DetailItem label={<T id={'note'} />}>{bill.note}</DetailItem>
+        <If condition={!!bill?.note}>
+          <DetailItem label={intl.get('note')} multiline>
+            {bill?.note}
+          </DetailItem>
         </If>
       </DetailsMenu>
     </CommercialDocFooter>

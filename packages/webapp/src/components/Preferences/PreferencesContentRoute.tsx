@@ -1,21 +1,37 @@
 // @ts-nocheck
-import React from 'react';
+import { Spinner } from '@blueprintjs/core';
+import React, { Suspense } from 'react';
 import { Route, Switch } from 'react-router-dom';
-import preferencesRoutes from '@/routes/preferences';
+import { Box } from '../Layout';
+import { useFeatureCan } from '@/hooks/state';
+import { getPreferenceRoutes } from '@/routes/preferences';
 
 export default function DashboardContentRoute() {
+  const { featureCan } = useFeatureCan();
+  const preferencesRoutes = getPreferenceRoutes().filter(
+    (route) => !route.feature || featureCan(route.feature),
+  );
+
   return (
     <Route pathname="/preferences">
-      <Switch>
-        {preferencesRoutes.map((route, index) => (
-          <Route
-            key={index}
-            path={`${route.path}`}
-            exact={route.exact}
-            component={route.component}
-          />
-        ))}
-      </Switch>
+      <Suspense
+        fallback={
+          <Box style={{ padding: 20 }}>
+            <Spinner size={20} />
+          </Box>
+        }
+      >
+        <Switch>
+          {preferencesRoutes.map((route, index) => (
+            <Route
+              key={index}
+              path={`${route.path}`}
+              exact={route.exact}
+              component={route.component}
+            />
+          ))}
+        </Switch>
+      </Suspense>
     </Route>
   );
 }

@@ -1,25 +1,30 @@
-// @ts-nocheck
 import { Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import intl from 'react-intl-universal';
+import { withGlobalErrors } from './withGlobalErrors';
+import { withGlobalErrorsActions } from './withGlobalErrorsActions';
+import type { WithGlobalErrorsProps } from './withGlobalErrors';
+import type { WithGlobalErrorsActionsProps } from './withGlobalErrorsActions';
 import { AppToaster } from '@/components';
 
-import withGlobalErrors from './withGlobalErrors';
-import withGlobalErrorsActions from './withGlobalErrorsActions';
-import { compose } from '@/utils';
+let toastKeySomethingWrong: string | undefined;
+let toastKeySessionExpired: string | undefined;
+let toastKeyTooManyRequests: string | undefined;
+let toastKeyAccessDenied: string | undefined;
 
-let toastKeySessionExpired;
-let toastKeySomethingWrong;
-let toastTooManyRequests;
+interface GlobalErrorsInnerProps
+  extends WithGlobalErrorsProps,
+    WithGlobalErrorsActionsProps {}
 
-function GlobalErrors({
+function GlobalErrorsInner({
   // #withGlobalErrors
   globalErrors,
 
   // #withGlobalErrorsActions
   globalErrorsSet,
-}) {
+}: GlobalErrorsInnerProps) {
   if (globalErrors.something_wrong) {
-    toastKeySessionExpired = AppToaster.show(
+    toastKeySomethingWrong = AppToaster.show(
       {
         message: intl.get('ops_something_went_wrong'),
         intent: Intent.DANGER,
@@ -27,11 +32,11 @@ function GlobalErrors({
           globalErrorsSet({ something_wrong: false });
         },
       },
-      toastKeySessionExpired,
+      toastKeySomethingWrong,
     );
   }
   if (globalErrors.session_expired) {
-    toastKeySomethingWrong = AppToaster.show(
+    toastKeySessionExpired = AppToaster.show(
       {
         message: intl.get('session_expired'),
         intent: Intent.DANGER,
@@ -39,11 +44,11 @@ function GlobalErrors({
           globalErrorsSet({ session_expired: false });
         },
       },
-      toastKeySomethingWrong,
+      toastKeySessionExpired,
     );
   }
   if (globalErrors.too_many_requests) {
-    toastTooManyRequests = AppToaster.show(
+    toastKeyTooManyRequests = AppToaster.show(
       {
         message: intl.get('global_error.too_many_requests'),
         intent: Intent.DANGER,
@@ -51,29 +56,46 @@ function GlobalErrors({
           globalErrorsSet({ too_many_requests: false });
         },
       },
-      toastTooManyRequests,
+      toastKeyTooManyRequests,
     );
   }
   if (globalErrors.access_denied) {
-    toastKeySomethingWrong = AppToaster.show(
+    toastKeyAccessDenied = AppToaster.show(
       {
-        message: intl.get('global_error.you_dont_have_permissions'),
+        message:
+          globalErrors.access_denied.message ||
+          intl.get('global_error.you_dont_have_permissions'),
         intent: Intent.DANGER,
         onDismiss: () => {
-          globalErrorsSet({ access_denied: false });
+          globalErrorsSet({ access_denied: undefined });
         },
       },
-      toastKeySomethingWrong,
+      toastKeyAccessDenied,
     );
   }
   if (globalErrors.transactionsLocked) {
     AppToaster.show({
       message: intl.get('global_error.transactions_locked', {
-        lockedToDate: globalErrors.transactionsLocked.formatted_locked_to_date,
+        lockedToDate: globalErrors.transactionsLocked.formattedLockedToDate,
       }),
       intent: Intent.DANGER,
       onDismiss: () => {
-        globalErrorsSet({ transactionsLocked: false });
+        globalErrorsSet({ transactionsLocked: undefined });
+      },
+    });
+  }
+  if (globalErrors.subscriptionInactive) {
+    AppToaster.show({
+      message: intl.get('billing.inactive_warning'),
+      intent: Intent.WARNING,
+      action: {
+        text: intl.get('billing'),
+        /** Opens the Cloud billing page for subscription management. */
+        onClick: () => window.location.assign('/preferences/billing'),
+      },
+      /** Clears the inactive subscription warning when dismissed. */
+      onDismiss: () => {
+        globalErrorsSet({ subscriptionInactive: undefined });
       },
     });
   }
@@ -82,11 +104,15 @@ function GlobalErrors({
       message: intl.get('global_error.authorized_user_inactive'),
       intent: Intent.DANGER,
       onDismiss: () => {
-        globalErrorsSet({ userInactive: false });
+        globalErrorsSet({ userInactive: undefined });
       },
     });
   }
   return null;
 }
 
-export default compose(withGlobalErrors, withGlobalErrorsActions)(GlobalErrors);
+export const GlobalErrors = FF.pipe(
+  GlobalErrorsInner,
+  withGlobalErrorsActions,
+  withGlobalErrors,
+);

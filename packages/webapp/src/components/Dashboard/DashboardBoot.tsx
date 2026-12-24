@@ -1,12 +1,11 @@
-// @ts-nocheck
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useWatch, useWatchImmediate, useWhen } from '@/hooks';
 import {
   useAuthenticatedAccount,
   useCurrentOrganization,
   useDashboardMeta,
 } from '@/hooks/query';
 import { useSplashLoading } from '@/hooks/state';
-import { useWatch, useWatchImmediate, useWhen } from '@/hooks';
 import { setCookie, getCookie } from '@/utils';
 
 /**
@@ -19,9 +18,7 @@ export function useDashboardMetaBoot() {
     data: dashboardMeta,
     isLoading: isDashboardMetaLoading,
     isSuccess: isDashboardMetaSuccess,
-  } = useDashboardMeta({
-    keepPreviousData: true,
-  });
+  } = useDashboardMeta();
   const [startLoading, stopLoading] = useSplashLoading();
 
   useWatchImmediate((value) => {
@@ -115,6 +112,14 @@ export function useApplicationBoot() {
     () => {
       isBooted.current = true;
     },
+  );
+  // Reset the loading states once the hook unmount.
+  useEffect(
+    () => () => {
+      isAuthUserLoading && !isBooted.current && stopLoading();
+      isOrgLoading && !isBooted.current && stopLoading();
+    },
+    [isAuthUserLoading, isOrgLoading, stopLoading],
   );
 
   return {

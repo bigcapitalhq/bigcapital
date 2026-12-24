@@ -1,25 +1,38 @@
-// @ts-nocheck
-import React from 'react';
-import * as Yup from 'yup';
-import styled from 'styled-components';
-import moment from 'moment';
-import { Formik, Form } from 'formik';
 import { Tab, Tabs, Button, Intent } from '@blueprintjs/core';
-
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
+import React from 'react';
+import styled from 'styled-components';
+import * as Yup from 'yup';
+import { JournalSheetHeaderGeneralPanel } from './JournalSheetHeaderGeneral';
+import { withJournal } from './withJournal';
+import { withJournalActions } from './withJournalActions';
+import type { WithJournalProps } from './withJournal';
+import type { WithJournalActionsProps } from './withJournalActions';
 import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
+import { FinancialStatementHeader } from '@/containers/FinancialStatements/FinancialStatementHeader';
 
-import JournalSheetHeaderGeneral from './JournalSheetHeaderGeneral';
-import FinancialStatementHeader from '@/containers/FinancialStatements/FinancialStatementHeader';
+interface JournalHeaderFormValues {
+  fromDate: Date;
+  toDate: Date;
+  [key: string]: unknown;
+}
 
-import withJournal from './withJournal';
-import withJournalActions from './withJournalActions';
+interface JournalHeaderOwnProps {
+  pageFilter: Record<string, unknown>;
+  onSubmitFilter: (values: Record<string, unknown>) => void;
+}
 
-import { compose } from '@/utils';
+type JournalHeaderProps = JournalHeaderOwnProps &
+  Pick<WithJournalActionsProps, 'toggleJournalSheetFilter'> &
+  WithJournalProps;
 
 /**
  * Journal sheet header.
  */
-function JournalHeader({
+function JournalHeaderInner({
   pageFilter,
   onSubmitFilter,
 
@@ -28,11 +41,11 @@ function JournalHeader({
 
   // #withJournal
   journalSheetDrawerFilter,
-}) {
-  const initialValues = {
+}: JournalHeaderProps) {
+  const initialValues: JournalHeaderFormValues = {
     ...pageFilter,
-    fromDate: moment(pageFilter.fromDate).toDate(),
-    toDate: moment(pageFilter.toDate).toDate(),
+    fromDate: moment(pageFilter.fromDate as string).toDate(),
+    toDate: moment(pageFilter.toDate as string).toDate(),
   };
 
   // Validation schema.
@@ -42,7 +55,10 @@ function JournalHeader({
   });
 
   // Handle form submit.
-  const handleSubmit = (values, { setSubmitting }) => {
+  const handleSubmit = (
+    values: JournalHeaderFormValues,
+    { setSubmitting }: FormikHelpers<JournalHeaderFormValues>,
+  ) => {
     onSubmitFilter(values);
     setSubmitting(false);
     toggleJournalSheetFilter(false);
@@ -72,11 +88,11 @@ function JournalHeader({
             <Tab
               id="general"
               title={<T id={'general'} />}
-              panel={<JournalSheetHeaderGeneral />}
+              panel={<JournalSheetHeaderGeneralPanel />}
             />
           </Tabs>
 
-          <div class="financial-header-drawer__footer">
+          <div className="financial-header-drawer__footer">
             <Button className={'mr1'} intent={Intent.PRIMARY} type={'submit'}>
               <T id={'calculate_report'} />
             </Button>
@@ -90,15 +106,16 @@ function JournalHeader({
   );
 }
 
-export default compose(
+export const JournalHeader = FF.pipe(
+  JournalHeaderInner,
+  withJournalActions,
   withJournal(({ journalSheetDrawerFilter }) => ({
     journalSheetDrawerFilter,
   })),
-  withJournalActions,
-)(JournalHeader);
+);
 
 const JournalDrawerHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 350px;
   }
 `;

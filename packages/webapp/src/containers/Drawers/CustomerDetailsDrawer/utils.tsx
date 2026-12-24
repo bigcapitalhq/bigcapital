@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import {
   Button,
   Popover,
@@ -10,18 +8,27 @@ import {
 } from '@blueprintjs/core';
 import { Icon, FormattedMessage as T } from '@/components';
 
+export interface CustomerMoreMenuItemPayload {
+  onEditOpeningBalance: () => void;
+}
+
+interface CustomerMoreMenuItemProps {
+  payload: CustomerMoreMenuItemPayload;
+}
+
 /**
  *  Customer more actions menu items.
- * @returns
  */
-export function CustomerMoreMenuItem({ payload: { onEditOpeningBalance } }) {
+export function CustomerMoreMenuItem({
+  payload: { onEditOpeningBalance },
+}: CustomerMoreMenuItemProps) {
   return (
     <Popover
       minimal={true}
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>

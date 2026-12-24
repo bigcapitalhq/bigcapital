@@ -1,8 +1,24 @@
+@import '@/style/_common';
 // .page-form
 //   > .page-form__header
 //   > .page-form__content
 //   > .page-form__floating-actions
 .page-form {
+  --color-page-form-header-background: #fff;
+  --color-page-form-header-border: #d2dce2;
+  
+  --color-page-form-floating-actions-background: #fff;
+  --color-page-form-floating-actions-border: rgb(210, 221, 226);
+  --color-page-form-floating-actions-shadow: rgba(0, 0, 0, 0.05);
+
+  .#{$ns}-dark & {
+    --color-page-form-header-background: var(--color-dark-gray1);
+    --color-page-form-header-border: rgba(255, 255, 255, 0.1);
+    
+    --color-page-form-floating-actions-background: var(--color-dark-gray1);
+    --color-page-form-floating-actions-border: var(--color-dark-gray4);
+    --color-page-form-floating-actions-shadow: vargba(0, 0, 0, 0.05);
+  }  
   $self: '.page-form';
   padding-bottom: 20px;
 
@@ -10,20 +26,20 @@
     position: fixed;
     bottom: 0;
     width: 100%;
-    background: #fff;
     padding: 14px 18px;
-    border-top: 1px solid rgb(210, 221, 226);
-    box-shadow: 0px -1px 4px 0px rgba(0, 0, 0, 0.05);
+    background: var(--color-page-form-floating-actions-background);
+    border-top: 1px solid var(--color-page-form-floating-actions-border);
+    box-shadow: 0px -1px 4px 0px var(--color-page-form-floating-actions-shadow);
 
-    .bp4-button-group{
+    .#{$ns}-button-group{
       
-      .bp4-button{
+      .#{$ns}-button{
         &:not(:last-child),
-        &.bp4-popover-wrapper:not(:last-child) {
+        &.#{$ns}-popover-target:not(:last-child) {
           border-right: 1px solid rgba(92, 112, 127, 0.3);
           margin-right: 0;
 
-          &.bp4-intent-primary{
+          &.#{$ns}-intent-primary{
             border-right: 1px solid rgba(255, 255, 255, 0.3);
           }
         }
@@ -34,20 +50,20 @@
     #{$self}__header-fields {
       width: 85%;
 
-      .bp4-form-group{
+      .#{$ns}-form-group{
         margin-bottom: 16px;
       }
 
-      > .bp4-form-group:last-of-type{
+      > .#{$ns}-form-group:last-of-type{
         margin-bottom: 0;
       }
     }
     #{$self}__header {
-      background-color: #FFF;
+      background-color: var(--color-page-form-header-background);
+      border-bottom: 1px solid var(--color-page-form-header-border);
       padding: 25px 32px;
-      border-bottom: 1px solid #d2dce2;
 
-      .bp4-form-group.bp4-inline label.bp4-label {
+      .#{$ns}-form-group.#{$ns}-inline label.#{$ns}-label {
         font-weight: 500;
       }
     }
@@ -60,8 +76,9 @@
       margin: 20px 0 0 0;
       padding-left: 32px;
       padding-right: 32px;
+      padding-bottom: 20px;
 
-      label.bp4-label{
+      label.#{$ns}-label{
         font-weight: 500;
       }
     }

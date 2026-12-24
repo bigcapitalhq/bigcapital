@@ -1,7 +1,17 @@
-// @ts-nocheck
+import { useFormikContext } from 'formik';
 import React from 'react';
 import styled from 'styled-components';
-
+import { AdjustmentTotalLine } from '../../Invoices/InvoiceForm/AdjustmentTotalLine';
+import { DiscountTotalLine } from '../../Invoices/InvoiceForm/DiscountTotalLine';
+import {
+  useReceiptAdjustmentFormatted,
+  useReceiptDiscountAmountFormatted,
+  useReceiptDueAmountFormatted,
+  useReceiptPaidAmountFormatted,
+  useReceiptSubtotalFormatted,
+  useReceiptTotalFormatted,
+} from './utils';
+import type { ReceiptFormValues } from './utils';
 import {
   T,
   TotalLines,
@@ -9,37 +19,47 @@ import {
   TotalLineBorderStyle,
   TotalLineTextStyle,
 } from '@/components';
-import { useReceiptTotals } from './utils';
+import { NS } from '@/constants/classes';
 
 export function ReceiptFormFooterRight() {
   const {
-    formattedSubtotal,
-    formattedTotal,
-    formattedDueTotal,
-    formattedPaymentTotal,
-  } = useReceiptTotals();
+    values: { currencyCode },
+  } = useFormikContext<ReceiptFormValues>();
+
+  const paidAmountFormatted = useReceiptPaidAmountFormatted();
+  const dueAmountFormatted = useReceiptDueAmountFormatted();
+
+  const subtotalFormatted = useReceiptSubtotalFormatted();
+  const totalFormatted = useReceiptTotalFormatted();
+
+  const discountAmount = useReceiptDiscountAmountFormatted();
+  const adjustmentAmount = useReceiptAdjustmentFormatted();
 
   return (
     <ReceiptTotalLines labelColWidth={'180px'} amountColWidth={'180px'}>
       <TotalLine
         title={<T id={'receipt_form.label.subtotal'} />}
-        value={formattedSubtotal}
-        borderStyle={TotalLineBorderStyle.None}
+        value={subtotalFormatted}
       />
+      <DiscountTotalLine
+        currencyCode={currencyCode}
+        discountAmount={discountAmount}
+      />
+      <AdjustmentTotalLine adjustmentAmount={adjustmentAmount} />
       <TotalLine
         title={<T id={'receipt_form.label.total'} />}
-        value={formattedTotal}
+        value={totalFormatted}
         borderStyle={TotalLineBorderStyle.SingleDark}
         textStyle={TotalLineTextStyle.Bold}
       />
       <TotalLine
         title={<T id={'receipt_form.label.payment_amount'} />}
-        value={formattedPaymentTotal}
+        value={paidAmountFormatted}
         borderStyle={TotalLineBorderStyle.None}
       />
       <TotalLine
         title={<T id={'receipt_form.label.due_amount'} />}
-        value={formattedDueTotal}
+        value={dueAmountFormatted}
         textStyle={TotalLineTextStyle.Bold}
       />
     </ReceiptTotalLines>
@@ -47,6 +67,11 @@ export function ReceiptFormFooterRight() {
 }
 
 const ReceiptTotalLines = styled(TotalLines)`
+  --x-color-text: #555;
+
+  .${NS}-dark & {
+    --x-color-text: var(--color-light-gray4);
+  }
   width: 100%;
-  color: #555555;
+  color: var(--x-color-text);
 `;

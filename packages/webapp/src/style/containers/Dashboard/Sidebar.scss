@@ -1,15 +1,13 @@
 @import 'src/style/_base.scss';
 
 .sidebar {
-  background: $sidebar-background;
-  width: $sidebar-width;
-  color: $sidebar-text-color;
+  background: var(--color-sidebar-background);
+  width: 100%;
   height: 100%;
   z-index: $sidebar-zindex;
   position: relative;
 
   .ScrollbarsCustom-Track {
-
     &.ScrollbarsCustom-TrackY,
     &.ScrollbarsCustom-TrackX {
       background: rgba(0, 0, 0, 0);
@@ -17,7 +15,6 @@
   }
 
   .ScrollbarsCustom-Thumb {
-
     &.ScrollbarsCustom-ThumbX,
     &.ScrollbarsCustom-ThumbY {
       background: rgba(0, 0, 0, 0);
@@ -32,10 +29,9 @@
 
   &:hover {
     .ScrollbarsCustom-Thumb {
-
       &.ScrollbarsCustom-ThumbX,
       &.ScrollbarsCustom-ThumbY {
-        background: rgba(255, 255, 255, 0.25);
+        background: var(--color-sidebar-scrollbars-background);
       }
     }
   }
@@ -54,7 +50,6 @@
         opacity: $sidebar-logo-opacity;
       }
     }
-
     &-organization {
       .title {
         background: transparent;
@@ -66,18 +61,18 @@
         outline: 0;
         font-size: 15px;
 
-        &:not([class*="bp4-intent-"]):not(.bp4-minimal) {
+        &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal) {
           color: rgb(255, 255, 255);
         }
 
         &:hover,
         &:focus,
         &:active,
-        &.bp4-active {
+        &.#{$ns}-active {
           background: transparent;
         }
 
-        .bp4-button-text {
+        .#{$ns}-button-text {
           margin-right: 4px;
           text-overflow: ellipsis;
           overflow: hidden;
@@ -90,17 +85,9 @@
         }
       }
 
-      .bp4-popover-wrapper,
-      .bp4-popover-target {
+      .#{$ns}-popover-target {
         max-width: 100%;
         display: inline-block;
-      }
-
-      .subtitle {
-        display: block;
-        font-size: 12px;
-        margin-top: 8px;
-        color: rgba(255, 255, 255, 0.6);
       }
     }
 
@@ -128,6 +115,15 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+  }
+
+  &__head-organization {
+    .#{$ns}-button:not([class*=#{$ns}-intent-]):not(.#{$ns}-minimal) {
+      background-color: transparent;
+      border-color: transparent;
+      box-shadow: 0 0 0
+    }
   }
 
   &-menu {
@@ -138,23 +134,24 @@
     padding-bottom: 2rem;
 
     .#{$ns}-menu-item {
-      color: $sidebar-menu-item-color;
+      color: var(--color-sidebar-menu-item-text);
       border-radius: 0;
       padding: 8px 20px;
       font-size: 15px;
       font-weight: 400;
 
-      &:hover,
-      &.bp4-active {
-        background: $sidebar-submenu-item-bg-color;
-        color: $sidebar-menu-item-color-active;
+      &:hover {
+        background: var(--color-sidebar-menu-item-hover-background);
+        color: var(--color-sidebar-menu-item-text-hover);
       }
-
       &:focus,
       &:active {
-        background: #01143e;
+        background: var(--color-sidebar-menu-item-focus-background);
       }
-
+      &.#{$ns}-active.#{$ns}-intent-primary {
+        background: var(--color-sidebar-menu-item-active-background);
+        color: var(--color-sidebar-menu-item-active-text);
+      }
       >.#{$ns}-icon {
         color: #767b9b;
         margin-right: 16px;
@@ -169,7 +166,7 @@
 
       &-labeler {
         display: block;
-        color: $sidebar-menu-label-color;
+        color: var(--color-sidebar-menu-label-color);
         font-size: 11px;
         padding: 8px 20px;
         margin-top: 4px;
@@ -183,7 +180,7 @@
         }
       }
 
-      &:hover .bp4-button.menu-item__add-btn {
+      &:hover .#{$ns}-button.menu-item__add-btn {
         display: inline-block;
       }
     }
@@ -202,12 +199,12 @@
           color: $sidebar-submenu-item-color;
 
           &:hover,
-          &.bp4-active {
+          &.#{$ns}-active {
             background: transparent;
             color: $sidebar-submenu-item-hover-color;
           }
 
-          &.bp4-active {
+          &.#{$ns}-active {
             font-weight: 500;
           }
         }
@@ -274,7 +271,6 @@
       .ScrollbarsCustom-Scroller {
         overflow: hidden !important;
       }
-
       &:hover {
         min-width: 190px;
 
@@ -296,7 +292,7 @@
     }
   }
 
-  .bp4-button.menu-item__add-btn {
+  .#{$ns}-button.menu-item__add-btn {
     width: auto;
     padding: 2px;
     margin-right: 0px;
@@ -306,8 +302,8 @@
     display: none;
     vertical-align: top;
 
-    &:not([class*='bp4-intent-']):not(.bp4-minimal):not(:disabled) {
-      .bp4-icon {
+    &:not([class*='#{$ns}-intent-']):not(.#{$ns}-minimal):not(:disabled) {
+      .#{$ns}-icon {
         color: rgba(255, 255, 255, 0.4);
       }
 
@@ -322,47 +318,15 @@
       &:hover {
         background-color: rgba(255, 255, 255, 0.12);
 
-        .bp4-icon {
+        .#{$ns}-icon {
           color: rgba(255, 255, 255, 0.6);
         }
       }
     }
 
-    .bp4-icon {
+    .#{$ns}-icon {
       margin: 0;
       display: block;
-    }
-  }
-}
-
-.menu--dashboard-organization {
-  padding: 10px;
-
-  .org-item {
-    display: flex;
-    align-items: center;
-
-    &__logo {
-      height: 40px;
-      width: 40px;
-      line-height: 40px;
-      border-radius: 3px;
-      background-color: #CB22E5;
-      text-align: center;
-      font-weight: 400;
-      font-size: 16px;
-      color: #fff;
-    }
-
-    &__name {
-      margin-left: 12px;
-      font-weight: 600;
-    }
-
-    &__divider {
-      margin: 4px 0;
-      height: 1px;
-      background: #ebebeb;
     }
   }
 }

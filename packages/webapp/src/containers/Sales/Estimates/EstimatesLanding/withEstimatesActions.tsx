@@ -1,13 +1,40 @@
-// @ts-nocheck
 import { connect } from 'react-redux';
+import { Dispatch } from 'redux';
+import type { TableQuery } from '@/store/store.types';
+import type { ComponentType } from 'react';
 import {
   setEstimatesTableState,
   resetEstimatesTableState,
-} from '@/store/Estimate/estimates.actions';
+  setEstimatesSelectedRows,
+  resetEstimatesSelectedRows,
+} from '@/store/estimate/estimates.actions';
 
-const mapDispatchToProps = (dispatch) => ({
-  setEstimatesTableState: (state) => dispatch(setEstimatesTableState(state)),
+export interface WithEstimatesActionsProps {
+  setEstimatesTableState: (state: Partial<TableQuery>) => void;
+  resetEstimatesTableState: () => void;
+  setEstimatesSelectedRows: (selectedRows: number[]) => void;
+  resetEstimatesSelectedRows: () => void;
+}
+
+export const mapDispatchToProps = (
+  dispatch: Dispatch,
+): WithEstimatesActionsProps => ({
+  setEstimatesTableState: (state: Partial<TableQuery>) =>
+    dispatch(setEstimatesTableState(state)),
   resetEstimatesTableState: () => dispatch(resetEstimatesTableState()),
+  setEstimatesSelectedRows: (selectedRows: number[]) =>
+    dispatch(setEstimatesSelectedRows(selectedRows)),
+  resetEstimatesSelectedRows: () => dispatch(resetEstimatesSelectedRows()),
 });
 
-export default connect(null, mapDispatchToProps);
+export function withEstimatesActions<P>(
+  WrappedComponent: ComponentType<P>,
+): ComponentType<Omit<P, keyof WithEstimatesActionsProps>> {
+  const Connected = connect(
+    null,
+    mapDispatchToProps,
+  )(WrappedComponent as ComponentType<any>);
+  return Connected as unknown as ComponentType<
+    Omit<P, keyof WithEstimatesActionsProps>
+  >;
+}

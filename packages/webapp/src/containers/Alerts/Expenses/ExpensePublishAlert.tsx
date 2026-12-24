@@ -1,33 +1,40 @@
-// @ts-nocheck
+import { Alert, Intent } from '@blueprintjs/core';
+import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Intent, Alert } from '@blueprintjs/core';
+import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import { AppToaster, FormattedMessage as T } from '@/components';
-
-import withAlertStoreConnect from '@/containers/Alert/withAlertStoreConnect';
-import withAlertActions from '@/containers/Alert/withAlertActions';
-
+import { withAlertActions } from '@/containers/Alert/withAlertActions';
+import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { usePublishExpense } from '@/hooks/query';
-import { compose } from '@/utils';
+import { showTransactionError } from '@/utils/transaction-errors';
+
+interface ExpensePublishAlertPayload {
+  expenseId: number;
+}
+
+interface ExpensePublishAlertProps extends WithAlertActionsProps {
+  name: string;
+  isOpen: boolean;
+  payload: ExpensePublishAlertPayload;
+}
 
 /**
  * Expense publish alert.
  */
-function ExpensePublishAlert({
+function ExpensePublishAlertInner({
   closeAlert,
-
-  // #withAlertStoreConnect
   name,
   payload: { expenseId },
   isOpen,
-}) {
-  const { mutateAsync: publishExpenseMutate, isLoading } = usePublishExpense();
+}: ExpensePublishAlertProps): React.ReactElement {
+  const { mutateAsync: publishExpenseMutate, isPending: isLoading } =
+    usePublishExpense();
 
   const handleCancelPublishExpense = () => {
-    closeAlert('expense-publish');
+    closeAlert(name);
   };
 
-  // Handle publish expense confirm.
   const handleConfirmPublishExpense = () => {
     publishExpenseMutate(expenseId)
       .then(() => {
@@ -35,17 +42,17 @@ function ExpensePublishAlert({
           message: intl.get('the_expense_has_been_published'),
           intent: Intent.SUCCESS,
         });
-        closeAlert(name);
       })
-      .catch((error) => {
+      .catch(showTransactionError)
+      .finally(() => {
         closeAlert(name);
       });
   };
 
   return (
     <Alert
-      cancelButtonText={<T id={'cancel'} />}
-      confirmButtonText={<T id={'publish'} />}
+      cancelButtonText={intl.get('cancel')}
+      confirmButtonText={intl.get('publish')}
       intent={Intent.WARNING}
       isOpen={isOpen}
       onCancel={handleCancelPublishExpense}
@@ -59,7 +66,8 @@ function ExpensePublishAlert({
   );
 }
 
-export default compose(
-  withAlertStoreConnect(),
+export const ExpensePublishAlert = FF.pipe(
+  ExpensePublishAlertInner,
   withAlertActions,
-)(ExpensePublishAlert);
+  withAlertStoreConnect(),
+);

@@ -1,8 +1,3 @@
-// @ts-nocheck
-import React from 'react';
-import intl from 'react-intl-universal';
-import clsx from 'classnames';
-import { FormattedMessage as T } from '@/components';
 import {
   Position,
   Menu,
@@ -13,11 +8,34 @@ import {
   Tag,
   Button,
 } from '@blueprintjs/core';
-
-import { CLASSES } from '@/constants/classes';
-import { safeCallback } from '@/utils';
-import { FormatDateCell, Choose, Money, Icon, If, Can } from '@/components';
+import { createColumnHelper } from '@tanstack/react-table';
+import React from 'react';
+import intl from 'react-intl-universal';
+import type { SaleReceiptsListResponse } from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { Money, Icon, If, Can } from '@/components';
+import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
+import { CLASSES } from '@/constants';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
+import { safeCallback } from '@/utils';
+
+export type ReceiptTableRow = NonNullable<
+  SaleReceiptsListResponse['data']
+>[number];
+
+interface ReceiptActionsPayload {
+  onEdit: (receipt: ReceiptTableRow) => void;
+  onDelete: (receipt: ReceiptTableRow) => void;
+  onClose: (receipt: ReceiptTableRow) => void;
+  onSendMail: (receipt: ReceiptTableRow) => void;
+  onViewDetails: (receipt: ReceiptTableRow) => void;
+  onPrint: (receipt: ReceiptTableRow) => void;
+}
+
+interface ActionsMenuProps {
+  row: { original: ReceiptTableRow };
+  payload: ReceiptActionsPayload;
+}
 
 /**
  * Receipts table row actions menu.
@@ -26,7 +44,7 @@ import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
 export function ActionsMenu({
   payload: { onEdit, onDelete, onClose, onSendMail, onViewDetails, onPrint },
   row: { original: receipt },
-}) {
+}: ActionsMenuProps) {
   return (
     <Menu>
       <MenuItem
@@ -42,20 +60,20 @@ export function ActionsMenu({
           onClick={safeCallback(onEdit, receipt)}
         />
 
-        <If condition={!receipt.is_closed}>
+        <If condition={!receipt.isClosed}>
           <MenuItem
             icon={<Icon icon={'check'} iconSize={18} />}
             text={intl.get('mark_as_closed')}
             onClick={safeCallback(onClose, receipt)}
           />
         </If>
-      </Can>
-      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
           icon={<Icon icon={'envelope'} iconSize={16} />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, receipt)}
         />
+      </Can>
+      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
           icon={<Icon icon={'print-16'} iconSize={16} />}
           text={intl.get('print')}
@@ -78,7 +96,7 @@ export function ActionsMenu({
 /**
  * Actions cell.
  */
-export function ActionsCell(props) {
+export function ActionsCell(props: ActionsMenuProps) {
   return (
     <Popover
       content={<ActionsMenu {...props} />}
@@ -92,95 +110,74 @@ export function ActionsCell(props) {
 /**
  * Status accessor.
  */
-export function StatusAccessor(receipt) {
-  return (
-    <Choose>
-      <Choose.When condition={receipt.is_closed}>
-        <Tag minimal={true} intent={Intent.SUCCESS} round={true}>
-          <T id={'closed'} />
-        </Tag>
-      </Choose.When>
+function getReceiptStatus(receipt: ReceiptTableRow) {
+  return receipt.isClosed ? intl.get('closed') : intl.get('draft');
+}
 
-      <Choose.Otherwise>
-        <Tag minimal={true} intent={Intent.WARNING} round={true}>
-          <T id={'draft'} />
-        </Tag>
-      </Choose.Otherwise>
-    </Choose>
+export function StatusAccessor(receipt: ReceiptTableRow) {
+  return (
+    <Tag
+      intent={receipt.isClosed ? Intent.SUCCESS : Intent.WARNING}
+      round
+      minimal
+    >
+      {getReceiptStatus(receipt)}
+    </Tag>
   );
 }
 
-/**
- * Retrieve receipts table columns.
- */
+const column = createColumnHelper<BP_TableFeatures, ReceiptTableRow>();
+
 export function useReceiptsTableColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'receipt_date',
-        Header: intl.get('receipt_date'),
-        accessor: 'receipt_date',
-        Cell: FormatDateCell,
-        width: 140,
-        className: 'receipt_date',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'customer',
-        Header: intl.get('customer_name'),
-        accessor: 'customer.display_name',
-        width: 140,
-        className: 'customer_id',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'receipt_number',
-        Header: intl.get('receipt_number'),
-        accessor: 'receipt_number',
-        width: 140,
-        className: 'receipt_number',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'deposit_account',
-        Header: intl.get('deposit_account'),
-        accessor: 'deposit_account.name',
-        width: 140,
-        className: 'deposit_account',
-        clickable: true,
-        textOverview: true,
-      },
-      {
-        id: 'amount',
-        Header: intl.get('amount'),
-        accessor: (r) => <Money amount={r.amount} currency={r.currency_code} />,
-        width: 140,
-        align: 'right',
-        clickable: true,
-        textOverview: true,
-        className: clsx(CLASSES.FONT_BOLD),
-      },
-      {
-        id: 'status',
-        Header: intl.get('status'),
-        accessor: StatusAccessor,
-        width: 140,
-        className: 'status',
-        clickable: true,
-      },
-      {
-        id: 'reference_no',
-        Header: intl.get('reference_no'),
-        accessor: 'reference_no',
-        width: 140,
-        className: 'reference_no',
-        clickable: true,
-        textOverview: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('formattedReceiptDate', {
+          id: 'receipt_date',
+          header: intl.get('receipt_date'),
+          size: 150,
+        }),
+        column.accessor((row) => row.customer?.displayName, {
+          id: 'customer',
+          header: intl.get('customer_name'),
+          size: 200,
+        }),
+        column.accessor('receiptNumber', {
+          id: 'receipt_number',
+          header: intl.get('receipt_number'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor((row) => row.depositAccount?.name, {
+          id: 'deposit_account',
+          header: intl.get('deposit_account'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor('total', {
+          id: 'amount',
+          header: intl.get('amount'),
+          size: 150,
+          meta: { textAlign: 'right' },
+          cell: ({ getValue, row }) => (
+            <MoneyDisplay>
+              <Money amount={getValue()} currency={row.original.currencyCode} />
+            </MoneyDisplay>
+          ),
+        }),
+        column.accessor(getReceiptStatus, {
+          id: 'status',
+          header: intl.get('status'),
+          size: 140,
+          cell: ({ row }) => StatusAccessor(row.original),
+        }),
+        column.accessor('referenceNo', {
+          id: 'reference_no',
+          header: intl.get('reference_no'),
+          size: 140,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

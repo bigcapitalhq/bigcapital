@@ -1,28 +1,29 @@
-// @ts-nocheck
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { DataTable, FinancialSheet } from '@/components';
-
+import { getReportRowTestId } from '../reportTestIds';
 import { useCustomersTransactionsColumns } from './components';
 import { useCustomersTransactionsContext } from './CustomersTransactionsProvider';
-
-import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+import { DataTable, FinancialSheet } from '@/components';
 import { TableStyle } from '@/constants';
+import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
+
+interface CustomersTransactionsTableProps {
+  companyName: string;
+}
 
 /**
  * Customers transactions table.
  */
-export default function CustomersTransactionsTable({
+export function CustomersTransactionsTable({
   // #ownProps
   companyName,
-}) {
+}: CustomersTransactionsTableProps) {
   // Customers transactions context.
-  const {
-    customersTransactions: { tableRows },
-    query,
-  } = useCustomersTransactionsContext();
+  const { customersTransactions, query } = useCustomersTransactionsContext();
+
+  const tableRows = (customersTransactions as any)?.tableRows;
+  const meta = (customersTransactions as any)?.meta;
 
   // Customers transactions table columns.
   const columns = useCustomersTransactionsColumns();
@@ -36,14 +37,14 @@ export default function CustomersTransactionsTable({
     <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('customers_transactions')}
-      fromDate={query.from_date}
-      toDate={query.to_date}
+      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
       fullWidth={true}
     >
       <CustomersTransactionsDataTable
         columns={columns}
         data={tableRows}
         rowClassNames={tableRowTypesToClassnames}
+        rowTestId={getReportRowTestId('customers-transactions')}
         noInitialFetch={true}
         expandable={true}
         expanded={expandedRows}
@@ -57,6 +58,11 @@ export default function CustomersTransactionsTable({
 }
 
 const CustomersTransactionsDataTable = styled(DataTable)`
+  --color-table-border-left-color: #ececec;
+  --color-table-customer-border-color: #ddd;
+  --color-table-border-left-color: var(--color-dark-gray4);
+  --color-table-customer-border-color: var(--color-dark-gray4);
+
   .table {
     .tbody {
       .tr .td {
@@ -64,10 +70,10 @@ const CustomersTransactionsDataTable = styled(DataTable)`
         padding-bottom: 0.36rem;
       }
       .tr:not(.no-results) .td:not(:first-of-type) {
-        border-left: 1px solid #ececec;
+        border-left: 1px solid var(--color-table-border-left-color);
       }
       .tr:last-child .td {
-        border-bottom: 1px solid #e0e0e0;
+        border-bottom-width: 1px;
       }
 
       .tr.row_type {
@@ -83,7 +89,7 @@ const CustomersTransactionsDataTable = styled(DataTable)`
             }
           }
           &:not(:first-child).is-expanded .td {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-table-customer-border-color);
           }
         }
         &--OPENING_BALANCE,
@@ -97,12 +103,12 @@ const CustomersTransactionsDataTable = styled(DataTable)`
             }
           }
           &:not(:first-child).is-expanded .td {
-            border-top: 1px solid #ddd;
+            border-top: 1px solid var(--color-table-customer-border-color);
           }
         }
         &--CUSTOMER:last-child {
           .td {
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid var(--color-table-customer-border-color);
           }
         }
       }

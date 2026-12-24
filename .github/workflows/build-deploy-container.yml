@@ -1,140 +1,156 @@
-# This workflow will build a docker container, publish it to Github Registry.
+# Build native Docker images and publish multi-platform tags to Docker Hub and GitHub Container Registry.
 name: Build and Deploy Docker Container
 on:
   release:
     types: [created]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to rebuild and publish as latest (defaults to the selected ref)
+        type: string
+        required: false
 
 env:
-  REGISTRY: ghcr.io
-  WEBAPP_IMAGE_NAME: bigcapital/bigcapital-webapp
-  SERVER_IMAGE_NAME: bigcapital/bigcapital-server
+  IMAGE_TAG: ${{ inputs.release_tag || github.ref_name }}
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
-  build-publish-webapp:
-    strategy:
+  build-webapp:
+    name: Build webapp (${{ matrix.arch }})
+    strategy: &native-builds
       fail-fast: false
       matrix:
-        platform:
-          - linux/amd64
-          - linux/arm64
-    name: Build and deploy webapp container
-    runs-on: ubuntu-latest
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     environment: production
-    steps:
-      - name: Prepare
-        run: |
-          platform=${{ matrix.platform }}
-          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
-
+    env:
+      IMAGE: webapp
+    # Each matrix job sets only its own digest, regardless of which build finishes first.
+    outputs: &platform-digests
+      amd64: ${{ matrix.arch == 'amd64' && steps.build.outputs.digest || '' }}
+      arm64: ${{ matrix.arch == 'arm64' && steps.build.outputs.digest || '' }}
+    steps: &build-steps
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        with:
+          # A manual retry can use the fixed workflow while building the original release.
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       # Login to Container registry.
-      - name: Log in to the Container registry
+      - &docker-login
+        name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # Login to GitHub Container Registry.
+      - &ghcr-login
+        name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GH_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@98669ae865ea3cffbcbaa878cf57c20bbf1c6c38
         with:
-            images: ${{ env.REGISTRY }}/${{ env.WEBAPP_IMAGE_NAME }}
+          images: bigcapitalhq/${{ env.IMAGE }}
+          tags: type=raw,value=${{ env.IMAGE_TAG }}
+          labels: org.opencontainers.image.revision=${{ steps.checkout.outputs.commit }}
 
-      # Builds and push the Docker image.
+      # Build and push the Docker image by digest so neither architecture can replace a release tag.
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         id: build
         with:
           context: ./
-          file: ./packages/webapp/Dockerfile
-          platforms: ${{ matrix.platform }}
-          push: true
-          tags: ghcr.io/bigcapitalhq/webapp:latest, ghcr.io/bigcapitalhq/webapp:${{github.ref_name}}
+          file: ./packages/${{ env.IMAGE }}/Dockerfile
+          platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,"name=bigcapitalhq/${{ env.IMAGE }},ghcr.io/bigcapitalhq/bigcapital/${{ env.IMAGE }}",push-by-digest=true,name-canonical=true,push=true
 
-      - name: Export digest
+  build-server:
+    name: Build server (${{ matrix.arch }})
+    strategy: *native-builds
+    runs-on: ${{ matrix.runner }}
+    env:
+      IMAGE: server
+    outputs: *platform-digests
+    steps: *build-steps
+
+  build-publish-webapp:
+    name: Publish webapp container
+    needs: build-webapp
+    runs-on: ubuntu-24.04
+    environment: production
+    env:
+      IMAGE: webapp
+      AMD64_DIGEST: ${{ needs.build-webapp.outputs.amd64 }}
+      ARM64_DIGEST: ${{ needs.build-webapp.outputs.arm64 }}
+    steps: &publish-steps
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Login to Container registry.
+      - *docker-login
+
+      # Login to GitHub Container Registry.
+      - *ghcr-login
+
+      # Build and push the Docker image index in each registry from its own two native images.
+      - name: Publish multi-platform tags
         run: |
+          if [[ -z "$AMD64_DIGEST" || -z "$ARM64_DIGEST" || "$AMD64_DIGEST" == "$ARM64_DIGEST" ]]; then
+            echo "::error::Expected distinct AMD64 and ARM64 image digests for $IMAGE"
+            exit 1
+          fi
+
           mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
-          touch "/tmp/digests/${digest#sha256:}"
+          for image in "bigcapitalhq/$IMAGE" "ghcr.io/bigcapitalhq/bigcapital/$IMAGE"; do
+            docker buildx imagetools create \
+              --tag "$image:$IMAGE_TAG" --tag "$image:latest" \
+              --metadata-file metadata.json \
+              "$image@$AMD64_DIGEST" "$image@$ARM64_DIGEST"
+
+            digest=$(jq -er '."containerimage.descriptor".digest' metadata.json)
+            touch "/tmp/digests/${digest#sha256:}"
+          done
 
       - name: Upload digest
         uses: actions/upload-artifact@v4
         with:
-          name: digests-main-${{ env.PLATFORM_PAIR }}
+          name: digests-${{ env.IMAGE }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
+          overwrite: true
+
       # Send notification to Slack channel.
-      - name: Slack Notification built and published webapp container successfully.
+      - name: Notify Slack after publishing the ${{ env.IMAGE }} container
         uses: rtCamp/action-slack-notify@v2
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
 
   build-publish-server:
-    name: Build and deploy server container
-    runs-on: ubuntu-latest
-    steps:
-      - name: Prepare
-        run: |
-          platform=${{ matrix.platform }}
-          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
-
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      # Login to Container registry.
-      - name: Log in to the Container registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GH_TOKEN }}
-
-      # Builds and push the Docker image.
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        id: build
-        with:
-          context: ./
-          file: ./packages/server/Dockerfile
-          platforms: ${{ matrix.platform }}
-          push: true
-          tags: ghcr.io/bigcapitalhq/server:latest, ghcr.io/bigcapitalhq/server:${{github.ref_name}}
-          labels: ${{ steps.meta.outputs.labels }}
-
-      - name: Export digest
-        run: |
-          mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
-          touch "/tmp/digests/${digest#sha256:}"
-  
-      - name: Upload digest
-        uses: actions/upload-artifact@v4
-        with:
-          name: digests-main-${{ env.PLATFORM_PAIR }}
-          path: /tmp/digests/*
-          if-no-files-found: error
-          retention-days: 1
-          
-      # Send notification to Slack channel.
-      - name: Slack Notification built and published server container successfully.
-        uses: rtCamp/action-slack-notify@v2
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+    name: Publish server container
+    needs: build-server
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: server
+      AMD64_DIGEST: ${{ needs.build-server.outputs.amd64 }}
+      ARM64_DIGEST: ${{ needs.build-server.outputs.arm64 }}
+    steps: *publish-steps

@@ -1,26 +1,23 @@
-// @ts-nocheck
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-
-import { TableStyle } from '@/constants';
+import { getReportRowTestId } from '../reportTestIds';
+import { useCashFlowStatementContext } from './CashFlowStatementProvider';
+import { useCashFlowStatementColumns } from './components';
 import { DataTable, FinancialSheet } from '@/components';
+import { TableStyle } from '@/constants';
 import { defaultExpanderReducer, tableRowTypesToClassnames } from '@/utils';
 
-import { useCashFlowStatementColumns } from './components';
-import { useCashFlowStatementContext } from './CashFlowStatementProvider';
+interface CashFlowStatementTableProps {
+  companyName: string;
+}
 
-/**
- * Cash flow statement table.
- */
-export default function CashFlowStatementTable({
-  // #ownProps
+export function CashFlowStatementTable({
   companyName,
-}) {
-  const {
-    cashFlowStatement: { tableRows },
-    query,
-  } = useCashFlowStatementContext();
+}: CashFlowStatementTableProps) {
+  const { cashFlowStatement, query } = useCashFlowStatementContext();
+  const tableRows = cashFlowStatement?.tableRows ?? [];
+  const meta = cashFlowStatement?.meta;
 
   const columns = useCashFlowStatementColumns();
 
@@ -32,14 +29,14 @@ export default function CashFlowStatementTable({
     <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('statement_of_cash_flow')}
-      fromDate={query.from_date}
-      toDate={query.to_date}
-      basis={query.basis}
+      dateText={meta?.formattedDateRange}
+      basis={query.basis as 'cash' | 'accrual' | undefined}
     >
       <CashflowStatementDataTable
         columns={columns}
         data={tableRows}
         rowClassNames={tableRowTypesToClassnames}
+        rowTestId={getReportRowTestId('cash-flow')}
         noInitialFetch={true}
         expandable={true}
         expanded={expandedRows}
@@ -57,25 +54,28 @@ const CashflowStatementDataTable = styled(DataTable)`
     .tbody {
       .tr:not(.no-results) {
         .td {
-          border-bottom: 0;
+          border-bottom-width: 0;
           padding-top: 0.32rem;
           padding-bottom: 0.32rem;
-          color: #252a31;
         }
         &.row_type--ACCOUNTS {
-          border-top: 1px solid #bbb;
+          .td {
+            border-top-width: 1px;
+            border-top-style: solid;
+          }
         }
         &.row-id--CASH_END_PERIOD {
-          border-bottom: 3px double #333;
+          .td {
+            border-bottom-width: 3px;
+            border-bottom-style: double;
+          }
         }
         &.row_type--TOTAL {
           font-weight: 500;
 
-          .td {
-            color: #000;
-          }
           &:not(:first-child) .td {
-            border-top: 1px solid #bbb;
+            border-top-width: 1px;
+            border-top-style: solid;
           }
         }
       }

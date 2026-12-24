@@ -1,8 +1,12 @@
-// @ts-nocheck
 import styled from 'styled-components';
 
-export const FinancialSheetRoot = styled.div`
-  border: 2px solid #f0f0f0;
+interface FinancialSheetRootProps {
+  $minimal?: boolean;
+  $fullWidth?: boolean;
+}
+
+export const FinancialSheetRoot = styled.div<FinancialSheetRootProps>`
+  border: 2px solid var(--color-financial-sheet-card-border);
   border-radius: 10px;
   min-width: 640px;
   width: auto;
@@ -12,16 +16,16 @@ export const FinancialSheetRoot = styled.div`
   min-height: 400px;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  gap: 24px;
 
   ${(props) =>
-    props.fullWidth &&
+    props.$fullWidth &&
     `
     width: 100%;
     margin-top: 25px;`}
 
   ${(props) =>
-    props.minimal &&
+    props.$minimal &&
     `
     border: 0;
     padding: 0;
@@ -29,14 +33,14 @@ export const FinancialSheetRoot = styled.div`
 
   ${FinancialSheetTitle} {
     font-size: 18px;
-    color: #333;
+    color: var(--color-financial-sheet-minimal-title-text);
   }
   ${FinancialSheetTitle} + ${FinancialSheetDate} {
     margin-top: 8px;
   }
   ${FinancialSheetDate} {
     margin-top: 20px;
-  }  
+  }
 `}
 `;
 
@@ -44,7 +48,7 @@ export const FinancialSheetTitle = styled.h1`
   margin: 0;
   font-weight: 400;
   font-size: 20px;
-  color: #464646;
+  color: var(--color-financial-sheet-title-text);
   text-align: center;
 `;
 
@@ -53,18 +57,18 @@ export const FinancialSheetType = styled.h6`
   margin: 0;
   font-size: 16px;
   font-weight: 400;
-  color: #666;
+  color: var(--color-financial-sheet-type-text);
   margin-top: 6px;
 `;
 
 export const FinancialSheetDate = styled.div`
   text-align: center;
-  color: #666;
+  color: var(--color-financial-sheet-date-text);
   margin-top: 6px;
 `;
 
 export const FinancialSheetFooter = styled.div`
-  color: #888;
+  color: var(--color-financial-sheet-footer-text);
   text-align: center;
   margin-top: auto;
   padding-top: 18px;
@@ -74,9 +78,7 @@ export const FinancialSheetFooter = styled.div`
     padding-left: 10px;
   }
 `;
-export const FinancialSheetTable = styled.div`
-  margin-top: 24px;
-`;
+export const FinancialSheetTable = styled.div``;
 export const FinancialSheetFooterBasis = styled.span``;
 export const FinancialSheetFooterCurrentTime = styled.span``;
 

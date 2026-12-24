@@ -1,6 +1,3 @@
-// @ts-nocheck
-import React from 'react';
-import { useHistory } from 'react-router-dom';
 import {
   Button,
   NavbarGroup,
@@ -8,12 +5,10 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { usePaymentReceiveDetailContext } from './PaymentReceiveDetailProvider';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
 import { PaymentReceiveMoreMenuItems } from './utils';
 import {
   Can,
@@ -25,24 +20,39 @@ import {
   PaymentReceiveAction,
   AbilitySubject,
 } from '@/constants/abilityOption';
-
-import { compose } from '@/utils';
 import { DRAWERS } from '@/constants/drawers';
-import { DialogsName } from '@/constants/dialogs';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+
+interface PaymentReceiveActionsBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Payment receive actions bar.
  */
-function PaymentReceiveActionsBar({
-  // #withAlertsActions
+function PaymentsReceivedActionsBar({
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
   closeDrawer,
+  openDrawer,
 
   // #withDialogActions
   openDialog,
-}) {
+}: PaymentReceiveActionsBarInnerProps) {
   const history = useHistory();
 
   // Retrieve the payment receive drawer context.
@@ -50,13 +60,13 @@ function PaymentReceiveActionsBar({
 
   // Handle edit payment receive.
   const handleEditPaymentReceive = () => {
-    history.push(`/payment-receives/${paymentReceiveId}/edit`);
-    closeDrawer(DRAWERS.PAYMENT_RECEIVE_DETAILS);
+    history.push(`/payments-received/${paymentReceiveId}/edit`);
+    closeDrawer(DRAWERS.PAYMENT_RECEIVED_DETAILS);
   };
 
   // Handle delete payment receive.
   const handleDeletePaymentReceive = () => {
-    openAlert('payment-receive-delete', { paymentReceiveId });
+    openAlert('payment-received-delete', { paymentReceiveId });
   };
 
   // Handle notify via SMS.
@@ -69,8 +79,11 @@ function PaymentReceiveActionsBar({
     openDialog('payment-pdf-preview', { paymentReceiveId });
   };
 
+  // Handle mail action.
   const handleMailPaymentReceive = () => {
-    openDialog(DialogsName.PaymentMail, { paymentReceiveId });
+    openDrawer(DRAWERS.PAYMENT_RECEIVED_SEND_MAIL, {
+      paymentReceivedId: paymentReceiveId,
+    });
   };
 
   return (
@@ -80,18 +93,18 @@ function PaymentReceiveActionsBar({
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="pen-18" />}
-            text={<T id={'edit_payment_receive'} />}
+            text={<T id={'edit_payment_received'} />}
             onClick={handleEditPaymentReceive}
           />
           <NavbarDivider />
-        </Can>
-        <Can I={PaymentReceiveAction.View} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleMailPaymentReceive}
           />
+        </Can>
+        <Can I={PaymentReceiveAction.View} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}
@@ -125,8 +138,9 @@ function PaymentReceiveActionsBar({
   );
 }
 
-export default compose(
-  withDialogActions,
+export const PaymentReceiveActionsBar = FF.pipe(
+  PaymentsReceivedActionsBar,
+  withAlertActions,
   withDrawerActions,
-  withAlertsActions,
-)(PaymentReceiveActionsBar);
+  withDialogActions,
+);

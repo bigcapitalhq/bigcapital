@@ -1,20 +1,17 @@
-// @ts-nocheck
-import React from 'react';
-import { useHistory } from 'react-router-dom';
 import {
   Button,
   NavbarGroup,
   Classes,
   NavbarDivider,
   Intent,
+  Tooltip,
+  Position,
 } from '@blueprintjs/core';
-
+import * as FF from 'fp-ts/function';
+import React from 'react';
+import { useHistory } from 'react-router-dom';
 import { useInvoiceDetailDrawerContext } from './InvoiceDetailDrawerProvider';
-
-import withDialogActions from '@/containers/Dialog/withDialogActions';
-import withAlertsActions from '@/containers/Alert/withAlertActions';
-import withDrawerActions from '@/containers/Drawer/withDrawerActions';
-
+import { BadDebtMenuItem } from './utils';
 import {
   If,
   Can,
@@ -26,30 +23,50 @@ import {
   SaleInvoiceAction,
   PaymentReceiveAction,
   AbilitySubject,
-} from '../../../constants/abilityOption';
-
-import { compose } from '@/utils';
-import { BadDebtMenuItem } from './utils';
-import { DRAWERS } from '@/constants/drawers';
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
+import {
+  withAlertActions,
+  WithAlertActionsProps,
+} from '@/containers/Alert/withAlertActions';
+import {
+  withDialogActions,
+  WithDialogActionsProps,
+} from '@/containers/Dialog/withDialogActions';
+import {
+  withDrawerActions,
+  WithDrawerActionsProps,
+} from '@/containers/Drawer/withDrawerActions';
+import { ArrowBottomLeft } from '@/icons/ArrowBottomLeft';
+
+interface InvoiceDetailActionsBarInnerProps
+  extends WithDialogActionsProps,
+    WithAlertActionsProps,
+    WithDrawerActionsProps {}
 
 /**
  * Invoice details action bar.
  */
-function InvoiceDetailActionsBar({
+function InvoiceDetailActionsBarInner({
   // #withDialogActions
   openDialog,
 
-  // #withAlertsActions
+  // #withAlertActions
   openAlert,
 
   // #withDrawerActions
+  openDrawer,
   closeDrawer,
-}) {
+}: InvoiceDetailActionsBarInnerProps) {
   const history = useHistory();
 
   // Invoice detail drawer context.
   const { invoiceId, invoice } = useInvoiceDetailDrawerContext();
+
+  if (!invoice) {
+    return null;
+  }
 
   // Handle edit sale invoice.
   const handleEditInvoice = () => {
@@ -58,7 +75,7 @@ function InvoiceDetailActionsBar({
   };
 
   // Hanlde deliver sale invoice.
-  const handleDeliverInvoice = ({ id }) => {
+  const handleDeliverInvoice = () => {
     openAlert('invoice-deliver', { invoiceId });
   };
 
@@ -99,8 +116,16 @@ function InvoiceDetailActionsBar({
     openAlert('cancel-bad-debt', { invoiceId });
   };
 
+  // handle send mail button click.
   const handleMailInvoice = () => {
-    openDialog(DialogsName.InvoiceMail, { invoiceId });
+    openDrawer(DRAWERS.INVOICE_SEND_MAIL, { invoiceId });
+  };
+
+  const handleShareButtonClick = () => {
+    openDialog(DialogsName.SharePaymentLink, {
+      transactionId: invoiceId,
+      transactionType: 'SaleInvoice',
+    });
   };
 
   return (
@@ -116,23 +141,25 @@ function InvoiceDetailActionsBar({
           <NavbarDivider />
         </Can>
         <Can I={PaymentReceiveAction.Create} a={AbilitySubject.PaymentReceive}>
-          <If condition={invoice.is_delivered && !invoice.is_fully_paid}>
+          <If condition={invoice.isDelivered && !invoice.isFullyPaid}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="arrow-downward" iconSize={18} />}
+              icon={<ArrowBottomLeft size={16} />}
               text={<T id={'add_payment'} />}
               onClick={handleQuickPaymentInvoice}
             />
+            <NavbarDivider />
           </If>
-          <NavbarDivider />
         </Can>
-        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
+        <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
           <Button
             text={'Send Mail'}
             icon={<Icon icon="envelope" />}
             onClick={handleMailInvoice}
             className={Classes.MINIMAL}
           />
+        </Can>
+        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
             icon={<Icon icon="print-16" />}
@@ -150,6 +177,15 @@ function InvoiceDetailActionsBar({
             onClick={handleDeleteInvoice}
           />
         </Can>
+        <NavbarDivider />
+        <Tooltip content="Share" position={Position.BOTTOM} minimal>
+          <Button
+            className={Classes.MINIMAL}
+            icon={<Icon icon={'share'} iconSize={16} />}
+            onClick={handleShareButtonClick}
+          />
+        </Tooltip>
+
         <Can I={SaleInvoiceAction.Writeoff} a={AbilitySubject.Invoice}>
           <NavbarDivider />
           <BadDebtMenuItem
@@ -167,8 +203,9 @@ function InvoiceDetailActionsBar({
   );
 }
 
-export default compose(
-  withDialogActions,
+export const InvoiceDetailActionsBar = FF.pipe(
+  InvoiceDetailActionsBarInner,
+  withAlertActions,
   withDrawerActions,
-  withAlertsActions,
-)(InvoiceDetailActionsBar);
+  withDialogActions,
+);

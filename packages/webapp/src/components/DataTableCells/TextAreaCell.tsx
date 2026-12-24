@@ -1,7 +1,7 @@
 // @ts-nocheck
-import React, { useState, useEffect } from 'react';
-import classNames from 'classnames';
 import { Classes, TextArea, FormGroup, Intent } from '@blueprintjs/core';
+import classNames from 'classnames';
+import React, { useState, useEffect } from 'react';
 import { CellType } from '@/constants';
 
 const TextAreaEditableCell = ({
@@ -30,7 +30,7 @@ const TextAreaEditableCell = ({
       className={classNames(Classes.FILL)}
     >
       <TextArea
-        growVertically={true}
+        autoResize={true}
         large={true}
         value={value}
         onChange={onChange}

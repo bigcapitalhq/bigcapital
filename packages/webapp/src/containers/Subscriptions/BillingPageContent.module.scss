@@ -1,0 +1,45 @@
+.root {
+  overflow: auto;
+  padding: 26px clamp(16px, 3vw, 36px);
+  container-type: inline-size;
+}
+
+// The dashboard normally reserves room for wide accounting tables.
+:global(.App):has(.root),
+:global(.dashboard-content):has(.root) {
+  min-width: 0;
+}
+
+@media (max-width: 695px) {
+  :global(.preferences-page):has(.root) {
+    flex-direction: column;
+    min-width: 0;
+
+    :global(.preferences-page__content) {
+      min-height: 0;
+      margin-left: 0;
+    }
+
+    :global(.preferences-sidebar) {
+      position: static;
+      min-width: 0;
+      max-width: none;
+      height: 40px;
+      flex: none;
+    }
+
+    :global(.preferences-sidebar__head) {
+      display: none;
+    }
+
+    :global(.preferences-sidebar__menu) {
+      display: flex;
+      width: max-content;
+      white-space: nowrap;
+    }
+  }
+
+  .root {
+    padding-block: 16px;
+  }
+}

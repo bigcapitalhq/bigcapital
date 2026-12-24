@@ -1,20 +1,13 @@
-// @ts-nocheck
-import React from 'react';
-import AccountsReceivableSection from './AccountsReceivableSection';
-import AccountsPayableSection from './AccountsPayableSection';
-import FinancialAccountingSection from './FinancialAccountingSection';
-import ProductsServicesSection from './ProductsServicesSection';
-import '@/style/pages/HomePage/HomePage.scss';
+import intl from 'react-intl-universal';
+import { DashboardToolbar } from './DashboardToolbar';
+import { DashboardWidgetGrid } from './DashboardWidgetGrid';
+import styles from './HomepageContent.module.css';
 
-function HomepageContent() {
+export function HomepageContent() {
   return (
-    <div className="financial-reports">
-      <AccountsReceivableSection />
-      <AccountsPayableSection />
-      <FinancialAccountingSection />
-      <ProductsServicesSection />
-    </div>
+    <main className={styles.root} aria-label={intl.get('homepage.title')}>
+      <DashboardToolbar />
+      <DashboardWidgetGrid />
+    </main>
   );
 }
-
-export default HomepageContent;

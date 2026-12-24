@@ -1,7 +1,7 @@
 // @ts-nocheck
+import clsx from 'classnames';
 import React from 'react';
 import { Ref, useCallback } from 'react';
-import clsx from 'classnames';
 import {
   Accept,
   DropEvent,
@@ -10,11 +10,11 @@ import {
   FileWithPath,
   useDropzone,
 } from 'react-dropzone-esm';
-import { DropzoneProvider } from './DropzoneProvider';
-import { DropzoneAccept, DropzoneIdle, DropzoneReject } from './DropzoneStatus';
+import { CloudLoadingIndicator } from '../Indicator';
 import { Box } from '../Layout';
 import styles from './Dropzone.module.css';
-import { CloudLoadingIndicator } from '../Indicator';
+import { DropzoneProvider } from './DropzoneProvider';
+import { DropzoneAccept, DropzoneIdle, DropzoneReject } from './DropzoneStatus';
 
 export type DropzoneStylesNames = 'root' | 'inner';
 export type DropzoneVariant = 'filled' | 'light';
@@ -28,6 +28,9 @@ export type DropzoneCssVariables = {
 };
 
 export interface DropzoneProps {
+  children?: React.ReactNode;
+  classNames?: { root?: string; content?: string };
+
   /** Key of `theme.colors` or any valid CSS color to set colors of `Dropzone.Accept`, `theme.primaryColor` by default */
   acceptColor?: MantineColor;
 
@@ -235,7 +238,14 @@ export const Dropzone = (_props: DropzoneProps) => {
     >
       <Box
         {...getRootProps({
-          className: clsx(styles.root, classNames?.root),
+          className: clsx(
+            styles.root,
+            {
+              [styles.dropzoneAccept]: isDragAccept,
+              [styles.dropzoneReject]: isDragReject,
+            },
+            classNames?.root,
+          ),
         })}
         // {...getStyles('root', { focusable: true })}
         {...others}
@@ -253,7 +263,7 @@ export const Dropzone = (_props: DropzoneProps) => {
         <input {...getInputProps(inputProps)} name={name} />
         <div
           data-enable-pointer-events={enablePointerEvents || undefined}
-          className={classNames?.content}
+          className={clsx(styles.content, classNames?.content)}
         >
           {children}
         </div>
@@ -266,9 +276,6 @@ Dropzone.displayName = '@mantine/dropzone/Dropzone';
 Dropzone.Accept = DropzoneAccept;
 Dropzone.Idle = DropzoneIdle;
 Dropzone.Reject = DropzoneReject;
-
-
-
 
 type PossibleRef<T> = Ref<T> | undefined;
 

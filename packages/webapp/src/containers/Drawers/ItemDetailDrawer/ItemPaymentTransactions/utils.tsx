@@ -1,6 +1,3 @@
-// @ts-nocheck
-import React from 'react';
-import styled from 'styled-components';
 import {
   Button,
   MenuItem,
@@ -9,25 +6,32 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { FormattedMessage as T } from '@/components';
+import React from 'react';
+import styled from 'styled-components';
 import { useItemDetailDrawerContext } from '../ItemDetailDrawerProvider';
+import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 import { useGetItemPaymentTransactionsMenu } from '@/constants/itemPaymentTranactionsOption';
 
-export const ItemManuTransaction = ({ onChange }) => {
-  const { value, setValue } = useItemDetailDrawerContext();
+interface ItemManuTransactionProps {
+  onChange?: (value: string) => void;
+}
+
+export const ItemManuTransaction = ({ onChange }: ItemManuTransactionProps) => {
+  const { value } = useItemDetailDrawerContext();
   const itemTransactionMenu = useGetItemPaymentTransactionsMenu();
 
   if (itemTransactionMenu.length === 0) {
     return null;
   }
-
-  const handleClickItem = (item) => {
+  const handleClickItem = (item: string) => {
     onChange && onChange(item);
   };
-
-  const content = itemTransactionMenu.map(({ name, label }) => (
-    <MenuItem onClick={() => handleClickItem(name)} text={label} />
-  ));
+  const content = itemTransactionMenu.map(
+    ({ name, label }: { name: string; label: React.ReactNode }) => (
+      <MenuItem onClick={() => handleClickItem(name)} text={label} />
+    ),
+  );
 
   return (
     <Popover
@@ -35,7 +39,7 @@ export const ItemManuTransaction = ({ onChange }) => {
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={<Menu>{content}</Menu>}
     >
@@ -52,15 +56,27 @@ export const ItemManuTransaction = ({ onChange }) => {
   );
 };
 
+ItemManuTransaction.displayName = 'ItemManuTransaction';
+
 const ItemSwitchButton = styled(Button)`
-  .bp4-button-text {
+  --button-text-color: #727983;
+
+  .${NS}-dark & {
+    --button-text-color: rgba(255, 255, 255, 0.65);
+  }
+  .${NS}-button-text {
     display: flex;
-    color: #727983;
+    color: var(--button-text-color);
   }
 `;
 
 const ItemSwitchText = styled.span`
+  --button-text-color: #33304a;
+
+  .${NS}-dark & {
+    --button-text-color: rgba(255, 255, 255, 0.85);
+  }
   font-weight: 600;
-  color: #33304a;
+  color: var(--button-text-color);
   padding-left: 3px;
 `;

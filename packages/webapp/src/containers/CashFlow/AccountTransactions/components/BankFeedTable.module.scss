@@ -1,0 +1,66 @@
+@import '@/style/_common';
+
+// Let the feed use the space below the account controls and grow with longer lists.
+:global(.dashboard__insider--account-transactions)
+  :has(> :global(.dashboard__page-content) .card) {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
+}
+
+:global(.dashboard__page-content) > :has(> .card) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+:global(.dashboard__page-content) .card {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  flex: 1 0 auto;
+
+  :global(.#{$ns}-table-auto-height),
+  .noResults {
+    grid-area: 2 / 1;
+  }
+
+  // Stretch the measured grid viewport so ghost rows and loading skeletons fill the card.
+  :global(.#{$ns}-table-auto-height) {
+    :global(.#{$ns}-table-quadrant-stack),
+    :global(.#{$ns}-table-quadrant-main),
+    :global(
+        .#{$ns}-table-quadrant-main > .#{$ns}-table-quadrant-scroll-container
+      ) {
+      flex: 1 0 auto;
+    }
+
+    :global(.#{$ns}-table-quadrant-main) {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  :global(.progress-container) {
+    position: sticky;
+    top: 1px;
+    z-index: 4;
+  }
+}
+
+.transactionCell {
+  cursor: pointer;
+}
+
+.noResults {
+  place-self: center;
+  z-index: 1;
+  margin-block: 3rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-bank-transactions-content-background);
+  color: var(--color-datatable-no-results-text);
+  text-align: center;
+}

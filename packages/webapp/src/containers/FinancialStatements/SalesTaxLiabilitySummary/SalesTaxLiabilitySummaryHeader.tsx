@@ -1,27 +1,43 @@
-// @ts-nocheck
+import { Button, Intent, Tab, Tabs } from '@blueprintjs/core';
+import { Formik, Form, FormikHelpers } from 'formik';
+import * as FF from 'fp-ts/function';
+import moment from 'moment';
 import React from 'react';
 import styled from 'styled-components';
-import moment from 'moment';
-import { Button, Intent, Tab, Tabs } from '@blueprintjs/core';
-import { Formik, Form } from 'formik';
-
-import { FormattedMessage as T } from '@/components';
-import { useFeatureCan } from '@/hooks/state';
-import FinancialStatementHeader from '../../FinancialStatements/FinancialStatementHeader';
-
-import { compose, transformToForm } from '@/utils';
-import {
-  getDefaultSalesTaxLiablitySummaryQuery,
-  getSalesTaxLiabilitySummaryQueryValidation,
-} from './utils';
-import withSalesTaxLiabilitySummary from './withSalesTaxLiabilitySummary';
-import withSalesTaxLiabilitySummaryActions from './withSalesTaxLiabilitySummaryActions';
+import { FinancialStatementHeader } from '../../FinancialStatements/FinancialStatementHeader';
 import { SalesTaxLiabilitySummaryHeaderGeneral } from './SalesTaxLiabilitySummaryHeaderGeneralPanel';
+import { getSalesTaxLiabilitySummaryQueryValidation } from './utils';
+import {
+  withSalesTaxLiabilitySummary,
+  WithSalesTaxLiabilitySummaryProps,
+} from './withSalesTaxLiabilitySummary';
+import {
+  withSalesTaxLiabilitySummaryActions,
+  WithSalesTaxLiabilitySummaryActionsProps,
+} from './withSalesTaxLiabilitySummaryActions';
+import type { useSalesTaxLiabilitySummaryQuery } from './utils';
+import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
+
+interface SalesTaxLiabilitySummaryHeaderOwnProps {
+  onSubmitFilter: (values: Record<string, any>) => void;
+  pageFilter: ReturnType<typeof useSalesTaxLiabilitySummaryQuery>[0];
+}
+
+type SalesTaxLiabilitySummaryHeaderProps = Pick<
+  WithSalesTaxLiabilitySummaryProps,
+  'salesTaxLiabilitySummaryFilter'
+> &
+  Pick<
+    WithSalesTaxLiabilitySummaryActionsProps,
+    'toggleSalesTaxLiabilitySummaryFilterDrawer'
+  > &
+  SalesTaxLiabilitySummaryHeaderOwnProps;
 
 /**
  * Sales tax liability summary header.
  */
-function SalesTaxLiabilitySummaryHeader({
+function SalesTaxLiabilitySummaryHeaderInner({
   // #ownProps
   onSubmitFilter,
   pageFilter,
@@ -31,25 +47,22 @@ function SalesTaxLiabilitySummaryHeader({
 
   // #withSalesTaxLiabilitySummaryActions
   toggleSalesTaxLiabilitySummaryFilterDrawer: toggleFilterDrawer,
-}) {
-  const defaultValues = getDefaultSalesTaxLiablitySummaryQuery();
-
+}: SalesTaxLiabilitySummaryHeaderProps) {
   // Validation schema.
   const validationSchema = getSalesTaxLiabilitySummaryQueryValidation();
 
   // Filter form initial values.
-  const initialValues = transformToForm(
-    {
-      ...defaultValues,
-      ...pageFilter,
-      fromDate: moment(pageFilter.fromDate).toDate(),
-      toDate: moment(pageFilter.toDate).toDate(),
-    },
-    defaultValues,
-  );
+  const initialValues = {
+    ...pageFilter,
+    fromDate: moment(pageFilter.fromDate).toDate(),
+    toDate: moment(pageFilter.toDate).toDate(),
+  };
 
   // Handle form submit.
-  const handleSubmit = (values, actions) => {
+  const handleSubmit = (
+    values: typeof initialValues,
+    actions: FormikHelpers<typeof initialValues>,
+  ) => {
     onSubmitFilter(values);
     toggleFilterDrawer(false);
     actions.setSubmitting(false);
@@ -62,8 +75,6 @@ function SalesTaxLiabilitySummaryHeader({
   const handleDrawerClose = () => {
     toggleFilterDrawer(false);
   };
-  // Detarmines the given feature whether is enabled.
-  const { featureCan } = useFeatureCan();
 
   return (
     <SalesTaxSummaryFinancialHeader
@@ -86,7 +97,7 @@ function SalesTaxLiabilitySummaryHeader({
             />
           </Tabs>
 
-          <div class="financial-header-drawer__footer">
+          <div className="financial-header-drawer__footer">
             <Button className={'mr1'} intent={Intent.PRIMARY} type={'submit'}>
               <T id={'calculate_report'} />
             </Button>
@@ -100,15 +111,16 @@ function SalesTaxLiabilitySummaryHeader({
   );
 }
 
-export default compose(
+export const SalesTaxLiabilitySummaryHeader = FF.pipe(
+  SalesTaxLiabilitySummaryHeaderInner,
+  withSalesTaxLiabilitySummaryActions,
   withSalesTaxLiabilitySummary(({ salesTaxLiabilitySummaryFilter }) => ({
     salesTaxLiabilitySummaryFilter,
   })),
-  withSalesTaxLiabilitySummaryActions,
-)(SalesTaxLiabilitySummaryHeader);
+);
 
 const SalesTaxSummaryFinancialHeader = styled(FinancialStatementHeader)`
-  .bp4-drawer {
+  .${NS}-drawer {
     max-height: 320px;
   }
 `;

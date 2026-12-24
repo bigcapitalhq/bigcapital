@@ -1,11 +1,14 @@
-// @ts-nocheck
-import React from 'react';
+import { Button, Classes, Intent } from '@blueprintjs/core';
 import { Form, useFormikContext } from 'formik';
-import { Button, Classes, FormGroup, Intent } from '@blueprintjs/core';
+import React from 'react';
+import intl from 'react-intl-universal';
+import { useAccountDialogContext } from './AccountDialogProvider';
+import { AccountReportGuide } from './AccountReportGuide';
+import { parentAccountShouldUpdate } from './utils';
+import type { AccountFormValues } from './types';
 import {
   If,
   FieldRequiredHint,
-  Hint,
   AccountsSelect,
   AccountsTypesSelect,
   CurrencySelect,
@@ -15,109 +18,133 @@ import {
   FCheckbox,
   FTextArea,
 } from '@/components';
-import withAccounts from '@/containers/Accounts/withAccounts';
-
 import { FOREIGN_CURRENCY_ACCOUNTS } from '@/constants/accountTypes';
-
 import { useAutofocus } from '@/hooks';
-import { useAccountDialogContext } from './AccountDialogProvider';
+import styles from '@/style/pages/Accounts/AccountFormDialog.module.scss';
 
-import { parentAccountShouldUpdate } from './utils';
-import { compose } from '@/utils';
+interface AccountFormDialogFieldsProps {
+  onClose: () => void;
+  action?: string;
+}
 
-/**
- * Account form dialogs fields.
- */
-function AccountFormDialogFields({
+/** Renders the account fields and shows where the selected type appears in reports. */
+export function AccountDialogFormContent({
   // #ownProps
   onClose,
   action,
-}) {
-  const { values, isSubmitting, setFieldValue } = useFormikContext();
-  const accountNameFieldRef = useAutofocus();
-
-  // Account form context.
-  const { fieldsDisabled, accounts, accountsTypes, currencies } =
+}: AccountFormDialogFieldsProps): React.ReactElement {
+  const { values, isSubmitting, setValues, getFieldMeta } =
+    useFormikContext<AccountFormValues>();
+  const accountNameFieldRef = useAutofocus<HTMLInputElement>();
+  const { fieldsDisabled, currencies, accounts, accountsTypes } =
     useAccountDialogContext();
 
+  /** Validate the new type and its dependent fields together. */
+  const handleAccountTypeSelect = ({ key: accountType }: { key: string }) => {
+    if (accountType === values.accountType) {
+      return;
+    }
+    setValues(
+      /** Clear dependent selections while preserving the latest form edits. */
+      (current) => ({
+        ...current,
+        accountType,
+        currencyCode: '',
+        parentAccountId: '',
+      }),
+    );
+  };
+
+  /** Shows the field's validation error in place of its hint until corrected. */
+  const getFieldGroupProps = (name: string, hintId: string) => {
+    const { touched, error } = getFieldMeta(name);
+    return {
+      name,
+      inline: true,
+      fastField: true,
+      helperText: (
+        <span id={hintId}>{touched && error ? error : intl.get(hintId)}</span>
+      ),
+    };
+  };
+
   return (
-    <Form>
+    <Form className={styles.form}>
       <div className={Classes.DIALOG_BODY}>
         <FFormGroup
-          inline={true}
-          label={<T id={'account_type'} />}
+          {...getFieldGroupProps('accountType', 'account_type_hint')}
+          label={intl.get('account_type')}
           labelInfo={<FieldRequiredHint />}
-          name={'account_type'}
-          fastField={true}
         >
           <AccountsTypesSelect
-            name={'account_type'}
-            items={accountsTypes}
-            onItemSelect={(accountType) => {
-              setFieldValue('account_type', accountType.key);
-              setFieldValue('currency_code', '');
+            name={'accountType'}
+            items={accountsTypes ?? []}
+            buttonProps={{
+              id: 'accountType',
+              'aria-describedby': 'account_type_hint',
             }}
+            onItemSelect={handleAccountTypeSelect}
             disabled={fieldsDisabled.accountType}
-            popoverProps={{ minimal: true }}
-            fastField={true}
+            popoverProps={{ minimal: true, matchTargetWidth: true }}
             fill={true}
           />
         </FFormGroup>
 
         <FFormGroup
-          name={'name'}
-          label={<T id={'account_name'} />}
+          {...getFieldGroupProps('name', 'account_name_hint')}
+          label={intl.get('account_name')}
           labelInfo={<FieldRequiredHint />}
-          inline={true}
-          fastField={true}
         >
           <FInputGroup
-            medium={true}
-            inputRef={(ref) => (accountNameFieldRef.current = ref)}
+            inputRef={accountNameFieldRef}
             name={'name'}
+            aria-describedby="account_name_hint"
+            data-testId={'account-name-input'}
             fastField={true}
           />
         </FFormGroup>
 
         <FFormGroup
-          label={<T id={'account_code'} />}
-          name={'code'}
-          labelInfo={<Hint content={<T id="account_code_hint" />} />}
-          inline={true}
-          fastField={true}
+          {...getFieldGroupProps('code', 'account_code_hint')}
+          label={intl.get('account_code')}
         >
-          <FInputGroup medium={true} name={'code'} fastField={true} />
+          <FInputGroup
+            name={'code'}
+            aria-describedby="account_code_hint"
+            data-testId={'account-code-input'}
+            fastField={true}
+          />
         </FFormGroup>
 
         <FFormGroup
+          {...getFieldGroupProps('subaccount', 'sub_account_hint')}
           label={' '}
-          name={'subaccount'}
-          inline={true}
-          fastField={true}
         >
           <FCheckbox
             inline={true}
-            label={<T id={'sub_account'} />}
+            label={intl.get('sub_account')}
             name={'subaccount'}
+            aria-describedby="sub_account_hint"
             fastField={true}
           />
         </FFormGroup>
 
         {values.subaccount && (
           <FFormGroup
-            name={'parent_account_id'}
-            shouldUpdate={parentAccountShouldUpdate}
-            label={<T id={'parent_account'} />}
-            inline={true}
-            fastField={true}
+            key={values.accountType}
+            {...getFieldGroupProps('parentAccountId', 'parent_account_hint')}
+            label={intl.get('parent_account')}
           >
             <AccountsSelect
-              name={'parent_account_id'}
-              items={accounts}
+              name={'parentAccountId'}
+              items={accounts ?? []}
               shouldUpdate={parentAccountShouldUpdate}
               placeholder={<T id={'select_parent_account'} />}
-              filterByTypes={values.account_type}
-              buttonProps={{ disabled: !values.subaccount }}
+              filterByTypes={[values.accountType]}
+              buttonProps={{
+                id: 'parentAccountId',
+                'aria-describedby': 'parent_account_hint',
+              }}
               fastField={true}
               fill={true}
               allowCreate={true}
@@ -125,36 +152,36 @@ function AccountFormDialogFields({
           </FFormGroup>
         )}
 
-        <If condition={FOREIGN_CURRENCY_ACCOUNTS.includes(values.account_type)}>
-          {/*------------ Currency  -----------*/}
+        <If condition={FOREIGN_CURRENCY_ACCOUNTS.includes(values.accountType)}>
+          {/*------------ Currency  ----------- */}
           <FFormGroup
-            label={<T id={'currency'} />}
-            name={'currency_code'}
-            inline={true}
-            fastField={true}
+            {...getFieldGroupProps('currencyCode', 'account_currency_hint')}
+            label={intl.get('currency')}
           >
             <CurrencySelect
-              name={'currency_code'}
-              currencies={currencies}
+              name={'currencyCode'}
+              currencies={currencies ?? []}
+              buttonProps={{
+                id: 'currencyCode',
+                'aria-describedby': 'account_currency_hint',
+              }}
               popoverProps={{ minimal: true }}
-              fastField={true}
-              fill={true}
+              fastField
+              fill
             />
           </FFormGroup>
         </If>
 
         <FFormGroup
-          label={<T id={'description'} />}
-          name={'description'}
-          inline={true}
-          fastField={true}
+          {...getFieldGroupProps('description', 'account_description_hint')}
+          label={intl.get('description')}
         >
           <FTextArea
             name={'description'}
-            growVertically={true}
-            height={280}
-            fill={true}
-            fastField={true}
+            aria-describedby="account_description_hint"
+            autoResize={true}
+            fill
+            fastField
           />
         </FFormGroup>
       </div>
@@ -164,7 +191,7 @@ function AccountFormDialogFields({
           <Button
             disabled={isSubmitting}
             onClick={onClose}
-            style={{ minWidth: '75px' }}
+            className={styles.closeButton}
           >
             <T id={'close'} />
           </Button>
@@ -172,20 +199,15 @@ function AccountFormDialogFields({
           <Button
             intent={Intent.PRIMARY}
             loading={isSubmitting}
-            style={{ minWidth: '95px' }}
+            className={styles.submitButton}
             type="submit"
           >
             {action === 'edit' ? <T id={'edit'} /> : <T id={'submit'} />}
           </Button>
         </div>
       </div>
+
+      <AccountReportGuide accountType={values.accountType} />
     </Form>
   );
 }
-
-export default compose(
-  withAccounts(({ accountsTypes, accountsList }) => ({
-    accountsTypes,
-    accounts: accountsList,
-  })),
-)(AccountFormDialogFields);
