@@ -1834,10 +1834,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List uploaded documents, newest first */
+        get: operations["AttachmentsController_getAttachments"];
         put?: never;
         /** Upload attachment to S3 */
         post: operations["AttachmentsController_uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List visible transactions linked to an attachment */
+        get: operations["AttachmentsController_getAttachmentLinks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10335,6 +10353,28 @@ export interface components {
         };
         CreatePdfTemplateDto: Record<string, never>;
         EditPdfTemplateDto: Record<string, never>;
+        AttachmentDocumentDto: {
+            id: number;
+            key: string;
+            originName: string;
+            mimeType: string;
+            size: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Distinct types of records linked to the document */
+            modelRefs: string[];
+        };
+        AttachmentsListDto: {
+            documents: components["schemas"]["AttachmentDocumentDto"][];
+            total: number;
+        };
+        AttachmentTransactionDto: {
+            /** @enum {string} */
+            modelRef: "Bill" | "BillPayment" | "CreditNote" | "Expense" | "ManualJournal" | "PaymentReceived" | "SaleEstimate" | "SaleInvoice" | "SaleReceipt" | "VendorCredit";
+            modelId: number;
+            /** @description Transaction number or record ID when unnumbered */
+            reference: string;
+        };
         UploadAttachmentDto: {
             /** Format: binary */
             file: string;
@@ -26405,6 +26445,33 @@ export interface operations {
             };
         };
     };
+    AttachmentsController_getAttachments: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentsListDto"];
+                };
+            };
+        };
+    };
     AttachmentsController_uploadAttachment: {
         parameters: {
             query?: never;
@@ -26437,6 +26504,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AttachmentsController_getAttachmentLinks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description Attachment storage key */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentTransactionDto"][];
+                };
             };
         };
     };

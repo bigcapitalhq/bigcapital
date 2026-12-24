@@ -53,6 +53,7 @@ type DashboardListTableProps<TRecord extends { id: number }, TActions> = {
   loading: boolean;
   fetching: boolean;
   emptyMessage?: string;
+  emptyState?: React.ReactNode;
   compact: boolean;
   query: Partial<TableQuery>;
   setQuery: (query: Partial<TableQuery>) => void;
@@ -80,6 +81,7 @@ export function createDashboardListTable<
     loading,
     fetching,
     emptyMessage,
+    emptyState,
     compact,
     query,
     setQuery,
@@ -157,11 +159,15 @@ export function createDashboardListTable<
           enableGhostCells
           loadingOptions={loadingOptions}
         />
-        {!loading && !hasRows && (
-          <EmptyStatus
-            title={emptyMessage ?? intl.get('there_is_no_results_in_the_table')}
-          />
-        )}
+        {!loading &&
+          !hasRows &&
+          (emptyState ?? (
+            <EmptyStatus
+              title={
+                emptyMessage ?? intl.get('there_is_no_results_in_the_table')
+              }
+            />
+          ))}
       </DashboardContentTable>
     );
   };

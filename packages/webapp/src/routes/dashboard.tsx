@@ -7,6 +7,7 @@ import {
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
+  DOCUMENTS_VIEW_PERMISSION,
   ManualJournalAction,
   PreferencesAbility,
 } from '@/constants/abilityOption';
@@ -365,6 +366,18 @@ const buildDashboardRoutes = () => [
     ),
     pageTitle: intl.get('warehouse_transfer.label.warehouse_transfer'),
     // defaultSearchResource: RESOURCES_TYPES.ITEM,
+  },
+
+  {
+    path: '/documents',
+    component: lazy(
+      /** Load the document library only when it is opened. */
+      () => import('@/containers/Documents/DocumentsPage'),
+    ),
+    breadcrumb: intl.get('documents.title'),
+    pageTitle: intl.get('documents.title'),
+    permissions: [DOCUMENTS_VIEW_PERMISSION],
+    exact: true,
   },
 
   // Financial Reports.

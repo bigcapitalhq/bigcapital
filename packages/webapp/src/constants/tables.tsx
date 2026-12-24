@@ -15,6 +15,7 @@ export const TABLES = {
   MANUAL_JOURNALS: 'manual_journal',
   RECURRING_JOURNALS: 'recurring_journals',
   EXPENSES: 'expenses',
+  DOCUMENTS: 'documents',
   CASHFLOW_ACCOUNTS: 'cashflow_accounts',
   CASHFLOW_Transactions: 'cashflow_transactions',
   UNCATEGORIZED_BANK_TRANSACTION: 'UNCATEGORIZED_BANK_TRANSACTION',

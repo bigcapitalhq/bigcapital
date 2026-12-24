@@ -3,6 +3,7 @@ import intl from 'react-intl-universal';
 import {
   AbilitySubject,
   AccountAction,
+  AttachmentAction,
   BillAction,
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
@@ -672,6 +673,29 @@ export const getPermissionsSchema = (): PermissionModule[] => [
             key: ExpenseAction.Delete,
             relatedColumn: PermissionColumn.Delete,
             depend: [{ key: ExpenseAction.Edit }],
+          },
+        ],
+      },
+      {
+        label: intl.get('documents.title'),
+        subject: AbilitySubject.Attachment,
+        permissions: [
+          {
+            label: intl.get('permissions.column.view'),
+            key: AttachmentAction.View,
+            relatedColumn: PermissionColumn.View,
+          },
+          {
+            label: intl.get('permissions.column.create'),
+            key: AttachmentAction.Create,
+            relatedColumn: PermissionColumn.Create,
+            depend: [{ key: AttachmentAction.View }],
+          },
+          {
+            label: intl.get('permissions.column.delete'),
+            key: AttachmentAction.Delete,
+            relatedColumn: PermissionColumn.Delete,
+            depend: [{ key: AttachmentAction.View }],
           },
         ],
       },
