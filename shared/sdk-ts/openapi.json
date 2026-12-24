@@ -27875,504 +27875,6 @@
         ]
       }
     },
-    "/api/sales-channels/woocommerce": {
-      "get": {
-        "operationId": "SalesChannelsController_getChannel",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/sync": {
-      "post": {
-        "operationId": "SalesChannelsController_syncOrders",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/preferences": {
-      "put": {
-        "operationId": "SalesChannelsController_savePreferences",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WooCommercePreferencesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/authorize": {
-      "post": {
-        "operationId": "SalesChannelsController_authorize",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AuthorizeWooCommerceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WooCommerceAuthorizationDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/authorize/finish": {
-      "post": {
-        "operationId": "SalesChannelsController_finishAuthorization",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FinishWooCommerceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/status": {
-      "post": {
-        "operationId": "SalesChannelsController_changeStatus",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelStatusDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/mappings": {
-      "put": {
-        "operationId": "SalesChannelsController_saveMappings",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelMappingsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/preview": {
-      "post": {
-        "operationId": "SalesChannelsController_preview",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelPreviewDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/records/bulk-action": {
-      "post": {
-        "operationId": "SalesChannelsController_bulkAction",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelBulkActionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
-    "/api/sales-channels/woocommerce/records/{id}/action": {
-      "post": {
-        "operationId": "SalesChannelsController_act",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelActionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
     "/api/export": {
       "get": {
         "operationId": "ExportController_export",
@@ -29656,6 +29158,504 @@
         },
         "tags": [
           "Notifications"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/sync": {
+      "post": {
+        "operationId": "SalesChannelsController_syncOrders",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/preferences": {
+      "put": {
+        "operationId": "SalesChannelsController_savePreferences",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WooCommercePreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/authorize": {
+      "post": {
+        "operationId": "SalesChannelsController_authorize",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeWooCommerceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WooCommerceAuthorizationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/authorize/finish": {
+      "post": {
+        "operationId": "SalesChannelsController_finishAuthorization",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishWooCommerceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce": {
+      "get": {
+        "operationId": "SalesChannelsController_getChannel",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/status": {
+      "post": {
+        "operationId": "SalesChannelsController_changeStatus",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/mappings": {
+      "put": {
+        "operationId": "SalesChannelsController_saveMappings",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelMappingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/preview": {
+      "post": {
+        "operationId": "SalesChannelsController_preview",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/records/bulk-action": {
+      "post": {
+        "operationId": "SalesChannelsController_bulkAction",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelBulkActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/records/{id}/action": {
+      "post": {
+        "operationId": "SalesChannelsController_act",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
         ]
       }
     },
@@ -58079,490 +58079,6 @@
           }
         }
       },
-      "ChannelGatewayDto": {
-        "type": "object",
-        "properties": {
-          "method": {
-            "type": "string"
-          },
-          "clearingAccountId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "method",
-          "clearingAccountId"
-        ]
-      },
-      "ChannelTaxDto": {
-        "type": "object",
-        "properties": {
-          "rateId": {
-            "type": "string"
-          },
-          "taxRateId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "rateId",
-          "taxRateId"
-        ]
-      },
-      "ChannelMappingsDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "customerId": {
-            "type": "number"
-          },
-          "branchId": {
-            "type": "number"
-          },
-          "salesAccountId": {
-            "type": "number"
-          },
-          "shippingAccountId": {
-            "type": "number"
-          },
-          "feeAccountId": {
-            "type": "number"
-          },
-          "gateways": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelGatewayDto"
-            }
-          },
-          "taxes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelTaxDto"
-            }
-          },
-          "confirmNonInventory": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "version",
-          "customerId",
-          "salesAccountId",
-          "shippingAccountId",
-          "feeAccountId",
-          "gateways",
-          "taxes",
-          "confirmNonInventory"
-        ]
-      },
-      "ChannelRefundDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "paid": {
-            "type": "boolean",
-            "description": "The provider confirms a return of funds."
-          },
-          "creditNoteId": {
-            "type": "number"
-          },
-          "refundPaymentId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "date",
-          "amount",
-          "paid"
-        ]
-      },
-      "ChannelLineDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "rateId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "description",
-          "quantity",
-          "amount",
-          "tax"
-        ]
-      },
-      "ChannelRecordDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "orderId": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string"
-          },
-          "sourceStatus": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "total": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "refundTotal": {
-            "type": "number"
-          },
-          "refunds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRefundDto"
-            }
-          },
-          "method": {
-            "type": "string"
-          },
-          "transactionId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelLineDto"
-            }
-          },
-          "invoiceId": {
-            "type": "number"
-          },
-          "paymentId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "number",
-          "sourceStatus",
-          "status",
-          "date",
-          "currency",
-          "total",
-          "tax",
-          "refundTotal",
-          "method",
-          "transactionId",
-          "revision",
-          "issues",
-          "lines"
-        ]
-      },
-      "SalesChannelDto": {
-        "type": "object",
-        "properties": {
-          "configured": {
-            "type": "boolean"
-          },
-          "authorizationAvailable": {
-            "type": "boolean"
-          },
-          "suggestedStoreUrl": {
-            "type": "string",
-            "description": "Editable store address for a local development connection."
-          },
-          "webhooksEnabled": {
-            "type": "boolean"
-          },
-          "stockSyncEnabled": {
-            "type": "boolean",
-            "description": "Publish Bigcapital quantities to this store."
-          },
-          "transactionStartDate": {
-            "type": "string",
-            "format": "date",
-            "description": "First order date to import in the organization timezone."
-          },
-          "ordersChanged": {
-            "type": "boolean"
-          },
-          "status": {
-            "type": "string"
-          },
-          "storeUrl": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "canPost": {
-            "type": "boolean"
-          },
-          "canRefund": {
-            "type": "boolean"
-          },
-          "version": {
-            "type": "number"
-          },
-          "lastSyncAt": {
-            "type": "string"
-          },
-          "mappings": {
-            "$ref": "#/components/schemas/ChannelMappingsDto"
-          },
-          "records": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRecordDto"
-            }
-          }
-        },
-        "required": [
-          "configured",
-          "authorizationAvailable",
-          "stockSyncEnabled",
-          "status",
-          "storeUrl",
-          "name",
-          "currency",
-          "canPost",
-          "version",
-          "records"
-        ]
-      },
-      "WooCommercePreferencesDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "stockSyncEnabled": {
-            "type": "boolean"
-          },
-          "transactionStartDate": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": [
-          "version",
-          "stockSyncEnabled"
-        ]
-      },
-      "AuthorizeWooCommerceDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "storeUrl": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "storeUrl",
-          "name"
-        ]
-      },
-      "WooCommerceAuthorizationDto": {
-        "type": "object",
-        "properties": {
-          "authorizationUrl": {
-            "type": "string"
-          },
-          "flowId": {
-            "type": "string"
-          },
-          "verifier": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "authorizationUrl",
-          "flowId",
-          "verifier"
-        ]
-      },
-      "FinishWooCommerceDto": {
-        "type": "object",
-        "properties": {
-          "flowId": {
-            "type": "string"
-          },
-          "verifier": {
-            "type": "string",
-            "writeOnly": true
-          },
-          "approved": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "flowId",
-          "verifier",
-          "approved"
-        ]
-      },
-      "ChannelStatusDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "connected",
-              "paused",
-              "disconnected"
-            ]
-          }
-        },
-        "required": [
-          "version",
-          "status"
-        ]
-      },
-      "ChannelPreviewDto": {
-        "type": "object",
-        "properties": {
-          "fromDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "toDate": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": [
-          "fromDate",
-          "toDate"
-        ]
-      },
-      "ChannelSelectionDto": {
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "string"
-          },
-          "id": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "revision",
-          "id"
-        ]
-      },
-      "ChannelBulkActionDto": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "exclude",
-              "restore"
-            ]
-          },
-          "records": {
-            "minItems": 1,
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelSelectionDto"
-            }
-          }
-        },
-        "required": [
-          "action",
-          "records"
-        ]
-      },
-      "ChannelActionDto": {
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "post",
-              "exclude",
-              "restore",
-              "syncRefunds",
-              "confirmRefund"
-            ]
-          },
-          "confirmed": {
-            "type": "boolean"
-          },
-          "refundId": {
-            "type": "string"
-          },
-          "refundDate": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": [
-          "revision",
-          "action"
-        ]
-      },
       "ViewColumn": {
         "type": "object",
         "properties": {}
@@ -59380,6 +58896,490 @@
         },
         "required": [
           "deleted"
+        ]
+      },
+      "ChannelGatewayDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "clearingAccountId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "method",
+          "clearingAccountId"
+        ]
+      },
+      "ChannelTaxDto": {
+        "type": "object",
+        "properties": {
+          "rateId": {
+            "type": "string"
+          },
+          "taxRateId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rateId",
+          "taxRateId"
+        ]
+      },
+      "ChannelMappingsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "customerId": {
+            "type": "number"
+          },
+          "branchId": {
+            "type": "number"
+          },
+          "salesAccountId": {
+            "type": "number"
+          },
+          "shippingAccountId": {
+            "type": "number"
+          },
+          "feeAccountId": {
+            "type": "number"
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelGatewayDto"
+            }
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelTaxDto"
+            }
+          },
+          "confirmNonInventory": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "customerId",
+          "salesAccountId",
+          "shippingAccountId",
+          "feeAccountId",
+          "gateways",
+          "taxes",
+          "confirmNonInventory"
+        ]
+      },
+      "ChannelRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "The provider confirms a return of funds."
+          },
+          "creditNoteId": {
+            "type": "number"
+          },
+          "refundPaymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "paid"
+        ]
+      },
+      "ChannelLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "rateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "amount",
+          "tax"
+        ]
+      },
+      "ChannelRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "refundTotal": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRefundDto"
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelLineDto"
+            }
+          },
+          "invoiceId": {
+            "type": "number"
+          },
+          "paymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "sourceStatus",
+          "status",
+          "date",
+          "currency",
+          "total",
+          "tax",
+          "refundTotal",
+          "method",
+          "transactionId",
+          "revision",
+          "issues",
+          "lines"
+        ]
+      },
+      "SalesChannelDto": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "authorizationAvailable": {
+            "type": "boolean"
+          },
+          "suggestedStoreUrl": {
+            "type": "string",
+            "description": "Editable store address for a local development connection."
+          },
+          "webhooksEnabled": {
+            "type": "boolean"
+          },
+          "stockSyncEnabled": {
+            "type": "boolean",
+            "description": "Publish Bigcapital quantities to this store."
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First order date to import in the organization timezone."
+          },
+          "ordersChanged": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "canPost": {
+            "type": "boolean"
+          },
+          "canRefund": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "lastSyncAt": {
+            "type": "string"
+          },
+          "mappings": {
+            "$ref": "#/components/schemas/ChannelMappingsDto"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRecordDto"
+            }
+          }
+        },
+        "required": [
+          "configured",
+          "authorizationAvailable",
+          "stockSyncEnabled",
+          "status",
+          "storeUrl",
+          "name",
+          "currency",
+          "canPost",
+          "version",
+          "records"
+        ]
+      },
+      "WooCommercePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "version",
+          "stockSyncEnabled"
+        ]
+      },
+      "AuthorizeWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "storeUrl",
+          "name"
+        ]
+      },
+      "WooCommerceAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationUrl",
+          "flowId",
+          "verifier"
+        ]
+      },
+      "FinishWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flowId",
+          "verifier",
+          "approved"
+        ]
+      },
+      "ChannelStatusDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "paused",
+              "disconnected"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status"
+        ]
+      },
+      "ChannelPreviewDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "ChannelSelectionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "revision",
+          "id"
+        ]
+      },
+      "ChannelBulkActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "exclude",
+              "restore"
+            ]
+          },
+          "records": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelSelectionDto"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "records"
+        ]
+      },
+      "ChannelActionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "post",
+              "exclude",
+              "restore",
+              "syncRefunds",
+              "confirmRefund"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "refundId": {
+            "type": "string"
+          },
+          "refundDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "revision",
+          "action"
         ]
       },
       "AuditLogFilterOptionDto": {
