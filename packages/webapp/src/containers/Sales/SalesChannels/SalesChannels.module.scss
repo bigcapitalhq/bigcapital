@@ -190,3 +190,42 @@
     grid-template-columns: 1fr;
   }
 }
+
+.storePicker :global(.#{$ns}-popover-content) {
+  min-width: min(300px, calc(100vw - 24px));
+}
+
+:global(.#{$ns}-navbar) .storeTrigger:global(.#{$ns}-button) {
+  height: 36px;
+  padding-block: 2px;
+}
+
+.storeLabel {
+  display: grid;
+  text-align: start;
+  max-width: min(230px, 40vw);
+  line-height: 16px;
+
+  bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  bdi + bdi {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+}
+
+.connectorName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+
+  svg {
+    flex: none;
+    color: #873eff;
+  }
+}

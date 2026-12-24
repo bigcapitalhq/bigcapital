@@ -2,7 +2,6 @@ import {
   Alignment,
   Button,
   Intent,
-  Menu,
   MenuItem,
   NavbarDivider,
   NavbarGroup,
@@ -11,10 +10,12 @@ import {
 import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
+import { StoreMenu } from './StoreMenu';
 import type { OrderFilters } from './OrderRegister';
 import type {
   ChannelBulkAction,
   ChannelRecord,
+  Connection,
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
 import type { ItemRenderer } from '@blueprintjs/select';
@@ -28,6 +29,8 @@ import {
 const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
 
 interface SalesChannelsActionsBarProps {
+  stores: Connection[];
+  selectStore: (id: number) => void;
   channel: SalesChannel;
   busy: boolean;
   syncingOrders: boolean;
@@ -133,8 +136,92 @@ function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
+/** Matches the display name or any part of the canonical address. */
+function matchesStore(query: string, store: Connection) {
+  return (store.name + ' ' + store.storeUrl)
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+}
+
+/** Keeps stores with identical names distinguishable in both the trigger and search results. */
+function storeLabel(store: Pick<Connection, 'name' | 'storeUrl'>) {
+  return (
+    <span className={styles.storeLabel}>
+      <bdi>{store.name}</bdi>
+      <bdi dir="ltr">{store.storeUrl}</bdi>
+    </span>
+  );
+}
+
+/** Keeps the store switcher usable even if a register cannot load. */
+export function StoreSelector({
+  stores,
+  selectStore,
+  channel,
+  busy,
+}: Pick<SalesChannelsActionsBarProps, 'stores' | 'selectStore' | 'busy'> & {
+  channel: Pick<SalesChannel, 'name' | 'storeUrl' | 'id'>;
+}) {
+  /** Highlights the active connection separately from the current keyboard choice. */
+  const renderStore: ItemRenderer<Connection> = (
+    store,
+    { handleClick, handleFocus, id, modifiers, ref },
+  ) => (
+    <MenuItem
+      key={store.id}
+      id={id}
+      ref={ref}
+      roleStructure="listoption"
+      active={modifiers.active}
+      selected={store.id === channel.id}
+      text={storeLabel(store)}
+      onClick={handleClick}
+      onFocus={handleFocus}
+    />
+  );
+
+  /** Switches the register without remounting the current store unnecessarily. */
+  function chooseStore(store: Connection) {
+    if (store.id !== channel.id) selectStore(store.id);
+  }
+
+  return (
+    <Select
+      items={stores}
+      itemRenderer={renderStore}
+      itemPredicate={matchesStore}
+      onItemSelect={chooseStore}
+      disabled={busy}
+      resetOnClose
+      inputProps={{ placeholder: intl.get('sales_channels.search_stores') }}
+      noResults={
+        <MenuItem disabled text={intl.get('sales_channels.no_stores_found')} />
+      }
+      popoverProps={{
+        minimal: true,
+        placement: 'bottom-start',
+        popoverClassName: styles.storePicker,
+      }}
+      popoverTargetProps={{
+        'aria-label': intl.get('sales_channels.select_store'),
+      }}
+    >
+      <Button
+        minimal
+        disabled={busy}
+        className={styles.storeTrigger}
+        endIcon="caret-down"
+        text={storeLabel(channel)}
+        data-testId="channel-selector"
+      />
+    </Select>
+  );
+}
+
 /** Keeps store actions and filters available above the order register. */
 export function SalesChannelsActionsBar({
+  stores,
+  selectStore,
   channel,
   busy,
   syncingOrders,
@@ -184,6 +271,13 @@ export function SalesChannelsActionsBar({
   return (
     <DashboardActionsBar name="sales-channels" className={styles.actions}>
       <NavbarGroup>
+        <StoreSelector
+          stores={stores}
+          selectStore={selectStore}
+          channel={channel}
+          busy={busy}
+        />
+        <NavbarDivider />
         {connected && (
           <Button
             minimal
@@ -270,41 +364,12 @@ export function SalesChannelsActionsBar({
             minimal
             placement="bottom-end"
             content={
-              <Menu>
-                <MenuItem
-                  icon="cog"
-                  onClick={actions.preferences}
-                  text={intl.get('sales_channels.preferences')}
-                  disabled={disabled}
-                />
-                {connected && (
-                  <MenuItem
-                    icon="settings"
-                    onClick={actions.mappings}
-                    text={intl.get('sales_channels.mappings')}
-                    disabled={disabled}
-                  />
-                )}
-                <MenuItem
-                  icon="link"
-                  onClick={actions.connect}
-                  text={intl.get('sales_channels.reconnect')}
-                  disabled={cannotAuthorize}
-                />
-                {connected && (
-                  <MenuItem
-                    icon="pause"
-                    onClick={actions.togglePause}
-                    text={intl.get('sales_channels.pause')}
-                  />
-                )}
-                <MenuItem
-                  icon="unlink"
-                  intent={Intent.DANGER}
-                  onClick={actions.disconnect}
-                  text={intl.get('sales_channels.disconnect')}
-                />
-              </Menu>
+              <StoreMenu
+                status={channel.status}
+                disabled={disabled}
+                cannotAuthorize={cannotAuthorize}
+                actions={actions}
+              />
             }
           >
             <Button

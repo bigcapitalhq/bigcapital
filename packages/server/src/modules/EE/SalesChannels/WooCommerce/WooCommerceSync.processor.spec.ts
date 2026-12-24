@@ -12,6 +12,7 @@ import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
 import type { WooCommerceSyncService } from './WooCommerceSync.service';
 import type { WooCommerceStockService } from './WooCommerceStock.service';
 import {
+  DISPATCH_JOB,
   SCAN_JOB,
   STOCK_JOB,
   SYNC_JOB,
@@ -23,7 +24,7 @@ const change = { orderId: '83', marker: 'a'.repeat(64) };
 const scan = { name: SCAN_JOB, data: {} } as Job<WooCommerceSyncJob>;
 const sync = {
   name: SYNC_JOB,
-  data: { organizationId: 'shop', change },
+  data: { organizationId: 'shop', channelId: 1, change },
   attemptsMade: 0,
   opts: { attempts: 3 },
 } as Job<WooCommerceSyncJob>;
@@ -78,18 +79,18 @@ function fixture() {
 }
 
 /** Verifies stock jobs never carry item quantities or invoke order processing. */
-it('serializes stock updates per workspace and yields between batches', async () => {
+it('serializes stock updates per connection and yields between batches', async () => {
   const { queue, bull, processor, syncStock, syncStore, db } = fixture();
-  await queue.enqueueStock('shop');
+  await queue.enqueueStock('shop', 1);
   expect(bull.add).toHaveBeenCalledWith(
     STOCK_JOB,
-    { organizationId: 'shop' },
-    expect.objectContaining({ jobId: 'stock-shop' }),
+    { organizationId: 'shop', channelId: 1 },
+    expect.objectContaining({ jobId: 'stock-shop-1' }),
   );
   const job = {
     ...sync,
     name: STOCK_JOB,
-    data: { organizationId: 'shop' },
+    data: { organizationId: 'shop', channelId: 1 },
     token: 'active',
     moveToDelayed: jest.fn(),
   } as unknown as Job<WooCommerceSyncJob>;
@@ -117,11 +118,11 @@ it('registers one quarter-hour schedule across server starts', async () => {
 });
 
 /** Continue a historical import without waiting for the next scheduled scan. */
-it('yields between order batches while retaining the unique workspace job', async () => {
+it('yields between order batches while retaining the unique connection job', async () => {
   const { processor, syncStore, syncStock, db } = fixture();
   const job = {
     ...sync,
-    data: { organizationId: 'shop' },
+    data: { organizationId: 'shop', channelId: 1 },
     token: 'active',
     moveToDelayed: jest.fn(),
   } as unknown as Job<WooCommerceSyncJob>;
@@ -140,12 +141,17 @@ it('deduplicates by tenant and delivery while retaining distinct updates to an o
   const { queue, bull } = fixture();
   const event = { ...change, credentials: 'hidden' };
   await queue.enqueueTenant('shop');
-  await queue.enqueueTenant('shop', event);
-  await queue.enqueueTenant('shop', event);
-  await queue.enqueueTenant('shop', { ...change, marker: 'b'.repeat(64) });
-  await queue.enqueueTenant('other', event);
+  await queue.enqueueStore('shop', 1, event);
+  await queue.enqueueStore('shop', 1, event);
+  await queue.enqueueStore('shop', 1, { ...change, marker: 'b'.repeat(64) });
+  await queue.enqueueStore('other', 1, event);
+  await queue.enqueueStore('shop', 2, event);
+  await queue.enqueueStore('shop', 1);
+  await queue.enqueueStore('shop', 2);
+  await queue.enqueueStock('shop', 1);
+  await queue.enqueueStock('shop', 2);
   const jobs = bull.add.mock.calls;
-  expect(jobs[1][1]).toEqual({ organizationId: 'shop', change });
+  expect(jobs[1][1]).toEqual({ organizationId: 'shop', channelId: 1, change });
   expect(jobs[1][2].jobId).toEqual(jobs[2][2].jobId);
   expect(
     new Set(
@@ -154,7 +160,7 @@ it('deduplicates by tenant and delivery while retaining distinct updates to an o
         ([, , options]) => options.jobId,
       ),
     ).size,
-  ).toBe(4);
+  ).toBe(9);
   expect(JSON.stringify(jobs)).not.toContain('hidden');
 });
 
@@ -172,7 +178,7 @@ it('fans out only for licensed, active and ready workspaces', async () => {
   expect(query.whereNotNull).toHaveBeenCalledWith('seededAt');
   expect(bull.add).toHaveBeenCalledTimes(1);
   expect(bull.add).toHaveBeenCalledWith(
-    SYNC_JOB,
+    DISPATCH_JOB,
     { organizationId: 'shop' },
     expect.objectContaining({
       attempts: 3,
@@ -227,7 +233,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
   );
   expect(query.findOne).toHaveBeenCalledWith({ organizationId: 'shop' });
   expect(createTenantKnex).toHaveBeenCalledWith('shop');
-  expect(syncStore).toHaveBeenCalledWith(change);
+  expect(syncStore).toHaveBeenCalledWith(1, change);
   expect(db.destroy).toHaveBeenCalledTimes(1);
 });
 

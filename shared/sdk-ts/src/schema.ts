@@ -6284,6 +6284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SalesChannelsController_connections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-channels/woocommerce/sync": {
         parameters: {
             query?: never;
@@ -21502,6 +21518,26 @@ export interface components {
             /** @example true */
             deleted: boolean;
         };
+        SalesChannelSummaryDto: {
+            id: number;
+            name: string;
+            storeUrl: string;
+            /** @enum {string} */
+            status: "disconnected" | "connected" | "paused";
+            version: number;
+            lastSyncAt?: string;
+        };
+        SalesChannelConnectionsDto: {
+            configured: boolean;
+            authorizationAvailable: boolean;
+            /** @description Editable store address for a local development connection. */
+            suggestedStoreUrl?: string;
+            connections: components["schemas"]["SalesChannelSummaryDto"][];
+        };
+        ChannelTargetDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+        };
         ChannelGatewayDto: {
             method: string;
             clearingAccountId: number;
@@ -21511,6 +21547,8 @@ export interface components {
             taxRateId: number;
         };
         ChannelMappingsDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             version: number;
             customerId: number;
             branchId?: number;
@@ -21564,6 +21602,8 @@ export interface components {
             authorizationAvailable: boolean;
             /** @description Editable store address for a local development connection. */
             suggestedStoreUrl?: string;
+            /** @description Permanent connection ID, absent before setup. */
+            id?: number;
             webhooksEnabled?: boolean;
             /** @description Publish Bigcapital quantities to this store. */
             stockSyncEnabled: boolean;
@@ -21573,7 +21613,8 @@ export interface components {
              */
             transactionStartDate?: string;
             ordersChanged?: boolean;
-            status: string;
+            /** @enum {string} */
+            status: "disconnected" | "connected" | "paused";
             storeUrl: string;
             name: string;
             currency: string;
@@ -21585,12 +21626,16 @@ export interface components {
             records: components["schemas"]["ChannelRecordDto"][];
         };
         WooCommercePreferencesDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             version: number;
             stockSyncEnabled: boolean;
             /** Format: date */
             transactionStartDate?: string;
         };
         AuthorizeWooCommerceDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             version: number;
             storeUrl: string;
             name: string;
@@ -21606,11 +21651,15 @@ export interface components {
             approved: boolean;
         };
         ChannelStatusDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             version: number;
             /** @enum {string} */
             status: "connected" | "paused" | "disconnected";
         };
         ChannelPreviewDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             /** Format: date */
             fromDate: string;
             /** Format: date */
@@ -21621,11 +21670,15 @@ export interface components {
             id: number;
         };
         ChannelBulkActionDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             /** @enum {string} */
             action: "exclude" | "restore";
             records: components["schemas"]["ChannelSelectionDto"][];
         };
         ChannelActionDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
             revision: string;
             /** @enum {string} */
             action: "post" | "exclude" | "restore" | "syncRefunds" | "confirmRefund";
@@ -40718,7 +40771,7 @@ export interface operations {
             };
         };
     };
-    SalesChannelsController_syncOrders: {
+    SalesChannelsController_connections: {
         parameters: {
             query?: never;
             header: {
@@ -40731,6 +40784,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelConnectionsDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_syncOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelTargetDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -40828,7 +40909,10 @@ export interface operations {
     };
     SalesChannelsController_getChannel: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Required when more than one store exists. */
+                channelId?: number;
+            };
             header: {
                 /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
                 Authorization: string;

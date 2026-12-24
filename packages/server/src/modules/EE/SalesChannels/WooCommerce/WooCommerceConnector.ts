@@ -19,6 +19,7 @@ import {
   checkVersion,
   SalesChannelsService,
 } from '@/modules/SalesChannels/SalesChannels.service';
+import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import {
   fingerprint,
@@ -96,9 +97,9 @@ export class WooCommerceConnector implements ChannelConnector {
 
   /** Validates the intended store before redirecting the administrator to WooCommerce. */
   async authorize(body: AuthorizeWooCommerceDto, origin?: string) {
-    const { storeUrl, name } = await this.connectionSettings(body);
+    const { storeUrl, name, current } = await this.connectionSettings(body);
     return this.authorization.start(
-      { storeUrl, name, version: body.version },
+      { storeUrl, name, version: body.version, channelId: current?.id },
       this.approvalOwner(),
       origin,
     );
@@ -106,11 +107,12 @@ export class WooCommerceConnector implements ChannelConnector {
 
   /** Reuses the normal connection checks only after both parties have completed the flow. */
   async finishAuthorization(body: FinishWooCommerceDto) {
-    const approved = await this.authorization.finish(
+    const { store, credentials } = await this.authorization.finish(
       body,
       this.approvalOwner(),
     );
-    if (approved) await this.connect(approved);
+    if (!credentials) return store.channelId ?? null;
+    return this.connect({ ...store, ...credentials });
   }
 
   /** Locks reconnections to the original store and the latest channel settings. */
@@ -118,9 +120,25 @@ export class WooCommerceConnector implements ChannelConnector {
     const storeUrl = canonicalStoreUrl(body.storeUrl);
     const name = body.name.trim();
     if (!name) throw new BadRequestException('Enter a store name.');
-    const current = await SalesChannel.query(this.tenantDb()).findOne({
-      provider: this.provider,
-    });
+    const db = this.tenantDb();
+    if (body.version === 0 && body.channelId === undefined) {
+      const duplicate = await SalesChannel.query(db)
+        .select('id')
+        .findOne({
+          provider: this.provider,
+          storeUrlHash: storeUrlHash(storeUrl),
+        });
+      if (duplicate)
+        throw new ConflictException(
+          'This store already exists. Reconnect the existing store.',
+        );
+      return { storeUrl, name, current: undefined };
+    }
+    const current = await this.channels.store(
+      db,
+      this.provider,
+      body.channelId,
+    );
     checkVersion(current, body.version);
     if (current && current.storeUrl !== storeUrl)
       throw new ConflictException(
@@ -154,9 +172,12 @@ export class WooCommerceConnector implements ChannelConnector {
   }
 
   /** Starts a catch-up read after connecting or resuming, leaving the periodic scan as a fallback. */
-  async requestSync() {
+  async requestSync(channelId: number) {
     try {
-      await this.syncQueue.enqueueTenant(this.tenancy.getOrganizationId());
+      await this.syncQueue.enqueueStore(
+        this.tenancy.getOrganizationId(),
+        channelId,
+      );
     } catch {
       this.logger.warn(
         'Could not queue the initial WooCommerce sync. The next scheduled scan will retry.',
@@ -166,13 +187,16 @@ export class WooCommerceConnector implements ChannelConnector {
 
   /** Restarts order history only on date changes and stock publishing only on explicit opt-in. */
   async savePreferences({
+    channelId,
     version,
     stockSyncEnabled,
     transactionStartDate,
   }: WooCommercePreferencesDto) {
-    const store = await SalesChannel.query(this.tenantDb()).findOne({
-      provider: this.provider,
-    });
+    const store = await this.channels.store(
+      this.tenantDb(),
+      this.provider,
+      channelId,
+    );
     checkVersion(store, version);
     if (!store?.credentials || store.status === 'disconnected')
       throw new ConflictException('Connect the store first.');
@@ -184,7 +208,7 @@ export class WooCommerceConnector implements ChannelConnector {
     const dateChanged =
       transactionStartDate !== undefined &&
       transactionStartDate !== store.transactionStartDate;
-    if (!stockChanged && !dateChanged) return;
+    if (!stockChanged && !dateChanged) return store.id;
     if (dateChanged) {
       if (store.transactionStartDate === undefined)
         throw new ConflictException(
@@ -198,16 +222,20 @@ export class WooCommerceConnector implements ChannelConnector {
         );
     }
 
-    await this.channels.updateVersion(this.provider, version, {
+    await this.channels.updateVersion(store, {
       ...(stockChanged && {
         stockSyncVersion: stockSyncEnabled ? version + 1 : null,
       }),
       ...(dateChanged && { transactionStartDate, syncCursor: null }),
     });
-    if (store.status !== 'connected') return;
-    if (dateChanged) await this.requestSync();
+    if (store.status !== 'connected') return store.id;
+    if (dateChanged) await this.requestSync(store.id);
     if (stockChanged && stockSyncEnabled)
-      await this.syncQueue.enqueueStock(this.tenancy.getOrganizationId());
+      await this.syncQueue.enqueueStock(
+        this.tenancy.getOrganizationId(),
+        store.id,
+      );
+    return store.id;
   }
 
   /** Tests new credentials and hooks before atomically creating or rotating the store key. */
@@ -215,6 +243,7 @@ export class WooCommerceConnector implements ChannelConnector {
     body: AuthorizeWooCommerceDto & WooCommerceCredentials,
   ) {
     const { storeUrl, name, current } = await this.connectionSettings(body);
+    let channelId = current?.id;
     await this.client.probe(storeUrl, body);
     const { route, webhooks } = await this.registerHooks(
       storeUrl,
@@ -236,14 +265,11 @@ export class WooCommerceConnector implements ChannelConnector {
         version: body.version + 1,
       };
       if (current) {
-        await this.channels.updateVersion(
-          this.provider,
-          body.version,
-          settings,
-        );
+        await this.channels.updateVersion(current, settings);
       } else {
         const { timezone } = await this.tenancy.getTenantMetadata();
-        await SalesChannel.query(this.tenantDb()).insert({
+        const created = await SalesChannel.query(this.tenantDb()).insert({
+          storeUrlHash: storeUrlHash(storeUrl),
           provider: this.provider,
           transactionStartDate: moment
             .tz(timezone || 'UTC')
@@ -251,6 +277,7 @@ export class WooCommerceConnector implements ChannelConnector {
             .format('YYYY-MM-DD'),
           ...settings,
         });
+        channelId = created.id;
       }
     } catch (error) {
       if (webhooks) {
@@ -262,22 +289,19 @@ export class WooCommerceConnector implements ChannelConnector {
         );
       }
       if (error instanceof UniqueViolationError)
-        throw new ConflictException('This workspace already has a store.');
+        throw new ConflictException(
+          'This store already exists. Reconnect the existing store.',
+        );
       throw error;
     }
     await this.hooks.retire(current, body);
-    await this.requestSync();
+    await this.requestSync(channelId);
+    return channelId;
   }
 
   /** Invalidates routing and credentials before attempting remote cleanup. */
-  async disconnect(version: number) {
-    const store = await SalesChannel.query(this.tenantDb()).findOne({
-      provider: this.provider,
-    });
-    checkVersion(store, version);
-    if (!store?.credentials)
-      throw new ConflictException('The store is already disconnected.');
-    await this.channels.updateVersion(this.provider, version, {
+  async disconnect(store: SalesChannel) {
+    await this.channels.updateVersion(store, {
       status: 'disconnected',
       credentials: null,
       ...(store.stockSyncVersion != null && { stockSyncVersion: null }),

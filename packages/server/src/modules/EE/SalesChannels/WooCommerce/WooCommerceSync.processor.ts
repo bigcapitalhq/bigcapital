@@ -12,6 +12,7 @@ import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.con
 import { WooCommerceSyncService } from './WooCommerceSync.service';
 import { WooCommerceStockService } from './WooCommerceStock.service';
 import {
+  DISPATCH_JOB,
   SCAN_JOB,
   STOCK_JOB,
   SYNC_JOB,
@@ -46,10 +47,14 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     try {
       if (!this.license.hasAccess()) return;
       if (job.name === SCAN_JOB) await this.scan();
-      if (job.name === SYNC_JOB || job.name === STOCK_JOB) {
+      if (
+        job.name === DISPATCH_JOB ||
+        job.name === SYNC_JOB ||
+        job.name === STOCK_JOB
+      ) {
         const more = await this.syncTenant(job);
         if (more) {
-          // Yield between batches without releasing the workspace's unique job ID.
+          // Yield between batches without releasing the connection's unique job ID.
           await job.moveToDelayed(Date.now() + 1000, job.token);
           throw new DelayedError();
         }
@@ -91,7 +96,7 @@ export class WooCommerceSyncProcessor extends WorkerHost {
 
   /** Binds settings and sync operations to one job-local database without retaining an idle pool for every workspace. */
   private async syncTenant(job: Job<WooCommerceSyncJob>) {
-    const { organizationId, change } = job.data;
+    const { organizationId, channelId, change } = job.data;
     const tenant = await this.tenants.query().findOne({ organizationId });
     if (!tenant?.isActive || !tenant.isReady) return;
 
@@ -109,8 +114,14 @@ export class WooCommerceSyncProcessor extends WorkerHost {
           );
           await this.cls.resolveProxyProviders([SETTINGS_PROVIDER]);
           if (await this.features.accessible(Features.WOOCOMMERCE)) {
-            if (job.name === STOCK_JOB) return await this.stock.sync();
-            return await this.syncService.sync(change);
+            if (job.name === DISPATCH_JOB) {
+              await this.syncService.dispatch();
+              return;
+            }
+            // Never guess the destination of an old queued notification.
+            if (!channelId) return;
+            if (job.name === STOCK_JOB) return await this.stock.sync(channelId);
+            return await this.syncService.sync(channelId, change);
           }
         } finally {
           await db.destroy();

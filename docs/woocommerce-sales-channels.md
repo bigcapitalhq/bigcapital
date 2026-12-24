@@ -4,24 +4,38 @@
 
 The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, incoming notifications, syncing and posting. Losing access leaves stored connections and posted invoices and payments intact.
 
-Bigcapital can connect one WooCommerce store per organization, sync orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. Posting a sale with refunds and confirming a manual return also require permission to create and refund credit notes. Background jobs can record refunds on approved sales. They never approve the original sale.
+Each organization can connect multiple WooCommerce stores. Bigcapital syncs orders and refunds for each store and posts one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. Posting a sale with refunds and confirming a manual return also require permission to create and refund credit notes. Background jobs can record refunds on approved sales. They never approve the original sale.
 
 ### Install for production
 
 1. Generate a dedicated key with `openssl rand -base64 32`. Set `SALES_CHANNELS_ENCRYPTION_KEY` in the server's secret store or the root `.env`. Keep it private, backed up and identical across replicas. Losing it requires reconnecting the store. Without a valid key the page shows setup instructions and connections are disabled.
-2. With Node 22 and dependencies installed, run `pnpm run build:server` and then `pnpm run tenants:migrate:latest` for existing organizations. Deploy the new webapp and restart the server. New tenants receive the tables during onboarding.
+2. With Node 22 and dependencies installed, run `pnpm run build:server` and then `pnpm run tenants:migrate:latest` for existing organizations. Restart all API and worker instances with the new build and deploy the updated webapp before adding a second store. New tenants receive the tables during onboarding. The migration indexes the full canonical URL using a hash. It preserves connection IDs, encrypted credentials, mappings, sync progress and existing documents. Rolling back to one connection per provider will fail safely if an organization has multiple stores, including disconnected stores.
 3. Set `BASE_URL` to the HTTPS address people use to open Bigcapital. By default, WooCommerce posts credentials to `${BASE_URL}/api/sales-channels/woocommerce/authorize/callback`. If your API uses a different address, set `WOOCOMMERCE_AUTH_CALLBACK_URL` to the full HTTPS endpoint. Forward that POST and the webhook POSTs at `/api/sales-channels/woocommerce/webhooks/:route` directly to the server without redirects or a sign-in challenge. The webhook URL defaults to the same API prefix as the callback. To override it, set `WOOCOMMERCE_WEBHOOK_URL` to the full HTTPS webhook base without the final route identifier. Preserve request bytes, content types and `X-WC-Webhook-*` headers. Keep request bodies out of proxy and tracing logs. Each API replica needs access to the same Redis service and encryption key.
 4. Enable pretty permalinks in WordPress for the standard WooCommerce approval URL. The store must serve the [orders](https://developer.woocommerce.com/docs/apis/rest-api/v3/orders/) and [global refunds](https://developer.woocommerce.com/docs/apis/rest-api/v3/refunds/) endpoints with WordPress pagination headers. Instant updates also require the [webhooks API](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/). Use its final public HTTPS URL, including any WordPress subdirectory. Redirects and private network addresses are rejected.
 
 ### Connect a store
 
-1. Open **Sales → Sales channels → Connect WooCommerce**. Enter the store URL, optionally edit the display name and choose **Continue to WooCommerce**.
+1. Open **Sales → Sales channels → Connectors → Add Connection**. Enter the store URL, optionally enter a display name and choose **Continue to WooCommerce**.
 2. Sign in to the store with an account that can read orders and manage webhooks. Confirm the store address and choose **Approve** for **Read/Write** access. WooCommerce grants broad API permissions. Bigcapital uses write access to create and remove its order webhooks. If you enable stock sync, the account must also be able to read and update products. **Deny** leaves the current connection unchanged.
-3. Return in the same tab and workspace. Bigcapital checks order and refund access, then tries to install **Order created** and **Order updated** webhooks and verify both setup pings. A new connection can sync on schedule if WooCommerce rejects webhook setup or cannot deliver the pings. A failed attempt to replace existing webhooks leaves the original connection intact. Start again if the ten-minute approval expires.
+3. Return in the same tab and workspace. A successful approval opens **Transactions** with that store selected. Bigcapital checks order and refund access, then tries to install **Order created** and **Order updated** webhooks and verify both setup pings. A new connection can sync on schedule if WooCommerce rejects webhook setup or cannot deliver the pings. A failed attempt to replace existing webhooks leaves the original connection intact. Start again if the ten-minute approval expires.
 
 The [WooCommerce application authentication endpoint](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) sends the generated API credentials directly to the server. The merchant never copies keys. Redis holds the encrypted pair until the initiating administrator finishes or the request expires. Bigcapital encrypts the saved credentials and webhook secret and signs API requests using OAuth 1.0a. The store server must preserve the `Authorization` header.
 
 **Existing connections** keep working. Select **Reconnect store** to approve webhooks for the same URL. Bigcapital attempts to remove previous subscriptions after a successful replacement or disconnect. Revoke unused keys under **WooCommerce → Settings → Advanced → REST API** and check **Advanced → Webhooks** for old Bigcapital subscriptions if cleanup could not reach the store.
+
+### Manage stores and switch registers
+
+**Sales → Sales channels → Connectors** lists each store, its URL, connection status and last sync. **Preferences → Sales channels** opens the same list. Use the row menu to view transactions, change preferences, configure account mappings, pause or resume syncing, reconnect, or disconnect. Repeat **Add Connection** for each distinct store. Hostname case and trailing slashes do not create a new identity. For an existing URL, including a disconnected store, use **Reconnect store** on the original row.
+
+**Transactions** displays one register at a time. Search by store name or URL in the first toolbar control. Switching stores closes review dialogs and clears the filters, page and selected orders. The browser remembers the last selection for each user and organization. The first visit selects the first connected store, or the first available store if all are paused or disconnected. A link such as `/sales-channels?channelId=123` opens a specific register. Disconnected stores remain available for historical review.
+
+Each connection has its own mappings, start date, sync progress, webhook subscriptions and retries. A failed or paused connection leaves the others running. Stores may use the same WooCommerce order and refund numbers. Payment references still have to be unique across the organization. A duplicate payment requires review, even if it appears in another store.
+
+#### API clients
+
+Use `GET /api/sales-channels/woocommerce/connections` to read approval readiness and the `connections` list without loading orders. Each summary and saved register includes an `id`. Use that ID as `channel_id` in the register query or the body of store-specific commands, including sync, preview, preferences, mappings, status, order and refund actions. The TypeScript SDK accepts `channelId`. Requests that omit the ID still work with a single store. An ambiguous request returns HTTP 409.
+
+Start a new approval with version zero and no ID. To reconnect, send the existing ID, URL and current version. The server checks the saved approval again on return and rejects a stale version. The finish request uses the original flow and browser verifier.
 
 ### Transaction start date and order sync
 
@@ -38,7 +52,7 @@ Bigcapital starts a sync when you connect, resume, or save a different start dat
 
 ### Optional stock sync
 
-Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. The switch starts off for new and existing connections. It works with the same WooCommerce approval and Redis worker in development and production.
+Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. Each store opts in separately. Enabling stock sync for multiple stores publishes the same organization-wide balance to each of them. No quantity is reserved for any particular store. It works with the same WooCommerce approval and Redis worker in development and production.
 
 **Check the opening quantities first.** Enabling the switch sends current Bigcapital stock to WooCommerce, replacing the store’s quantity for each match. Bigcapital uses the total quantity on hand across warehouses, rounded down to whole units with a minimum of zero.
 
@@ -53,7 +67,7 @@ Open the store’s three-dot menu and choose **Connector Preferences → Sync st
 For a self-hosted Bigcapital checkout and a Docker WordPress test store on the same computer, leave the WooCommerce variables blank. Use the usual development database migrations, `pnpm run dev:server` and `pnpm run dev:webapp`. The API listens on port 3000 and the webapp on port 4000.
 
 1. With the WordPress container running, run [`./bin/woocommerce-dev/start.sh`](../bin/woocommerce-dev/start.sh) once. It defaults to `wordpress-5050-wordpress-1`. For a different installation, pass the WordPress container name, API port and Docker network in that order. The helper uses Docker, OpenSSL and the standard WordPress image layout.
-2. Open [Sales channels](http://localhost:4000/sales-channels). **Connect WooCommerce** suggests `http://localhost:5050`. Use `http://wordpress` if that is the store's site address and the hostname resolves to loopback. **Reconnect store** keeps the saved address.
+2. Open [Connectors](http://localhost:4000/sales-channels/connectors) and select **Add Connection**. Enter the suggested address `http://localhost:5050`. Use `http://wordpress` if that is the store's site address and the hostname resolves to loopback. **Reconnect store** keeps the saved address.
 3. Choose **Continue to WooCommerce**, then **Approve**. WordPress sends the credentials, setup pings and signed notifications through `https://bc-woo-callback.test` on its private Docker network. The browser returns directly to the same local Bigcapital tab.
 
 The HTTPS approval callback is needed when connecting or reconnecting. Once authorized, the scheduled worker can read the local store even while webhook delivery is unavailable. No additional environment variable or operating-system cron entry is needed.

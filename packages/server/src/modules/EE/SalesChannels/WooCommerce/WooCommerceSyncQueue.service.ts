@@ -4,6 +4,7 @@ import type { Queue } from 'bullmq';
 
 export const WOOCOMMERCE_SYNC_QUEUE = 'woocommerce-sync';
 export const SCAN_JOB = 'scan';
+export const DISPATCH_JOB = 'dispatch';
 export const SYNC_JOB = 'sync';
 export const STOCK_JOB = 'stock';
 export const runSyncWorker =
@@ -16,6 +17,7 @@ export interface WooCommerceSyncChange {
 
 export interface WooCommerceSyncJob {
   organizationId: string;
+  channelId?: number;
   change?: WooCommerceSyncChange;
 }
 
@@ -54,31 +56,44 @@ export class WooCommerceSyncQueue implements OnApplicationBootstrap {
     );
   }
 
+  /** Discovers connected stores inside a licensed tenant worker. */
+  async enqueueTenant(organizationId: string): Promise<void> {
+    await this.queue.add(
+      DISPATCH_JOB,
+      { organizationId },
+      {
+        ...retryOptions,
+        jobId: `dispatch-${organizationId}`,
+      },
+    );
+  }
+
   /** Coalesces pending scans or identical deliveries while preserving distinct changes to one order. */
-  async enqueueTenant(
+  async enqueueStore(
     organizationId: string,
+    channelId: number,
     change?: WooCommerceSyncChange,
   ): Promise<void> {
-    const data: WooCommerceSyncJob = { organizationId };
+    const data: WooCommerceSyncJob = { organizationId, channelId };
     if (change)
       data.change = { orderId: change.orderId, marker: change.marker };
     await this.queue.add(SYNC_JOB, data, {
       ...retryOptions,
       jobId: change
-        ? `order-${organizationId}-${change.marker}`
-        : `scan-${organizationId}`,
+        ? `order-${organizationId}-${channelId}-${change.marker}`
+        : `scan-${organizationId}-${channelId}`,
     });
   }
 
-  /** Coalesces stock events into one writer per workspace, even across server replicas. */
-  async enqueueStock(organizationId: string): Promise<void> {
+  /** Coalesces stock events into one writer per connection, even across server replicas. */
+  async enqueueStock(organizationId: string, channelId: number): Promise<void> {
     try {
       await this.queue.add(
         STOCK_JOB,
-        { organizationId },
+        { organizationId, channelId },
         {
           ...retryOptions,
-          jobId: `stock-${organizationId}`,
+          jobId: `stock-${organizationId}-${channelId}`,
         },
       );
     } catch {

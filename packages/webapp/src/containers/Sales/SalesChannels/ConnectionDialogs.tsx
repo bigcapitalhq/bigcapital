@@ -160,7 +160,7 @@ export function DisconnectDialog({
   submit,
   close,
   busy,
-}: ChannelDialogProps) {
+}: ChannelDialogProps<'name' | 'version'>) {
   const [version] = useState(channel.version);
   /** Removes local credentials for the reviewed connection version. */
   function disconnect() {

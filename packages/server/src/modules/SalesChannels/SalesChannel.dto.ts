@@ -13,10 +13,32 @@ import {
   IsOptional,
   Matches,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
-export class ChannelVersionDto {
+export class ChannelTargetDto {
+  @ApiPropertyOptional({
+    description: 'Required when more than one store exists.',
+  })
+  @ValidateIf(
+    /** Only omission can invoke single-store compatibility. */
+    (_, value) => value !== undefined,
+  )
+  @IsInt()
+  @Min(1)
+  channelId?: number;
+}
+
+export class ChannelQueryDto extends ChannelTargetDto {
+  @Type(
+    /** Convert the query string before validating the numeric ID. */
+    () => Number,
+  )
+  declare channelId?: number;
+}
+
+export class ChannelVersionDto extends ChannelTargetDto {
   @ApiProperty()
   @IsInt()
   @Min(0)
@@ -29,7 +51,7 @@ export class ChannelStatusDto extends ChannelVersionDto {
   status: 'connected' | 'paused' | 'disconnected';
 }
 
-export class ChannelPreviewDto {
+export class ChannelPreviewDto extends ChannelTargetDto {
   @ApiProperty({ format: 'date' })
   @IsDateString({ strict: true })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
@@ -62,7 +84,7 @@ class ChannelSelectionDto extends ChannelRevisionDto {
   id: number;
 }
 
-export class ChannelBulkActionDto {
+export class ChannelBulkActionDto extends ChannelTargetDto {
   @ApiProperty({ enum: [...exclusionActions] })
   @IsIn(exclusionActions)
   action: (typeof exclusionActions)[number];
@@ -81,7 +103,11 @@ export class ChannelBulkActionDto {
   records: ChannelSelectionDto[];
 }
 
-export class ChannelActionDto extends ChannelRevisionDto {
+export class ChannelActionDto extends ChannelTargetDto {
+  @ApiProperty()
+  @Matches(/^[a-f0-9]{64}$/)
+  revision: string;
+
   @ApiProperty({ enum: [...channelActions] })
   @IsIn(channelActions)
   action: (typeof channelActions)[number];
@@ -267,7 +293,27 @@ export class ChannelRecordDto {
   paymentId?: number;
 }
 
-export class SalesChannelDto {
+export class SalesChannelSummaryDto {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty()
+  storeUrl: string;
+
+  @ApiProperty({ enum: ['disconnected', 'connected', 'paused'] })
+  status: 'disconnected' | 'connected' | 'paused';
+
+  @ApiProperty()
+  version: number;
+
+  @ApiPropertyOptional()
+  lastSyncAt?: string;
+}
+
+export class ChannelSettingsDto {
   @ApiProperty()
   configured: boolean;
 
@@ -278,6 +324,18 @@ export class SalesChannelDto {
     description: 'Editable store address for a local development connection.',
   })
   suggestedStoreUrl?: string;
+}
+
+export class SalesChannelConnectionsDto extends ChannelSettingsDto {
+  @ApiProperty({ type: [SalesChannelSummaryDto] })
+  connections: SalesChannelSummaryDto[];
+}
+
+export class SalesChannelDto extends ChannelSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Permanent connection ID, absent before setup.',
+  })
+  id?: number;
 
   @ApiPropertyOptional()
   webhooksEnabled?: boolean;
@@ -294,7 +352,7 @@ export class SalesChannelDto {
   @ApiPropertyOptional()
   ordersChanged?: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ enum: ['disconnected', 'connected', 'paused'] })
   status: 'disconnected' | 'connected' | 'paused';
 
   @ApiProperty()

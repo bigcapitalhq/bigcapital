@@ -20,6 +20,7 @@ import {
   ChannelRecordDto,
   ChannelStatusDto,
   SalesChannelDto,
+  SalesChannelConnectionsDto,
 } from './SalesChannel.dto';
 import { ChannelRefundService } from './ChannelRefund.service';
 import { presentRefunds, type RefundLink } from './ChannelRefunds';
@@ -57,6 +58,7 @@ function revision(
   context: Pick<ChannelContext, 'currency' | 'timezone'>,
 ): string {
   return fingerprint(
+    store.id,
     store.version,
     store.previewId,
     record.id,
@@ -97,24 +99,57 @@ export class SalesChannelsService {
     private readonly refunds: ChannelRefundService,
   ) {}
 
-  /** Resolves the store in a consistent lock order before any mutation. */
-  private async store(
+  /** Lists public connection details without loading secrets, mappings or the register. */
+  async connections(
+    connector: ChannelConnector,
+  ): Promise<SalesChannelConnectionsDto> {
+    const stores = await SalesChannel.query(this.tenantDb())
+      .select('id', 'name', 'storeUrl', 'status', 'version', 'lastSyncAt')
+      .where({ provider: connector.provider })
+      .orderBy('id');
+    return {
+      ...connector.settings(),
+      connections: stores.map(
+        /** Keep the response independent of the model's credential envelope. */
+        ({ id, name, storeUrl, status, version, lastSyncAt }) => ({
+          id,
+          name,
+          storeUrl,
+          status,
+          version,
+          lastSyncAt: lastSyncAt?.toISOString(),
+        }),
+      ),
+    };
+  }
+
+  /** Resolves the store in a consistent lock order and rejects ambiguous legacy calls. */
+  async store(
     db: Knex,
     provider: SalesChannelProvider,
+    channelId?: number,
     lock = false,
   ): Promise<SalesChannel | undefined> {
     const query = SalesChannel.query(db).where({ provider });
     if (lock) query.forUpdate();
-    return query.first();
+    if (channelId !== undefined) {
+      const store = await query.findById(channelId);
+      if (!store) throw new NotFoundException('Store connection not found.');
+      return store;
+    }
+    const [store, other] = await query.limit(2);
+    if (other) throw new ConflictException('Select a store connection first.');
+    return store;
   }
 
   /** Prevents a paused, disconnected or replaced store from accepting pending work. */
-  private async activeStore(
+  async activeStore(
     db: Knex,
     provider: SalesChannelProvider,
+    channelId?: number,
     lock = false,
   ): Promise<SalesChannel> {
-    const store = await this.store(db, provider, lock);
+    const store = await this.store(db, provider, channelId, lock);
     if (store?.status !== 'connected' || !store.credentials)
       throw new ConflictException('Connect or resume the store first.');
     return store;
@@ -125,14 +160,20 @@ export class SalesChannelsService {
     canPost: boolean,
     connector: ChannelConnector,
     canRefund: boolean,
+    channelId?: number | null,
   ): Promise<SalesChannelDto> {
     const { provider } = connector;
     const db = this.tenantDb();
-    const store = await this.store(db, provider);
+    // A cancelled new-store approval has no register, even if other stores exist.
+    const store =
+      channelId === null
+        ? undefined
+        : await this.store(db, provider, channelId);
     const mappings = savedMappings(store);
     const context = await this.mappings.resolve(db, mappings, connector.rules);
     const result: SalesChannelDto = {
       ...connector.settings(),
+      id: store?.id,
       canPost,
       canRefund,
       currency: context.currency,
@@ -179,6 +220,7 @@ export class SalesChannelsService {
         const claims = await SalesChannelRefund.query(db)
           .alias('r')
           .leftJoinRelated('[creditNote, refundPayment]')
+          .where('r.channelId', store.id)
           .whereIn('r.recordId', postedIds)
           .select(
             'r.recordId',
@@ -325,12 +367,11 @@ export class SalesChannelsService {
 
   /** Applies a configuration change once, invalidating all pending approvals. */
   async updateVersion(
-    provider: SalesChannelProvider,
-    version: number,
+    { id, provider, version }: SalesChannel,
     changes: Partial<SalesChannel>,
   ) {
     const count = await SalesChannel.query(this.tenantDb())
-      .where({ provider, version })
+      .where({ id, provider, version })
       .patch({ ...changes, version: version + 1 });
     if (!count)
       throw new ConflictException(
@@ -340,25 +381,30 @@ export class SalesChannelsService {
 
   /** Removes credentials on disconnect while retaining the permanent duplicate checks. */
   async changeStatus(
-    { version, status }: ChannelStatusDto,
+    { channelId, version, status }: ChannelStatusDto,
     connector: ChannelConnector,
   ) {
     const { provider } = connector;
-    if (status === 'disconnected') return connector.disconnect(version);
-    const store = await this.store(this.tenantDb(), provider);
+    const store = await this.store(this.tenantDb(), provider, channelId);
     checkVersion(store, version);
     if (!store?.credentials)
       throw new ConflictException('Reconnect the store with a valid key.');
-    await this.updateVersion(provider, version, { status });
+    if (status === 'disconnected') {
+      await connector.disconnect(store);
+      return store.id;
+    }
+    await this.updateVersion(store, { status });
     if (status === 'connected' && store.status === 'paused')
-      await connector.requestSync();
+      await connector.requestSync(store.id);
+    return store.id;
   }
 
   /** Accepts only existing, compatible accounting targets in this tenant. */
   async saveMappings(body: ChannelMappingsDto, connector: ChannelConnector) {
     const { provider } = connector;
     const db = this.tenantDb();
-    checkVersion(await this.activeStore(db, provider), body.version);
+    const store = await this.activeStore(db, provider, body.channelId);
+    checkVersion(store, body.version);
     const { mappingIssues } = await this.mappings.resolve(
       db,
       body,
@@ -366,16 +412,22 @@ export class SalesChannelsService {
     );
     if (mappingIssues.length)
       throw new BadRequestException(mappingIssues.join(' '));
-    await this.updateVersion(provider, body.version, {
-      mappings: JSON.stringify(body),
+    await this.updateVersion(store, {
+      mappings: JSON.stringify({ ...body, channelId: undefined }),
     });
+    return store.id;
   }
 
   /** Replaces the visible preview atomically and retains claims from every earlier run. */
   async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
-    const store = await this.activeStore(this.tenantDb(), connector.provider);
+    const store = await this.activeStore(
+      this.tenantDb(),
+      connector.provider,
+      body.channelId,
+    );
     const snapshots = await connector.scan(store, body);
     await this.savePreview(store, snapshots, connector);
+    return store.id;
   }
 
   /** Rejects newly discovered older sales while still following refunds on existing orders. */
@@ -418,7 +470,12 @@ export class SalesChannelsService {
     await this.tenantDb().transaction(
       /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
       async (trx) => {
-        const current = await this.activeStore(trx, store.provider, true);
+        const current = await this.activeStore(
+          trx,
+          store.provider,
+          store.id,
+          true,
+        );
         checkVersion(current, store.version);
         if (
           current.id !== store.id ||
@@ -576,10 +633,15 @@ export class SalesChannelsService {
     const revisions = new Map<number, string>();
     for (const { id, revision } of body.records) revisions.set(id, revision);
     const excluded = body.action === 'exclude';
-    await this.tenantDb().transaction(
+    return this.tenantDb().transaction(
       /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
       async (trx) => {
-        const store = await this.activeStore(trx, connector.provider, true);
+        const store = await this.activeStore(
+          trx,
+          connector.provider,
+          body.channelId,
+          true,
+        );
         const selection = SalesChannelRecord.query(trx)
           .where({ channelId: store.id, previewId: store.previewId })
           .whereIn('id', [...revisions.keys()]);
@@ -605,6 +667,7 @@ export class SalesChannelsService {
             );
         }
         await selection.patch({ ...this.actionAudit(), excluded });
+        return store.id;
       },
     );
   }
@@ -618,14 +681,18 @@ export class SalesChannelsService {
   ) {
     if (body.action === 'exclude' || body.action === 'restore')
       return this.bulkAction(
-        { action: body.action, records: [{ id, revision: body.revision }] },
+        {
+          channelId: body.channelId,
+          action: body.action,
+          records: [{ id, revision: body.revision }],
+        },
         connector,
       );
     const { provider } = connector;
     const db = this.tenantDb();
-    const store = await this.activeStore(db, provider);
+    const store = await this.activeStore(db, provider, body.channelId);
     const prior = await this.record(db, store, id);
-    if (body.action === 'post' && prior.invoiceId) return;
+    if (body.action === 'post' && prior.invoiceId) return store.id;
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
     if (refundAction && !canRefund)
@@ -644,7 +711,7 @@ export class SalesChannelsService {
     await db.transaction(
       /** Persist the approval, sale, payment and durable import claim together. */
       async (trx) => {
-        const current = await this.activeStore(trx, provider, true);
+        const current = await this.activeStore(trx, provider, store.id, true);
         checkVersion(current, store.version);
         const row = await this.record(trx, current, id, true);
         if (row.invoiceId && body.action === 'post') return;
@@ -719,7 +786,7 @@ export class SalesChannelsService {
           await this.refunds.apply(trx, row, snapshot, sale.reference);
         }
         await SalesChannelRecord.query(trx)
-          .where({ id })
+          .where({ id, channelId: current.id })
           .patch({
             ...this.actionAudit(),
             ...links,
@@ -728,5 +795,6 @@ export class SalesChannelsService {
           });
       },
     );
+    return store.id;
   }
 }
