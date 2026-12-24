@@ -9,7 +9,7 @@ import {
 } from '@blueprintjs/core';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
-import { PreviewDialog, DisconnectDialog } from './ConnectionDialogs';
+import { DisconnectDialog, PreferencesDialog } from './ConnectionDialogs';
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
@@ -45,7 +45,12 @@ import { useSalesChannel } from '@/hooks/query/sales-channels/queries';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
 import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
 
-type Panel = 'connect' | 'disconnect' | 'preview' | 'mappings' | ChannelRecord;
+type Panel =
+  | 'connect'
+  | 'disconnect'
+  | 'mappings'
+  | 'preferences'
+  | ChannelRecord;
 export interface ChannelDialogProps {
   channel: SalesChannel;
   busy: boolean;
@@ -80,9 +85,10 @@ export default function SalesChannelsPage() {
 /** Shows the current store, setup controls and previously scanned orders. */
 function StorePanel() {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const { channel, busy, finishingAuthorization, update } = useSalesChannel({
-    dialogOpen: panel !== null,
-  });
+  const { channel, busy, syncingOrders, finishingAuthorization, update } =
+    useSalesChannel({
+      dialogOpen: panel !== null,
+    });
   const [filters, setFilters] = useState({ search: '', status: 'all' });
   const [tableSize, setTableSize] = useLocalStorage<string>(
     TABLES.SALES_CHANNELS + '.table_size',
@@ -104,14 +110,19 @@ function StorePanel() {
     setPanel('disconnect');
   }
 
-  /** Opens the date picker to sync orders and refunds in a chosen period. */
-  function preview() {
-    setPanel('preview');
+  /** Syncs orders and refunds immediately using the store's saved start date. */
+  function syncOrders() {
+    void submit({ type: 'sync' });
   }
 
   /** Opens the accounting choices for discovered gateways and rates. */
   function mappings() {
     setPanel('mappings');
+  }
+
+  /** Opens the current store's sync preferences, including while paused. */
+  function preferences() {
+    setPanel('preferences');
   }
 
   /** Keeps the active dialog mounted until the request finishes. */
@@ -123,7 +134,7 @@ function StorePanel() {
   async function submit(action: ChannelAction) {
     try {
       if (!(await update(action))) return;
-      setPanel(null);
+      if (action.type !== 'sync') setPanel(null);
       if (action.type === 'authorize') return;
       if (action.type === 'finish') {
         AppToaster.show({
@@ -210,12 +221,14 @@ function StorePanel() {
       <SalesChannelsActionsBar
         channel={store}
         busy={busy}
+        syncingOrders={syncingOrders}
         fetching={channel.isFetching}
         actions={{
           connect,
           disconnect,
-          preview,
+          syncOrders,
           mappings,
+          preferences,
           togglePause,
           refresh: retry,
         }}
@@ -265,6 +278,9 @@ function StorePanel() {
                   <bdi>{store.storeUrl}</bdi>
                   {syncing && store.webhooksEnabled && (
                     <> · {intl.get('sales_channels.webhooks_enabled')}</>
+                  )}
+                  {syncing && store.stockSyncEnabled && (
+                    <> · {intl.get('sales_channels.stock_sync_enabled')}</>
                   )}
                   {syncing && (
                     <> · {intl.get('sales_channels.sync_schedule')}</>
@@ -330,14 +346,14 @@ function StorePanel() {
                 {intl.get(
                   store.lastSyncAt
                     ? 'sales_channels.no_orders'
-                    : 'sales_channels.first_preview',
+                    : 'sales_channels.first_sync',
                 )}
               </h3>
               <p className={Classes.TEXT_MUTED}>
-                {intl.get('sales_channels.preview_hint')}
+                {intl.get('sales_channels.sync_hint')}
               </p>
-              <Button onClick={preview} disabled={disabled}>
-                {intl.get('sales_channels.choose_dates')}
+              <Button icon="cog" onClick={preferences} disabled={disabled}>
+                {intl.get('sales_channels.preferences')}
               </Button>
             </div>
           )
@@ -345,8 +361,8 @@ function StorePanel() {
       </DashboardPageContent>
       {panel === 'connect' && <WooCommerceConnectionDialog {...dialog} />}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
-      {panel === 'preview' && <PreviewDialog {...dialog} />}
       {panel === 'mappings' && <MappingsDialog {...dialog} />}
+      {panel === 'preferences' && <PreferencesDialog {...dialog} />}
       {panel && typeof panel === 'object' && (
         <OrderDialog {...dialog} record={panel} mappings={mappings} />
       )}

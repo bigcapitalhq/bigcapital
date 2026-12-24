@@ -134,6 +134,8 @@ export class SalesChannelsService {
       storeUrl: store?.storeUrl ?? '',
       version: store?.version ?? 0,
       webhooksEnabled: !!store?.webhookRoute,
+      stockSyncEnabled: store?.stockSyncVersion != null,
+      transactionStartDate: store?.transactionStartDate ?? undefined,
       ordersChanged: !!store?.pendingWebhook,
       lastSyncAt: store?.lastSyncAt?.toISOString(),
       mappings,
@@ -380,10 +382,38 @@ export class SalesChannelsService {
     await this.savePreview(store, snapshots, connector);
   }
 
+  /** Rejects newly discovered older sales while still following refunds on existing orders. */
+  private async eligibleOrders(
+    trx: Knex.Transaction,
+    store: SalesChannel,
+    snapshots: OrderSnapshot[],
+  ) {
+    const start = store.transactionStartDate;
+    if (!start) return snapshots;
+    // A provider can report an older transaction as modified today, including via webhook.
+    const earlierIds: string[] = [];
+    for (const order of snapshots) {
+      // Use the organization-local payment or creation date shown in the register.
+      if (order.date < start) earlierIds.push(order.orderId);
+    }
+    if (!earlierIds.length) return snapshots;
+    // Limit the lookup to orders outside the current import period.
+    const rows = await SalesChannelRecord.query(trx)
+      .select('orderId')
+      .where({ channelId: store.id })
+      .whereIn('orderId', earlierIds);
+    const known = new Set<string>();
+    for (const row of rows) known.add(row.orderId);
+    return snapshots.filter(
+      /** A later start date leaves existing sales and their refund history intact. */
+      (order) => order.date >= start || known.has(order.orderId),
+    );
+  }
+
   /** Commits a complete manual preview or an incremental sync together with its progress. */
   async savePreview(
     store: SalesChannel,
-    snapshots: OrderSnapshot[],
+    incoming: OrderSnapshot[],
     connector: ChannelConnector,
     sync?: { cursor?: number; marker?: string },
   ) {
@@ -401,6 +431,7 @@ export class SalesChannelsService {
         )
           throw new ConflictException('A newer sync has already finished.');
 
+        const snapshots = await this.eligibleOrders(trx, current, incoming);
         const updates = sync
           ? await this.changedSnapshots(trx, store, snapshots)
           : snapshots;
@@ -497,7 +528,7 @@ export class SalesChannelsService {
     for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
 
     return snapshots.filter(
-      /** Preserve the manual reporting-period check and any independently discovered refunds on unchanged orders. */
+      /** Clear obsolete manual period warnings and preserve independently discovered refunds. */
       (order) => {
         const prior = previous.get(order.orderId);
         if (!prior || prior.timezone !== order.timezone) return true;
@@ -509,6 +540,7 @@ export class SalesChannelsService {
         )
           return false;
         return (
+          prior.outsideWindow !== order.outsideWindow ||
           prior.sourceHash !== order.sourceHash ||
           prior.refundTotal !== order.refundTotal
         );

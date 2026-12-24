@@ -19,6 +19,17 @@ const from = new Date('2026-01-02T00:00:00Z');
 const to = new Date('2026-01-03T00:00:00Z');
 const client = new WooCommerceClient();
 
+const product = {
+  id: 23,
+  type: 'simple',
+  sku: 'SHIRT-Blue',
+  name: 'Shirt - Blue',
+  parent_id: 0,
+  manage_stock: true,
+  stock_quantity: 8,
+};
+const variation = { ...product, type: 'variation', parent_id: 17 };
+
 const order = {
   id: 9,
   number: '009',
@@ -314,6 +325,341 @@ it('probes both read endpoints with disabled redirects and proxies', async () =>
       }),
     );
   }
+});
+
+it.each([
+  { site: store, item: product, route: 'products/23', quantity: 0 },
+  {
+    site: 'http://wordpress',
+    item: variation,
+    route: 'products/17/variations/23',
+    quantity: 14,
+  },
+])(
+  'publishes only the absolute quantity to $route on $site',
+  /** Confirms signed, bounded lookups and writes for both supported stock owners. */
+  async ({ site, item, route, quantity }) => {
+    configureLocalStores();
+    const get = jest.spyOn(axios, 'get').mockResolvedValue(page([item]));
+    const put = jest.spyOn(axios, 'put').mockResolvedValue({
+      data: { ...item, stock_quantity: quantity },
+      headers: {},
+    });
+    await expect(
+      client.syncStock(
+        site,
+        credentials,
+        { sku: item.sku, name: 'Local name' },
+        quantity,
+      ),
+    ).resolves.toBe('sku');
+    expect(get).toHaveBeenCalledTimes(1);
+    const local = 'http://127.0.0.1/index.php';
+    const [lookup, read] = get.mock.calls[0];
+    const [url, body, write] = put.mock.calls[0];
+    expect(lookup).toBe(site === store ? base + 'products' : local);
+    expect(read.params).toMatchObject({
+      sku: item.sku,
+      per_page: 2,
+      context: 'edit',
+      _fields: 'id,sku,manage_stock,stock_quantity,type,parent_id',
+    });
+    expect(url).toBe(site === store ? base + route : local);
+    expect(body).toEqual({ stock_quantity: quantity });
+    if (site !== store) {
+      expect(read.params.rest_route).toBe('/wc/v3/products');
+      expect(write.params.rest_route).toBe('/wc/v3/' + route);
+    }
+    for (const config of [read, write]) {
+      expect(config).toMatchObject({ proxy: false, maxRedirects: 0 });
+      expect(config).not.toHaveProperty('auth');
+      expect(config.headers.Authorization).toMatch(/^OAuth /);
+      expect(JSON.stringify(config)).not.toContain(credentials.consumerSecret);
+    }
+  },
+);
+
+/** Prevents fuzzy matches, duplicate results and parent-managed variations from becoming writes. */
+it('skips missing, ambiguous, non-exact and shared stock without changing product settings', async () => {
+  const get = jest.spyOn(axios, 'get');
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  for (const items of [
+    [product, variation],
+    [{ ...product, sku: product.sku.toUpperCase() }],
+    [{ ...product, manage_stock: false }],
+    [{ ...variation, manage_stock: 'parent' }],
+    [{ ...product, type: 'variable' }],
+    [{ ...product, type: 'external' }],
+    [{ ...variation, parent_id: 0 }],
+    [{ ...variation, parent_id: variation.id }],
+  ]) {
+    get.mockClear().mockResolvedValue(page(items));
+    await expect(
+      client.syncStock(store, credentials, product, 7),
+    ).resolves.toBe('unmatched');
+    expect(get).toHaveBeenCalledTimes(1);
+  }
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Simulates a full page of partial product-name matches preceding an exact result. */
+function fuzzyProducts() {
+  return Array.from(
+    { length: 50 },
+    /** Preserve the requested ascending ID order while varying each partial title. */
+    (_, index) => ({
+      ...product,
+      id: index + 1,
+      name: product.name + ' ' + index,
+    }),
+  );
+}
+
+/** A missing local code permits a full-name match after every candidate has been checked. */
+it('finds a case-insensitive full name on a later page and checks its SKU before writing', async () => {
+  const item = { sku: ' ', name: '  SHIRT - blue ' };
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page(fuzzyProducts(), 51))
+    .mockResolvedValueOnce(
+      page([{ ...product, id: 51, name: product.name + ' ' }], 51),
+    );
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({
+    data: { ...product, id: 51, stock_quantity: 4 },
+    headers: {},
+  });
+  const canWrite = jest.fn().mockResolvedValue(true);
+  await expect(
+    client.syncStock(store, credentials, item, 4, canWrite),
+  ).resolves.toBe('name');
+  expect(get).toHaveBeenCalledTimes(2);
+  for (const [index, [url, config]] of get.mock.calls.entries()) {
+    expect(url).toBe(base + 'products');
+    expect(config.params).toEqual({
+      context: 'edit',
+      search: 'SHIRT - blue',
+      search_fields: 'name',
+      page: index + 1,
+      per_page: 50,
+      orderby: 'id',
+      order: 'asc',
+      _fields: 'id,sku,manage_stock,stock_quantity,type,parent_id,name',
+    });
+  }
+  expect(canWrite).toHaveBeenCalledWith({
+    sku: product.sku,
+    matchedBy: 'name',
+  });
+  expect(put).toHaveBeenCalledWith(
+    base + 'products/51',
+    { stock_quantity: 4 },
+    expect.anything(),
+  );
+});
+
+/** WooCommerce can expose an inherited SKU and shorter title only in the variation write response. */
+it('falls back after zero SKU results and confirms an independently managed variation by ID', async () => {
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(page([{ ...variation, sku: '' }]));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({
+    data: { ...variation, name: 'Blue', sku: 'PARENT', stock_quantity: 3 },
+    headers: {},
+  });
+  await expect(client.syncStock(store, credentials, product, 3)).resolves.toBe(
+    'name',
+  );
+  expect(get.mock.calls[0][1].params.sku).toBe(product.sku);
+  expect(get.mock.calls[1][1].params.search).toBe(product.name);
+  expect(put).toHaveBeenCalledWith(
+    base + 'products/17/variations/23',
+    { stock_quantity: 3 },
+    expect.anything(),
+  );
+});
+
+/** Prevents two local items from claiming the same product, even if both balances already agree. */
+it('checks name matches for local collisions and stale preferences before accepting them', async () => {
+  const item = { ...product, sku: '' };
+  jest.spyOn(axios, 'get').mockResolvedValue(page([product]));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  const canWrite = jest
+    .fn()
+    .mockResolvedValueOnce('unmatched')
+    .mockResolvedValueOnce(false)
+    .mockResolvedValueOnce(true);
+  await expect(
+    client.syncStock(store, credentials, item, 8, canWrite),
+  ).resolves.toBe('unmatched');
+  await expect(
+    client.syncStock(store, credentials, item, 2, canWrite),
+  ).resolves.toBe('stale');
+  await expect(
+    client.syncStock(store, credentials, item, 8, canWrite),
+  ).resolves.toBe('name');
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Rejects any ambiguous name regardless of the number of partial or ineligible matches. */
+it('skips missing, fuzzy, conflicting, unsupported, duplicate and overly broad name matches', async () => {
+  const get = jest.spyOn(axios, 'get').mockResolvedValue(page([]));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  const item = { ...product, sku: '' };
+  for (const candidates of [
+    [],
+    [{ ...product, name: product.name + ' XL' }],
+    [{ ...variation, manage_stock: 'parent' }],
+    [{ ...product, type: 'variable' }],
+    [
+      product,
+      {
+        ...product,
+        id: 24,
+        name: product.name.toUpperCase(),
+        manage_stock: false,
+      },
+    ],
+  ]) {
+    get.mockResolvedValueOnce(page(candidates));
+    await expect(client.syncStock(store, credentials, item, 5)).resolves.toBe(
+      'unmatched',
+    );
+  }
+  get
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(page([{ ...product, sku: 'OTHER' }]));
+  await expect(client.syncStock(store, credentials, product, 5)).resolves.toBe(
+    'unmatched',
+  );
+  const first = fuzzyProducts();
+  first[0].name = product.name;
+  get
+    .mockResolvedValueOnce(page(first, 51))
+    .mockResolvedValueOnce(page([{ ...product, id: 51 }], 51));
+  await expect(client.syncStock(store, credentials, item, 5)).resolves.toBe(
+    'unmatched',
+  );
+  get.mockResolvedValueOnce(page(first, 501));
+  await expect(client.syncStock(store, credentials, item, 5)).resolves.toBe(
+    'unmatched',
+  );
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Fail closed when WooCommerce cannot establish uniqueness over a stable set of results. */
+it('does not fall back after SKU failures or publish from incomplete and unstable name pages', async () => {
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockRejectedValueOnce(new Error('offline'));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  await expect(
+    client.syncStock(store, credentials, product, 3),
+  ).rejects.toThrow();
+  expect(get).toHaveBeenCalledTimes(1);
+  const first = fuzzyProducts();
+  first[0].name = product.name;
+  for (const second of [
+    page([], 51),
+    page([{ ...product, id: 50 }], 51),
+    page([{ ...product, id: 51, name: null }], 51),
+    page(
+      [
+        { ...product, id: 51 },
+        { ...product, id: 52 },
+      ],
+      52,
+    ),
+  ]) {
+    get.mockResolvedValueOnce(page(first, 51)).mockResolvedValueOnce(second);
+    await expect(
+      client.syncStock(store, credentials, { ...product, sku: '' }, 3),
+    ).rejects.toThrow();
+  }
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Uses a nonempty WooCommerce SKU filter even for the literal SKU zero. */
+it('accepts a matching stock balance without issuing a second write', async () => {
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValue(page([{ ...product, sku: '0' }]));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  await expect(
+    client.syncStock(store, credentials, { ...product, sku: '0' }, 8),
+  ).resolves.toBe('sku');
+  expect(get.mock.calls[0][1].params.sku).toBe('0,0');
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Rechecks the local authorization only after a product needs a write. */
+it('cancels a stock write if the source or connector changed during lookup', async () => {
+  jest.spyOn(axios, 'get').mockResolvedValue(page([product]));
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  const canWrite = jest.fn().mockResolvedValue(false);
+  await expect(
+    client.syncStock(store, credentials, product, 8, canWrite),
+  ).resolves.toBe('sku');
+  expect(canWrite).not.toHaveBeenCalled();
+  await expect(
+    client.syncStock(store, credentials, product, 1, canWrite),
+  ).resolves.toBe('stale');
+  expect(canWrite).toHaveBeenCalledWith({ sku: product.sku, matchedBy: 'sku' });
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Verifies that only exact, well-formed product identifiers can form a write URL. */
+it('rejects unsafe quantities, invalid IDs and incomplete lookups before writing stock', async () => {
+  const get = jest.spyOn(axios, 'get');
+  const put = jest.spyOn(axios, 'put').mockResolvedValue({});
+  for (const quantity of [-1, 0.5, NaN, 2 ** 53])
+    await expect(
+      client.syncStock(store, credentials, product, quantity),
+    ).rejects.toThrow('stock quantity');
+  await expect(
+    client.syncStock(store, credentials, { sku: ' ', name: ' ' }, 1),
+  ).resolves.toBe('unmatched');
+  expect(get).not.toHaveBeenCalled();
+  for (const result of [
+    page([{ ...product, id: 0 }]),
+    page([{ ...variation, parent_id: 2 ** 53 }]),
+    page([product], 2),
+  ]) {
+    get.mockResolvedValueOnce(result);
+    await expect(
+      client.syncStock(store, credentials, product, 1),
+    ).rejects.toThrow();
+  }
+  expect(put).not.toHaveBeenCalled();
+});
+
+/** Keeps rejected or unconfirmed writes eligible for retry without leaking store secrets. */
+it('requires confirmation of the requested SKU and quantity and sanitizes permission errors', async () => {
+  jest.spyOn(axios, 'get').mockResolvedValue(page([product]));
+  const put = jest.spyOn(axios, 'put');
+  for (const changes of [
+    { id: 25 },
+    { sku: 'SHIRT-Red' },
+    { manage_stock: false },
+    { stock_quantity: 8 },
+  ]) {
+    put.mockResolvedValueOnce({
+      data: { ...product, stock_quantity: 1, ...changes },
+      headers: {},
+    });
+    await expect(
+      client.syncStock(store, credentials, product, 1),
+    ).rejects.toThrow('did not confirm');
+  }
+  put.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 403, data: credentials.consumerSecret },
+  });
+  await expect(
+    client.syncStock(store, credentials, product, 1),
+  ).rejects.toThrow(
+    'WooCommerce denied product access. Reconnect with an account that can read and update products.',
+  );
 });
 
 /** Simulates a good answer followed by a mixed private response. */

@@ -251,6 +251,15 @@ export class SalesChannelDto {
   @ApiPropertyOptional()
   webhooksEnabled?: boolean;
 
+  @ApiProperty({ description: 'Publish Bigcapital quantities to this store.' })
+  stockSyncEnabled: boolean;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'First order date to import in the organization timezone.',
+  })
+  transactionStartDate?: string;
+
   @ApiPropertyOptional()
   ordersChanged?: boolean;
 

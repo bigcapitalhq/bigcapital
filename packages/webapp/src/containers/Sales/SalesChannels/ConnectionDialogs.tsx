@@ -1,16 +1,20 @@
 import {
   Alert,
   Button,
+  Callout,
+  Classes,
   Dialog,
   DialogBody,
   DialogFooter,
   FormGroup,
   InputGroup,
   Intent,
+  Switch,
 } from '@blueprintjs/core';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
+import { useOrganizationToday } from './useOrganizationToday';
 import type { ChannelDialogProps } from './SalesChannelsPage';
 import type { FormEvent, ChangeEvent } from 'react';
 
@@ -43,74 +47,107 @@ export function ChannelFooter({ busy, close, label, disabled }: FooterProps) {
   );
 }
 
-/** Returns the calendar date in UTC, without local time offsets. */
-function utcDay(timestamp: number) {
-  return new Date(timestamp).toISOString().slice(0, 10);
-}
+const earliestStartDate = '1970-01-01';
 
-/** Limits inclusive order modification dates to a 31-day UTC window. */
-export function PreviewDialog({ submit, close, busy }: ChannelDialogProps) {
-  const today = utcDay(Date.now());
-  const [from, setFrom] = useState(today);
-  const max = from ? utcDay(Date.parse(from) + 30 * 86400000) : today;
-  /** Recomputes the allowable end date when a different range is selected. */
+/** Sets an inclusive transaction start date independently of the store's stock sync opt-in. */
+export function PreferencesDialog({
+  channel,
+  submit,
+  close,
+  busy,
+}: ChannelDialogProps) {
+  const today = useOrganizationToday();
+  const [initial] = useState(channel);
+  const initialDate = initial.transactionStartDate ?? '';
+  const initialStock = initial.stockSyncEnabled ?? false;
+  const [transactionStartDate, setTransactionStartDate] = useState(initialDate);
+  const [stockSyncEnabled, setStockSyncEnabled] = useState(initialStock);
+  const changed =
+    stockSyncEnabled !== initialStock || transactionStartDate !== initialDate;
+  const validDate = transactionStartDate
+    ? transactionStartDate >= earliestStartDate && transactionStartDate <= today
+    : !initialDate;
+
+  /** Keeps the selected calendar day unchanged across browser time zones. */
   function updateStart(event: ChangeEvent<HTMLInputElement>) {
-    setFrom(event.currentTarget.value);
+    setTransactionStartDate(event.currentTarget.value);
   }
-  /** Syncs the selected period, including refunds on previously posted sales. */
-  function preview(event: FormEvent<HTMLFormElement>) {
+
+  /** Keeps stock updates local to the dialog until the user saves. */
+  function toggleStockSync(event: ChangeEvent<HTMLInputElement>) {
+    setStockSyncEnabled(event.currentTarget.checked);
+  }
+
+  /** Saves both preferences against the connection version the user reviewed. */
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (!changed || !validDate || busy) return;
     submit({
-      type: 'preview',
-      fromDate: from,
-      toDate: String(form.get('toDate')),
+      type: 'preferences',
+      version: initial.version,
+      stockSyncEnabled,
+      transactionStartDate: transactionStartDate || undefined,
     });
   }
+
   return (
     <Dialog
       isOpen
-      title={intl.get('sales_channels.preview')}
+      title={intl.get('sales_channels.preferences')}
       onClose={close}
       className={styles.dialog}
     >
-      <form onSubmit={preview}>
+      <form onSubmit={save}>
         <DialogBody>
-          <p>{intl.get('sales_channels.range_hint')}</p>
-          <div className={styles.fields}>
-            <FormGroup
-              label={intl.get('sales_channels.from')}
-              labelFor="channel-from"
-            >
-              <InputGroup
-                id="channel-from"
-                type="date"
-                max={today}
-                value={from}
-                onChange={updateStart}
-                required
-              />
-            </FormGroup>
-            <FormGroup
-              label={intl.get('sales_channels.to')}
-              labelFor="channel-to"
-            >
-              <InputGroup
-                id="channel-to"
-                name="toDate"
-                type="date"
-                min={from}
-                max={max < today ? max : today}
-                defaultValue={today}
-                required
-              />
-            </FormGroup>
-          </div>
+          <FormGroup
+            label={intl.get('sales_channels.transaction_start_date')}
+            labelFor="channel-transaction-start"
+            helperText={
+              <>
+                {intl.get('sales_channels.transaction_start_hint')}
+                {!transactionStartDate && !initialDate && (
+                  <> {intl.get('sales_channels.transaction_start_default')}</>
+                )}
+              </>
+            }
+          >
+            <InputGroup
+              id="channel-transaction-start"
+              type="date"
+              min={earliestStartDate}
+              max={today}
+              value={transactionStartDate}
+              onChange={updateStart}
+              required={!!initialDate}
+              disabled={busy}
+            />
+          </FormGroup>
+          <Switch
+            role="switch"
+            size="large"
+            label={intl.get('sales_channels.stock_sync')}
+            aria-describedby="channel-stock-sync-hint"
+            checked={stockSyncEnabled}
+            disabled={busy}
+            onChange={toggleStockSync}
+          />
+          <p id="channel-stock-sync-hint" className={Classes.TEXT_MUTED}>
+            {intl.get('sales_channels.stock_sync_hint')}
+          </p>
+          {channel.status === 'paused' && (
+            <p>{intl.get('sales_channels.preferences_paused')}</p>
+          )}
+          {!initialStock && stockSyncEnabled && (
+            <Callout intent={Intent.WARNING} role="alert">
+              {intl.get('sales_channels.stock_sync_overwrite')}
+            </Callout>
+          )}
         </DialogBody>
         <ChannelFooter
           busy={busy}
           close={close}
-          label={intl.get('sales_channels.preview')}
+          label={intl.get('save')}
+          disabled={!changed || !validDate}
         />
       </form>
     </Dialog>

@@ -15,6 +15,14 @@ type StoreRequest =
   | { method: 'GET'; resource: string; params: Record<string, string | number> }
   | { method: 'POST'; resource: 'webhooks'; data: Record<string, string> }
   | {
+      method: 'PUT';
+      resource:
+        | `products/${number}`
+        | `products/${number}/variations/${number}`;
+      params: { _fields: string };
+      data: { stock_quantity: number };
+    }
+  | {
       method: 'DELETE';
       resource: `webhooks/${number}`;
       params: { force: 'true' };
@@ -148,7 +156,11 @@ function publicStoreRequest(
   const request = { url, httpsAgent: new Agent(agentOptions), params };
   // WooCommerce does not sign its callback. Never forward an issued secret to
   // a URL that may differ from the store where the merchant approved access.
-  if (credentials.signed || resource.startsWith('webhooks')) {
+  if (
+    credentials.signed ||
+    resource.startsWith('webhooks') ||
+    resource.startsWith('products')
+  ) {
     return {
       ...request,
       headers: {
@@ -210,9 +222,11 @@ export async function requestWooCommerce(
     const response =
       method === 'POST'
         ? await axios.post<unknown>(url, request.data, config)
-        : method === 'DELETE'
-          ? await axios.delete<unknown>(url, config)
-          : await axios.get<unknown>(url, config);
+        : method === 'PUT'
+          ? await axios.put<unknown>(url, request.data, config)
+          : method === 'DELETE'
+            ? await axios.delete<unknown>(url, config)
+            : await axios.get<unknown>(url, config);
     return {
       data: response.data,
       total: response.headers['x-wp-total'],
@@ -229,6 +243,10 @@ export async function requestWooCommerce(
     )
       return;
     if (status === 401 || status === 403) {
+      if (resource.startsWith('products'))
+        throw new BadRequestException(
+          'WooCommerce denied product access. Reconnect with an account that can read and update products.',
+        );
       throw new BadRequestException(
         resource.startsWith('webhooks')
           ? 'WooCommerce denied webhook access. Approve Read/Write access with an account that can manage webhooks.'

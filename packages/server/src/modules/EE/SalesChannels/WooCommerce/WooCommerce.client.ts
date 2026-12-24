@@ -32,8 +32,41 @@ const webhookSubscription = webhookIdentity.extend({
   topic: z.string(),
   status: z.string(),
 });
+const stockRecord = z.object({
+  id: z.number().int().positive().safe(),
+  sku: z.string(),
+  manage_stock: z.boolean().or(z.literal('parent')),
+  stock_quantity: z.number().finite().nullable(),
+});
+const stockProduct = stockRecord.extend({
+  type: z.string(),
+  parent_id: z.number().int().nonnegative().safe(),
+});
+const namedProduct = stockProduct.extend({ name: z.string() });
+const stockFields = Object.keys(stockRecord.shape).join(',');
+const productFields = Object.keys(stockProduct.shape).join(',');
+
+export interface WooStockTarget {
+  sku: string;
+  matchedBy: 'sku' | 'name';
+}
+
+type StockItem = { sku: string; name: string };
+type StockMatch = {
+  product: z.infer<typeof stockProduct>;
+  matchedBy: WooStockTarget['matchedBy'];
+};
 
 type StoreResponse = Awaited<ReturnType<typeof readWooCommerce>>;
+
+/** Restricts stock writes to simple products and variations with their own managed stock. */
+function stockResource(product: z.infer<typeof stockProduct>) {
+  const { id, type, parent_id: parentId } = product;
+  if (product.manage_stock !== true) return;
+  if (type === 'simple' && parentId === 0) return `products/${id}` as const;
+  if (type === 'variation' && parentId > 0 && parentId !== id)
+    return `products/${parentId}/variations/${id}` as const;
+}
 
 /** Requires the advertised page count and actual page size to describe the same collection. */
 function countRecords(
@@ -100,6 +133,145 @@ export class WooCommerceClient {
       });
       countRecords(response, 1, 1);
     }
+  }
+
+  /** Requires one exact full name across the entire bounded WooCommerce search, including variations. */
+  private async productByName(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    name: string,
+  ) {
+    const expectedName = name.toLowerCase();
+    let match: z.infer<typeof namedProduct> | undefined;
+    let expectedTotal: number | undefined;
+    let lastId = 0;
+    for (let page = 1; page <= Math.ceil(SCAN_LIMIT / PAGE_SIZE); page++) {
+      const response = await requestWooCommerce(storeUrl, credentials, {
+        method: 'GET',
+        resource: 'products',
+        params: {
+          search: name,
+          search_fields: 'name',
+          context: 'edit',
+          orderby: 'id',
+          order: 'asc',
+          per_page: PAGE_SIZE,
+          page,
+          _fields: productFields + ',name',
+        },
+      });
+      const total = countRecords(response, page, PAGE_SIZE);
+      if (total > SCAN_LIMIT) return;
+      if (expectedTotal !== undefined && total !== expectedTotal)
+        throw new BadGatewayException(
+          'WooCommerce product search changed during the scan.',
+        );
+      expectedTotal = total;
+      for (const value of response.data as unknown[]) {
+        const row = namedProduct.safeParse(value);
+        if (!row.success || row.data.id <= lastId)
+          throw new BadGatewayException(
+            'WooCommerce returned invalid or overlapping product results.',
+          );
+        lastId = row.data.id;
+        if (row.data.name.trim().toLowerCase() !== expectedName) continue;
+        if (match) return;
+        match = row.data;
+      }
+      if (page * PAGE_SIZE >= total) return match;
+    }
+  }
+
+  /** Falls back to a name only if the SKU is absent or the exact SKU lookup returned no results. */
+  private async stockMatch(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    { sku, name }: StockItem,
+  ): Promise<StockMatch | undefined> {
+    if (sku?.trim()) {
+      // WooCommerce includes variations in its SKU filter, but PHP treats a lone "0" as an empty filter.
+      const response = await requestWooCommerce(storeUrl, credentials, {
+        method: 'GET',
+        resource: 'products',
+        params: {
+          sku: sku === '0' ? '0,0' : sku,
+          context: 'edit',
+          per_page: 2,
+          _fields: productFields,
+        },
+      });
+      const total = countRecords(response, 1, 2);
+      if (total > 1) return;
+      if (total === 1) {
+        const match = stockProduct.safeParse((response.data as unknown[])[0]);
+        if (!match.success)
+          throw new BadGatewayException(
+            'WooCommerce returned an invalid product.',
+          );
+        if (match.data.sku !== sku) return;
+        return { product: match.data, matchedBy: 'sku' };
+      }
+    }
+    if (!name?.trim()) return;
+    const product = await this.productByName(
+      storeUrl,
+      credentials,
+      name.trim(),
+    );
+    if (!product || (sku?.trim() && product.sku.trim() && sku !== product.sku))
+      return;
+    return { product, matchedBy: 'name' };
+  }
+
+  /** Publishes a current quantity to a unique independently managed SKU or name match. */
+  async syncStock(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    item: StockItem,
+    quantity: number,
+    canWrite?: (target: WooStockTarget) => Promise<boolean | 'unmatched'>,
+  ): Promise<WooStockTarget['matchedBy'] | 'unmatched' | 'stale'> {
+    if (!Number.isSafeInteger(quantity) || quantity < 0)
+      throw new BadRequestException('Invalid WooCommerce stock quantity.');
+    const match = await this.stockMatch(storeUrl, credentials, item);
+    if (!match) return 'unmatched';
+    const { product, matchedBy } = match;
+    const resource = stockResource(product);
+    if (!resource) return 'unmatched';
+    // Check local name and SKU conflicts before accepting even an unchanged name match.
+    if (
+      canWrite &&
+      (matchedBy === 'name' || product.stock_quantity !== quantity)
+    ) {
+      const allowed = await canWrite({ sku: product.sku, matchedBy });
+      if (allowed === 'unmatched') return 'unmatched';
+      if (!allowed) return 'stale';
+    }
+    if (product.stock_quantity === quantity) return matchedBy;
+
+    const result = await requestWooCommerce(storeUrl, credentials, {
+      method: 'PUT',
+      resource,
+      params: { _fields: stockFields },
+      data: { stock_quantity: quantity },
+    });
+    const saved = stockRecord.safeParse(result.data);
+    // The variation endpoint can return a parent's SKU when the variation has no SKU of its own.
+    const inheritsSku =
+      matchedBy === 'name' &&
+      product.type === 'variation' &&
+      product.sku === '';
+    if (
+      !saved.success ||
+      saved.data.id !== product.id ||
+      (!inheritsSku && saved.data.sku !== product.sku) ||
+      saved.data.manage_stock !== true ||
+      saved.data.stock_quantity !== quantity
+    )
+      throw new BadGatewayException(
+        'WooCommerce did not confirm the requested stock quantity.',
+      );
+    return matchedBy;
   }
 
   /** Creates an active order subscription and checks the destination returned by WooCommerce. */

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
 import { EnterpriseLicenseModule } from '@/modules/EnterpriseLicense/EnterpriseLicense.module';
 import { FeaturesModule } from '@/modules/Features/Features.module';
+import { ImportModule } from '@/modules/Import/Import.module';
 import { SalesChannelsModule } from '@/modules/SalesChannels/SalesChannels.module';
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { ConnectorLicenseGuard } from './ConnectorLicenseGuard';
@@ -11,6 +12,8 @@ import { WooCommerceAuthorizationService } from './WooCommerce/WooCommerceAuthor
 import { WooCommerceCallbackController } from './WooCommerce/WooCommerceCallback.controller';
 import { WooCommerceSyncProcessor } from './WooCommerce/WooCommerceSync.processor';
 import { WooCommerceSyncService } from './WooCommerce/WooCommerceSync.service';
+import { WooCommerceStockService } from './WooCommerce/WooCommerceStock.service';
+import { WooCommerceStockSubscriber } from './WooCommerce/WooCommerceStock.subscriber';
 import {
   WOOCOMMERCE_SYNC_QUEUE,
   WooCommerceSyncQueue,
@@ -29,6 +32,7 @@ import {
     SalesChannelsModule,
     TenancyModule,
     FeaturesModule,
+    ImportModule,
     EnterpriseLicenseModule,
   ],
   controllers: [
@@ -43,6 +47,8 @@ import {
     WooCommerceSyncQueue,
     WooCommerceSyncProcessor,
     WooCommerceSyncService,
+    WooCommerceStockService,
+    WooCommerceStockSubscriber,
     WooCommerceWebhooksService,
     WooCommerceAuthorizationService,
     WooCommerceClient,

@@ -8,6 +8,8 @@ import {
   randomUUID,
 } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
+import axios from 'axios';
+import * as moment from 'moment-timezone';
 import type { Job } from 'bullmq';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
@@ -16,12 +18,14 @@ import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/comma
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
 import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
 import {
+  STOCK_JOB,
   SYNC_JOB,
   WooCommerceSyncQueue,
   type WooCommerceSyncChange,
   type WooCommerceSyncJob,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSyncQueue.service';
 import { WooCommerceScanLimit } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
+import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   WooCommerceClient,
@@ -49,13 +53,16 @@ beforeEach(function enableConnectorLicense() {
   jest
     .spyOn(app.get(WooCommerceSyncQueue), 'enqueueTenant')
     .mockResolvedValue(undefined);
+  jest
+    .spyOn(app.get(WooCommerceSyncQueue), 'enqueueStock')
+    .mockResolvedValue(undefined);
 });
 
 /** Runs the tenant job on demand so no test relies on the wall clock or a shared worker. */
-async function runSync(change?: WooCommerceSyncChange) {
+async function runSync(change?: WooCommerceSyncChange, name = SYNC_JOB) {
   const processor = await app.resolve(WooCommerceSyncProcessor);
   return processor.process({
-    name: SYNC_JOB,
+    name,
     data: { organizationId: orgainzationId, change },
     attemptsMade: 0,
     opts: { attempts: 3 },
@@ -502,7 +509,11 @@ async function scheduledSync() {
     expect(app.get(WooCommerceSyncQueue).enqueueTenant).toHaveBeenCalledWith(
       orgainzationId,
     );
-    await db('sales_channels').where(binding).update({ syncCursor: null });
+    // A store connected before the date preference keeps its original 24-hour first scan.
+    await db('sales_channels').where(binding).update({
+      syncCursor: null,
+      transactionStartDate: null,
+    });
     orders.mockResolvedValueOnce([original]);
     await post(route + '/preview', { from_date: date, to_date: date }).expect(
       200,
@@ -604,6 +615,437 @@ async function scheduledSync() {
 it(
   'merges scheduled changes, retries failures and catches up without webhooks',
   scheduledSync,
+);
+
+/** Verifies the same organization-local lower bound across manual, scheduled and webhook reads. */
+async function transactionStartDate() {
+  const zone = 'America/New_York';
+  const getMetadata = TenancyContext.prototype.getTenantMetadata;
+  jest.spyOn(TenancyContext.prototype, 'getTenantMetadata').mockImplementation(
+    /** Make the test independent of the fixture's timezone and the server's local clock. */
+    async function (this: TenancyContext) {
+      const metadata = await getMetadata.call(this);
+      metadata.timezone = zone;
+      return metadata;
+    },
+  );
+  const start = moment.tz(zone).subtract(40, 'days').startOf('day');
+  const day = start.format('YYYY-MM-DD');
+  const later = start.clone().add(38, 'days').format('YYYY-MM-DD');
+  const old = paidOrder('USD', day);
+  old.date_paid_gmt = start.clone().subtract(1, 'second').toISOString();
+  old.date_created_gmt = old.date_paid_gmt;
+  const included = paidOrder('USD', day);
+  included.date_created_gmt = old.date_created_gmt;
+  included.date_paid_gmt = start.toISOString();
+  const db = await getTenantDb();
+  const binding = { provider: 'woocommerce' };
+  const client = app.get(WooCommerceClient);
+  const queue = app.get(WooCommerceSyncQueue);
+  const enqueue = jest.mocked(queue.enqueueTenant);
+  mockWebhooks();
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const orders = jest.spyOn(client, 'orders').mockResolvedValue([]);
+  const refunds = jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  const lookup = jest.spyOn(client, 'order').mockResolvedValue(old);
+  const initial = await state();
+  const { callback, approval } = await beginAuthorization(initial.version);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+
+  /** Saves a date alongside a previously enabled stock preference. */
+  function saveDate(version: number, date: unknown) {
+    return request(app.getHttpServer())
+      .put(route + '/preferences')
+      .set(authHeaders())
+      .send({
+        version,
+        stock_sync_enabled: true,
+        transaction_start_date: date,
+      });
+  }
+
+  /** Reads the independent order and inventory checkpoints. */
+  function progress() {
+    return db('sales_channels')
+      .where(binding)
+      .first('syncCursor', 'stockSyncVersion');
+  }
+
+  try {
+    const version = connected.body.version;
+    for (const invalid of [
+      '2025-02-29',
+      '2024-01-01T00:00:00Z',
+      '2999-12-31',
+      '1960-01-01',
+      null,
+    ])
+      await saveDate(version, invalid).expect(400);
+    const first = await saveDate(version, day).expect(200);
+    expect(first.body.transaction_start_date).toBe(day);
+    expect((await state()).transactionStartDate).toBe(day);
+    const baseline = await progress();
+    expect(baseline.syncCursor).toBeNull();
+    expect(baseline.stockSyncVersion).toBe(version + 1);
+    await saveDate(version, later).expect(409);
+    enqueue.mockClear();
+    orders
+      .mockRejectedValueOnce(new WooCommerceScanLimit())
+      .mockResolvedValueOnce([old, included]);
+    const synced = await post(route + '/sync', {}).expect(200);
+    expect(orders.mock.calls[0][2]).toEqual(start.toDate());
+    expect(orders.mock.calls[0][3].getTime()).toBeGreaterThan(
+      Date.now() - 60_000,
+    );
+    expect(refunds.mock.calls[0][2]).toEqual(start.toDate());
+    expect(synced.body.records).toContainEqual(
+      expect.objectContaining({
+        order_id: String(included.id),
+        date: day,
+      }),
+    );
+    expect(synced.body.records).not.toContainEqual(
+      expect.objectContaining({ order_id: String(old.id) }),
+    );
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    expect((await progress()).syncCursor).toBe(
+      orders.mock.calls[1][3].getTime() / 1000,
+    );
+    await runSync();
+    expect(orders.mock.calls[2][2].getTime()).toBe(
+      orders.mock.calls[1][3].getTime() - 60_000,
+    );
+    const caughtUp = await progress();
+    await saveDate(first.body.version, day).expect(200);
+    expect(await progress()).toEqual(caughtUp);
+    const paused = await post(route + '/status', {
+      version: first.body.version,
+      status: 'paused',
+    }).expect(200);
+    enqueue.mockClear();
+    jest.mocked(queue.enqueueStock).mockClear();
+    const changed = await saveDate(paused.body.version, later).expect(200);
+    expect(await progress()).toEqual(baseline);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(queue.enqueueStock).not.toHaveBeenCalled();
+    await post(route + '/sync', {}).expect(409);
+    await post(route + '/status', {
+      version: changed.body.version,
+      status: 'connected',
+    }).expect(200);
+    const marker = 'a'.repeat(64);
+    await db('sales_channels')
+      .where(binding)
+      .update({ pendingWebhook: marker });
+    await runSync({ orderId: String(old.id), marker });
+    expect((await state()).ordersChanged).toBe(false);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    orders.mockResolvedValueOnce([old]);
+    lookup.mockResolvedValueOnce(included);
+    refunds.mockResolvedValueOnce([
+      {
+        id: 48,
+        parent_id: included.id,
+        amount: '15.00',
+        date_created_gmt: new Date().toISOString(),
+        refunded_payment: true,
+        line_items: [],
+      },
+    ]);
+    await runSync();
+    expect(orders.mock.calls[3][2]).toEqual(moment.tz(later, zone).toDate());
+    const refreshed = await state();
+    expect(refreshed.records).not.toContainEqual(
+      expect.objectContaining({ orderId: String(old.id) }),
+    );
+    expect(refreshed.records).toContainEqual(
+      expect.objectContaining({
+        orderId: String(included.id),
+        refundTotal: 15,
+      }),
+    );
+  } finally {
+    await disconnectTestStore();
+    await db('sales_channels')
+      .where(binding)
+      .update({
+        transactionStartDate: initial.transactionStartDate ?? null,
+        syncCursor: null,
+      });
+  }
+}
+it(
+  'uses the saved start date for one-click sync, catch-up and webhooks',
+  transactionStartDate,
+);
+
+/** Sends the preference as the webapp would, including the reviewed store version. */
+function setStockSync(version: number, enabled: unknown) {
+  return request(app.getHttpServer())
+    .put(route + '/preferences')
+    .set(authHeaders())
+    .send({ version, stock_sync_enabled: enabled });
+}
+
+/** Exercises opt-in, committed movements, retry and opt-out using a real tenant and a simulated store. */
+async function stockPreferences() {
+  mockWebhooks();
+  // Keep the delayed cost worker from outliving the temporary item and its adjustment.
+  const costing = app.get(InventoryComputeCostService);
+  jest.spyOn(costing, 'scheduleComputeItemCost').mockResolvedValue({
+    jobId: 'stock-test',
+    message: 'Skipped for stock test',
+  });
+  jest
+    .spyOn(costing, 'markItemsCostComputeRunning')
+    .mockResolvedValue(undefined);
+  const db = await getTenantDb();
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'orders').mockResolvedValue([]);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueStock);
+  const sku = 'BC-' + randomUUID();
+  const writes: number[] = [];
+  const sync = jest.spyOn(client, 'syncStock').mockImplementation(
+    /** Record only writes that pass the final preflight in the actual worker context. */
+    async (url, _keys, item, quantity, canWrite) => {
+      if (url !== storeUrl || item.sku !== sku) return 'unmatched';
+      const allowed = await canWrite({ matchedBy: 'sku', sku });
+      if (allowed === 'unmatched') return 'unmatched';
+      if (!allowed) return 'stale';
+      writes.push(quantity);
+      return 'sku';
+    },
+  );
+  const initial = await state();
+  await setStockSync(initial.version, true).expect(409);
+  const { callback, approval } = await beginAuthorization(initial.version);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const { version } = connected.body;
+  const item = {
+    type: 'inventory',
+    inventoryAccountId: 1007,
+    active: true,
+    sellable: true,
+    quantityOnHand: 5,
+  };
+  const duplicate = sku + '-duplicate';
+  const codes = [
+    sku,
+    duplicate,
+    sku + '-inactive',
+    sku + '-purchase',
+    sku + '-service',
+  ];
+  try {
+    expect(connected.body.stock_sync_enabled).toBe(false);
+    await db('items').insert([
+      { ...item, code: sku, name: sku },
+      { ...item, code: duplicate },
+      { ...item, code: duplicate },
+      { ...item, code: codes[2], active: false },
+      { ...item, code: codes[3], sellable: false },
+      { ...item, code: codes[4], type: 'service' },
+    ]);
+    const { id: itemId } = await db('items').where({ code: sku }).first('id');
+    await runSync(undefined, STOCK_JOB);
+    expect(sync).not.toHaveBeenCalled();
+    await setStockSync(version, 'false').expect(400);
+    const saved = await setStockSync(version, true).expect(200);
+    expect(saved.body).toMatchObject({
+      stock_sync_enabled: true,
+      version: version + 1,
+    });
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    await setStockSync(version, false).expect(409);
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([5]);
+    for (const [, , candidate] of sync.mock.calls) {
+      if (candidate.sku.startsWith(sku)) expect(candidate.sku).toBe(sku);
+    }
+    enqueue.mockClear();
+    sync.mockClear();
+    await runSync();
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    await runSync(undefined, STOCK_JOB);
+    expect(sync).not.toHaveBeenCalled();
+
+    enqueue.mockClear();
+    const adjustment = await post('/inventory-adjustments/quick', {
+      date: '2026-01-05',
+      type: 'increment',
+      adjustmentAccountId: 1001,
+      reason: 'Stock test',
+      referenceNo: sku.slice(0, 12),
+      itemId,
+      quantity: 3,
+      cost: 4,
+      publish: true,
+      warehouseId: 1,
+      branchId: 1,
+    }).expect(201);
+    // Await the subscriber's post-commit query independently of the HTTP response.
+    for (let i = 0; i < 50 && !enqueue.mock.calls.length; i++)
+      await new Promise(
+        /** Allow the after-commit hook to finish on a separate connection. */
+        (resolve) => setTimeout(resolve, 10),
+      );
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([5, 8]);
+    await request(app.getHttpServer())
+      .delete('/inventory-adjustments/' + adjustment.body.id)
+      .set(authHeaders())
+      .expect(200);
+    sync.mockRejectedValueOnce(new Error('Temporary store failure'));
+    await runSync(undefined, STOCK_JOB);
+    const checkpoint = db('sales_channel_stock').where({ itemId });
+    expect((await checkpoint.clone().first()).retryAt).toBeTruthy();
+    await checkpoint.clone().update({ retryAt: new Date(0) });
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([5, 8, 5]);
+
+    const paused = await post(route + '/status', {
+      version: saved.body.version,
+      status: 'paused',
+    }).expect(200);
+    await db('items').where({ id: itemId }).update({ quantityOnHand: -2 });
+    await runSync(undefined, STOCK_JOB);
+    const disabled = await setStockSync(paused.body.version, false).expect(200);
+    const resumed = await post(route + '/status', {
+      version: disabled.body.version,
+      status: 'connected',
+    }).expect(200);
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([5, 8, 5]);
+    await setStockSync(resumed.body.version, true).expect(200);
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([5, 8, 5, 0]);
+  } finally {
+    await disconnectTestStore();
+    await db('items').whereIn('code', codes).delete();
+  }
+  expect((await state()).stockSyncEnabled).toBe(false);
+}
+it(
+  'publishes only eligible stock after an explicit versioned opt-in',
+  stockPreferences,
+);
+
+/** Exercises stock selection, local conflicts and rename checkpoints through the real client. */
+async function stockNameMatching() {
+  mockWebhooks();
+  const db = await getTenantDb();
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const prefix = 'Stock-' + randomUUID();
+  const ownerSku = prefix + '-sku';
+  const products = [
+    { id: 21, sku: ownerSku, name: prefix + ' Reserved' },
+    { id: 22, sku: prefix + '-store', name: prefix + ' Uncoded' },
+    { id: 23, sku: '', name: prefix + ' Local code' },
+    { id: 24, sku: '', name: prefix + ' Duplicate' },
+  ];
+  const get = jest.spyOn(axios, 'get').mockImplementation(
+    /** Return only the requested store candidates, keeping all network traffic simulated. */
+    async (_url, config) => {
+      const { sku, search } = config.params;
+      const data = [];
+      for (const product of products) {
+        if (
+          sku
+            ? product.sku !== sku
+            : product.name.toLowerCase() !== search.toLowerCase()
+        )
+          continue;
+        data.push({
+          ...product,
+          type: 'simple',
+          parent_id: 0,
+          manage_stock: true,
+          stock_quantity: 0,
+        });
+      }
+      const count = String(data.length);
+      return {
+        data,
+        headers: { 'x-wp-total': count, 'x-wp-totalpages': count },
+      };
+    },
+  );
+  const writes: [number, number][] = [];
+  jest.spyOn(axios, 'put').mockImplementation(
+    /** Record which store product would receive each local quantity. */
+    async (url, body: { stock_quantity: number }) => {
+      const id = Number(url.split('/').pop());
+      const product = products.find(
+        /** Match the requested WooCommerce product ID. */
+        (entry) => entry.id === id,
+      );
+      writes.push([id, body.stock_quantity]);
+      return { data: { ...product, ...body, manage_stock: true }, headers: {} };
+    },
+  );
+  const { callback, approval } = await beginAuthorization(
+    (await state()).version,
+  );
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const item = { type: 'inventory', active: true, sellable: true };
+  try {
+    await db('items').insert([
+      { ...item, code: ownerSku, name: prefix + ' Owner', quantityOnHand: 4 },
+      { ...item, code: null, name: products[0].name, quantityOnHand: 99 },
+      { ...item, code: null, name: prefix + ' UNCODED', quantityOnHand: 6 },
+      {
+        ...item,
+        code: prefix + '-local',
+        name: products[2].name,
+        quantityOnHand: 8,
+      },
+      { ...item, code: '', name: products[3].name, quantityOnHand: 1 },
+      { ...item, code: null, name: prefix + ' DUPLICATE\t', quantityOnHand: 2 },
+    ]);
+    await setStockSync(connected.body.version, true).expect(200);
+    await runSync(undefined, STOCK_JOB);
+    expect(writes).toEqual([
+      [21, 4],
+      [22, 6],
+      [23, 8],
+    ]);
+    get.mockClear();
+    await db('items')
+      .where({ code: ownerSku })
+      .update({ name: prefix + ' Updated owner' });
+    await runSync(undefined, STOCK_JOB);
+    expect(get).not.toHaveBeenCalled();
+
+    products[1].name = prefix + ' Renamed';
+    await db('items')
+      .where({ name: prefix + ' UNCODED' })
+      .update({ name: products[1].name });
+    await runSync(undefined, STOCK_JOB);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0][1].params.search).toBe(products[1].name);
+    expect(writes).toEqual([
+      [21, 4],
+      [22, 6],
+      [23, 8],
+      [22, 6],
+    ]);
+  } finally {
+    await disconnectTestStore();
+    await db('items')
+      .where('name', 'like', prefix + '%')
+      .delete();
+  }
+}
+it(
+  'uses unique names when a SKU is missing and respects existing SKU ownership',
+  stockNameMatching,
 );
 
 /** Rolls back both hooks when the store reports success without reaching the delivery endpoint. */

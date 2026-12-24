@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { WooCommerceCredentials } from './WooCommerce.types';
 
 type Parameters = Record<string, string | number>;
-export type WooCommerceMethod = 'GET' | 'POST' | 'DELETE';
+export type WooCommerceMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Applies OAuth's RFC 3986 encoding to each parameter and the full signature base string. */
 function encode(value: string | number): string {

@@ -26,12 +26,14 @@ const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
 interface SalesChannelsActionsBarProps {
   channel: SalesChannel;
   busy: boolean;
+  syncingOrders: boolean;
   fetching: boolean;
   actions: {
     connect: () => void;
     disconnect: () => void;
-    preview: () => void;
+    syncOrders: () => void;
     mappings: () => void;
+    preferences: () => void;
     togglePause: () => void;
     refresh: () => void;
   };
@@ -63,6 +65,7 @@ function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
 export function SalesChannelsActionsBar({
   channel,
   busy,
+  syncingOrders,
   fetching,
   actions,
   filters,
@@ -110,11 +113,12 @@ export function SalesChannelsActionsBar({
           <Button
             minimal
             icon="table-sync"
-            onClick={actions.preview}
+            onClick={actions.syncOrders}
+            loading={syncingOrders}
             disabled={disabled}
-            data-testId="channel-preview"
+            data-testId="channel-sync"
           >
-            {intl.get('sales_channels.preview')}
+            {intl.get('sales_channels.sync')}
           </Button>
         )}
         {channel.status === 'paused' && (
@@ -184,6 +188,13 @@ export function SalesChannelsActionsBar({
             placement="bottom-end"
             content={
               <Menu>
+                <MenuItem
+                  icon="cog"
+                  onClick={actions.preferences}
+                  text={intl.get('sales_channels.preferences')}
+                  disabled={disabled}
+                  data-testId="channel-preferences"
+                />
                 {connected && (
                   <MenuItem
                     icon="settings"

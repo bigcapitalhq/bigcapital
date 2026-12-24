@@ -27,8 +27,14 @@ type RecordCommand =
 
 export type ChannelAction =
   | WooCommerceConnectionAction
-  | { type: 'preview'; fromDate: string; toDate: string }
+  | { type: 'sync' }
   | { type: 'mappings'; values: ChannelMappings }
+  | {
+      type: 'preferences';
+      version: number;
+      stockSyncEnabled: boolean;
+      transactionStartDate?: string;
+    }
   | {
       type: 'status';
       version: number;
@@ -49,19 +55,25 @@ function sendAction(
     case 'authorize':
     case 'finish':
       return connectWooCommerce(api, action);
-    case 'preview':
+    case 'sync':
       return api
-        .path('/api/sales-channels/woocommerce/preview')
+        .path('/api/sales-channels/woocommerce/sync')
         .method('post')
-        .create()({
-        fromDate: action.fromDate,
-        toDate: action.toDate,
-      });
+        .create()({});
     case 'mappings':
       return api
         .path('/api/sales-channels/woocommerce/mappings')
         .method('put')
         .create()(action.values);
+    case 'preferences':
+      return api
+        .path('/api/sales-channels/woocommerce/preferences')
+        .method('put')
+        .create()({
+        version: action.version,
+        stockSyncEnabled: action.stockSyncEnabled,
+        transactionStartDate: action.transactionStartDate,
+      });
     case 'status':
       return api
         .path('/api/sales-channels/woocommerce/status')
@@ -152,12 +164,12 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
     retry: false,
     refetchOnWindowFocus: canRefresh,
     refetchIntervalInBackground: false,
-    /** Pick up server-side syncs from Bigcapital without sending preview requests to WooCommerce. */
+    /** Pick up server-side syncs from Bigcapital without triggering another store sync. */
     refetchInterval: ({ state }) =>
       canRefresh && state.data?.status === 'connected' && state.data.configured
         ? 30_000
         : false,
-    /** Loads the latest visible register without creating a new preview. */
+    /** Loads the latest visible register without contacting WooCommerce. */
     async queryFn({ signal }): Promise<SalesChannel> {
       const get = api
         .path('/api/sales-channels/woocommerce')
@@ -195,6 +207,7 @@ export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
     channel,
     update,
     busy: activeAction !== null,
+    syncingOrders: activeAction === 'sync',
     finishingAuthorization: activeAction === 'finish',
   };
 }

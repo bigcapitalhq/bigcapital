@@ -5803,6 +5803,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_syncOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SalesChannelsController_savePreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-channels/woocommerce/authorize": {
         parameters: {
             query?: never;
@@ -20917,6 +20949,13 @@ export interface components {
             /** @description Editable store address for a local development connection. */
             suggestedStoreUrl?: string;
             webhooksEnabled?: boolean;
+            /** @description Publish Bigcapital quantities to this store. */
+            stockSyncEnabled: boolean;
+            /**
+             * Format: date
+             * @description First order date to import in the organization timezone.
+             */
+            transactionStartDate?: string;
             ordersChanged?: boolean;
             status: string;
             storeUrl: string;
@@ -20928,6 +20967,12 @@ export interface components {
             lastSyncAt?: string;
             mappings?: components["schemas"]["ChannelMappingsDto"];
             records: components["schemas"]["ChannelRecordDto"][];
+        };
+        WooCommercePreferencesDto: {
+            version: number;
+            stockSyncEnabled: boolean;
+            /** Format: date */
+            transactionStartDate?: string;
         };
         AuthorizeWooCommerceDto: {
             version: number;
@@ -39549,6 +39594,58 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_syncOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_savePreferences: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WooCommercePreferencesDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

@@ -6,6 +6,7 @@ import {
   Header,
   HttpCode,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,9 +27,11 @@ import { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   AuthorizeWooCommerceDto,
   WooCommerceAuthorizationDto,
+  WooCommercePreferencesDto,
   FinishWooCommerceDto,
 } from './WooCommerce.dto';
 import { WooCommerceConnector } from './WooCommerceConnector';
+import { WooCommerceSyncService } from './WooCommerceSync.service';
 
 @Controller('sales-channels/woocommerce')
 @ApiTags('Sales channels')
@@ -44,11 +47,32 @@ export class SalesChannelsController extends ChannelOperations {
   constructor(
     channels: SalesChannelsService,
     private readonly woo: WooCommerceConnector,
+    private readonly orderSync: WooCommerceSyncService,
   ) {
     super(channels, woo);
   }
 
-  /** Creates a short-lived WooCommerce approval for order reads and webhook management for the current user. */
+  /** Starts an order and refund sync using the current store's saved start date. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('sync')
+  @HttpCode(200)
+  async syncOrders(@Req() request: ChannelRequest) {
+    await this.orderSync.syncNow();
+    return this.getChannel(request);
+  }
+
+  /** Saves the workspace's order history and stock publishing preferences together. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Put('preferences')
+  async savePreferences(
+    @Body() body: WooCommercePreferencesDto,
+    @Req() request: ChannelRequest,
+  ) {
+    await this.woo.savePreferences(body);
+    return this.getChannel(request);
+  }
+
+  /** Creates a short-lived WooCommerce approval for order reads, webhooks and optional stock updates. */
   @ApiOkResponse({ type: WooCommerceAuthorizationDto })
   @Post('authorize')
   @AuthThrottle()

@@ -27549,6 +27549,98 @@
         ]
       }
     },
+    "/api/sales-channels/woocommerce/sync": {
+      "post": {
+        "operationId": "SalesChannelsController_syncOrders",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/preferences": {
+      "put": {
+        "operationId": "SalesChannelsController_savePreferences",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WooCommercePreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
     "/api/sales-channels/woocommerce/authorize": {
       "post": {
         "operationId": "SalesChannelsController_authorize",
@@ -57517,6 +57609,15 @@
           "webhooksEnabled": {
             "type": "boolean"
           },
+          "stockSyncEnabled": {
+            "type": "boolean",
+            "description": "Publish Bigcapital quantities to this store."
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First order date to import in the organization timezone."
+          },
           "ordersChanged": {
             "type": "boolean"
           },
@@ -57557,6 +57658,7 @@
         "required": [
           "configured",
           "authorizationAvailable",
+          "stockSyncEnabled",
           "status",
           "storeUrl",
           "name",
@@ -57564,6 +57666,25 @@
           "canPost",
           "version",
           "records"
+        ]
+      },
+      "WooCommercePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "version",
+          "stockSyncEnabled"
         ]
       },
       "AuthorizeWooCommerceDto": {

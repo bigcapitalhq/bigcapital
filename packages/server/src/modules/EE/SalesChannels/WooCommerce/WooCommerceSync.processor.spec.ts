@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { Job, Queue } from 'bullmq';
+import { DelayedError, type Job, type Queue } from 'bullmq';
 import { ClsService } from 'nestjs-cls';
 import { Features } from '@/common/types/Features';
 import type { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
@@ -10,8 +10,10 @@ import type { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
 import type { WooCommerceSyncService } from './WooCommerceSync.service';
+import type { WooCommerceStockService } from './WooCommerceStock.service';
 import {
   SCAN_JOB,
+  STOCK_JOB,
   SYNC_JOB,
   WooCommerceSyncQueue,
   type WooCommerceSyncJob,
@@ -46,6 +48,7 @@ function fixture() {
   const hasAccess = jest.fn().mockReturnValue(true);
   const accessible = jest.fn().mockResolvedValue(true);
   const syncStore = jest.fn();
+  const syncStock = jest.fn();
   const processor = new WooCommerceSyncProcessor(
     {
       query: jest.fn().mockReturnValue(query),
@@ -56,6 +59,7 @@ function fixture() {
     { accessible } as unknown as FeaturesManager,
     queue,
     { sync: syncStore } as unknown as WooCommerceSyncService,
+    { sync: syncStock } as unknown as WooCommerceStockService,
   );
   return {
     bull,
@@ -68,9 +72,36 @@ function fixture() {
     hasAccess,
     accessible,
     syncStore,
+    syncStock,
     processor,
   };
 }
+
+/** Verifies stock jobs never carry item quantities or invoke order processing. */
+it('serializes stock updates per workspace and yields between batches', async () => {
+  const { queue, bull, processor, syncStock, syncStore, db } = fixture();
+  await queue.enqueueStock('shop');
+  expect(bull.add).toHaveBeenCalledWith(
+    STOCK_JOB,
+    { organizationId: 'shop' },
+    expect.objectContaining({ jobId: 'stock-shop' }),
+  );
+  const job = {
+    ...sync,
+    name: STOCK_JOB,
+    data: { organizationId: 'shop' },
+    token: 'active',
+    moveToDelayed: jest.fn(),
+  } as unknown as Job<WooCommerceSyncJob>;
+  syncStock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(processor.process(job)).rejects.toBeInstanceOf(DelayedError);
+  expect(job.moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'active');
+  await processor.process(job);
+  expect(job.moveToDelayed).toHaveBeenCalledTimes(1);
+  expect(syncStock).toHaveBeenCalledTimes(2);
+  expect(syncStore).not.toHaveBeenCalled();
+  expect(db.destroy).toHaveBeenCalledTimes(2);
+});
 
 /** Covers the same scheduler identity on restart and an isolated test application bootstrap. */
 it('registers one quarter-hour schedule across server starts', async () => {
@@ -83,6 +114,25 @@ it('registers one quarter-hour schedule across server starts', async () => {
     { pattern: '*/15 * * * *', tz: 'UTC' },
     expect.objectContaining({ name: 'scan' }),
   );
+});
+
+/** Continue a historical import without waiting for the next scheduled scan. */
+it('yields between order batches while retaining the unique workspace job', async () => {
+  const { processor, syncStore, syncStock, db } = fixture();
+  const job = {
+    ...sync,
+    data: { organizationId: 'shop' },
+    token: 'active',
+    moveToDelayed: jest.fn(),
+  } as unknown as Job<WooCommerceSyncJob>;
+  syncStore.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(processor.process(job)).rejects.toBeInstanceOf(DelayedError);
+  expect(job.moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'active');
+  await processor.process(job);
+  expect(job.moveToDelayed).toHaveBeenCalledTimes(1);
+  expect(syncStore).toHaveBeenCalledTimes(2);
+  expect(syncStock).not.toHaveBeenCalled();
+  expect(db.destroy).toHaveBeenCalledTimes(2);
 });
 
 /** Restricts queue payloads to identifiers and separates events from routine polling. */

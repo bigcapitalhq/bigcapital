@@ -6,7 +6,7 @@ import type { FormEvent } from 'react';
 import { ChannelFooter } from '@/containers/Sales/SalesChannels/ConnectionDialogs';
 import styles from '@/containers/Sales/SalesChannels/SalesChannels.module.scss';
 
-/** Starts WooCommerce approval for reading orders and managing order webhooks. */
+/** Starts approval for order reads, webhook management and optional stock updates. */
 export function WooCommerceConnectionDialog({
   channel,
   submit,

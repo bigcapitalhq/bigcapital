@@ -1,6 +1,28 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsString, Length, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsDateString,
+  IsString,
+  Length,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { ChannelVersionDto } from '@/modules/SalesChannels/SalesChannel.dto';
+
+export class WooCommercePreferencesDto extends ChannelVersionDto {
+  @ApiProperty()
+  @IsBoolean()
+  stockSyncEnabled: boolean;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @ValidateIf(
+    /** A stock-only request must preserve the saved start date. */
+    (_, value) => value !== undefined,
+  )
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  transactionStartDate?: string;
+}
 
 export class AuthorizeWooCommerceDto extends ChannelVersionDto {
   static readonly redactValidationValues = true;

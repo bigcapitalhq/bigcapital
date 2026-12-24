@@ -8,6 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
+import * as moment from 'moment-timezone';
 import type { Knex } from 'knex';
 import { UniqueViolationError } from 'objection';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -26,6 +27,7 @@ import {
 import {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
+  WooCommercePreferencesDto,
 } from './WooCommerce.dto';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
 import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
@@ -166,6 +168,52 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
+  /** Restarts order history only on date changes and stock publishing only on explicit opt-in. */
+  async savePreferences({
+    version,
+    stockSyncEnabled,
+    transactionStartDate,
+  }: WooCommercePreferencesDto) {
+    const store = await SalesChannel.query(this.tenantDb()).findOne({
+      provider: this.provider,
+    });
+    checkVersion(store, version);
+    if (!store?.credentials || store.status === 'disconnected')
+      throw new ConflictException('Connect the store first.');
+    if (store.stockSyncVersion === undefined)
+      throw new ConflictException(
+        'Apply the stock sync migration to this workspace first.',
+      );
+    const stockChanged = stockSyncEnabled !== (store.stockSyncVersion !== null);
+    const dateChanged =
+      transactionStartDate !== undefined &&
+      transactionStartDate !== store.transactionStartDate;
+    if (!stockChanged && !dateChanged) return;
+    if (dateChanged) {
+      if (store.transactionStartDate === undefined)
+        throw new ConflictException(
+          'Apply the transaction start date migration to this workspace first.',
+        );
+      const { timezone } = await this.tenancy.getTenantMetadata();
+      const today = moment.tz(timezone || 'UTC').format('YYYY-MM-DD');
+      if (transactionStartDate < '1970-01-01' || transactionStartDate > today)
+        throw new BadRequestException(
+          'Choose a transaction start date between January 1, 1970 and today.',
+        );
+    }
+
+    await this.channels.updateVersion(this.provider, version, {
+      ...(stockChanged && {
+        stockSyncVersion: stockSyncEnabled ? version + 1 : null,
+      }),
+      ...(dateChanged && { transactionStartDate, syncCursor: null }),
+    });
+    if (store.status !== 'connected') return;
+    if (dateChanged) await this.requestSync();
+    if (stockChanged && stockSyncEnabled)
+      await this.syncQueue.enqueueStock(this.tenancy.getOrganizationId());
+  }
+
   /** Tests new credentials and hooks before atomically creating or rotating the store key. */
   private async connect(
     body: AuthorizeWooCommerceDto & WooCommerceCredentials,
@@ -198,8 +246,13 @@ export class WooCommerceConnector implements ChannelConnector {
           settings,
         );
       } else {
+        const { timezone } = await this.tenancy.getTenantMetadata();
         await SalesChannel.query(this.tenantDb()).insert({
           provider: this.provider,
+          transactionStartDate: moment
+            .tz(timezone || 'UTC')
+            .subtract(1, 'day')
+            .format('YYYY-MM-DD'),
           ...settings,
         });
       }
@@ -231,6 +284,7 @@ export class WooCommerceConnector implements ChannelConnector {
     await this.channels.updateVersion(this.provider, version, {
       status: 'disconnected',
       credentials: null,
+      ...(store.stockSyncVersion != null && { stockSyncVersion: null }),
       webhookRoute: null,
       pendingWebhook: null,
     });

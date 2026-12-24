@@ -9,6 +9,7 @@ import {
 import { useId, useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
+import { useOrganizationToday } from './useOrganizationToday';
 import type { ChannelDialogProps } from './SalesChannelsPage';
 import type {
   ChannelRecord,
@@ -17,7 +18,6 @@ import type {
 import type { ChangeEvent, FormEvent } from 'react';
 import { AbilitySubject, CreditNoteAction } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
-import { useCurrentOrganizationMetadata } from '@/hooks/query/organization';
 import { useDrawerActions } from '@/hooks/state/dashboard';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
@@ -50,11 +50,7 @@ function RecordReturn({
   cancel,
 }: ReturnProps) {
   const id = useId();
-  const metadata = useCurrentOrganizationMetadata();
-  // The date input requires YYYY-MM-DD even when the displayed organization date differs.
-  const today = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: metadata?.timezone || 'UTC',
-  }).format(new Date());
+  const today = useOrganizationToday();
   const [date, setDate] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const valid = date >= refund.date && date <= today;

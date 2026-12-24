@@ -18,21 +18,37 @@ Bigcapital can connect one WooCommerce store per organization, sync orders and r
 ### Connect a store
 
 1. Open **Sales → Sales channels → Connect WooCommerce**. Enter the store URL, optionally edit the display name and choose **Continue to WooCommerce**.
-2. Sign in to the store with an account that can read orders and manage webhooks. Confirm the store address and choose **Approve** for **Read/Write** access. WooCommerce grants broad API permissions. Bigcapital uses writes only to create and remove its order webhooks. **Deny** leaves the current connection unchanged.
+2. Sign in to the store with an account that can read orders and manage webhooks. Confirm the store address and choose **Approve** for **Read/Write** access. WooCommerce grants broad API permissions. Bigcapital uses write access to create and remove its order webhooks. If you enable stock sync, the account must also be able to read and update products. **Deny** leaves the current connection unchanged.
 3. Return in the same tab and workspace. Bigcapital checks order and refund access, then tries to install **Order created** and **Order updated** webhooks and verify both setup pings. A new connection can sync on schedule if WooCommerce rejects webhook setup or cannot deliver the pings. A failed attempt to replace existing webhooks leaves the original connection intact. Start again if the ten-minute approval expires.
 
 The [WooCommerce application authentication endpoint](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) sends the generated API credentials directly to the server. The merchant never copies keys. Redis holds the encrypted pair until the initiating administrator finishes or the request expires. Bigcapital encrypts the saved credentials and webhook secret and signs API requests using OAuth 1.0a. The store server must preserve the `Authorization` header.
 
 **Existing connections** keep working. Select **Reconnect store** to approve webhooks for the same URL. Bigcapital attempts to remove previous subscriptions after a successful replacement or disconnect. Revoke unused keys under **WooCommerce → Settings → Advanced → REST API** and check **Advanced → Webhooks** for old Bigcapital subscriptions if cleanup could not reach the store.
 
-### Automatic sync
+### Transaction start date and order sync
 
-Bigcapital queues a sync when you connect or resume a store. The first scan covers the preceding 24 hours. To load older history, use **Sync Orders**. You still review and approve each original invoice and payment. Once approved, a sale is eligible for automatic refund sync.
+Open the store’s three-dot menu and select **Connector Preferences → Transaction Start Date**. Choose the first day to import and save. Bigcapital uses midnight in the organization's timezone and includes the selected day. The order date is the payment date, or the creation date while payment is pending.
+
+New connections start on the previous calendar day. Existing stores keep their saved progress. If the date is blank, the initial scan covers the preceding 24 hours. Choosing an earlier date loads older transactions. Moving it forward keeps existing orders, posting links and exclusions, and Bigcapital continues to follow refunds on those orders.
+
+Bigcapital starts a sync when you connect, resume, or save a different start date for an active store. Select **Sync Orders** to rescan from the saved date through the present in one click. A store without a saved date checks the last 24 hours and any missed changes. Larger imports continue in the background. You still review and approve each original invoice and payment. Once approved, a sale is eligible for automatic refund sync.
 
 - **Webhooks** trigger a fresh read of the affected order after Bigcapital verifies the signature and subscription. This also picks up refunds reported on the order.
 - **Every 15 minutes** the server checks modified orders and newly created refunds, including refunds on older orders. This works with or without webhooks. The BullMQ schedule runs at minutes 00, 15, 30 and 45 of each hour using the server's existing Redis queue. Keep the API worker and Redis running.
-- **Recovery** starts from the last successfully scanned boundary with a one-minute overlap. Each run can process up to eight one-day windows, shrinking busy windows to fit the store limits. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
+- **Recovery** starts from the last successfully scanned boundary with up to a one-minute overlap. The worker scans up to 31 days at a time, automatically shortening busy intervals to stay within the limits of 500 orders, 500 refunds and 20 additional parent orders. It yields after eight intervals and resumes in the background. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
 - **Sales channels** shows the last sync time and whether webhooks are enabled. The visible page refreshes the saved register every 30 seconds when no dialog or action is active. Opening the page or clicking **Refresh** reads Bigcapital's saved data.
+
+### Optional stock sync
+
+Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. The switch starts off for new and existing connections. It works with the same WooCommerce approval and Redis worker in development and production.
+
+**Check the opening quantities first.** Enabling the switch sends current Bigcapital stock to WooCommerce, replacing the store’s quantity for each match. Bigcapital uses the total quantity on hand across warehouses, rounded down to whole units with a minimum of zero.
+
+- Bigcapital first matches an active, sellable inventory item’s **Item code** to an exact WooCommerce SKU. Enable stock management on the simple product or individual variation. Variations that share parent stock are skipped.
+- If either side lacks a SKU, Bigcapital can match a unique **Item name** to the full WooCommerce product or variation name. It ignores capitalization and surrounding spaces. It skips partial matches, ambiguous names, conflicting SKUs and products whose SKU belongs to another item. If a search returns more than 500 candidates, use a unique SKU.
+- A committed purchase, sale, adjustment or reversal queues a fresh check. The worker sends the latest quantity, so repeated events do not add or subtract units twice. The 15-minute scan picks up missed changes and retries failed updates. Unmatched items are checked again daily or when their local name, code or balance changes. Renaming an item matched by SKU leaves the published quantity alone.
+- WooCommerce orders and refunds never change Bigcapital inventory. A scheduled check leaves a WooCommerce-only stock change alone until the next local balance change or a fresh opt-in. Keep Bigcapital quantities current to avoid overwriting stock sold through the store.
+- Turning the switch off stops stock updates and leaves order and refund sync running. Pausing the connection suspends both. You can change the switch while paused. Disconnecting clears the stock preference. Disabling sync does not reverse quantities already sent.
 
 ### Optional local WordPress development
 
@@ -53,16 +69,16 @@ For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the d
 ### Import a sale
 
 1. [Connect the store](#connect-a-store) for the current organization. Its original URL stays associated with the organization to preserve order identity.
-2. Review the synced orders or select **Sync Orders** to load up to 31 UTC days. The sync includes orders modified and refunds created in that period. A scan accepts up to 500 orders, 500 refunds and 20 additional parent orders for older refunds. Choose a shorter interval if a limit is reached. A manual sync replaces the displayed period without advancing the scheduled scan. Automatic updates merge into that list. Both preserve exclusions and prior posting links.
+2. Review the synced orders or select **Sync Orders** to refresh the register. To include older sales, change the [transaction start date](#transaction-start-date-and-order-sync) in **Connector Preferences**. Manual and automatic updates merge into the same list.
 3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
 4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
 5. Check **Needs review** for changes, duplicate references and refund discrepancies. Record processor fees and bank payouts separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an exclusion to the review process.
 
-WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both also accept a fully refunded order when all refunds reconcile to the original sale. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. For a manual sync, the paid date must fall within the selected period. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
+WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both also accept a fully refunded order when all refunds reconcile to the original sale. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
 
 ### Partial and full refunds
 
-For existing connections, run **Sync Orders** over the original payment and refund dates to refresh older records. Use **View details** to check each refund and the amount left after refunds.
+To refresh older records, set **Transaction Start Date** on or before the original payment date and select **Sync Orders**. Use **View details** to check each refund and the amount left after refunds.
 
 - **Before the sale is posted**, verify the original collection and choose **Post sale and refunds**. Bigcapital records the gross invoice and payment, each credit note and any confirmed return of funds together. If any part fails, none of those documents are saved.
 - **After the sale is posted**, webhooks, the 15-minute job and **Sync Orders** apply new eligible refunds. The original approver must still be active with permission to change preferences and create and refund credit notes. A user with the required permissions can also select **Retry refund sync**. Each store refund ID can produce one credit and one payment. Repeated deliveries leave those documents in place.
@@ -83,7 +99,7 @@ Run **Sync Orders** again after upgrading to replace any amounts previously retu
 
 The sections below describe the broader proposal, including future phases. The related [Bigcapital request #647](https://github.com/bigcapitalhq/bigcapital/issues/647) asks for WooCommerce support but leaves the workflow open.
 
-**Recommendation.** Add **Sales → Sales Channels**. Let a merchant connect WooCommerce, preview a period against their books, then approve eligible orders. Create one Bigcapital invoice and linked payment per paid order that meets the merchant’s revenue recognition policy. Keep a direct path from an order to its refunds and from a processor statement to the bank deposit. Restrict store writes to webhook management. A WordPress plugin is unnecessary for this scope.
+**Recommendation.** Add **Sales → Sales Channels**. Let a merchant connect WooCommerce, preview a period against their books, then approve eligible orders. Create one Bigcapital invoice and linked payment per paid order that meets the merchant’s revenue recognition policy. Keep a direct path from an order to its refunds and from a processor statement to the bank deposit. Restrict store writes to webhook management and optional stock updates. A WordPress plugin is unnecessary for this scope.
 
 **Build first.** A merchant should be able to connect a test store, choose a start date, and answer three questions without changing their books. Which orders will post? How much will hit each account? Which orders need a decision?
 
@@ -115,7 +131,7 @@ Target a single store per organization selling in the organization's base curren
 | Read-only preview | Orders, variations, shipping, customer-facing fees, coupons, taxes, payment references and individual refunds. Show mappings, possible duplicates and account totals. No financial documents, stock movements or messages. |
 | Private posting pilot | Approved, fully paid sales using mapped non-stock items or explicitly approved income lines. One shared customer per store by default. Record payments to clearing. Record eligible refunds against approved orders and show exceptions for review. Identify and link existing sales documents. |
 | Version 1 release | Scheduled imports, optional automatic posting for proven cases, full and partial refund accounting after tax tests pass, approved refund payments, settlement worksheet with manually confirmed fees and transfers, bank-feed matching and repair controls. |
-| Later releases | Inventory and cost of goods sold (COGS), stock publishing, per-buyer creation, multiple stores, processor files and APIs, unpaid invoices, FX, deposits, split tenders, gift cards, disputes, summary posting and more channels. |
+| Later releases | Inventory accounting and cost of goods sold (COGS), per-buyer creation, multiple stores, processor files and APIs, unpaid invoices, FX, deposits, split tenders, gift cards, disputes, summary posting and more channels. |
 
 WooCommerce owns orders, fulfillment, prices, discounts and store-side refunds. Bigcapital owns the books, numbering, account choices, period locks and reconciliation. The processor supplies actual settlement amounts. Importing a transaction must never charge a card, send a refund, email a buyer, change fulfillment or write stock back to Woo.
 
@@ -263,6 +279,8 @@ Reviewed at commit `2e9751b4b`. These are code observations and proposed work. T
 |---|---|
 | `GET /sales-channels/woocommerce`, `POST /sales-channels/woocommerce/authorize` and `POST /sales-channels/woocommerce/authorize/finish` | Read channel status, begin approval and complete the browser return. |
 | Public `POST /sales-channels/woocommerce/authorize/callback` and `POST /sales-channels/woocommerce/webhooks/:route` | Separate authentication exchange and signed notification paths. No general tenant or posting access. |
+| `PUT /sales-channels/woocommerce/preferences` | Save `stock_sync_enabled` and the optional `transaction_start_date` against the current connection `version`. Return the updated channel. |
+| `POST /sales-channels/woocommerce/sync` | Start a sync using the saved date and return the updated register. No dates are required in the request. |
 | `GET` and `PUT /sales-channels/:id/mappings` | Fetch suggestions and save a validated version. Return affected held rows. No retroactive reposting. |
 | `POST /sales-channels/:id/preview`, `GET /sales-channels/:id/runs/:runId` | Asynchronous date range, proposed totals, conflicts and exclusions. Return a run ID for status and pagination. |
 | `GET /sales-channels/:id/records`, `POST /sales-channels/:id/actions` | Search and inspect. Approve, link, confirm, exclude, retry, sync, pause, resume or disconnect through validated action-specific DTOs. Reject stale approvals with a conflict and a refreshed preview. |
