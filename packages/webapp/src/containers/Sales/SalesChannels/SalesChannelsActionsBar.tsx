@@ -133,7 +133,7 @@ function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-/** Keeps store actions and order filters available above the saved preview. */
+/** Keeps store actions and filters available above the order register. */
 export function SalesChannelsActionsBar({
   channel,
   busy,
@@ -153,12 +153,12 @@ export function SalesChannelsActionsBar({
   const cannotAuthorize = disabled || !channel.authorizationAvailable;
   const hasOrders = channel.records.length > 0;
 
-  /** Resets pagination when the search changes by filtering the full preview. */
+  /** Searches all synced orders and resets pagination. */
   function searchOrders(search: string) {
     onFiltersChange({ ...filters, search });
   }
 
-  /** Applies a status filter to all records in the preview. */
+  /** Applies a status filter to all synced orders. */
   function filterOrders(status: string) {
     onFiltersChange({ ...filters, status });
   }
@@ -276,7 +276,6 @@ export function SalesChannelsActionsBar({
                   onClick={actions.preferences}
                   text={intl.get('sales_channels.preferences')}
                   disabled={disabled}
-                  data-testId="channel-preferences"
                 />
                 {connected && (
                   <MenuItem
@@ -284,7 +283,6 @@ export function SalesChannelsActionsBar({
                     onClick={actions.mappings}
                     text={intl.get('sales_channels.mappings')}
                     disabled={disabled}
-                    data-testId="channel-mappings"
                   />
                 )}
                 <MenuItem

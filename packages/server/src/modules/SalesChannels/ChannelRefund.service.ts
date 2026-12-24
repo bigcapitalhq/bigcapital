@@ -3,16 +3,19 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import { bignumber } from 'mathjs';
 import * as moment from 'moment-timezone';
 import { ClsService } from 'nestjs-cls';
+import { events } from '@/common/events/events';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { Account } from '../Accounts/models/Account.model';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { CreateCreditNoteService } from '../CreditNotes/commands/CreateCreditNote.service';
 import { CreditNote } from '../CreditNotes/models/CreditNote';
+import type { ICreditNoteEditingPayload } from '../CreditNotes/types/CreditNotes.types';
 import { CreateRefundCreditNoteService } from '../CreditNoteRefunds/commands/CreateRefundCreditNote.service';
 import { RefundCreditNote } from '../CreditNoteRefunds/models/RefundCreditNote';
 import type { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
@@ -29,6 +32,7 @@ import type { OrderSnapshot, ChannelRefund } from './ChannelOrderPreview';
 import { canPostChannelLine } from './ChannelPosting.service';
 import { acceptsPaymentAccount, paymentReference } from './ChannelPayments';
 import { canRefund, creditHash, validateRefunds } from './ChannelRefunds';
+import { isMissingChannelSchema } from './models/SalesChannel';
 import type { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
 
@@ -46,7 +50,7 @@ interface OriginalSale {
   rates: Map<number, number>;
 }
 
-export interface RefundConfirmation {
+interface RefundConfirmation {
   refundId: string;
   refundDate: string;
 }
@@ -60,6 +64,26 @@ export class ChannelRefundService {
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
   ) {}
+
+  /** Prevents native edits from replacing imported refund lines and their original taxes. */
+  @OnEvent(events.creditNote.onEditing, { suppressErrors: false })
+  async protectImportedCredit({
+    oldCreditNote,
+    trx,
+  }: ICreditNoteEditingPayload) {
+    try {
+      const claim = await SalesChannelRefund.query(trx)
+        .select('id')
+        .findOne({ creditNoteId: oldCreditNote.id });
+      if (claim)
+        throw new ConflictException(
+          'This credit note is linked to a sales channel refund. Review the refund in Sales Channels.',
+        );
+    } catch (error) {
+      // Workspaces awaiting the refund migration have no linked credits.
+      if (!isMissingChannelSchema(error)) throw error;
+    }
+  }
 
   /** Continues an approved import only while the original approver is still authorized. */
   async automatic(

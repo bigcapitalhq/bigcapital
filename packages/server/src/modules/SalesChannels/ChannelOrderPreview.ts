@@ -66,8 +66,6 @@ export function planOrder(
   const precision = currencyDecimals(order.currency);
   const taxDecimals = bignumber(order.tax).decimalPlaces();
   const issues = new Set([...order.issues, ...context.mappingIssues]);
-  const collectionIssue = context.rules.orderIssue?.(order);
-  if (collectionIssue) issues.add(collectionIssue);
   if (order.timezone !== context.timezone)
     issues.add('The organization timezone changed. Sync orders again.');
   if (order.outsideWindow)

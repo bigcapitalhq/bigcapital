@@ -2,10 +2,9 @@ import { Model } from 'objection';
 import { BaseModel } from '@/models/Model';
 import { RefundCreditNote } from '@/modules/CreditNoteRefunds/models/RefundCreditNote';
 import { CreditNote } from '@/modules/CreditNotes/models/CreditNote';
-import type { RefundClaim } from '../ChannelRefunds';
 
 /** Links a provider refund to its original credit and any later return of funds. */
-export class SalesChannelRefund extends BaseModel implements RefundClaim {
+export class SalesChannelRefund extends BaseModel {
   channelId: number;
   recordId: number;
   refundId: string;

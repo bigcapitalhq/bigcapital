@@ -209,8 +209,9 @@ export class WooCommerceStockService {
       this.logger.warn(
         `WooCommerce stock sync will retry ${failures} failed item(s).`,
       );
+    if (!(await this.current(store))) return false;
     // A movement can arrive while the unique job is active and its duplicate is coalesced.
-    if (failures === items.length || !(await this.current(store))) return false;
-    return items.length === batchSize || !!(await this.pending(store).first());
+    // Even a full batch of deferred failures can have eligible items behind it.
+    return !!(await this.pending(store).first());
   }
 }

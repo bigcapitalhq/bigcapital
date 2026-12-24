@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import type { ChannelDialogProps } from '@/containers/Sales/SalesChannels/SalesChannelsPage';
-import type { ApiFetcher } from '@bigcapital/sdk-ts';
+import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { History } from 'history';
 import { AppToaster } from '@/components';
 
@@ -16,7 +16,7 @@ class AuthorizationOriginError extends Error {}
 /** Keeps the verifier in this tab and sends the browser to the selected store. */
 export async function startAuthorization(
   api: ApiFetcher,
-  store: { storeUrl: string; name: string; version: number },
+  store: components['schemas']['AuthorizeWooCommerceDto'],
 ) {
   const authorize = api
     .path('/api/sales-channels/woocommerce/authorize')

@@ -627,7 +627,7 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
 function registerOrders(length = 26) {
   return Array.from(
     { length },
-    /** Fill the preview with enough orders to reach the next page. */
+    /** Fill the register with enough orders to reach the next page. */
     (_, index) => ({
       id: index + 1,
       order_id: String(index + 1),
@@ -779,7 +779,7 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   await expect(checkbox(3)).not.toBeChecked();
 });
 
-/** Keeps the sales channel toolbar and order rows in sync across the full preview. */
+/** Keeps the sales channel toolbar and order rows in sync across all pages. */
 test("filter, refresh and sort WooCommerce orders across pages", async ({
   page,
 }) => {
@@ -795,7 +795,7 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   });
   await page.route(
     "**/api/sales-channels/woocommerce",
-    /** Return the current preview without contacting WooCommerce. */
+    /** Return the saved orders without contacting WooCommerce. */
     (route) =>
       route.fulfill({
         json: {

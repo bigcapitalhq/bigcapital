@@ -24,15 +24,19 @@ export class ChannelMappingsService {
     private readonly features: FeaturesManager,
   ) {}
 
+  /** Reads the organization settings that determine whether a reviewed order is current. */
+  async organizationSettings() {
+    const { baseCurrency, timezone } = await this.tenancy.getTenantMetadata();
+    return { currency: baseCurrency, timezone: timezone || 'UTC' };
+  }
+
   /** Validates the selected native entities and returns the active tax rates for the preview. */
   async resolve(
     db: Knex,
     mappings: ChannelMappingsDto | undefined,
     rules: ChannelRules,
   ): Promise<ChannelContext> {
-    const metadata = await this.tenancy.getTenantMetadata();
-    const currency = metadata.baseCurrency;
-    const timezone = metadata.timezone || 'UTC';
+    const { currency, timezone } = await this.organizationSettings();
     const rates = new Map<number, number>();
     const mappingIssues: string[] = [];
     const context: ChannelContext = {
@@ -84,19 +88,13 @@ export class ChannelMappingsService {
         'Select a distinct payment method and clearing account for each mapping.',
       );
     }
-    const gatewayIssue = rules.gatewayIssue?.(methods);
-    if (gatewayIssue) mappingIssues.push(gatewayIssue);
     const accounts = await Account.query(db)
       .findByIds([...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
     for (const account of accounts) {
       const method = clearingMethods.get(account.id);
-      if (
-        method &&
-        (rules.acceptsCash || account.accountType !== ACCOUNT_TYPE.CASH) &&
-        acceptsPaymentAccount(method, account.accountType)
-      )
+      if (method && acceptsPaymentAccount(method, account.accountType))
         clearingMethods.delete(account.id);
       if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
@@ -107,9 +105,7 @@ export class ChannelMappingsService {
     }
     if (incomeIds.size || clearingMethods.size)
       mappingIssues.push(
-        rules.acceptsCash
-          ? 'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.'
-          : 'Select active income and bank accounts in the base currency.',
+        'Select active income and bank accounts in the base currency. Cash on delivery also accepts a cash account.',
       );
 
     const sourceIds = new Set<string>();

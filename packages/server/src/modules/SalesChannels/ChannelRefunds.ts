@@ -9,22 +9,15 @@ import {
   type OrderSnapshot,
 } from './ChannelOrderPreview';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
+import type { SalesChannelRefund } from './models/SalesChannelRefund';
 import type { ChannelRefundDto } from './SalesChannel.dto';
 
-export interface RefundClaim {
-  channelId: number;
-  recordId: number;
-  refundId: string;
-  creditHash: string;
-  creditNoteId: number;
-  creditBy: number;
-  refundPaymentId?: number;
-  paymentBy?: number;
-  paymentDate?: string;
-}
+type RefundClaim = Pick<SalesChannelRefund, 'refundId' | 'creditHash'>;
 
 /** Native amounts are read alongside permanent claims, even after a document is removed. */
-export interface RefundLink extends RefundClaim {
+export interface RefundLink
+  extends RefundClaim,
+    Pick<SalesChannelRefund, 'recordId' | 'creditNoteId' | 'refundPaymentId'> {
   creditAmount: number | null;
   refundedAmount: number | null;
   invoicesAmount: number | null;

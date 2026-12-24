@@ -55,7 +55,7 @@ class ChannelRevisionDto {
   revision: string;
 }
 
-export class ChannelSelectionDto extends ChannelRevisionDto {
+class ChannelSelectionDto extends ChannelRevisionDto {
   @ApiProperty()
   @IsInt()
   @Min(1)
@@ -103,7 +103,7 @@ export class ChannelActionDto extends ChannelRevisionDto {
   refundDate?: string;
 }
 
-export class ChannelGatewayDto {
+class ChannelGatewayDto {
   @ApiProperty()
   @Matches(/^[a-zA-Z0-9_.-]{1,100}$/)
   method: string;
@@ -114,7 +114,7 @@ export class ChannelGatewayDto {
   clearingAccountId: number;
 }
 
-export class ChannelTaxDto {
+class ChannelTaxDto {
   @ApiProperty()
   @Matches(/^[1-9]\d{0,15}$/)
   rateId: string;

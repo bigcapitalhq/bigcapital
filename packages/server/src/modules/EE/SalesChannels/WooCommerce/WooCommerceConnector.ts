@@ -31,6 +31,7 @@ import {
 } from './WooCommerce.dto';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
 import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
+import { canonicalStoreUrl } from './WooCommerce.transport';
 import { localStoreOrigins } from './WooCommerce.local';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
@@ -71,11 +72,6 @@ export class WooCommerceConnector implements ChannelConnector {
     };
   }
 
-  /** Allows reviewed WooCommerce sales subject to the shared posting permissions. */
-  postingEnabled() {
-    return true;
-  }
-
   /** Keeps unpaid WooCommerce states out of the ready queue. */
   isWaiting(status: string) {
     return ['pending', 'on-hold', 'checkout-draft'].includes(status);
@@ -87,7 +83,7 @@ export class WooCommerceConnector implements ChannelConnector {
   }
 
   /** Preserves all existing WooCommerce transaction claims across reconnections. */
-  transactionClaim(_channelId: number, transactionId: string) {
+  transactionClaim(transactionId: string) {
     return fingerprint(this.provider, transactionId);
   }
 
@@ -119,7 +115,7 @@ export class WooCommerceConnector implements ChannelConnector {
 
   /** Locks reconnections to the original store and the latest channel settings. */
   private async connectionSettings(body: AuthorizeWooCommerceDto) {
-    const storeUrl = this.client.normalizeStoreUrl(body.storeUrl);
+    const storeUrl = canonicalStoreUrl(body.storeUrl);
     const name = body.name.trim();
     if (!name) throw new BadRequestException('Enter a store name.');
     const current = await SalesChannel.query(this.tenantDb()).findOne({

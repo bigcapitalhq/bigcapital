@@ -65,7 +65,7 @@ const pageSizes = [25, 50, maxSelection];
 // Match the catalog precision requested from WooCommerce, including amounts held for review.
 const sourceDigits = Math.max(
   ...Object.values(currencies).map(
-    /** Account for every currency that may appear in a single preview. */
+    /** Account for every currency that may appear in the order register. */
     (currency) => currency.decimal_digits,
   ),
 );
@@ -163,8 +163,8 @@ function isPosted(order: ChannelRecord) {
   return order.status === 'posted' || !!order.invoiceId || !!order.paymentId;
 }
 
-/** Filters the latest preview by status and search text across all pages. */
-function filterPreview(
+/** Filters synced orders by status and search text across all pages. */
+function filterOrders(
   records: ChannelRecord[],
   { search, status }: OrderFilters,
 ) {
@@ -323,7 +323,7 @@ export function OrderRegister({
   );
   const rows = useMemo(
     /** Preserves the current page when unrelated store controls change. */
-    () => filterPreview(records, filters),
+    () => filterOrders(records, filters),
     [records, filters],
   );
 
@@ -607,18 +607,16 @@ export function OrderDialog({
             </span>
           )}
         </div>
-        {!!record.refunds?.length && (
-          <OrderRefunds
-            record={record}
-            active={active}
-            canRefund={!!channel.canRefund}
-            format={format}
-            formatDate={formatOrderDate}
-            busy={busy}
-            close={close}
-            submit={submit}
-          />
-        )}
+        <OrderRefunds
+          record={record}
+          active={active}
+          canRefund={!!channel.canRefund}
+          format={format}
+          formatDate={formatOrderDate}
+          busy={busy}
+          close={close}
+          submit={submit}
+        />
         {ready && (
           <>
             <p>

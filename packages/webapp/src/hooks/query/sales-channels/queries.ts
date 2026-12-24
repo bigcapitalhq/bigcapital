@@ -31,17 +31,10 @@ export type ChannelAction =
   | { type: 'sync' }
   | ({ type: 'bulk' } & ChannelBulkAction)
   | { type: 'mappings'; values: ChannelMappings }
-  | {
+  | ({
       type: 'preferences';
-      version: number;
-      stockSyncEnabled: boolean;
-      transactionStartDate?: string;
-    }
-  | {
-      type: 'status';
-      version: number;
-      status: 'connected' | 'paused' | 'disconnected';
-    }
+    } & components['schemas']['WooCommercePreferencesDto'])
+  | ({ type: 'status' } & components['schemas']['ChannelStatusDto'])
   | ({
       type: 'record';
       id: number;

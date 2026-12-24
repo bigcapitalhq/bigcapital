@@ -25,7 +25,7 @@ import { PaymentReceived } from '@/modules/PaymentReceived/models/PaymentReceive
 import { PaymentReceivedEntry } from '@/modules/PaymentReceived/models/PaymentReceivedEntry';
 import { CreditNote } from '@/modules/CreditNotes/models/CreditNote';
 import { RefundCreditNote } from '@/modules/CreditNoteRefunds/models/RefundCreditNote';
-import type { Job } from 'bullmq';
+import { DelayedError, type Job } from 'bullmq';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
@@ -39,14 +39,16 @@ import {
   type WooCommerceSyncChange,
   type WooCommerceSyncJob,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSyncQueue.service';
-import { WooCommerceScanLimit } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
-import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
-import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   WooCommerceClient,
-  type WooOrder,
-  type WooRefund,
-} from '@/modules/EE/SalesChannels/WooCommerce';
+  WooCommerceScanLimit,
+} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
+import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
+import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
+import type {
+  WooOrder,
+  WooRefund,
+} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { app, orgainzationId } from './init-app-test';
 import {
@@ -76,12 +78,15 @@ beforeEach(function enableConnectorLicense() {
 /** Runs the tenant job on demand so no test relies on the wall clock or a shared worker. */
 async function runSync(change?: WooCommerceSyncChange, name = SYNC_JOB) {
   const processor = await app.resolve(WooCommerceSyncProcessor);
-  return processor.process({
+  const job: Partial<Job<WooCommerceSyncJob>> = {
     name,
     data: { organizationId: orgainzationId, change },
     attemptsMade: 0,
     opts: { attempts: 3 },
-  } as Job<WooCommerceSyncJob>);
+    /** Let the test run the next batch without scheduling a real Redis job. */
+    moveToDelayed: () => Promise.resolve(),
+  };
+  return processor.process(job as Job<WooCommerceSyncJob>);
 }
 
 const route = '/sales-channels/woocommerce';
@@ -1076,6 +1081,64 @@ it(
   stockPreferences,
 );
 
+/** Verifies that a full batch of deferred failures leaves later products eligible. */
+async function stockBatchRetries() {
+  mockWebhooks();
+  const db = await getTenantDb();
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const sync = jest.spyOn(client, 'syncStock').mockResolvedValue('unmatched');
+  const { callback, approval } = await beginAuthorization(
+    (await state()).version,
+  );
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const prefix = 'Retry-' + randomUUID();
+  const items = Array.from(
+    { length: 26 },
+    /** Give each product a distinct code so it qualifies for stock sync. */
+    (_, index) => ({
+      code: prefix + index,
+      name: prefix + index,
+      type: 'inventory',
+      active: true,
+      sellable: true,
+      quantityOnHand: 5,
+    }),
+  );
+  try {
+    await setStockSync(connected.body.version, true).expect(200);
+    await runSync(undefined, STOCK_JOB);
+    await insertStockItems(db, items);
+    sync.mockClear().mockRejectedValue(new Error('Temporary store failure'));
+    await expect(runSync(undefined, STOCK_JOB)).rejects.toBeInstanceOf(
+      DelayedError,
+    );
+    expect(sync).toHaveBeenCalledTimes(25);
+    const deferred = SalesChannelStock.query(db)
+      .where('sku', 'like', prefix + '%')
+      .whereNotNull('retryAt');
+    expect(await deferred.clone()).toHaveLength(25);
+
+    sync.mockResolvedValueOnce('sku');
+    await runSync(undefined, STOCK_JOB);
+    expect(sync).toHaveBeenCalledTimes(26);
+    expect(sync.mock.calls[25][2].sku).toBe(items[25].code);
+
+    // A full batch with only deferred retries left must release the queue.
+    await deferred.patch({ retryAt: new Date(0) });
+    sync.mockClear();
+    await runSync(undefined, STOCK_JOB);
+    expect(sync).toHaveBeenCalledTimes(25);
+  } finally {
+    await disconnectTestStore();
+    await Item.query(db)
+      .where('code', 'like', prefix + '%')
+      .delete();
+  }
+}
+it('continues past a full batch of failed stock updates', stockBatchRetries);
+
 /** Exercises stock selection, local conflicts and rename checkpoints through the real client. */
 async function stockNameMatching() {
   mockWebhooks();
@@ -1694,6 +1757,31 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       const [open] = (await state()).records[0].refunds;
       expect(open.creditNoteId).toEqual(expect.any(Number));
       expect(open.refundPaymentId).toBeUndefined();
+      // The native credit form submits net amounts without the imported tax fields.
+      await request(app.getHttpServer())
+        .put('/credit-notes/' + open.creditNoteId)
+        .set(authHeaders())
+        .send({
+          customer_id: customerId,
+          credit_note_date: open.date,
+          open: true,
+          note: 'Waiting for payment',
+          entries: [
+            {
+              description: sale.line_items[0].name,
+              sell_account_id: sales.body.id,
+              quantity: 1,
+              rate: 20,
+            },
+          ],
+        })
+        .expect(409);
+      expect(
+        await CreditNote.query(db).findById(open.creditNoteId),
+      ).toMatchObject({
+        amount: 22,
+        refundedAmount: 0,
+      });
       await runSync(change);
       expect((await state()).records[0].refunds[0]).toMatchObject({
         creditNoteId: open.creditNoteId,

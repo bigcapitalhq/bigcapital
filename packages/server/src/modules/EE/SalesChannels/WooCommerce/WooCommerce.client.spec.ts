@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as crypto from 'node:crypto';
 import * as dns from 'node:dns';
 import type { LookupFunction } from 'node:net';
+import { canonicalStoreUrl } from './WooCommerce.transport';
 import { WooCommerceClient } from './WooCommerce.client';
 
 const store = 'https://store.example/wordpress/';
@@ -154,10 +155,8 @@ it('enables the local Docker store in the server dev script and honors narrower 
     npm_lifecycle_event: 'dev',
     WOOCOMMERCE_LOCAL_STORE_URLS: '',
   });
-  expect(client.normalizeStoreUrl('http://wordpress/')).toBe(
-    'http://wordpress',
-  );
-  expect(client.normalizeStoreUrl('http://localhost:5050')).toBe(
+  expect(canonicalStoreUrl('http://wordpress/')).toBe('http://wordpress');
+  expect(canonicalStoreUrl('http://localhost:5050')).toBe(
     'http://localhost:5050',
   );
   for (const value of [
@@ -168,14 +167,14 @@ it('enables the local Docker store in the server dev script and honors narrower 
   ]) {
     expect(
       /** Reject other hostnames and ports before any network request. */
-      () => client.normalizeStoreUrl(value),
+      () => canonicalStoreUrl(value),
     ).toThrow('public HTTPS');
   }
   process.env.WOOCOMMERCE_LOCAL_STORE_URLS = 'http://other';
-  expect(client.normalizeStoreUrl('http://other')).toBe('http://other');
+  expect(canonicalStoreUrl('http://other')).toBe('http://other');
   expect(
     /** A custom list replaces the defaults. */
-    () => client.normalizeStoreUrl('http://wordpress'),
+    () => canonicalStoreUrl('http://wordpress'),
   ).toThrow('public HTTPS');
 });
 
@@ -186,10 +185,8 @@ it('accepts only exact, local origins and blocks other destinations', async () =
       'http://wordpress, http://localhost:5050/, http://127.0.0.1, http://2130706433, http://shop.example, http://localhost:99999, http://*',
   });
   const get = jest.spyOn(axios, 'get');
-  expect(client.normalizeStoreUrl(' HTTP://WordPress/ ')).toBe(
-    'http://wordpress',
-  );
-  expect(client.normalizeStoreUrl('http://localhost:5050')).toBe(
+  expect(canonicalStoreUrl(' HTTP://WordPress/ ')).toBe('http://wordpress');
+  expect(canonicalStoreUrl('http://localhost:5050')).toBe(
     'http://localhost:5050',
   );
   for (const site of [
@@ -280,9 +277,9 @@ it('supports repeat reads with independent authorization on the configured port'
 
 /** Exercises parsing before credentials can enter an outbound request. */
 it('rejects untrusted URL forms and normalizes HTTPS subdirectories', () => {
-  expect(
-    client.normalizeStoreUrl(' https://STORE.example:443/wordpress/ '),
-  ).toBe('https://store.example/wordpress');
+  expect(canonicalStoreUrl(' https://STORE.example:443/wordpress/ ')).toBe(
+    'https://store.example/wordpress',
+  );
   for (const value of [
     'http://store.example',
     'https://user:password@store.example',
@@ -299,7 +296,7 @@ it('rejects untrusted URL forms and normalizes HTTPS subdirectories', () => {
   ]) {
     expect(
       /** Checks that a rejected URL never reaches the network. */
-      () => client.normalizeStoreUrl(value),
+      () => canonicalStoreUrl(value),
     ).toThrow('public HTTPS');
   }
 });

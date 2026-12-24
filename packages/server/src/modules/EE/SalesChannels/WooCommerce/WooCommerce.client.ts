@@ -4,11 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { z } from 'zod';
-import {
-  canonicalStoreUrl,
-  readWooCommerce,
-  requestWooCommerce,
-} from './WooCommerce.transport';
+import { readWooCommerce, requestWooCommerce } from './WooCommerce.transport';
 import {
   WooCommerceCredentials,
   WooCommerceWebhooks,
@@ -116,11 +112,6 @@ function gmtDate(value: string): number {
 
 @Injectable()
 export class WooCommerceClient {
-  /** Returns the validated base URL used for connection and store identity. */
-  normalizeStoreUrl(input: string): string {
-    return canonicalStoreUrl(input);
-  }
-
   /** Checks read access and pagination on both collections without downloading order details. */
   async probe(
     storeUrl: string,

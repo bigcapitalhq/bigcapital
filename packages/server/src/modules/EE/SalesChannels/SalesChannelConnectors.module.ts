@@ -21,10 +21,8 @@ import {
 import { WooCommerceWebhookController } from './WooCommerce/WooCommerceWebhook.controller';
 import { WooCommerceWebhooksService } from './WooCommerce/WooCommerceWebhooks.service';
 import { WooCommerceConnector } from './WooCommerce/WooCommerceConnector';
-import {
-  WooCommerceClient,
-  WooCommerceCredentialsService,
-} from './WooCommerce';
+import { WooCommerceClient } from './WooCommerce/WooCommerce.client';
+import { WooCommerceCredentialsService } from './WooCommerce/WooCommerceCredentials.service';
 
 @Module({
   imports: [

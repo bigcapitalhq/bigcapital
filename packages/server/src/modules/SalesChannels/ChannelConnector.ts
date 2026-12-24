@@ -6,11 +6,6 @@ import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
 export interface ChannelRules {
   readonly name: string;
   readonly taxKey: RegExp;
-  readonly acceptsCash: boolean;
-  /** Returns a mapping error when the connector requires specific payment methods. */
-  gatewayIssue?(methods: ReadonlySet<string>): string | undefined;
-  /** Checks provider payment evidence in addition to the common accounting checks. */
-  orderIssue?(order: OrderSnapshot): string | undefined;
 }
 
 /** The authenticated controller supplies a connector, never a provider selected by request data. */
@@ -18,26 +13,22 @@ export interface ChannelConnector {
   readonly provider: SalesChannelProvider;
   readonly rules: ChannelRules;
   /** Reports connection options without reading any remote data. */
-  settings(
-    timezone: string,
-  ): Pick<
+  settings(): Pick<
     SalesChannelDto,
     'configured' | 'authorizationAvailable' | 'suggestedStoreUrl'
   >;
-  /** Reports whether this connector allows explicit posting. */
-  postingEnabled(): boolean;
   /** Identifies orders awaiting collection at the source. */
   isWaiting(status: string): boolean;
   /** Names an invoice using the permanent order identity. */
   invoiceReference(channelId: number, orderId: string): string;
   /** Preserves the provider's payment deduplication scope. */
-  transactionClaim(channelId: number, transactionId: string): string;
+  transactionClaim(transactionId: string): string;
   /** Reads a complete channel preview before the shared register takes any locks. */
   scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
   /** Revalidates the original provider order before entering the tenant posting transaction. */
   currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
   /** Requests an immediate catch-up after a paused connection resumes. */
-  requestSync?(): Promise<void>;
-  /** Removes an external installation binding when the local credential update alone is insufficient. */
-  disconnect?(version: number): Promise<void>;
+  requestSync(): Promise<void>;
+  /** Removes the installation binding and credentials while retaining import history. */
+  disconnect(version: number): Promise<void>;
 }

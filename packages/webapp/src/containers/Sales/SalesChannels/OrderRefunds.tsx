@@ -156,8 +156,10 @@ export function OrderRefunds({
     CreditNoteAction.View,
     AbilitySubject.CreditNote,
   );
+  const { refunds } = record;
+  if (!refunds?.length) return null;
+
   const posted = record.status === 'posted';
-  const refunds = record.refunds ?? [];
   const pending = refunds.some(
     /** Only retry missing documents that have enough payment evidence. */
     (refund) =>
@@ -271,7 +273,6 @@ export function OrderRefunds({
     );
   }
 
-  if (!refunds.length) return null;
   return (
     <section className={styles.refunds}>
       {refunds.map(renderRefund)}
