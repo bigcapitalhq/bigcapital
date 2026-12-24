@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
 import type { Knex } from 'knex';
+import { fn } from 'objection';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
 import {
   ChannelActionDto,
@@ -30,8 +31,13 @@ import {
   ChannelContext,
   OrderSnapshot,
 } from './ChannelOrderPreview';
-import { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
+import {
+  isMissingChannelSchema,
+  SalesChannel,
+  SalesChannelProvider,
+} from './models/SalesChannel';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
+import { SalesChannelRefund } from './models/SalesChannelRefund';
 import type { ChannelConnector } from './ChannelConnector';
 
 interface RegisterRow extends SalesChannelRecord {
@@ -144,24 +150,16 @@ export class SalesChannelsService {
     if (!store?.previewId) return result;
     const rows = await SalesChannelRecord.query(db)
       .alias('r')
-      .leftJoin('sales_invoices as i', 'i.id', 'r.invoiceId')
-      .leftJoin('payment_receives as p', 'p.id', 'r.paymentId')
-      .leftJoin(
-        'payment_receives_entries as e',
-        /** Verify the exact allocation between the two linked documents. */
-        (join) => {
-          join.on('e.paymentReceiveId', 'p.id').andOn('e.invoiceId', 'i.id');
-        },
-      )
+      .leftJoinRelated('[invoice, payment, allocation]')
       .where({ 'r.channelId': store.id, 'r.previewId': store.previewId })
       .select(
         'r.*',
-        'i.referenceNo as invoiceReference',
-        'i.deliveredAt',
-        'i.paymentAmount as paidAmount',
-        'p.referenceNo as paymentReference',
-        'p.amount as paymentAmount',
-        'e.paymentAmount as allocatedAmount',
+        'invoice.referenceNo as invoiceReference',
+        'invoice.deliveredAt',
+        'invoice.paymentAmount as paidAmount',
+        'payment.referenceNo as paymentReference',
+        'payment.amount as paymentAmount',
+        'allocation.paymentAmount as allocatedAmount',
       )
       .orderBy('r.id', 'desc')
       .castTo<RegisterRow[]>();
@@ -177,22 +175,19 @@ export class SalesChannelsService {
       );
     if (postedIds.length) {
       try {
-        const claims = await db('sales_channel_refunds as r')
-          .leftJoin('credit_notes as c', 'c.id', 'r.creditNoteId')
-          .leftJoin(
-            'refund_credit_note_transactions as p',
-            'p.id',
-            'r.refundPaymentId',
-          )
+        const claims = await SalesChannelRefund.query(db)
+          .alias('r')
+          .leftJoinRelated('[creditNote, refundPayment]')
           .whereIn('r.recordId', postedIds)
           .select(
             'r.*',
-            'c.amount as creditAmount',
-            'c.refundedAmount',
-            'c.invoicesAmount',
-            'p.amount as returnedAmount',
-            'p.creditNoteId as returnedCreditId',
-          );
+            'creditNote.amount as creditAmount',
+            'creditNote.refundedAmount',
+            'creditNote.invoicesAmount',
+            'refundPayment.amount as returnedAmount',
+            'refundPayment.creditNoteId as returnedCreditId',
+          )
+          .castTo<RefundLink[]>();
         for (const claim of claims) {
           if (!refundClaims.has(claim.recordId))
             refundClaims.set(claim.recordId, []);
@@ -200,7 +195,7 @@ export class SalesChannelsService {
         }
       } catch (error) {
         // Tenants awaiting the refund migration can still view their invoices.
-        if (error.code !== 'ER_NO_SUCH_TABLE') throw error;
+        if (!isMissingChannelSchema(error)) throw error;
         result.canRefund = false;
       }
     }
@@ -641,7 +636,7 @@ export class SalesChannelsService {
         }
         const audit = {
           actionBy: this.cls.get<number>('userId'),
-          actionAt: trx.fn.now(),
+          actionAt: fn.now(0),
         };
         if (body.action !== 'post') {
           await SalesChannelRecord.query(trx)
@@ -663,9 +658,9 @@ export class SalesChannelsService {
             .select('id')
             .where({ channelId: current.id, previewId: current.previewId })
             .whereNot('id', row.id)
-            .whereRaw(
-              "BINARY JSON_UNQUOTE(JSON_EXTRACT(??, '$.transactionId')) = ?",
-              ['snapshot', snapshot.transactionId],
+            .where(
+              SalesChannelRecord.transactionIdExpression(),
+              snapshot.transactionId,
             )
             .first();
           if (duplicate)

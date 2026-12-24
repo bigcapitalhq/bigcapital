@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { fn, ref, type FunctionBuilder } from 'objection';
+import { Item } from '@/modules/Items/models/Item';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { WooCommerceClient, type WooStockTarget } from './WooCommerce.client';
@@ -8,9 +11,11 @@ import { WooCommerceCredentialsService } from './WooCommerceCredentials.service'
 
 const batchSize = 25;
 const inventory = { type: 'inventory', active: true, sellable: true };
+const nonSpace = '[^[:space:]]';
 // Mirror the client's full-name comparison, including whitespace from imported item lists.
-const normalizedName =
-  "LOWER(REGEXP_REPLACE(??, '^[[:space:]]+|[[:space:]]+$', ''))";
+const normalizedName = fn.lower(
+  fn('REGEXP_REPLACE', ref('name'), '^[[:space:]]+|[[:space:]]+$', ''),
+);
 
 interface StockBalance {
   itemId: number;
@@ -35,30 +40,26 @@ export class WooCommerceStockService {
   /** Selects changed inventory by unique SKU, or by unique name for items without a code. */
   private pending(store: SalesChannel) {
     const db = this.tenantDb();
-    const uniqueCodes = db('items')
+    const uniqueCodes = Item.query(db)
       .min('id')
       .where(inventory)
-      .whereRaw("?? REGEXP '[^[:space:]]'", ['code'])
+      .where('code', 'regexp', nonSpace)
       .groupBy('code')
-      .havingRaw('COUNT(*) = 1');
-    const uniqueNames = db('items')
+      .having(fn.count(ref('id')), '=', 1);
+    const uniqueNames = Item.query(db)
       .min('id')
       .where(inventory)
-      .whereRaw("?? REGEXP '[^[:space:]]'", ['name'])
-      .groupByRaw(normalizedName, ['name'])
-      .havingRaw('COUNT(*) = 1');
+      .where('name', 'regexp', nonSpace)
+      .groupBy(normalizedName)
+      .having(fn.count(ref('id')), '=', 1);
 
-    return db('items as i')
-      .leftJoin(
-        'sales_channel_stock as s',
-        /** Only compare against this connection's most recent opt-in. */
-        (join) => {
-          join
-            .on('s.itemId', 'i.id')
-            .andOnVal('s.channelId', store.id)
-            .andOnVal('s.stockSyncVersion', store.stockSyncVersion);
-        },
-      )
+    // Only compare against this connection's most recent opt-in.
+    const checkpoints = SalesChannelStock.query(db)
+      .where({ channelId: store.id, stockSyncVersion: store.stockSyncVersion })
+      .as('s');
+    return Item.query(db)
+      .alias('i')
+      .leftJoin(checkpoints, 's.itemId', 'i.id')
       .where(
         /** Duplicate item codes must never be resolved by picking one of their names. */
         (eligible) =>
@@ -66,9 +67,7 @@ export class WooCommerceStockService {
             /** Only uncoded items can qualify on their name alone. */
             (uncoded) =>
               uncoded
-                .whereRaw("COALESCE(??, '') NOT REGEXP '[^[:space:]]'", [
-                  'i.code',
-                ])
+                .where(fn.coalesce(ref('i.code'), ''), 'not regexp', nonSpace)
                 .whereIn('i.id', uniqueNames),
           ),
       )
@@ -78,34 +77,33 @@ export class WooCommerceStockService {
         (changes) =>
           changes
             .whereNull('s.itemId')
-            .orWhereRaw("BINARY ?? <> BINARY COALESCE(??, '')", [
-              's.sku',
-              'i.code',
-            ])
+            .orWhere(
+              ref('s.sku').castTo('BINARY'),
+              '<>',
+              fn.coalesce(ref('i.code'), ''),
+            )
             // A null checkpoint name means the last SKU match is independent of renames.
-            .orWhereRaw("BINARY ?? <> BINARY COALESCE(??, '')", [
-              's.itemName',
-              'i.name',
-            ])
-            .orWhereRaw('?? <> GREATEST(0, FLOOR(??))', [
+            .orWhere(
+              ref('s.itemName').castTo('BINARY'),
+              '<>',
+              fn.coalesce(ref('i.name'), ''),
+            )
+            .orWhere(
               's.quantity',
-              'i.quantityOnHand',
-            ])
-            .orWhere('s.retryAt', '<=', db.fn.now()),
+              '<>',
+              fn('GREATEST', 0, fn('FLOOR', ref('i.quantityOnHand'))),
+            )
+            .orWhere('s.retryAt', '<=', fn.now(0)),
       )
-      .select<StockBalance[]>(
-        'i.id as itemId',
-        db.raw("COALESCE(??, '') AS ??", ['i.code', 'sku']),
-        db.raw("COALESCE(??, '') AS ??", ['i.name', 'name']),
-        'i.quantityOnHand as quantity',
-      )
+      .select('i.id', 'i.code', 'i.name', 'i.quantityOnHand')
       .orderBy('i.id')
       .limit(batchSize);
   }
 
   /** Stops an in-flight batch when the connection or its settings change. */
   private async current(store: SalesChannel): Promise<boolean> {
-    const match = await this.tenantDb()('sales_channels')
+    const match = await SalesChannel.query(this.tenantDb())
+      .select('id')
       .where({
         id: store.id,
         version: store.version,
@@ -113,7 +111,7 @@ export class WooCommerceStockService {
         stockSyncVersion: store.stockSyncVersion,
       })
       .whereNotNull('credentials')
-      .first('id');
+      .first();
     return !!match;
   }
 
@@ -123,7 +121,7 @@ export class WooCommerceStockService {
     balance: StockBalance,
     target: WooStockTarget,
   ): Promise<boolean | 'unmatched'> {
-    const items = await this.tenantDb()('items')
+    const items = await Item.query(this.tenantDb())
       .where(inventory)
       .where(
         /** Include other eligible items that could claim the same store product. */
@@ -131,10 +129,7 @@ export class WooCommerceStockService {
           candidates.where('id', balance.itemId);
           if (balance.sku.trim()) candidates.orWhere('code', balance.sku);
           if (target.matchedBy === 'name') {
-            candidates.orWhereRaw(normalizedName + ' = LOWER(?)', [
-              'name',
-              balance.name.trim(),
-            ]);
+            candidates.orWhere(normalizedName, fn.lower(balance.name.trim()));
             if (target.sku.trim()) candidates.orWhere('code', target.sku);
           }
         },
@@ -170,16 +165,20 @@ export class WooCommerceStockService {
     let failures = 0;
     for (const item of items) {
       if (!(await this.current(store))) return false;
-      const quantity = Math.max(0, Math.floor(item.quantity));
-      const balance = { ...item, quantity };
-      let retryAt: Knex.Raw | null = null;
-      let itemName: string | null = item.name;
+      const balance: StockBalance = {
+        itemId: item.id,
+        sku: item.code ?? '',
+        name: item.name ?? '',
+        quantity: Math.max(0, Math.floor(item.quantityOnHand)),
+      };
+      let retryAt: FunctionBuilder | null = null;
+      let itemName: string | null = balance.name;
       try {
         const result = await this.client.syncStock(
           store.storeUrl,
           credentials,
-          { sku: item.sku, name: item.name },
-          quantity,
+          { sku: balance.sku, name: balance.name },
+          balance.quantity,
           /** Ignore superseded balances or an opt-out during the store lookup. */
           (target) => this.canWrite(store, balance, target),
         );
@@ -187,23 +186,23 @@ export class WooCommerceStockService {
         if (result === 'sku') itemName = null;
         // Recheck unmatched items daily or as soon as their name, code or balance changes.
         if (result === 'unmatched')
-          retryAt = db.raw('DATE_ADD(NOW(), INTERVAL 1 DAY)');
+          retryAt = fn('ADDTIME', fn.now(0), '24:00:00');
       } catch {
         // Never mark a failed write as published or let one SKU block the rest of the catalog.
-        retryAt = db.raw('DATE_ADD(NOW(), INTERVAL 1 MINUTE)');
+        retryAt = fn('ADDTIME', fn.now(0), '00:01:00');
         failures++;
       }
-      await db('sales_channel_stock')
+      await SalesChannelStock.query(db)
         .insert({
           channelId: store.id,
           stockSyncVersion: store.stockSyncVersion,
-          itemId: item.itemId,
-          sku: item.sku,
+          itemId: balance.itemId,
+          sku: balance.sku,
           itemName,
-          quantity,
+          quantity: balance.quantity,
           retryAt,
         })
-        .onConflict(['channelId', 'itemId'])
+        .onConflict(SalesChannelStock.idColumn)
         .merge();
     }
     if (failures)

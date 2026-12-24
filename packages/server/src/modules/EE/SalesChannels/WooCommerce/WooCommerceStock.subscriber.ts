@@ -13,6 +13,10 @@ import type {
   IInventoryTransactionsDeletedPayload,
 } from '@/modules/InventoryCost/types/InventoryCost.types';
 import { getChangedInventoryItemIds } from '@/modules/ItemReorderPoints/ItemReorderPoints.utils';
+import {
+  isMissingChannelSchema,
+  SalesChannel,
+} from '@/modules/SalesChannels/models/SalesChannel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
@@ -81,13 +85,14 @@ export class WooCommerceStockSubscriber {
       /** Skip disconnected, paused, disabled and not-yet-migrated workspaces. */
       async () => {
         try {
-          const store = await db('sales_channels')
+          const store = await SalesChannel.query(db)
+            .select('id')
             .where({ provider: 'woocommerce', status: 'connected' })
             .whereNotNull('stockSyncVersion')
-            .first('id');
+            .first();
           if (store) await this.queue.enqueueStock(organizationId);
         } catch (error) {
-          if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code))
+          if (!isMissingChannelSchema(error, 'stockSyncVersion'))
             this.logger.warn(
               'Could not check WooCommerce stock preferences. The next scheduled scan will retry.',
             );

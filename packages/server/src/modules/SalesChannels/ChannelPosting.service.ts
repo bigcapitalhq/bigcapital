@@ -2,13 +2,20 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { bignumber } from 'mathjs';
 import * as moment from 'moment';
+import type { QueryBuilder } from 'objection';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { Account } from '../Accounts/models/Account.model';
+import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
+import { Customer } from '../Customers/models/Customer';
 import { FeaturesManager } from '../Features/FeaturesManager';
 import { CreatePaymentReceivedService } from '../PaymentReceived/commands/CreatePaymentReceived.serivce';
+import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { CreateSaleInvoice } from '../SaleInvoices/commands/CreateSaleInvoice.service';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
@@ -100,16 +107,18 @@ export class ChannelPostingService {
     const duplicates = new Set<string>();
     if (!references.length) return duplicates;
 
-    for (const table of [
-      'sales_invoices',
-      'sales_receipts',
-      'payment_receives',
-    ]) {
-      const matches = await db(table)
+    /** Add matching references without loading the complete document or payment. */
+    async function collect<
+      T extends SaleInvoice | SaleReceipt | PaymentReceived,
+    >(query: QueryBuilder<T>) {
+      const matches = await query
         .distinct('referenceNo')
         .whereIn('referenceNo', references);
       for (const match of matches) duplicates.add(match.referenceNo);
     }
+    await collect(SaleInvoice.query(db));
+    await collect(SaleReceipt.query(db));
+    await collect(PaymentReceived.query(db));
     return duplicates;
   }
 
@@ -213,15 +222,14 @@ export class ChannelPostingService {
       );
     }
 
-    const customer = await trx('contacts')
-      .where({
+    const customer = await Customer.query(trx)
+      .select('id')
+      .forUpdate()
+      .findOne({
         id: sale.customerId,
-        contactService: 'customer',
         active: true,
         currencyCode: sale.currency,
-      })
-      .forUpdate()
-      .first('id');
+      });
     if (!customer) throw new ConflictException('Review the customer mapping.');
 
     const incomeIds = new Set<number>();
@@ -230,8 +238,8 @@ export class ChannelPostingService {
       incomeIds.add(line.incomeAccountId);
       if (line.taxRateId) taxIds.add(line.taxRateId);
     }
-    const accounts = await trx('accounts')
-      .whereIn('id', [sale.clearingAccountId, ...incomeIds])
+    const accounts = await Account.query(trx)
+      .findByIds([sale.clearingAccountId, ...incomeIds])
       .where({ active: true })
       .forUpdate()
       .select('id', 'accountType', 'currencyCode');
@@ -258,8 +266,8 @@ export class ChannelPostingService {
       if (!(await this.features.accessible(Features.SALES_TAX))) {
         throw new ConflictException('Sales tax is disabled.');
       }
-      const taxes = await trx('tax_rates')
-        .whereIn('id', [...taxIds])
+      const taxes = await TaxRateModel.query(trx)
+        .findByIds([...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')
         .forUpdate()
@@ -307,12 +315,12 @@ export class ChannelPostingService {
       );
     }
 
-    const totals = await trx('accounts_transactions')
+    const totals = await AccountTransaction.query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .orWhere({ referenceType: 'PaymentReceive', referenceId: paymentId })
       .groupBy('referenceType', 'basis')
       .select('referenceType', 'basis')
-      .sum({ debit: 'debit', credit: 'credit' });
+      .modify('creditDebitSummation');
     const expected = new Set([
       'SaleInvoice:' + AccountingBasis.Accrual,
       'PaymentReceive:' + AccountingBasis.Accrual,

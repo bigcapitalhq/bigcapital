@@ -3,7 +3,13 @@ import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { DatabaseColumn } from '@/models/DatabaseColumn';
+import { Account } from '../Accounts/models/Account.model';
+import { Branch } from '../Branches/models/Branch.model';
+import { Customer } from '../Customers/models/Customer';
 import { FeaturesManager } from '../Features/FeaturesManager';
+import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { currencyDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
@@ -39,21 +45,18 @@ export class ChannelMappingsService {
     };
     if (!mappings) return context;
 
-    const customer = await db('contacts')
-      .where({
-        id: mappings.customerId,
-        contactService: 'customer',
-        active: true,
-        currencyCode: currency,
-      })
-      .first('id');
+    const customer = await Customer.query(db).select('id').findOne({
+      id: mappings.customerId,
+      active: true,
+      currencyCode: currency,
+    });
     if (!customer)
       mappingIssues.push('Select an active customer in the base currency.');
     const branches = await this.features.accessible(Features.BRANCHES);
     if (
       branches &&
       (!mappings.branchId ||
-        !(await db('branches').where({ id: mappings.branchId }).first('id')))
+        !(await Branch.query(db).select('id').findById(mappings.branchId)))
     ) {
       mappingIssues.push('Select the branch for this store.');
     }
@@ -83,8 +86,8 @@ export class ChannelMappingsService {
     }
     const gatewayIssue = rules.gatewayIssue?.(methods);
     if (gatewayIssue) mappingIssues.push(gatewayIssue);
-    const accounts = await db('accounts')
-      .whereIn('id', [...incomeIds, ...clearingMethods.keys()])
+    const accounts = await Account.query(db)
+      .findByIds([...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
     for (const account of accounts) {
@@ -122,17 +125,15 @@ export class ChannelMappingsService {
     if (taxIds.size) {
       // Older workspaces can still post sales whose tax fits their existing column.
       if (currencyDecimals(currency) > 2) {
-        const taxColumn = await db('information_schema.columns')
-          .whereRaw('TABLE_SCHEMA = DATABASE()')
-          .where({
-            tableName: 'SALES_INVOICES',
-            columnName: 'TAX_AMOUNT_WITHHELD',
-          })
-          .first('numericScale');
+        const taxColumn = await DatabaseColumn.findColumn(
+          db,
+          SaleInvoice,
+          'taxAmountWithheld',
+        );
         context.invoiceTaxDecimals = Number(taxColumn?.numericScale ?? 2);
       }
-      const taxes = await db('tax_rates')
-        .whereIn('id', [...taxIds])
+      const taxes = await TaxRateModel.query(db)
+        .findByIds([...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')
         .select('id', 'rate');

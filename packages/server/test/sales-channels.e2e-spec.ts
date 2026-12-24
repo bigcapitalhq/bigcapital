@@ -10,6 +10,21 @@ import {
 import { ConflictException } from '@nestjs/common';
 import axios from 'axios';
 import * as moment from 'moment-timezone';
+import type { Knex } from 'knex';
+import type { PartialModelObject } from 'objection';
+import { Item } from '@/modules/Items/models/Item';
+import {
+  isMissingChannelSchema,
+  SalesChannel,
+} from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
+import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
+import { SalesChannelRefund } from '@/modules/SalesChannels/models/SalesChannelRefund';
+import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
+import { PaymentReceived } from '@/modules/PaymentReceived/models/PaymentReceived';
+import { PaymentReceivedEntry } from '@/modules/PaymentReceived/models/PaymentReceivedEntry';
+import { CreditNote } from '@/modules/CreditNotes/models/CreditNote';
+import { RefundCreditNote } from '@/modules/CreditNoteRefunds/models/RefundCreditNote';
 import type { Job } from 'bullmq';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
@@ -124,6 +139,39 @@ function restoreClient() {
 }
 afterEach(restoreClient);
 afterAll(restoreFixture);
+
+/** Exercise the real driver and ORM errors without changing the tenant schema. */
+async function pendingChannelMigration() {
+  class UnmigratedChannel extends SalesChannel {
+    /** Simulate a workspace that does not have the channel table yet. */
+    static get tableName() {
+      return 'unmigrated_sales_channels';
+    }
+  }
+  const db = await getTenantDb();
+  const missingTable = await UnmigratedChannel.query(db)
+    .first()
+    .catch(
+      /** Retain the wrapped MariaDB error for the same checks made by invoice reads. */
+      (error: unknown) => error,
+    );
+  expect(isMissingChannelSchema(missingTable)).toBe(true);
+
+  const missingColumn = await SalesChannel.query(db)
+    .select('stockSyncVersion', 'unmigrated.syncCursor')
+    .first()
+    .catch(
+      /** The selected stock column appears in the SQL but is not the missing field. */
+      (error: unknown) => error,
+    );
+  expect(isMissingChannelSchema(missingColumn, 'syncCursor')).toBe(true);
+  expect(isMissingChannelSchema(missingColumn, 'stockSyncVersion')).toBe(false);
+  expect(isMissingChannelSchema(missingColumn)).toBe(false);
+}
+it(
+  'distinguishes a pending sales channel migration from other query errors',
+  pendingChannelMigration,
+);
 
 /** Overrides only the metadata returned to this test without changing the organization. */
 function useBaseCurrency(currency: string) {
@@ -497,7 +545,9 @@ async function scheduledSync() {
   const binding = { provider: 'woocommerce' };
   /** Reads the persisted polling boundary independently of the last preview time. */
   async function cursor() {
-    const row = await db('sales_channels').where(binding).first('syncCursor');
+    const row = await SalesChannel.query(db)
+      .select('syncCursor')
+      .findOne(binding);
     return row.syncCursor;
   }
   try {
@@ -510,7 +560,7 @@ async function scheduledSync() {
       orgainzationId,
     );
     // A store connected before the date preference keeps its original 24-hour first scan.
-    await db('sales_channels').where(binding).update({
+    await SalesChannel.query(db).where(binding).patch({
       syncCursor: null,
       transactionStartDate: null,
     });
@@ -546,7 +596,7 @@ async function scheduledSync() {
     expect(after.records[0].paymentId).toBeUndefined();
 
     const position = Math.floor(Date.now() / 1000) - 900;
-    await db('sales_channels').where(binding).update({ syncCursor: position });
+    await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
     refunds.mockRejectedValueOnce(new Error('Store unavailable'));
     await expect(runSync()).rejects.toThrow('WooCommerce order sync failed.');
     expect(await cursor()).toBe(position);
@@ -577,7 +627,7 @@ async function scheduledSync() {
       }),
     );
     expect(completed.records).toContainEqual(after.records[0]);
-    await db('sales_channels').where(binding).update({ syncCursor: position });
+    await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
     orders
       .mockRejectedValueOnce(new WooCommerceScanLimit())
       .mockRejectedValueOnce(new WooCommerceScanLimit());
@@ -594,7 +644,7 @@ async function scheduledSync() {
       version: completed.version,
       status: 'paused',
     }).expect(200);
-    await db('sales_channels').where(binding).update({ syncCursor: position });
+    await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
     orders.mockClear();
     await runSync();
     expect(orders).not.toHaveBeenCalled();
@@ -667,9 +717,9 @@ async function transactionStartDate() {
 
   /** Reads the independent order and inventory checkpoints. */
   function progress() {
-    return db('sales_channels')
-      .where(binding)
-      .first('syncCursor', 'stockSyncVersion');
+    return SalesChannel.query(db)
+      .select('syncCursor', 'stockSyncVersion')
+      .findOne(binding);
   }
 
   try {
@@ -735,9 +785,9 @@ async function transactionStartDate() {
       status: 'connected',
     }).expect(200);
     const marker = 'a'.repeat(64);
-    await db('sales_channels')
+    await SalesChannel.query(db)
       .where(binding)
-      .update({ pendingWebhook: marker });
+      .patch({ pendingWebhook: marker });
     await runSync({ orderId: String(old.id), marker });
     expect((await state()).ordersChanged).toBe(false);
     expect(lookup).toHaveBeenCalledTimes(1);
@@ -767,9 +817,9 @@ async function transactionStartDate() {
     );
   } finally {
     await disconnectTestStore();
-    await db('sales_channels')
+    await SalesChannel.query(db)
       .where(binding)
-      .update({
+      .patch({
         transactionStartDate: initial.transactionStartDate ?? null,
         syncCursor: null,
       });
@@ -786,6 +836,11 @@ function setStockSync(version: number, enabled: unknown) {
     .put(route + '/preferences')
     .set(authHeaders())
     .send({ version, stock_sync_enabled: enabled });
+}
+
+/** Insert each inventory fixture separately because MariaDB returns only one generated ID per insert. */
+async function insertStockItems(db: Knex, items: PartialModelObject<Item>[]) {
+  for (const item of items) await Item.query(db).insert(item);
 }
 
 /** Exercises opt-in, committed movements, retry and opt-out using a real tenant and a simulated store. */
@@ -842,7 +897,7 @@ async function stockPreferences() {
   ];
   try {
     expect(connected.body.stock_sync_enabled).toBe(false);
-    await db('items').insert([
+    await insertStockItems(db, [
       { ...item, code: sku, name: sku },
       { ...item, code: duplicate },
       { ...item, code: duplicate },
@@ -850,7 +905,9 @@ async function stockPreferences() {
       { ...item, code: codes[3], sellable: false },
       { ...item, code: codes[4], type: 'service' },
     ]);
-    const { id: itemId } = await db('items').where({ code: sku }).first('id');
+    const { id: itemId } = await Item.query(db)
+      .select('id')
+      .findOne({ code: sku });
     await runSync(undefined, STOCK_JOB);
     expect(sync).not.toHaveBeenCalled();
     await setStockSync(version, 'false').expect(400);
@@ -902,9 +959,9 @@ async function stockPreferences() {
       .expect(200);
     sync.mockRejectedValueOnce(new Error('Temporary store failure'));
     await runSync(undefined, STOCK_JOB);
-    const checkpoint = db('sales_channel_stock').where({ itemId });
+    const checkpoint = SalesChannelStock.query(db).where({ itemId });
     expect((await checkpoint.clone().first()).retryAt).toBeTruthy();
-    await checkpoint.clone().update({ retryAt: new Date(0) });
+    await checkpoint.clone().patch({ retryAt: new Date(0) });
     await runSync(undefined, STOCK_JOB);
     expect(writes).toEqual([5, 8, 5]);
 
@@ -912,7 +969,7 @@ async function stockPreferences() {
       version: saved.body.version,
       status: 'paused',
     }).expect(200);
-    await db('items').where({ id: itemId }).update({ quantityOnHand: -2 });
+    await Item.query(db).findById(itemId).patch({ quantityOnHand: -2 });
     await runSync(undefined, STOCK_JOB);
     const disabled = await setStockSync(paused.body.version, false).expect(200);
     const resumed = await post(route + '/status', {
@@ -926,7 +983,7 @@ async function stockPreferences() {
     expect(writes).toEqual([5, 8, 5, 0]);
   } finally {
     await disconnectTestStore();
-    await db('items').whereIn('code', codes).delete();
+    await Item.query(db).whereIn('code', codes).delete();
   }
   expect((await state()).stockSyncEnabled).toBe(false);
 }
@@ -996,7 +1053,7 @@ async function stockNameMatching() {
   const connected = await post(finish, approval).expect(200);
   const item = { type: 'inventory', active: true, sellable: true };
   try {
-    await db('items').insert([
+    await insertStockItems(db, [
       { ...item, code: ownerSku, name: prefix + ' Owner', quantityOnHand: 4 },
       { ...item, code: null, name: products[0].name, quantityOnHand: 99 },
       { ...item, code: null, name: prefix + ' UNCODED', quantityOnHand: 6 },
@@ -1017,16 +1074,16 @@ async function stockNameMatching() {
       [23, 8],
     ]);
     get.mockClear();
-    await db('items')
+    await Item.query(db)
       .where({ code: ownerSku })
-      .update({ name: prefix + ' Updated owner' });
+      .patch({ name: prefix + ' Updated owner' });
     await runSync(undefined, STOCK_JOB);
     expect(get).not.toHaveBeenCalled();
 
     products[1].name = prefix + ' Renamed';
-    await db('items')
+    await Item.query(db)
       .where({ name: prefix + ' UNCODED' })
-      .update({ name: products[1].name });
+      .patch({ name: products[1].name });
     await runSync(undefined, STOCK_JOB);
     expect(get).toHaveBeenCalledTimes(1);
     expect(get.mock.calls[0][1].params.search).toBe(products[1].name);
@@ -1038,7 +1095,7 @@ async function stockNameMatching() {
     ]);
   } finally {
     await disconnectTestStore();
-    await db('items')
+    await Item.query(db)
       .where('name', 'like', prefix + '%')
       .delete();
   }
@@ -1244,6 +1301,26 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       revision: record.revision,
     };
     if (!currency && !cashOnDelivery) {
+      // Provider references are case-sensitive even when the tenant's default collation is not.
+      const reference = SalesChannelRecord.query(db)
+        .select('id')
+        .where({ id: record.id });
+      expect(
+        await reference
+          .clone()
+          .where(
+            SalesChannelRecord.transactionIdExpression(),
+            sale.transaction_id,
+          ),
+      ).toHaveLength(1);
+      expect(
+        await reference
+          .clone()
+          .where(
+            SalesChannelRecord.transactionIdExpression(),
+            sale.transaction_id.toUpperCase(),
+          ),
+      ).toHaveLength(0);
       // A webhook can introduce a duplicate while the original approval dialog is open.
       const duplicate = {
         ...sale,
@@ -1261,7 +1338,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         );
       }
       await post(path, approval).expect(409);
-      expect(await db('sales_invoices').where({ customerId })).toHaveLength(0);
+      expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(0);
     }
     await post(path, { ...approval, confirmed: false }).expect(400);
     await post(path, { action: 'exclude', revision: record.revision }).expect(
@@ -1278,8 +1355,10 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     expect(restored.status).toBe('ready');
     reread.mockResolvedValueOnce({ ...sale, status: 'cancelled' });
     await post(path, { ...approval, revision: restored.revision }).expect(409);
-    expect(await db('sales_invoices').where({ customerId })).toHaveLength(0);
-    expect(await db('payment_receives').where({ customerId })).toHaveLength(0);
+    expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(0);
+    expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
+      0,
+    );
 
     const refreshed = await previewOrder();
     const confirmed = { ...approval, revision: refreshed.revision };
@@ -1290,12 +1369,14 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     await post(path, confirmed).expect(409);
     expect(collect).toHaveBeenCalledTimes(1);
     collect.mockRestore();
-    expect(await db('sales_invoices').where({ customerId })).toHaveLength(0);
-    expect(await db('payment_receives').where({ customerId })).toHaveLength(0);
+    expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(0);
+    expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
+      0,
+    );
     expect(
-      await db('sales_channel_records')
-        .where({ id: record.id })
-        .first('invoiceId', 'paymentId', 'paymentClaim'),
+      await SalesChannelRecord.query(db)
+        .select('invoiceId', 'paymentId', 'paymentClaim')
+        .findById(record.id),
     ).toEqual({ invoiceId: null, paymentId: null, paymentClaim: null });
 
     const [approved, concurrent] = await Promise.all([
@@ -1319,7 +1400,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       paymentId: posted.paymentId,
     });
 
-    const invoice = await db('sales_invoices')
+    const invoice = await SaleInvoice.query(db)
       .where({ customerId })
       .select(
         'id',
@@ -1337,7 +1418,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         taxAmountWithheld: tax,
       },
     ]);
-    const payments = await db('payment_receives')
+    const payments = await PaymentReceived.query(db)
       .where({ customerId })
       .select(
         'id',
@@ -1346,9 +1427,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         'depositAccountId',
         'referenceNo',
       );
-    const { channelId } = await db('sales_channel_records')
-      .where({ id: record.id })
-      .first('channelId');
+    const { channelId } = await SalesChannelRecord.query(db)
+      .select('channelId')
+      .findById(record.id);
     const paymentReference = cashOnDelivery
       ? `WooCommerce ${channelId} #${sale.id} COD`
       : sale.transaction_id;
@@ -1389,6 +1470,22 @@ async function approveSale(currency = '', cashOnDelivery = false) {
           debit: { amount: total },
         }),
       );
+    }
+
+    if (!currency && !cashOnDelivery) {
+      // Even unchanged document totals must not hide an edited payment allocation.
+      const allocation = PaymentReceivedEntry.query(db).where({
+        paymentReceiveId: posted.paymentId,
+        invoiceId: posted.invoiceId,
+      });
+      try {
+        await allocation.clone().patch({ paymentAmount: total - 1 });
+        expect((await state()).records[0].issues).toContainEqual(
+          expect.stringMatching(/linked invoice or payment/i),
+        );
+      } finally {
+        await allocation.clone().patch({ paymentAmount: total });
+      }
     }
 
     // A refund on a previously posted order must surface even outside the order scan.
@@ -1448,9 +1545,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       }).expect(409);
     }
     // Keep the original claim even when someone changes the payment reference.
-    await db('payment_receives')
-      .where({ id: posted.paymentId })
-      .update({
+    await PaymentReceived.query(db)
+      .findById(posted.paymentId)
+      .patch({
         referenceNo: cashOnDelivery
           ? `WooCommerce ${channelId} #${next.id} COD`
           : 'edited-' + paymentReference,
@@ -1464,12 +1561,14 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         expect.stringMatching(/linked invoice or payment/i),
       );
     } finally {
-      await db('payment_receives')
-        .where({ id: posted.paymentId })
-        .update({ referenceNo: paymentReference });
+      await PaymentReceived.query(db)
+        .findById(posted.paymentId)
+        .patch({ referenceNo: paymentReference });
     }
-    expect(await db('sales_invoices').where({ customerId })).toHaveLength(1);
-    expect(await db('payment_receives').where({ customerId })).toHaveLength(1);
+    expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(1);
+    expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
+      1,
+    );
 
     // Bring in a taxable credit by webhook, then the remaining balance through the scheduler.
     const partial: WooRefund = {
@@ -1524,9 +1623,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       failedPayment.mockRestore();
       const pending = (await state()).records[0];
       expect(pending.issues).toContainEqual(expect.stringMatching(/pending/i));
-      expect(await db('credit_notes').where({ customerId })).toHaveLength(0);
+      expect(await CreditNote.query(db).where({ customerId })).toHaveLength(0);
       expect(
-        await db('sales_channel_refunds').where({ recordId: record.id }),
+        await SalesChannelRefund.query(db).where({ recordId: record.id }),
       ).toHaveLength(0);
       await post(path, {
         action: 'syncRefunds',
@@ -1564,9 +1663,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     };
     orders.mockResolvedValue([fullyRefunded]);
     refunds.mockResolvedValue([rest]);
-    await db('sales_channels')
+    await SalesChannel.query(db)
       .where({ id: channelId })
-      .update({ syncCursor: Math.floor(Date.now() / 1000) - 900 });
+      .patch({ syncCursor: Math.floor(Date.now() / 1000) - 900 });
     await runSync();
     const completed = (await state()).records[0];
     expect(completed.issues).toEqual([]);
@@ -1582,17 +1681,15 @@ async function approveSale(currency = '', cashOnDelivery = false) {
     );
     expect((await previewOrder()).refunds).toEqual(completed.refunds);
     for (const refund of completed.refunds) {
-      const credit = await db('credit_notes')
-        .where({ id: refund.creditNoteId })
-        .first();
+      const credit = await CreditNote.query(db).findById(refund.creditNoteId);
       expect(credit).toMatchObject({
         customerId,
         amount: refund.amount,
         refundedAmount: refund.amount,
       });
-      const returned = await db('refund_credit_note_transactions')
-        .where({ id: refund.refundPaymentId })
-        .first();
+      const returned = await RefundCreditNote.query(db).findById(
+        refund.refundPaymentId,
+      );
       expect(returned).toMatchObject({
         creditNoteId: credit.id,
         fromAccountId: depositAccountId,
@@ -1609,11 +1706,13 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       }
     }
     expect(
-      await db('sales_channel_refunds').where({ recordId: record.id }),
+      await SalesChannelRefund.query(db).where({ recordId: record.id }),
     ).toHaveLength(2);
-    expect(await db('credit_notes').where({ customerId })).toHaveLength(2);
-    expect(await db('sales_invoices').where({ customerId })).toHaveLength(1);
-    expect(await db('payment_receives').where({ customerId })).toHaveLength(1);
+    expect(await CreditNote.query(db).where({ customerId })).toHaveLength(2);
+    expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(1);
+    expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
+      1,
+    );
 
     if (cashOnDelivery) {
       // A manual refund records the credit with the original sale, pending actual cash confirmation.
@@ -1686,7 +1785,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         refundPaymentId: expect.any(Number),
       });
       expect(
-        await db('refund_credit_note_transactions').where({
+        await RefundCreditNote.query(db).where({
           creditNoteId: creditId,
         }),
       ).toHaveLength(1);

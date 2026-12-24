@@ -1,6 +1,14 @@
-import type { Knex } from 'knex';
+import knex, { type Knex } from 'knex';
+import { knexSnakeCaseMappers, type Model } from 'objection';
 import { ConflictException } from '@nestjs/common';
+import { BaseQueryBuilder } from '@/models/Model';
+import { Account } from '../Accounts/models/Account.model';
+import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
+import { Customer } from '../Customers/models/Customer';
+import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
+import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { SaleInvoiceSmsNotificationSubscriber } from '../SaleInvoices/subscribers/SaleInvoiceSmsNotificationSubscriber';
 import { PaymentReceivedSmsNotificationSubscriber } from '../PaymentReceived/subscribers/PaymentReceivedSmsNotificationSubscriber';
 import {
@@ -39,6 +47,16 @@ const sale: ChannelSale = {
   ],
 };
 
+const db = knex({
+  client: 'mysql2',
+  ...knexSnakeCaseMappers({ upperCase: true }),
+});
+
+/** Releases the connectionless tenant query builder after the suite. */
+afterAll(async () => {
+  await db.destroy();
+});
+
 /** Builds an isolated tenant transaction with the expected result of each native subscriber. */
 function setup() {
   const invoices = {
@@ -59,20 +77,20 @@ function setup() {
     balance: 100,
     taxAmountWithheld: 10,
     currencyCode: 'USD',
-    withGraphFetched: jest.fn().mockResolvedValue(paid),
   };
+  /** Imitates the tenant query results for mappings and the post-write integrity checks. */
   const rows = {
-    sales_invoices: [],
-    sales_receipts: [],
-    payment_receives: [] as { referenceNo: string }[],
-    contacts: [{ id: 42 }],
+    invoices: [] as { referenceNo: string }[],
+    receipts: [] as { referenceNo: string }[],
+    payments: [] as { referenceNo: string }[],
+    customer: { id: 42 },
     accounts: [
       { id: 101, accountType: 'bank', currencyCode: 'USD' },
       { id: 102, accountType: 'income', currencyCode: 'USD' },
       { id: 103, accountType: 'other-income', currencyCode: 'USD' },
     ],
-    tax_rates: [{ id: 3, rate: 10 }],
-    accounts_transactions: [
+    taxRates: [{ id: 3, rate: 10 }],
+    transactions: [
       {
         referenceType: 'SaleInvoice',
         basis: 'accrual',
@@ -94,32 +112,34 @@ function setup() {
     ],
   };
 
-  /** Imitates the tenant queries used for mappings and the post-write integrity checks. */
-  function query(table: keyof typeof rows) {
-    const builder = {
-      where: jest.fn().mockReturnThis(),
-      orWhere: jest.fn().mockReturnThis(),
-      distinct: jest.fn().mockReturnThis(),
-      whereNull: jest.fn().mockReturnThis(),
-      whereIn: jest.fn().mockReturnThis(),
-      forUpdate: jest.fn().mockReturnThis(),
-      first: jest.fn().mockResolvedValue(rows[table][0]),
-      select: jest.fn().mockReturnThis(),
-      groupBy: jest.fn().mockReturnThis(),
-      sum: jest.fn().mockResolvedValue(rows[table]),
-    };
-    if (table === 'accounts' || table === 'tax_rates') {
-      builder.select.mockResolvedValue(rows[table]);
-    } else {
-      builder.whereIn.mockResolvedValue(rows[table]);
-    }
-    return builder;
-  }
-
-  const trx = query as unknown as Knex.Transaction;
-  jest.spyOn(SaleInvoice, 'query').mockReturnValue({
-    findById: jest.fn().mockReturnValue(issued),
-  } as unknown as ReturnType<typeof SaleInvoice.query>);
+  const trx = db as Knex.Transaction;
+  const queries: Knex.Sql[] = [];
+  jest.spyOn(BaseQueryBuilder.prototype, 'execute').mockImplementation(
+    /** Compile the real tenant queries and supply the expected subscriber results in memory. */
+    async function (this: BaseQueryBuilder<Model>) {
+      expect(this.knex()).toBe(trx);
+      queries.push(this.toKnexQuery().toSQL());
+      switch (this.modelClass()) {
+        case Customer:
+          return rows.customer;
+        case Account:
+          return rows.accounts;
+        case TaxRateModel:
+          return rows.taxRates;
+        case AccountTransaction:
+          return rows.transactions;
+        case SaleInvoice:
+          if (this.hasWithGraph()) return paid;
+          return this.has('findById') ? issued : rows.invoices;
+        case SaleReceipt:
+          return rows.receipts;
+        case PaymentReceived:
+          return rows.payments;
+        default:
+          throw new Error('Unexpected posting query.');
+      }
+    },
+  );
 
   const service = new ChannelPostingService(
     invoices as never,
@@ -129,7 +149,17 @@ function setup() {
     /** Supplies the fixture connection for the preview duplicate check. */
     () => trx,
   );
-  return { service, invoices, payments, features, rows, issued, paid, trx };
+  return {
+    service,
+    invoices,
+    payments,
+    features,
+    rows,
+    issued,
+    paid,
+    trx,
+    queries,
+  };
 }
 
 afterEach(
@@ -140,11 +170,27 @@ afterEach(
 );
 /** Verifies that both native commands use the same identity and suppress buyer messages. */
 async function postApprovedSale() {
-  const { service, invoices, payments, trx } = setup();
+  const { service, invoices, payments, trx, queries } = setup();
   await expect(service.post(sale, trx)).resolves.toEqual({
     invoiceId: 12,
     paymentId: 13,
   });
+  expect(queries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        sql: expect.stringMatching(/CONTACT_SERVICE.*for update/i),
+        bindings: expect.arrayContaining(['customer', sale.customerId]),
+      }),
+      expect.objectContaining({
+        sql: expect.stringMatching(
+          /TAX_RATES.*IS_COMPOUND.*DELETED_AT.*for update/i,
+        ),
+      }),
+      expect.objectContaining({
+        sql: expect.stringMatching(/CURRENCY_CODE.*ACCOUNTS.*for update/i),
+      }),
+    ]),
+  );
   expect(invoices.createSaleInvoice).toHaveBeenCalledWith(
     expect.objectContaining({
       customerId: 42,
@@ -190,7 +236,7 @@ async function postApprovedSale() {
 /** A manual entry recorded between preview and approval cannot be posted again. */
 async function rejectDuplicateReferences() {
   const { service, rows, trx, invoices } = setup();
-  rows.payment_receives.push({ referenceNo: sale.transactionId });
+  rows.payments.push({ referenceNo: sale.transactionId });
   expect(await service.findDuplicateReferences([sale.transactionId])).toEqual(
     new Set([sale.transactionId]),
   );
@@ -242,7 +288,7 @@ async function revalidateMappings() {
   await expect(service.post({ ...sale, total: 109.99 }, trx)).rejects.toThrow(
     /approved total/,
   );
-  rows.tax_rates[0].rate = 5;
+  rows.taxRates[0].rate = 5;
   await expect(service.post(sale, trx)).rejects.toThrow(/tax mapping/);
   features.accessible.mockResolvedValue(false);
   await expect(service.post(sale, trx)).rejects.toThrow(/disabled/);
@@ -258,9 +304,9 @@ async function detectIncompletePostings() {
   await expect(service.post(sale, trx)).rejects.toThrow('Period locked');
   expect(payments.createPaymentReceived).not.toHaveBeenCalled();
 
-  rows.accounts_transactions[2].credit = 109.99;
+  rows.transactions[2].credit = 109.99;
   await expect(service.post(sale, trx)).rejects.toThrow(/ledgers/);
-  rows.accounts_transactions.pop();
+  rows.transactions.pop();
   await expect(service.post(sale, trx)).rejects.toThrow(/ledgers/);
   paid.taxes.length = 0;
   await expect(service.post(sale, trx)).rejects.toThrow(/missing tax/);

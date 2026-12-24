@@ -1,4 +1,9 @@
 import type { Knex } from 'knex';
+import {
+  isMissingChannelSchema,
+  type SalesChannelProvider,
+} from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import type { SaleInvoiceResponseDto } from '../dtos/SaleInvoiceResponse.dto';
 
 type Invoice = Pick<SaleInvoiceResponseDto, 'id' | 'salesChannelProvider'>;
@@ -16,14 +21,16 @@ export async function attachInvoiceSalesChannels(
   );
   const providers = new Map<number, string>();
   try {
-    const links = await db('sales_channel_records as r')
-      .join('sales_channels as c', 'c.id', 'r.channelId')
+    const links = await SalesChannelRecord.query(db)
+      .alias('r')
+      .joinRelated('channel')
       .whereIn('r.invoiceId', ids)
-      .select('r.invoiceId', 'c.provider');
+      .select('r.invoiceId', 'channel.provider')
+      .castTo<{ invoiceId: number; provider: SalesChannelProvider }[]>();
     for (const link of links) providers.set(link.invoiceId, link.provider);
   } catch (error) {
     // Keep invoice reads available to tenants awaiting the sales channels migration.
-    if (error.code === 'ER_NO_SUCH_TABLE') return;
+    if (isMissingChannelSchema(error)) return;
     throw error;
   }
 

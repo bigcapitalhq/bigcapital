@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import * as moment from 'moment-timezone';
+import { DatabaseColumn } from '@/models/DatabaseColumn';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -67,10 +68,11 @@ export class WooCommerceSyncService {
   async sync(change?: WooCommerceSyncChange): Promise<boolean> {
     const db = this.tenantDb();
     // Tenant migrations can roll out independently of the API and the workers.
-    const migrated = await db('information_schema.columns')
-      .whereRaw('TABLE_SCHEMA = DATABASE()')
-      .where({ tableName: 'SALES_CHANNELS', columnName: 'SYNC_CURSOR' })
-      .first('columnName');
+    const migrated = await DatabaseColumn.findColumn(
+      db,
+      SalesChannel,
+      'syncCursor',
+    );
     if (!migrated) return false;
 
     const until = Math.floor(Date.now() / 1000);
