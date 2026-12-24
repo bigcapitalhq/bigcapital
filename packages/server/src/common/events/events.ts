@@ -767,9 +767,13 @@ export const events = {
 
   // Import files.
   import: {
+    onFileUploaded: 'onImportFileUploaded',
+    onColumnsMapped: 'onImportColumnsMapped',
+    onPreviewed: 'onImportFilePreviewed',
     onProcessing: 'onImportFileProcessing',
     onProcessed: 'onImportFileProcessed',
     onImportCommitted: 'onImportFileCommitted',
+    onFailed: 'onImportFileFailed',
   },
 
   // Branding templates

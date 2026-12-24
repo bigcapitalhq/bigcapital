@@ -22,6 +22,7 @@ import { PostHogModule } from './postHog.module';
 import { ReportsEventsTracker } from './events/ReportsEventsTracker';
 import { SubscriptionEventsTracker } from './events/SubscriptionEventsTracker';
 import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEventsTracker';
+import { ImportEventsTracker } from './events/ImportEventsTracker';
 
 @Module({
   imports: [PostHogModule],
@@ -48,6 +49,7 @@ import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEv
     ReportsEventsTracker,
     SubscriptionEventsTracker,
     TransactionsLockingEventsTracker,
+    ImportEventsTracker,
   ],
 })
 export class EventTrackerModule {}

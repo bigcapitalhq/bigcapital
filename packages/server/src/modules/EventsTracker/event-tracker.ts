@@ -145,3 +145,10 @@ export const PURCHASES_BY_ITEM_VIEWED = 'Purchases by item viewed';
 export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
 export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
 export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';
+
+// # Imports
+export const IMPORT_FILE_UPLOADED = 'Import file uploaded';
+export const IMPORT_COLUMNS_MAPPED = 'Import columns mapped';
+export const IMPORT_PREVIEWED = 'Import previewed';
+export const IMPORT_COMMITTED = 'Import committed';
+export const IMPORT_FAILED = 'Import failed';
