@@ -3,10 +3,9 @@ import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 
 export type WooCommerceConnectionAction =
   | ({ type: 'authorize' } & components['schemas']['AuthorizeWooCommerceDto'])
-  | ({ type: 'finish' } & components['schemas']['FinishWooCommerceDto'])
-  | ({ type: 'connect' } & components['schemas']['ConnectWooCommerceDto']);
+  | ({ type: 'finish' } & components['schemas']['FinishWooCommerceDto']);
 
-/** Exchanges approval details or manual keys only with the WooCommerce endpoints. */
+/** Starts or completes the store approval through the WooCommerce endpoints. */
 export function connectWooCommerce(
   api: ApiFetcher,
   action: WooCommerceConnectionAction,
@@ -22,13 +21,6 @@ export function connectWooCommerce(
         .path('/api/sales-channels/woocommerce/authorize/finish')
         .method('post')
         .create()({ flowId, verifier, approved });
-    }
-    case 'connect': {
-      const { name, version, storeUrl, consumerKey, consumerSecret } = action;
-      return api
-        .path('/api/sales-channels/woocommerce/connect')
-        .method('post')
-        .create()({ name, version, storeUrl, consumerKey, consumerSecret });
     }
   }
 }

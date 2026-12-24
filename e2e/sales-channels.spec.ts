@@ -133,11 +133,150 @@ test("WooCommerce marks only imported invoices beside the customer", async ({
   ).toBeVisible();
 });
 
-for (const approved of [true, false]) {
+/** Keeps store secrets out of the browser when callback URLs are missing. */
+test("WooCommerce explains why approval is unavailable without asking for keys", async ({
+  page,
+}) => {
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Simulate an installation without a reachable approval callback. */
+    (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          authorization_available: false,
+          status: "disconnected",
+          version: 0,
+          records: [],
+        },
+      }),
+  );
+  await page.goto("/sales-channels");
+  await expect(page.getByTestId("sales-channels")).toContainText(
+    "a reachable HTTPS callback for WooCommerce approval",
+  );
+  await expect(page.getByTestId("channel-connect")).toBeDisabled();
+  await expect(page.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
+});
+
+/** Prefills the server's editable development store and starts native approval in one click. */
+test("WooCommerce opens the local store without manually entering a URL", async ({
+  page,
+}) => {
+  const storeUrl = "http://localhost:5050";
+  const flowId = "c".repeat(64);
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Provide the local API defaults for a new workspace. */
+    (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          authorization_available: true,
+          suggested_store_url: storeUrl,
+          store_url: "",
+          status: "disconnected",
+          version: 0,
+          records: [],
+        },
+      }),
+  );
+  await page.goto("/sales-channels");
+  const grant = new URL("/index.php", storeUrl);
+  grant.search = new URLSearchParams({
+    "wc-auth-version": "1",
+    "wc-auth-route": "authorize",
+    scope: "read_write",
+    user_id: flowId,
+    return_url: new URL("/sales-channels?woocommerce=return", page.url()).href,
+    callback_url:
+      "https://bc-woo-callback.test/api/sales-channels/woocommerce/authorize/callback",
+  }).toString();
+  await page.route(
+    "**/api/sales-channels/woocommerce/authorize",
+    /** Verify that the user's tab sends only the store identity. */
+    (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        store_url: storeUrl,
+        name: "WooCommerce",
+        version: 0,
+      });
+      return route.fulfill({
+        json: {
+          authorization_url: grant.href,
+          flow_id: flowId,
+          verifier: "d".repeat(64),
+        },
+      });
+    },
+  );
+  await page.route(
+    storeUrl + "/**",
+    /** Stop at a simulated store without requesting a real grant. */
+    (route) => route.fulfill({ contentType: "text/html", body: "Approve" }),
+  );
+  await page.getByTestId("channel-connect").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Store URL")).toHaveValue(storeUrl);
+  await expect(dialog.getByLabel("Store URL")).toBeEditable();
+  await dialog.getByRole("button", { name: "Continue to WooCommerce" }).click();
+  await expect(page).toHaveURL(grant.href);
+});
+
+/** Scheduled sync stays active while a merchant chooses whether to enable webhooks. */
+test("WooCommerce syncs every 15 minutes without webhooks", async ({
+  page,
+}) => {
+  const storeUrl = "https://shop.example.com";
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Load a legacy connection after a successful scheduled sync. */
+    (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          authorization_available: true,
+          webhooks_enabled: false,
+          last_sync_at: "2026-02-15T11:45:00.000Z",
+          suggested_store_url: "http://localhost:5050",
+          status: "connected",
+          store_url: storeUrl,
+          name: "My shop",
+          version: 4,
+          records: [],
+        },
+      }),
+  );
+  await page.goto("/sales-channels");
+  const register = page.getByTestId("sales-channels");
+  await expect(page.getByTestId("channel-preview")).toBeEnabled();
+  await expect(register).toContainText("Syncs every 15 minutes");
+  await expect(register).not.toContainText("Order webhooks enabled");
+  await expect(register.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-02-15T11:45:00.000Z",
+  );
+  await expect(register.locator("time")).toHaveText(/Last sync .*\d+:\d\d/);
+  await page
+    .getByRole("button", { name: "Reconnect for instant updates" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Store URL")).toHaveValue(storeUrl);
+  await expect(dialog.getByLabel("Store URL")).toHaveAttribute("readonly", "");
+  await expect(dialog.getByLabel("Store name")).toHaveValue("My shop");
+  await expect(dialog).toContainText("Read/Write");
+  await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
+});
+
+for (const scenario of [
+  "approval",
+  "approval without webhooks",
+  "cancellation",
+]) {
   /** Exercises the round trip through a simulated store in the same browser tab. */
-  test(`WooCommerce returns after ${approved ? "approval" : "cancellation"}`, async ({
-    page,
-  }) => {
+  test(`WooCommerce returns after ${scenario}`, async ({ page }) => {
+    const approved = scenario !== "cancellation";
+    const webhooks = scenario === "approval";
     const flowId = "a".repeat(64);
     const verifier = "b".repeat(64);
     const storeUrl = "https://shop.example.com";
@@ -162,7 +301,7 @@ for (const approved of [true, false]) {
     );
     await page.route(
       "**/api/sales-channels/woocommerce/authorize",
-      /** Starts a read-only approval without accepting manually entered keys. */
+      /** Starts approval for order reads and webhooks using only the store identity. */
       async (route) => {
         expect(route.request().method()).toBe("POST");
         expect(route.request().postDataJSON()).toEqual({
@@ -193,6 +332,7 @@ for (const approved of [true, false]) {
         if (approved) {
           Object.assign(state, {
             status: "connected",
+            webhooks_enabled: webhooks,
             name: "WooCommerce",
             store_url: storeUrl,
             version: 1,
@@ -206,7 +346,7 @@ for (const approved of [true, false]) {
     const returnUrl = encodeURIComponent(
       `${origin}/sales-channels?woocommerce=return`,
     );
-    const authorizationUrl = `${storeUrl}/wc-auth/v1/authorize?user_id=${flowId}&return_url=${returnUrl}`;
+    const authorizationUrl = `${storeUrl}/wc-auth/v1/authorize?scope=read_write&user_id=${flowId}&return_url=${returnUrl}`;
     await page.route(
       `${storeUrl}/**`,
       /** Keeps the browser on the mocked store until it returns to Bigcapital. */
@@ -219,18 +359,23 @@ for (const approved of [true, false]) {
     const dialog = page.getByRole("dialog");
     const connect = page.getByTestId("channel-connect");
     await connect.click();
-    await expect(dialog.getByLabel("Consumer key")).toHaveCount(0);
+    await expect(dialog).toContainText("Approve Read/Write access");
+    await expect(dialog).toContainText("manage order webhooks");
+    await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
+    await expect(page.getByTestId("channel-switch-method")).toHaveCount(0);
     await dialog.getByLabel("Store name").clear();
     await dialog.getByLabel("Store URL").fill(storeUrl);
-    await page.getByTestId("channel-switch-method").click();
-    await dialog.getByLabel("Consumer key").fill("ck_" + "c".repeat(40));
-    await page.getByTestId("channel-switch-method").click();
     await dialog
       .getByRole("button", { name: "Continue to WooCommerce" })
       .click();
     await expect(page).toHaveURL(authorizationUrl);
     await page.getByRole("link", { name: "Return to Bigcapital" }).click();
-    await expect(page).toHaveURL(`${origin}/sales-channels?source=shop#orders`);
+    await expect(page).toHaveURL(
+      `${origin}/sales-channels?source=shop#orders`,
+      {
+        timeout: 30_000,
+      },
+    );
     await expect(
       page.getByText(
         approved ? "Store connected." : "WooCommerce approval cancelled.",
@@ -240,14 +385,19 @@ for (const approved of [true, false]) {
     expect(finishes).toBe(1);
     if (approved) {
       await expect(page.getByTestId("channel-preview")).toBeVisible();
+      await expect(
+        page.getByText("Order webhooks enabled", { exact: false }),
+      ).toHaveCount(webhooks ? 1 : 0);
+      await expect(page.getByTestId("sales-channels")).toContainText(
+        "Syncs every 15 minutes",
+      );
       await page.getByTestId("channel-settings").click();
-      await page.getByText("Replace API keys", { exact: true }).click();
+      await page.getByText("Reconnect store", { exact: true }).click();
       await expect(dialog.getByLabel("Store URL")).toHaveAttribute(
         "readonly",
         "",
       );
-      await page.getByTestId("channel-switch-method").click();
-      await expect(dialog.getByLabel("Consumer key")).toHaveValue("");
+      await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
     } else {
       await expect(connect).toBeEnabled();
     }
@@ -257,10 +407,170 @@ for (const approved of [true, false]) {
         exact: false,
       }),
     ).toBeVisible();
-    await expect(page).toHaveURL(`${origin}/sales-channels?source=shop#orders`);
+    await expect(page).toHaveURL(
+      `${origin}/sales-channels?source=shop#orders`,
+      {
+        timeout: 30_000,
+      },
+    );
     expect(finishes).toBe(1);
   });
 }
+
+/** Retains a working connection when WooCommerce cannot replace its existing webhooks. */
+test("WooCommerce keeps the connected store when webhook replacement fails", async ({
+  page,
+}) => {
+  const flowId = "a".repeat(64);
+  await page.addInitScript(
+    /** Supply the verifier that the initiating tab kept before approval. */
+    (id) => {
+      sessionStorage.setItem(
+        "bigcapital.woocommerce.authorization." + id,
+        "b".repeat(64),
+      );
+    },
+    flowId,
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Supply the unchanged store state while the webhook registration is pending. */
+    (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          authorization_available: true,
+          status: "connected",
+          store_url: "https://shop.example.com",
+          webhooks_enabled: true,
+          version: 1,
+          records: [],
+        },
+      }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/authorize/finish",
+    /** Wait for user feedback before simulating an unavailable webhook endpoint. */
+    async (route) => {
+      await expect(
+        page.getByText("Checking WooCommerce approval…"),
+      ).toBeVisible();
+      await route.fulfill({ status: 502, json: {} });
+    },
+  );
+  await page.goto(
+    `/sales-channels?woocommerce=return&success=1&user_id=${flowId}`,
+  );
+  await expect(
+    page.getByText(/Couldn’t complete the connection/),
+  ).toBeVisible();
+  await expect(page.getByTestId("channel-preview")).toBeEnabled();
+  await expect(page.getByTestId("sales-channels")).toContainText(
+    "Order webhooks enabled",
+  );
+});
+
+/** Keeps the sales channel toolbar and totals in sync with the full order preview. */
+test("filter, refresh and sort WooCommerce orders across pages", async ({
+  page,
+}) => {
+  const records = Array.from(
+    { length: 26 },
+    /** Fill the preview with enough orders to reach the next page. */
+    (_, index) => ({
+      id: index + 1,
+      order_id: String(index + 1),
+      number: "A" + (index + 1),
+      date: "2026-02-15",
+      status: "waiting",
+      source_status: "processing",
+      currency: "USD",
+      total: 10,
+      tax: 1,
+      refund_total: 0,
+      method: "woocommerce_payments",
+      transaction_id: "txn_" + (index + 1),
+      issues: [],
+      lines: [],
+      revision: "1".repeat(64),
+    }),
+  );
+  Object.assign(records[0], {
+    status: "review",
+    issues: ["Select a clearing account."],
+  });
+  Object.assign(records[25], {
+    status: "posted",
+    refund_total: 3,
+    issues: ["A refund needs review."],
+  });
+  await page.route(
+    "**/api/sales-channels/woocommerce",
+    /** Return the current preview without contacting WooCommerce. */
+    (route) =>
+      route.fulfill({
+        json: {
+          configured: true,
+          status: "connected",
+          name: "WooCommerce",
+          store_url: "https://shop.example.com",
+          currency: "USD",
+          version: 1,
+          records,
+        },
+      }),
+  );
+
+  await page.goto("/sales-channels");
+  const bar = page.locator(".dashboard__actions-bar--sales-channels");
+  const search = bar.getByRole("searchbox", {
+    name: "Search orders or issues",
+  });
+  const status = bar.getByRole("combobox", { name: "Status" });
+  const first = page.getByTestId("channel-order-1");
+  const last = page.getByTestId("channel-order-26");
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("USD 260.00", { exact: true })).toBeVisible();
+  records[0].total = 12;
+  await bar.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByText("USD 262.00", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(first).toBeHidden();
+  await expect(last).toBeVisible();
+  await status.selectOption("review");
+  await expect(first).toBeVisible();
+  await expect(last).toBeVisible();
+  await expect(page.getByText("USD 22.00", { exact: true })).toBeVisible();
+  await search.fill("refund");
+  await expect(first).toBeHidden();
+  await expect(last).toBeVisible();
+  await search.fill("unmatched");
+  await expect(page.getByText("No matching orders.")).toBeVisible();
+  await search.clear();
+  await status.selectOption("all");
+  await expect(first).toBeVisible();
+  await expect(last).toBeHidden();
+
+  const refunds = page
+    .locator(".bp6-table-column-header-cell")
+    .filter({ hasText: "Refunds" });
+  await refunds.hover();
+  await refunds.locator(".bp6-table-th-menu").click();
+  await page.getByText("Sort Desc", { exact: true }).click();
+  await expect(last).toBeVisible();
+  const actions = page.getByRole("button", { name: "Actions for order #A26" });
+  await expect(actions.locator('[data-icon="more-h-16"]')).toBeVisible();
+  const details = page.getByRole("menuitem", { name: "View details" });
+  await actions.press("Enter");
+  await expect(details.locator('[data-icon="reader-18"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await actions.click();
+  await details.click();
+  await expect(page.getByRole("dialog")).toContainText("Order #A26");
+});
 
 /** Exercises the SDK casing, mapped preview, approval and refund safeguards without a live store. */
 test("review WooCommerce sales and approve eligible WooPayments and cash orders", async ({
@@ -381,20 +691,20 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
       issues: ["The order currency differs from the base currency."],
     }),
   );
-  let state = {
+  const state = {
     configured: true,
-    authorization_available: false,
-    status: "disconnected",
+    authorization_available: true,
+    webhooks_enabled: true,
+    orders_changed: true,
+    status: "connected",
     currency: "LYD",
     can_post: true,
-    version: 0,
-    name: "",
-    store_url: "",
+    version: 1,
+    name: "WooCommerce",
+    store_url: "https://shop.example.com",
     records: [] as (typeof order)[],
   };
   let posts = 0;
-  const consumerKey = "ck_" + "a".repeat(40);
-  const consumerSecret = "cs_" + "b".repeat(40);
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\/|$)/,
     /** Returns a new register for each supported action and validates every request body. */
@@ -408,27 +718,12 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
       switch (request.method() + path) {
         case "GET":
           break;
-        case "POST/connect":
-          expect(body).toEqual({
-            version: 0,
-            name: "WooCommerce",
-            store_url: "https://shop.example.com",
-            consumer_key: consumerKey,
-            consumer_secret: consumerSecret,
-          });
-          state = {
-            ...state,
-            version: 1,
-            status: "connected",
-            name: body.name,
-            store_url: body.store_url,
-          };
-          break;
         case "POST/preview":
           expect(body).toEqual({
             from_date: "2026-02-01",
             to_date: "2026-02-28",
           });
+          state.orders_changed = false;
           state.records = [order, changed, delivery, ...foreign];
           break;
         case "PUT/mappings":
@@ -508,21 +803,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const dialog = page.getByRole("dialog");
   const save = page.getByTestId("channel-submit");
   const register = page.getByTestId("sales-channels");
+  const bar = page.locator(".dashboard__actions-bar--sales-channels");
   await expect(register).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("channel-connect").click();
-  await expect(dialog).toContainText("public HTTPS callback URL");
-  await dialog.getByLabel("Store URL").fill("https://shop.example.com");
-  await dialog.getByLabel("Consumer key").fill(consumerKey);
-  await dialog.getByLabel("Consumer secret").fill(consumerSecret);
-  await save.click();
-  await page.getByTestId("channel-preview").click();
+  await expect(register).toContainText("Sync pending");
+  await bar.getByTestId("channel-preview").click();
   await dialog.getByLabel("From").fill("2026-02-01");
   await dialog.getByLabel("Through").fill("2026-02-28");
   await save.click();
   await expect(register).toContainText("Posted · Review changes");
-  await expect(
-    register.getByRole("cell", { name: "JPY 120", exact: true }),
-  ).toBeVisible();
+  await expect(register).not.toContainText("Sync pending");
+  await expect(register.getByText("JPY 120", { exact: true })).toBeVisible();
   await expect(register).toContainText("USD 120.00");
   await expect(register).toContainText("IQD 120.000");
   await expect(register).toContainText("CLF 120.0001");
@@ -543,7 +833,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await page.getByTestId("channel-order-1").click();
   await dialog.getByText("Restore order").click();
   await expect(dialog).toHaveCount(0);
-  await page.getByTestId("channel-mappings").click();
+  await bar.getByTestId("channel-mappings").click();
   await dialog.getByLabel("Store customer").selectOption("24");
   await dialog.getByLabel("Branch").selectOption("11");
   await dialog.getByLabel("Tax ID 23").selectOption("12");
@@ -601,17 +891,22 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(page.getByTestId("channel-post")).toHaveCount(0);
   await dialog.getByText("Close", { exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByTestId("channel-settings").click();
+  await bar.getByTestId("channel-settings").click();
   await page.getByText("Pause connection", { exact: true }).click();
-  await expect(register).toContainText("Resume connection");
+  await expect(bar).toContainText("Resume connection");
+  await expect(register).not.toContainText("Order webhooks enabled");
+  await expect(register).not.toContainText("Syncs every 15 minutes");
   await expect(page.getByTestId("channel-preview")).toHaveCount(0);
-  await register.getByText("Resume connection").click();
-  await expect(page.getByTestId("channel-preview")).toBeVisible();
-  await page.getByTestId("channel-settings").click();
+  await bar.getByText("Resume connection").click();
+  await expect(bar.getByTestId("channel-preview")).toBeVisible();
+  await expect(register).toContainText("Order webhooks enabled");
+  await expect(register).toContainText("Syncs every 15 minutes");
+  await bar.getByTestId("channel-settings").click();
   await page.getByText("Disconnect store", { exact: true }).click();
   await page.getByRole("button", { name: "Disconnect store" }).click();
-  await page.getByTestId("channel-connect").click();
+  await expect(register).not.toContainText("Syncs every 15 minutes");
+  await bar.getByTestId("channel-connect").click();
   await expect(dialog.getByLabel("Store URL")).toHaveAttribute("readonly", "");
-  await expect(dialog.getByLabel("Consumer secret")).toHaveValue("");
+  await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
   expect(posts).toBe(2);
 });

@@ -1,9 +1,11 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
 import type { Knex } from 'knex';
@@ -24,12 +26,14 @@ import {
 import {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
-  ConnectWooCommerceDto,
 } from './WooCommerce.dto';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
-import { WooCommerceClient } from './WooCommerce.client';
+import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
+import { localStoreOrigins } from './WooCommerce.local';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
-import type { WooRefund } from './WooCommerce.types';
+import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
+import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
+import type { WooCommerceCredentials, WooRefund } from './WooCommerce.types';
 import { snapshotOrder } from './WooOrderPreview';
 import { wooCommerceRules } from './WooCommerceRules';
 
@@ -37,6 +41,7 @@ import { wooCommerceRules } from './WooCommerceRules';
 export class WooCommerceConnector implements ChannelConnector {
   readonly provider = 'woocommerce';
   readonly rules = wooCommerceRules;
+  private readonly logger = new Logger(WooCommerceConnector.name);
 
   /** Binds credentials and pending approvals to the administrative session. */
   constructor(
@@ -47,13 +52,16 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly secrets: WooCommerceCredentialsService,
     private readonly authorization: WooCommerceAuthorizationService,
     private readonly channels: SalesChannelsService,
+    private readonly hooks: WooCommerceWebhooksService,
+    private readonly syncQueue: WooCommerceSyncQueue,
   ) {}
 
-  /** Reports both manual and native authorization capabilities. */
+  /** Reports approval readiness and suggests the first allowed store for local development. */
   settings() {
     return {
       configured: this.secrets.isConfigured(),
       authorizationAvailable: this.authorization.available(),
+      suggestedStoreUrl: localStoreOrigins()[0],
     };
   }
 
@@ -77,15 +85,6 @@ export class WooCommerceConnector implements ChannelConnector {
     return fingerprint(this.provider, transactionId);
   }
 
-  /** Authenticates the tenant and store identity together with the encrypted keys. */
-  private keyContext(url: string) {
-    return JSON.stringify([
-      this.tenancy.getOrganizationId(),
-      this.provider,
-      url,
-    ]);
-  }
-
   /** Identifies the administrator and organization behind a protected approval request. */
   private approvalOwner() {
     const userId = this.cls.get<number>('userId');
@@ -94,11 +93,12 @@ export class WooCommerceConnector implements ChannelConnector {
   }
 
   /** Validates the intended store before redirecting the administrator to WooCommerce. */
-  async authorize(body: AuthorizeWooCommerceDto) {
+  async authorize(body: AuthorizeWooCommerceDto, origin?: string) {
     const { storeUrl, name } = await this.connectionSettings(body);
     return this.authorization.start(
       { storeUrl, name, version: body.version },
       this.approvalOwner(),
+      origin,
     );
   }
 
@@ -127,40 +127,139 @@ export class WooCommerceConnector implements ChannelConnector {
     return { storeUrl, name, current };
   }
 
-  /** Tests new credentials before atomically creating or rotating the store key. */
-  async connect(body: ConnectWooCommerceDto) {
-    const db = this.tenantDb();
-    const { storeUrl, name, current } = await this.connectionSettings(body);
-    const credentials = this.secrets.encrypt(body, this.keyContext(storeUrl));
-    await this.client.probe(storeUrl, body);
-    const settings = {
-      name,
-      storeUrl,
-      credentials,
-      status: 'connected' as const,
-      version: body.version + 1,
-    };
-    if (current)
-      return this.channels.updateVersion(this.provider, body.version, settings);
+  /** Allows polling when WooCommerce cannot deliver hooks without replacing an existing live subscription. */
+  private async registerHooks(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    current?: SalesChannel,
+  ) {
     try {
-      await SalesChannel.query(db).insert({
-        provider: this.provider,
-        ...settings,
-      });
+      return await this.hooks.register(storeUrl, credentials);
     } catch (error) {
+      if (
+        current?.webhookRoute ||
+        !(
+          error instanceof BadGatewayException ||
+          error instanceof BadRequestException
+        )
+      )
+        throw error;
+      this.logger.warn(
+        'WooCommerce webhook setup failed. Scheduled sync will continue every 15 minutes.',
+      );
+      return { route: null, webhooks: undefined };
+    }
+  }
+
+  /** Starts a catch-up read after connecting or resuming, leaving the periodic scan as a fallback. */
+  async requestSync() {
+    try {
+      await this.syncQueue.enqueueTenant(this.tenancy.getOrganizationId());
+    } catch {
+      this.logger.warn(
+        'Could not queue the initial WooCommerce sync. The next scheduled scan will retry.',
+      );
+    }
+  }
+
+  /** Tests new credentials and hooks before atomically creating or rotating the store key. */
+  private async connect(
+    body: AuthorizeWooCommerceDto & WooCommerceCredentials,
+  ) {
+    const { storeUrl, name, current } = await this.connectionSettings(body);
+    await this.client.probe(storeUrl, body);
+    const { route, webhooks } = await this.registerHooks(
+      storeUrl,
+      body,
+      current,
+    );
+    try {
+      const context = this.secrets.storeContext(
+        this.tenancy.getOrganizationId(),
+        storeUrl,
+      );
+      const settings = {
+        name,
+        storeUrl,
+        credentials: this.secrets.encrypt({ ...body, webhooks }, context),
+        webhookRoute: route,
+        pendingWebhook: null,
+        status: 'connected' as const,
+        version: body.version + 1,
+      };
+      if (current) {
+        await this.channels.updateVersion(
+          this.provider,
+          body.version,
+          settings,
+        );
+      } else {
+        await SalesChannel.query(this.tenantDb()).insert({
+          provider: this.provider,
+          ...settings,
+        });
+      }
+    } catch (error) {
+      if (webhooks) {
+        await this.hooks.remove(
+          storeUrl,
+          body,
+          webhooks.deliveryUrl,
+          Object.values(webhooks.ids),
+        );
+      }
       if (error instanceof UniqueViolationError)
         throw new ConflictException('This workspace already has a store.');
       throw error;
     }
+    await this.hooks.retire(current, body);
+    await this.requestSync();
+  }
+
+  /** Invalidates routing and credentials before attempting remote cleanup. */
+  async disconnect(version: number) {
+    const store = await SalesChannel.query(this.tenantDb()).findOne({
+      provider: this.provider,
+    });
+    checkVersion(store, version);
+    if (!store?.credentials)
+      throw new ConflictException('The store is already disconnected.');
+    await this.channels.updateVersion(this.provider, version, {
+      status: 'disconnected',
+      credentials: null,
+      webhookRoute: null,
+      pendingWebhook: null,
+    });
+    await this.hooks.retire(store);
+  }
+
+  /** Keeps the user's manual accounting window distinct from automatic change detection. */
+  scan(store: SalesChannel, body: ChannelPreviewDto) {
+    return this.scanWindow(store, previewWindow(body), true);
+  }
+
+  /** Re-reads an authenticated notification's order using the current store credentials. */
+  async changedOrder(store: SalesChannel, orderId: string) {
+    const keys = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
+    );
+    const { timezone } = await this.tenancy.getTenantMetadata();
+    const order = await this.client.order(store.storeUrl, keys, orderId);
+    return snapshotOrder(order, [], timezone || 'UTC');
   }
 
   /** Scans both WooCommerce streams and fetches parents of refunds on older orders. */
-  async scan(store: SalesChannel, body: ChannelPreviewDto) {
-    const { from, to } = previewWindow(body);
+  async scanWindow(
+    store: SalesChannel,
+    window: ReturnType<typeof previewWindow>,
+    manual = false,
+  ) {
+    const { from, to } = window;
     const { timezone } = await this.tenancy.getTenantMetadata();
-    const keys = this.secrets.decrypt(
-      store.credentials,
-      this.keyContext(store.storeUrl),
+    const keys = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
     );
     const [orders, refunds] = await Promise.all([
       this.client.orders(store.storeUrl, keys, from, to),
@@ -175,7 +274,7 @@ export class WooCommerceConnector implements ChannelConnector {
     }
     for (const order of orders) missing.delete(order.id);
     if (missing.size > 20)
-      throw new BadRequestException(
+      throw new WooCommerceScanLimit(
         'Too many earlier orders have refunds. Select a shorter date range.',
       );
     for (const id of missing)
@@ -183,18 +282,20 @@ export class WooCommerceConnector implements ChannelConnector {
     return orders.map(
       /** Preserve refund evidence even if the parent order reports an older state. */
       (order) =>
-        snapshotOrder(order, byOrder.get(order.id) ?? [], timezone || 'UTC', {
-          from,
-          to,
-        }),
+        snapshotOrder(
+          order,
+          byOrder.get(order.id) ?? [],
+          timezone || 'UTC',
+          manual ? window : undefined,
+        ),
     );
   }
 
   /** Revalidates the Woo order before entering the tenant posting transaction. */
   async currentSourceHash(store: SalesChannel, orderId: string) {
-    const credentials = this.secrets.decrypt(
-      store.credentials,
-      this.keyContext(store.storeUrl),
+    const credentials = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
     );
     return fingerprint(
       await this.client.order(store.storeUrl, credentials, orderId),

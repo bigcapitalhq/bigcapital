@@ -13,6 +13,10 @@ export class SalesChannel extends BaseModel {
   version: number;
   lastSyncAt: Date | null;
   previewId: string | null;
+  webhookRoute: string | null;
+  pendingWebhook: string | null;
+  syncCursor: number | null;
+  syncRevision: number;
 
   /** Identifies the tenant's channel configuration table. */
   static get tableName() {

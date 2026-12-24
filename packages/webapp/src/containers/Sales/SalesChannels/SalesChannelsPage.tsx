@@ -4,9 +4,6 @@ import {
   Classes,
   Icon,
   Intent,
-  Menu,
-  MenuItem,
-  Popover,
   Spinner,
   Tag,
 } from '@blueprintjs/core';
@@ -16,14 +13,24 @@ import { PreviewDialog, DisconnectDialog } from './ConnectionDialogs';
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
+import { SalesChannelsActionsBar } from './SalesChannelsActionsBar';
 import type {
   ChannelAction,
   ChannelRecord,
   SalesChannel,
 } from '@/hooks/query/sales-channels/queries';
 import type { ApiError } from 'openapi-typescript-fetch';
-import { AppToaster, DashboardPageContent } from '@/components';
+import {
+  AppToaster,
+  DashboardInsider,
+  DashboardPageContent,
+} from '@/components';
 import { DRAWERS } from '@/constants/drawers';
+import {
+  DEFAULT_TABLE_SIZE,
+  isSmallTableSize,
+  TABLES,
+} from '@/constants/tables';
 import { index as InvoiceDetailDrawer } from '@/containers/Drawers/InvoiceDetailDrawer';
 import { index as PaymentReceiveDetailDrawer } from '@/containers/Drawers/PaymentReceiveDetailDrawer';
 import { ConnectorAccess } from '@/ee/sales-channels/ConnectorAccess';
@@ -34,6 +41,7 @@ import {
 import { WooCommerceConnectionDialog } from '@/ee/sales-channels/woocommerce/WooCommerceConnectionDialog';
 import { useSalesChannel } from '@/hooks/query/sales-channels/queries';
 import { useAuthOrganizationId } from '@/hooks/state/authentication';
+import { useLocalStorage } from '@/hooks/utils/useLocalStorage';
 
 type Panel = 'connect' | 'disconnect' | 'preview' | 'mappings' | ChannelRecord;
 export interface ChannelDialogProps {
@@ -44,12 +52,14 @@ export interface ChannelDialogProps {
 }
 
 /** Displays a safe server explanation or a localized fallback for network failures. */
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, action: ChannelAction) {
   const authorizationError = authorizationErrorMessage(error);
   if (authorizationError) return authorizationError;
   const { status, data } = error as ApiError;
   const message = data?.errors?.[0]?.message ?? data?.message;
   if (status && status < 500 && typeof message === 'string') return message;
+  if (action.type === 'finish' && action.approved)
+    return intl.get('sales_channels.authorization_failed');
   return intl.get('sales_channels.error');
 }
 
@@ -57,25 +67,32 @@ function errorMessage(error: unknown) {
 export default function SalesChannelsPage() {
   const organizationId = useAuthOrganizationId();
   return (
-    <DashboardPageContent>
+    <DashboardInsider name="sales-channels">
       <ConnectorAccess name="WooCommerce">
         <StorePanel key={organizationId} />
       </ConnectorAccess>
-    </DashboardPageContent>
+    </DashboardInsider>
   );
 }
 
 /** Shows the current store, setup controls and previously scanned orders. */
 function StorePanel() {
-  const { channel, busy, update } = useSalesChannel();
   const [panel, setPanel] = useState<Panel | null>(null);
+  const { channel, busy, finishingAuthorization, update } = useSalesChannel({
+    dialogOpen: panel !== null,
+  });
+  const [filters, setFilters] = useState({ search: '', status: 'all' });
+  const [tableSize, setTableSize] = useLocalStorage<string>(
+    TABLES.SALES_CHANNELS + '.table_size',
+    DEFAULT_TABLE_SIZE,
+  );
 
-  /** Retries the register without reading from WooCommerce. */
+  /** Refreshes the saved register without reading from WooCommerce. */
   function retry() {
     void channel.refetch();
   }
 
-  /** Opens the connection form for the first approval or a key rotation. */
+  /** Opens the connection form for first-time approval or reconnection. */
   function connect() {
     setPanel('connect');
   }
@@ -128,7 +145,10 @@ function StorePanel() {
         message: intl.get('sales_channels.done.' + key),
       });
     } catch (error) {
-      AppToaster.show({ intent: Intent.DANGER, message: errorMessage(error) });
+      AppToaster.show({
+        intent: Intent.DANGER,
+        message: errorMessage(error, action),
+      });
       if ((error as ApiError).status === 409 || action.type === 'record') {
         setPanel(null);
         retry();
@@ -138,6 +158,13 @@ function StorePanel() {
 
   useAuthorizationReturn(submit);
 
+  if (finishingAuthorization)
+    return (
+      <div className={styles.loading} role="status">
+        <Spinner size={30} />
+        <p>{intl.get('sales_channels.authorization_finishing')}</p>
+      </div>
+    );
   if (channel.isPending)
     return <Spinner size={30} className={styles.loading} />;
   if (!channel.data) {
@@ -153,6 +180,7 @@ function StorePanel() {
 
   const store = channel.data;
   const connected = store.status === 'connected';
+  const syncing = connected && store.configured;
   const paused = store.status === 'paused';
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
@@ -168,160 +196,145 @@ function StorePanel() {
 
   return (
     <section className={styles.page} data-testId="sales-channels">
-      {!store.configured && (
-        <Callout intent={Intent.WARNING}>
-          {intl.get('sales_channels.disabled')}
-        </Callout>
-      )}
-      <header className={styles.header}>
-        <div className={styles.brand}>
-          <Icon icon="shop" size={24} />
-        </div>
-        <div className={styles.title}>
-          <div className={styles.group}>
-            <h2>{store.name || 'WooCommerce'}</h2>
-            {store.storeUrl && (
-              <Tag minimal intent={connected ? Intent.SUCCESS : Intent.NONE}>
-                {intl.get('sales_channels.' + store.status)}
-              </Tag>
-            )}
-          </div>
-          {store.storeUrl ? (
-            <div className={Classes.TEXT_MUTED}>
-              <bdi>{store.storeUrl}</bdi>
-              {store.lastSyncAt && (
-                <>
-                  {' '}
-                  ·{' '}
-                  {intl.get('sales_channels.last_preview', {
-                    date: new Date(store.lastSyncAt).toLocaleString(
-                      intl.getInitOptions().currentLocale,
-                    ),
-                  })}
-                </>
+      <SalesChannelsActionsBar
+        channel={store}
+        busy={busy}
+        fetching={channel.isFetching}
+        actions={{
+          connect,
+          disconnect,
+          preview,
+          mappings,
+          togglePause,
+          refresh: retry,
+        }}
+        filters={filters}
+        onFiltersChange={setFilters}
+        tableSize={tableSize}
+        onTableSizeChange={setTableSize}
+      />
+      <DashboardPageContent>
+        <div className={styles.store}>
+          {channel.isRefetchError && (
+            <Callout intent={Intent.DANGER}>
+              {intl.get('sales_channels.load_error')}
+            </Callout>
+          )}
+          {(!store.configured ||
+            (store.status === 'disconnected' &&
+              !store.authorizationAvailable)) && (
+            <Callout intent={Intent.WARNING}>
+              {intl.get(
+                store.configured
+                  ? 'sales_channels.authorization_unavailable'
+                  : 'sales_channels.disabled',
+              )}
+            </Callout>
+          )}
+          <header className={styles.header}>
+            <div className={styles.brand}>
+              <Icon icon="shop" size={24} />
+            </div>
+            <div className={styles.title}>
+              <div className={styles.group}>
+                <h2>{store.name || 'WooCommerce'}</h2>
+                {store.storeUrl && (
+                  <Tag
+                    minimal
+                    intent={connected ? Intent.SUCCESS : Intent.NONE}
+                  >
+                    {intl.get('sales_channels.' + store.status)}
+                  </Tag>
+                )}
+                {syncing && store.ordersChanged && (
+                  <Tag minimal intent={Intent.PRIMARY} role="status">
+                    {intl.get('sales_channels.orders_changed')}
+                  </Tag>
+                )}
+              </div>
+              {store.storeUrl ? (
+                <div className={Classes.TEXT_MUTED}>
+                  <bdi>{store.storeUrl}</bdi>
+                  {syncing && store.webhooksEnabled && (
+                    <> · {intl.get('sales_channels.webhooks_enabled')}</>
+                  )}
+                  {syncing && (
+                    <> · {intl.get('sales_channels.sync_schedule')}</>
+                  )}
+                  {store.lastSyncAt && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <time dateTime={store.lastSyncAt}>
+                        {intl.get('sales_channels.last_sync', {
+                          date: new Date(store.lastSyncAt).toLocaleString(
+                            intl.getInitOptions().currentLocale,
+                            { dateStyle: 'medium', timeStyle: 'short' },
+                          ),
+                        })}
+                      </time>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <p className={Classes.TEXT_MUTED}>
+                  {intl.get('sales_channels.intro')}
+                </p>
               )}
             </div>
-          ) : (
-            <p className={Classes.TEXT_MUTED}>
-              {intl.get('sales_channels.intro')}
-            </p>
+            {syncing &&
+              store.authorizationAvailable &&
+              store.webhooksEnabled === false && (
+                <Button
+                  minimal
+                  small
+                  intent={Intent.PRIMARY}
+                  onClick={connect}
+                  disabled={disabled}
+                >
+                  {intl.get('sales_channels.webhooks_reconnect')}
+                </Button>
+              )}
+          </header>
+          {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
+          {connected && !store.mappings && store.records.length > 0 && (
+            <Callout intent={Intent.PRIMARY}>
+              {intl.get('sales_channels.mapping_hint')}
+            </Callout>
           )}
         </div>
-        <div className={styles.group}>
-          {connected && (
-            <>
-              <Button
-                icon="settings"
-                onClick={mappings}
-                disabled={disabled}
-                data-testId="channel-mappings"
-              >
-                {intl.get('sales_channels.mappings')}
-              </Button>
-              <Button
-                icon="import"
-                intent={Intent.PRIMARY}
-                onClick={preview}
-                disabled={disabled}
-                data-testId="channel-preview"
-              >
-                {intl.get('sales_channels.preview')}
-              </Button>
-            </>
-          )}
-          {paused && (
-            <Button
-              icon="play"
-              intent={Intent.PRIMARY}
-              disabled={disabled}
-              onClick={togglePause}
-            >
-              {intl.get('sales_channels.resume')}
-            </Button>
-          )}
-          {store.status === 'disconnected' ? (
-            <Button
-              icon="link"
-              intent={Intent.PRIMARY}
-              onClick={connect}
-              disabled={disabled}
-              data-testId="channel-connect"
-            >
-              {intl.get(
-                store.storeUrl
-                  ? 'sales_channels.reconnect'
-                  : 'sales_channels.connect',
-              )}
-            </Button>
-          ) : (
-            <Popover
-              placement="bottom-end"
-              content={
-                <Menu>
-                  <MenuItem
-                    icon="key"
-                    onClick={connect}
-                    text={intl.get('sales_channels.replace_keys')}
-                    disabled={disabled}
-                  />
-                  {connected && (
-                    <MenuItem
-                      icon="pause"
-                      onClick={togglePause}
-                      text={intl.get('sales_channels.pause')}
-                    />
-                  )}
-                  <MenuItem
-                    icon="unlink"
-                    intent={Intent.DANGER}
-                    onClick={disconnect}
-                    text={intl.get('sales_channels.disconnect')}
-                  />
-                </Menu>
-              }
-            >
-              <Button
-                icon="more"
-                aria-label={intl.get('sales_channels.settings')}
-                disabled={busy}
-                data-testId="channel-settings"
+        {store.records.length > 0 ? (
+          <OrderRegister
+            records={store.records}
+            filters={filters}
+            compact={isSmallTableSize(tableSize)}
+            open={setPanel}
+          />
+        ) : (
+          connected && (
+            <div className={styles.empty}>
+              <Icon
+                icon="document-open"
+                size={28}
+                className={Classes.TEXT_MUTED}
               />
-            </Popover>
-          )}
-        </div>
-      </header>
-      {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-      {connected && !store.mappings && store.records.length > 0 && (
-        <Callout intent={Intent.PRIMARY}>
-          {intl.get('sales_channels.mapping_hint')}
-        </Callout>
-      )}
-      {store.records.length > 0 ? (
-        <OrderRegister records={store.records} open={setPanel} />
-      ) : (
-        connected && (
-          <div className={styles.empty}>
-            <Icon
-              icon="document-open"
-              size={28}
-              className={Classes.TEXT_MUTED}
-            />
-            <h3>
-              {intl.get(
-                store.lastSyncAt
-                  ? 'sales_channels.no_orders'
-                  : 'sales_channels.first_preview',
-              )}
-            </h3>
-            <p className={Classes.TEXT_MUTED}>
-              {intl.get('sales_channels.preview_hint')}
-            </p>
-            <Button onClick={preview} disabled={disabled}>
-              {intl.get('sales_channels.choose_dates')}
-            </Button>
-          </div>
-        )
-      )}
+              <h3>
+                {intl.get(
+                  store.lastSyncAt
+                    ? 'sales_channels.no_orders'
+                    : 'sales_channels.first_preview',
+                )}
+              </h3>
+              <p className={Classes.TEXT_MUTED}>
+                {intl.get('sales_channels.preview_hint')}
+              </p>
+              <Button onClick={preview} disabled={disabled}>
+                {intl.get('sales_channels.choose_dates')}
+              </Button>
+            </div>
+          )
+        )}
+      </DashboardPageContent>
       {panel === 'connect' && <WooCommerceConnectionDialog {...dialog} />}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
       {panel === 'preview' && <PreviewDialog {...dialog} />}

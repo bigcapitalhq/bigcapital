@@ -27,7 +27,6 @@ import {
   AuthorizeWooCommerceDto,
   WooCommerceAuthorizationDto,
   FinishWooCommerceDto,
-  ConnectWooCommerceDto,
 } from './WooCommerce.dto';
 import { WooCommerceConnector } from './WooCommerceConnector';
 
@@ -49,17 +48,20 @@ export class SalesChannelsController extends ChannelOperations {
     super(channels, woo);
   }
 
-  /** Creates a short-lived, read-only WooCommerce approval for the current user. */
+  /** Creates a short-lived WooCommerce approval for order reads and webhook management for the current user. */
   @ApiOkResponse({ type: WooCommerceAuthorizationDto })
   @Post('authorize')
   @AuthThrottle()
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
-  authorize(@Body() body: AuthorizeWooCommerceDto) {
-    return this.woo.authorize(body);
+  authorize(
+    @Body() body: AuthorizeWooCommerceDto,
+    @Req() request: ChannelRequest,
+  ) {
+    return this.woo.authorize(body, request.get('origin'));
   }
 
-  /** Finalizes a browser return under the same workspace permissions as a manual connection. */
+  /** Finalizes a browser return under the original workspace permissions and verifies the store credentials. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('authorize/finish')
   @AuthThrottle()
@@ -69,19 +71,6 @@ export class SalesChannelsController extends ChannelOperations {
     @Req() request: ChannelRequest,
   ) {
     await this.woo.finishAuthorization(body);
-    return this.getChannel(request);
-  }
-
-  /** Tests and stores the read credentials for this organization's store. */
-  @ApiOkResponse({ type: SalesChannelDto })
-  @Post('connect')
-  @AuthThrottle()
-  @HttpCode(200)
-  async connect(
-    @Body() body: ConnectWooCommerceDto,
-    @Req() request: ChannelRequest,
-  ) {
-    await this.woo.connect(body);
     return this.getChannel(request);
   }
 }

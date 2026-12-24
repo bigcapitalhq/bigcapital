@@ -43,13 +43,3 @@ export class FinishWooCommerceDto {
   @IsBoolean()
   approved: boolean;
 }
-
-export class ConnectWooCommerceDto extends AuthorizeWooCommerceDto {
-  @ApiProperty({ writeOnly: true })
-  @Matches(/^ck_[a-f0-9]{40}$/i)
-  consumerKey: string;
-
-  @ApiProperty({ writeOnly: true })
-  @Matches(/^cs_[a-f0-9]{40}$/i)
-  consumerSecret: string;
-}

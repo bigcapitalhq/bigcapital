@@ -27651,57 +27651,6 @@
         ]
       }
     },
-    "/api/sales-channels/woocommerce/connect": {
-      "post": {
-        "operationId": "SalesChannelsController_connect",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConnectWooCommerceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SalesChannelDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Sales channels"
-        ]
-      }
-    },
     "/api/sales-channels/woocommerce/status": {
       "post": {
         "operationId": "SalesChannelsController_changeStatus",
@@ -57524,6 +57473,16 @@
           "authorizationAvailable": {
             "type": "boolean"
           },
+          "suggestedStoreUrl": {
+            "type": "string",
+            "description": "Editable store address for a local development connection."
+          },
+          "webhooksEnabled": {
+            "type": "boolean"
+          },
+          "ordersChanged": {
+            "type": "boolean"
+          },
           "status": {
             "type": "string"
           },
@@ -57623,35 +57582,6 @@
           "flowId",
           "verifier",
           "approved"
-        ]
-      },
-      "ConnectWooCommerceDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number"
-          },
-          "storeUrl": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "consumerKey": {
-            "type": "string",
-            "writeOnly": true
-          },
-          "consumerSecret": {
-            "type": "string",
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "version",
-          "storeUrl",
-          "name",
-          "consumerKey",
-          "consumerSecret"
         ]
       },
       "ChannelStatusDto": {

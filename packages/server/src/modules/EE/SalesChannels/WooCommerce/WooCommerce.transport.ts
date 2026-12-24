@@ -3,10 +3,22 @@ import axios from 'axios';
 import { lookup, type LookupAddress } from 'node:dns';
 import { Agent } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
-import { signWooCommerceRequest } from './WooCommerce.sign';
+import {
+  signWooCommerceRequest,
+  type WooCommerceMethod,
+} from './WooCommerce.sign';
 import { Currencies } from '@/utils/currencies';
 import { localStoreOrigins, localStoreRequest } from './WooCommerce.local';
 import type { WooCommerceCredentials } from './WooCommerce.types';
+
+type StoreRequest =
+  | { method: 'GET'; resource: string; params: Record<string, string | number> }
+  | { method: 'POST'; resource: 'webhooks'; data: Record<string, string> }
+  | {
+      method: 'DELETE';
+      resource: `webhooks/${number}`;
+      params: { force: 'true' };
+    };
 
 // WooCommerce applies one precision to a whole page, even when currencies differ.
 const sourceDecimals = Math.max(
@@ -125,6 +137,7 @@ function publicStoreRequest(
   resource: string,
   params: Record<string, string | number>,
   credentials: WooCommerceCredentials,
+  method: WooCommerceMethod,
 ) {
   const agentOptions = {
     autoSelectFamily: true,
@@ -135,11 +148,11 @@ function publicStoreRequest(
   const request = { url, httpsAgent: new Agent(agentOptions), params };
   // WooCommerce does not sign its callback. Never forward an issued secret to
   // a URL that may differ from the store where the merchant approved access.
-  if (credentials.signed) {
+  if (credentials.signed || resource.startsWith('webhooks')) {
     return {
       ...request,
       headers: {
-        Authorization: signWooCommerceRequest(url, params, credentials),
+        Authorization: signWooCommerceRequest(url, params, credentials, method),
       },
     };
   }
@@ -153,23 +166,37 @@ function publicStoreRequest(
   };
 }
 
-/** Reads a single bounded REST response with no redirects, proxy overrides or credential-bearing errors. */
-export async function readWooCommerce(
+/** Requests full monetary precision for order and refund reads. */
+export function readWooCommerce(
   storeUrl: string,
   credentials: WooCommerceCredentials,
   resource: string,
   params: Record<string, string | number>,
 ) {
+  return requestWooCommerce(storeUrl, credentials, {
+    method: 'GET',
+    resource,
+    params: { dp: sourceDecimals, ...params },
+  });
+}
+
+/** Reads a single bounded REST response with no redirects, proxy overrides or credential-bearing errors. */
+export async function requestWooCommerce(
+  storeUrl: string,
+  credentials: WooCommerceCredentials,
+  request: StoreRequest,
+) {
   const origin = canonicalStoreUrl(storeUrl);
-  const query = { dp: sourceDecimals, ...params };
+  const { method, resource } = request;
+  const query = method === 'POST' ? {} : request.params;
   const local = origin.startsWith('http://');
   const { url, headers, ...options } = local
-    ? localStoreRequest(origin, resource, query, credentials)
-    : publicStoreRequest(origin, resource, query, credentials);
+    ? localStoreRequest(origin, resource, query, credentials, method)
+    : publicStoreRequest(origin, resource, query, credentials, method);
   try {
-    const response = await axios.get<unknown>(url, {
+    const config = {
       ...options,
-      proxy: false,
+      proxy: false as const,
       maxRedirects: 0,
       signal: AbortSignal.timeout(10_000),
       maxContentLength: 5 * 1024 * 1024,
@@ -179,17 +206,38 @@ export async function readWooCommerce(
         Accept: 'application/json',
         'Accept-Encoding': 'identity',
       },
-    });
+    };
+    const response =
+      method === 'POST'
+        ? await axios.post<unknown>(url, request.data, config)
+        : method === 'DELETE'
+          ? await axios.delete<unknown>(url, config)
+          : await axios.get<unknown>(url, config);
     return {
       data: response.data,
       total: response.headers['x-wp-total'],
       pages: response.headers['x-wp-totalpages'],
     };
   } catch (error) {
-    const status = axios.isAxiosError(error) && error.response?.status;
+    const response = axios.isAxiosError(error) ? error.response : undefined;
+    const status = response?.status;
+    // Cleanup is idempotent if the merchant already removed this subscription.
+    if (
+      status === 404 &&
+      resource.startsWith('webhooks/') &&
+      response.data?.code === 'woocommerce_rest_shop_webhook_invalid_id'
+    )
+      return;
     if (status === 401 || status === 403) {
       throw new BadRequestException(
-        'WooCommerce denied access. Check the API keys and order read permissions.',
+        resource.startsWith('webhooks')
+          ? 'WooCommerce denied webhook access. Approve Read/Write access with an account that can manage webhooks.'
+          : 'WooCommerce denied access. Reconnect with an account that can read orders and refunds.',
+      );
+    }
+    if (resource.startsWith('webhooks') && (status === 400 || status === 404)) {
+      throw new BadRequestException(
+        'WooCommerce could not configure webhooks. Check the REST API and the HTTPS delivery URL.',
       );
     }
     if (status === 404) {
@@ -205,7 +253,7 @@ export async function readWooCommerce(
     throw new BadGatewayException(
       local
         ? 'Could not reach the local WooCommerce store. Check the local address and port.'
-        : 'Could not read WooCommerce. Check the public HTTPS address and store availability.',
+        : 'Could not reach WooCommerce. Check the public HTTPS address and store availability.',
     );
   }
 }

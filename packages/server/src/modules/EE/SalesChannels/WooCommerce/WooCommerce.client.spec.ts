@@ -7,6 +7,14 @@ import { WooCommerceClient } from './WooCommerce.client';
 const store = 'https://store.example/wordpress/';
 const base = store + 'wp-json/wc/v3/';
 const credentials = { consumerKey: 'ck_test', consumerSecret: 'cs_private' };
+const deliveryUrl = 'https://app.example/api/webhooks/opaque-id';
+const secret = 'private-webhook-signing-secret';
+const subscription = {
+  id: 12,
+  topic: 'order.created' as const,
+  delivery_url: deliveryUrl,
+  status: 'active',
+};
 const from = new Date('2026-01-02T00:00:00Z');
 const to = new Date('2026-01-03T00:00:00Z');
 const client = new WooCommerceClient();
@@ -102,18 +110,21 @@ function configureLocalStores(overrides: NodeJS.ProcessEnv = {}) {
     ...process.env,
     NODE_ENV: 'development',
     DEPLOYMENT_MODE: 'SELF_HOSTED',
+    BASE_URL: 'http://localhost:4000',
+    npm_lifecycle_event: 'test',
     WOOCOMMERCE_LOCAL_STORE_URLS: 'http://wordpress, http://localhost:5050/',
     ...overrides,
   });
 }
 
-/** Keeps HTTP disabled on cloud instances, in production and without explicit opt-in. */
+/** Keeps HTTP disabled on cloud instances, in production and outside a recognized development run. */
 it.each([
   { NODE_ENV: 'production' },
   { NODE_ENV: '' },
   { DEPLOYMENT_MODE: 'CLOUD' },
   { DEPLOYMENT_MODE: '' },
-  { WOOCOMMERCE_LOCAL_STORE_URLS: '' },
+  { WOOCOMMERCE_LOCAL_STORE_URLS: '', BASE_URL: 'https://books.example' },
+  { WOOCOMMERCE_LOCAL_STORE_URLS: '', BASE_URL: 'http://books.example' },
 ])('rejects HTTP before sending credentials with %j', async (overrides) => {
   configureLocalStores(overrides);
   const get = jest.spyOn(axios, 'get');
@@ -121,6 +132,40 @@ it.each([
     'public HTTPS',
   );
   expect(get).not.toHaveBeenCalled();
+});
+
+/** Accepts only the standard loopback WordPress origins without any WooCommerce environment settings. */
+it('enables the local Docker store in the server dev script and honors narrower overrides', () => {
+  configureLocalStores({
+    NODE_ENV: undefined,
+    DEPLOYMENT_MODE: undefined,
+    npm_package_name: '@bigcapital/server',
+    npm_lifecycle_event: 'dev',
+    WOOCOMMERCE_LOCAL_STORE_URLS: '',
+  });
+  expect(client.normalizeStoreUrl('http://wordpress/')).toBe(
+    'http://wordpress',
+  );
+  expect(client.normalizeStoreUrl('http://localhost:5050')).toBe(
+    'http://localhost:5050',
+  );
+  for (const value of [
+    'http://localhost:3000',
+    'http://wordpress:8080',
+    'http://127.0.0.1',
+    'http://other',
+  ]) {
+    expect(
+      /** Reject other hostnames and ports before any network request. */
+      () => client.normalizeStoreUrl(value),
+    ).toThrow('public HTTPS');
+  }
+  process.env.WOOCOMMERCE_LOCAL_STORE_URLS = 'http://other';
+  expect(client.normalizeStoreUrl('http://other')).toBe('http://other');
+  expect(
+    /** A custom list replaces the defaults. */
+    () => client.normalizeStoreUrl('http://wordpress'),
+  ).toThrow('public HTTPS');
 });
 
 /** Requires a listed hostname and port on every request, including single order reads. */
@@ -158,13 +203,18 @@ it('accepts only exact, local origins and blocks other destinations', async () =
   expect(get).not.toHaveBeenCalled();
 });
 
-/** Checks OAuth signatures against independent fixed vectors for the two connection probes. */
-it('signs the logical store URL and uses only the loopback socket for HTTP', async () => {
-  configureLocalStores();
+/** Fixes the nonce and timestamp for independent OAuth test vectors. */
+function fixSignatureInputs() {
   jest.spyOn(Date, 'now').mockReturnValue(1700000000000);
   jest
     .spyOn(crypto as { randomBytes(size: number): Buffer }, 'randomBytes')
     .mockReturnValue(Buffer.from('0123456789abcdef0123456789abcdef', 'hex'));
+}
+
+/** Checks OAuth signatures against independent fixed vectors for the two connection probes. */
+it('signs the logical store URL and uses only the loopback socket for HTTP', async () => {
+  configureLocalStores();
+  fixSignatureInputs();
   const get = jest.spyOn(axios, 'get').mockResolvedValue(page([]));
   await client.probe('http://wordpress', credentials);
   const signatures = {
@@ -399,8 +449,158 @@ it('sanitizes remote errors before returning them to callers', async () => {
     response: { status: 401, data: credentials },
   });
   await expect(client.probe(store, credentials)).rejects.toThrow(
-    'WooCommerce denied access. Check the API keys and order read permissions.',
+    'WooCommerce denied access. Reconnect with an account that can read orders and refunds.',
   );
+});
+
+/** Verifies each method, including the plain-permalink route and force flag, against fixed signatures. */
+it.each([
+  {
+    site: store,
+    postSignature: 'c3yB2pyIb13ayqS6YI8UfbXlKaqibOhONhMYz1rXaoI%3D',
+    deleteSignature: '0kvMXgNgoPemxOBrqgVspYIyhaT8mFw2V76%2Be3c5ZOM%3D',
+  },
+  {
+    site: 'http://wordpress',
+    postSignature: 'AoXW%2BztR7NfL8G4D8Q02ujNQmfQm24ZQZGHVm7hG3Og%3D',
+    deleteSignature: 'oZovELF9HnbVKITc8Fv10kExtVlms94FMV5627jxh1s%3D',
+  },
+])(
+  'signs order webhook creation and removal for $site',
+  /** Checks both request paths without contacting WooCommerce. */
+  async ({ site, postSignature, deleteSignature }) => {
+    configureLocalStores();
+    fixSignatureInputs();
+    const keys = { ...credentials, signed: true as const };
+    const response = { data: subscription, headers: {} };
+    const post = jest.spyOn(axios, 'post').mockResolvedValue(response);
+    const get = jest.spyOn(axios, 'get').mockResolvedValue(response);
+    const remove = jest.spyOn(axios, 'delete').mockResolvedValue(response);
+
+    await expect(
+      client.createWebhook(site, keys, 'order.created', deliveryUrl, secret),
+    ).resolves.toBe(12);
+    await client.deleteWebhook(site, keys, 12, deliveryUrl);
+
+    const local = 'http://127.0.0.1/index.php';
+    const target = site === store ? base + 'webhooks/12' : local;
+    const [url, body, create] = post.mock.calls[0];
+    expect(url).toBe(site === store ? base + 'webhooks' : local);
+    expect(body).toEqual({
+      name: expect.stringContaining('Bigcapital'),
+      topic: 'order.created',
+      status: 'active',
+      delivery_url: deliveryUrl,
+      secret,
+    });
+    expect(create.headers.Authorization).toContain(
+      'oauth_signature="' + postSignature + '"',
+    );
+    expect(get.mock.calls[0][0]).toBe(target);
+    expect(remove.mock.calls[0][0]).toBe(target);
+    const deletion = remove.mock.calls[0][1];
+    expect(deletion.params.force).toBe('true');
+    expect(deletion.headers.Authorization).toContain(
+      'oauth_signature="' + deleteSignature + '"',
+    );
+    for (const config of [create, get.mock.calls[0][1], deletion]) {
+      expect(config).toMatchObject({ proxy: false, maxRedirects: 0 });
+      expect(config).not.toHaveProperty('auth');
+      expect(config.params).not.toHaveProperty('dp');
+      expect(config.headers.Authorization).toMatch(/^OAuth /);
+      expect(JSON.stringify(config)).not.toContain(credentials.consumerSecret);
+      expect(JSON.stringify(config)).not.toContain(secret);
+      if (site === store)
+        expect(config.httpsAgent.options.lookup).toEqual(expect.any(Function));
+      else expect(config.headers.Host).toBe('wordpress');
+    }
+  },
+);
+
+/** Rejects incorrect subscription details and keeps permissions errors free of secrets. */
+it('requires an active webhook for the requested topic and destination', async () => {
+  const post = jest.spyOn(axios, 'post');
+  const response = { data: subscription, headers: {} };
+  jest.spyOn(axios, 'get').mockResolvedValue(response);
+  const remove = jest.spyOn(axios, 'delete').mockResolvedValue(response);
+  for (const changes of [
+    { id: 0 },
+    { status: 'disabled' },
+    { topic: 'order.updated' },
+    { delivery_url: 'https://other.example' },
+  ]) {
+    post.mockResolvedValueOnce({
+      data: { ...subscription, ...changes },
+      headers: {},
+    });
+    await expect(
+      client.createWebhook(
+        store,
+        credentials,
+        'order.created',
+        deliveryUrl,
+        secret,
+      ),
+    ).rejects.toThrow('did not confirm');
+  }
+  expect(remove).toHaveBeenCalledTimes(2);
+  post.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 403, data: secret },
+  });
+  await expect(
+    client.createWebhook(
+      store,
+      credentials,
+      'order.updated',
+      deliveryUrl,
+      secret,
+    ),
+  ).rejects.toThrow(
+    'WooCommerce denied webhook access. Approve Read/Write access with an account that can manage webhooks.',
+  );
+});
+
+/** Avoids deleting another connection's webhook, including when the saved ID has been reused. */
+it('checks the webhook ID and delivery URL and tolerates a previously removed webhook', async () => {
+  const missing = {
+    isAxiosError: true,
+    response: {
+      status: 404,
+      data: { code: 'woocommerce_rest_shop_webhook_invalid_id' },
+    },
+  };
+  const get = jest.spyOn(axios, 'get');
+  const remove = jest.spyOn(axios, 'delete').mockRejectedValue(missing);
+  await expect(
+    client.deleteWebhook(store, credentials, -1, deliveryUrl),
+  ).rejects.toThrow('webhook ID');
+  expect(get).not.toHaveBeenCalled();
+  for (const changes of [
+    { id: 42 },
+    { delivery_url: deliveryUrl + '-other' },
+  ]) {
+    get.mockResolvedValueOnce({
+      data: { ...subscription, ...changes },
+      headers: {},
+    });
+    await expect(
+      client.deleteWebhook(store, credentials, 12, deliveryUrl),
+    ).rejects.toThrow('verify ownership');
+  }
+  get.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 404, data: { code: 'rest_no_route' } },
+  });
+  await expect(
+    client.deleteWebhook(store, credentials, 12, deliveryUrl),
+  ).rejects.toThrow('configure webhooks');
+  get.mockRejectedValueOnce(missing);
+  await client.deleteWebhook(store, credentials, 12, deliveryUrl);
+  expect(remove).not.toHaveBeenCalled();
+  get.mockResolvedValueOnce({ data: subscription, headers: {} });
+  await client.deleteWebhook(store, credentials, 12, deliveryUrl);
+  expect(remove).toHaveBeenCalledTimes(1);
 });
 
 /** Keeps callback-issued secrets off the wire even when the configured destination uses TLS. */

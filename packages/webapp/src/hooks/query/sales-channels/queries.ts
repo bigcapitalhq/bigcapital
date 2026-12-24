@@ -41,7 +41,6 @@ function sendAction(
   action: ChannelAction,
 ): Promise<ApiResponse<SalesChannel> | void> {
   switch (action.type) {
-    case 'connect':
     case 'authorize':
     case 'finish':
       return connectWooCommerce(api, action);
@@ -79,8 +78,8 @@ function sendAction(
   }
 }
 
-/** Caches the organization’s register and keeps store secrets out of the mutation cache. */
-export function useSalesChannel() {
+/** Caches the organization’s register, keeps secrets out of the mutation cache and pauses background reads during review. */
+export function useSalesChannel({ dialogOpen }: { dialogOpen: boolean }) {
   const api = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
   const queryKey = [
@@ -88,11 +87,21 @@ export function useSalesChannel() {
     useAuthOrganizationId(),
     'woocommerce',
   ] as const;
-  const [busy, setBusy] = useState(false);
+  const [activeAction, setActiveAction] = useState<
+    ChannelAction['type'] | null
+  >(null);
   const pending = useRef(false);
-  const channel = useQuery({
+  const canRefresh = !dialogOpen && !activeAction;
+  const channel = useQuery<SalesChannel>({
     queryKey,
     retry: false,
+    refetchOnWindowFocus: canRefresh,
+    refetchIntervalInBackground: false,
+    /** Pick up server-side syncs from Bigcapital without sending preview requests to WooCommerce. */
+    refetchInterval: ({ state }) =>
+      canRefresh && state.data?.status === 'connected' && state.data.configured
+        ? 30_000
+        : false,
     /** Loads the latest visible register without creating a new preview. */
     async queryFn({ signal }): Promise<SalesChannel> {
       const get = api
@@ -108,7 +117,7 @@ export function useSalesChannel() {
   async function update(action: ChannelAction) {
     if (pending.current) return false;
     pending.current = true;
-    setBusy(true);
+    setActiveAction(action.type);
     try {
       const response = await sendAction(api, action);
       if (!response) return true;
@@ -130,9 +139,14 @@ export function useSalesChannel() {
       return true;
     } finally {
       pending.current = false;
-      setBusy(false);
+      setActiveAction(null);
     }
   }
 
-  return { channel, update, busy };
+  return {
+    channel,
+    update,
+    busy: activeAction !== null,
+    finishingAuthorization: activeAction === 'finish',
+  };
 }

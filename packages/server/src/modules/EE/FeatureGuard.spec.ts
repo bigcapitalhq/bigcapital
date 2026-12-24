@@ -101,7 +101,6 @@ describe('Enterprise controller feature checks', () => {
     ['put', Features.WOOCOMMERCE, '/mappings'],
     ['post', Features.WOOCOMMERCE, '/preview'],
     ['post', Features.WOOCOMMERCE, '/records/1/action'],
-    ['post', Features.WOOCOMMERCE, '/connect'],
     ['post', Features.WOOCOMMERCE, '/authorize'],
     ['post', Features.WOOCOMMERCE, '/authorize/finish'],
   ] as const)(

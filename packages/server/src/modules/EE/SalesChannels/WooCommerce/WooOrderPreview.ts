@@ -18,7 +18,7 @@ export function snapshotOrder(
   order: WooOrder,
   refunds: WooRefund[],
   timezone: string,
-  window: ReturnType<typeof previewWindow>,
+  window?: ReturnType<typeof previewWindow>,
 ): OrderSnapshot {
   const issues = new Set<string>();
   const lines: ChannelLineDto[] = [];
@@ -185,9 +185,11 @@ export function snapshotOrder(
     sourceStatus: order.status,
     issues: [...issues],
     timezone,
+    // Only a manually selected reporting period limits the payment date.
     outsideWindow:
-      moneyDate.valueOf() < window.from.getTime() ||
-      moneyDate.valueOf() >= window.to.getTime(),
+      !!window &&
+      (moneyDate.valueOf() < window.from.getTime() ||
+        moneyDate.valueOf() >= window.to.getTime()),
     sourceHash: fingerprint(order),
     financialHash: fingerprint(
       facts,

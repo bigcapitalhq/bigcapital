@@ -1,53 +1,64 @@
 # Sales Channels for Bigcapital · WooCommerce first
 
-**Pilot setup and product roadmap · 19 December 2026**
+**Pilot setup and product roadmap · 24 December 2026**
 
 ## Using the pilot
 
-The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, preview and posting. Losing access leaves stored connections and posted invoices and payments intact.
+The WooCommerce connector is covered by the [Bigcapital Enterprise License](../LICENSE.enterprise). Self-hosted servers require an active license. Cloud deployments use the existing Enterprise access policy. The workspace feature is `woocommerce`. Access checks apply to setup, the authorization callback, incoming notifications, preview and posting. Losing access leaves stored connections and posted invoices and payments intact.
 
 Bigcapital can connect one WooCommerce store per organization, preview orders and refunds, and post one approved sale at a time. The operator must be able to change preferences. Posting also requires permission to create invoices and payments received. No background job posts orders.
 
-### Install
+### Install for production
 
 1. Generate a dedicated key with `openssl rand -base64 32`. Set `SALES_CHANNELS_ENCRYPTION_KEY` in the server's secret store or the root `.env`. Keep it private, backed up and identical across replicas. Losing it requires reconnecting the store. Without a valid key the page shows setup instructions and connections are disabled.
 2. With Node 22 and dependencies installed, run `pnpm run build:server` and then `pnpm run tenants:migrate:latest` for existing organizations. Deploy the new webapp and restart the server. New tenants receive the tables during onboarding.
-3. Set `BASE_URL` to the HTTPS address people use to open Bigcapital. By default, WooCommerce posts credentials to `${BASE_URL}/api/sales-channels/woocommerce/authorize/callback`. If your API uses a different address, set `WOOCOMMERCE_AUTH_CALLBACK_URL` to the full HTTPS endpoint. Route that POST directly to the server without redirects or a sign-in challenge. Keep request bodies out of proxy and tracing logs. Each API replica needs access to the same Redis service and encryption key.
-4. Enable pretty permalinks in WordPress for the standard WooCommerce approval URL. The store must serve the [orders](https://developer.woocommerce.com/docs/apis/rest-api/v3/orders/) and [global refunds](https://developer.woocommerce.com/docs/apis/rest-api/v3/refunds/) endpoints with WordPress pagination headers. Use its final public HTTPS URL, including any WordPress subdirectory. Redirects and private network addresses are rejected.
+3. Set `BASE_URL` to the HTTPS address people use to open Bigcapital. By default, WooCommerce posts credentials to `${BASE_URL}/api/sales-channels/woocommerce/authorize/callback`. If your API uses a different address, set `WOOCOMMERCE_AUTH_CALLBACK_URL` to the full HTTPS endpoint. Forward that POST and the webhook POSTs at `/api/sales-channels/woocommerce/webhooks/:route` directly to the server without redirects or a sign-in challenge. The webhook URL defaults to the same API prefix as the callback. To override it, set `WOOCOMMERCE_WEBHOOK_URL` to the full HTTPS webhook base without the final route identifier. Preserve request bytes, content types and `X-WC-Webhook-*` headers. Keep request bodies out of proxy and tracing logs. Each API replica needs access to the same Redis service and encryption key.
+4. Enable pretty permalinks in WordPress for the standard WooCommerce approval URL. The store must serve the [orders](https://developer.woocommerce.com/docs/apis/rest-api/v3/orders/) and [global refunds](https://developer.woocommerce.com/docs/apis/rest-api/v3/refunds/) endpoints with WordPress pagination headers. Instant updates also require the [webhooks API](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/). Use its final public HTTPS URL, including any WordPress subdirectory. Redirects and private network addresses are rejected.
 
 ### Connect a store
 
-1. Open **Sales → Sales channels → Connect WooCommerce**. Enter the store URL and a display name, then choose **Continue to WooCommerce**.
-2. Sign in to the store with an account that can manage WooCommerce and read orders. Check the store address and the requested **Read** permission before choosing **Approve**. **Deny** leaves the current connection unchanged.
-3. Stay in the same browser tab and workspace. Bigcapital verifies access to orders and refunds before saving the connection. If approval times out after ten minutes, start again. Remove any unused key under **WooCommerce → Settings → Advanced → REST API**.
+1. Open **Sales → Sales channels → Connect WooCommerce**. Enter the store URL, optionally edit the display name and choose **Continue to WooCommerce**.
+2. Sign in to the store with an account that can read orders and manage webhooks. Confirm the store address and choose **Approve** for **Read/Write** access. WooCommerce grants broad API permissions. Bigcapital uses writes only to create and remove its order webhooks. **Deny** leaves the current connection unchanged.
+3. Return in the same tab and workspace. Bigcapital checks order and refund access, then tries to install **Order created** and **Order updated** webhooks and verify both setup pings. A new connection can sync on schedule if WooCommerce rejects webhook setup or cannot deliver the pings. A failed attempt to replace existing webhooks leaves the original connection intact. Start again if the ten-minute approval expires.
 
-The [WooCommerce application authentication endpoint](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) issues a consumer key and secret directly to the server. The browser receives a one-time reference. Redis holds the encrypted pair only until the original user completes the flow or the request expires. Bigcapital signs API reads using OAuth 1.0a with the issued key. The store server must preserve the `Authorization` header. This flow requests no write permissions and creates no webhooks.
+The [WooCommerce application authentication endpoint](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) sends the generated API credentials directly to the server. The merchant never copies keys. Redis holds the encrypted pair until the initiating administrator finishes or the request expires. Bigcapital encrypts the saved credentials and webhook secret and signs API requests using OAuth 1.0a. The store server must preserve the `Authorization` header.
 
-For a manual connection, choose **Use API keys instead**. If an HTTPS callback is unavailable the form opens in manual mode. Create a dedicated **Read** key under **WooCommerce → Settings → Advanced → REST API** and enter the key and secret in Bigcapital. To reconnect the same store, choose **Replace API keys** and use either method. Replacing or disconnecting a key removes the old credentials from Bigcapital. Revoke unused keys separately in WooCommerce.
+**Existing connections** keep working. Select **Reconnect store** to approve webhooks for the same URL. Bigcapital attempts to remove previous subscriptions after a successful replacement or disconnect. Revoke unused keys under **WooCommerce → Settings → Advanced → REST API** and check **Advanced → Webhooks** for old Bigcapital subscriptions if cleanup could not reach the store.
+
+### Automatic sync
+
+Bigcapital queues a sync when you connect or resume a store. The first scan covers the preceding 24 hours. To load older history, use **Preview orders**. Automatic sync updates the order register only. You still review and approve each invoice and payment.
+
+- **Webhooks** trigger a fresh read of the affected order after Bigcapital verifies the signature and subscription. This also picks up refunds reported on the order.
+- **Every 15 minutes** the server checks modified orders and newly created refunds, including refunds on older orders. This works with or without webhooks. The BullMQ schedule runs at minutes 00, 15, 30 and 45 of each hour using the server's existing Redis queue. Keep the API worker and Redis running.
+- **Recovery** starts from the last successfully scanned boundary with a one-minute overlap. Each run can process up to eight one-day windows, shrinking busy windows to fit the store limits. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
+- **Sales channels** shows the last sync time and whether webhooks are enabled. The visible page refreshes the saved register every 30 seconds when no dialog or action is active. Opening the page or clicking **Refresh** reads Bigcapital's saved data.
 
 ### Optional local WordPress development
 
-For a test store running on the same machine as the Bigcapital API, add the following settings to the root `.env` and restart the API. List only the addresses that belong to your test store.
+For a self-hosted Bigcapital checkout and a Docker WordPress test store on the same computer, leave the WooCommerce variables blank. Use the usual development database migrations, `pnpm run dev:server` and `pnpm run dev:webapp`. The API listens on port 3000 and the webapp on port 4000.
 
-```dotenv
-DEPLOYMENT_MODE=SELF_HOSTED
-NODE_ENV=development
-WOOCOMMERCE_LOCAL_STORE_URLS=http://wordpress,http://localhost:5050
-```
+1. With the WordPress container running, run [`./bin/woocommerce-dev/start.sh`](../bin/woocommerce-dev/start.sh) once. It defaults to `wordpress-5050-wordpress-1`. For a different installation, pass the WordPress container name, API port and Docker network in that order. The helper uses Docker, OpenSSL and the standard WordPress image layout.
+2. Open [Sales channels](http://localhost:4000/sales-channels). **Connect WooCommerce** suggests `http://localhost:5050`. Use `http://wordpress` if that is the store's site address and the hostname resolves to loopback. **Reconnect store** keeps the saved address.
+3. Choose **Continue to WooCommerce**, then **Approve**. WordPress sends the credentials, setup pings and signed notifications through `https://bc-woo-callback.test` on its private Docker network. The browser returns directly to the same local Bigcapital tab.
 
-Enter the exact WordPress site address, for example `http://wordpress`, in **Store URL**. Leave off the admin and REST paths. The connector sends requests only to `127.0.0.1` at the configured port and uses the listed hostname for WordPress routing. It uses `index.php?rest_route=` for plain permalinks and [WooCommerce OAuth 1.0a](https://developer.woocommerce.com/docs/apis/rest-api/authentication/) to sign each request. HTTP traffic stays on loopback and is unencrypted. Use test data only. Cloud and production deployments ignore this setting.
+The HTTPS approval callback is needed when connecting or reconnecting. Once authorized, the scheduled worker can read the local store even while webhook delivery is unavailable. No additional environment variable or operating-system cron entry is needed.
 
-Local approval also requires an HTTPS callback that WordPress can reach and verify. Set `BASE_URL` to the exact local webapp origin, such as `http://localhost:4001`, and `WOOCOMMERCE_AUTH_CALLBACK_URL` to the full HTTPS address of a private relay. Forward only the callback POST to the development API. Trust the relay certificate only for that URL. With plain permalinks, WooCommerce needs a local endpoint filter that keeps its login and approval links on `/index.php?wc-auth-version=1&wc-auth-route=…`. Otherwise use pretty permalinks or manual keys.
+The helper installs a WordPress must-use plugin for plain permalinks and pins a local certificate only for the approval and webhook routes. The relay publishes no host ports. Run `./bin/woocommerce-dev/start.sh --remove` to remove it, the plugin and the local certificate. To renew the one-year certificate, remove the helper and start it again. Supply the same container name if you used a custom one.
+
+The server recognizes its development script or an explicit `NODE_ENV=development`. An empty or example `BASE_URL` defaults to `http://localhost:4000` in self-hosted development. With the loopback webapp, an empty `SALES_CHANNELS_ENCRYPTION_KEY` uses a separate key derived from the existing `APP_JWT_SECRET`. Changing that secret or switching keys requires reconnecting the test store. A configured dedicated key always takes precedence.
+
+For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the defaults with a comma-separated list of exact single-label HTTP origins. Requests use `127.0.0.1`, the original Host header, plain permalinks and [WooCommerce OAuth 1.0a](https://developer.woocommerce.com/docs/apis/rest-api/authentication/). Use test data only because the loopback HTTP connection is unencrypted. Cloud and production deployments ignore these development settings. A remote store needs a reachable HTTPS callback for approval. Only instant updates require a reachable webhook endpoint.
 
 ### Import a sale
 
 1. [Connect the store](#connect-a-store) for the current organization. Its original URL stays associated with the organization to preserve order identity.
-2. Select **Preview orders**. Choose up to 31 UTC days. The preview includes orders modified and refunds created in that period. A scan accepts up to 500 orders, 500 refunds and 20 additional parent orders for older refunds. Choose a shorter interval if a limit is reached. Only the latest successful preview is displayed. Scanning again preserves exclusions and prior posting links.
+2. Review the synced orders or select **Preview orders** to load up to 31 UTC days. The preview includes orders modified and refunds created in that period. A scan accepts up to 500 orders, 500 refunds and 20 additional parent orders for older refunds. Choose a shorter interval if a limit is reached. A manual preview replaces the displayed period without advancing the scheduled scan. Automatic updates merge into that list. Both preserve exclusions and prior posting links.
 3. In **Account mappings**, choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
 4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
 5. Check **Needs review** for changes, duplicate references and refunds, including partial refunds on posted orders. Record any appropriate credit, returned payment, processor fees and bank payout separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an exclusion to the review process.
 
-WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both methods require a paid date inside the scan window, the organization's base currency and amounts reproducible by the invoice engine. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, refunds, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
+WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. For a manual preview, the paid date must fall within the selected period. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX, refunds, inventory and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
 
 ### Cash on delivery
 
@@ -63,7 +74,7 @@ Run **Preview orders** again after upgrading to replace any amounts previously r
 
 The sections below describe the broader proposal, including future phases. The related [Bigcapital request #647](https://github.com/bigcapitalhq/bigcapital/issues/647) asks for WooCommerce support but leaves the workflow open.
 
-**Recommendation.** Add **Sales → Sales Channels**. Let a merchant connect WooCommerce, preview a period against their books, then approve eligible orders. Create one Bigcapital invoice and linked payment per paid order that meets the merchant’s revenue recognition policy. Keep a direct path from an order to its refunds and from a processor statement to the bank deposit. Start with read-only store access. A WordPress plugin is unnecessary for this scope.
+**Recommendation.** Add **Sales → Sales Channels**. Let a merchant connect WooCommerce, preview a period against their books, then approve eligible orders. Create one Bigcapital invoice and linked payment per paid order that meets the merchant’s revenue recognition policy. Keep a direct path from an order to its refunds and from a processor statement to the bank deposit. Restrict store writes to webhook management. A WordPress plugin is unnecessary for this scope.
 
 **Build first.** A merchant should be able to connect a test store, choose a start date, and answer three questions without changing their books. Which orders will post? How much will hit each account? Which orders need a decision?
 
@@ -101,7 +112,7 @@ WooCommerce owns orders, fulfillment, prices, discounts and store-side refunds. 
 
 ### Connect and preview
 
-1. **Connect.** In **Sales → Sales Channels → Connect WooCommerce**, enter the store URL and a display name. Approve read access on the store. For a self-hosted installation without a public callback, enter a read-only consumer key and secret over HTTPS. Confirm the connected site and detected capabilities. Preferences links to the same management page.
+1. **Connect.** In **Sales → Sales Channels → Connect WooCommerce**, enter the store URL and a display name. Approve Read/Write access on the store to enable order webhooks. Confirm the connected site and detected capabilities. Preferences links to the same management page.
 2. **Choose the cutover.** Default to today in the confirmed accounting timezone. Show a small sample of recent orders without posting. Let the merchant select an earlier open date after reviewing prior imports, manual entries, opening clearing balances and other connectors. Show the tax and inventory policies being assumed.
 3. **Map.** Choose a base-currency customer, branch when enabled, income accounts, tax rates, gateway clearing accounts, processor expense account and real bank. Suggest exact item matches. Flag unfamiliar rates, tenders and products before posting.
 4. **Preview.** Show counts and totals by day, gateway and currency with separate sales, tax, refunds, pending money and exclusions. Each row opens the original Woo order, proposed lines, account effects and any matching Bigcapital documents. An example exception reads “VAT 5% on shipping has no matching rate. Map this rate to retry 12 orders.”
@@ -192,11 +203,11 @@ The adapter returns a normalized order with store and source identifiers, revisi
 ### Connection and security
 
 - Use the [WooCommerce REST API](https://developer.woocommerce.com/docs/apis/rest-api/) under the store's actual WordPress base path and `/wp-json/wc/v3`. Avoid reading WordPress database tables. Probe read permissions, pagination, refund discovery and date filters during setup. Test standard and High-Performance Order Storage (HPOS) stores.
-- Follow [Woo application authentication](https://developer.woocommerce.com/docs/apis/rest-api/authentication/). Redirect to `/wc-auth/v1/authorize` with `scope=read`. Use a single-use random flow identifier for `user_id`, bound server-side to the initiating admin, workspace, approved store URL and expiry. Use fixed Bigcapital HTTPS callback and return URLs. Persist keys encrypted before responding HTTP 200 to Woo's JSON callback. Verify the keys against the original store before activation. A browser return alone cannot activate a connection.
+- Follow [Woo application authentication](https://developer.woocommerce.com/docs/apis/rest-api/authentication/). Redirect to `/wc-auth/v1/authorize` with `scope=read_write`. Use a single-use random flow identifier for `user_id`, bound server-side to the initiating admin, workspace, approved store URL and expiry. Use fixed Bigcapital HTTPS callback and return URLs. Persist keys encrypted before responding HTTP 200 to Woo's JSON callback. Verify the keys against the original store before activation. A browser return alone cannot activate a connection.
 - Send credentials only through the HTTPS authorization header. Require a canonical HTTPS store URL, allow subdirectories, reject userinfo and redirects, and enforce public IP checks on DNS resolution and actual connections for IPv4 and IPv6. Block loopback, private and metadata destinations, including after DNS changes. Enforce bounded timeouts and response sizes. Apply this to probes, pagination and reconnects. See [OWASP request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).
 - Keep keys and webhook secrets encrypted with a versioned, separately managed key. Redact callbacks, logs, errors, traces and queue payloads. Store only needed accounting fields. Avoid raw order bodies by default. Expire transient snapshots under a configurable policy while retaining minimal posting identities and audit links. See [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).
-- Start with polling. Read access cannot create Woo webhooks. Users can optionally configure order-created, updated and deleted webhooks in Woo with a dedicated secret. Follow [Woo webhook headers and topics](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/). Resolve an opaque route, verify the base64 HMAC-SHA256 over raw bytes with a constant-time comparison, validate expected topic and hook, and record a durable event before returning success. Handle the [initial setup ping](https://woocommerce.com/document/webhooks/) without accepting order data. Reject bad signatures. Fetch the current order from the pinned store before acting.
-- Pause blocks writes and preserves checkpoints. Disconnect invalidates routing, removes local credentials, cancels pending work and retains links and books. Show Woo-side key and webhook revocation instructions. A read-only client cannot revoke those for the merchant. Reconnect the same store to its prior identity. Require explicit migration and overlap checks for a changed URL or cloned store.
+- Register `order.created` and `order.updated` with a dedicated secret and a fresh opaque delivery URL on every approval. Follow [Woo webhook headers and topics](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/). Confirm the [initial setup ping](https://woocommerce.com/document/webhooks/) for each ID without accepting order data. Validate the current route, topic, hook ID and base64 HMAC-SHA256 over the original bytes before saving a change marker. Fetch the current order from the pinned store before acting.
+- Pause blocks imports and preserves the register. Disconnect invalidates routing, removes local credentials and retains links and books. Remove the connection's webhooks only after checking the delivery URL. Revoke the API key separately in WooCommerce. Reconnect the same store to its prior identity. Require explicit migration and overlap checks for a changed URL or cloned store.
 
 ### Reliable synchronization
 
@@ -241,8 +252,8 @@ Reviewed at commit `2e9751b4b`. These are code observations and proposed work. T
 
 | Proposed operation | Contract |
 |---|---|
-| `GET /sales-channels`, `POST /sales-channels/woocommerce/connect` | List health or begin setup. Return an authorization URL or a pending test result. Accept manual credentials only on a dedicated write-only endpoint. |
-| Public `POST /sales-channels/woocommerce/callback` and `POST /sales-channels/woocommerce/hooks/:route` | Separate authentication exchange and signed notification paths. No general tenant or posting access. |
+| `GET /sales-channels/woocommerce`, `POST /sales-channels/woocommerce/authorize` and `POST /sales-channels/woocommerce/authorize/finish` | Read channel status, begin approval and complete the browser return. |
+| Public `POST /sales-channels/woocommerce/authorize/callback` and `POST /sales-channels/woocommerce/webhooks/:route` | Separate authentication exchange and signed notification paths. No general tenant or posting access. |
 | `GET` and `PUT /sales-channels/:id/mappings` | Fetch suggestions and save a validated version. Return affected held rows. No retroactive reposting. |
 | `POST /sales-channels/:id/preview`, `GET /sales-channels/:id/runs/:runId` | Asynchronous date range, proposed totals, conflicts and exclusions. Return a run ID for status and pagination. |
 | `GET /sales-channels/:id/records`, `POST /sales-channels/:id/actions` | Search and inspect. Approve, link, confirm, exclude, retry, sync, pause, resume or disconnect through validated action-specific DTOs. Reject stale approvals with a conflict and a refreshed preview. |
@@ -257,15 +268,15 @@ Use the [Sales menu](../packages/webapp/src/constants/sidebarMenu.tsx), [dashboa
 | Phase | Indicative time | Work and exit criterion |
 |---|---:|---|
 | 0 · Validate the accounting model | 1 week | Pair engineering with an accountant and two pilot merchants. Collect sanitized order, refund and processor statement fixtures. Run the worked example against native commands in a test tenant. Identify capture evidence, tax gaps, expected volumes and cutoff policy. Agree on supported versions and gateways. |
-| 1 · Connect and preview | 2–3 weeks | Build tenant routing, secret storage, read-only Woo client, paged order and refund scans, setup, mapping and preview. Demonstrate a repeatable historical scan with exact source totals and zero financial effects. |
+| 1 · Connect and preview | 2–3 weeks | Build tenant routing, secret storage, Woo client with webhook management, paged order and refund scans, setup, mapping and preview. Demonstrate a repeatable historical scan with exact source totals and zero financial effects. |
 | 2 · Post approved sales | 2 weeks | Introduce durable claims, audited approvals, invoice and payment transaction, duplicate linking, posted document links and review queue. Start a private pilot only after replay, notification and rollback tests pass. |
 | 3 · Handle credits and settlement | 2–3 weeks | Complete tax reversal support, approved credit and cash refund workflows, fee entry, payout worksheet and bank match. Reconcile a complete statement including a partial refund and money still in transit. |
-| 4 · Automate and release | 2–4 weeks | Enable scheduled posting for eligible stores, optional signed webhooks, health alerts, repair scans and controlled rollout. Allow at least one complete settlement cycle in pilot. Require reviewed close results before general availability. |
+| 4 · Automate and release | 2–4 weeks | Enable scheduled posting for eligible stores, webhook reconciliation, health alerts, repair scans and controlled rollout. Allow at least one complete settlement cycle in pilot. Require reviewed close results before general availability. |
 
 **Suggested work packages, in dependency order**
 
 1. Document expected postings with executable fixtures. Add native tax and refund regression tests before touching the connector.
-2. Add migrations, permissions, connection lifecycle, encrypted credential handling and the read-only Woo client. Build webapp setup against the DTOs in parallel.
+2. Add migrations, permissions, connection lifecycle, encrypted credential handling and the Woo client with webhook management. Build webapp setup against the DTOs in parallel.
 3. Add normalized records, polling, durable checkpoints and a replayable preview. Build the mapping editor, review table and native links.
 4. Implement explicit worker authority, transaction failure propagation and customer notification suppression. Add the posting service and existing-document matching.
 5. Implement the native tax reversal fixes, linked partial credits and separate refund payments. Add the settlement worksheet, transfer matching and clearing report.

@@ -1,10 +1,11 @@
+@import '@/style/_common';
+
 .page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 20px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
 
   h2,
   h3 {
@@ -23,16 +24,38 @@
   max-width: 560px;
 }
 
-.header,
-.register,
-.empty {
-  background: var(--color-card-background);
-  border: 1px solid var(--color-card-border);
+.actions > :global(.navbar--dashboard-actions-bar.#{$ns}-navbar) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  height: auto;
+
+  &::after {
+    display: none;
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 8px;
+
+  :global(.#{$ns}-input-group) {
+    width: 220px;
+  }
+}
+
+.store {
+  display: grid;
+  gap: 12px;
+  margin: 20px 32px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .header,
-.toolbar,
-.pager,
+.caption,
 .summary,
 .group {
   display: flex;
@@ -42,8 +65,7 @@
 }
 
 .header {
-  gap: 16px;
-  padding: 18px 20px;
+  gap: 12px;
 }
 
 .brand {
@@ -63,6 +85,9 @@
 }
 
 .empty {
+  background: var(--color-card-background);
+  border: 1px solid var(--color-card-border);
+  margin: 22px 32px;
   padding: 56px 20px;
   text-align: center;
 
@@ -76,25 +101,41 @@
   }
 }
 
-.toolbar {
+.caption {
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-card-border);
+  padding: 12px 16px;
+  line-height: 1.5;
 }
 
-.summary,
-.pager {
-  justify-content: flex-end;
-  padding: 14px 18px;
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  column-gap: 24px;
+  max-height: 16vh;
+  overflow: auto;
+
+  .summary {
+    display: contents;
+  }
+
+  span {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+
+.orderCell {
+  cursor: pointer;
 }
 
 .summary {
-  gap: 12px 24px;
-  font-variant-numeric: tabular-nums;
+  justify-content: flex-end;
+  gap: 8px 24px;
 
   strong {
     margin-inline-start: 6px;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -151,7 +192,7 @@
   }
 
   .summary {
-    padding-inline: 0;
+    padding-block: 14px;
   }
 }
 

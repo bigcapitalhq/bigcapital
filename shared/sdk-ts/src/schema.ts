@@ -5835,22 +5835,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sales-channels/woocommerce/connect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SalesChannelsController_connect"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/sales-channels/woocommerce/status": {
         parameters: {
             query?: never;
@@ -20919,6 +20903,10 @@ export interface components {
         SalesChannelDto: {
             configured: boolean;
             authorizationAvailable: boolean;
+            /** @description Editable store address for a local development connection. */
+            suggestedStoreUrl?: string;
+            webhooksEnabled?: boolean;
+            ordersChanged?: boolean;
             status: string;
             storeUrl: string;
             name: string;
@@ -20943,13 +20931,6 @@ export interface components {
             flowId: string;
             verifier: string;
             approved: boolean;
-        };
-        ConnectWooCommerceDto: {
-            version: number;
-            storeUrl: string;
-            name: string;
-            consumerKey: string;
-            consumerSecret: string;
         };
         ChannelStatusDto: {
             version: number;
@@ -39607,34 +39588,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FinishWooCommerceDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SalesChannelDto"];
-                };
-            };
-        };
-    };
-    SalesChannelsController_connect: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConnectWooCommerceDto"];
             };
         };
         responses: {

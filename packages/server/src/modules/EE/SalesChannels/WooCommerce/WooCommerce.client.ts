@@ -4,9 +4,14 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { canonicalStoreUrl, readWooCommerce } from './WooCommerce.transport';
+import {
+  canonicalStoreUrl,
+  readWooCommerce,
+  requestWooCommerce,
+} from './WooCommerce.transport';
 import {
   WooCommerceCredentials,
+  WooCommerceWebhooks,
   WooOrder,
   WooRefund,
   wooOrderSchema,
@@ -15,8 +20,18 @@ import {
 
 const PAGE_SIZE = 50;
 const SCAN_LIMIT = 500;
+/** Allows automatic scans to narrow a busy window without masking transport or validation failures. */
+export class WooCommerceScanLimit extends BadRequestException {}
 const orderFields = Object.keys(wooOrderSchema.shape).join(',');
 const refundFields = Object.keys(wooRefundSchema.shape).join(',');
+const webhookIdentity = z.object({
+  id: z.number().int().positive().safe(),
+  delivery_url: z.string(),
+});
+const webhookSubscription = webhookIdentity.extend({
+  topic: z.string(),
+  status: z.string(),
+});
 
 type StoreResponse = Awaited<ReturnType<typeof readWooCommerce>>;
 
@@ -85,6 +100,78 @@ export class WooCommerceClient {
       });
       countRecords(response, 1, 1);
     }
+  }
+
+  /** Creates an active order subscription and checks the destination returned by WooCommerce. */
+  async createWebhook(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    topic: keyof WooCommerceWebhooks['ids'],
+    deliveryUrl: string,
+    secret: string,
+  ): Promise<number> {
+    const response = await requestWooCommerce(storeUrl, credentials, {
+      method: 'POST',
+      resource: 'webhooks',
+      data: {
+        name:
+          topic === 'order.created'
+            ? 'Bigcapital - Order created'
+            : 'Bigcapital - Order updated',
+        topic,
+        status: 'active',
+        delivery_url: deliveryUrl,
+        secret,
+      },
+    });
+    const webhook = webhookSubscription.safeParse(response.data);
+    if (webhook.success && webhook.data.delivery_url === deliveryUrl) {
+      if (webhook.data.topic === topic && webhook.data.status === 'active')
+        return webhook.data.id;
+      // The caller cannot roll back a subscription whose ID we never returned.
+      await this.deleteWebhook(
+        storeUrl,
+        credentials,
+        webhook.data.id,
+        deliveryUrl,
+      );
+    }
+    throw new BadGatewayException(
+      'WooCommerce did not confirm the requested order webhook.',
+    );
+  }
+
+  /** Removes only the saved subscription that still targets this connection's delivery URL. */
+  async deleteWebhook(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    id: number,
+    deliveryUrl: string,
+  ): Promise<void> {
+    if (!Number.isSafeInteger(id) || id <= 0)
+      throw new BadRequestException('Invalid WooCommerce webhook ID.');
+    const resource = `webhooks/${id}` as const;
+    const response = await requestWooCommerce(storeUrl, credentials, {
+      method: 'GET',
+      resource,
+      params: { _fields: 'id,delivery_url' },
+    });
+    if (!response) return;
+    const webhook = webhookIdentity.safeParse(response.data);
+    if (
+      !webhook.success ||
+      webhook.data.id !== id ||
+      webhook.data.delivery_url !== deliveryUrl
+    ) {
+      throw new BadGatewayException(
+        'WooCommerce could not verify ownership of the order webhook.',
+      );
+    }
+    await requestWooCommerce(storeUrl, credentials, {
+      method: 'DELETE',
+      resource,
+      params: { force: 'true' },
+    });
   }
 
   /** Retrieves modified orders, including older orders that were paid in this window. */
@@ -175,7 +262,7 @@ export class WooCommerceClient {
       });
       const total = countRecords(response, page, PAGE_SIZE);
       if (total > SCAN_LIMIT) {
-        throw new BadRequestException(
+        throw new WooCommerceScanLimit(
           'This preview exceeds ' +
             SCAN_LIMIT +
             ' ' +

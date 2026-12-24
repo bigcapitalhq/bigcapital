@@ -1,9 +1,10 @@
 import request = require('supertest');
-import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { useWooCommerceWebhookBody } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceWebhookBody';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/modules/App/App.module';
 
-let app: INestApplication;
+let app: NestExpressApplication;
 
 const email = 'kk@kk.com';
 const password = '1231231230';
@@ -18,7 +19,10 @@ beforeAll(async () => {
     imports: [AppModule],
   }).compile();
 
-  app = moduleFixture.createNestApplication();
+  app = moduleFixture.createNestApplication<NestExpressApplication>({
+    rawBody: true,
+  });
+  useWooCommerceWebhookBody(app, '');
   await app.init();
 
   const signinResponse = await request(app.getHttpServer())

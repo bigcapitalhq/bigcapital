@@ -30,6 +30,8 @@ export async function startAuthorization(
     !['https:', 'http:'].includes(url.protocol) ||
     !['https:', 'http:'].includes(returnUrl.protocol) ||
     url.origin !== new URL(store.storeUrl).origin ||
+    url.searchParams.get('scope') !== 'read_write' ||
+    url.searchParams.get('user_id') !== flowId ||
     url.username ||
     url.password ||
     !token.test(flowId) ||

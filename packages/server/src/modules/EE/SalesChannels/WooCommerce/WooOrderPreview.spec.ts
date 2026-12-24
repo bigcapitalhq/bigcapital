@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { ValidationPipe } from '@/common/pipes/ClassValidation.pipe';
 import { Currencies } from '@/utils/currencies';
 import { currencyDecimals } from '@/modules/SalesChannels/ChannelMoney';
-import { ConnectWooCommerceDto } from './WooCommerce.dto';
+import { AuthorizeWooCommerceDto } from './WooCommerce.dto';
 import {
   ChannelContext,
   planOrder,
@@ -356,7 +356,7 @@ async function validationPrivacy() {
   const result = await pipe
     .transform(
       { name: '', consumerKey: key, consumerSecret: secret },
-      { type: 'body', metatype: ConnectWooCommerceDto },
+      { type: 'body', metatype: AuthorizeWooCommerceDto },
     )
     .catch(
       /** Inspect the same serialized response sent by the API. */

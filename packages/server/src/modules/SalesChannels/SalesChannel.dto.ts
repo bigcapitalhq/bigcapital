@@ -201,6 +201,17 @@ export class SalesChannelDto {
   @ApiProperty()
   authorizationAvailable: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Editable store address for a local development connection.',
+  })
+  suggestedStoreUrl?: string;
+
+  @ApiPropertyOptional()
+  webhooksEnabled?: boolean;
+
+  @ApiPropertyOptional()
+  ordersChanged?: boolean;
+
   @ApiProperty()
   status: 'disconnected' | 'connected' | 'paused';
 

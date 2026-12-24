@@ -1,9 +1,16 @@
 import { z } from 'zod';
 
+export interface WooCommerceWebhooks {
+  deliveryUrl: string;
+  secret: string;
+  ids: Record<'order.created' | 'order.updated', number>;
+}
+
 export interface WooCommerceCredentials {
   consumerKey: string;
   consumerSecret: string;
   signed?: true;
+  webhooks?: WooCommerceWebhooks;
 }
 
 const identifier = z.number().int().positive().safe();

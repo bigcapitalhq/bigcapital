@@ -20,7 +20,10 @@ export interface ChannelConnector {
   /** Reports connection options without reading any remote data. */
   settings(
     timezone: string,
-  ): Pick<SalesChannelDto, 'configured' | 'authorizationAvailable'>;
+  ): Pick<
+    SalesChannelDto,
+    'configured' | 'authorizationAvailable' | 'suggestedStoreUrl'
+  >;
   /** Reports whether this connector allows explicit posting. */
   postingEnabled(): boolean;
   /** Identifies orders awaiting collection at the source. */
@@ -33,6 +36,8 @@ export interface ChannelConnector {
   scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
   /** Revalidates the original provider order before entering the tenant posting transaction. */
   currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
+  /** Requests an immediate catch-up after a paused connection resumes. */
+  requestSync?(): Promise<void>;
   /** Removes an external installation binding when the local credential update alone is insufficient. */
   disconnect?(version: number): Promise<void>;
 }

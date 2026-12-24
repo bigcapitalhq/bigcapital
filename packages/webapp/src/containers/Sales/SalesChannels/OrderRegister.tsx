@@ -1,4 +1,9 @@
 import {
+  BP_Table,
+  withPagination,
+} from '@bigcapitalhq/blueprintjs-react-table';
+import '@bigcapitalhq/blueprintjs-react-table/styles.css';
+import {
   Button,
   Callout,
   Checkbox,
@@ -6,18 +11,30 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  HTMLSelect,
-  InputGroup,
   Intent,
+  Menu,
+  MenuItem,
+  Popover,
   Tag,
 } from '@blueprintjs/core';
-import { useState } from 'react';
+import { createColumnHelper } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { paymentMethodLabel } from './paymentMethods';
 import styles from './SalesChannels.module.scss';
 import type { ChannelDialogProps } from './SalesChannelsPage';
 import type { ChannelRecord } from '@/hooks/query/sales-channels/queries';
+import type {
+  BP_PaginatedTableProps,
+  BP_TableFeatures,
+} from '@bigcapitalhq/blueprintjs-react-table';
 import type { ChangeEvent } from 'react';
+import { DashboardContentTable, EmptyStatus, Icon } from '@/components';
+import {
+  getDashboardTableProps,
+  getRowId,
+  onCellDetailClick,
+} from '@/components/Datatable/blueprintTable';
 import {
   AbilitySubject,
   PaymentReceiveAction,
@@ -25,13 +42,16 @@ import {
 } from '@/constants/abilityOption';
 import { currencies } from '@/constants/currencies';
 import { DRAWERS } from '@/constants/drawers';
+import { TABLES } from '@/constants/tables';
+import { useMemorizedColumnsWidths } from '@/hooks';
 import { useAccounts } from '@/hooks/query/accounts';
 import { useCustomer } from '@/hooks/query/customers';
 import { useDrawerActions } from '@/hooks/state/dashboard';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
-const pageSize = 25;
+const OrderTable = withPagination<ChannelRecord>(BP_Table);
+const column = createColumnHelper<BP_TableFeatures, ChannelRecord>();
+const pageSizes = [25, 50, 100];
 
 // Match the catalog precision requested from WooCommerce, including amounts held for review.
 const sourceDigits = Math.max(
@@ -99,6 +119,15 @@ function needsReview(order: ChannelRecord) {
   );
 }
 
+/** Uses the displayed status for sorting and distinguishes subsequent changes. */
+function orderStatusLabel(order: ChannelRecord) {
+  return intl.get(
+    order.status === 'posted' && needsReview(order)
+      ? 'sales_channels.posted_review'
+      : 'sales_channels.' + order.status,
+  );
+}
+
 /** Displays both the original posting and any subsequent exception. */
 function OrderStatus({ order }: { order: ChannelRecord }) {
   const intent = needsReview(order)
@@ -110,25 +139,28 @@ function OrderStatus({ order }: { order: ChannelRecord }) {
         : Intent.NONE;
   return (
     <Tag minimal intent={intent}>
-      {intl.get(
-        order.status === 'posted' && needsReview(order)
-          ? 'sales_channels.posted_review'
-          : 'sales_channels.' + order.status,
-      )}
+      {orderStatusLabel(order)}
     </Tag>
   );
 }
 
+export interface OrderFilters {
+  search: string;
+  status: string;
+}
+
 interface RegisterProps {
   records: ChannelRecord[];
+  filters: OrderFilters;
+  compact: boolean;
   open: (record: ChannelRecord) => void;
 }
 
 /** Filters the latest preview and keeps sales and refund totals separate by currency. */
-export function OrderRegister({ records, open }: RegisterProps) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [page, setPage] = useState(0);
+function filterPreview(
+  records: ChannelRecord[],
+  { search, status }: OrderFilters,
+) {
   const term = search.trim().toLowerCase();
   const rows: ChannelRecord[] = [];
   const totals = new Map<string, CurrencyTotals>();
@@ -137,9 +169,9 @@ export function OrderRegister({ records, open }: RegisterProps) {
   for (const order of records) {
     if (needsReview(order)) reviewCount++;
     if (
-      filter !== 'all' &&
-      order.status !== filter &&
-      !(filter === 'review' && needsReview(order))
+      status !== 'all' &&
+      order.status !== status &&
+      !(status === 'review' && needsReview(order))
     )
       continue;
     if (
@@ -169,69 +201,143 @@ export function OrderRegister({ records, open }: RegisterProps) {
     totals.set(order.currency, total);
   }
 
-  const lastPage = Math.max(Math.ceil(rows.length / pageSize) - 1, 0);
-  const currentPage = Math.min(lastPage, page);
-  const start = currentPage * pageSize;
+  return { rows, totals, reviewCount };
+}
 
-  /** Resets pagination when the search changes. */
-  function searchOrders(event: ChangeEvent<HTMLInputElement>) {
-    setSearch(event.currentTarget.value);
-    setPage(0);
-  }
-  /** Applies a status filter to all records in the preview. */
-  function filterOrders(event: ChangeEvent<HTMLSelectElement>) {
-    setFilter(event.currentTarget.value);
-    setPage(0);
-  }
-  /** Returns to the preceding page of orders. */
-  function previous() {
-    setPage(currentPage - 1);
-  }
-  /** Shows the next page of orders. */
-  function next() {
-    setPage(currentPage + 1);
-  }
-  /** Builds a localized filter option. */
-  function statusOption(value: string) {
-    return { value, label: intl.get('sales_channels.' + value) };
-  }
-  /** Shows the original order total before deducting any refunds. */
-  function renderRow(order: ChannelRecord) {
-    /** Pins the selected order revision for review. */
-    function review() {
-      open(order);
-    }
-    return (
-      <tr key={order.id}>
-        <td>
-          <Button
+/** Shows the original order total before deducting any refunds. */
+function orderColumns(open: RegisterProps['open']) {
+  return column.columns([
+    column.accessor('number', {
+      header: intl.get('sales_channels.order'),
+      size: 110,
+      /** Keeps the order number isolated in right-to-left layouts. */
+      cell: ({ getValue }) => <bdi>#{getValue()}</bdi>,
+    }),
+    column.accessor('date', {
+      header: intl.get('date'),
+      size: 115,
+      /** Displays the UTC date while sorting by the source date. */
+      cell: ({ getValue }) => orderDate(getValue()),
+    }),
+    column.accessor(
+      /** Sorts and copies the displayed payment method. */
+      (order) => paymentMethodLabel(order.method),
+      {
+        id: 'method',
+        header: intl.get('sales_channels.method'),
+        size: 160,
+        /** Isolates gateway identifiers in translated layouts. */
+        cell: ({ getValue }) => <bdi>{getValue()}</bdi>,
+      },
+    ),
+    column.accessor('total', {
+      header: intl.get('sales_channels.total'),
+      size: 155,
+      meta: { textAlign: 'end', tabularNums: true },
+      /** Formats the sale in the original currency. */
+      cell: ({ row, getValue }) => money(getValue(), row.original.currency),
+    }),
+    column.accessor('refundTotal', {
+      header: intl.get('sales_channels.refunds'),
+      size: 145,
+      meta: { textAlign: 'end', tabularNums: true },
+      /** Distinguishes unrefunded sales from refund amounts. */
+      cell: ({ row, getValue }) =>
+        getValue() ? money(getValue(), row.original.currency) : '—',
+    }),
+    column.accessor(orderStatusLabel, {
+      id: 'status',
+      header: intl.get('sales_channels.status'),
+      size: 195,
+      /** Highlights posted orders that need further review. */
+      cell: ({ row }) => <OrderStatus order={row.original} />,
+    }),
+    column.display({
+      id: 'actions',
+      size: 52,
+      enableResizing: false,
+      meta: { textAlign: 'center' },
+      /** Provides a keyboard-accessible way to review the selected order. */
+      cell: ({ row }) => {
+        /** Pins the selected order revision for review. */
+        function review() {
+          open(row.original);
+        }
+        return (
+          <Popover
             minimal
-            intent={Intent.PRIMARY}
-            onClick={review}
-            data-testId={'channel-order-' + order.id}
+            placement="bottom-end"
+            content={
+              <Menu>
+                <MenuItem
+                  icon={<Icon icon="reader-18" aria-hidden />}
+                  text={intl.get('sales_channels.details')}
+                  onClick={review}
+                />
+              </Menu>
+            }
           >
-            #{order.number}
-          </Button>
-        </td>
-        <td>{orderDate(order.date)}</td>
-        <td>
-          <bdi>{paymentMethodLabel(order.method)}</bdi>
-        </td>
-        <td className={styles.amount}>{money(order.total, order.currency)}</td>
-        <td className={styles.amount}>
-          {order.refundTotal ? money(order.refundTotal, order.currency) : '—'}
-        </td>
-        <td>
-          <OrderStatus order={order} />
-        </td>
-        <td>
-          <Button small minimal onClick={review}>
-            {intl.get('sales_channels.details')}
-          </Button>
-        </td>
-      </tr>
-    );
-  }
+            <Button
+              small
+              minimal
+              icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+              aria-label={intl.get('sales_channels.order_actions', {
+                number: row.original.number,
+              })}
+              aria-haspopup="menu"
+            />
+          </Popover>
+        );
+      },
+    }),
+  ]);
+}
+
+/** Labels the controls that return to the preceding page or show the next page of orders. */
+const pageButtonProps: BP_PaginatedTableProps<ChannelRecord>['paginationButtonProps'] =
+  (action) => ({
+    small: true,
+    'aria-label': intl.get('sales_channels.' + action),
+  });
+
+/** Sorts and pages the filtered orders while keeping totals across every matching page. */
+export function OrderRegister({
+  records,
+  filters,
+  compact,
+  open,
+}: RegisterProps) {
+  const [columnSizing, setColumnSizing] = useMemorizedColumnsWidths(
+    TABLES.SALES_CHANNELS,
+  );
+  const columns = useMemo(
+    /** Keeps column definitions stable when a dialog opens or the filters change. */
+    () => orderColumns(open),
+    [open],
+  );
+  const { rows, totals, reviewCount } = useMemo(
+    /** Preserves the current page when unrelated store controls change. */
+    () => filterPreview(records, filters),
+    [records, filters],
+  );
+
+  /** Opens the order from any data cell while preserving modified clicks for selection. */
+  const getCellProps: BP_PaginatedTableProps<ChannelRecord>['getCellProps'] = ({
+    row,
+    column,
+  }) => {
+    if (column.id === 'actions') return;
+    return {
+      className: styles.orderCell,
+      'data-testId':
+        column.id === 'number' ? 'channel-order-' + row.original.id : undefined,
+      onClick: onCellDetailClick(
+        /** Reviews the revision displayed in this row. */
+        () => open(row.original),
+      ),
+    };
+  };
+
   /** Labels preview amounts as store totals, including unposted records. */
   function summary([currency, total]: [string, CurrencyTotals]) {
     return (
@@ -253,8 +359,8 @@ export function OrderRegister({ records, open }: RegisterProps) {
   }
 
   return (
-    <section className={styles.register}>
-      <div className={styles.toolbar}>
+    <DashboardContentTable>
+      <div className={styles.caption}>
         <div>
           <h3>{intl.get('sales_channels.orders')}</h3>
           <div className={Classes.TEXT_MUTED}>
@@ -264,65 +370,30 @@ export function OrderRegister({ records, open }: RegisterProps) {
             })}
           </div>
         </div>
-        <div className={styles.group}>
-          <InputGroup
-            leftIcon="search"
-            type="search"
-            placeholder={intl.get('sales_channels.search')}
-            aria-label={intl.get('sales_channels.search')}
-            value={search}
-            onChange={searchOrders}
-          />
-          <HTMLSelect
-            value={filter}
-            aria-label={intl.get('sales_channels.status')}
-            onChange={filterOrders}
-            options={statuses.map(statusOption)}
-          />
-        </div>
+        <div className={styles.totals}>{Array.from(totals, summary)}</div>
       </div>
-      <div className={styles.tableScroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>{intl.get('sales_channels.order')}</th>
-              <th>{intl.get('date')}</th>
-              <th>{intl.get('sales_channels.method')}</th>
-              <th className={styles.amount}>
-                {intl.get('sales_channels.total')}
-              </th>
-              <th className={styles.amount}>
-                {intl.get('sales_channels.refunds')}
-              </th>
-              <th>{intl.get('sales_channels.status')}</th>
-              <th aria-label={intl.get('sales_channels.details')} />
-            </tr>
-          </thead>
-          <tbody>{rows.slice(start, start + pageSize).map(renderRow)}</tbody>
-        </table>
-      </div>
+      <OrderTable
+        columns={columns}
+        data={rows}
+        getRowId={getRowId}
+        getCellProps={getCellProps}
+        {...getDashboardTableProps(compact)}
+        enableRowHeader={false}
+        enableSorting
+        enableGhostCells
+        state={{ columnSizing }}
+        onColumnSizingChange={setColumnSizing}
+        initialPageSize={pageSizes[0]}
+        pageSizeOptions={pageSizes}
+        paginationWithEdges={false}
+        paginationButtonProps={pageButtonProps}
+        pageSizeButtonProps={{ small: true }}
+        showPaginationBar={rows.length > 0}
+      />
       {!rows.length && (
-        <p className={styles.empty}>{intl.get('sales_channels.no_matches')}</p>
+        <EmptyStatus title={intl.get('sales_channels.no_matches')} />
       )}
-      {Array.from(totals, summary)}
-      {lastPage > 0 && (
-        <div className={styles.pager}>
-          <Button
-            icon="chevron-left"
-            aria-label={intl.get('sales_channels.previous')}
-            disabled={currentPage === 0}
-            onClick={previous}
-          />
-          {currentPage + 1} / {lastPage + 1}
-          <Button
-            icon="chevron-right"
-            aria-label={intl.get('sales_channels.next')}
-            disabled={currentPage === lastPage}
-            onClick={next}
-          />
-        </div>
-      )}
-    </section>
+    </DashboardContentTable>
   );
 }
 

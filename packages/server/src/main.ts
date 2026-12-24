@@ -5,6 +5,7 @@ import { ClsMiddleware } from 'nestjs-cls';
 import * as path from 'path';
 import './utils/moment-mysql';
 import { AppModule } from './modules/App/App.module';
+import { useWooCommerceWebhookBody } from './modules/EE/SalesChannels/WooCommerce/WooCommerceWebhookBody';
 import { NestExpressApplication } from '@nestjs/platform-express';
 
 global.__public_dirname = path.join(__dirname, '..', 'public');
@@ -18,6 +19,7 @@ async function bootstrap() {
   });
   app.set('query parser', 'extended');
   app.setGlobalPrefix('/api');
+  useWooCommerceWebhookBody(app, '/api');
 
   // create and mount the middleware manually here
   app.use(new ClsMiddleware({}).use);

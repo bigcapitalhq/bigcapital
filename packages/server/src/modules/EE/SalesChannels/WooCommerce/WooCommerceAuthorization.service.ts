@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
-import { DeploymentMode } from '@/utils/deployment';
+import {
+  developmentRelay,
+  localReturnBase,
+  localWebapp,
+} from './WooCommerce.local';
 import type {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
@@ -16,11 +20,13 @@ import type {
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 
 const lifetime = 10 * 60;
-const callbackPath = '/api/sales-channels/woocommerce/authorize/callback';
+const channelPath = '/api/sales-channels/woocommerce';
+const callbackPath = channelPath + '/authorize/callback';
+const scope = 'read_write';
 const callbackSchema = z.object({
   user_id: z.string().regex(/^[a-f0-9]{64}$/),
   key_id: z.number().int().positive().safe(),
-  key_permissions: z.literal('read'),
+  key_permissions: z.literal(scope),
   consumer_key: z.string().regex(/^ck_[a-f0-9]{40}$/),
   consumer_secret: z.string().regex(/^cs_[a-f0-9]{40}$/),
 });
@@ -72,42 +78,68 @@ export class WooCommerceAuthorizationService {
     private readonly secrets: WooCommerceCredentialsService,
   ) {}
 
-  /** Derives both destinations from server configuration, never the request host or a client URL. */
-  private destinations() {
-    const base = configuredUrl(this.config.get<string>('BASE_URL'));
+  /** Uses server-controlled delivery endpoints and permits a same-port loopback alias only for the development browser return. */
+  private destinations(origin?: string) {
+    const local = localWebapp(this.config);
+    const base = local
+      ? localReturnBase(local, origin)
+      : configuredUrl(this.config.get<string>('BASE_URL'));
     if (!base || !this.secrets.isConfigured()) return;
-    const local =
-      this.config.get('NODE_ENV') === 'development' &&
-      this.config.get('DEPLOYMENT_MODE') === DeploymentMode.SelfHosted &&
-      base.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
     if (base.protocol !== 'https:' && !local) return;
     const root = base.href.replace(/\/+$/, '');
+    const configuredCallback = this.config.get<string>(
+      'WOOCOMMERCE_AUTH_CALLBACK_URL',
+    );
     const callback = configuredUrl(
-      this.config.get<string>('WOOCOMMERCE_AUTH_CALLBACK_URL') ||
-        root + callbackPath,
+      configuredCallback || (local ? developmentRelay : root) + callbackPath,
     );
     if (callback?.protocol !== 'https:') return;
+    const webhooks = configuredUrl(
+      this.config.get<string>('WOOCOMMERCE_WEBHOOK_URL') ||
+        (callback.href.endsWith(callbackPath)
+          ? callback.href.slice(0, -'/authorize/callback'.length) + '/webhooks'
+          : callback.origin + channelPath + '/webhooks'),
+    );
+    if (webhooks?.protocol !== 'https:') return;
     return {
+      privateRelay: !!local && !configuredCallback,
       callback_url: callback.href,
       return_url: root + '/sales-channels?woocommerce=return',
+      webhookUrl: webhooks.href.replace(/\/+$/, ''),
     };
   }
 
-  /** Hides native authorization when the deployment only supports manual keys. */
+  /** Uses the configured API address for deliveries even when the webapp is hosted separately. */
+  webhookUrl() {
+    const destinations = this.destinations();
+    if (!destinations)
+      throw new ServiceUnavailableException(
+        'Configure an HTTPS WooCommerce webhook URL.',
+      );
+    return destinations.webhookUrl;
+  }
+
+  /** Offers approval only when both the browser and server callbacks are configured. */
   available() {
     return !!this.destinations();
   }
 
-  /** Creates a read-only store approval and a separate proof held only by the initiating tab. */
+  /** Requests order reads and webhook management with a store approval and a separate proof held only by the initiating tab. */
   async start(
     store: AuthorizeWooCommerceDto,
     owner: string,
+    origin?: string,
   ): Promise<WooCommerceAuthorizationDto> {
-    const destinations = this.destinations();
+    const destinations = this.destinations(origin);
     if (!destinations) {
       throw new ServiceUnavailableException(
         'Configure the Bigcapital base URL, HTTPS callback and encryption key before connecting WooCommerce.',
+      );
+    }
+    const local = store.storeUrl.startsWith('http://');
+    if (destinations.privateRelay && !local) {
+      throw new BadRequestException(
+        'The private development relay works only with a local WordPress store. For a public store, configure a public HTTPS WooCommerce callback.',
       );
     }
     const flowId = randomBytes(32).toString('hex');
@@ -119,16 +151,16 @@ export class WooCommerceAuthorizationService {
       .set(key, JSON.stringify(approval), 'EX', lifetime, 'NX');
     if (!saved) throw invalidApproval();
 
-    const local = store.storeUrl.startsWith('http://');
     const url = new URL(
       store.storeUrl + (local ? '/index.php' : '/wc-auth/v1/authorize'),
     );
     url.search = new URLSearchParams({
       ...(local && { 'wc-auth-version': '1', 'wc-auth-route': 'authorize' }),
       app_name: 'Bigcapital',
-      scope: 'read',
+      scope,
       user_id: flowId,
-      ...destinations,
+      callback_url: destinations.callback_url,
+      return_url: destinations.return_url,
     }).toString();
     return { authorizationUrl: url.href, flowId, verifier };
   }

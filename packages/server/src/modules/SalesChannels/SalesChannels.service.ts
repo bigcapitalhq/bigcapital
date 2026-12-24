@@ -125,6 +125,8 @@ export class SalesChannelsService {
       name: store?.name ?? '',
       storeUrl: store?.storeUrl ?? '',
       version: store?.version ?? 0,
+      webhooksEnabled: !!store?.webhookRoute,
+      ordersChanged: !!store?.pendingWebhook,
       lastSyncAt: store?.lastSyncAt?.toISOString(),
       mappings,
       records: [],
@@ -156,9 +158,15 @@ export class SalesChannelsService {
     const references: string[] = [];
     const claims: string[] = [];
     const snapshots: OrderSnapshot[] = [];
+    // A matching payment may have arrived in a different sync batch.
+    const transactions = new Set<string>();
+    const duplicates = new Set<string>();
     for (const row of rows) {
       const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
       snapshots.push(snapshot);
+      if (snapshot.transactionId && transactions.has(snapshot.transactionId))
+        duplicates.add(snapshot.transactionId);
+      transactions.add(snapshot.transactionId);
       if (row.invoiceId) continue;
       const reference = connector.invoiceReference(store.id, row.orderId);
       const transaction = paymentReference(snapshot, reference);
@@ -178,6 +186,10 @@ export class SalesChannelsService {
     }
     for (const [index, row] of rows.entries()) {
       const snapshot = snapshots[index];
+      if (duplicates.has(snapshot.transactionId)) {
+        const issue = 'Multiple orders share the same payment reference.';
+        if (!snapshot.issues.includes(issue)) snapshot.issues.push(issue);
+      }
       const reference = connector.invoiceReference(store.id, row.orderId);
       const transaction = paymentReference(snapshot, reference);
       const duplicate =
@@ -283,6 +295,8 @@ export class SalesChannelsService {
       status,
       ...(status === 'disconnected' && { credentials: null }),
     });
+    if (status === 'connected' && store.status === 'paused')
+      await connector.requestSync?.();
   }
 
   /** Accepts only existing, compatible accounting targets in this tenant. */
@@ -304,32 +318,37 @@ export class SalesChannelsService {
 
   /** Replaces the visible preview atomically and retains claims from every earlier run. */
   async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
-    const { provider } = connector;
-    const db = this.tenantDb();
-    const store = await this.activeStore(db, provider);
+    const store = await this.activeStore(this.tenantDb(), connector.provider);
     const snapshots = await connector.scan(store, body);
-    const transactions = new Set<string>();
-    const duplicates = new Set<string>();
-    for (const { transactionId } of snapshots) {
-      if (transactionId && transactions.has(transactionId))
-        duplicates.add(transactionId);
-      transactions.add(transactionId);
-    }
-    for (const snapshot of snapshots) {
-      if (duplicates.has(snapshot.transactionId))
-        snapshot.issues.push(
-          'Multiple orders share the same payment reference.',
-        );
-    }
-    const previewId = randomUUID();
-    await db.transaction(
+    await this.savePreview(store, snapshots);
+  }
+
+  /** Commits a complete manual preview or an incremental sync together with its progress. */
+  async savePreview(
+    store: SalesChannel,
+    snapshots: OrderSnapshot[],
+    sync?: { cursor?: number; marker?: string },
+  ) {
+    const previewId = (sync && store.previewId) || randomUUID();
+    const marker = sync ? sync.marker : store.pendingWebhook;
+    await this.tenantDb().transaction(
       /** Serialize snapshot replacement with approvals, disconnects and other scans. */
       async (trx) => {
-        const current = await this.activeStore(trx, provider, true);
+        const current = await this.activeStore(trx, store.provider, true);
         checkVersion(current, store.version);
-        if (current.previewId !== store.previewId)
-          throw new ConflictException('A newer preview has already finished.');
-        for (const snapshot of snapshots) {
+        if (
+          current.id !== store.id ||
+          current.previewId !== store.previewId ||
+          current.syncRevision !== store.syncRevision
+        )
+          throw new ConflictException(
+            'A newer sync or preview has already finished.',
+          );
+
+        const updates = sync
+          ? await this.changedSnapshots(trx, store, snapshots)
+          : snapshots;
+        for (const snapshot of updates) {
           await SalesChannelRecord.query(trx)
             .insert({
               channelId: store.id,
@@ -342,7 +361,51 @@ export class SalesChannelsService {
         }
         await SalesChannel.query(trx)
           .where({ id: store.id })
-          .patch({ previewId, lastSyncAt: trx.fn.now() });
+          .patch({
+            previewId,
+            lastSyncAt: new Date(),
+            ...(sync && { syncRevision: current.syncRevision + 1 }),
+            ...(sync?.cursor !== undefined && { syncCursor: sync.cursor }),
+            // Keep notifications that arrived while the store was being scanned.
+            ...(marker &&
+              marker === current.pendingWebhook && {
+                pendingWebhook: null,
+              }),
+          });
+      },
+    );
+  }
+
+  /** Avoids disturbing reviewed rows when overlapping reads return the same order and refund evidence. */
+  private async changedSnapshots(
+    trx: Knex,
+    store: SalesChannel,
+    snapshots: OrderSnapshot[],
+  ) {
+    if (!snapshots.length || !store.previewId) return snapshots;
+    const rows = await SalesChannelRecord.query(trx)
+      .select('orderId', 'snapshot')
+      .where({ channelId: store.id, previewId: store.previewId })
+      .whereIn(
+        'orderId',
+        snapshots.map(
+          /** Restrict the read to the incoming order IDs. */
+          (order) => order.orderId,
+        ),
+      );
+    const previous = new Map<string, OrderSnapshot>();
+    for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
+
+    return snapshots.filter(
+      /** Preserve the manual reporting-period check and any independently discovered refunds on unchanged orders. */
+      (order) => {
+        const prior = previous.get(order.orderId);
+        return (
+          !prior ||
+          prior.sourceHash !== order.sourceHash ||
+          prior.timezone !== order.timezone ||
+          prior.refundTotal < order.refundTotal
+        );
       },
     );
   }
@@ -421,6 +484,22 @@ export class SalesChannelsService {
           throw new ConflictException(
             'The order is excluded or has changed. Review a new preview.',
           );
+        // The register can gain another order without invalidating this order's revision.
+        if (snapshot.transactionId) {
+          const duplicate = await SalesChannelRecord.query(trx)
+            .select('id')
+            .where({ channelId: current.id, previewId: current.previewId })
+            .whereNot('id', row.id)
+            .whereRaw(
+              "BINARY JSON_UNQUOTE(JSON_EXTRACT(??, '$.transactionId')) = ?",
+              ['snapshot', snapshot.transactionId],
+            )
+            .first();
+          if (duplicate)
+            throw new ConflictException(
+              'Multiple orders share the same payment reference.',
+            );
+        }
         const { issues, sale } = planOrder(
           snapshot,
           context,

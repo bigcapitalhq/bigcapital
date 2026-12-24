@@ -1,18 +1,33 @@
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { RedisService } from '@liaoliaots/nestjs-redis';
-import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  randomUUID,
+} from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
+import type { Job } from 'bullmq';
 import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
+import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
+import {
+  SYNC_JOB,
+  WooCommerceSyncQueue,
+  type WooCommerceSyncChange,
+  type WooCommerceSyncJob,
+} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSyncQueue.service';
+import { WooCommerceScanLimit } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   WooCommerceClient,
   type WooOrder,
 } from '@/modules/EE/SalesChannels/WooCommerce';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { app } from './init-app-test';
+import { app, orgainzationId } from './init-app-test';
 import {
   authHeaders,
   createCustomer,
@@ -29,7 +44,21 @@ beforeEach(function enableConnectorLicense() {
   jest
     .spyOn(app.get(EnterpriseLicenseService), 'hasAccess')
     .mockReturnValue(true);
+  jest
+    .spyOn(app.get(WooCommerceSyncQueue), 'enqueueTenant')
+    .mockResolvedValue(undefined);
 });
+
+/** Runs the tenant job on demand so no test relies on the wall clock or a shared worker. */
+async function runSync(change?: WooCommerceSyncChange) {
+  const processor = await app.resolve(WooCommerceSyncProcessor);
+  return processor.process({
+    name: SYNC_JOB,
+    data: { organizationId: orgainzationId, change },
+    attemptsMade: 0,
+    opts: { attempts: 3 },
+  } as Job<WooCommerceSyncJob>);
+}
 
 const route = '/sales-channels/woocommerce';
 const authorize = route + '/authorize';
@@ -41,10 +70,36 @@ const previousEnv = {
   SALES_CHANNELS_ENCRYPTION_KEY: process.env.SALES_CHANNELS_ENCRYPTION_KEY,
   BASE_URL: process.env.BASE_URL,
   WOOCOMMERCE_AUTH_CALLBACK_URL: process.env.WOOCOMMERCE_AUTH_CALLBACK_URL,
+  WOOCOMMERCE_WEBHOOK_URL: process.env.WOOCOMMERCE_WEBHOOK_URL,
 };
 process.env.SALES_CHANNELS_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 process.env.BASE_URL = baseUrl;
 process.env.WOOCOMMERCE_AUTH_CALLBACK_URL = callbackUrl;
+process.env.WOOCOMMERCE_WEBHOOK_URL = '';
+const webhookBase = 'https://api.example.test/api' + route + '/webhooks/';
+
+/** Simulates WooCommerce calling back synchronously on each webhook creation. */
+function mockWebhooks() {
+  const client = app.get(WooCommerceClient);
+  let nextId = 20;
+  const create = jest.spyOn(client, 'createWebhook').mockImplementation(
+    /** Deliver the initial form ping through the public API before returning an ID. */
+    async (_store, _credentials, _topic, url) => {
+      expect(url.startsWith(webhookBase)).toBe(true);
+      const id = ++nextId;
+      await request(app.getHttpServer())
+        .post(new URL(url).pathname.slice(4))
+        .type('form')
+        .send({ webhook_id: id })
+        .expect(200);
+      return id;
+    },
+  );
+  const remove = jest
+    .spyOn(client, 'deleteWebhook')
+    .mockResolvedValue(undefined);
+  return { create, remove };
+}
 
 /** Restores the process environment even if application startup or the fixture fails. */
 function restoreFixture() {
@@ -180,7 +235,7 @@ async function beginAuthorization(version: number) {
   const url = new URL(authorization_url);
   expect(url.origin).toBe(storeUrl);
   expect(url.pathname).toMatch(/^\/wc-auth\/v1\/authorize\/?$/);
-  expect(url.searchParams.get('scope')).toBe('read');
+  expect(url.searchParams.get('scope')).toBe('read_write');
   expect(url.searchParams.get('user_id')).toBe(flow_id);
   expect(url.searchParams.get('callback_url')).toBe(callbackUrl);
   expect(new URL(url.searchParams.get('return_url')).origin).toBe(baseUrl);
@@ -190,7 +245,7 @@ async function beginAuthorization(version: number) {
       user_id: flow_id,
       consumer_key: 'ck_' + randomBytes(20).toString('hex'),
       consumer_secret: 'cs_' + randomBytes(20).toString('hex'),
-      key_permissions: 'read',
+      key_permissions: 'read_write',
     },
     approval: { flow_id, verifier, approved: true },
   };
@@ -205,6 +260,8 @@ function deliverKeys(body: object) {
 
 /** Requires both a valid store callback and the authenticated browser's one-time verifier. */
 async function authorizeStore() {
+  const { create, remove } = mockWebhooks();
+  await post(route + '/connect', {}).expect(404);
   const initial = await state();
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
   const probe = jest
@@ -226,9 +283,7 @@ async function authorizeStore() {
       ...callback,
       user_id: randomBytes(32).toString('hex'),
     }).expect(400);
-    await deliverKeys({ ...callback, key_permissions: 'read_write' }).expect(
-      400,
-    );
+    await deliverKeys({ ...callback, key_permissions: 'read' }).expect(400);
     const invalid = await deliverKeys({
       ...callback,
       consumer_secret: callback.consumer_secret + '!',
@@ -257,12 +312,25 @@ async function authorizeStore() {
     expect(connected.body).toMatchObject({
       store_url: storeUrl,
       name: 'Native WooCommerce',
+      webhooks_enabled: true,
+      orders_changed: false,
       status: 'connected',
       version: initial.version + 1,
     });
     expect(connected.text).not.toContain(callback.consumer_key);
     expect(connected.text).not.toContain(callback.consumer_secret);
     expect(connected.text).not.toContain(approval.verifier);
+    expect(create).toHaveBeenCalledTimes(2);
+    const [, , topic, url, secret] = create.mock.calls[0];
+    expect(topic).toBe('order.created');
+    expect(create.mock.calls[1].slice(2)).toEqual([
+      'order.updated',
+      url,
+      secret,
+    ]);
+    expect(connected.text).not.toContain(secret);
+    expect(connected.text).not.toContain(url);
+    expect(remove).not.toHaveBeenCalled();
     expect(probe).toHaveBeenCalledWith(
       storeUrl,
       expect.objectContaining({
@@ -278,10 +346,294 @@ async function authorizeStore() {
   } finally {
     await disconnectTestStore();
   }
+  expect(remove).toHaveBeenCalledTimes(2);
+  expect((await state()).webhooksEnabled).toBe(false);
 }
 it(
   'connects only once after the store callback and authenticated browser confirmation',
   authorizeStore,
+);
+
+/** Verifies raw signatures, tenant isolation, idempotence and notification lifetime. */
+async function orderNotifications() {
+  const { create, remove } = mockWebhooks();
+  const client = app.get(WooCommerceClient);
+  const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueTenant);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const orders = jest.spyOn(client, 'orders').mockResolvedValue([]);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  const initial = await state();
+  const { callback, approval } = await beginAuthorization(initial.version);
+  await deliverKeys(callback).expect(200);
+  await post(finish, approval).expect(200);
+  const [, , topic, url, secret] = create.mock.calls[0];
+  const path = new URL(url).pathname.slice(4);
+  const payload = '{ "id": 91, "order_key": "private" }';
+  const date = new Date().toISOString().slice(0, 10);
+  const window = { from_date: date, to_date: date };
+
+  /** Signs the exact wire bytes and supplies an unrelated tenant header to exercise routing. */
+  function notify(body = payload, signed = body) {
+    return request(app.getHttpServer())
+      .post(path)
+      .set('organization-id', 'unrelated-workspace')
+      .set(
+        'X-WC-Webhook-Signature',
+        createHmac('sha256', secret).update(signed).digest('base64'),
+      )
+      .set('X-WC-Webhook-Topic', topic)
+      .set('X-WC-Webhook-ID', '21')
+      .type('json')
+      .send(body);
+  }
+
+  try {
+    const connected = await state();
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+    enqueue.mockClear();
+    await notify(payload, JSON.stringify(JSON.parse(payload))).expect(403);
+    await notify('{"id":0}').expect(400);
+    const malformed = await notify('{"private-order":').expect(400);
+    expect(malformed.text).not.toContain('private-order');
+    await notify().set('X-WC-Webhook-ID', '22').expect(403);
+    await notify().set('X-WC-Webhook-Topic', 'customer.created').expect(403);
+    await request(app.getHttpServer()).post(path).send({ id: 91 }).expect(403);
+    await request(app.getHttpServer())
+      .post(path)
+      .type('form')
+      .send({ webhook_id: 21, id: 91 })
+      .expect(400);
+    expect(await state()).toEqual(connected);
+    expect(enqueue).not.toHaveBeenCalled();
+    await notify().expect(200);
+    await notify().expect(200);
+    expect(await state()).toEqual({ ...connected, ordersChanged: true });
+    const change = enqueue.mock.calls[0][1];
+    expect(change).toEqual({
+      orderId: '91',
+      marker: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId, change);
+    const order = { ...paidOrder('USD', date), id: 91, number: '91' };
+    const fetchOrder = jest.spyOn(client, 'order').mockResolvedValue(order);
+    await runSync(change);
+    const updated = await state();
+    expect(updated.ordersChanged).toBe(false);
+    expect(updated.records).toContainEqual(
+      expect.objectContaining({ number: '91', total: 110 }),
+    );
+    expect(fetchOrder).toHaveBeenCalledWith(storeUrl, expect.anything(), '91');
+    await runSync(change);
+    expect((await state()).records).toEqual(updated.records);
+    expect(orders).not.toHaveBeenCalled();
+    orders.mockImplementationOnce(
+      /** An event received during a scan still needs a later refresh. */
+      async () => {
+        await notify(JSON.stringify({ id: 92, meta_data: 'x'.repeat(150_000) }))
+          .set('X-WC-Webhook-ID', '22')
+          .set('X-WC-Webhook-Topic', 'order.updated')
+          .expect(200);
+        return [];
+      },
+    );
+    const first = await post(route + '/preview', window).expect(200);
+    expect(first.body.orders_changed).toBe(true);
+    const next = await post(route + '/preview', window).expect(200);
+    expect(next.body.orders_changed).toBe(false);
+    const paused = await post(route + '/status', {
+      version: next.body.version,
+      status: 'paused',
+    }).expect(200);
+    enqueue.mockClear();
+    await notify().expect(200);
+    expect(enqueue).not.toHaveBeenCalled();
+    await runSync(change);
+    expect(fetchOrder).toHaveBeenCalledTimes(2);
+    expect((await state()).ordersChanged).toBe(false);
+    const reconnect = await beginAuthorization(paused.body.version);
+    await deliverKeys(reconnect.callback).expect(200);
+    await post(finish, reconnect.approval).expect(200);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[2][3]).not.toEqual(url);
+    expect(create.mock.calls[2][4]).not.toEqual(secret);
+    await notify().expect(403);
+  } finally {
+    await disconnectTestStore();
+  }
+  expect(remove).toHaveBeenCalledTimes(4);
+  await notify().expect(403);
+}
+it(
+  'accepts signed order changes only on the current connection and preserves in-flight changes',
+  orderNotifications,
+);
+
+/** Proves a store without reachable webhooks still reads orders and late refunds without posting. */
+async function scheduledSync() {
+  const { create, remove } = mockWebhooks();
+  create.mockResolvedValueOnce(25);
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const orders = jest.spyOn(client, 'orders').mockResolvedValue([]);
+  const refunds = jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  const date = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  const original = paidOrder('USD', date);
+  const incoming = paidOrder('USD', date);
+  const lookup = jest.spyOn(client, 'order').mockResolvedValue(original);
+  const db = await getTenantDb();
+  const initial = await state();
+  const { callback, approval } = await beginAuthorization(initial.version);
+  await deliverKeys(callback).expect(200);
+  const connection = await post(finish, approval).expect(200);
+  const binding = { provider: 'woocommerce' };
+  /** Reads the persisted polling boundary independently of the last preview time. */
+  async function cursor() {
+    const row = await db('sales_channels').where(binding).first('syncCursor');
+    return row.syncCursor;
+  }
+  try {
+    expect(connection.body).toMatchObject({
+      status: 'connected',
+      webhooks_enabled: false,
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(app.get(WooCommerceSyncQueue).enqueueTenant).toHaveBeenCalledWith(
+      orgainzationId,
+    );
+    await db('sales_channels').where(binding).update({ syncCursor: null });
+    orders.mockResolvedValueOnce([original]);
+    await post(route + '/preview', { from_date: date, to_date: date }).expect(
+      200,
+    );
+    expect(await cursor()).toBeNull();
+    const [record] = (await state()).records;
+    await post(route + '/records/' + record.id + '/action', {
+      action: 'exclude',
+      revision: record.revision,
+    }).expect(200);
+    const [excluded] = (await state()).records;
+    orders.mockClear();
+    refunds.mockClear();
+    orders.mockResolvedValueOnce([incoming]);
+    await runSync();
+    expect(orders).toHaveBeenCalledTimes(1);
+    expect(refunds).toHaveBeenCalledTimes(1);
+    const [, , from, to] = orders.mock.calls[0];
+    expect(to.getTime() - from.getTime()).toBe(86400000);
+    expect(await cursor()).toBe(to.getTime() / 1000);
+    const after = await state();
+    expect(after.lastSyncAt).toBeTruthy();
+    expect(after.records).toHaveLength(2);
+    expect(after.records).toContainEqual(excluded);
+    expect(after.records[0].orderId).toBe(String(incoming.id));
+    expect(after.records[0].issues.join(' ')).not.toContain(
+      'outside the selected date range',
+    );
+    expect(after.records[0].invoiceId).toBeUndefined();
+    expect(after.records[0].paymentId).toBeUndefined();
+
+    const position = Math.floor(Date.now() / 1000) - 900;
+    await db('sales_channels').where(binding).update({ syncCursor: position });
+    refunds.mockRejectedValueOnce(new Error('Store unavailable'));
+    await expect(runSync()).rejects.toThrow('WooCommerce order sync failed.');
+    expect(await cursor()).toBe(position);
+    expect((await state()).records).toEqual(after.records);
+    refunds.mockResolvedValueOnce([
+      {
+        id: 57,
+        parent_id: original.id,
+        amount: '12.00',
+        date_created_gmt: new Date().toISOString(),
+        refunded_payment: true,
+        line_items: [],
+      },
+    ]);
+    await runSync();
+    expect(orders.mock.calls[2][2].getTime()).toBe((position - 60) * 1000);
+    expect(lookup).toHaveBeenCalledWith(
+      storeUrl,
+      expect.anything(),
+      String(original.id),
+    );
+    const completed = await state();
+    expect(completed.records).toContainEqual(
+      expect.objectContaining({
+        id: excluded.id,
+        status: 'excluded',
+        refundTotal: 12,
+      }),
+    );
+    expect(completed.records).toContainEqual(after.records[0]);
+    await db('sales_channels').where(binding).update({ syncCursor: position });
+    orders
+      .mockRejectedValueOnce(new WooCommerceScanLimit())
+      .mockRejectedValueOnce(new WooCommerceScanLimit());
+    const start = orders.mock.calls.length;
+    await runSync();
+    const chunks = orders.mock.calls.slice(start + 2);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0][2].getTime()).toBe(position * 1000);
+    expect(chunks[0][3]).toEqual(chunks[1][2]);
+    expect(await cursor()).toBe(chunks[1][3].getTime() / 1000);
+    expect((await state()).records).toEqual(completed.records);
+
+    const paused = await post(route + '/status', {
+      version: completed.version,
+      status: 'paused',
+    }).expect(200);
+    await db('sales_channels').where(binding).update({ syncCursor: position });
+    orders.mockClear();
+    await runSync();
+    expect(orders).not.toHaveBeenCalled();
+    expect(await cursor()).toBe(position);
+    const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueTenant);
+    enqueue.mockClear();
+    await post(route + '/status', {
+      version: paused.body.version,
+      status: 'connected',
+    }).expect(200);
+    expect(enqueue).toHaveBeenCalledWith(orgainzationId);
+  } finally {
+    await disconnectTestStore();
+  }
+  await runSync();
+  expect(orders).not.toHaveBeenCalled();
+}
+it(
+  'merges scheduled changes, retries failures and catches up without webhooks',
+  scheduledSync,
+);
+
+/** Rolls back both hooks when the store reports success without reaching the delivery endpoint. */
+async function failedRegistration() {
+  const { create, remove } = mockWebhooks();
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  const initial = await state();
+  const first = await beginAuthorization(initial.version);
+  await deliverKeys(first.callback).expect(200);
+  await post(finish, first.approval).expect(200);
+  try {
+    const connected = await state();
+    const retry = await beginAuthorization(connected.version);
+    await deliverKeys(retry.callback).expect(200);
+    create
+      .mockImplementationOnce(create.getMockImplementation())
+      .mockResolvedValueOnce(24);
+    await post(finish, retry.approval).expect(502);
+    expect(await state()).toEqual(connected);
+    expect(remove).toHaveBeenCalledTimes(2);
+    for (const [, , id, url] of remove.mock.calls) {
+      expect([23, 24]).toContain(id);
+      expect(url).toBe(create.mock.calls[2][3]);
+    }
+  } finally {
+    await disconnectTestStore();
+  }
+}
+it(
+  'leaves the original connection untouched if webhook delivery cannot be verified',
+  failedRegistration,
 );
 
 /** Cancels an authorization without connecting the store or accepting a delayed delivery. */
@@ -363,26 +715,16 @@ async function approveSale(currency = '', cashOnDelivery = false) {
   const orders = jest.spyOn(client, 'orders').mockResolvedValue([sale]);
   const refunds = jest.spyOn(client, 'refunds').mockResolvedValue([]);
   const reread = jest.spyOn(client, 'order').mockResolvedValue(sale);
-  const consumerKey = 'ck_' + randomBytes(20).toString('hex');
-  const consumerSecret = 'cs_' + randomBytes(20).toString('hex');
-  const credentials = {
-    storeUrl,
-    name: 'Sales channels e2e',
-    version: initial.version,
-    consumerKey,
-    consumerSecret,
-  };
-  const invalid = await post(route + '/connect', {
-    ...credentials,
-    consumerKey: consumerKey + '!',
-  }).expect(400);
-  expect(invalid.text).not.toContain(consumerKey);
-  expect(invalid.text).not.toContain(consumerSecret);
-  const connection = await post(route + '/connect', credentials).expect(200);
+  mockWebhooks();
+  const { callback, approval: grant } = await beginAuthorization(
+    initial.version,
+  );
+  await deliverKeys(callback).expect(200);
+  const connection = await post(finish, grant).expect(200);
 
   try {
-    expect(connection.text).not.toContain(consumerKey);
-    expect(connection.text).not.toContain(consumerSecret);
+    expect(connection.text).not.toContain(callback.consumer_key);
+    expect(connection.text).not.toContain(callback.consumer_secret);
     const depositAccountId = cashOnDelivery
       ? (
           await post('/accounts', {
@@ -457,6 +799,26 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       confirmed: true,
       revision: record.revision,
     };
+    if (!currency && !cashOnDelivery) {
+      // A webhook can introduce a duplicate while the original approval dialog is open.
+      const duplicate = {
+        ...sale,
+        id: sale.id + 1,
+        number: String(sale.id + 1),
+      };
+      reread.mockResolvedValueOnce(duplicate);
+      await runSync({ orderId: String(duplicate.id), marker: 'd'.repeat(64) });
+      const register = await state();
+      expect(register.records).toHaveLength(2);
+      for (const order of register.records) {
+        expect(order.status).toBe('review');
+        expect(order.issues).toContain(
+          'Multiple orders share the same payment reference.',
+        );
+      }
+      await post(path, approval).expect(409);
+      expect(await db('sales_invoices').where({ customerId })).toHaveLength(0);
+    }
     await post(path, { ...approval, confirmed: false }).expect(400);
     await post(path, { action: 'exclude', revision: record.revision }).expect(
       200,
