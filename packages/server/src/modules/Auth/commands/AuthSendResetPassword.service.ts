@@ -1,5 +1,4 @@
 import * as crypto from 'crypto';
-import { RedisService } from '@liaoliaots/nestjs-redis';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   IAuthSendedResetPassword,
@@ -7,29 +6,9 @@ import {
 } from '../Auth.interfaces';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PasswordReset } from '../models/PasswordReset';
+import { PasswordResetRateLimiter } from '../PasswordResetRateLimiter';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { events } from '@/common/events/events';
-
-// Use one Redis clock and an atomic check so concurrent API replicas share the
-// same rolling window. Only accepted requests count or extend the key's lifetime.
-const reserveResetRequest = `
-  local key = KEYS[1]
-  local cooldown = 60 * 1000
-  local hour = 60 * 60 * 1000
-  local limit = 5
-  local time = redis.call('TIME')
-  local now = time[1] * 1000 + math.floor(time[2] / 1000)
-
-  redis.call('ZREMRANGEBYSCORE', key, '-inf', now - hour)
-  if redis.call('ZCARD', key) >= limit or
-     redis.call('ZCOUNT', key, '(' .. (now - cooldown), '+inf') > 0 then
-    return 0
-  end
-
-  redis.call('ZADD', key, now, now)
-  redis.call('PEXPIRE', key, hour)
-  return 1
-`;
 
 @Injectable()
 export class AuthSendResetPasswordService {
@@ -38,7 +17,7 @@ export class AuthSendResetPasswordService {
    * @param {EventEmitter2} eventPublisher - Event emitter.
    * @param {typeof PasswordReset} resetPasswordModel - Password reset model.
    * @param {typeof SystemUser} systemUserModel - System user model.
-   * @param {RedisService} redis - Shared reset request history.
+   * @param {PasswordResetRateLimiter} rateLimiter - Per-email reset limits.
    */
   constructor(
     private readonly eventPublisher: EventEmitter2,
@@ -49,7 +28,7 @@ export class AuthSendResetPasswordService {
     @Inject(SystemUser.name)
     private readonly systemUserModel: typeof SystemUser,
 
-    private readonly redis: RedisService,
+    private readonly rateLimiter: PasswordResetRateLimiter,
   ) {}
 
   /**
@@ -62,9 +41,12 @@ export class AuthSendResetPasswordService {
       .findOne({ email: requestedEmail.trim() });
 
     // Keep the public response generic and preserve the current link on a retry.
-    if (!user || !(await this.reserveRequest(user.email))) return;
+    if (!user) return;
 
     const { email } = user;
+    const allowed = await this.rateLimiter.recordRequestIfAllowed(email);
+    if (!allowed) return;
+
     const token: string = crypto.randomBytes(32).toString('hex');
 
     // Triggers sending reset password event.
@@ -84,18 +66,6 @@ export class AuthSendResetPasswordService {
       user,
       token,
     } as IAuthSendedResetPassword);
-  }
-
-  /** Reserves a send against the stored address without exposing it in Redis keys. */
-  private async reserveRequest(email: string): Promise<boolean> {
-    const digest = crypto
-      .createHash('sha256')
-      .update(email.trim().toLowerCase())
-      .digest('hex');
-    const accepted = await this.redis
-      .getOrThrow()
-      .eval(reserveResetRequest, 1, `auth:password-reset:${digest}`);
-    return accepted === 1;
   }
 
   /**
