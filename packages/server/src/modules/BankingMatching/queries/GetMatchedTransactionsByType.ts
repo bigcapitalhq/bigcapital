@@ -3,7 +3,6 @@ import {
   GetMatchedTransactionsFilter,
   IMatchTransactionDTO,
   MatchedTransactionPOJO,
-  MatchedTransactionsPOJO,
 } from '../types';
 import PromisePool from '@supercharge/promise-pool';
 import { MatchedBankTransaction } from '../models/MatchedBankTransaction';
@@ -16,13 +15,14 @@ export abstract class GetMatchedTransactionsByType {
 
   /**
    * Retrieves the matched transactions.
-   * @param {number} tenantId -
-   * @param {GetMatchedTransactionsFilter} filter -
-   * @returns {Promise<MatchedTransactionsPOJO>}
+   * @param _filter - Date, amount and source constraints.
+   * @param _trx - The active transaction when checking a locked feed row.
+   * @returns {Promise<MatchedTransactionPOJO[]>}
    */
   public async getMatchedTransactions(
-    _filter: GetMatchedTransactionsFilter,
-  ): Promise<MatchedTransactionsPOJO> {
+    _filter: Partial<GetMatchedTransactionsFilter>,
+    _trx?: Knex.Transaction,
+  ): Promise<MatchedTransactionPOJO[]> {
     throw new Error(
       'The `getMatchedTransactions` method is not defined for the transaction type.',
     );

@@ -16,6 +16,7 @@ export type AiLanguageModel = LanguageModel;
 export const aiModelProvider: Provider = {
   provide: AI_MODEL,
   inject: [ConfigService],
+  /** Leaves model-based features unavailable when the server has no API key. */
   useFactory: (configService: ConfigService): AiLanguageModel | null => {
     const apiKey = configService.get<string>('ai.apiKey');
     if (!apiKey) {

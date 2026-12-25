@@ -8,6 +8,7 @@ const Schema = Yup.object().shape({
     recurringJournals: Yup.boolean().nullable(),
     budgeting: Yup.boolean().nullable(),
     batchTracking: Yup.boolean().nullable(),
+    bankCategorizationSuggestions: Yup.boolean().nullable(),
   }),
 });
 

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Formik, Form, FormikHelpers } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import {
   tranformToRequest,
@@ -20,6 +21,7 @@ import { NS } from '@/constants/classes';
 import { useCategorizeTransactionTabsBoot } from '@/containers/CashFlow/CategorizeTransactionAside/CategorizeTransactionTabsBoot';
 import { withBankingActions } from '@/containers/CashFlow/withBankingActions';
 import { invalidateBankingQueries } from '@/hooks/query/banking/invalidate-banking';
+import { bankingKeys } from '@/hooks/query/banking/query-keys';
 import { useApiFetcher } from '@/hooks/useRequest';
 
 interface CategorizeTransactionFormRootProps
@@ -40,7 +42,9 @@ function CategorizeTransactionFormRoot({
     Error,
     CategorizeTransactionBody
   >({
+    /** Posts the reviewed values through the standard bank categorization command. */
     mutationFn: (body) => categorizeTransactionsBulk(fetcher, body),
+    /** Refreshes the register and account balances after posting. */
     onSuccess: () => {
       invalidateBankingQueries(queryClient);
     },
@@ -50,6 +54,7 @@ function CategorizeTransactionFormRoot({
   const initialValues = useCategorizeTransactionFormInitialValues();
 
   // Callbacks handles form submit.
+  /** Saves the reviewed fields and reloads stale suggestions before another attempt. */
   const handleFormSubmit = (
     values: CategorizeTransactionFormValues,
     {
@@ -61,27 +66,45 @@ function CategorizeTransactionFormRoot({
 
     setSubmitting(true);
     categorizeBulk(_values)
-      .then(() => {
-        setSubmitting(false);
+      .then(
+        /** Closes the panel only after the booking succeeds. */
+        () => {
+          setSubmitting(false);
 
-        AppToaster.show({
-          message: 'The uncategorized transaction has been categorized.',
-          intent: Intent.SUCCESS,
-        });
-        closeMatchingTransactionAside();
-      })
+          AppToaster.show({
+            message: 'The uncategorized transaction has been categorized.',
+            intent: Intent.SUCCESS,
+          });
+          closeMatchingTransactionAside();
+        },
+      )
       .catch(
+        /** Handles the SDK error shape as well as the legacy branch validation response. */
         (err: {
+          status?: number;
+          data?: { errors?: Array<{ type: string }> };
           response?: { data?: { errors?: Array<{ type: string }> } };
         }) => {
           setSubmitting(false);
-          if (
-            err.response?.data?.errors?.some(
+          if (err.status === 409 && _values.suggestionId) {
+            invalidateBankingQueries(queryClient);
+            void queryClient.resetQueries({
+              queryKey: bankingKeys.autofillCategorize(
+                uncategorizedTransactionIds,
+              ),
+              exact: true,
+            });
+            AppToaster.show({
+              message: intl.get('banking.suggestion.stale'),
+              intent: Intent.WARNING,
+            });
+          } else if (
+            (err.data ?? err.response?.data)?.errors?.some(
+              /** Identifies missing branch validation. */
               (e) => e.type === 'BRANCH_ID_REQUIRED',
             )
           ) {
             setErrors({
-              ...({} as CategorizeTransactionFormValues),
               branchId: 'The branch is required.',
             });
           } else {

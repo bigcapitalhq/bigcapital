@@ -1,9 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  GetMatchedTransactionsFilter,
-  MatchedTransactionPOJO,
-  MatchedTransactionsPOJO,
-} from '../types';
+import { GetMatchedTransactionsFilter, MatchedTransactionPOJO } from '../types';
 import { GetMatchedTransactionsByType } from './GetMatchedTransactionsByType';
 import { GetMatchedTransactionExpensesTransformer } from './GetMatchedTransactionExpensesTransformer';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
@@ -35,19 +31,22 @@ export class GetMatchedTransactionsByExpenses extends GetMatchedTransactionsByTy
    * @returns
    */
   async getMatchedTransactions(
-    filter: GetMatchedTransactionsFilter,
-  ): Promise<MatchedTransactionsPOJO> {
+    filter: Partial<GetMatchedTransactionsFilter>,
+    trx?: Knex.Transaction,
+  ): Promise<MatchedTransactionPOJO[]> {
     // await this.tenantModelsInit();
     // Retrieve the expense matches.
     const expenses = await this.expenseModel()
-      .query()
+      .query(trx)
       .onBuild((query) => {
         // Filter out the not matched to bank transactions.
-        query.withGraphJoined('matchedBankTransaction');
-        query.whereNull('matchedBankTransaction.id');
+        query.whereNotExists(
+          this.expenseModel().relatedQuery('matchedBankTransaction', trx),
+        );
 
         // Filter the published onyl
         query.modify('filterByPublished');
+        query.modify('filterByPaymentAccount', filter.accountId);
 
         if (filter.fromDate) {
           query.where('paymentDate', '>=', filter.fromDate);

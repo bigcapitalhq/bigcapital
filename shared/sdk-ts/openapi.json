@@ -16876,6 +16876,9 @@
         "responses": {
           "200": {
             "description": "The bank transactions have been categorized successfully."
+          },
+          "409": {
+            "description": "The suggestion is no longer current."
           }
         },
         "tags": [
@@ -32698,6 +32701,104 @@
           "Webhooks"
         ]
       }
+    },
+    "/api/banking/categorization-suggestions": {
+      "post": {
+        "operationId": "BankCategorizationSuggestionsController_suggest",
+        "summary": "Suggest a category for one bank transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankCategorizationSuggestionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankCategorizationSuggestionResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The suggestion provider is temporarily unavailable."
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      }
+    },
+    "/api/banking/categorization-suggestions/{id}/dismiss": {
+      "post": {
+        "operationId": "BankCategorizationSuggestionsController_dismiss",
+        "summary": "Dismiss a bank transaction suggestion.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Suggestion dismissed."
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      }
     }
   },
   "info": {
@@ -47948,6 +48049,10 @@
       "CategorizeBankTransactionRouteDto": {
         "type": "object",
         "properties": {
+          "suggestionId": {
+            "type": "number",
+            "description": "Suggestion used to prepare this single-row posting."
+          },
           "date": {
             "format": "date-time",
             "type": "string",
@@ -61524,6 +61629,59 @@
             "example": "whsec_123456"
           }
         }
+      },
+      "BankCategorizationSuggestionRequestDto": {
+        "type": "object",
+        "properties": {
+          "uncategorizedTransactionId": {
+            "type": "number",
+            "description": "One bank feed row to review."
+          }
+        },
+        "required": [
+          "uncategorizedTransactionId"
+        ]
+      },
+      "BankCategorizationSuggestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "suggested",
+              "review_match",
+              "unavailable",
+              "dismissed"
+            ]
+          },
+          "suggestionId": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "history",
+              "ai"
+            ]
+          },
+          "transactionType": {
+            "type": "string",
+            "enum": [
+              "other_expense",
+              "other_income"
+            ]
+          },
+          "creditAccountId": {
+            "type": "number"
+          },
+          "historyCount": {
+            "type": "number",
+            "description": "Number of consistent prior bookings for this merchant."
+          }
+        },
+        "required": [
+          "status"
+        ]
       }
     }
   }

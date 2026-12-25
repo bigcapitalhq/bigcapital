@@ -7,16 +7,16 @@ import { AiConversationsController } from './AiConversations.controller';
 import { AiAssistantService } from './AiAssistant.service';
 import { AiConversationService } from './AiConversation.service';
 import { AiAccessGuard } from './AiAccess.guard';
-import { aiModelProvider } from './providers/ai-model.provider';
+import { AiModelModule } from './providers/AiModel.module';
 
 @Module({
-  imports: [TenancyModule, RolesModule, FinancialSheetCommonModule],
-  controllers: [AiAssistantController, AiConversationsController],
-  providers: [
-    AiAssistantService,
-    AiConversationService,
-    AiAccessGuard,
-    aiModelProvider,
+  imports: [
+    TenancyModule,
+    RolesModule,
+    FinancialSheetCommonModule,
+    AiModelModule,
   ],
+  controllers: [AiAssistantController, AiConversationsController],
+  providers: [AiAssistantService, AiConversationService, AiAccessGuard],
 })
 export class AiAssistantModule {}

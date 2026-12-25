@@ -10,6 +10,8 @@ export const BANKING_ACCOUNTS_ROUTES = {
   TRANSACTION_BY_ID: '/api/banking/transactions/{id}',
   UNCATEGORIZED_BY_ACCOUNT: '/api/banking/uncategorized/accounts/{accountId}',
   UNCATEGORIZED_BY_ID: '/api/banking/uncategorized/{uncategorizedTransactionId}',
+  SUGGEST_CATEGORY: '/api/banking/categorization-suggestions',
+  DISMISS_SUGGESTION: '/api/banking/categorization-suggestions/{id}/dismiss',
   CATEGORIZE: '/api/banking/categorize',
   UNCATEGORIZE: '/api/banking/categorize/{id}',
 } as const satisfies Record<string, keyof paths>;
@@ -99,6 +101,29 @@ export type CreateBankingTransactionBody = OpRequestBody<
 export type CategorizeTransactionBody = OpRequestBody<
   OpForPath<typeof BANKING_ACCOUNTS_ROUTES.CATEGORIZE, 'post'>
 >;
+
+export type BankCategorizationSuggestion = OpResponseBody<
+  OpForPath<typeof BANKING_ACCOUNTS_ROUTES.SUGGEST_CATEGORY, 'post'>
+>;
+
+/** Requests a category for a single bank feed row without posting it. */
+export async function suggestBankTransactionCategory(
+  fetcher: ApiFetcher,
+  uncategorizedTransactionId: number,
+): Promise<BankCategorizationSuggestion> {
+  const post = fetcher.path(BANKING_ACCOUNTS_ROUTES.SUGGEST_CATEGORY).method('post').create();
+  const { data } = await post({ uncategorizedTransactionId });
+  return data;
+}
+
+/** Dismisses a suggestion for the current version of a bank feed row. */
+export async function dismissBankCategorizationSuggestion(
+  fetcher: ApiFetcher,
+  id: number,
+): Promise<void> {
+  const post = fetcher.path(BANKING_ACCOUNTS_ROUTES.DISMISS_SUGGESTION).method('post').create();
+  await post({ id });
+}
 
 export async function fetchBankingTransactions(
   fetcher: ApiFetcher,

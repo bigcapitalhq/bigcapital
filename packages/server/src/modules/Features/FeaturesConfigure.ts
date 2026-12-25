@@ -25,6 +25,10 @@ export class FeaturesConfigure {
         defaultValue: this.configService.get('bankfeed.enabled') ?? false,
       },
       {
+        name: Features.BankCategorizationSuggestions,
+        defaultValue: false,
+      },
+      {
         name: Features.LANDED_COST,
         enterprise: true,
         defaultValue: false,
