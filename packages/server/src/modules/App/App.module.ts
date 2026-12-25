@@ -193,10 +193,13 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     }),
     RedisModule.forRootAsync({
       imports: [ConfigModule],
+      /** Use the same Redis credentials and database as the request throttler. */
       useFactory: (configService: ConfigService) => ({
         config: {
           host: configService.get('redis.host'),
           port: configService.get('redis.port'),
+          password: configService.get('redis.password'),
+          db: configService.get('redis.db'),
         },
       }),
       inject: [ConfigService],
