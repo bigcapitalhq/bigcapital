@@ -25,6 +25,7 @@ import {
   SalesChannel,
 } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
+import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
 import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import { SalesChannelRefund } from '@/modules/SalesChannels/models/SalesChannelRefund';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
@@ -55,6 +56,7 @@ import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/In
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import type {
   WooOrder,
+  WooProduct,
   WooRefund,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -942,6 +944,210 @@ async function transactionStartDate() {
 it(
   'uses the saved start date for one-click sync, catch-up and webhooks',
   transactionStartDate,
+);
+
+/** Tracks only eligible order products and reuses each store's matches across manual and webhook syncs. */
+async function productTracking() {
+  mockWebhooks();
+  const db = await getTenantDb();
+  const currency = await getBaseCurrency();
+  const date = moment.utc().format('YYYY-MM-DD');
+  const prefix = 'Track-' + randomBytes(6).toString('hex');
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+
+  /** Keep each discounted sale balanced while varying the ordered product. */
+  function sale(id: number, name: string, sku: string, variation = 0) {
+    const order = paidOrder(currency, date);
+    Object.assign(order.line_items[0], {
+      product_id: id,
+      variation_id: variation,
+      name: prefix + name,
+      sku: sku ? prefix + sku : '',
+    });
+    return order;
+  }
+
+  const product: WooProduct = {
+    id: 13,
+    name: prefix + ' Catalog name',
+    sku: prefix + '-new',
+    price: '62.50',
+    description: 'Cotton and linen',
+    short_description: '',
+    parent_id: 0,
+  };
+  const catalog = jest.spyOn(client, 'productsById').mockImplementation(
+    /** The store only has catalog details for the new simple product. */
+    async (_url, _keys, ids) =>
+      new Map<number, WooProduct>(
+        ids.includes(product.id) ? [[product.id, product]] : [],
+      ),
+  );
+  const original = sale(product.id, ' Order name', '-new');
+  const old = sale(14, ' Before start date', '-old');
+  old.date_paid_gmt = old.date_created_gmt = '2000-01-01T12:00:00';
+  const orders = jest
+    .spyOn(client, 'orders')
+    .mockResolvedValue([
+      sale(11, ' Store name', '-existing'),
+      sale(12, ' uncoded  ', ''),
+      original,
+      sale(product.id, ' Same product on another sale', '-new'),
+      sale(0, ' Custom line', '-custom'),
+      old,
+    ]);
+  const variation = sale(15, ' Shirt - Blue', '-blue', 16);
+  jest.spyOn(client, 'order').mockResolvedValue(variation);
+  const url = 'https://' + randomUUID() + '.example.test';
+  const { callback, approval } = await beginAuthorization(0, url);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const channelId = connected.body.id;
+  const target = { channel_id: channelId };
+  const items = Item.query(db).where('name', 'like', prefix + '%');
+  const links = SalesChannelProduct.query(db).where({ channelId });
+
+  /** Change just product tracking on the isolated store. */
+  function track(version: number, enabled: boolean) {
+    return request(app.getHttpServer())
+      .put(route + '/preferences')
+      .set(authHeaders())
+      .send({
+        ...target,
+        version,
+        product_tracking_enabled: enabled,
+        stock_sync_enabled: false,
+      })
+      .expect(200);
+  }
+
+  try {
+    const local = {
+      type: 'service',
+      active: true,
+      sellable: true,
+      sellPrice: 19,
+    };
+    const coded = await Item.query(db).insert({
+      ...local,
+      name: prefix + ' Local name',
+      code: prefix + '-existing',
+    });
+    const uncoded = await Item.query(db).insert({
+      ...local,
+      name: prefix + ' UNCODED',
+      code: null,
+    });
+    expect(connected.body.product_tracking_enabled).toBe(false);
+    const first = await post(route + '/sync', target).expect(200);
+    expect(first.body.records).toContainEqual(
+      expect.objectContaining({ order_id: String(original.id) }),
+    );
+    expect(catalog).not.toHaveBeenCalled();
+    expect(await items.clone()).toHaveLength(2);
+    expect(await links.clone()).toHaveLength(0);
+
+    const enabled = await track(first.body.version, true);
+    expect(enabled.body.product_tracking_enabled).toBe(true);
+    await post(route + '/sync', target).expect(200);
+    const created = await Item.query(db).findOne({ code: product.sku });
+    expect(created).toMatchObject({
+      name: product.name,
+      type: 'non-inventory',
+      sellDescription: product.description,
+    });
+    expect(created.sellable).toBeTruthy();
+    expect(Number(created.sellPrice)).toBe(62.5);
+    expect(await items.clone()).toHaveLength(3);
+    expect(
+      await links.clone().select('productId', 'itemId').orderBy('productId'),
+    ).toEqual([
+      { productId: '11', itemId: coded.id },
+      { productId: '12', itemId: uncoded.id },
+      { productId: '13', itemId: created.id },
+    ]);
+    for (const item of [coded, uncoded]) {
+      const saved = await Item.query(db).findById(item.id);
+      expect(saved).toMatchObject({
+        name: item.name,
+        code: item.code,
+        type: item.type,
+      });
+      expect(Number(saved.sellPrice)).toBe(19);
+    }
+
+    const change = { orderId: String(variation.id), marker: 'a'.repeat(64) };
+    await runSync(change, SYNC_JOB, channelId);
+    const blue = await Item.query(db).findOne({ code: prefix + '-blue' });
+    const [line] = variation.line_items;
+    expect(blue).toMatchObject({ name: line.name, type: 'non-inventory' });
+    expect(Number(blue.sellPrice)).toBe(Number(line.subtotal) / line.quantity);
+    expect(await links.clone().findOne({ productId: '16' })).toMatchObject({
+      itemId: blue.id,
+    });
+    await Item.query(db)
+      .findById(blue.id)
+      .patch({ name: prefix + ' Renamed', code: null });
+    await runSync(change, SYNC_JOB, channelId);
+    expect(await items.clone()).toHaveLength(4);
+    expect(await Item.query(db).findById(blue.id)).toMatchObject({
+      name: prefix + ' Renamed',
+      code: null,
+    });
+
+    // The tenant collation considers accented names equal even when the exact matcher does not.
+    const collision = sale(20, ' Locál name', '');
+    // A different SKU that shares a name must not take the first product's match.
+    const other = sale(18, ' Catalog name', '-second');
+    orders.mockResolvedValue([collision, other]);
+    const synced = await post(route + '/sync', target).expect(200);
+    expect(synced.body.records).toContainEqual(
+      expect.objectContaining({ order_id: String(collision.id) }),
+    );
+    expect(await links.clone().findOne({ productId: '20' })).toBeUndefined();
+    const second = await Item.query(db).findOne({ code: prefix + '-second' });
+    expect(second.name).toBe(product.name + ' (' + second.code + ')');
+    expect(second.id).not.toBe(created.id);
+
+    // Losing the original approver stops new items without blocking order sync.
+    await SalesChannel.query(db)
+      .findById(channelId)
+      .patch({ productTrackingBy: 0 });
+    const unauthorized = sale(19, ' No approver', '-unauthorized');
+    orders.mockResolvedValue([unauthorized]);
+    const refreshed = await post(route + '/sync', target).expect(200);
+    expect(refreshed.body.records).toContainEqual(
+      expect.objectContaining({ order_id: String(unauthorized.id) }),
+    );
+    expect(await items.clone()).toHaveLength(5);
+
+    await track(enabled.body.version, false);
+    catalog.mockClear();
+    const ignored = sale(17, ' After opt-out', '-disabled');
+    orders.mockResolvedValue([ignored]);
+    const disabled = await post(route + '/sync', target).expect(200);
+    expect(disabled.body.records).toContainEqual(
+      expect.objectContaining({ order_id: String(ignored.id) }),
+    );
+    expect(catalog).not.toHaveBeenCalled();
+    expect(await items.clone()).toHaveLength(5);
+    expect(await links.clone()).toHaveLength(5);
+  } finally {
+    await post(route + '/status', {
+      ...target,
+      version: (await state(channelId)).version,
+      status: 'disconnected',
+    }).expect(200);
+    await SalesChannelRecord.query(db).where({ channelId }).delete();
+    await SalesChannel.query(db).findById(channelId).delete();
+    await items.delete();
+  }
+}
+it(
+  'matches and saves WooCommerce order products only while opted in',
+  productTracking,
 );
 
 /** Sends the preference as the webapp would, including the reviewed store version. */

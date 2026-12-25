@@ -296,6 +296,108 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
   await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
 });
 
+/** Saves a store's product preference without publishing its inventory or changing the start date. */
+test("WooCommerce Product Tracking is opt-in per connection", async ({
+  page,
+}) => {
+  const store = {
+    id: 1,
+    configured: true,
+    status: "connected",
+    store_url: "https://shop.example.com",
+    name: "WooCommerce",
+    transaction_start_date: "2025-10-01",
+    product_tracking_enabled: false,
+    stock_sync_enabled: false,
+    version: 1,
+    records: [],
+  };
+  await page.route(
+    "**/api/sales-channels/woocommerce?channel_id=1",
+    /** Restore the saved preferences each time the dialog opens. */
+    (route) => route.fulfill({ json: store }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/preferences",
+    /** Require the reviewed version and keep unrelated settings unchanged. */
+    (route) => {
+      const body = route.request().postDataJSON();
+      expect(body).toEqual({
+        channel_id: 1,
+        version: store.version,
+        transaction_start_date: store.transaction_start_date,
+        product_tracking_enabled: !store.product_tracking_enabled,
+        stock_sync_enabled: false,
+      });
+      store.product_tracking_enabled = body.product_tracking_enabled;
+      store.version++;
+      return route.fulfill({ json: store });
+    },
+  );
+  await page.goto("/sales-channels/connectors");
+  const dialog = page.getByRole("dialog", { name: "Connector Preferences" });
+  const tracking = dialog.getByRole("switch", { name: "Product Tracking" });
+  const save = dialog.getByRole("button", { name: "Save" });
+  for (const enabled of [true, false]) {
+    await page.getByTestId("connector-actions-1").click();
+    await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
+    await expect(tracking).toBeChecked({ checked: !enabled });
+    await expect(tracking).toHaveAccessibleDescription(
+      "Save WooCommerce products info into Bigcapital",
+    );
+    await expect(save).toBeDisabled();
+    await tracking.press("Space");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await save.click();
+    await expect(dialog).toBeHidden();
+    expect(store.product_tracking_enabled).toBe(enabled);
+  }
+});
+
+/** Prevents enabling imports without item creation access while keeping the other settings usable. */
+test("WooCommerce Product Tracking requires permission to create items", async ({
+  page,
+}) => {
+  await page.route(
+    "**/api/dashboard/boot",
+    /** Allow connector settings without granting permission to create items. */
+    (route) =>
+      route.fulfill({
+        json: {
+          abilities: [{ action: "Mutate", subject: "Preferences" }],
+          features: [{ name: "woocommerce", is_accessible: true }],
+        },
+      }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce?channel_id=1",
+    /** Return a connected store with both preferences disabled. */
+    (route) =>
+      route.fulfill({
+        json: {
+          id: 1,
+          configured: true,
+          status: "connected",
+          product_tracking_enabled: false,
+          stock_sync_enabled: false,
+          version: 1,
+          records: [],
+        },
+      }),
+  );
+  await page.goto("/sales-channels/connectors");
+  await page.getByTestId("connector-actions-1").click();
+  await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
+  const tracking = page.getByRole("switch", { name: "Product Tracking" });
+  await expect(tracking).toBeDisabled();
+  await expect(tracking).toHaveAccessibleDescription(
+    /permission to create items/,
+  );
+  await expect(
+    page.getByRole("switch", { name: "Sync stock quantities" }),
+  ).toBeEnabled();
+});
+
 /** Sends only saved preferences and lets a paused store opt out before resuming. */
 test("WooCommerce stock sync is opt-in and can be disabled while paused", async ({
   page,
@@ -322,6 +424,7 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
         expect(body).toEqual({
           channel_id: 1,
           version: store.version,
+          product_tracking_enabled: false,
           stock_sync_enabled: !store.stock_sync_enabled,
         });
         changes.push(body.stock_sync_enabled);
@@ -400,6 +503,7 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
     status: "connected",
     store_url: "https://shop.example.com",
     name: "My shop",
+    product_tracking_enabled: true,
     stock_sync_enabled: true,
     transaction_start_date: "2025-10-01",
     version: 4,
@@ -416,6 +520,7 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
         expect(request.postDataJSON()).toEqual({
           channel_id: 1,
           version: 4,
+          product_tracking_enabled: true,
           stock_sync_enabled: true,
           transaction_start_date: "2024-02-29",
         });
@@ -445,7 +550,12 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
   await page.getByTestId("channel-settings").click();
   await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
   await expect(start).toHaveValue("2024-02-29");
-  await expect(dialog.getByRole("switch")).toBeChecked();
+  await expect(
+    dialog.getByRole("switch", { name: "Sync stock quantities" }),
+  ).toBeChecked();
+  await expect(
+    dialog.getByRole("switch", { name: "Product Tracking" }),
+  ).toBeChecked();
   await expect(save).toBeDisabled();
 });
 

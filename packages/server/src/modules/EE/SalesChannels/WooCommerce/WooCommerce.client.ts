@@ -9,8 +9,10 @@ import {
   WooCommerceCredentials,
   WooCommerceWebhooks,
   WooOrder,
+  WooProduct,
   WooRefund,
   wooOrderSchema,
+  wooProductSchema,
   wooRefundSchema,
 } from './WooCommerce.types';
 
@@ -20,6 +22,7 @@ const SCAN_LIMIT = 500;
 export class WooCommerceScanLimit extends BadRequestException {}
 const orderFields = Object.keys(wooOrderSchema.shape).join(',');
 const refundFields = Object.keys(wooRefundSchema.shape).join(',');
+const catalogFields = Object.keys(wooProductSchema.shape).join(',');
 const webhookIdentity = z.object({
   id: z.number().int().positive().safe(),
   delivery_url: z.string(),
@@ -124,6 +127,48 @@ export class WooCommerceClient {
       });
       countRecords(response, 1, 1);
     }
+  }
+
+  /** Fetches only ordered products, leaving unavailable catalog entries out of the result. */
+  async productsById(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    ids: number[],
+  ): Promise<Map<number, WooProduct>> {
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length > SCAN_LIMIT)
+      throw new WooCommerceScanLimit(
+        'These orders have too many products. Select a shorter date range.',
+      );
+    for (const id of uniqueIds)
+      if (!Number.isSafeInteger(id) || id <= 0)
+        throw new BadRequestException('Invalid WooCommerce product ID.');
+
+    const products = new Map<number, WooProduct>();
+    for (let offset = 0; offset < uniqueIds.length; offset += PAGE_SIZE) {
+      const batch = new Set(uniqueIds.slice(offset, offset + PAGE_SIZE));
+      const response = await requestWooCommerce(storeUrl, credentials, {
+        method: 'GET',
+        resource: 'products',
+        params: {
+          include: [...batch].join(','),
+          context: 'edit',
+          per_page: PAGE_SIZE,
+          _fields: catalogFields,
+        },
+      });
+      if (countRecords(response, 1, PAGE_SIZE) > batch.size)
+        throw new BadGatewayException('WooCommerce returned extra products.');
+      for (const value of response.data as unknown[]) {
+        const product = wooProductSchema.safeParse(value);
+        if (!product.success || !batch.delete(product.data.id))
+          throw new BadGatewayException(
+            'WooCommerce returned an invalid or unexpected product.',
+          );
+        products.set(product.data.id, product.data);
+      }
+    }
+    return products;
   }
 
   /** Requires one exact full name across the entire bounded WooCommerce search, including variations. */

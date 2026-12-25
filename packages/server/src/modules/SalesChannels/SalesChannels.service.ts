@@ -25,6 +25,7 @@ import {
 import { ChannelRefundService } from './ChannelRefund.service';
 import { presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
+import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
 import { paymentReference } from './ChannelPayments';
 import {
@@ -97,6 +98,7 @@ export class SalesChannelsService {
     private readonly mappings: ChannelMappingsService,
     private readonly posting: ChannelPostingService,
     private readonly refunds: ChannelRefundService,
+    private readonly products: ChannelProductService,
   ) {}
 
   /** Lists public connection details without loading secrets, mappings or the register. */
@@ -183,6 +185,7 @@ export class SalesChannelsService {
       version: store?.version ?? 0,
       webhooksEnabled: !!store?.webhookRoute,
       stockSyncEnabled: store?.stockSyncVersion != null,
+      productTrackingEnabled: !!store?.productTrackingEnabled,
       transactionStartDate: store?.transactionStartDate ?? undefined,
       ordersChanged: !!store?.pendingWebhook,
       lastSyncAt: store?.lastSyncAt?.toISOString(),
@@ -467,6 +470,10 @@ export class SalesChannelsService {
   ) {
     const previewId = (sync && store.previewId) || randomUUID();
     const marker = sync ? sync.marker : store.pendingWebhook;
+    const products =
+      store.productTrackingEnabled && incoming.length
+        ? await connector.products?.(store, incoming)
+        : undefined;
     await this.tenantDb().transaction(
       /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
       async (trx) => {
@@ -484,7 +491,22 @@ export class SalesChannelsService {
         )
           throw new ConflictException('A newer sync has already finished.');
 
+        // Serialize first-time matches across stores before taking the tenant's item snapshot.
+        const preferredAccount = products?.length
+          ? await this.products.lockItemSettings(trx)
+          : undefined;
         const snapshots = await this.eligibleOrders(trx, current, incoming);
+        // A manual rescan after opting in must include previously synced, unchanged orders.
+        if (products?.length && current.productTrackingEnabled) {
+          await this.products.save(
+            trx,
+            current,
+            snapshots,
+            products,
+            savedMappings(current)?.salesAccountId,
+            preferredAccount,
+          );
+        }
         const updates = sync
           ? await this.changedSnapshots(trx, store, snapshots)
           : snapshots;

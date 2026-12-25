@@ -14,13 +14,19 @@ import {
 import type { WooOrder, WooRefund } from './WooCommerce.types';
 import { orderRefunds } from './WooOrderRefunds';
 
+// Keep product data available during sync without serializing it into the register or financial hashes.
+export const wooProductLines = Symbol('wooProductLines');
+export interface WooOrderSnapshot extends OrderSnapshot {
+  [wooProductLines]: WooOrder['line_items'];
+}
+
 /** Reduces the provider order to accounting facts and conditions that require review. */
 export function snapshotOrder(
   order: WooOrder,
   refunds: WooRefund[],
   timezone: string,
   window?: ReturnType<typeof previewWindow>,
-): OrderSnapshot {
+): WooOrderSnapshot {
   const issues = new Set<string>();
   const lines: ChannelLineDto[] = [];
   const taxRates: Record<string, number> = {};
@@ -174,6 +180,7 @@ export function snapshotOrder(
   const orderHash = fingerprint(order);
   return {
     ...facts,
+    [wooProductLines]: order.line_items,
     refunds: credits.refunds,
     orderHash,
     sourceStatus: order.status,

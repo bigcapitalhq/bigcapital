@@ -50,6 +50,15 @@ Bigcapital starts a sync when you connect, resume, or save a different start dat
 - **Recovery** starts from the last successfully scanned boundary with up to a one-minute overlap. The worker scans up to 31 days at a time, automatically shortening busy intervals to stay within the limits of 500 orders, 500 refunds and 20 additional parent orders. It yields after eight intervals and resumes in the background. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
 - **Sales channels** shows the last sync time and whether webhooks are enabled. The visible page refreshes the saved register every 30 seconds when no dialog or action is active. Opening the page or clicking **Refresh** reads Bigcapital's saved data.
 
+### Product Tracking
+
+Open the store’s three-dot menu, choose **Connector Preferences**, turn on **Product Tracking**, and select **Save**. The switch starts off for each store. To include orders already in the register, select **Sync Orders** after saving. Bigcapital checks the saved transaction period, including unchanged orders.
+
+- Bigcapital remembers each store’s product and variation IDs. On the first sync it looks for a unique **Item code** matching the WooCommerce SKU. When either code is missing, it can match a unique full name, ignoring case and surrounding spaces. It skips ambiguous matches and leaves existing items unchanged.
+- For a new product, Bigcapital creates a sellable **non-inventory** item with the catalog name, SKU, selling price and plain-text description. If catalog details are unavailable, it uses the order’s name, SKU and pre-discount unit price. Orders in another currency leave the selling price blank. The store’s sales account takes precedence over the default item sales account.
+- Only products on synced orders are eligible. Shipping, fees and custom lines without a product ID are excluded. Product Tracking leaves inventory quantities and invoice approval unchanged.
+- The user who enables tracking needs permission to change preferences and create items. Bigcapital checks those permissions again during sync. Disabling tracking or disconnecting stops new imports and keeps previously saved items.
+
 ### Optional stock sync
 
 Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. Each store opts in separately. Enabling stock sync for multiple stores publishes the same organization-wide balance to each of them. No quantity is reserved for any particular store. It works with the same WooCommerce approval and Redis worker in development and production.
