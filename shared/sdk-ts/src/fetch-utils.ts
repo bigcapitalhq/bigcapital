@@ -109,11 +109,14 @@ export interface PdfDocument {
  */
 export function toPdfDocument<T>(response: ApiResponse<T>): PdfDocument {
   const contentDisposition = response.headers.get("Content-Disposition") ?? "";
+  const encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
   const filenameMatch = contentDisposition.match(/filename="(.+)"/);
 
   return {
     blob: response.data as unknown as Blob,
-    filename: filenameMatch?.[1] ?? "default.pdf",
+    filename: encodedMatch
+      ? decodeURIComponent(encodedMatch[1])
+      : (filenameMatch?.[1] ?? "default.pdf"),
   };
 }
 
