@@ -296,8 +296,8 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
   await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
 });
 
-/** Saves a store's product preference without publishing its inventory or changing the start date. */
-test("WooCommerce Product Tracking is opt-in per connection", async ({
+/** Saves product and customer preferences independently without publishing inventory or changing the start date. */
+test("WooCommerce Product Tracking and Customer Tracking are opt-in per connection", async ({
   page,
 }) => {
   const store = {
@@ -308,9 +308,14 @@ test("WooCommerce Product Tracking is opt-in per connection", async ({
     name: "WooCommerce",
     transaction_start_date: "2025-10-01",
     product_tracking_enabled: false,
+    customer_tracking_enabled: false,
     stock_sync_enabled: false,
     version: 1,
     records: [],
+  };
+  const expected = {
+    product_tracking_enabled: false,
+    customer_tracking_enabled: false,
   };
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
@@ -326,41 +331,54 @@ test("WooCommerce Product Tracking is opt-in per connection", async ({
         channel_id: 1,
         version: store.version,
         transaction_start_date: store.transaction_start_date,
-        product_tracking_enabled: !store.product_tracking_enabled,
+        ...expected,
         stock_sync_enabled: false,
       });
       store.product_tracking_enabled = body.product_tracking_enabled;
+      store.customer_tracking_enabled = body.customer_tracking_enabled;
       store.version++;
       return route.fulfill({ json: store });
     },
   );
   await page.goto("/sales-channels/connectors");
   const dialog = page.getByRole("dialog", { name: "Connector Preferences" });
-  const tracking = dialog.getByRole("switch", { name: "Product Tracking" });
+  const products = dialog.getByRole("switch", { name: "Product Tracking" });
+  const customers = dialog.getByRole("switch", { name: "Customer Tracking" });
   const save = dialog.getByRole("button", { name: "Save" });
-  for (const enabled of [true, false]) {
+  for (const tracking of [customers, products, customers, products]) {
     await page.getByTestId("connector-actions-1").click();
     await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
-    await expect(tracking).toBeChecked({ checked: !enabled });
-    await expect(tracking).toHaveAccessibleDescription(
+    await expect(products).toBeChecked({
+      checked: store.product_tracking_enabled,
+    });
+    await expect(customers).toBeChecked({
+      checked: store.customer_tracking_enabled,
+    });
+    await expect(products).toHaveAccessibleDescription(
       "Save WooCommerce products info into Bigcapital",
+    );
+    await expect(customers).toHaveAccessibleDescription(
+      "Save WooCommerce customers info into Bigcapital",
     );
     await expect(save).toBeDisabled();
     await tracking.press("Space");
+    if (tracking === products)
+      expected.product_tracking_enabled = !store.product_tracking_enabled;
+    else expected.customer_tracking_enabled = !store.customer_tracking_enabled;
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await save.click();
     await expect(dialog).toBeHidden();
-    expect(store.product_tracking_enabled).toBe(enabled);
+    expect(store).toMatchObject(expected);
   }
 });
 
-/** Prevents enabling imports without item creation access while keeping the other settings usable. */
-test("WooCommerce Product Tracking requires permission to create items", async ({
+/** Prevents enabling imports without creation access while keeping the other settings usable. */
+test("WooCommerce tracking requires permission to create items or customers", async ({
   page,
 }) => {
   await page.route(
     "**/api/dashboard/boot",
-    /** Allow connector settings without granting permission to create items. */
+    /** Allow connector settings without granting permission to create items or customers. */
     (route) =>
       route.fulfill({
         json: {
@@ -371,7 +389,7 @@ test("WooCommerce Product Tracking requires permission to create items", async (
   );
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Return a connected store with both preferences disabled. */
+    /** Return a connected store with all preferences disabled. */
     (route) =>
       route.fulfill({
         json: {
@@ -379,6 +397,7 @@ test("WooCommerce Product Tracking requires permission to create items", async (
           configured: true,
           status: "connected",
           product_tracking_enabled: false,
+          customer_tracking_enabled: false,
           stock_sync_enabled: false,
           version: 1,
           records: [],
@@ -392,6 +411,11 @@ test("WooCommerce Product Tracking requires permission to create items", async (
   await expect(tracking).toBeDisabled();
   await expect(tracking).toHaveAccessibleDescription(
     /permission to create items/,
+  );
+  const customers = page.getByRole("switch", { name: "Customer Tracking" });
+  await expect(customers).toBeDisabled();
+  await expect(customers).toHaveAccessibleDescription(
+    /permission to create customers/,
   );
   await expect(
     page.getByRole("switch", { name: "Sync stock quantities" }),
@@ -425,6 +449,7 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
           channel_id: 1,
           version: store.version,
           product_tracking_enabled: false,
+          customer_tracking_enabled: false,
           stock_sync_enabled: !store.stock_sync_enabled,
         });
         changes.push(body.stock_sync_enabled);
@@ -504,6 +529,7 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
     store_url: "https://shop.example.com",
     name: "My shop",
     product_tracking_enabled: true,
+    customer_tracking_enabled: true,
     stock_sync_enabled: true,
     transaction_start_date: "2025-10-01",
     version: 4,
@@ -521,6 +547,7 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
           channel_id: 1,
           version: 4,
           product_tracking_enabled: true,
+          customer_tracking_enabled: true,
           stock_sync_enabled: true,
           transaction_start_date: "2024-02-29",
         });
@@ -555,6 +582,9 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
   ).toBeChecked();
   await expect(
     dialog.getByRole("switch", { name: "Product Tracking" }),
+  ).toBeChecked();
+  await expect(
+    dialog.getByRole("switch", { name: "Customer Tracking" }),
   ).toBeChecked();
   await expect(save).toBeDisabled();
 });
@@ -1151,6 +1181,11 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     (route) => route.fulfill({ json: customer }),
   );
   await page.route(
+    /\/api\/customers\/25$/,
+    /** Loads the tracked customer for the delivery order. */
+    (route) => route.fulfill({ json: { id: 25, display_name: "Maya Saleh" } }),
+  );
+  await page.route(
     /\/api\/accounts(?:\?|$)/,
     /** Separates income, cash and bank accounts by type. */
     (route) => route.fulfill({ json: [sales, bank, cash] }),
@@ -1196,6 +1231,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const delivery = {
     ...order,
     id: 8,
+    customer_id: 25,
     order_id: "48",
     number: "A48",
     source_status: "completed",
@@ -1228,6 +1264,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     authorization_available: true,
     webhooks_enabled: true,
     orders_changed: true,
+    customer_tracking_enabled: true,
     transaction_start_date: "2025-10-01",
     status: "connected",
     currency: "LYD",
@@ -1341,6 +1378,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const bar = page.locator(".dashboard__actions-bar--sales-channels");
   await expect(register).toBeVisible({ timeout: 30_000 });
   await expect(register).toContainText("Sync pending");
+  await expect(register).toContainText("Customer tracking enabled");
   const syncOrders = bar.getByTestId("channel-sync");
   await expect(syncOrders).toHaveText("Sync Orders");
   await syncOrders.click();
@@ -1439,6 +1477,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(dialog).toHaveCount(0);
   await page.getByTestId("channel-order-1").click();
   await expect(dialog).toContainText("Woo clearing");
+  await expect(dialog).toContainText("Invoice Store sales");
   await expect(dialog).toContainText("LYD 100.005");
   await expect(dialog).toContainText("LYD 20.001");
   const approval = dialog.getByText("I verified that", { exact: false });
@@ -1455,6 +1494,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(dialog).toHaveCount(0);
   await page.getByTestId("channel-order-8").click();
   await expect(dialog).toContainText("Cash on delivery");
+  await expect(dialog).toContainText("Invoice Maya Saleh");
   await expect(dialog).toContainText(
     "unique payment reference based on this order",
   );

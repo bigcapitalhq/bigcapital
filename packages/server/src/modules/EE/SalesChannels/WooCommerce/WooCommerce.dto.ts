@@ -22,6 +22,14 @@ export class WooCommercePreferencesDto extends ChannelVersionDto {
   @IsBoolean()
   productTrackingEnabled?: boolean;
 
+  @ApiPropertyOptional()
+  @ValidateIf(
+    /** Preserve customer tracking when a client omits the setting. */
+    (_, value) => value !== undefined,
+  )
+  @IsBoolean()
+  customerTrackingEnabled?: boolean;
+
   @ApiPropertyOptional({ format: 'date' })
   @ValidateIf(
     /** A stock-only request must preserve the saved start date. */

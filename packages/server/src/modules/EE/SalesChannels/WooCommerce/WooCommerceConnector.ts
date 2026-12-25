@@ -195,16 +195,41 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Records who enabled product tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
+  /** Checks the migration and native create permission before recording a tracking opt-in. */
+  private trackingChange(
+    type: 'product' | 'customer',
+    current: boolean,
+    enabled: boolean | undefined,
+    canCreate: boolean,
+  ) {
+    if (enabled === undefined || enabled === !!current) return;
+    if (current === undefined)
+      throw new ConflictException(
+        `Apply the ${type} tracking migration to this workspace first.`,
+      );
+    const actor = enabled ? this.cls.get<number>('userId') : null;
+    if (enabled && (!canCreate || !actor))
+      throw new ForbiddenException(
+        type === 'product'
+          ? 'Enabling Product Tracking requires permission to create items.'
+          : 'Enabling Customer Tracking requires permission to create customers.',
+      );
+    return type === 'product'
+      ? { productTrackingEnabled: enabled, productTrackingBy: actor }
+      : { customerTrackingEnabled: enabled, customerTrackingBy: actor };
+  }
+
+  /** Records who enabled product or customer tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
   async savePreferences(
     {
       channelId,
       version,
       stockSyncEnabled,
       productTrackingEnabled,
+      customerTrackingEnabled,
       transactionStartDate,
     }: WooCommercePreferencesDto,
-    canCreateItems: boolean,
+    permissions: { canCreateItems: boolean; canCreateCustomers: boolean },
   ) {
     const store = await this.channels.store(
       this.tenantDb(),
@@ -219,29 +244,23 @@ export class WooCommerceConnector implements ChannelConnector {
         'Apply the stock sync migration to this workspace first.',
       );
     const stockChanged = stockSyncEnabled !== (store.stockSyncVersion !== null);
-    const trackingChanged =
-      productTrackingEnabled !== undefined &&
-      productTrackingEnabled !== !!store.productTrackingEnabled;
-    if (trackingChanged && store.productTrackingEnabled === undefined)
-      throw new ConflictException(
-        'Apply the product tracking migration to this workspace first.',
-      );
-    const productTrackingBy =
-      trackingChanged && productTrackingEnabled
-        ? this.cls.get<number>('userId')
-        : null;
-    if (
-      trackingChanged &&
-      productTrackingEnabled &&
-      (!canCreateItems || !productTrackingBy)
-    )
-      throw new ForbiddenException(
-        'Enabling Product Tracking requires permission to create items.',
-      );
+    const products = this.trackingChange(
+      'product',
+      store.productTrackingEnabled,
+      productTrackingEnabled,
+      permissions.canCreateItems,
+    );
+    const customers = this.trackingChange(
+      'customer',
+      store.customerTrackingEnabled,
+      customerTrackingEnabled,
+      permissions.canCreateCustomers,
+    );
     const dateChanged =
       transactionStartDate !== undefined &&
       transactionStartDate !== store.transactionStartDate;
-    if (!stockChanged && !trackingChanged && !dateChanged) return store.id;
+    if (!stockChanged && !products && !customers && !dateChanged)
+      return store.id;
     if (dateChanged) {
       if (store.transactionStartDate === undefined)
         throw new ConflictException(
@@ -256,7 +275,8 @@ export class WooCommerceConnector implements ChannelConnector {
     }
 
     await this.channels.updateVersion(store, {
-      ...(trackingChanged && { productTrackingEnabled, productTrackingBy }),
+      ...products,
+      ...customers,
       ...(stockChanged && {
         stockSyncVersion: stockSyncEnabled ? version + 1 : null,
       }),
@@ -342,6 +362,10 @@ export class WooCommerceConnector implements ChannelConnector {
         productTrackingEnabled: false,
         productTrackingBy: null,
       }),
+      ...(store.customerTrackingEnabled && {
+        customerTrackingEnabled: false,
+        customerTrackingBy: null,
+      }),
       ...(store.stockSyncVersion != null && { stockSyncVersion: null }),
       webhookRoute: null,
       pendingWebhook: null,
@@ -392,14 +416,19 @@ export class WooCommerceConnector implements ChannelConnector {
     return byOrder;
   }
 
-  /** Re-reads an authenticated notification's order using the current store credentials. */
+  /** Re-read a notification's order or revalidate the sale and refund evidence before taking accounting locks. */
   async changedOrder(store: SalesChannel, orderId: string) {
     const keys = this.secrets.decryptStore(
       store,
       this.tenancy.getOrganizationId(),
     );
     const { timezone } = await this.tenancy.getTenantMetadata();
-    const order = await this.client.order(store.storeUrl, keys, orderId);
+    const order = await this.client.order(
+      store.storeUrl,
+      keys,
+      orderId,
+      !!store.customerTrackingEnabled,
+    );
     const refunds = await this.refundsForOrders(store, keys, [order], []);
     return snapshotOrder(order, refunds.get(order.id), timezone || 'UTC');
   }
@@ -417,7 +446,13 @@ export class WooCommerceConnector implements ChannelConnector {
       this.tenancy.getOrganizationId(),
     );
     const [orders, refunds] = await Promise.all([
-      this.client.orders(store.storeUrl, keys, from, to),
+      this.client.orders(
+        store.storeUrl,
+        keys,
+        from,
+        to,
+        !!store.customerTrackingEnabled,
+      ),
       this.client.refunds(store.storeUrl, keys, from, to),
     ]);
     const missing = new Set<number>();
@@ -428,7 +463,14 @@ export class WooCommerceConnector implements ChannelConnector {
         'Too many earlier orders have refunds. Select a shorter date range.',
       );
     for (const id of missing)
-      orders.push(await this.client.order(store.storeUrl, keys, String(id)));
+      orders.push(
+        await this.client.order(
+          store.storeUrl,
+          keys,
+          String(id),
+          !!store.customerTrackingEnabled,
+        ),
+      );
     const byOrder = await this.refundsForOrders(store, keys, orders, refunds);
     return orders.map(
       /** Preserve refund evidence even if the parent order reports an older state. */
@@ -488,10 +530,5 @@ export class WooCommerceConnector implements ChannelConnector {
       }
     }
     return products;
-  }
-
-  /** Revalidates both the sale and the refund evidence before taking accounting locks. */
-  async currentSourceHash(store: SalesChannel, orderId: string) {
-    return (await this.changedOrder(store, orderId)).sourceHash;
   }
 }

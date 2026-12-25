@@ -803,6 +803,9 @@ it('fetches all modified order pages and drops PII, plugin fields and the exclus
     tax_lines: order.tax_lines,
   });
   expect(orders[0]).not.toHaveProperty('billing');
+  expect(get.mock.calls[0][1].params._fields.split(',')).not.toContain(
+    'billing',
+  );
   expect(orders[0].line_items[0]).not.toHaveProperty('meta_data');
   expect(get.mock.calls[1][1].params).toMatchObject({
     dp: 8,
@@ -814,6 +817,37 @@ it('fetches all modified order pages and drops PII, plugin fields and the exclus
     modified_after: '2026-01-01T23:59:59.000Z',
     modified_before: '2026-01-03T00:00:01.000Z',
   });
+});
+
+/** Only opted-in stores request customer details on both scans and individual order reads. */
+it('selects only supported billing and shipping fields for customer tracking', async () => {
+  const buyer = {
+    ...order,
+    billing: { ...order.billing, first_name: 'Alex', plugin_key: 'secret' },
+    shipping: { city: 'Tripoli', plugin_key: 'secret' },
+  };
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page([buyer]))
+    .mockResolvedValueOnce({ data: buyer, headers: {} })
+    .mockResolvedValueOnce({ data: buyer, headers: {} });
+  const [scanned] = await client.orders(store, credentials, from, to, true);
+  const single = await client.order(store, credentials, '9', true);
+  for (const result of [scanned, single]) {
+    expect(result.billing).toEqual({
+      email: order.billing.email,
+      first_name: 'Alex',
+    });
+    expect(result.shipping).toEqual({ city: 'Tripoli' });
+  }
+  for (const [, options] of get.mock.calls) {
+    expect(options.params._fields.split(',')).toEqual(
+      expect.arrayContaining(['billing', 'shipping']),
+    );
+  }
+  expect(await client.order(store, credentials, '9')).not.toHaveProperty(
+    'billing',
+  );
 });
 
 /** Verifies the independent refunds endpoint. */

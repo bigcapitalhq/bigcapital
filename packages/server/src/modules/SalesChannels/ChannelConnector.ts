@@ -41,7 +41,7 @@ export interface ChannelConnector {
     orders: OrderSnapshot[],
   ): Promise<ChannelProduct[]>;
   /** Revalidates the original provider order before entering the tenant posting transaction. */
-  currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
+  changedOrder(store: SalesChannel, orderId: string): Promise<OrderSnapshot>;
   /** Requests an immediate catch-up after a paused connection resumes. */
   requestSync(channelId: number): Promise<void>;
   /** Removes the installation binding and credentials while retaining import history. */

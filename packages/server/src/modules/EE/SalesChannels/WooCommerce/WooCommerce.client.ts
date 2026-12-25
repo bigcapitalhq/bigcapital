@@ -11,6 +11,7 @@ import {
   WooOrder,
   WooProduct,
   WooRefund,
+  wooCustomerOrderSchema,
   wooOrderSchema,
   wooProductSchema,
   wooRefundSchema,
@@ -20,7 +21,6 @@ const PAGE_SIZE = 50;
 const SCAN_LIMIT = 500;
 /** Allows automatic scans to narrow a busy window without masking transport or validation failures. */
 export class WooCommerceScanLimit extends BadRequestException {}
-const orderFields = Object.keys(wooOrderSchema.shape).join(',');
 const refundFields = Object.keys(wooRefundSchema.shape).join(',');
 const catalogFields = Object.keys(wooProductSchema.shape).join(',');
 const webhookIdentity = z.object({
@@ -92,7 +92,10 @@ function countRecords(
 }
 
 /** Rejects unexpected payloads without exposing customer data or validation errors. */
-function parseRecord<T>(schema: z.ZodType<T>, value: unknown): T {
+function parseRecord<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  value: unknown,
+): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     throw new BadGatewayException(
@@ -388,8 +391,16 @@ export class WooCommerceClient {
     credentials: WooCommerceCredentials,
     from: Date,
     to: Date,
+    includeCustomer = false,
   ): Promise<WooOrder[]> {
-    return this.scan(storeUrl, credentials, 'orders', from, to, wooOrderSchema);
+    return this.scan<WooOrder>(
+      storeUrl,
+      credentials,
+      'orders',
+      from,
+      to,
+      includeCustomer ? wooCustomerOrderSchema : wooOrderSchema,
+    );
   }
 
   /** Retrieves refunds independently of the original order's date and status. */
@@ -448,19 +459,21 @@ export class WooCommerceClient {
     storeUrl: string,
     credentials: WooCommerceCredentials,
     id: string,
+    includeCustomer = false,
   ): Promise<WooOrder> {
     if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
       throw new BadRequestException('Invalid WooCommerce order ID.');
     }
+    const schema = includeCustomer ? wooCustomerOrderSchema : wooOrderSchema;
     const response = await readWooCommerce(
       storeUrl,
       credentials,
       'orders/' + id,
       {
-        _fields: orderFields,
+        _fields: Object.keys(schema.shape).join(','),
       },
     );
-    const order = parseRecord(wooOrderSchema, response.data);
+    const order = parseRecord<WooOrder>(schema, response.data);
     if (String(order.id) !== id)
       throw new BadGatewayException('WooCommerce returned a different order.');
     return order;
@@ -473,7 +486,7 @@ export class WooCommerceClient {
     resource: 'orders' | 'refunds',
     from: Date,
     to: Date,
-    schema: z.ZodType<T>,
+    schema: z.ZodType<T, z.ZodTypeDef, unknown> & { shape: object },
   ): Promise<T[]> {
     if (!(from < to))
       throw new BadRequestException('Invalid WooCommerce scan dates.');
@@ -486,7 +499,7 @@ export class WooCommerceClient {
         ? {
             modified_after: after,
             modified_before: before,
-            _fields: orderFields,
+            _fields: Object.keys(schema.shape).join(','),
           }
         : { after, before, _fields: refundFields };
 

@@ -9,6 +9,8 @@ import { FeaturesModule } from '../Features/Features.module';
 import { SalesChannelsService } from './SalesChannels.service';
 import { ChannelPostingService } from './ChannelPosting.service';
 import { ChannelProductService } from './ChannelProduct.service';
+import { ChannelCustomerService } from './ChannelCustomer.service';
+import { ChannelTrackingService } from './ChannelTracking.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
 
 @Module({
@@ -25,6 +27,8 @@ import { ChannelMappingsService } from './ChannelMappings.service';
     ChannelMappingsService,
     ChannelPostingService,
     ChannelProductService,
+    ChannelCustomerService,
+    ChannelTrackingService,
     ChannelRefundService,
   ],
   exports: [SalesChannelsService],

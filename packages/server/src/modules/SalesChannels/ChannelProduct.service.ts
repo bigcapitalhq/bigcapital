@@ -1,21 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ContextIdFactory, ModuleRef } from '@nestjs/core';
 import type { Knex } from 'knex';
-import { ClsService } from 'nestjs-cls';
 import { fn, ref } from 'objection';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
-import { ItemAction } from '@/interfaces/Item';
 import { Account } from '../Accounts/models/Account.model';
 import { CreateItemService } from '../Items/CreateItem.service';
 import { ERRORS } from '../Items/Items.constants';
 import { Item } from '../Items/models/Item';
 import { ServiceError } from '../Items/ServiceError';
 import { AbilitySubject } from '../Roles/Roles.types';
-import { getAbilityForRole } from '../Roles/TenantAbilities';
 import { Setting } from '../Settings/models/Setting';
-import { PreferencesAction } from '../Settings/Settings.types';
-import { TenancyContext } from '../Tenancy/TenancyContext.service';
-import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
+import { ChannelTrackingService } from './ChannelTracking.service';
 import type { ChannelProduct } from './ChannelConnector';
 import type { OrderSnapshot } from './ChannelOrderPreview';
 import type { SalesChannel } from './models/SalesChannel';
@@ -92,8 +87,7 @@ export class ChannelProductService {
 
   /** Resolve the native request-scoped item command only for an authorized import. */
   constructor(
-    private readonly tenancy: TenancyContext,
-    private readonly cls: ClsService,
+    private readonly tracking: ChannelTrackingService,
     private readonly modules: ModuleRef,
   ) {}
 
@@ -180,29 +174,15 @@ export class ChannelProductService {
     mappedAccount?: number,
     preferredAccount?: number,
   ) {
-    const actor = store.productTrackingBy;
-    if (!actor || !orders.length) return;
-    const user = await TenantUser.query(trx)
-      .findOne({ systemUserId: actor, active: true })
-      .withGraphFetched('role.permissions');
-    if (!user?.role) return;
-    const ability = getAbilityForRole(user.role);
-    if (
-      !ability.can(PreferencesAction.Mutate, AbilitySubject.Preferences) ||
-      !ability.can(ItemAction.CREATE, AbilitySubject.Item)
-    )
-      return;
-
-    const { baseCurrency } = await this.tenancy.getTenantMetadata();
-    const eligible = eligibleProducts(orders, products, baseCurrency);
-    if (!eligible.length) return;
-    await this.cls.run(
-      /** Attribute native item events to the user who authorized the import, including in worker jobs. */
-      async () => {
-        this.cls.set('userId', actor);
-        if (!(await this.tenancy.getSystemUser())?.active) return;
-        // Item-created subscribers also use tenant-bound models for auditing and webhooks.
-        await this.cls.resolveProxyProviders();
+    if (!orders.length) return;
+    await this.tracking.run(
+      trx,
+      store.productTrackingBy,
+      AbilitySubject.Item,
+      /** Import eligible products under the item tracking user's permissions. */
+      async (baseCurrency) => {
+        const eligible = eligibleProducts(orders, products, baseCurrency);
+        if (!eligible.length) return;
         const sellAccountId = await this.incomeAccount(
           trx,
           baseCurrency,

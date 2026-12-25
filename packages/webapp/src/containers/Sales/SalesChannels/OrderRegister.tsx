@@ -438,7 +438,9 @@ export function OrderDialog({
     channel.canPost;
   const mapping = channel.mappings;
   const accounts = useAccounts(undefined, { enabled: ready });
-  const customer = useCustomer(ready ? mapping?.customerId : undefined);
+  const customer = useCustomer(
+    ready ? (record.customerId ?? mapping?.customerId) : undefined,
+  );
   const labels = new Map<number, string>();
   for (const account of accounts.data ?? [])
     labels.set(account.id, account.name);

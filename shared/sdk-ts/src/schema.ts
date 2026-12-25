@@ -21579,6 +21579,8 @@ export interface components {
         };
         ChannelRecordDto: {
             id: number;
+            /** @description Customer matched for this order instead of the shared mapping. */
+            customerId?: number;
             orderId: string;
             number: string;
             sourceStatus: string;
@@ -21609,6 +21611,8 @@ export interface components {
             stockSyncEnabled: boolean;
             /** @description Save store products as Bigcapital items. */
             productTrackingEnabled: boolean;
+            /** @description Save store customers in Bigcapital. */
+            customerTrackingEnabled: boolean;
             /**
              * Format: date
              * @description First order date to import in the organization timezone.
@@ -21633,6 +21637,7 @@ export interface components {
             version: number;
             stockSyncEnabled: boolean;
             productTrackingEnabled?: boolean;
+            customerTrackingEnabled?: boolean;
             /** Format: date */
             transactionStartDate?: string;
         };

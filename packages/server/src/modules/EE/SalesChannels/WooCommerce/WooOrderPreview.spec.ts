@@ -6,6 +6,7 @@ import { currencyDecimals } from '@/modules/SalesChannels/ChannelMoney';
 import { AuthorizeWooCommerceDto } from './WooCommerce.dto';
 import {
   ChannelContext,
+  orderCustomer,
   planOrder,
   previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
@@ -13,6 +14,44 @@ import { snapshotOrder } from './WooOrderPreview';
 import type { WooOrder, WooRefund } from './WooCommerce.types';
 
 const range = previewWindow({ fromDate: '2026-03-01', toDate: '2026-03-31' });
+
+/** Customer details are available for matching but never persisted as register data. */
+it('keeps customer data out of the register and the financial fingerprint', () => {
+  const input = order();
+  const billing = {
+    first_name: 'Alex',
+    last_name: 'Smith',
+    email: ' buyer@example.com ',
+    phone: '555-1234',
+  };
+  const snapshot = snapshotOrder({ ...input, billing }, [], 'UTC');
+  expect(snapshot[orderCustomer]).toMatchObject({
+    details: {
+      displayName: 'Alex Smith',
+      email: 'buyer@example.com',
+      workPhone: '555-1234',
+    },
+  });
+  expect(snapshot[orderCustomer].externalId).toBeUndefined();
+  expect(JSON.stringify(snapshot)).not.toMatch(/Alex|buyer@example|555-1234/);
+  const untracked = snapshotOrder(input, [], 'UTC');
+  expect(snapshot.financialHash).toBe(untracked.financialHash);
+  expect(snapshot.sourceHash).toBe(untracked.sourceHash);
+  const changed = snapshotOrder(
+    { ...input, billing: { ...billing, email: 'other@example.com' } },
+    [],
+    'UTC',
+  );
+  expect(changed.guestHash).not.toBe(snapshot.guestHash);
+});
+
+/** Guests need a usable email because they all share WooCommerce customer ID zero. */
+it('ignores unidentifiable guests and never merges them by name', () => {
+  const billing = { first_name: 'Alex', email: 'broken' };
+  const snapshot = snapshotOrder({ ...order(), billing }, [], 'UTC');
+  expect(snapshot[orderCustomer]).toBeUndefined();
+});
+
 const context: ChannelContext = {
   rules: wooCommerceRules,
   timezone: 'America/New_York',
@@ -373,6 +412,13 @@ function cashRefunds() {
   input.refunds = [{ id: 19, total: '-432.00000000' }];
   const first = refund(19, '432');
   const partial = snapshotOrder(input, [first, first], context.timezone);
+  const withCustomer = snapshotOrder(
+    { ...input, billing: { email: 'buyer@example.com' } },
+    [first, first],
+    context.timezone,
+  );
+  expect(withCustomer.sourceHash).toBe(partial.sourceHash);
+  expect(withCustomer.orderHash).toBe(partial.orderHash);
   expect(partial.issues).toEqual([]);
   expect(partial.financialHash).toBe(original.financialHash);
   expect(partial.sourceHash).not.toBe(original.sourceHash);

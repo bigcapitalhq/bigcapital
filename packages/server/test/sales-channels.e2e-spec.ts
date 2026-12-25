@@ -20,6 +20,8 @@ import {
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { Item } from '@/modules/Items/models/Item';
+import { Customer } from '@/modules/Customers/models/Customer';
+import { SalesChannelCustomer } from '@/modules/SalesChannels/models/SalesChannelCustomer';
 import {
   isMissingChannelSchema,
   SalesChannel,
@@ -511,7 +513,12 @@ async function orderNotifications() {
     expect(updated.records).toContainEqual(
       expect.objectContaining({ number: '91', total: 110 }),
     );
-    expect(fetchOrder).toHaveBeenCalledWith(storeUrl, expect.anything(), '91');
+    expect(fetchOrder).toHaveBeenCalledWith(
+      storeUrl,
+      expect.anything(),
+      '91',
+      false,
+    );
     await runSync(change);
     expect((await state()).records).toEqual(updated.records);
     expect(orders).not.toHaveBeenCalled();
@@ -650,6 +657,7 @@ async function scheduledSync() {
       storeUrl,
       expect.anything(),
       String(original.id),
+      false,
     );
     const completed = await state();
     expect(completed.records).toContainEqual(
@@ -1148,6 +1156,242 @@ async function productTracking() {
 it(
   'matches and saves WooCommerce order products only while opted in',
   productTracking,
+);
+
+/** Change only customer tracking on the selected connection. */
+function trackCustomers(channelId: number, version: number, enabled: boolean) {
+  return request(app.getHttpServer())
+    .put(route + '/preferences')
+    .set(authHeaders())
+    .send({
+      channel_id: channelId,
+      version,
+      customer_tracking_enabled: enabled,
+      stock_sync_enabled: false,
+    })
+    .expect(200);
+}
+
+/** Exercise opt-in, matching, de-duplication and background imports with the tenant's real contacts. */
+async function customerTracking() {
+  mockWebhooks();
+  const db = await getTenantDb();
+  const currency = await getBaseCurrency();
+  const date = moment.utc().format('YYYY-MM-DD');
+  const prefix = randomBytes(6).toString('hex');
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+
+  /** Build separate orders without using the buyer's name as an identity. */
+  function sale(customerId: number, email: string): WooOrder {
+    return {
+      ...paidOrder(currency, date),
+      customer_id: customerId,
+      billing: { first_name: 'Alex', last_name: 'Smith', email },
+    };
+  }
+  const known = sale(12, prefix + '-known@example.com');
+  const sparse = sale(12, '');
+  const incomplete = sale(12, '');
+  delete incomplete.billing;
+  const buyer = sale(13, prefix + '-new@example.com');
+  buyer.billing = {
+    ...buyer.billing,
+    phone: '5551234',
+    company: 'Workshop',
+    address_1: '5 Main St',
+    address_2: 'Suite 9',
+    city: 'Tripoli',
+    state: 'TR',
+    country: 'LY',
+    postcode: '123',
+  };
+  buyer.shipping = {
+    address_1: '6 First St',
+    city: 'Benghazi',
+    country: 'LY',
+    phone: '5558888',
+  };
+  const guest = sale(0, buyer.billing.email.toUpperCase());
+  const ambiguous = sale(0, prefix + '-shared@example.com');
+  const old = sale(14, prefix + '-old@example.com');
+  old.date_paid_gmt = old.date_created_gmt = '2000-01-01T12:00:00';
+  const conflicting = sale(15, known.billing.email);
+  const orders = jest
+    .spyOn(client, 'orders')
+    .mockResolvedValue([
+      incomplete,
+      sparse,
+      known,
+      buyer,
+      guest,
+      ambiguous,
+      old,
+      conflicting,
+      sale(15, buyer.billing.email),
+    ]);
+  const url = 'https://' + randomUUID() + '.example.test';
+  const { callback, approval } = await beginAuthorization(0, url);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const channelId = connected.body.id;
+  const target = { channel_id: channelId };
+  const customers = Customer.query(db).where('email', 'like', prefix + '%');
+  const links = SalesChannelCustomer.query(db).where({ channelId });
+  try {
+    const local = {
+      contactService: 'customer',
+      contactType: 'individual',
+      currencyCode: currency,
+      active: true,
+    };
+    const existing = await Customer.query(db).insert({
+      ...local,
+      displayName: 'Original buyer',
+      email: known.billing.email.toUpperCase(),
+    });
+    for (const displayName of ['First contact', 'Second contact'])
+      await Customer.query(db).insert({
+        ...local,
+        displayName,
+        email: ambiguous.billing.email,
+      });
+    expect(connected.body.customer_tracking_enabled).toBe(false);
+    const before = await post(route + '/sync', target).expect(200);
+    expect(await customers.clone()).toHaveLength(3);
+    expect(await links.clone()).toHaveLength(0);
+
+    const enabled = await trackCustomers(channelId, before.body.version, true);
+    expect(enabled.body.customer_tracking_enabled).toBe(true);
+    const response = await post(route + '/sync', target).expect(200);
+    expect(orders.mock.calls[1][4]).toBe(true);
+    expect(response.text).not.toContain(buyer.billing.email);
+    const created = await Customer.query(db).findOne({
+      email: buyer.billing.email,
+    });
+    expect(created).toMatchObject({
+      contactType: 'business',
+      currencyCode: currency,
+      displayName: 'Workshop',
+      firstName: 'Alex',
+      lastName: 'Smith',
+      companyName: 'Workshop',
+      workPhone: '5551234',
+      billingAddress1: '5 Main St',
+      billingAddress2: 'Suite 9',
+      billingAddressCity: 'Tripoli',
+      billingAddressState: 'TR',
+      billingAddressCountry: 'LY',
+      billingAddressPostcode: '123',
+      billingAddressEmail: buyer.billing.email,
+      billingAddressPhone: '5551234',
+      shippingAddress1: '6 First St',
+      shippingAddressCity: 'Benghazi',
+      shippingAddressCountry: 'LY',
+      shippingAddressPhone: '5558888',
+    });
+    expect(await customers.clone()).toHaveLength(4);
+    expect(await Customer.query(db).findById(existing.id)).toMatchObject({
+      displayName: 'Original buyer',
+    });
+    expect(
+      await links
+        .clone()
+        .select('externalId', 'customerId')
+        .orderBy('externalId'),
+    ).toEqual([
+      { externalId: '12', customerId: existing.id },
+      { externalId: '13', customerId: created.id },
+    ]);
+    const records = snakeToCamel<SalesChannelDto>(response.body).records;
+    const matched = new Map<string, number>();
+    for (const record of records)
+      matched.set(record.orderId, record.customerId);
+    expect(matched.get(String(known.id))).toBe(existing.id);
+    expect(matched.get(String(sparse.id))).toBe(existing.id);
+    expect(matched.get(String(incomplete.id))).toBe(existing.id);
+    expect(matched.get(String(conflicting.id))).toBeUndefined();
+    expect(matched.get(String(buyer.id))).toBe(created.id);
+    expect(matched.get(String(guest.id))).toBe(created.id);
+    expect(matched.get(String(ambiguous.id))).toBeUndefined();
+    expect(matched.has(String(old.id))).toBe(false);
+    const saved = await SalesChannelRecord.query(db).findOne({
+      channelId,
+      orderId: String(buyer.id),
+    });
+    expect(saved.snapshot).not.toMatch(
+      /@example.com|Workshop"|"Alex"|5 Main St|5551234/,
+    );
+
+    const changed = sale(13, prefix + '-changed@example.com');
+    const single = jest.spyOn(client, 'order').mockResolvedValue(changed);
+    await runSync(
+      { orderId: String(changed.id), marker: 'a'.repeat(64) },
+      SYNC_JOB,
+      channelId,
+    );
+    expect(single.mock.calls[0][3]).toBe(true);
+    expect((await state(channelId)).records).toContainEqual(
+      expect.objectContaining({
+        orderId: String(changed.id),
+        customerId: created.id,
+      }),
+    );
+    expect(await Customer.query(db).findById(created.id)).toMatchObject({
+      email: buyer.billing.email,
+    });
+    await Customer.query(db).findById(existing.id).patch({ active: false });
+    expect((await state(channelId)).records).toContainEqual(
+      expect.objectContaining({
+        orderId: String(known.id),
+        status: 'review',
+        issues: expect.arrayContaining([
+          expect.stringMatching(/tracked customer is unavailable/),
+        ]),
+      }),
+    );
+    const newGuest = sale(0, prefix + '-guest@example.com');
+    single.mockResolvedValue(newGuest);
+    const change = { orderId: String(newGuest.id), marker: 'b'.repeat(64) };
+    await runSync(change, SYNC_JOB, channelId);
+    await runSync(change, SYNC_JOB, channelId);
+    expect(await customers.clone()).toHaveLength(5);
+    expect(await links.clone()).toHaveLength(2);
+
+    await SalesChannel.query(db)
+      .findById(channelId)
+      .patch({ customerTrackingBy: null });
+    const ignored = sale(16, prefix + '-ignored@example.com');
+    orders.mockResolvedValue([ignored]);
+    const unauthorized = await post(route + '/sync', target).expect(200);
+    expect(unauthorized.body.records).toContainEqual(
+      expect.objectContaining({ order_id: String(ignored.id) }),
+    );
+    expect(await customers.clone()).toHaveLength(5);
+    const disabled = await trackCustomers(
+      channelId,
+      enabled.body.version,
+      false,
+    );
+    for (const record of disabled.body.records)
+      expect(record.customer_id).toBeUndefined();
+    await post(route + '/sync', target).expect(200);
+    expect(await customers.clone()).toHaveLength(5);
+  } finally {
+    await post(route + '/status', {
+      ...target,
+      version: (await state(channelId)).version,
+      status: 'disconnected',
+    }).expect(200);
+    await SalesChannelRecord.query(db).where({ channelId }).delete();
+    await SalesChannel.query(db).findById(channelId).delete();
+    await customers.delete();
+  }
+}
+it(
+  'tracks WooCommerce customers only for eligible orders and authorized stores',
+  customerTracking,
 );
 
 /** Sends the preference as the webapp would, including the reviewed store version. */
@@ -2386,7 +2630,13 @@ async function multipleStores() {
     expect(enqueue).toHaveBeenCalledWith(orgainzationId, b);
     const date = new Date().toISOString().slice(0, 10);
     const sale = paidOrder(first.currency, date);
-    const other = { ...sale, transaction_id: 'ch_' + randomUUID() };
+    sale.customer_id = sale.id;
+    sale.billing = { email: randomUUID() + '@example.com' };
+    const other = {
+      ...sale,
+      customer_id: 0,
+      transaction_id: 'ch_' + randomUUID(),
+    };
     const orders = jest.spyOn(client, 'orders').mockImplementation(
       /** Simulate one unavailable store during the first concurrent scan. */
       async (url) => {
@@ -2407,6 +2657,11 @@ async function multipleStores() {
     ]);
     expect((await state(b)).records[0].orderId).toBe(String(sale.id));
     expect((await state(a)).lastSyncAt).toBe(first.lastSyncAt);
+    // Both stores encounter the same first-time buyer in concurrent previews.
+    const tracking = await Promise.all([
+      trackCustomers(a, first.version, true),
+      trackCustomers(b, second.version, true),
+    ]);
     orders.mockImplementation(
       /** Simulate recovery with an identical WooCommerce order number. */
       async (url) => [url === storeUrl ? sale : other],
@@ -2422,7 +2677,11 @@ async function multipleStores() {
       name: 'Store income ' + randomUUID(),
       code: randomBytes(3).toString('hex').toUpperCase(),
     }).expect(201);
-    for (const store of [first, second]) {
+    const buyers = await Customer.query(db).where({
+      email: sale.billing.email,
+    });
+    expect(buyers).toHaveLength(1);
+    for (const { body: store } of tracking) {
       await request(app.getHttpServer())
         .put(route + '/mappings')
         .set(authHeaders())
@@ -2450,6 +2709,8 @@ async function multipleStores() {
     expect(north.mappings.customerId).not.toEqual(south.mappings.customerId);
     const [one] = north.records;
     const [two] = south.records;
+    expect(one.customerId).toBe(buyers[0].id);
+    expect(two.customerId).toBe(buyers[0].id);
     expect(one.id).not.toBe(two.id);
     expect(one.orderId).toEqual(two.orderId);
     const path = route + '/records/' + one.id + '/action';
@@ -2477,6 +2738,14 @@ async function multipleStores() {
       ...window,
       channel_id: b,
     }).expect(200);
+    // Recheck the email for a guest even if WooCommerce reports the same modification time.
+    other.billing = { email: randomUUID() + '@example.com' };
+    await post(route + '/records/' + two.id + '/action', {
+      ...approval,
+      channel_id: b,
+      revision: refreshed.body.records[0].revision,
+    }).expect(409);
+    other.billing = sale.billing;
     await post(route + '/records/' + two.id + '/action', {
       ...approval,
       channel_id: b,
@@ -2527,6 +2796,17 @@ async function multipleStores() {
     await post(route + '/sync', { channel_id: a }).expect(200);
     const posted = (await state(a)).records[0];
     const alsoPosted = (await state(b)).records[0];
+    for (const record of [posted, alsoPosted]) {
+      expect(
+        await SaleInvoice.query(db).findById(record.invoiceId),
+      ).toMatchObject({ customerId: buyers[0].id });
+      expect(
+        await PaymentReceived.query(db).findById(record.paymentId),
+      ).toMatchObject({ customerId: buyers[0].id });
+      expect(
+        await CreditNote.query(db).findById(record.refunds[0].creditNoteId),
+      ).toMatchObject({ customerId: buyers[0].id });
+    }
     expect(posted.invoiceId).not.toBe(alsoPosted.invoiceId);
     expect(posted.paymentId).not.toBe(alsoPosted.paymentId);
     expect(posted.refunds[0].creditNoteId).toEqual(expect.any(Number));
