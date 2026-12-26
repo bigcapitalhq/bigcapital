@@ -23,12 +23,16 @@ export interface DashboardViewItem {
  */
 export function DashboardActionViewsList({
   resourceName,
+  icon = <Icon icon="table-16" iconSize={16} />,
+  endIcon,
   allMenuItem = false,
   allMenuItemText,
   views = [],
   onChange,
 }: {
   resourceName: string;
+  icon?: React.ReactElement;
+  endIcon?: React.ReactElement;
   allMenuItem?: boolean;
   allMenuItemText?: React.ReactNode;
   views: any;
@@ -74,9 +78,9 @@ export function DashboardActionViewsList({
     >
       <Button
         className={classNames(Classes.MINIMAL, 'button--table-views')}
-        icon={<Icon icon="table-16" iconSize={16} />}
+        icon={icon}
         text={<T id={'table_views'} />}
-        rightIcon={'caret-down'}
+        endIcon={endIcon ?? 'caret-down'}
       />
     </Popover>
   );

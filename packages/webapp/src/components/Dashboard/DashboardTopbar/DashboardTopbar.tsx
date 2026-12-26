@@ -11,7 +11,15 @@ import {
   MenuDivider,
   Popover,
 } from '@blueprintjs/core';
+import {
+  BellIcon,
+  CircleInfoIcon,
+  CircleQuestionIcon,
+  PencilIcon,
+  SquareArrowUpRightIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import {
   DashboardHamburgerButton,
@@ -21,7 +29,7 @@ import type { WithDashboardProps } from '@/containers/Dashboard/withDashboard';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithUniversalSearchActionsProps } from '@/containers/UniversalSearch/withUniversalSearchActions';
-import { FormattedMessage as T, Icon, Hint, If } from '@/components';
+import { FormattedMessage as T, Hint, If } from '@/components';
 import DashboardBackLink from '@/components/Dashboard/DashboardBackLink';
 import DashboardBreadcrumbs from '@/components/Dashboard/DashboardBreadcrumbs';
 import DashboardTopbarUser from '@/components/Dashboard/TopbarUser';
@@ -98,7 +106,10 @@ function DashboardTopbar({
             }
             position={Position.RIGHT}
           >
-            <DashboardHamburgerButton onClick={handleSidebarToggleBtn} />
+            <DashboardHamburgerButton
+              expanded={sidebarExpended}
+              onClick={handleSidebarToggleBtn}
+            />
           </Tooltip>
         </div>
 
@@ -107,14 +118,15 @@ function DashboardTopbar({
 
           <If condition={!!pageHint}>
             <div className="dashboard__hint">
-              <Hint content={pageHint} />
+              <Hint content={pageHint} icon={<CircleInfoIcon />} />
             </div>
           </If>
 
           <If condition={!!editViewId}>
             <Button
               className={Classes.MINIMAL + ' button--view-edit'}
-              icon={<Icon icon="pen" iconSize={13} />}
+              icon={<PencilIcon />}
+              aria-label={intl.get('edit_custom_view')}
               onClick={handlerClickEditView}
             />
           </If>
@@ -138,7 +150,8 @@ function DashboardTopbar({
               <div style={{ position: 'relative', display: 'inline-block' }}>
                 <Button
                   className={Classes.MINIMAL}
-                  icon={<Icon icon={'notification-24'} iconSize={20} />}
+                  icon={<BellIcon />}
+                  aria-label={intl.get('notifications')}
                   onClick={handleNotificationsClick}
                 />
                 {unreadCount > 0 && (
@@ -146,8 +159,9 @@ function DashboardTopbar({
                     className="notification-badge"
                     style={{
                       position: 'absolute',
-                      top: 2,
-                      right: 2,
+                      top: -7,
+                      insetInlineEnd: -4,
+                      pointerEvents: 'none',
                       minWidth: '18px',
                       height: '18px',
                       padding: '0 5px',
@@ -172,12 +186,12 @@ function DashboardTopbar({
                   <MenuItem
                     text={'Documents'}
                     onClick={() => window.open(DOCS_BIGCAPITAL_LINK)}
-                    labelElement={<Icon icon={'share'} iconSize={16} />}
+                    labelElement={<SquareArrowUpRightIcon />}
                   />
                   <MenuItem
                     text={'Community support'}
                     onClick={() => window.open(COMMUNITY_BIGCAPITAL_LINK)}
-                    labelElement={<Icon icon={'share'} iconSize={16} />}
+                    labelElement={<SquareArrowUpRightIcon />}
                   />
                   <MenuItem
                     text={'Keyboard shortcuts'}
@@ -190,7 +204,7 @@ function DashboardTopbar({
             >
               <Button
                 className={Classes.MINIMAL}
-                icon={<Icon icon={'help-24'} iconSize={20} />}
+                icon={<CircleQuestionIcon />}
                 text={<T id={'help'} />}
               />
             </Popover>

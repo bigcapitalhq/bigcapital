@@ -7,6 +7,7 @@ import '@/style/components/Hint.scss';
 interface HintProps {
   content?: string | React.ReactNode;
   position?: Position;
+  icon?: React.ReactElement;
   iconSize?: number;
   tooltipProps?: Partial<TooltipProps>;
 }
@@ -17,13 +18,14 @@ interface HintProps {
 export function FieldHint({
   content,
   position,
+  icon,
   iconSize = 12,
   tooltipProps,
 }: HintProps) {
   return (
     <span class="hint">
       <Tooltip content={content} position={position} {...tooltipProps}>
-        <Icon icon="info-circle" iconSize={iconSize} />
+        {icon ?? <Icon icon="info-circle" iconSize={iconSize} />}
       </Tooltip>
     </span>
   );

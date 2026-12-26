@@ -84,6 +84,7 @@ const apiLists = [
   {
     path: "/accounts",
     endpoint: "/api/accounts",
+    searchIcon: "magnifying-glass",
     row: "account-row",
     field: "name",
     array: true,
@@ -212,7 +213,9 @@ for (const list of apiLists) {
       name: "Search...",
       exact: true,
     });
-    await expect(button.locator('svg[data-icon="search"]')).toBeVisible();
+    await expect(
+      button.locator(`svg[data-icon="${list.searchIcon ?? "search"}"]`),
+    ).toBeVisible();
     if (list.path === "/recurring-invoices") {
       const refresh = toolbar.getByRole("button", { name: "Refresh" });
       await expect(

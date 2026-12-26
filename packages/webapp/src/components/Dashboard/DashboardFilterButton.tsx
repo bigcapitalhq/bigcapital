@@ -6,6 +6,7 @@ import { T, Icon } from '@/components';
 
 interface DashboardFilterButtonProps {
   conditionsCount: number;
+  icon?: React.ReactElement;
 }
 
 /**
@@ -13,6 +14,7 @@ interface DashboardFilterButtonProps {
  */
 export function DashboardFilterButton({
   conditionsCount,
+  icon = <Icon icon="filter-16" iconSize={16} />,
 }: DashboardFilterButtonProps) {
   return (
     <Button
@@ -26,7 +28,7 @@ export function DashboardFilterButton({
           <T id={'filter'} />
         )
       }
-      icon={<Icon icon="filter-16" iconSize={16} />}
+      icon={icon}
     />
   );
 }

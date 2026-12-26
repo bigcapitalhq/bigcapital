@@ -90,6 +90,7 @@ export function useAccountsTableColumns() {
           id: 'type',
           header: intl.get('type'),
           size: 150,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
         }),
         column.accessor('accountNormal', {
           id: 'normal',
