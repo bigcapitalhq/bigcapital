@@ -1,10 +1,5 @@
-import {
-  Button,
-  DialogBody,
-  DialogFooter,
-  Icon,
-  Intent,
-} from '@blueprintjs/core';
+import { Button, DialogBody, DialogFooter, Intent } from '@blueprintjs/core';
+import { ArrowRightIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -79,7 +74,7 @@ export function BillingCycleChange({
               amount: savings.amount,
             })
           : label}{' '}
-        <Icon icon="arrow-right" size={14} />
+        <ArrowRightIcon size={14} />
       </button>
       <BillingDialog
         title={

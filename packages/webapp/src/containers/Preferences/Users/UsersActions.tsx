@@ -1,8 +1,9 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
-import { Icon, FormattedMessage as T } from '@/components';
+import { FormattedMessage as T } from '@/components';
 import {
   withDialogActions,
   type WithDialogActionsProps,
@@ -20,17 +21,14 @@ function UsersActionsInner({ openDialog }: WithDialogActionsProps) {
   return (
     <div className="preferences-actions">
       <Button
-        icon={<Icon icon="plus" iconSize={12} />}
+        icon={<PlusIcon size={12} />}
         onClick={onClickNewUser}
         intent={Intent.PRIMARY}
       >
         <T id={'invite_user'} />
       </Button>
 
-      <Button
-        icon={<Icon icon="plus" iconSize={12} />}
-        onClick={onClickNewRole}
-      >
+      <Button icon={<PlusIcon size={12} />} onClick={onClickNewRole}>
         <T id={'new_role'} />
       </Button>
     </div>

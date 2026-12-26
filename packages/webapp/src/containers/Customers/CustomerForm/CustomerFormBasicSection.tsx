@@ -1,8 +1,5 @@
-import {
-  ControlGroup,
-  Divider,
-  Icon as BlueprintIcon,
-} from '@blueprintjs/core';
+import { ControlGroup, Divider } from '@blueprintjs/core';
+import { EnvelopeIcon, GlobeIcon, PhoneIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { CustomerFormSectionTitle } from './CustomerFormSectionTitle';
 import { CustomerTypeRadioField } from './CustomerTypeRadioField';
@@ -14,7 +11,6 @@ import {
   FInputGroup,
   FFormGroup,
   Box,
-  Icon,
   Stack,
 } from '@/components';
 import { useAutofocus } from '@/hooks';
@@ -100,7 +96,7 @@ export function CustomerFormBasicSection() {
 
       {/*------------ Vendor email -----------*/}
       <FFormGroup name={'email'} label={intl.get('vendor_email')} inline>
-        <FInputGroup name={'email'} leftIcon={<Icon icon="envelope" />} />
+        <FInputGroup name={'email'} leftIcon={<EnvelopeIcon />} />
       </FFormGroup>
 
       {/*------------ Phone number -----------*/}
@@ -114,7 +110,7 @@ export function CustomerFormBasicSection() {
           <FInputGroup
             name={'workPhone'}
             placeholder={intl.get('work')}
-            leftIcon="phone"
+            leftIcon={<PhoneIcon />}
           />
           <FInputGroup
             name={'personalPhone'}
@@ -128,7 +124,7 @@ export function CustomerFormBasicSection() {
         <FInputGroup
           name={'website'}
           placeholder={'http://'}
-          leftIcon={<BlueprintIcon icon="globe-network" />}
+          leftIcon={<GlobeIcon />}
         />
       </FFormGroup>
     </Box>

@@ -9,19 +9,18 @@ import {
   Tooltip,
   Position,
 } from '@blueprintjs/core';
+import { RowsThreeIcon, RowsTwoIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
 import Style from './style.module.scss';
-import { Icon, T } from '@/components';
+import { T } from '@/components';
 import { DEFAULT_TABLE_SIZE, getTableSize } from '@/constants/tables';
 
 interface DashboardRowsHeightButtonProps {
   initialValue?: any;
   value?: any;
   showMenuIcons?: boolean;
-  smallIcon?: React.ReactElement;
-  mediumIcon?: React.ReactElement;
   onChange?: (size: any, event?: React.SyntheticEvent) => void;
 }
 
@@ -32,8 +31,6 @@ export function DashboardRowsHeightButton({
   initialValue = DEFAULT_TABLE_SIZE,
   value,
   showMenuIcons = false,
-  smallIcon = <Icon icon="table-row-small" />,
-  mediumIcon = <Icon icon="table-row-medium" />,
   onChange,
 }: DashboardRowsHeightButtonProps) {
   const [localSize, setLocalSize] = React.useState(
@@ -51,7 +48,7 @@ export function DashboardRowsHeightButton({
     onChange && onChange(size, event);
   };
   // The button icon reflects the current row height.
-  const btnIcon = localSize === 'medium' ? mediumIcon : smallIcon;
+  const btnIcon = localSize === 'medium' ? <RowsTwoIcon /> : <RowsThreeIcon />;
 
   return (
     <Popover
@@ -60,12 +57,12 @@ export function DashboardRowsHeightButton({
         <Menu className={Style.menu}>
           <MenuDivider title={<T id={'dashboard.rows_height'} />} />
           <MenuItem
-            icon={showMenuIcons ? smallIcon : undefined}
+            icon={showMenuIcons ? <RowsThreeIcon /> : undefined}
             onClick={handleItemClick('small')}
             text={<T id={'dashboard.row_small'} />}
           />
           <MenuItem
-            icon={showMenuIcons ? mediumIcon : undefined}
+            icon={showMenuIcons ? <RowsTwoIcon /> : undefined}
             onClick={handleItemClick('medium')}
             text={<T id={'dashboard.row_medium'} />}
           />

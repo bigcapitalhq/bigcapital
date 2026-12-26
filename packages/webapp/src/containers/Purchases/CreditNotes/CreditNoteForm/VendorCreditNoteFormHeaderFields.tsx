@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon, GearIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -18,7 +19,6 @@ import {
   FFormGroup,
   FieldRequiredHint,
   InputPrependButton,
-  Icon,
   FormattedMessage as T,
   VendorDrawerLink,
   VendorsSelect,
@@ -119,7 +119,7 @@ function VendorCreditNoteFormHeaderFieldsInner({
           name={'vendorCreditDate'}
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-          inputProps={{ leftIcon: <Icon icon={'date-range'} />, fill: true }}
+          inputProps={{ leftIcon: <CalendarIcon />, fill: true }}
           fill
           fastField
         />
@@ -142,7 +142,7 @@ function VendorCreditNoteFormHeaderFieldsInner({
           <InputPrependButton
             buttonProps={{
               onClick: handleVendorCreditNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

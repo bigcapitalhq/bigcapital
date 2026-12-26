@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -17,7 +18,6 @@ import {
   FSelect,
   FieldRequiredHint,
   FormattedMessage as T,
-  Icon,
   Stack,
 } from '@/components';
 import { customerNameFieldShouldUpdate } from '@/containers/Sales/Invoices/InvoiceForm/utils';
@@ -117,7 +117,7 @@ export function RecurringInvoiceFormFields() {
               minimal: true,
             }}
             inputProps={{
-              leftIcon: <Icon icon={'date-range'} />,
+              leftIcon: <CalendarIcon />,
             }}
             fill
             fastField
@@ -139,7 +139,7 @@ export function RecurringInvoiceFormFields() {
               minimal: true,
             }}
             inputProps={{
-              leftIcon: <Icon icon={'date-range'} />,
+              leftIcon: <CalendarIcon />,
             }}
             fill
             fastField

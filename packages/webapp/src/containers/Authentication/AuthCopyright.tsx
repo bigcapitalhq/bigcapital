@@ -1,5 +1,5 @@
-import { Icon } from '@/components/Icon';
+import { BigcapitalLogo } from '@/components';
 
 export function AuthCopyright() {
-  return <Icon width={122} height={22} icon={'bigcapital'} />;
+  return <BigcapitalLogo width={122} height={22} />;
 }

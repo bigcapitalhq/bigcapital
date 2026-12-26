@@ -154,7 +154,9 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
     accounts.nth(1).locator('[data-icon="credit-card"]'),
   ).toBeVisible();
   await expect(accounts.last()).toContainText("Manual account");
-  await expect(accounts.last().locator('[data-icon="payments"]')).toBeVisible();
+  await expect(
+    accounts.last().locator('[data-icon="currency-dollar"]'),
+  ).toBeVisible();
   const table = page.locator(".cashflow-accounts-table");
   await expect(
     table.locator(".bp6-table-column-name-text").filter({ hasText: /\S/ }),
@@ -189,7 +191,7 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
     .click();
   const reconcile = page.getByRole("menuitem", { name: "Reconcile account" });
   await expect(reconcile).toBeVisible();
-  await expect(reconcile.locator('[data-icon="form"]')).toBeVisible();
+  await expect(reconcile.locator('[data-icon="list-checklist"]')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("menuitem", { name: "View Details" }),

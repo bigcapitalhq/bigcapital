@@ -5,15 +5,15 @@ import {
   Intent,
   NavbarGroup,
 } from '@blueprintjs/core';
+import {
+  ArrowArcLeftIcon,
+  FloppyDiskIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { useRulesListBoot } from './RulesListBoot';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import {
-  Can,
-  DashboardActionsBar,
-  DashboardSearchButton,
-  Icon,
-} from '@/components';
+import { Can, DashboardActionsBar, DashboardSearchButton } from '@/components';
 import { AbilitySubject, BankRuleAction } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -45,7 +45,7 @@ function RulesListActionsBarRoot({
             <Button
               minimal
               intent={Intent.PRIMARY}
-              icon="floppy-disk"
+              icon={<FloppyDiskIcon />}
               text="Submit Order"
               loading={isSavingOrder}
               disabled={!canReorderBankRules}
@@ -53,7 +53,7 @@ function RulesListActionsBarRoot({
             />
             <Button
               minimal
-              icon="undo"
+              icon={<ArrowArcLeftIcon />}
               text="Revert"
               disabled={isSavingOrder}
               onClick={revertOrder}
@@ -63,7 +63,7 @@ function RulesListActionsBarRoot({
           <Can I={BankRuleAction.Create} a={AbilitySubject.BankRule}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="plus" />}
+              icon={<PlusIcon />}
               text={'New Bank Rule'}
               onClick={handleCreateBtnClick}
             />

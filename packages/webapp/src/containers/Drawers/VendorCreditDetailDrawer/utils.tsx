@@ -8,12 +8,12 @@ import {
   Tag,
   Intent,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useVendorCreditDetailDrawerContext } from './VendorCreditDetailDrawerProvider';
 import type { VendorCredit } from '@bigcapital/sdk-ts';
 import {
-  Icon,
   FormattedMessage as T,
   TextOverviewTooltipCell,
   Choose,
@@ -125,7 +125,10 @@ export const VendorCreditMenuItem = ({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

@@ -9,20 +9,13 @@ import {
 } from '@blueprintjs/core';
 import {
   ArrowsCwIcon,
-  CaretDownIcon,
   FileArrowInIcon,
   FileArrowOutIcon,
-  FunnelIcon,
-  MagnifyingGlassIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
   PrinterIcon,
-  RowsThreeIcon,
-  RowsTwoIcon,
-  TableIcon,
   TrashIcon,
-  XIcon,
 } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
@@ -185,8 +178,6 @@ function AccountsActionsBarInner({
       <NavbarGroup>
         <DashboardActionViewsList
           resourceName={'accounts'}
-          icon={<TableIcon />}
-          endIcon={<CaretDownIcon />}
           allMenuItem={true}
           allMenuItemText={<T id={'all_accounts'} />}
           views={resourceViews}
@@ -213,7 +204,6 @@ function AccountsActionsBarInner({
           }}
         >
           <DashboardFilterButton
-            icon={<FunnelIcon />}
             conditionsCount={accountsFilterConditions.length}
           />
         </AdvancedFilterPopover>
@@ -240,8 +230,6 @@ function AccountsActionsBarInner({
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
-          smallIcon={<RowsThreeIcon />}
-          mediumIcon={<RowsTwoIcon />}
           initialValue={accountsTableSize}
           value={accountsTableSize}
           onChange={handleTableRowSizeChange}
@@ -257,8 +245,6 @@ function AccountsActionsBarInner({
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
         <DashboardSearchButton
-          icon={<MagnifyingGlassIcon />}
-          clearIcon={<XIcon />}
           value={searchKeyword}
           onChange={setSearchKeyword}
           isLoading={isAccountsFetching}

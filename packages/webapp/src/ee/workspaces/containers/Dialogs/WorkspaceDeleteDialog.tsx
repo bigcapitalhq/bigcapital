@@ -7,6 +7,7 @@ import {
   FormGroup,
   InputGroup,
 } from '@blueprintjs/core';
+import { TriangleExclamationIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
@@ -99,7 +100,7 @@ function WorkspaceDeleteDialog({
       className="workspace-delete-dialog"
     >
       <div className={Classes.DIALOG_BODY}>
-        <Callout intent={Intent.DANGER} icon="warning-sign">
+        <Callout intent={Intent.DANGER} icon={<TriangleExclamationIcon />}>
           <FormattedHTMLMessage
             id="workspaces.delete_workspace_confirmation"
             values={{ name: workspaceName || organizationId }}

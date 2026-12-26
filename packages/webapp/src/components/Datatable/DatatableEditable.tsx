@@ -115,7 +115,7 @@ const DatatableEditableRoot = styled.div`
           padding-left: 6px;
           padding-right: 6px;
 
-          &:after {
+          > .${NS}-icon-caret-down {
             display: none;
           }
         }

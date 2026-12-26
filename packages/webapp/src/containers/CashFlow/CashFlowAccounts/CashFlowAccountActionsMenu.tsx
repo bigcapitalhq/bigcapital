@@ -1,8 +1,18 @@
 import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  FileLinesIcon,
+  ListChecklistIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
-import { Can, Icon } from '@/components';
+import { Can } from '@/components';
 import {
   AbilitySubject,
   AccountAction,
@@ -36,19 +46,19 @@ export function CashFlowAccountActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={() => openDrawer(DRAWERS.ACCOUNT_DETAILS, { accountId })}
       />
       {account.accountType === ACCOUNT_TYPE.BANK && (
         <Can I={CashflowAction.Reconcile} a={AbilitySubject.Cashflow}>
           <MenuItem
-            icon={<Icon icon="form" />}
+            icon={<ListChecklistIcon />}
             text={intl.get('banking.reconciliation.action')}
             onClick={() => history.push(`/reconcile?accountId=${accountId}`)}
           />
           <MenuItem
-            icon={<Icon icon="reader-18" />}
+            icon={<FileLinesIcon />}
             text={intl.get('banking.reconciliation.history')}
             onClick={() =>
               history.push(`/bank-accounts/${accountId}/reconciliations`)
@@ -60,7 +70,7 @@ export function CashFlowAccountActionsMenu({
         <MenuDivider />
         <MenuItem
           text={intl.get('cash_flow_money_in')}
-          icon={<Icon icon="arrow-downward" />}
+          icon={<ArrowDownIcon />}
         >
           {getAddMoneyInOptions().map(({ name, value }) => (
             <MenuItem
@@ -76,10 +86,7 @@ export function CashFlowAccountActionsMenu({
             />
           ))}
         </MenuItem>
-        <MenuItem
-          text={intl.get('cash_flow_money_out')}
-          icon={<Icon icon="arrow-upward" />}
-        >
+        <MenuItem text={intl.get('cash_flow_money_out')} icon={<ArrowUpIcon />}>
           {getAddMoneyOutOptions().map(({ name, value }) => (
             <MenuItem
               key={value}
@@ -98,7 +105,7 @@ export function CashFlowAccountActionsMenu({
       <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_account')}
           onClick={() =>
             openDialog(DialogsName.AccountForm, {
@@ -111,7 +118,7 @@ export function CashFlowAccountActionsMenu({
           text={intl.get(
             account.active ? 'inactivate_account' : 'activate_account',
           )}
-          icon={<Icon icon={account.active ? 'pause-16' : 'play-16'} />}
+          icon={account.active ? <PauseIcon /> : <PlayIcon />}
           onClick={() =>
             openAlert(
               account.active ? 'account-inactivate' : 'account-activate',
@@ -126,7 +133,7 @@ export function CashFlowAccountActionsMenu({
         <MenuDivider />
         <MenuItem
           text={intl.get('delete_account')}
-          icon={<Icon icon="trash-16" />}
+          icon={<TrashIcon />}
           intent={Intent.DANGER}
           onClick={() => openAlert('account-delete', { accountId })}
         />

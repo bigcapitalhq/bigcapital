@@ -84,7 +84,6 @@ const apiLists = [
   {
     path: "/accounts",
     endpoint: "/api/accounts",
-    searchIcon: "magnifying-glass",
     row: "account-row",
     field: "name",
     array: true,
@@ -214,13 +213,11 @@ for (const list of apiLists) {
       exact: true,
     });
     await expect(
-      button.locator(`svg[data-icon="${list.searchIcon ?? "search"}"]`),
+      button.locator('svg[data-icon="magnifying-glass"]'),
     ).toBeVisible();
     if (list.path === "/recurring-invoices") {
       const refresh = toolbar.getByRole("button", { name: "Refresh" });
-      await expect(
-        refresh.locator('svg[data-icon="refresh-16"]'),
-      ).toBeVisible();
+      await expect(refresh.locator('svg[data-icon="arrows-cw"]')).toBeVisible();
     }
     await button.click();
     const input = page.getByRole("searchbox", {

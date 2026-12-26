@@ -1,5 +1,12 @@
 // @ts-nocheck
-import { Icon, Intent, Tooltip, Position } from '@blueprintjs/core';
+import { Tooltip, Position, Classes } from '@blueprintjs/core';
+import {
+  CircleCheckIcon,
+  CircleExclamationIcon,
+  CircleInfoIcon,
+  TriangleExclamationIcon,
+  XIcon,
+} from '@blueprintjs/icons/next';
 import { formatDistanceToNow } from 'date-fns';
 import React from 'react';
 import styles from './NotificationsDrawer.module.scss';
@@ -14,19 +21,23 @@ interface NotificationItemProps {
 /**
  * Gets the icon based on notification type.
  * @param {string} type - Notification type
- * @returns {{ icon: string; intent: Intent }}
+ * @returns The status icon with the matching intent color.
  */
-function getTypeIcon(type: string): { icon: string; intent: Intent } {
+function getTypeIcon(type: string) {
   switch (type) {
     case 'success':
-      return { icon: 'tick-circle', intent: Intent.SUCCESS };
+      return <CircleCheckIcon className={Classes.INTENT_SUCCESS} size={20} />;
     case 'warning':
-      return { icon: 'warning-sign', intent: Intent.WARNING };
+      return (
+        <TriangleExclamationIcon className={Classes.INTENT_WARNING} size={20} />
+      );
     case 'error':
-      return { icon: 'error', intent: Intent.DANGER };
+      return (
+        <CircleExclamationIcon className={Classes.INTENT_DANGER} size={20} />
+      );
     case 'info':
     default:
-      return { icon: 'info-sign', intent: Intent.PRIMARY };
+      return <CircleInfoIcon className={Classes.INTENT_PRIMARY} size={20} />;
   }
 }
 
@@ -38,7 +49,7 @@ export function NotificationItem({
   onClick,
   onDelete,
 }: NotificationItemProps) {
-  const { icon, intent } = getTypeIcon(notification.type);
+  const icon = getTypeIcon(notification.type);
   const isUnread = !notification.readAt;
 
   const handleClick = () => {
@@ -59,9 +70,7 @@ export function NotificationItem({
       className={`${styles.notificationItem} ${isUnread ? styles.unread : ''}`}
       onClick={handleClick}
     >
-      <div className={styles.iconContainer}>
-        <Icon icon={icon} intent={intent} iconSize={20} />
-      </div>
+      <div className={styles.iconContainer}>{icon}</div>
       <div className={styles.content}>
         <div className={styles.itemHeader}>
           <h4 className={styles.title}>{notification.title}</h4>
@@ -84,7 +93,7 @@ export function NotificationItem({
       <div className={styles.actions}>
         <Tooltip content="Delete" position={Position.TOP}>
           <button className={styles.deleteButton} onClick={handleDelete}>
-            <Icon icon="cross" iconSize={14} />
+            <XIcon size={14} />
           </button>
         </Tooltip>
         {isUnread && <div className={styles.unreadIndicator} />}

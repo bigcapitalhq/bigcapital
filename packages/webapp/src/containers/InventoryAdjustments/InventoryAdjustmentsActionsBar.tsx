@@ -4,6 +4,7 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon } from '@blueprintjs/icons/next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useInventoryAdjustmentsContext } from './InventoryAdjustmentsProvider';
 import { DashboardActionsBar, DashboardSearchButton } from '@/components';
@@ -32,7 +33,7 @@ export function InventoryAdjustmentsActionsBar({
         <NavbarDivider />
         <Button
           minimal
-          icon="refresh"
+          icon={<ArrowsCwIcon />}
           onClick={() =>
             queryClient.invalidateQueries({
               queryKey: inventoryAdjustmentsKeys.all(),

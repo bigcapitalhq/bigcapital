@@ -1,4 +1,15 @@
-import { DialogBody, DialogFooter, Icon, Tooltip } from '@blueprintjs/core';
+import { DialogBody, DialogFooter, Tooltip, Classes } from '@blueprintjs/core';
+import {
+  ArrowUpRightIcon,
+  ArrowsLeftRightIcon,
+  BuildingsIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CircleInfoIcon,
+  CreditCardIcon,
+  FileIcon,
+  UsersIcon,
+} from '@blueprintjs/icons/next';
 import { useId, useState } from 'react';
 import intl from 'react-intl-universal';
 import { BillingDialog } from './BillingDialog';
@@ -13,21 +24,21 @@ const benefits = [
     value: 'billing.benefits.unlimited',
     hint: 'billing.benefits.about_transactions',
     description: 'billing.benefits.transactions_description',
-    path: 'M3 7h17l-4-4M21 17H4l4 4',
+    icon: <ArrowsLeftRightIcon className={styles.symbol} size={19} />,
   },
   {
     label: 'users',
     value: 'billing.benefits.unlimited',
     hint: 'billing.benefits.about_users',
     description: 'billing.benefits.users_description',
-    path: 'M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM2 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1m1-15a3.2 3.2 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1',
+    icon: <UsersIcon className={styles.symbol} size={19} />,
   },
   {
     label: 'billing.benefits.organizations',
     value: 'billing.benefits.per_organization',
     hint: 'billing.benefits.about_organizations',
     description: 'billing.benefits.organizations_description',
-    path: 'M3 21h18M5 21V3h10v18m0-13h5v13M8.5 7h.3m3 0h.3m-3.6 4h.3m3 0h.3m-3.6 4h.3m3 0h.3',
+    icon: <BuildingsIcon className={styles.symbol} size={19} />,
   },
 ];
 
@@ -74,16 +85,10 @@ export function GoBenefits() {
     >
       {benefits.map(
         /** Pair an included capability with a short explanation and its limit. */
-        ({ label, value, path, hint, description }) => (
+        ({ label, value, icon, hint, description }) => (
           <div className={styles.row} key={label}>
             <dt>
-              <svg
-                aria-hidden="true"
-                className={styles.symbol}
-                viewBox="0 0 24 24"
-              >
-                <path d={path} />
-              </svg>
+              {icon}
               {intl.get(label)}
               <Tooltip
                 content={
@@ -99,7 +104,7 @@ export function GoBenefits() {
                   aria-label={intl.get(hint)}
                   aria-describedby={`${hintId}-${label}`}
                 >
-                  <Icon icon="info-sign" size={11} />
+                  <CircleInfoIcon size={11} />
                 </button>
               </Tooltip>
             </dt>
@@ -139,7 +144,7 @@ export function PlanDetails({
         target="_blank"
         rel="noopener noreferrer"
       >
-        {label} <Icon icon="arrow-top-right" size={13} />
+        {label} <ArrowUpRightIcon size={13} />
       </a>
     );
   }
@@ -147,7 +152,7 @@ export function PlanDetails({
   return (
     <>
       <button type="button" className={styles.link} onClick={open}>
-        {label} <Icon icon="chevron-right" size={14} />
+        {label} <ChevronRightIcon size={14} />
       </button>
       <BillingDialog
         isOpen={isOpen}
@@ -161,7 +166,7 @@ export function PlanDetails({
               /** Use the same catalog list for both billing cycles. */
               (feature) => (
                 <li key={feature.text}>
-                  <Icon icon="tick" intent="success" size={15} />
+                  <CheckIcon className={Classes.INTENT_SUCCESS} size={15} />
                   {getFeatureLabel(feature.text)}
                 </li>
               ),
@@ -172,7 +177,7 @@ export function PlanDetails({
           actions={
             <a href={PRICING_URL} target="_blank" rel="noopener noreferrer">
               {intl.get('billing.features.compare_cloud')}{' '}
-              <Icon icon="arrow-top-right" size={13} />
+              <ArrowUpRightIcon size={13} />
             </a>
           }
         />
@@ -197,12 +202,12 @@ export function BillingPortalLinks({
         disabled={pending}
         onClick={onOpen}
       >
-        <Icon icon="credit-card" size={18} />
+        <CreditCardIcon size={18} />
         <span>
           <strong>{intl.get('billing.portal.payment_method')}</strong>
           <small>{intl.get('billing.portal.update_in_stripe')}</small>
         </span>
-        <Icon icon="arrow-top-right" size={14} />
+        <ArrowUpRightIcon size={14} />
       </button>
       <button
         type="button"
@@ -210,12 +215,12 @@ export function BillingPortalLinks({
         disabled={pending}
         onClick={onOpen}
       >
-        <Icon icon="document" size={18} />
+        <FileIcon size={18} />
         <span>
           <strong>{intl.get('billing.portal.invoice_history')}</strong>
           <small>{intl.get('billing.portal.view_and_download')}</small>
         </span>
-        <Icon icon="arrow-top-right" size={14} />
+        <ArrowUpRightIcon size={14} />
       </button>
     </div>
   );

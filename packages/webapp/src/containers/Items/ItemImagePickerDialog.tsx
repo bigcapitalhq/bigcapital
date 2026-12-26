@@ -5,13 +5,22 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  Icon,
   InputGroup,
   Intent,
   NonIdealState,
   Spinner,
   Text,
 } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  CloudArrowUpIcon,
+  GridIcon,
+  ImageIcon,
+  ListIcon,
+  ListSortAscendingIcon,
+  ListSortDescendingIcon,
+  MagnifyingGlassIcon,
+} from '@blueprintjs/icons/next';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { ErrorCode, type FileRejection } from 'react-dropzone-esm';
 import intl from 'react-intl-universal';
@@ -172,7 +181,7 @@ export function ItemImagePickerDialog({
             alt=""
             loading="lazy"
           />
-          {selected && <Icon icon="tick" size={13} className={styles.check} />}
+          {selected && <CheckIcon size={13} className={styles.check} />}
         </span>
         <Text className={styles.filename} ellipsize>
           {name}
@@ -200,7 +209,7 @@ export function ItemImagePickerDialog({
             <InputGroup
               autoFocus
               fill
-              leftIcon="search"
+              leftIcon={<MagnifyingGlassIcon />}
               placeholder={intl.get('item_images_search')}
               aria-label={intl.get('item_images_search')}
               value={search}
@@ -208,14 +217,20 @@ export function ItemImagePickerDialog({
             />
             <Button
               minimal
-              icon={oldestFirst ? 'sort-asc' : 'sort-desc'}
+              icon={
+                oldestFirst ? (
+                  <ListSortAscendingIcon />
+                ) : (
+                  <ListSortDescendingIcon />
+                )
+              }
               aria-label={sortLabel}
               title={sortLabel}
               onClick={changeOrder}
             />
             <Button
               minimal
-              icon={list ? 'grid-view' : 'list'}
+              icon={list ? <GridIcon /> : <ListIcon />}
               aria-label={viewLabel}
               title={viewLabel}
               onClick={changeView}
@@ -237,7 +252,7 @@ export function ItemImagePickerDialog({
           >
             <Stack spacing={8} align="center">
               <Button
-                icon="cloud-upload"
+                icon={<CloudArrowUpIcon />}
                 loading={uploading}
                 disabled={full}
                 onClick={openFiles}
@@ -269,7 +284,7 @@ export function ItemImagePickerDialog({
           ) : (
             <NonIdealState
               className={styles.empty}
-              icon={query ? 'search' : 'media'}
+              icon={query ? <MagnifyingGlassIcon /> : <ImageIcon />}
               iconSize={32}
               description={intl.get(query ? 'no_results' : 'item_images_empty')}
             />

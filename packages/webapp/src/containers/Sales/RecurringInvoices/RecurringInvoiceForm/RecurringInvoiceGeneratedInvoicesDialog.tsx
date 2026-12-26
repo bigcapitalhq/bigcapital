@@ -1,4 +1,5 @@
 import { Classes, Dialog, HTMLTable, Spinner } from '@blueprintjs/core';
+import { FileIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useRecurringInvoiceFormContext } from './RecurringInvoiceFormProvider';
@@ -23,7 +24,7 @@ export function RecurringInvoiceGeneratedInvoicesDialog({
       isOpen={isOpen}
       onClose={onClose}
       title={intl.get('recurring_invoice.generated_invoices')}
-      icon={'document'}
+      icon={<FileIcon />}
       style={{ width: 760 }}
     >
       <div className={Classes.DIALOG_BODY}>

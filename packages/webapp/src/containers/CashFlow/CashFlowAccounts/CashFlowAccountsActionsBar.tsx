@@ -7,6 +7,12 @@ import {
   Switch,
   Tooltip,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  CreditCardIcon,
+  LockIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
@@ -18,7 +24,6 @@ import {
   DashboardActionsBar,
   DashboardSearchButton,
   Can,
-  Icon,
   FormattedMessage as T,
   FeatureCan,
 } from '@/components';
@@ -33,7 +38,6 @@ import {
   useSubscription,
 } from '@/hooks/query';
 import { useOpenPlaidConnect } from '@/hooks/utils/useOpenPlaidConnect';
-import { CreditCard2Icon } from '@/icons/CreditCard2';
 
 interface CashFlowAccountsActionsBarInnerProps
   extends Pick<WithDialogActionsProps, 'openDialog'>,
@@ -106,13 +110,13 @@ function CashFlowAccountsActionsBarInner({
         <Can I={CashflowAction.Create} a={AbilitySubject.Cashflow}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus-24'} iconSize={20} />}
+            icon={<PlusIcon size={20} />}
             text={<T id={'banking.label.add_cash_account'} />}
             onClick={handleAddCashAccount}
           />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus-24'} iconSize={20} />}
+            icon={<PlusIcon size={20} />}
             text={<T id={'banking.label.add_bank_account'} />}
             onClick={handleAddBankAccount}
           />
@@ -135,7 +139,7 @@ function CashFlowAccountsActionsBarInner({
             <Button
               className={Classes.MINIMAL}
               text={<T id="banking.label.connect_bank" />}
-              icon={<CreditCard2Icon />}
+              icon={requiresSubscription ? <LockIcon /> : <CreditCardIcon />}
               onClick={handleConnectToBank}
               disabled={isPlaidLoading || (isCloud && isLoading)}
             />
@@ -152,7 +156,7 @@ function CashFlowAccountsActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

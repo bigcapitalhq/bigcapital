@@ -1,4 +1,5 @@
 import { Button, Classes, InputGroup, MenuItem } from '@blueprintjs/core';
+import { XIcon } from '@blueprintjs/icons/next';
 import { Formik, FastField, FieldArray, useFormikContext } from 'formik';
 import { get, first, defaultTo, isEqual, isEmpty } from 'lodash';
 import React from 'react';
@@ -34,7 +35,6 @@ import type {
 import type { FieldInputProps, FormikContextType, ArrayHelpers } from 'formik';
 import {
   Choose,
-  Icon,
   FormattedMessage as T,
   FSelect,
   FFormGroup,
@@ -296,7 +296,8 @@ function AdvancedFilterDropdownCondition({
         <FilterValueField />
 
         <Button
-          icon={<Icon icon="times" iconSize={14} />}
+          icon={<XIcon size={14} />}
+          aria-label={intl.get('remove_the_line')}
           minimal={true}
           onClick={handleClickRemoveCondition}
           className={'button--remove'}

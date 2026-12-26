@@ -1,4 +1,10 @@
 import { Button, Classes, Intent, Popover, Tag } from '@blueprintjs/core';
+import {
+  BuildingIcon,
+  CreditCardIcon,
+  CurrencyDollarIcon,
+  DotsThreeIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
@@ -6,7 +12,7 @@ import { Link } from 'react-router-dom';
 import { CashFlowAccountActionsMenu } from './CashFlowAccountActionsMenu';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Icon, Money } from '@/components';
+import { Money } from '@/components';
 import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 
 export type CashflowAccountRow = BankingAccountsListResponse[number] & {
@@ -14,13 +20,22 @@ export type CashflowAccountRow = BankingAccountsListResponse[number] & {
   accountMask?: string | null;
 };
 
-const accountTypes: Record<string, { label: string; icon: string }> = {
+const accountTypes: Record<
+  string,
+  { label: string; icon: React.ReactElement }
+> = {
   [ACCOUNT_TYPE.BANK]: {
     label: 'cash_flow.accounts.bank',
-    icon: 'account-balance',
+    icon: <BuildingIcon size={18} />,
   },
-  [ACCOUNT_TYPE.CASH]: { label: 'cash', icon: 'payments' },
-  [ACCOUNT_TYPE.CREDIT_CARD]: { label: 'credit', icon: 'credit-card' },
+  [ACCOUNT_TYPE.CASH]: {
+    label: 'cash',
+    icon: <CurrencyDollarIcon size={18} />,
+  },
+  [ACCOUNT_TYPE.CREDIT_CARD]: {
+    label: 'credit',
+    icon: <CreditCardIcon size={18} />,
+  },
 };
 
 function accountName({ name, accountMask }: CashflowAccountRow) {
@@ -55,10 +70,7 @@ function AccountLogo({ account }: { account: CashflowAccountRow }) {
   }
   return (
     <span className="cashflow-account-logo" aria-hidden="true">
-      <Icon
-        icon={accountTypes[account.accountType]?.icon ?? 'account-balance'}
-        iconSize={18}
-      />
+      {accountTypes[account.accountType]?.icon ?? <BuildingIcon size={18} />}
     </span>
   );
 }
@@ -186,7 +198,7 @@ export function useCashFlowAccountsTableColumns() {
             >
               <Button
                 minimal
-                icon={<Icon icon="more-vert" />}
+                icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
                 aria-label={intl.get('cash_flow.accounts.actions', {
                   name: accountName(row.original).fullName,
                 })}

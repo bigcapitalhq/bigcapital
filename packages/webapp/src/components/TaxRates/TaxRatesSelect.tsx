@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import intl from 'react-intl-universal';
 import { FSelect } from '@/components';
@@ -10,7 +11,7 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 const createNewItemRenderer = (query, active, handleClick) => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={intl.get('list.create', { value: `"${query}"` })}
       active={active}
       onClick={handleClick}

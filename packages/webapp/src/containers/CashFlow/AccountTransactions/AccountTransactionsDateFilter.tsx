@@ -1,4 +1,5 @@
 import { Button, FormGroup, Intent, Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { ar, enUS, es, sv } from 'date-fns/locale';
 import {
   Form,
@@ -11,14 +12,7 @@ import moment from 'moment';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
-import {
-  FDateInput,
-  FFormGroup,
-  FSelect,
-  Group,
-  Icon,
-  Stack,
-} from '@/components';
+import { FDateInput, FFormGroup, FSelect, Group, Stack } from '@/components';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 import { useDateInputFormatter } from '@/hooks';
 
@@ -109,7 +103,7 @@ export function AccountTransactionsDateFilterForm({
                 {...dateInputProps}
                 inputProps={{
                   fill: true,
-                  leftElement: <Icon icon={'date-range'} />,
+                  leftElement: <CalendarIcon />,
                 }}
               />
             </FFormGroup>
@@ -124,7 +118,7 @@ export function AccountTransactionsDateFilterForm({
                 {...dateInputProps}
                 inputProps={{
                   fill: true,
-                  leftElement: <Icon icon={'date-range'} />,
+                  leftElement: <CalendarIcon />,
                 }}
               />
             </FormGroup>

@@ -1,5 +1,6 @@
 import { camelToSnakeCase } from '@bigcapital/sdk-ts';
 import { Button, Callout, Intent, Switch } from '@blueprintjs/core';
+import { LockIcon } from '@blueprintjs/icons/next';
 import { Form, useFormikContext } from 'formik';
 import { Link, useHistory } from 'react-router-dom';
 import { useFeaturesFormContext } from './FeaturesFormProvider';
@@ -63,7 +64,7 @@ export function FeaturesForm() {
   return (
     <Form>
       {isSelfHosted && lockedFeatures.size > 0 && (
-        <Callout icon="lock" style={{ marginBottom: 20 }}>
+        <Callout icon={<LockIcon />} style={{ marginBottom: 20 }}>
           <T id="enterprise.locked" />{' '}
           {ability.can(
             PreferencesAbility.Mutate,

@@ -9,13 +9,24 @@ import {
   Popover,
   Classes,
 } from '@blueprintjs/core';
+import {
+  ArrowsDownUpIcon,
+  CopyIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  ImageIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Item } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FormattedMessage as T, Icon, If, Can } from '@/components';
+import { FormattedMessage as T, If, Can } from '@/components';
 import {
   AbilitySubject,
   ItemAction,
@@ -135,21 +146,21 @@ export function ItemsActionMenuList({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={<T id={'view_details'} />}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={ItemAction.Edit} a={AbilitySubject.Item}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_item')}
           onClick={safeCallback(onEditItem, original)}
         />
       </Can>
       <Can I={ItemAction.Create} a={AbilitySubject.Item}>
         <MenuItem
-          icon={<Icon icon="content-copy" iconSize={16} />}
+          icon={<CopyIcon />}
           text={intl.get('duplicate')}
           onClick={safeCallback(onDuplicate, original)}
         />
@@ -158,7 +169,7 @@ export function ItemsActionMenuList({
         <If condition={!!original.active}>
           <MenuItem
             text={intl.get('inactivate_item')}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             onClick={safeCallback(onInactivateItem, original)}
           />
         </If>
@@ -166,7 +177,7 @@ export function ItemsActionMenuList({
         <If condition={!original.active}>
           <MenuItem
             text={intl.get('activate_item')}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             onClick={safeCallback(onActivateItem, original)}
           />
         </If>
@@ -178,7 +189,7 @@ export function ItemsActionMenuList({
         <If condition={original.type === 'inventory'}>
           <MenuItem
             text={intl.get('make_adjustment')}
-            icon={<Icon icon={'swap-vert'} iconSize={16} />}
+            icon={<ArrowsDownUpIcon />}
             onClick={safeCallback(onMakeAdjustment, original)}
           />
         </If>
@@ -187,7 +198,7 @@ export function ItemsActionMenuList({
         <MenuDivider />
         <MenuItem
           text={intl.get('delete_item')}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           onClick={safeCallback(onDeleteItem, original)}
           intent={Intent.DANGER}
         />
@@ -202,7 +213,7 @@ export const ItemsActionsTableCell = (props: ActionsMenuProps) => {
       position={Position.RIGHT_BOTTOM}
       content={<ItemsActionMenuList {...props} />}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 };
@@ -231,7 +242,7 @@ function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
           color: '#8f99a8',
         }}
       >
-        <Icon icon="media" iconSize={16} />
+        <ImageIcon />
       </span>
     );
   }

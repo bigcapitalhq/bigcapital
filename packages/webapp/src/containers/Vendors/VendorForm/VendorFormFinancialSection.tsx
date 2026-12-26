@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { ErrorMessage, useFormikContext } from 'formik';
 import intl from 'react-intl-universal';
 import {
@@ -19,7 +20,6 @@ import {
   FMoneyInputGroup,
   ExchangeRateInputGroup,
   FDateInput,
-  Icon,
   Box,
 } from '@/components';
 import { Features } from '@/constants';
@@ -96,7 +96,7 @@ function VendorOpeningBalanceAtField() {
         disabled={Boolean(vendorId)}
         {...dateInputFormatter}
         inputProps={{
-          leftIcon: <Icon icon={'date-range'} />,
+          leftIcon: <CalendarIcon />,
         }}
         fill={true}
       />

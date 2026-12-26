@@ -1,6 +1,7 @@
 import { Button, Classes } from '@blueprintjs/core';
+import { XSmallIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
-import { Group, Icon } from '@/components';
+import { Group } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
@@ -47,8 +48,7 @@ export function SendMailViewHeader({
           aria-label="Close"
           className={Classes.DIALOG_CLOSE_BUTTON}
           icon={
-            <Icon
-              icon={'smallCross'}
+            <XSmallIcon
               color={isDarkmode ? 'rgba(255, 255, 255, 0.85)' : '#000'}
             />
           }

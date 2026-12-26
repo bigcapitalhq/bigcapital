@@ -8,6 +8,7 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon, DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
@@ -16,7 +17,6 @@ import { useCreditNoteFormBrandingTemplatesOptions } from './utils';
 import type { CreditNoteFormValues } from './utils';
 import {
   If,
-  Icon,
   FormattedMessage as T,
   Group,
   FSelect,
@@ -28,7 +28,6 @@ import {
   BrandingThemeSelectButton,
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
-import { MoreIcon } from '@/icons/More';
 
 /**
  * Credit note floating actions.
@@ -137,7 +136,7 @@ export function CreditNoteFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -168,7 +167,7 @@ export function CreditNoteFloatingActions() {
             >
               <Button
                 disabled={isSubmitting}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -199,7 +198,7 @@ export function CreditNoteFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -257,7 +256,7 @@ export function CreditNoteFloatingActions() {
             </Menu>
           }
         >
-          <Button minimal icon={<MoreIcon height={'14px'} width={'14px'} />} />
+          <Button minimal icon={<DotsThreeIcon size={14} />} />
         </Popover>
       </Group>
     </PageForm.FooterActions>

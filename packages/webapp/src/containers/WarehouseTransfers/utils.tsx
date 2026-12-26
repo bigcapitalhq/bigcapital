@@ -1,13 +1,9 @@
 import { Button, Menu, MenuItem, Popover } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import { find, get } from 'lodash';
 import React from 'react';
 import intl from 'react-intl-universal';
-import {
-  MoneyFieldCell,
-  Icon,
-  ItemsListCell,
-  InputGroupCell,
-} from '@/components';
+import { MoneyFieldCell, ItemsListCell, InputGroupCell } from '@/components';
 import { Align, CellType, Features } from '@/constants';
 import { ItemBatchSelect } from '@/ee/batches/components/ItemBatchSelect';
 import { useFeatureCan } from '@/hooks/state';
@@ -58,7 +54,7 @@ export function ActionsCellRenderer({
   return (
     <Popover content={exampleMenu} placement="left-start">
       <Button
-        icon={<Icon icon={'more-13'} iconSize={13} />}
+        icon={<DotsThreeIcon size={13} />}
         className="m12"
         minimal={true}
       />
