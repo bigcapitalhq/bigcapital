@@ -221,19 +221,7 @@ function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
   };
 
   if (!pictureUri) {
-    return (
-      <span
-        style={{
-          ...thumbnailStyle,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#8f99a8',
-        }}
-      >
-        <Icon icon="media" iconSize={16} />
-      </span>
-    );
+    return <span style={thumbnailStyle} />;
   }
   return <img src={pictureUri} alt="" style={thumbnailStyle} loading="lazy" />;
 }
