@@ -1555,6 +1555,7 @@
   "upload_image": "Upload image",
   "no_image_uploaded": "No image uploaded",
   "drag_images_here_or_click_to_upload": "Drag images here or click to upload",
+  "inventory_item_quantity_not_positive": "The quantity of inventory items must be greater than zero.",
   "insufficient_stock_for_item": "Not enough stock for \"{itemName}\". Available: {availableQuantity}, required: {requestedQuantity}.",
   "insufficient_stock_for_item_in_warehouse": "Not enough stock for \"{itemName}\" in the selected warehouse. Available: {availableQuantity}, required: {requestedQuantity}.",
   "this_customer_cannot_be_deleted_as_it_is_associated_with_transactions": "This customer cannot be deleted as it is associated with transactions.",

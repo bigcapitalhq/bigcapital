@@ -1633,6 +1633,7 @@
   "upload_image": "تحميل صورة",
   "no_image_uploaded": "لم يتم تحميل أي صورة",
   "drag_images_here_or_click_to_upload": "اسحب الصور هنا أو انقر للتحميل",
+  "inventory_item_quantity_not_positive": "يجب أن تكون كمية أصناف المخزون أكبر من صفر.",
   "insufficient_stock_for_item": "لا يوجد مخزون كافٍ للصنف \"{itemName}\". المتاح: {availableQuantity}، المطلوب: {requestedQuantity}.",
   "insufficient_stock_for_item_in_warehouse": "لا يوجد مخزون كافٍ للصنف \"{itemName}\" في المستودع المحدد. المتاح: {availableQuantity}، المطلوب: {requestedQuantity}.",
   "this_customer_cannot_be_deleted_as_it_is_associated_with_transactions": "لا يمكن حذف هذا الزبون لأنه لديه معاملات مرتبطة به.",
