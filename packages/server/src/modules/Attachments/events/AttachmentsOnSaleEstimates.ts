@@ -25,7 +25,7 @@ export class AttachmentsOnSaleEstimates {
    * @param {ISaleEstimateCreatingPayload}
    * @returns {Promise<void>}
    */
-  @OnEvent(events.saleEstimate.onCreating)
+  @OnEvent(events.saleEstimate.onCreating, { suppressErrors: false })
   async validateAttachmentsOnSaleEstimateCreated({
     estimateDTO,
   }: ISaleEstimateCreatingPayload): Promise<void> {
