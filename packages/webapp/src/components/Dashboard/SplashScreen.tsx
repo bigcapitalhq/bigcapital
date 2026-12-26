@@ -1,18 +1,37 @@
-import * as FF from 'fp-ts/function';
-import BigcapitalLoading from './BigcapitalLoading';
-import { withDashboard } from '@/containers/Dashboard/withDashboard';
+import { Button, NonIdealState } from '@blueprintjs/core';
+import { useLayoutEffect } from 'react';
 
-interface SplashScreenProps {
-  splashScreenLoading: boolean;
+/** Keeps the initial HTML logo visible across loading steps so it can fade over the ready app. */
+export function SplashScreen() {
+  useLayoutEffect(() => {
+    const splash = document.getElementById('splash-screen');
+    splash?.removeAttribute('aria-hidden');
+
+    // A subsequent loading step restores the splash before the browser paints.
+    return () => splash?.setAttribute('aria-hidden', 'true');
+  }, []);
+
+  return null;
 }
 
-function SplashScreenComponent({ splashScreenLoading }: SplashScreenProps) {
-  return splashScreenLoading ? <BigcapitalLoading /> : null;
+/** Restarts the app so the browser can fetch fresh assets and data. */
+function reloadApp() {
+  window.location.reload();
 }
 
-export const SplashScreen = FF.pipe(
-  SplashScreenComponent,
-  withDashboard(({ splashScreenLoading }) => ({
-    splashScreenLoading,
-  })),
-);
+/** Offers recovery even when the translation bundle itself failed to load. */
+export function AppBootError() {
+  const isArabic = document.documentElement.lang === 'ar';
+  return (
+    <div className="app-boot-error" role="alert">
+      <NonIdealState
+        title={isArabic ? 'تعذر تحميل Bigcapital' : 'Bigcapital couldn’t load'}
+        action={
+          <Button intent="primary" onClick={reloadApp}>
+            {isArabic ? 'إعادة المحاولة' : 'Try again'}
+          </Button>
+        }
+      />
+    </div>
+  );
+}

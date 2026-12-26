@@ -1,11 +1,7 @@
 import { ComponentType } from 'react';
 import { connect } from 'react-redux';
 import { Dispatch } from 'redux';
-import {
-  toggleExpendSidebar,
-  splashStartLoading,
-  splashStopLoading,
-} from '@/store/dashboard/dashboard.actions';
+import { toggleExpendSidebar } from '@/store/dashboard/dashboard.actions';
 import {
   ALTER_DASHBOARD_PAGE_SUBTITLE,
   CHANGE_DASHBOARD_PAGE_HINT,
@@ -27,8 +23,6 @@ export interface WithDashboardActionsProps {
   toggleSidebarExpand: (toggle?: boolean) => void;
   changePreferencesPageTitle: (pageTitle: string) => void;
   setDashboardBackLink: (backLink: unknown) => void;
-  splashStartLoading: () => void;
-  splashStopLoading: () => void;
 }
 
 const mapActionsToProps = (dispatch: Dispatch): WithDashboardActionsProps => ({
@@ -51,9 +45,6 @@ const mapActionsToProps = (dispatch: Dispatch): WithDashboardActionsProps => ({
 
   setDashboardBackLink: (backLink) =>
     dispatch({ type: SET_DASHBOARD_BACK_LINK, payload: { backLink } }),
-
-  splashStartLoading: () => splashStartLoading(),
-  splashStopLoading: () => splashStopLoading(),
 });
 
 export function withDashboardActions<P>(
