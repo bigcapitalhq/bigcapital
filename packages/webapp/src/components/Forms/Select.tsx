@@ -6,8 +6,10 @@ import {
   type SelectOptionProps,
 } from '@blueprintjs-formik/select';
 import clsx from 'classnames';
+import { getIn, useFormikContext } from 'formik';
 import React from 'react';
 import styled from 'styled-components';
+import { findSelectedItem, withExistingItemMatch } from './selectUtils';
 import { NS } from '@/constants/classes';
 
 function selectInput(props) {
@@ -21,12 +23,51 @@ function selectInput(props) {
   );
 }
 
+/**
+ * The select wrapper passes the selected item as Blueprint's controlled
+ * `activeItem` (null when nothing is selected) without `onActiveItemChange`,
+ * so the arrow keys can't move the highlight and Enter can't reach the
+ * "Create" row. Leave the highlight to Blueprint and start it on the
+ * selected item instead.
+ */
+function keyboardProps(props, selectedValue) {
+  return {
+    activeItem: props.activeItem,
+    initialActiveItem:
+      props.initialActiveItem ??
+      findSelectedItem(props.items, props.valueAccessor, selectedValue),
+    createNewItemFromQuery: withExistingItemMatch(
+      props.createNewItemFromQuery,
+      props.items,
+      props.textAccessor,
+    ),
+  };
+}
+
 export function FSelect<T extends object = SelectOptionProps>(props) {
-  return <FormikSelect<T> input={selectInput(props)} fill {...props} />;
+  const formik = useFormikContext();
+  const selectedValue =
+    props.selectedValue ?? getIn(formik?.values, props.name);
+
+  return (
+    <FormikSelect<T>
+      input={selectInput(props)}
+      fill
+      {...props}
+      {...keyboardProps(props, selectedValue)}
+    />
+  );
 }
 
 export function BPSelect<T extends object = SelectOptionProps>(props) {
-  return <Select<T> input={selectInput(props)} fill {...props} />;
+  return (
+    <Select<T>
+      input={selectInput(props)}
+      fill
+      {...props}
+      {...keyboardProps(props, props.selectedValue)}
+    />
+  );
 }
 
 export const SelectButton = styled(Button)`
