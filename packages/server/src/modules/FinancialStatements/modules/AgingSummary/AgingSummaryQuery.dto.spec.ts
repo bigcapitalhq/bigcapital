@@ -22,6 +22,10 @@ describe.each([
     ['agingDaysBefore', '1.5'],
     ['agingDaysBefore', '501'],
     ['asDate', '2026-02-30'],
+    ['asDate', '2026-01'],
+    ['asDate', '2026-01-31T12:00:00Z'],
+    ['asDate', '2026-01-31T00:30:00+02:00'],
+    ['asDate', '2026-01-30T23:30:00-05:00'],
   ])('rejects %s=%s', async (param, value) => {
     expect(await invalidParams({ [param]: value })).toEqual([param]);
   });
