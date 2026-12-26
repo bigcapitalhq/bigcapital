@@ -1,7 +1,8 @@
-import { get, isEmpty, sumBy } from 'lodash';
+import { get, isEmpty } from 'lodash';
 import { flow } from 'fp-ts/function';
 import { when } from '@/common/fp';
 import { allPassedConditionsPass } from '@/utils/all-conditions-passed';
+import { decimalSumBy } from '@/utils/decimal-sum-by';
 import {
   IPurchasesByItemsItem,
   IPurchasesByItemsReportQuery,
@@ -169,8 +170,17 @@ export class PurchasesByItems extends FinancialSheet {
    * @returns {IPurchasesByItemsTotal}
    */
   private totalSection(items: IPurchasesByItemsItem[]): IPurchasesByItemsTotal {
-    const quantityPurchased = sumBy(items, (item) => item.quantityPurchased);
-    const purchaseCost = sumBy(items, (item) => item.purchaseCost);
+    // Sums exactly, so the totals don't depend on how they split into items.
+    const quantityPurchased = decimalSumBy(
+      items,
+      /** Picks the purchased quantity of the item. */
+      (item) => item.quantityPurchased,
+    );
+    const purchaseCost = decimalSumBy(
+      items,
+      /** Picks the purchase cost of the item. */
+      (item) => item.purchaseCost,
+    );
 
     return {
       quantityPurchased,
