@@ -13,6 +13,7 @@ import { Ledger } from '@/modules/Ledger/Ledger';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import type { WithAccountingBasis } from '../../common/AccountingBasisService';
+import { getFiscalYearStartDate } from './utils';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class GeneralLedgerRepository {
@@ -144,12 +145,39 @@ export class GeneralLedgerRepository {
           query.modify('filterByBranches', this.filter.branchesIds);
         }
         query.modify('filterByBasis', this.filter.basis);
+        this.excludeProfitLossBeforeFiscalYear(query);
         query.withGraphFetched('account');
       });
     // Accounts opening transactions.
     this.openingBalanceTransactionsLedger = Ledger.fromTransactions(
       this.openingBalanceTransactions,
     );
+  }
+
+  /**
+   * Income and expense accounts start each fiscal year at zero, so their
+   * opening balance only counts transactions from the start of the fiscal
+   * year that contains the report's from date. Balance sheet accounts keep
+   * their opening balance from all prior transactions.
+   * @param query
+   */
+  private excludeProfitLossBeforeFiscalYear(query) {
+    const profitLossAccountsIds = (this.accounts || [])
+      .filter((account) => account.isProfitLossSheet())
+      .map((account) => account.id);
+
+    if (isEmpty(profitLossAccountsIds)) {
+      return;
+    }
+    const fiscalYearStart = getFiscalYearStartDate(
+      this.filter.fromDate,
+      this.tenant?.metadata?.fiscalYear,
+    );
+    query.where((builder) => {
+      builder
+        .whereNotIn('accountId', profitLossAccountsIds)
+        .orWhere('date', '>=', fiscalYearStart);
+    });
   }
 
   /**
