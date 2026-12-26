@@ -5,7 +5,6 @@ import {
   MenuItem,
   MenuDivider,
   Position,
-  Tooltip,
   Intent,
   Classes,
 } from '@blueprintjs/core';
@@ -23,7 +22,7 @@ import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import type { Vendor } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Can, Money, If, AvatarCell } from '@/components';
+import { Can, Money, If, AvatarCell, TruncatedTextTooltip } from '@/components';
 import { VendorAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback, firstLettersArgs } from '@/utils';
 
@@ -146,18 +145,7 @@ export function BalanceAccessor(row: Vendor) {
  * Note column accessor.
  */
 export function NoteAccessor(row: Vendor) {
-  return (
-    <If condition={Boolean(row.note)}>
-      <Tooltip
-        className={Classes.TOOLTIP_INDICATOR}
-        content={row.note}
-        position={Position.LEFT_TOP}
-        hoverOpenDelay={50}
-      >
-        <FileLinesIcon />
-      </Tooltip>
-    </If>
-  );
+  return <TruncatedTextTooltip text={row.note} />;
 }
 
 const column = createColumnHelper<BP_TableFeatures, Vendor>();

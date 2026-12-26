@@ -13,3 +13,4 @@ export * from './DashboardActionViewsList';
 export * from './DashboardContentTable';
 export * from './DashboardPageContent';
 export * from './DashboardInsider';
+export * from './TruncatedTextTooltip';

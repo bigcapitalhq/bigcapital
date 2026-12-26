@@ -293,6 +293,7 @@ export class Expense extends TenantBaseModel {
   static get searchRoles() {
     return [
       { fieldKey: 'reference_no', comparator: 'contains' },
+      { condition: 'or', fieldKey: 'description', comparator: 'contains' },
       { condition: 'or', fieldKey: 'amount', comparator: 'equals' },
     ];
   }
