@@ -8,6 +8,12 @@ describe('Currencies', () => {
     expect(JsMoneyCurrencies['ANG']).toBeUndefined();
     expect(Currencies.ANG).toMatchObject({ code: 'ANG', decimal_digits: 2 });
     expect(Currencies.XCG).toMatchObject({ code: 'XCG', decimal_digits: 2 });
+    expect(JsMoneyCurrencies['XNO']).toBeUndefined();
+    expect(Currencies.XNO).toMatchObject({
+      code: 'XNO',
+      name: 'Nano',
+      decimal_digits: 2,
+    });
   });
 
   it('should not override any js-money entry', () => {
