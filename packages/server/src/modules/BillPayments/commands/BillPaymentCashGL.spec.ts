@@ -154,6 +154,36 @@ describe('BillPaymentCashGL', () => {
     expect(sumBy(entries, 'debit')).toBeCloseTo(sumBy(entries, 'credit'), 2);
   });
 
+  it('balances against the stored tax withheld of an older bill', () => {
+    // Saved when the 10% tax was computed before the 10% line discount:
+    // 900 + 100 stored tax withheld, while the line now computes 90.
+    const billPayment = buildBillPayment({
+      entries: [
+        {
+          paymentAmount: 1000,
+          bill: buildBill({
+            isInclusiveTax: false,
+            taxAmountWithheld: 100,
+            entries: [
+              {
+                itemId: 10,
+                totalExcludingTax: 900,
+                taxAmount: 90,
+                costAccountId: 200,
+                item: { type: 'service' },
+              },
+            ],
+          }),
+        },
+      ],
+    });
+    const entries = buildLedger(billPayment).getEntries();
+    const taxEntry = entries.find((entry) => entry.accountId === 1);
+
+    expect(taxEntry.debit).toBeCloseTo(100);
+    expect(sumBy(entries, 'debit')).toBeCloseTo(sumBy(entries, 'credit'), 2);
+  });
+
   it('returns no entries when the paid proportion cannot be computed', () => {
     const billPayment = buildBillPayment({
       entries: [{ paymentAmount: 1000, bill: buildBill({ totalLocal: 0 }) }],

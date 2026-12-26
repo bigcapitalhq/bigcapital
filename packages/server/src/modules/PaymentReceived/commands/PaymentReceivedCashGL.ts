@@ -6,6 +6,7 @@ import { PaymentReceived } from '../models/PaymentReceived';
 import { PaymentReceivedEntry } from '../models/PaymentReceivedEntry';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
+import { getEntryTaxAmountWithheld } from '@/modules/TransactionItemEntry/utils';
 
 /**
  * Records the cash basis journal entries of the payment received.
@@ -177,7 +178,10 @@ export class PaymentReceivedCashGL {
       .filter((item) => item.taxAmount > 0)
       .map((item, index) => ({
         ...this.cashEntriesCommonEntry,
-        credit: item.taxAmount * invoice.exchangeRate * ratio,
+        credit:
+          getEntryTaxAmountWithheld(invoice, item) *
+          invoice.exchangeRate *
+          ratio,
         accountId: this.taxPayableAccountId,
         index: invoiceEntries.length + index + 2,
         accountNormal: AccountNormal.CREDIT,
