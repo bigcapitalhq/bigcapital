@@ -69,6 +69,10 @@
     flex-direction: column;
     margin-left: 220px;
 
+    .#{$ns}-segmented-control {
+      background-color: var(--bp-palette-dark-gray-1);
+    }
+
     .dashboard__card {
       margin: 15px;
       flex: 1 0 0;
