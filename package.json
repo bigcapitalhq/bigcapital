@@ -29,9 +29,11 @@
     "format": "lerna run format",
     "format:check": "lerna run format:check",
     "lint": "lerna run lint",
-    "lint:check": "lerna run lint:check"
+    "lint:check": "lerna run lint:check",
+    "lint:biome": "biome lint packages/server/src packages/server/test packages/webapp/src"
   },
   "devDependencies": {
+    "@biomejs/biome": "1.9.4",
     "@commitlint/cli": "^17.4.2",
     "@commitlint/config-conventional": "^17.4.2",
     "@commitlint/config-lerna-scopes": "^17.4.2",

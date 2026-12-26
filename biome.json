@@ -1,0 +1,85 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "develop"
+  },
+  "files": {
+    "include": [
+      "packages/server/src/**/*.ts",
+      "packages/server/test/**/*.ts",
+      "packages/webapp/src/**/*.ts",
+      "packages/webapp/src/**/*.tsx",
+      "packages/webapp/src/**/*.js",
+      "packages/webapp/src/**/*.jsx"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 80
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "organizeImports": { "enabled": false },
+  "linter": {
+    "rules": {
+      "recommended": false,
+      "complexity": {
+        "noExtraBooleanCast": "error",
+        "noMultipleSpacesInRegularExpressionLiterals": "error",
+        "noUselessCatch": "warn",
+        "noUselessLabel": "error",
+        "noUselessRename": "error",
+        "noUselessTernary": "warn",
+        "noWith": "error"
+      },
+      "correctness": {
+        "noConstructorReturn": "warn",
+        "noEmptyCharacterClassInRegex": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noNonoctalDecimalEscape": "error",
+        "noPrecisionLoss": "error",
+        "noSelfAssign": "error",
+        "noUnsafeFinally": "error",
+        "noUnsafeOptionalChaining": "warn",
+        "noUnusedLabels": "error",
+        "useIsNan": "error",
+        "useValidForDirection": "error",
+        "useYield": "error"
+      },
+      "security": { "noGlobalEval": "error" },
+      "suspicious": {
+        "noAsyncPromiseExecutor": "error",
+        "noCatchAssign": "error",
+        "noClassAssign": "error",
+        "noCompareNegZero": "error",
+        "noControlCharactersInRegex": "error",
+        "noDebugger": "error",
+        "noDoubleEquals": "warn",
+        "noDuplicateCase": "error",
+        "noFallthroughSwitchClause": "error",
+        "noGlobalAssign": "error",
+        "noLabelVar": "error",
+        "noMisleadingCharacterClass": "error",
+        "noSelfCompare": "warn"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "include": ["packages/server/**/*.ts"],
+      "javascript": {
+        "parser": { "unsafeParameterDecoratorsEnabled": true }
+      }
+    }
+  ]
+}
