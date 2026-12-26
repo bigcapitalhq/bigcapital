@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -12,7 +13,6 @@ import { customerNameFieldShouldUpdate } from './utils';
 import type { CreditNoteFormValues } from './utils';
 import {
   FieldRequiredHint,
-  Icon,
   FormattedMessage as T,
   CustomerDrawerLink,
   FFormGroup,
@@ -69,7 +69,7 @@ export function CreditNoteFormHeaderFields() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
           }}
           fill

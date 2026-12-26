@@ -8,13 +8,14 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useExpenseFormContext } from './ExpenseFormPageProvider';
 import type { ExpenseFormValues } from './types';
 import { FormattedMessage as T, PageForm, Group } from '@/components';
-import { Icon, If } from '@/components';
+import { If } from '@/components';
 
 /**
  * Expense form floating actions.
@@ -102,7 +103,7 @@ export function ExpenseFloatingFooter() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -133,7 +134,7 @@ export function ExpenseFloatingFooter() {
             >
               <Button
                 disabled={isSubmitting}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -165,7 +166,7 @@ export function ExpenseFloatingFooter() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>

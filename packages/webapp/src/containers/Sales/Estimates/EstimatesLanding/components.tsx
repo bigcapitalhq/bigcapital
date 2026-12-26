@@ -6,12 +6,22 @@ import {
   MenuDivider,
   Classes,
 } from '@blueprintjs/core';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  EnvelopeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+  XIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { SaleEstimatesListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FormatDate, Money, Choose, Icon, If, Can } from '@/components';
+import { FormatDate, Money, Choose, If, Can } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { SaleEstimateAction, AbilitySubject } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
@@ -79,20 +89,20 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={SaleEstimateAction.Edit} a={AbilitySubject.Estimate}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_estimate')}
           onClick={safeCallback(onEdit, original)}
         />
         <If condition={!original.isConvertedToInvoice}>
           <MenuItem
-            icon={<Icon icon="convert_to" />}
+            icon={<ArrowRightIcon />}
             text={intl.get('convert_to_invoice')}
             onClick={safeCallback(onConvert, original)}
           />
@@ -100,7 +110,7 @@ export function ActionsMenu({
 
         <If condition={!original.isDelivered}>
           <MenuItem
-            icon={<Icon icon={'check'} iconSize={18} />}
+            icon={<CheckIcon size={18} />}
             text={intl.get('mark_as_delivered')}
             onClick={safeCallback(onDeliver, original)}
           />
@@ -110,7 +120,7 @@ export function ActionsMenu({
             condition={!!(original.isDelivered && original.isApproved)}
           >
             <MenuItem
-              icon={<Icon icon={'close-black'} />}
+              icon={<XIcon />}
               text={intl.get('mark_as_rejected')}
               onClick={safeCallback(onReject, original)}
             />
@@ -119,33 +129,33 @@ export function ActionsMenu({
             condition={!!(original.isDelivered && original.isRejected)}
           >
             <MenuItem
-              icon={<Icon icon={'check'} iconSize={18} />}
+              icon={<CheckIcon size={18} />}
               text={intl.get('mark_as_approved')}
               onClick={safeCallback(onApprove, original)}
             />
           </Choose.When>
           <Choose.When condition={!!original.isDelivered}>
             <MenuItem
-              icon={<Icon icon={'check'} iconSize={18} />}
+              icon={<CheckIcon size={18} />}
               text={intl.get('mark_as_approved')}
               onClick={safeCallback(onApprove, original)}
             />
             <MenuItem
-              icon={<Icon icon={'close-black'} />}
+              icon={<XIcon />}
               text={intl.get('mark_as_rejected')}
               onClick={safeCallback(onReject, original)}
             />
           </Choose.When>
         </Choose>
         <MenuItem
-          icon={<Icon icon={'envelope'} iconSize={16} />}
+          icon={<EnvelopeIcon />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, original)}
         />
       </Can>
       <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
         <MenuItem
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={intl.get('print')}
           onClick={safeCallback(onPrint, original)}
         />
@@ -156,7 +166,7 @@ export function ActionsMenu({
           text={intl.get('delete_estimate')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

@@ -5,16 +5,12 @@ import {
   Intent,
   NavbarDivider,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useExpenseDrawerContext } from './ExpenseDrawerProvider';
-import {
-  Icon,
-  DrawerActionsBar,
-  Can,
-  FormattedMessage as T,
-} from '@/components';
+import { DrawerActionsBar, Can, FormattedMessage as T } from '@/components';
 import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -59,7 +55,7 @@ function ExpenseDrawerActionBarInner({
         <Can I={ExpenseAction.Edit} a={AbilitySubject.Expense}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_expense'} />}
             onClick={handleEditExpense}
           />
@@ -68,7 +64,7 @@ function ExpenseDrawerActionBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteExpense}

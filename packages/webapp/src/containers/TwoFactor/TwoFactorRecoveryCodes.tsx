@@ -1,4 +1,9 @@
 import { Button, Callout, Intent } from '@blueprintjs/core';
+import {
+  ArrowDownToTrayIcon,
+  ClipboardIcon,
+  KeyIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -50,7 +55,7 @@ export function TwoFactorRecoveryCodes({
 
   return (
     <div data-testId="two-factor-recovery-codes">
-      <Callout intent={Intent.WARNING} icon="key">
+      <Callout intent={Intent.WARNING} icon={<KeyIcon />}>
         {intl.get('two_factor.recovery_codes_warning')}
       </Callout>
 
@@ -61,10 +66,10 @@ export function TwoFactorRecoveryCodes({
       </CodesGrid>
 
       <Actions>
-        <Button icon="clipboard" onClick={handleCopy}>
+        <Button icon={<ClipboardIcon />} onClick={handleCopy}>
           {intl.get('two_factor.copy')}
         </Button>
-        <Button icon="download" onClick={handleDownload}>
+        <Button icon={<ArrowDownToTrayIcon />} onClick={handleDownload}>
           {intl.get('two_factor.download')}
         </Button>
         <Button

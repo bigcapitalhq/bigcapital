@@ -1,4 +1,5 @@
 import { Button, Label, MenuItem } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import { useCallback, useId } from 'react';
 import styles from './BankAccountWidgetCard.module.css';
@@ -87,7 +88,7 @@ export function BankAccountPicker({
           autoFocus
           fill
           alignText="start"
-          endIcon="caret-down"
+          endIcon={<CaretDownIcon />}
           text={account.name}
         />
       </Select>

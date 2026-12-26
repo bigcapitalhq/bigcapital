@@ -1,4 +1,5 @@
 import { Button, Switch } from '@blueprintjs/core';
+import { XIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { x } from '@xstyled/emotion';
 import React from 'react';
@@ -67,7 +68,7 @@ export function OrganizationsListDrawerHeader({
       </x.label>
       <Button
         minimal
-        icon="cross"
+        icon={<XIcon />}
         className="organizations-list-drawer__close-btn"
         onClick={onClose}
         aria-label={intl.get('close', { fallback: 'Close' })}

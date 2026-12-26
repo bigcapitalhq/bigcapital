@@ -8,9 +8,10 @@ import {
   Position,
   Divider,
 } from '@blueprintjs/core';
+import { CaretDownIcon, TableIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
-import { FormattedMessage as T, Icon } from '@/components';
+import { FormattedMessage as T } from '@/components';
 
 export interface DashboardViewItem {
   slug: string;
@@ -74,9 +75,9 @@ export function DashboardActionViewsList({
     >
       <Button
         className={classNames(Classes.MINIMAL, 'button--table-views')}
-        icon={<Icon icon="table-16" iconSize={16} />}
+        icon={<TableIcon />}
         text={<T id={'table_views'} />}
-        rightIcon={'caret-down'}
+        endIcon={<CaretDownIcon />}
       />
     </Popover>
   );

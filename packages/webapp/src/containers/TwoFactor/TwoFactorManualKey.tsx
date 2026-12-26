@@ -6,9 +6,10 @@ import {
   Position,
   Tooltip,
 } from '@blueprintjs/core';
+import { ClipboardIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { AppToaster, Icon } from '@/components';
+import { AppToaster } from '@/components';
 import { useClipboard } from '@/hooks/utils/useClipboard';
 
 interface TwoFactorManualKeyProps {
@@ -42,11 +43,7 @@ export function TwoFactorManualKey({ secret }: TwoFactorManualKeyProps) {
             content={intl.get('two_factor.copy_key')}
             position={Position.TOP}
           >
-            <Button
-              onClick={handleCopy}
-              minimal
-              icon={<Icon icon={'clipboard'} iconSize={16} />}
-            />
+            <Button onClick={handleCopy} minimal icon={<ClipboardIcon />} />
           </Tooltip>
         }
       />

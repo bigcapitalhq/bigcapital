@@ -6,6 +6,7 @@ import {
   Tag,
   Tooltip,
 } from '@blueprintjs/core';
+import { ArrowRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -15,7 +16,7 @@ import {
 import styles from './AccountTransactionsUncategorizedTable.module.scss';
 import type { UncategorizedTransactionResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
-import { Box, Icon } from '@/components';
+import { Box } from '@/components';
 import {
   useAddTransactionsToCategorizeSelected,
   useIsTransactionToCategorizeSelected,
@@ -51,10 +52,9 @@ function statusAccessor(transaction: UncategorizedTransactionRow) {
       content={
         <Box>
           <span>{transaction.assignedCategoryFormatted}</span>
-          <Icon
-            icon={'arrowRight'}
+          <ArrowRightIcon
             color={'#8F99A8'}
-            iconSize={12}
+            size={12}
             style={{ marginLeft: 8, marginRight: 8 }}
           />
           <span>{transaction.assignedAccountName}</span>

@@ -1,12 +1,17 @@
 import {
   Button,
   Classes,
-  Icon,
   Intent,
   NavbarGroup,
   Spinner,
   Text,
 } from '@blueprintjs/core';
+import {
+  ArrowUpFromTrayIcon,
+  CloudArrowUpIcon,
+  FileIcon,
+  ImageIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
@@ -75,14 +80,11 @@ function useDocumentColumns(width: number) {
               className={styles.filename}
               title={getValue()}
             >
-              <Icon
-                icon={
-                  row.original.mimeType.startsWith('image/')
-                    ? 'media'
-                    : 'document'
-                }
-                size={16}
-              />
+              {row.original.mimeType.startsWith('image/') ? (
+                <ImageIcon />
+              ) : (
+                <FileIcon />
+              )}
               <Text ellipsize dir="auto">
                 {getValue()}
               </Text>
@@ -201,7 +203,7 @@ function DocumentsList() {
             <NavbarGroup>
               <Button
                 minimal
-                icon="upload"
+                icon={<ArrowUpFromTrayIcon />}
                 onClick={open}
                 text={intl.get('documents.upload')}
               />
@@ -267,7 +269,7 @@ function DocumentsList() {
           </div>
           {isDragActive && (
             <div className={styles.dragOverlay}>
-              <Icon icon="cloud-upload" size={36} />
+              <CloudArrowUpIcon size={36} />
               {intl.get('documents.drop')}
             </div>
           )}

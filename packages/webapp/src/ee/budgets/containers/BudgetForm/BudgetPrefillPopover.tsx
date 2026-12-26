@@ -7,7 +7,7 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
-import { GenerateIcon } from '@blueprintjs/icons';
+import { LightningIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import moment from 'moment';
 import React from 'react';
@@ -214,7 +214,7 @@ export function BudgetPrefillPopover({
       }
     >
       <Button
-        icon={<GenerateIcon size={12} />}
+        icon={<LightningIcon size={12} />}
         text={intl.get('budget.form.prefill.button')}
         disabled={disabled}
         variant={'minimal'}

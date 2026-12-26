@@ -5,16 +5,12 @@ import {
   Intent,
   NavbarDivider,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useManualJournalDrawerContext } from './ManualJournalDrawerProvider';
-import {
-  Icon,
-  DrawerActionsBar,
-  Can,
-  FormattedMessage as T,
-} from '@/components';
+import { DrawerActionsBar, Can, FormattedMessage as T } from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -60,7 +56,7 @@ function ManualJournalDrawerActionBarInner({
         <Can I={ManualJournalAction.Edit} a={AbilitySubject.ManualJournal}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_journal'} />}
             onClick={handleEditManualJournal}
           />
@@ -69,7 +65,7 @@ function ManualJournalDrawerActionBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteManualJournal}

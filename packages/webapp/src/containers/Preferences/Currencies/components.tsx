@@ -8,11 +8,11 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import type { Currency } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
 import { safeCallback } from '@/utils';
 
 export interface ActionMenuListPayload {
@@ -35,13 +35,13 @@ export function ActionMenuList({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('edit_currency')}
         onClick={safeCallback(onEditCurrency, original)}
       />
       <MenuDivider />
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('delete_currency')}
         onClick={safeCallback(onDeleteCurrency, original)}
         intent={Intent.DANGER}
@@ -64,7 +64,7 @@ export const ActionsCell = (props: ActionsCellProps) => {
       position={Position.RIGHT_BOTTOM}
       content={<ActionMenuList {...props} />}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 };

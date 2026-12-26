@@ -8,6 +8,15 @@ import {
   Switch,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -27,10 +36,7 @@ import {
   DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
-} from '@/components';
-import {
   Can,
-  Icon,
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
@@ -154,7 +160,7 @@ function ItemsActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -180,7 +186,7 @@ function ItemsActionsBarInner({
         <Can I={ItemAction.Create} a={AbilitySubject.Item}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'new_item'} />}
             onClick={onClickNewItem}
           />
@@ -201,19 +207,19 @@ function ItemsActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           onClick={handleImportBtnClick}
           text={<T id={'import'} />}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -242,7 +248,7 @@ function ItemsActionsBarInner({
         <Can I={PreferencesAbility.Mutate} a={AbilitySubject.Preferences}>
           <DashboardPreferencesButton aria-label={intl.get('preferences')}>
             <MenuItem
-              icon={<Icon icon="settings-18" />}
+              icon={<GearIcon />}
               text={<T id="preferences" />}
               onClick={handlePreferencesClick}
             />
@@ -251,7 +257,8 @@ function ItemsActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

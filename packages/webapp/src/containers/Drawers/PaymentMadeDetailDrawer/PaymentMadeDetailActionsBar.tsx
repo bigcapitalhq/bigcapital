@@ -5,16 +5,12 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { usePaymentMadeDetailContext } from './PaymentMadeDetailProvider';
-import {
-  Can,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -66,7 +62,7 @@ function PaymentMadeDetailActionsBarInner({
         <Can I={PaymentMadeAction.Edit} a={AbilitySubject.PaymentMade}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_payment_made'} />}
             onClick={handleEditPaymentMade}
           />
@@ -76,7 +72,7 @@ function PaymentMadeDetailActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeletePaymentMade}

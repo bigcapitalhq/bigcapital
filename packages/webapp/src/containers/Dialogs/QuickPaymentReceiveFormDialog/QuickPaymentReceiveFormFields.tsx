@@ -1,4 +1,5 @@
 import { Classes, Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import { isEqual } from 'lodash';
 import React from 'react';
@@ -13,7 +14,6 @@ import {
   FieldRequiredHint,
   FAccountsSuggestField,
   InputPrependText,
-  Icon,
   If,
   FeatureCan,
   ExchangeRateMutedField,
@@ -122,7 +122,7 @@ function QuickPaymentReceiveFormFieldsInner(): React.ReactElement {
               name={'paymentDate'}
               popoverProps={{ position: Position.BOTTOM, minimal: true }}
               inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
+                leftIcon: <CalendarIcon />,
               }}
             />
           </FFormGroup>

@@ -1,4 +1,12 @@
 import { Intent, Menu, MenuItem } from '@blueprintjs/core';
+import {
+  GearIcon,
+  LinkIcon,
+  LinkSlashIcon,
+  ListIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import type { Connection } from '@/hooks/query/sales-channels/queries';
 
@@ -28,14 +36,14 @@ export function StoreMenu({
     <Menu>
       {view && (
         <MenuItem
-          icon="list"
+          icon={<ListIcon />}
           text={intl.get('sales_channels.view_transactions')}
           onClick={view}
         />
       )}
       {status !== 'disconnected' && (
         <MenuItem
-          icon="cog"
+          icon={<GearIcon />}
           onClick={actions.preferences}
           text={intl.get('sales_channels.preferences')}
           disabled={disabled}
@@ -43,28 +51,28 @@ export function StoreMenu({
       )}
       {connected && (
         <MenuItem
-          icon="settings"
+          icon={<GearIcon />}
           onClick={actions.mappings}
           text={intl.get('sales_channels.mappings')}
           disabled={disabled}
         />
       )}
       <MenuItem
-        icon="link"
+        icon={<LinkIcon />}
         onClick={actions.connect}
         text={intl.get('sales_channels.reconnect')}
         disabled={cannotAuthorize}
       />
       {connected && (
         <MenuItem
-          icon="pause"
+          icon={<PauseIcon />}
           onClick={actions.togglePause}
           text={intl.get('sales_channels.pause')}
         />
       )}
       {view && status === 'paused' && (
         <MenuItem
-          icon="play"
+          icon={<PlayIcon />}
           disabled={disabled}
           onClick={actions.togglePause}
           text={intl.get('sales_channels.resume')}
@@ -72,7 +80,7 @@ export function StoreMenu({
       )}
       {status !== 'disconnected' && (
         <MenuItem
-          icon="unlink"
+          icon={<LinkSlashIcon />}
           intent={Intent.DANGER}
           onClick={actions.disconnect}
           text={intl.get('sales_channels.disconnect')}

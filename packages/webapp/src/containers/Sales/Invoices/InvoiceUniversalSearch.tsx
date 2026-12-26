@@ -1,8 +1,9 @@
 import { MenuItem, Intent } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { SaleInvoice } from '@bigcapital/sdk-ts';
-import { T, Choose, Icon, TextStatus } from '@/components';
+import { T, Choose, TextStatus } from '@/components';
 import { AbilitySubject, SaleInvoiceAction } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -105,8 +106,7 @@ export function InvoiceUniversalSearchItem(
         <div>
           <div>{highlightText(item.text, query)}</div>
           <span className={`${NS}-text-muted`}>
-            {highlightText(item.reference.invoiceNo, query)}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+            {highlightText(item.reference.invoiceNo, query)} <CaretRightIcon />
             {item.reference.invoiceDateFormatted}
           </span>
         </div>

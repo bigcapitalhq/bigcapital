@@ -10,9 +10,10 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { useTaxRateDetailsContext } from './TaxRateDetailsContentBoot';
-import { AppToaster, Can, DrawerActionsBar, Icon } from '@/components';
+import { AppToaster, Can, DrawerActionsBar } from '@/components';
 import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import {
@@ -93,7 +94,7 @@ function TaxRateDetailsContentActionsBarInner({
         <Can I={TaxRateAction.Edit} a={AbilitySubject.TaxRate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={'Edit Tax Rate'}
             onClick={handleEditTaxRate}
           />
@@ -103,7 +104,7 @@ function TaxRateDetailsContentActionsBarInner({
           <Button
             className={Classes.MINIMAL}
             text={'Delete'}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             intent={Intent.DANGER}
             onClick={handleDeleteTaxRate}
           />
@@ -136,7 +137,7 @@ function TaxRateDetailsContentActionsBarInner({
             }
           >
             <Button
-              icon={<Icon icon="more-vert" iconSize={16} />}
+              icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
               minimal={true}
             />
           </Popover>

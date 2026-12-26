@@ -1,8 +1,14 @@
 import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  PencilIcon,
+  StarIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Branch } from '@bigcapital/sdk-ts';
-import { Icon, If } from '@/components';
+import { If } from '@/components';
 import { safeCallback } from '@/utils';
 
 export interface ActionsMenuPayload {
@@ -26,20 +32,20 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('branches.action.edit_branch')}
         onClick={safeCallback(onEdit, original)}
       />
       <If condition={!original.primary}>
         <MenuItem
-          icon={<Icon icon={'check'} iconSize={18} />}
+          icon={<CheckIcon size={18} />}
           text={intl.get('branches.action.mark_as_primary')}
           onClick={safeCallback(onMarkPrimary, original)}
         />
       </If>
       <MenuDivider />
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('branches.action.delete_branch')}
         onClick={safeCallback(onDelete, original)}
         intent={Intent.DANGER}
@@ -59,7 +65,7 @@ interface BranchNameCellProps {
 function BranchNameCell({ value, row: { original } }: BranchNameCellProps) {
   return (
     <span>
-      {value} {original.primary && <Icon icon={'star-18dp'} iconSize={16} />}
+      {value} {original.primary && <StarIcon />}
     </span>
   );
 }

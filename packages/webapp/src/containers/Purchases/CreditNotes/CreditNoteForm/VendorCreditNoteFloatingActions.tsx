@@ -8,12 +8,13 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useVendorCreditNoteFormContext } from './VendorCreditNoteFormProvider';
 import type { VendorCreditFormValues } from './utils';
-import { If, Icon, FormattedMessage as T } from '@/components';
+import { If, FormattedMessage as T } from '@/components';
 import { PageForm } from '@/components/PageForm';
 
 /**
@@ -113,7 +114,7 @@ export function VendorCreditNoteFloatingActions() {
             <Button
               disabled={isSubmitting}
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
             />
           </Popover>
         </ButtonGroup>
@@ -144,7 +145,7 @@ export function VendorCreditNoteFloatingActions() {
           >
             <Button
               disabled={isSubmitting}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
             />
           </Popover>
         </ButtonGroup>
@@ -175,7 +176,7 @@ export function VendorCreditNoteFloatingActions() {
             <Button
               disabled={isSubmitting}
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
             />
           </Popover>
         </ButtonGroup>

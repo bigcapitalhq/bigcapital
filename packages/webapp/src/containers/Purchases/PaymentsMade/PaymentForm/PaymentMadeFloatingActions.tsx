@@ -8,13 +8,14 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { usePaymentMadeFormContext } from './PaymentMadeFormProvider';
 import type { PaymentMadeFormValues } from './utils';
-import { Group, Icon, FormattedMessage as T } from '@/components';
+import { Group, FormattedMessage as T } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { CLASSES } from '@/constants/classes';
 
@@ -94,7 +95,7 @@ export function PaymentMadeFloatingActions() {
           <Button
             disabled={isSubmitting}
             intent={Intent.PRIMARY}
-            rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+            rightIcon={<CaretUpIcon size={20} />}
           />
         </Popover>
       </ButtonGroup>

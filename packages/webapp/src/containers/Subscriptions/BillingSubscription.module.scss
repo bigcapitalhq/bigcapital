@@ -169,13 +169,6 @@
 
 .symbol {
   flex: none;
-  width: 19px;
-  height: 19px;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
   margin-inline-end: 10px;
 }
 
@@ -442,7 +435,8 @@ button.row {
       gap: 3px;
     }
   }
-  .symbol {
+  .symbol > svg {
     width: 16px;
+    height: 16px;
   }
 }

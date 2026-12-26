@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { Collapse } from '@blueprintjs/core';
+import { CaretDownIcon, CaretUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React, { useState } from 'react';
 
@@ -23,18 +24,22 @@ export function Postbox({
 
   return (
     <div
-      class={classNames('postbox', {
+      className={classNames('postbox', {
         'is-toggable': toggable,
       })}
     >
-      <div class="postbox__header" onClick={handleTitleClick}>
-        <h5 class="postbox__title">{title}</h5>
+      <div className="postbox__header" onClick={handleTitleClick}>
+        <h5 className="postbox__title">{title}</h5>
 
-        <span class="postbox__toggle-indicator"></span>
+        {toggable && (
+          <span className="postbox__toggle-indicator">
+            {isOpen ? <CaretUpIcon /> : <CaretDownIcon />}
+          </span>
+        )}
       </div>
-      <div class="postbox__content">
+      <div className="postbox__content">
         <Collapse isOpen={isOpen}>
-          <div class="postbox__content-inner">{children}</div>
+          <div className="postbox__content-inner">{children}</div>
         </Collapse>
       </div>
     </div>

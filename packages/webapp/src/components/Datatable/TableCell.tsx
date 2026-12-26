@@ -1,4 +1,5 @@
 import { isNegativeAmount } from '@bigcapital/utils';
+import { CaretDownIcon, CaretRightIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { camelCase } from 'lodash';
 import React, { useContext } from 'react';
@@ -104,11 +105,11 @@ export default function TableCell({ cell, row, index }: TableCellProps) {
             data-testId="expand-toggle"
             style={{}}
           >
-            <span
-              className={classNames('expand-arrow', {
-                'is-expanded': isExpanded,
-              })}
-            />
+            {isExpanded ? (
+              <CaretDownIcon className="expand-arrow" />
+            ) : (
+              <CaretRightIcon className="expand-arrow" />
+            )}
           </span>
         </If>
 

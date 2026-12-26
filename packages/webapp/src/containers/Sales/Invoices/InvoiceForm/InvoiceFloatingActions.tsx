@@ -8,13 +8,14 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon, DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useInvoiceFormContext } from './InvoiceFormProvider';
 import { useInvoiceFormBrandingTemplatesOptions } from './utils';
 import type { InvoiceFormValues } from './utils';
-import { If, Icon, FormattedMessage as T, Group, FSelect } from '@/components';
+import { If, FormattedMessage as T, Group, FSelect } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -23,7 +24,6 @@ import {
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
-import { MoreIcon } from '@/icons/More';
 
 /**
  * Invoice floating actions bar.
@@ -126,7 +126,7 @@ export function InvoiceFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -158,7 +158,7 @@ export function InvoiceFloatingActions() {
             >
               <Button
                 disabled={isSubmitting}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -191,7 +191,7 @@ export function InvoiceFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -251,11 +251,7 @@ export function InvoiceFloatingActions() {
           <Button
             minimal
             icon={
-              <MoreIcon
-                fill={isDarkMode ? '#fff' : '#000'}
-                height={'14px'}
-                width={'14px'}
-              />
+              <DotsThreeIcon color={isDarkMode ? '#fff' : '#000'} size={14} />
             }
           />
         </Popover>

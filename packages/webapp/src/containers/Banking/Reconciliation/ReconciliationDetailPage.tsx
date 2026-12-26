@@ -8,6 +8,12 @@ import {
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import {
+  ArrowArcLeftIcon,
+  ArrowLeftIcon,
+  PlayIcon,
+  PrinterIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useParams } from 'react-router-dom';
@@ -16,7 +22,6 @@ import {
   AppToaster,
   DashboardActionsBar,
   DashboardPageContent,
-  Icon,
 } from '@/components';
 import { CLASSES } from '@/constants';
 import { ReconciliationTransactionsTable } from '@/containers/CashFlow/AccountTransactions/Reconciliation/ReconciliationTransactionsTable';
@@ -131,7 +136,7 @@ export function ReconciliationDetailPage() {
         <NavbarGroup>
           <Button
             minimal
-            icon={<Icon icon="arrow-left" iconSize={16} />}
+            icon={<ArrowLeftIcon />}
             text={intl.get('banking.reconciliation.back_to_history')}
             onClick={handleBackClick}
           />
@@ -140,7 +145,7 @@ export function ReconciliationDetailPage() {
           {canUndo && (
             <Button
               minimal
-              icon="undo"
+              icon={<ArrowArcLeftIcon />}
               intent={Intent.WARNING}
               text={intl.get('banking.reconciliation.undo_action')}
               onClick={() => setIsUndoOpen(true)}
@@ -151,7 +156,7 @@ export function ReconciliationDetailPage() {
           {isInProgress && (
             <Button
               minimal
-              icon={<Icon icon="play-16" iconSize={16} />}
+              icon={<PlayIcon />}
               intent={Intent.PRIMARY}
               text={intl.get('banking.reconciliation.continue')}
               onClick={handleContinueClick}
@@ -160,7 +165,7 @@ export function ReconciliationDetailPage() {
 
           <Button
             minimal
-            icon={<Icon icon="print-16" iconSize={16} />}
+            icon={<PrinterIcon />}
             text={intl.get('print')}
             onClick={handlePrintClick}
             disabled={!detail}
@@ -301,7 +306,7 @@ export function ReconciliationDetailPage() {
       <Alert
         isOpen={isUndoOpen}
         intent={Intent.WARNING}
-        icon="undo"
+        icon={<ArrowArcLeftIcon />}
         confirmButtonText={intl.get('banking.reconciliation.undo_action')}
         cancelButtonText={intl.get('cancel')}
         loading={isUndoing}

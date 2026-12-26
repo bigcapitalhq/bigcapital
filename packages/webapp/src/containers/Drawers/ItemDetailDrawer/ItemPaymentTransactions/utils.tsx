@@ -6,6 +6,7 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import styled from 'styled-components';
 import { useItemDetailDrawerContext } from '../ItemDetailDrawerProvider';
@@ -46,7 +47,7 @@ export const ItemManuTransaction = ({ onChange }: ItemManuTransactionProps) => {
       <ItemSwitchButton
         minimal={true}
         text={<T id={'item.drawer_transactions_by'} />}
-        rightIcon={'caret-down'}
+        rightIcon={<CaretDownIcon />}
       >
         <ItemSwitchText>
           <T id={value} />

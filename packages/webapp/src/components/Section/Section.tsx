@@ -3,17 +3,16 @@ import {
   Collapse,
   type CollapseProps,
   Elevation,
+  H6,
   Utils,
   DISPLAYNAME_PREFIX,
   type HTMLDivProps,
   type MaybeElement,
   type Props,
-  IconName,
 } from '@blueprintjs/core';
-import { H6 } from '@blueprintjs/core';
+import { ChevronDownIcon, ChevronUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
-import { Icon } from '../Icon';
 import { CLASSES } from '@/constants';
 
 /**
@@ -81,10 +80,10 @@ export interface SectionProps extends Props, Omit<HTMLDivProps, 'title'> {
   elevation?: SectionElevation;
 
   /**
-   * Name of a Blueprint UI icon (or an icon element) to render in the section's header.
+   * Blueprint icon element to render in the section's header.
    * Note that the header will only be rendered if `title` is provided.
    */
-  icon?: IconName | MaybeElement;
+  icon?: MaybeElement;
 
   /**
    * Element to render on the right side of the section header.
@@ -184,14 +183,8 @@ export const Section: React.FC<SectionProps> = React.forwardRef(
             onClick={collapsible ? toggleIsCollapsed : undefined}
           >
             <div className={CLASSES.SECTION_HEADER_LEFT}>
-              {/* {icon && (
-                <Icon
-                  icon={icon}
-                  aria-hidden={true}
-                  tabIndex={-1}
-                  className={CLASSES.TEXT_MUTED}
-                />
-              )} */}
+              {/* The caller provides the header icon as a JSX element. */}
+              {icon}
               <div>
                 {React.createElement(
                   titleRenderer,
@@ -218,12 +211,9 @@ export const Section: React.FC<SectionProps> = React.forwardRef(
                 {rightElement}
                 {collapsible &&
                   (isCollapsed ? (
-                    <Icon
-                      icon={'chevron-down'}
-                      className={CLASSES.TEXT_MUTED}
-                    />
+                    <ChevronDownIcon className={CLASSES.TEXT_MUTED} />
                   ) : (
-                    <Icon icon={'chevron-up'} className={CLASSES.TEXT_MUTED} />
+                    <ChevronUpIcon className={CLASSES.TEXT_MUTED} />
                   ))}
               </div>
             )}

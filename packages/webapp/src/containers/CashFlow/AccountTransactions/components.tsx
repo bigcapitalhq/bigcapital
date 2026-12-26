@@ -6,13 +6,14 @@ import {
   Tag,
   Tooltip,
 } from '@blueprintjs/core';
+import { FileLinesIcon, LinkSlashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { bankFeedReferenceColumn } from './components/bankFeedColumns';
 import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableProps } from '@bigcapitalhq/blueprintjs-react-table';
-import { Group, Icon } from '@/components';
+import { Group } from '@/components';
 import { FinancialLoadingBar } from '@/containers/FinancialStatements/FinancialLoadingBar';
 import { safeCallback } from '@/utils';
 
@@ -62,7 +63,7 @@ export function ActionsMenu({
     <Menu>
       {original.status === 'categorized' && (
         <MenuItem
-          icon={<Icon icon="reader-18" />}
+          icon={<FileLinesIcon />}
           text={intl.get('cash_flow_transaction.uncategorize')}
           onClick={safeCallback(onUncategorize, original)}
         />
@@ -70,7 +71,7 @@ export function ActionsMenu({
       {original.status === 'matched' && (
         <MenuItem
           text={intl.get('cash_flow_transaction.unmatch')}
-          icon={<Icon icon="unlink" iconSize={16} />}
+          icon={<LinkSlashIcon />}
           onClick={safeCallback(onUnmatch, original)}
         />
       )}

@@ -8,13 +8,14 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useWarehouseTransferFormContext } from './WarehouseTransferFormProvider';
 import type { WarehouseTransferSubmitPayload } from './types';
-import { If, Icon, FormattedMessage as T, Group } from '@/components';
+import { If, FormattedMessage as T, Group } from '@/components';
 import { CLASSES } from '@/constants/classes';
 
 /**
@@ -107,7 +108,7 @@ export function WarehouseTransferFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -139,7 +140,7 @@ export function WarehouseTransferFloatingActions() {
             >
               <Button
                 disabled={isSubmitting}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>

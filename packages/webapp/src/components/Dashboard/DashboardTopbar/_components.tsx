@@ -1,6 +1,8 @@
 import { Button, Classes } from '@blueprintjs/core';
+import { ListIcon, MagnifyingGlassIcon } from '@blueprintjs/icons/next';
 import React from 'react';
-import { Icon, FormattedMessage as T } from '@/components';
+import intl from 'react-intl-universal';
+import { FormattedMessage as T } from '@/components';
 import { useGetUniversalSearchTypeOptions } from '@/containers/UniversalSearch/utils';
 
 export function DashboardTopbarSubscriptionMessage() {
@@ -13,31 +15,19 @@ export function DashboardTopbarSubscriptionMessage() {
   );
 }
 
-export function DashboardHamburgerButton(
-  props: React.ComponentProps<typeof Button>,
-) {
+/** Renders the sidebar toggle with a localized accessible name. */
+export function DashboardHamburgerButton({
+  expanded,
+  ...props
+}: React.ComponentProps<typeof Button> & { expanded: boolean }) {
   return (
-    <Button minimal={true} {...props}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 20 20"
-        role="img"
-        focusable="false"
-      >
-        <title>
-          <T id={'menu'} />
-        </title>
-        <path
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-miterlimit="5"
-          stroke-width="2"
-          d="M4 7h15M4 12h15M4 17h15"
-        ></path>
-      </svg>
-    </Button>
+    <Button
+      minimal
+      icon={<ListIcon color="var(--color-sidebar-toggle)" />}
+      {...props}
+      aria-label={intl.get('menu')}
+      aria-expanded={expanded}
+    />
   );
 }
 
@@ -56,7 +46,7 @@ export function DashboardQuickSearchButton(
   return (
     <Button
       className={Classes.MINIMAL}
-      icon={<Icon icon={'search-24'} iconSize={20} />}
+      icon={<MagnifyingGlassIcon />}
       text={<T id={'quick_find'} />}
       {...rest}
     />

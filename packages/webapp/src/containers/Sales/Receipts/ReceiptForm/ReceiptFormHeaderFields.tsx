@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -15,7 +16,6 @@ import {
   AccountsSelect,
   CustomersSelect,
   FieldRequiredHint,
-  Icon,
   CustomerDrawerLink,
   FormattedMessage as T,
   FInputGroup,
@@ -95,7 +95,7 @@ export function ReceiptFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
           }}
           fill

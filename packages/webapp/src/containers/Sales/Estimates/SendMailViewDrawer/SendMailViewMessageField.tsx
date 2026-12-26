@@ -1,4 +1,5 @@
-import { Button, Icon, Position } from '@blueprintjs/core';
+import { Button, Position } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import { FormGroupProps, TextAreaProps } from '@blueprintjs-formik/core';
 import { SelectOptionProps } from '@blueprintjs-formik/select';
 import { css } from '@emotion/css';
@@ -77,10 +78,7 @@ export function SendMailViewMessageField({
               },
             }}
             input={() => (
-              <Button
-                minimal
-                rightIcon={<Icon icon={'caret-down'} color={'#8F99A8'} />}
-              >
+              <Button minimal rightIcon={<CaretDownIcon color={'#8F99A8'} />}>
                 Insert Variable
               </Button>
             )}

@@ -2,6 +2,12 @@
 import 'regenerator-runtime/runtime';
 import './wdyr';
 import { OverlaysProvider } from '@blueprintjs/core';
+import {
+  defaultNextIconPathsLoader,
+  iconNameToIconNextName,
+  Icons,
+  IconVariant,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { Provider } from 'react-redux';
@@ -11,6 +17,15 @@ import '@/services/yup';
 import App from '@/components/App';
 import * as serviceWorker from '@/serviceWorker';
 import { store, persistor } from '@/store/create-store';
+
+Icons.setLoaderOptions({
+  /** Use Next outlines for icon names supplied internally by the table and other Blueprint controls. */
+  loader: (name) =>
+    defaultNextIconPathsLoader(
+      iconNameToIconNextName(name),
+      IconVariant.OUTLINED,
+    ),
+});
 
 ReactDOM.render(
   <Provider store={store}>

@@ -1,4 +1,5 @@
-import { Tooltip, Position, Spinner, Icon } from '@blueprintjs/core';
+import { Tooltip, Position, Spinner } from '@blueprintjs/core';
+import { ListIcon, PlusIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React, { useState } from 'react';
@@ -87,7 +88,7 @@ function OrganizationsListButton({
         )}
         onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
       >
-        <Icon icon="list" size={16} />
+        <ListIcon />
       </button>
     </Tooltip>
   );
@@ -115,7 +116,7 @@ function AddWorkspaceButton({
         )}
         onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
       >
-        <Icon icon="plus" size={16} />
+        <PlusIcon />
       </button>
     </Tooltip>
   );

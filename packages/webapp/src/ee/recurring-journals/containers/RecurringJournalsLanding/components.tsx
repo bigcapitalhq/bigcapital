@@ -1,10 +1,19 @@
 import { Intent, Menu, MenuDivider, MenuItem, Tag } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileIcon,
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { RecurringJournalsListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Can, Icon } from '@/components';
+import { Can } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import {
   AbilitySubject,
@@ -73,37 +82,37 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <MenuItem
-        icon={<Icon icon="document" />}
+        icon={<FileIcon />}
         text={intl.get('recurring_journal.view_generated_journals')}
         onClick={safeCallback(onViewJournals, original)}
       />
       <Can I={RecurringJournalAction.Edit} a={AbilitySubject.RecurringJournal}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_recurring_journal')}
           onClick={safeCallback(onEdit, original)}
         />
         <MenuItem
-          icon={<Icon icon="refresh" />}
+          icon={<ArrowsCwIcon />}
           text={intl.get('recurring_journal.generate_now')}
           onClick={safeCallback(onGenerate, original)}
         />
         {original.status === 'paused' ? (
           <MenuItem
-            icon={<Icon icon="play" />}
+            icon={<PlayIcon />}
             text={intl.get('recurring_journal.resume')}
             onClick={safeCallback(onResume, original)}
           />
         ) : (
           original.status === 'active' && (
             <MenuItem
-              icon={<Icon icon="pause" />}
+              icon={<PauseIcon />}
               text={intl.get('recurring_journal.pause')}
               onClick={safeCallback(onPause, original)}
             />
@@ -119,7 +128,7 @@ export function ActionsMenu({
           text={intl.get('delete_recurring_journal')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

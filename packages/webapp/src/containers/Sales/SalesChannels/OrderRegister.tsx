@@ -17,6 +17,7 @@ import {
   Popover,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, FileLinesIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { isValid, parseISO } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
@@ -31,12 +32,7 @@ import type {
   BP_TableFeatures,
 } from '@bigcapitalhq/blueprintjs-react-table';
 import type { ChangeEvent } from 'react';
-import {
-  AppToaster,
-  DashboardContentTable,
-  EmptyStatus,
-  Icon,
-} from '@/components';
+import { AppToaster, DashboardContentTable, EmptyStatus } from '@/components';
 import {
   getDashboardTableProps,
   getRowId,
@@ -271,7 +267,7 @@ function orderColumns(
             content={
               <Menu>
                 <MenuItem
-                  icon={<Icon icon="reader-18" aria-hidden />}
+                  icon={<FileLinesIcon aria-hidden />}
                   text={intl.get('sales_channels.details')}
                   onClick={review}
                 />
@@ -281,7 +277,7 @@ function orderColumns(
             <Button
               small
               minimal
-              icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+              icon={<DotsThreeIcon aria-hidden />}
               aria-label={intl.get('sales_channels.order_actions', {
                 number: row.original.number,
               })}
