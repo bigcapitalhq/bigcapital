@@ -17,6 +17,8 @@ import styles from './SalesChannels.module.scss';
 import { useOrganizationToday } from './useOrganizationToday';
 import type { ChannelDialogProps } from './SalesChannelsPage';
 import type { FormEvent, ChangeEvent } from 'react';
+import { AbilitySubject, ItemAction } from '@/constants/abilityOption';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface FooterProps extends Pick<ChannelDialogProps, 'busy' | 'close'> {
   label: string;
@@ -49,7 +51,7 @@ export function ChannelFooter({ busy, close, label, disabled }: FooterProps) {
 
 const earliestStartDate = '1970-01-01';
 
-/** Sets an inclusive transaction start date independently of the store's stock sync opt-in. */
+/** Sets the inclusive transaction start date, product tracking and stock sync independently. */
 export function PreferencesDialog({
   channel,
   submit,
@@ -59,11 +61,21 @@ export function PreferencesDialog({
   const today = useOrganizationToday();
   const [initial] = useState(channel);
   const initialDate = initial.transactionStartDate ?? '';
+  const initialTracking = initial.productTrackingEnabled ?? false;
+  const canCreateItems = useAbilityContext().can(
+    ItemAction.Create,
+    AbilitySubject.Item,
+  );
+  const trackingRestricted = !initialTracking && !canCreateItems;
   const initialStock = initial.stockSyncEnabled ?? false;
   const [transactionStartDate, setTransactionStartDate] = useState(initialDate);
+  const [productTrackingEnabled, setProductTrackingEnabled] =
+    useState(initialTracking);
   const [stockSyncEnabled, setStockSyncEnabled] = useState(initialStock);
   const changed =
-    stockSyncEnabled !== initialStock || transactionStartDate !== initialDate;
+    transactionStartDate !== initialDate ||
+    productTrackingEnabled !== initialTracking ||
+    stockSyncEnabled !== initialStock;
   const validDate = transactionStartDate
     ? transactionStartDate >= earliestStartDate && transactionStartDate <= today
     : !initialDate;
@@ -73,18 +85,24 @@ export function PreferencesDialog({
     setTransactionStartDate(event.currentTarget.value);
   }
 
+  /** Keeps product tracking local to the dialog until the user saves. */
+  function toggleProductTracking(event: ChangeEvent<HTMLInputElement>) {
+    setProductTrackingEnabled(event.currentTarget.checked);
+  }
+
   /** Keeps stock updates local to the dialog until the user saves. */
   function toggleStockSync(event: ChangeEvent<HTMLInputElement>) {
     setStockSyncEnabled(event.currentTarget.checked);
   }
 
-  /** Saves both preferences against the connection version the user reviewed. */
+  /** Saves all preferences against the connection version the user reviewed. */
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!changed || !validDate || busy) return;
     submit({
       type: 'preferences',
       version: initial.version,
+      productTrackingEnabled,
       stockSyncEnabled,
       transactionStartDate: transactionStartDate || undefined,
     });
@@ -122,6 +140,21 @@ export function PreferencesDialog({
               disabled={busy}
             />
           </FormGroup>
+          <Switch
+            role="switch"
+            size="large"
+            label={intl.get('sales_channels.product_tracking')}
+            aria-describedby="channel-product-tracking-hint"
+            checked={productTrackingEnabled}
+            disabled={busy || trackingRestricted}
+            onChange={toggleProductTracking}
+          />
+          <p id="channel-product-tracking-hint" className={Classes.TEXT_MUTED}>
+            {intl.get('sales_channels.product_tracking_hint')}
+            {trackingRestricted && (
+              <>. {intl.get('sales_channels.product_tracking_permission')}</>
+            )}
+          </p>
           <Switch
             role="switch"
             size="large"

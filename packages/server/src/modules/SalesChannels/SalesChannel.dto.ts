@@ -343,6 +343,9 @@ export class SalesChannelDto extends ChannelSettingsDto {
   @ApiProperty({ description: 'Publish Bigcapital quantities to this store.' })
   stockSyncEnabled: boolean;
 
+  @ApiProperty({ description: 'Save store products as Bigcapital items.' })
+  productTrackingEnabled: boolean;
+
   @ApiPropertyOptional({
     format: 'date',
     description: 'First order date to import in the organization timezone.',

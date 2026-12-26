@@ -16,6 +16,18 @@ export interface WooCommerceCredentials {
 const identifier = z.number().int().positive().safe();
 const optionalId = z.number().int().nonnegative().safe();
 const amount = z.string().regex(/^-?\d+(\.\d+)?$/);
+
+// Keep the catalog lookup independent of order validation and financial fingerprints.
+export const wooProductSchema = z.object({
+  id: identifier,
+  name: z.string(),
+  sku: z.string(),
+  price: amount.or(z.literal('')),
+  description: z.string(),
+  short_description: z.string(),
+  parent_id: optionalId,
+});
+
 const line = z.object({
   id: identifier,
   total: amount,
@@ -117,3 +129,4 @@ export const wooRefundSchema = z.object({
 
 export type WooOrder = z.infer<typeof wooOrderSchema>;
 export type WooRefund = z.infer<typeof wooRefundSchema>;
+export type WooProduct = z.infer<typeof wooProductSchema>;

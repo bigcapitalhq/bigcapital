@@ -43,6 +43,8 @@ export class SalesChannel extends BaseModel {
   syncCursor: number | null;
   syncRevision: number;
   stockSyncVersion: number | null;
+  productTrackingEnabled: boolean;
+  productTrackingBy: number | null;
 
   /** Identifies the tenant's channel configuration table. */
   static get tableName() {

@@ -13,7 +13,10 @@ import type { Knex } from 'knex';
 import { UniqueViolationError } from 'objection';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
-import type { ChannelConnector } from '@/modules/SalesChannels/ChannelConnector';
+import type {
+  ChannelConnector,
+  ChannelProduct,
+} from '@/modules/SalesChannels/ChannelConnector';
 import type { ChannelPreviewDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   checkVersion,
@@ -21,6 +24,7 @@ import {
 } from '@/modules/SalesChannels/SalesChannels.service';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
 import {
   fingerprint,
   previewWindow,
@@ -40,9 +44,15 @@ import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
 import type {
   WooCommerceCredentials,
   WooOrder,
+  WooProduct,
   WooRefund,
 } from './WooCommerce.types';
-import { snapshotOrder } from './WooOrderPreview';
+import {
+  snapshotOrder,
+  wooProductLines,
+  type WooOrderSnapshot,
+} from './WooOrderPreview';
+import { orderProduct } from './WooOrderProduct';
 import { wooCommerceRules } from './WooCommerceRules';
 
 @Injectable()
@@ -185,13 +195,17 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Restarts order history only on date changes and stock publishing only on explicit opt-in. */
-  async savePreferences({
-    channelId,
-    version,
-    stockSyncEnabled,
-    transactionStartDate,
-  }: WooCommercePreferencesDto) {
+  /** Records who enabled product tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
+  async savePreferences(
+    {
+      channelId,
+      version,
+      stockSyncEnabled,
+      productTrackingEnabled,
+      transactionStartDate,
+    }: WooCommercePreferencesDto,
+    canCreateItems: boolean,
+  ) {
     const store = await this.channels.store(
       this.tenantDb(),
       this.provider,
@@ -205,10 +219,29 @@ export class WooCommerceConnector implements ChannelConnector {
         'Apply the stock sync migration to this workspace first.',
       );
     const stockChanged = stockSyncEnabled !== (store.stockSyncVersion !== null);
+    const trackingChanged =
+      productTrackingEnabled !== undefined &&
+      productTrackingEnabled !== !!store.productTrackingEnabled;
+    if (trackingChanged && store.productTrackingEnabled === undefined)
+      throw new ConflictException(
+        'Apply the product tracking migration to this workspace first.',
+      );
+    const productTrackingBy =
+      trackingChanged && productTrackingEnabled
+        ? this.cls.get<number>('userId')
+        : null;
+    if (
+      trackingChanged &&
+      productTrackingEnabled &&
+      (!canCreateItems || !productTrackingBy)
+    )
+      throw new ForbiddenException(
+        'Enabling Product Tracking requires permission to create items.',
+      );
     const dateChanged =
       transactionStartDate !== undefined &&
       transactionStartDate !== store.transactionStartDate;
-    if (!stockChanged && !dateChanged) return store.id;
+    if (!stockChanged && !trackingChanged && !dateChanged) return store.id;
     if (dateChanged) {
       if (store.transactionStartDate === undefined)
         throw new ConflictException(
@@ -223,6 +256,7 @@ export class WooCommerceConnector implements ChannelConnector {
     }
 
     await this.channels.updateVersion(store, {
+      ...(trackingChanged && { productTrackingEnabled, productTrackingBy }),
       ...(stockChanged && {
         stockSyncVersion: stockSyncEnabled ? version + 1 : null,
       }),
@@ -304,6 +338,10 @@ export class WooCommerceConnector implements ChannelConnector {
     await this.channels.updateVersion(store, {
       status: 'disconnected',
       credentials: null,
+      ...(store.productTrackingEnabled && {
+        productTrackingEnabled: false,
+        productTrackingBy: null,
+      }),
       ...(store.stockSyncVersion != null && { stockSyncVersion: null }),
       webhookRoute: null,
       pendingWebhook: null,
@@ -402,6 +440,54 @@ export class WooCommerceConnector implements ChannelConnector {
           manual ? window : undefined,
         ),
     );
+  }
+
+  /** Loads current catalog details once per unlinked product, retaining the order as a fallback. */
+  async products(store: SalesChannel, orders: WooOrderSnapshot[]) {
+    const ids = new Set<number>();
+    for (const order of orders) {
+      for (const line of order[wooProductLines]) {
+        if (line.product_id) ids.add(line.variation_id || line.product_id);
+      }
+    }
+    if (!ids.size) return [];
+    const linked = await SalesChannelProduct.query(this.tenantDb())
+      .select('productId')
+      .where({ channelId: store.id })
+      .whereIn('productId', [...ids].map(String));
+    for (const link of linked) ids.delete(Number(link.productId));
+    if (!ids.size) return [];
+
+    const credentials = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
+    );
+    let catalog = new Map<number, WooProduct>();
+    try {
+      catalog = await this.client.productsById(store.storeUrl, credentials, [
+        ...ids,
+      ]);
+    } catch (error) {
+      if (
+        !(
+          error instanceof BadRequestException ||
+          error instanceof BadGatewayException
+        )
+      )
+        throw error;
+      this.logger.warn(
+        'WooCommerce catalog unavailable. Saving product details from order lines.',
+      );
+    }
+    const products: ChannelProduct[] = [];
+    for (const order of orders) {
+      for (const line of order[wooProductLines]) {
+        const id = line.variation_id || line.product_id;
+        if (!line.product_id || !ids.has(id)) continue;
+        products.push(orderProduct(order.orderId, line, catalog.get(id)));
+      }
+    }
+    return products;
   }
 
   /** Revalidates both the sale and the refund evidence before taking accounting locks. */
