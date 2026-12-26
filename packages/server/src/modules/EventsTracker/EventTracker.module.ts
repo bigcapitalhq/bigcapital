@@ -20,6 +20,8 @@ import { PaymentLinkEventsTracker } from './events/PaymentLinkEventsTracker';
 import { StripeIntegrationEventsTracker } from './events/StripeIntegrationEventsTracker';
 import { PostHogModule } from './postHog.module';
 import { ReportsEventsTracker } from './events/ReportsEventsTracker';
+import { SubscriptionEventsTracker } from './events/SubscriptionEventsTracker';
+import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEventsTracker';
 
 @Module({
   imports: [PostHogModule],
@@ -44,6 +46,8 @@ import { ReportsEventsTracker } from './events/ReportsEventsTracker';
     PaymentLinkEventsTracker,
     StripeIntegrationEventsTracker,
     ReportsEventsTracker,
+    SubscriptionEventsTracker,
+    TransactionsLockingEventsTracker,
   ],
 })
 export class EventTrackerModule {}

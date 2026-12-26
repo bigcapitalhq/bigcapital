@@ -35,7 +35,12 @@ function fixture() {
   const queue = new WooCommerceSyncQueue(bull as unknown as Queue);
   const cls = new ClsService(new AsyncLocalStorage());
   jest.spyOn(cls, 'resolveProxyProviders').mockResolvedValue(undefined);
-  const tenant = { isReady: true, isActive: true, organizationId: 'shop' };
+  const tenant = {
+    id: 22,
+    isReady: true,
+    isActive: true,
+    organizationId: 'shop',
+  };
   const query = {
     select: jest.fn().mockReturnThis(),
     whereNotNull: jest.fn().mockReturnThis(),
@@ -212,6 +217,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
     /** Inspect the application context used by both remote reads and database writes. */
     async () => {
       expect(cls.get('userId')).toBeUndefined();
+      expect(cls.get('tenantId')).toBe(22);
       expect(cls.get('organizationId')).toBe('shop');
       expect(cls.getProxy(TENANCY_DB_CONNECTION)()).toBe(db);
       expect(cls.resolveProxyProviders).toHaveBeenCalledWith([
@@ -227,6 +233,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
       cls.set('userId', 42);
       await processor.process(sync);
       expect(cls.get('organizationId')).toBe('unrelated');
+      expect(cls.get('tenantId')).toBeUndefined();
       expect(cls.get('userId')).toBe(42);
       expect(cls.getProxy(TENANCY_DB_CONNECTION)).toBeUndefined();
     },
