@@ -1,4 +1,5 @@
 import { Alert, Intent } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -52,7 +53,7 @@ function WarehouseDeleteAlertInner({
     <Alert
       cancelButtonText={intl.get('cancel')}
       confirmButtonText={intl.get('delete')}
-      icon="trash"
+      icon={<TrashIcon />}
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelDeleteAlert}

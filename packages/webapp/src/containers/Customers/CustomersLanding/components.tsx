@@ -7,12 +7,20 @@ import {
   Position,
   Classes,
 } from '@blueprintjs/core';
+import {
+  CopyIcon,
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import type { Customer } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Can, Icon, Money, If, AvatarCell } from '@/components';
+import { Can, Money, If, AvatarCell } from '@/components';
 import { CLASSES } from '@/constants';
 import { CustomerAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
@@ -46,21 +54,21 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={CustomerAction.Edit} a={AbilitySubject.Customer}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_customer')}
           onClick={safeCallback(onEdit, original)}
         />
       </Can>
       <Can I={CustomerAction.Create} a={AbilitySubject.Customer}>
         <MenuItem
-          icon={<Icon icon="content-copy" iconSize={16} />}
+          icon={<CopyIcon />}
           text={intl.get('duplicate')}
           onClick={safeCallback(onDuplicate, original)}
         />
@@ -69,14 +77,14 @@ export function ActionsMenu({
         <If condition={original.active}>
           <MenuItem
             text={intl.get('inactivate_customer')}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             onClick={safeCallback(onInactivate, original)}
           />
         </If>
         <If condition={!original.active}>
           <MenuItem
             text={intl.get('activate_customer')}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             onClick={safeCallback(onActivate, original)}
           />
         </If>
@@ -84,7 +92,7 @@ export function ActionsMenu({
       <Can I={CustomerAction.Delete} a={AbilitySubject.Customer}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('delete_customer')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
@@ -120,7 +128,7 @@ export function NoteAccessor(row: Customer) {
         position={Position.LEFT_TOP}
         hoverOpenDelay={50}
       >
-        <Icon icon={'file-alt'} iconSize={16} />
+        <FileLinesIcon />
       </Tooltip>
     </If>
   );

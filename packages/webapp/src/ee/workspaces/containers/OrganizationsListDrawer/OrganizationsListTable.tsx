@@ -3,12 +3,19 @@ import {
   Intent,
   Tooltip,
   Position,
-  Icon,
   Popover,
   Menu,
   MenuItem,
   MenuDivider,
 } from '@blueprintjs/core';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  CircleSlashIcon,
+  DotsThreeIcon,
+  StarIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import styled from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
@@ -159,7 +166,7 @@ function OrganizationsListTable({
                   text={intl.get('workspaces.set_as_default', {
                     fallback: 'Set as default',
                   })}
-                  icon={<Icon icon="star" />}
+                  icon={<StarIcon />}
                   onClick={() => handleSetDefault(workspace.organizationId)}
                 />
               )}
@@ -173,7 +180,7 @@ function OrganizationsListTable({
                         fallback: 'Activate Workspace',
                       })
                 }
-                icon={<Icon icon={workspace.isActive ? 'disable' : 'tick'} />}
+                icon={workspace.isActive ? <CircleSlashIcon /> : <CheckIcon />}
                 disabled={isDisabled}
                 onClick={() =>
                   !isDisabled && handleInactivateWorkspace(workspace)
@@ -184,7 +191,7 @@ function OrganizationsListTable({
                 text={intl.get('workspaces.delete_workspace', {
                   fallback: 'Delete Workspace',
                 })}
-                icon={<Icon icon="trash" />}
+                icon={<TrashIcon />}
                 disabled={isDisabled}
                 intent={Intent.DANGER}
                 onClick={() => !isDisabled && handleDeleteWorkspace(workspace)}
@@ -214,7 +221,7 @@ function OrganizationsListTable({
                         workspaceName,
                       )
                     }
-                    icon={<Icon icon="arrow-right" size={18} />}
+                    icon={<ArrowRightIcon size={18} />}
                   />
                 </Tooltip>
               )}
@@ -228,7 +235,7 @@ function OrganizationsListTable({
                     type="button"
                     small
                     disabled={isDisabled}
-                    icon={'more'}
+                    icon={<DotsThreeIcon />}
                   />
                 </Popover>
               )}

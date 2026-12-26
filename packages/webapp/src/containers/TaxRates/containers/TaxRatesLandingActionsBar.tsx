@@ -5,6 +5,11 @@ import {
   Button,
   Classes,
 } from '@blueprintjs/core';
+import {
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
 import { useTaxRatesLandingContext } from './TaxRatesLandingProvider';
@@ -13,7 +18,6 @@ import {
   DashboardSearchButton,
   FormattedMessage as T,
   Can,
-  Icon,
 } from '@/components';
 import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -51,7 +55,7 @@ function TaxRatesActionsBar({
         <Can I={TaxRateAction.Create} a={AbilitySubject.TaxRate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={'New Tax Rate'}
             onClick={onClickNewItem}
           />
@@ -60,13 +64,13 @@ function TaxRatesActionsBar({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />

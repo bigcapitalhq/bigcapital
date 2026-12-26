@@ -1,10 +1,11 @@
 import { InputGroup, Position, ControlGroup } from '@blueprintjs/core';
+import { GearIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import { FFormGroup, Icon, InputPrependButton } from '@/components';
+import { FFormGroup, InputPrependButton } from '@/components';
 import { FormattedMessage as T } from '@/components';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useUpdateEffect } from '@/hooks';
@@ -113,7 +114,7 @@ export const MoneyInOutTransactionNoField = FF.pipe(
           <InputPrependButton
             buttonProps={{
               onClick: handleTransactionNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

@@ -6,10 +6,10 @@ import {
   Text,
   Tooltip,
 } from '@blueprintjs/core';
+import { CircleCheckIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import { Box, Group, Stack } from '../Layout';
 import styles from './PricingPlan.module.scss';
-import { CheckCircled } from '@/icons/CheckCircled';
 
 export interface PricingPlanProps {
   featured?: boolean;
@@ -145,13 +145,13 @@ PricingPlan.FeatureLine = ({
       minimal
     >
       <Group noWrap spacing={8} style={{ cursor: 'help' }}>
-        <CheckCircled height={12} width={12} />
+        <CircleCheckIcon size={12} color="#3FA40D" />
         <Box className={styles.featureItem}>{children}</Box>
       </Group>
     </Tooltip>
   ) : (
     <Group noWrap spacing={8}>
-      <CheckCircled height={12} width={12} />
+      <CircleCheckIcon size={12} color="#3FA40D" />
       <Box className={styles.featureItem}>{children}</Box>
     </Group>
   );

@@ -5,6 +5,7 @@ import {
   Text,
   ToastProps,
 } from '@blueprintjs/core';
+import { HandIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import { isUndefined } from 'lodash';
 import { AppToaster } from '@/components';
@@ -26,7 +27,7 @@ export function asyncToastProgress({
       : {};
 
     return {
-      icon: 'hand',
+      icon: <HandIcon />,
       message: (
         <>
           <Text style={{ fontSize: 12, marginBottom: 6 }}>

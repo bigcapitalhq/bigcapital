@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { MenuItem, Button } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import classNames from 'classnames';
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
@@ -100,6 +101,7 @@ export function ContactSelecetList({
       {...restProps}
     >
       <Button
+        endIcon={<CaretDownIcon />}
         disabled={disabled}
         text={
           selecetedContact ? selecetedContact.display_name : defaultSelectText

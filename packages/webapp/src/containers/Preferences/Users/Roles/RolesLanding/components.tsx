@@ -7,9 +7,9 @@ import {
   Popover,
   Position,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Icon } from '@/components';
 import { safeCallback } from '@/utils';
 
 interface ActionsMenuPayload {
@@ -29,13 +29,13 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('roles.edit_roles')}
         onClick={safeCallback(onEditRole, original)}
       />
       <MenuDivider />
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('roles.delete_roles')}
         onClick={safeCallback(onDeleteRole, original)}
         intent={Intent.DANGER}
@@ -54,7 +54,7 @@ function ActionsCell(props: ActionsMenuProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

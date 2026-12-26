@@ -7,10 +7,11 @@ import {
   Position,
   Classes,
 } from '@blueprintjs/core';
+import { PencilIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { ExchangeRateInputGroup, Icon } from '@/components';
+import { ExchangeRateInputGroup } from '@/components';
 import { NS } from '@/constants/classes';
 
 interface ExchangeRateMutedFieldProps {
@@ -62,7 +63,8 @@ export function ExchangeRateMutedField({
           1 {fromCurrency} = {exchangeRate} {toCurrency}
           <Button
             className={Classes.MINIMAL}
-            rightIcon={<Icon icon="pen-18" iconSize={14} />}
+            endIcon={<PencilIcon size={14} />}
+            aria-label={intl.get('edit_exchange_rate')}
             small={true}
           />
         </ExchangeRateButton>

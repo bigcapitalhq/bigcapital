@@ -1,8 +1,9 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import { Icon, FormattedMessage as T } from '@/components';
+import { FormattedMessage as T } from '@/components';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
 type ApiKeysActionsInnerProps = Pick<WithDialogActionsProps, 'openDialog'>;
@@ -15,7 +16,7 @@ function ApiKeysActionsInner({ openDialog }: ApiKeysActionsInnerProps) {
   return (
     <div className="preferences-actions">
       <Button
-        icon={<Icon icon="plus" iconSize={12} />}
+        icon={<PlusIcon size={12} />}
         onClick={onClickGenerateApiKey}
         intent={Intent.PRIMARY}
       >

@@ -2,12 +2,12 @@ import {
   Button,
   Callout,
   Classes,
-  Icon,
   Intent,
   NavbarGroup,
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import { FolderOpenIcon, GearIcon, StoreIcon } from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Link, useHistory, useLocation } from 'react-router-dom';
@@ -173,7 +173,7 @@ function Transactions({ storageKey }: { storageKey: string }) {
   if (!selected)
     return (
       <div className={styles.empty} data-testId="channels-empty">
-        <Icon icon="shop" size={28} className={Classes.TEXT_MUTED} />
+        <StoreIcon size={28} className={Classes.TEXT_MUTED} />
         <h3>{intl.get('sales_channels.no_stores')}</h3>
         <p>{intl.get('sales_channels.no_stores_hint')}</p>
         <Link to="/sales-channels/connectors">
@@ -507,11 +507,7 @@ function StorePanel({
         ) : (
           connected && (
             <div className={styles.empty}>
-              <Icon
-                icon="document-open"
-                size={28}
-                className={Classes.TEXT_MUTED}
-              />
+              <FolderOpenIcon size={28} className={Classes.TEXT_MUTED} />
               <h3>
                 {intl.get(
                   store.lastSyncAt
@@ -522,7 +518,11 @@ function StorePanel({
               <p className={Classes.TEXT_MUTED}>
                 {intl.get('sales_channels.sync_hint')}
               </p>
-              <Button icon="cog" onClick={preferences} disabled={disabled}>
+              <Button
+                icon={<GearIcon />}
+                onClick={preferences}
+                disabled={disabled}
+              >
                 {intl.get('sales_channels.preferences')}
               </Button>
             </div>

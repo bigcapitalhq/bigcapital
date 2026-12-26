@@ -1,4 +1,5 @@
 import { Button, Classes, Dialog, Intent, Callout } from '@blueprintjs/core';
+import { ArrowsCwIcon, TriangleExclamationIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -105,7 +106,6 @@ function WorkspaceInactivateDialog({
     : 'Reactivate <b>{name}</b>? Users will be able to sign in again.';
 
   const intent = isInactivateAction ? Intent.WARNING : Intent.SUCCESS;
-  const icon = isInactivateAction ? 'warning-sign' : 'refresh';
 
   return (
     <Dialog
@@ -117,7 +117,12 @@ function WorkspaceInactivateDialog({
       className="workspace-inactivate-dialog"
     >
       <div className={Classes.DIALOG_BODY}>
-        <Callout intent={intent} icon={icon}>
+        <Callout
+          intent={intent}
+          icon={
+            isInactivateAction ? <TriangleExclamationIcon /> : <ArrowsCwIcon />
+          }
+        >
           <FormattedHTMLMessage
             id={confirmationKey}
             values={{ name: workspaceName || organizationId }}

@@ -1,5 +1,6 @@
 import { Account } from '@bigcapital/sdk-ts';
 import { MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { SelectOptionProps } from '@blueprintjs-formik/select';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -31,7 +32,7 @@ const createNewItemRenderer = (
 ): React.ReactElement => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={intl.get('list.create', { value: `"${query}"` })}
       active={active}
       onClick={handleClick}

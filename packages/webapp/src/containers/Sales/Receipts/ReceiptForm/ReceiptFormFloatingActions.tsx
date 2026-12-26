@@ -8,6 +8,7 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon, DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
@@ -15,7 +16,7 @@ import { useReceiptFormContext } from './ReceiptFormProvider';
 import { useReceiptFormBrandingTemplatesOptions } from './utils';
 import type { ReceiptFormValues } from './utils';
 import { FSelect, Group, FormattedMessage as T } from '@/components';
-import { If, Icon } from '@/components';
+import { If } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -23,7 +24,6 @@ import {
   BrandingThemeSelectButton,
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
-import { MoreIcon } from '@/icons/More';
 
 type ReactClickHandler = React.MouseEventHandler<HTMLElement>;
 
@@ -128,7 +128,7 @@ export function ReceiptFormFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -160,7 +160,7 @@ export function ReceiptFormFloatingActions() {
             >
               <Button
                 disabled={isSubmitting}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -192,7 +192,7 @@ export function ReceiptFormFloatingActions() {
               <Button
                 disabled={isSubmitting}
                 intent={Intent.PRIMARY}
-                rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+                rightIcon={<CaretUpIcon size={20} />}
               />
             </Popover>
           </ButtonGroup>
@@ -250,7 +250,7 @@ export function ReceiptFormFloatingActions() {
             </Menu>
           }
         >
-          <Button minimal icon={<MoreIcon height={'14px'} width={'14px'} />} />
+          <Button minimal icon={<DotsThreeIcon size={14} />} />
         </Popover>
       </Group>
     </PageForm.FooterActions>

@@ -16,7 +16,6 @@
  */
 
 import {
-  Icon,
   Popover,
   PopoverInteractionKind,
   Text,
@@ -27,6 +26,7 @@ import {
   DISPLAYNAME_PREFIX,
   Collapse,
 } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 
@@ -181,7 +181,7 @@ export class MenuItem extends AbstractPureComponent {
         className: anchorClasses,
         onClick: handleAnchorClick,
       },
-      <Icon icon={icon} />,
+      icon,
       <Text
         className={classNames(Classes.FILL, textClassName)}
         ellipsize={!multiline}
@@ -189,7 +189,7 @@ export class MenuItem extends AbstractPureComponent {
         {text}
       </Text>,
       this.maybeRenderLabel(labelElement),
-      hasSubmenu ? <Icon icon="caret-right" size={caretIconSize} /> : undefined,
+      hasSubmenu ? <CaretRightIcon size={caretIconSize} /> : undefined,
     );
 
     const liClasses = classNames(

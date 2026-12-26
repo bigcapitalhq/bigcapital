@@ -5,6 +5,7 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon, TrashIcon, XIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './Documents.module.scss';
@@ -80,7 +81,7 @@ export function DocumentsBulkActions({
         </span>
         <Button
           minimal
-          icon="cross"
+          icon={<XIcon />}
           aria-label={intl.get('documents.clear_selection')}
           onClick={onClear}
           disabled={isPending || downloading}
@@ -88,7 +89,7 @@ export function DocumentsBulkActions({
         <NavbarDivider />
         <Button
           minimal
-          icon="download"
+          icon={<ArrowDownToTrayIcon />}
           text={intl.get('pdf_preview.download.button')}
           onClick={downloadSelection}
           loading={downloading}
@@ -98,7 +99,7 @@ export function DocumentsBulkActions({
           <Button
             minimal
             intent={Intent.DANGER}
-            icon="trash"
+            icon={<TrashIcon />}
             text={intl.get('delete')}
             onClick={requestDelete}
             disabled={isPending || downloading}
@@ -108,7 +109,7 @@ export function DocumentsBulkActions({
       <Alert
         isOpen={canDelete && targets.length > 0}
         intent={Intent.DANGER}
-        icon="trash"
+        icon={<TrashIcon />}
         loading={isPending}
         canEscapeKeyCancel={!isPending}
         canOutsideClickCancel={!isPending}

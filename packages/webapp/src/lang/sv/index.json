@@ -3029,7 +3029,7 @@
   "two_factor.error.too_many_attempts": "För många felaktiga koder. Försök igen om några minuter.",
   "two_factor.error.setup_expired": "Konfigurationen har löpt ut. Börja om.",
   "two_factor.error.enable_own_first": "Aktivera tvåfaktorsautentisering för ditt eget konto först (Inställningar, Säkerhet).",
-  "two_factor.org.title": "Säkerhet",
+  "two_factor.org.title": "Organisationspolicy",
   "two_factor.org.require_label": "Kräv tvåfaktorsautentisering för alla användare",
   "two_factor.org.hint": "Användare utan tvåfaktorsautentisering måste konfigurera det nästa gång de loggar in; deras aktiva sessioner avslutas. API-nycklar påverkas inte.",
   "two_factor.org.required_on": "Tvåfaktorsautentisering krävs nu för alla användare.",

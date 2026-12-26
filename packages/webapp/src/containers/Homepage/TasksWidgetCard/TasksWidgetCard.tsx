@@ -1,4 +1,5 @@
 import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
@@ -6,7 +7,6 @@ import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { useHomepageVisibility } from '../HomepageProvider';
 import { DashboardTask, type Task } from './DashboardTask';
 import styles from './TasksWidgetCard.module.css';
-import { Icon } from '@/components/Icon';
 
 interface TaskConfig extends Pick<Task, 'to' | 'isOverdue'> {
   labelKey: string;
@@ -65,7 +65,7 @@ export function TasksWidgetCard({ groups }: TasksWidgetCardProps) {
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

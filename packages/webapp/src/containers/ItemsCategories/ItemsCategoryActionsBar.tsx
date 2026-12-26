@@ -6,6 +6,12 @@ import {
   Intent,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteItemCategoriesDialog } from './hooks/use-bulk-delete-item-categories-dialog';
@@ -17,7 +23,6 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
-  Icon,
   FormattedMessage as T,
   AdvancedFilterPopover,
   DashboardFilterButton,
@@ -98,7 +103,7 @@ function ItemsCategoryActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -113,7 +118,7 @@ function ItemsCategoryActionsBarInner({
       <NavbarGroup>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="plus" />}
+          icon={<PlusIcon />}
           text={<T id={'new_category'} />}
           onClick={onClickNewCategory}
         />
@@ -136,13 +141,13 @@ function ItemsCategoryActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />

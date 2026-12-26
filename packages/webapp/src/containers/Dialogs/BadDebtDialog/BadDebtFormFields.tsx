@@ -5,6 +5,7 @@ import {
   Intent,
   Position,
 } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useBadDebtContext } from './BadDebtFormProvider';
@@ -15,7 +16,6 @@ import {
   FMoneyInputGroup,
   FAccountsSuggestField,
   FDateInput,
-  Icon,
   InputPrependText,
   FieldRequiredHint,
 } from '@/components';
@@ -49,7 +49,7 @@ export function BadDebtFormFields(): React.ReactElement {
           name={'date'}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
         />
       </FFormGroup>

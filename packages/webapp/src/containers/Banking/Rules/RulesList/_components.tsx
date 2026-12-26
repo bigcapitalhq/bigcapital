@@ -1,7 +1,8 @@
 import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import type { BankRuleTableRow } from './hooks';
-import { Can, Icon } from '@/components';
+import { Can } from '@/components';
 import { AbilitySubject, BankRuleAction } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
 
@@ -27,7 +28,7 @@ export function BankRulesTableActionsMenu({
     <Menu>
       <Can I={BankRuleAction.Edit} a={AbilitySubject.BankRule}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={'Edit Rule'}
           onClick={safeCallback(onEdit, original)}
         />
@@ -38,7 +39,7 @@ export function BankRulesTableActionsMenu({
           text={'Delete Rule'}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

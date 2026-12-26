@@ -1,8 +1,5 @@
-import {
-  ControlGroup,
-  Divider,
-  Icon as BlueprintIcon,
-} from '@blueprintjs/core';
+import { ControlGroup, Divider } from '@blueprintjs/core';
+import { EnvelopeIcon, GlobeIcon, PhoneIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { VendorFormSectionTitle } from './VendorFormSectionTitle';
 import {
@@ -13,7 +10,6 @@ import {
   FInputGroup,
   FFormGroup,
   Box,
-  Icon,
   Stack,
 } from '@/components';
 import { useAutofocus } from '@/hooks';
@@ -122,11 +118,7 @@ export function VendorFormBasicSection() {
         inline
         fastField
       >
-        <FInputGroup
-          name={'email'}
-          leftIcon={<Icon icon="envelope" />}
-          fastField
-        />
+        <FInputGroup name={'email'} leftIcon={<EnvelopeIcon />} fastField />
       </FFormGroup>
 
       {/*------------ Phone number -----------*/}
@@ -141,7 +133,7 @@ export function VendorFormBasicSection() {
           <FInputGroup
             name={'workPhone'}
             placeholder={intl.get('work')}
-            leftIcon="phone"
+            leftIcon={<PhoneIcon />}
             fastField
           />
           <FInputGroup
@@ -157,7 +149,7 @@ export function VendorFormBasicSection() {
         <FInputGroup
           name={'website'}
           placeholder={'http://'}
-          leftIcon={<BlueprintIcon icon="globe-network" />}
+          leftIcon={<GlobeIcon />}
           fastField
         />
       </FFormGroup>

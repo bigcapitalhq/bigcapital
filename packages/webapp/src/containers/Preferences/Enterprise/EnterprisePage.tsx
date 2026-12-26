@@ -1,4 +1,10 @@
-import { Button, Classes, Icon, Intent } from '@blueprintjs/core';
+import { Button, Classes, Intent } from '@blueprintjs/core';
+import {
+  ArrowUpRightIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  KeyIcon,
+} from '@blueprintjs/icons/next';
 import { Form, Formik } from 'formik';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
@@ -50,7 +56,11 @@ export default function EnterprisePage() {
               role="status"
               className={active ? 'status enabled' : 'status'}
             >
-              <Icon icon={active ? 'tick-circle' : 'circle'} size={13} />
+              {active ? (
+                <CircleCheckIcon size={13} />
+              ) : (
+                <CircleIcon size={13} />
+              )}
               {intl.get(active ? 'enterprise.enabled' : 'enterprise.disabled')}
             </span>
           </header>
@@ -75,7 +85,7 @@ export default function EnterprisePage() {
               <span className={Classes.BUTTON_TEXT}>
                 {intl.get('enterprise.portal')}
               </span>
-              <Icon icon="arrow-top-right" size={12} aria-hidden="true" />
+              <ArrowUpRightIcon size={12} aria-hidden="true" />
             </a>
           </footer>
         </LicensePanel>
@@ -185,7 +195,7 @@ function LicenseForm({ onCancel }: { onCancel?: () => void }) {
             data-testId="enterprise-license-key"
             type="password"
             large
-            leftIcon="key"
+            leftIcon={<KeyIcon />}
             autoComplete="off"
             autoFocus={revoke}
             minLength={1}

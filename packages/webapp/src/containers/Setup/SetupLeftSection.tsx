@@ -1,4 +1,4 @@
-import { Icon, For, FormattedMessage as T } from '@/components';
+import { For, FormattedMessage as T, BigcapitalLogo } from '@/components';
 import { getFooterLinks } from '@/constants/footerLinks';
 import { useAuthActions } from '@/hooks/state';
 
@@ -71,8 +71,7 @@ export function SetupLeftSection() {
     <section className={'setup-page__left-section'}>
       <div className={'content'}>
         <div className={'content__logo'}>
-          <Icon
-            icon="bigcapital"
+          <BigcapitalLogo
             className={'bigcapital--alt'}
             height={37}
             width={190}

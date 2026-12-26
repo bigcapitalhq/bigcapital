@@ -1,9 +1,9 @@
 // @ts-nocheck
+import { XIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React, { useState, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import intl from 'react-intl-universal';
-import { Icon } from '@/components/Icon';
 
 // const initialFile: {
 //   file: ?File,
@@ -50,10 +50,14 @@ export function Dragzone({
   const thumbs = files.map((file, index) => (
     <div className={'dropzone-thumb'} key={file.name}>
       <div>
-        <img src={file.preview} />
+        <img src={file.preview} alt={file.name} />
       </div>
-      <button onClick={() => handleRemove(index)}>
-        <Icon icon={'times'} iconSize={12} />
+      <button
+        type="button"
+        aria-label={intl.get('item_image_remove', { name: file.name })}
+        onClick={() => handleRemove(index)}
+      >
+        <XIcon size={12} />
       </button>
     </div>
   ));

@@ -1,9 +1,10 @@
 import { Button, Tabs, Tab, Tooltip, Position } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { debounce } from 'lodash';
 import React, { useRef, useState, useEffect } from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-import { FormattedMessage as T } from '@/components';
-import { If, Icon } from '@/components';
+import { FormattedMessage as T, If } from '@/components';
 import { saveInvoke } from '@/utils';
 
 interface DashboardViewsTabsProps {
@@ -100,7 +101,8 @@ export function DashboardViewsTabs({
           >
             <Button
               className="button--new-view"
-              icon={<Icon icon="plus" />}
+              aria-label={intl.get('create_a_new_view')}
+              icon={<PlusIcon />}
               onClick={handleClickNewView}
               minimal={true}
             />

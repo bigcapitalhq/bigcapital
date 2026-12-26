@@ -929,7 +929,9 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   await expect(first).toBeVisible();
   await expect(last).toBeVisible();
   await expect(page.getByTestId("channel-order-2")).toBeHidden();
-  await expect(searchButton.locator('[data-icon="search"]')).toBeVisible();
+  await expect(
+    searchButton.locator('[data-icon="magnifying-glass"]'),
+  ).toBeVisible();
   await expect(search).toBeHidden();
   await searchButton.click();
   await expect(search).toBeFocused();
@@ -962,10 +964,10 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   await page.getByText("Sort Desc", { exact: true }).click();
   await expect(last).toBeVisible();
   const actions = page.getByRole("button", { name: "Actions for order #A26" });
-  await expect(actions.locator('[data-icon="more-h-16"]')).toBeVisible();
+  await expect(actions.locator('[data-icon="dots-three"]')).toBeVisible();
   const details = page.getByRole("menuitem", { name: "View details" });
   await actions.press("Enter");
-  await expect(details.locator('[data-icon="reader-18"]')).toBeVisible();
+  await expect(details.locator('[data-icon="file-lines"]')).toBeVisible();
   // Blueprint moves focus into the overlay on the next animation frame.
   await expect(
     page.locator(".bp6-overlay:focus-within").filter({ has: details }),

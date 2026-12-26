@@ -76,10 +76,6 @@ body.hide-scrollbar .Pane2 {
   }
 }
 
-.#{$ns}-datepicker-caption .#{$ns}-html-select::after {
-  margin-right: 6px;
-}
-
 .#{$ns}-select-popover .#{$ns}-menu,
 .#{$ns}-multi-select-popover .#{$ns}-menu {
   max-height: 300px;
@@ -101,14 +97,6 @@ body.hide-scrollbar .Pane2 {
 
 .#{$ns}-popover.#{$ns}-tooltip {
   max-width: 300px;
-}
-
-.#{$ns}-timezone-select {
-  .#{$ns}-button {
-    [icon='caret-down'] {
-      display: none;
-    }
-  }
 }
 
 .#{$ns}-progress-bar.#{$ns}-intent-primary .#{$ns}-progress-meter {
