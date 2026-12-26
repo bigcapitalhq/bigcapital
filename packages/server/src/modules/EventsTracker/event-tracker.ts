@@ -107,6 +107,8 @@ export const PDF_TEMPLATE_ASSIGNED_DEFAULT = 'PDF template assigned as default';
 export const PAYMENT_METHOD_EDITED = 'Payment method edited';
 export const PAYMENT_METHOD_DELETED = 'Payment method deleted';
 
+export const PREFERENCE_CHANGED = 'Preference changed';
+
 export const INVOICE_PAYMENT_LINK_GENERATED = 'Invoice payment link generated';
 
 export const STRIPE_INTEGRAION_CONNECTED =
