@@ -86,24 +86,16 @@ function GlobalErrorsInner({
   }
   if (globalErrors.subscriptionInactive) {
     AppToaster.show({
-      message: `You can't add new data to Bigcapital because your subscription is inactive. Make sure your billing information is up-to-date from Preferences > Billing page.`,
-      intent: Intent.DANGER,
-      onDismiss: () => {
-        globalErrorsSet({ subscriptionInactive: undefined });
-      },
-    });
-  }
-  if (globalErrors.trialExpired) {
-    AppToaster.show({
-      message:
-        'Your free trial has ended. Subscribe to Go to keep making changes. Your data is still available to view.',
+      message: intl.get('billing.inactive_warning'),
       intent: Intent.WARNING,
       action: {
-        text: 'Upgrade',
+        text: intl.get('billing'),
+        /** Opens the Cloud billing page for subscription management. */
         onClick: () => window.location.assign('/preferences/billing'),
       },
+      /** Clears the inactive subscription warning when dismissed. */
       onDismiss: () => {
-        globalErrorsSet({ trialExpired: undefined });
+        globalErrorsSet({ subscriptionInactive: undefined });
       },
     });
   }

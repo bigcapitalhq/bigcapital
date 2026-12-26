@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import * as moment from 'moment';
 import { Batch } from './models/Batch';
+import { Features } from '@/common/types/Features';
+import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { Item } from '@/modules/Items/models/Item';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
@@ -36,6 +38,7 @@ export class BatchesValidators {
    * @param {TenantModelProxy<typeof Batch>} batchModel
    * @param {TenantModelProxy<typeof Item>} itemModel
    * @param {BatchesBalanceService} batchesBalance
+   * @param {FeaturesManager} features
    */
   constructor(
     @Inject(Batch.name)
@@ -45,6 +48,7 @@ export class BatchesValidators {
     private readonly itemModel: TenantModelProxy<typeof Item>,
 
     private readonly batchesBalance: BatchesBalanceService,
+    private readonly features: FeaturesManager,
   ) {}
 
   /**
@@ -109,6 +113,25 @@ export class BatchesValidators {
     }
   }
 
+  /** Checks batch access for both incoming allocations and previously saved drafts. */
+  private async assertBatchTrackingAccess(
+    entries: IEntryBatchReference[],
+  ): Promise<void> {
+    const hasAllocations = entries.some(
+      /** Accepts both single-batch identifiers and split allocations. */
+      (entry) => entry.batchId != null || !!entry.batches?.length,
+    );
+    if (
+      hasAllocations &&
+      !(await this.features.accessible(Features.BATCH_TRACKING))
+    ) {
+      throw new ServiceError(
+        BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+        'The batch tracking feature is not enabled.',
+      );
+    }
+  }
+
   /**
    * Validates the given line item entries batches: existence, item ownership
    * and (optionally) the available quantity of each batch.
@@ -117,6 +140,8 @@ export class BatchesValidators {
     entries: IEntryBatchReference[],
     options: IValidateBatchesEntriesOptions = {},
   ): Promise<void> {
+    await this.assertBatchTrackingAccess(entries);
+
     const unassigned = entries
       .map((entry, position) => ({ entry, index: entry.index ?? position + 1 }))
       .filter(

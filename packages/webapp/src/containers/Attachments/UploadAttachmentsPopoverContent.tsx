@@ -1,8 +1,9 @@
 import { Button, Intent, Text, Spinner } from '@blueprintjs/core';
+import { ImageIcon, TrashIcon } from '@blueprintjs/icons/next';
 import { isEmpty } from 'lodash';
 import { useState } from 'react';
 import styles from './UploadAttachmentPopoverContent.module.scss';
-import { Box, Group, Icon, Stack } from '@/components';
+import { Box, Group, Stack } from '@/components';
 import { MIME_TYPES } from '@/components/Dropzone/mine-types';
 import {
   ImportDropzoneField,
@@ -158,11 +159,7 @@ export function UploadAttachmentsPopoverContent({
                     {localFile.loading ? (
                       <Spinner size={20} />
                     ) : (
-                      <Icon
-                        icon={'media'}
-                        iconSize={16}
-                        className={styles.attachmentIcon}
-                      />
+                      <ImageIcon className={styles.attachmentIcon} />
                     )}
                   </div>
                   <Stack spacing={2}>
@@ -190,7 +187,7 @@ export function UploadAttachmentsPopoverContent({
                       intent={Intent.DANGER}
                       onClick={handleClick(localFile.key)}
                     >
-                      <Icon icon={'trash-16'} iconSize={16} />
+                      <TrashIcon />
                     </Button>
                   </Group>
                 )}

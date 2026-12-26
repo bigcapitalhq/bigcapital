@@ -1,0 +1,115 @@
+import { Features } from '@/common/types/Features';
+import { FeatureGuard } from '@/modules/EE/FeatureGuard';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
+import { PreferencesAction } from '@/modules/Settings/Settings.types';
+import { AuthThrottle } from '@/modules/App/AppThrottle.throttlers';
+import {
+  ChannelOperations,
+  type ChannelRequest,
+} from '@/modules/SalesChannels/SalesChannels.controller';
+import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
+import {
+  SalesChannelDto,
+  ChannelTargetDto,
+  SalesChannelConnectionsDto,
+} from '@/modules/SalesChannels/SalesChannel.dto';
+import {
+  AuthorizeWooCommerceDto,
+  WooCommerceAuthorizationDto,
+  WooCommercePreferencesDto,
+  FinishWooCommerceDto,
+} from './WooCommerce.dto';
+import { WooCommerceConnector } from './WooCommerceConnector';
+import { WooCommerceSyncService } from './WooCommerceSync.service';
+
+@Controller('sales-channels/woocommerce')
+@ApiTags('Sales channels')
+@ApiCommonHeaders()
+@UseGuards(
+  AuthorizationGuard,
+  PermissionGuard,
+  FeatureGuard(Features.WOOCOMMERCE),
+)
+@RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
+export class SalesChannelsController extends ChannelOperations {
+  /** Binds channel management to the authenticated workspace. */
+  constructor(
+    channels: SalesChannelsService,
+    private readonly woo: WooCommerceConnector,
+    private readonly orderSync: WooCommerceSyncService,
+  ) {
+    super(channels, woo);
+  }
+
+  /** Lists available stores and approval readiness without opening any register. */
+  @ApiOkResponse({ type: SalesChannelConnectionsDto })
+  @Get('connections')
+  connections() {
+    return this.channels.connections(this.woo);
+  }
+
+  /** Starts an order and refund sync using the current store's saved start date. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('sync')
+  @HttpCode(200)
+  async syncOrders(
+    @Req() request: ChannelRequest,
+    @Body() body: ChannelTargetDto,
+  ) {
+    const channelId = await this.orderSync.syncNow(body?.channelId);
+    return this.register(request, channelId);
+  }
+
+  /** Saves the workspace's order history and stock publishing preferences together. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Put('preferences')
+  async savePreferences(
+    @Body() body: WooCommercePreferencesDto,
+    @Req() request: ChannelRequest,
+  ) {
+    const channelId = await this.woo.savePreferences(body);
+    return this.register(request, channelId);
+  }
+
+  /** Creates a short-lived WooCommerce approval for order reads, webhooks and optional stock updates. */
+  @ApiOkResponse({ type: WooCommerceAuthorizationDto })
+  @Post('authorize')
+  @AuthThrottle()
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  authorize(
+    @Body() body: AuthorizeWooCommerceDto,
+    @Req() request: ChannelRequest,
+  ) {
+    return this.woo.authorize(body, request.get('origin'));
+  }
+
+  /** Finalizes a browser return under the original workspace permissions and verifies the store credentials. */
+  @ApiOkResponse({ type: SalesChannelDto })
+  @Post('authorize/finish')
+  @AuthThrottle()
+  @HttpCode(200)
+  async finishAuthorization(
+    @Body() body: FinishWooCommerceDto,
+    @Req() request: ChannelRequest,
+  ) {
+    const channelId = await this.woo.finishAuthorization(body);
+    return this.register(request, channelId);
+  }
+}

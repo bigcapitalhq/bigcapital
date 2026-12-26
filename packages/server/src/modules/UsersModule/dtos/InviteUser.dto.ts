@@ -1,4 +1,5 @@
 import {
+  IsEmail,
   IsNotEmpty,
   IsNumber,
   IsString,
@@ -6,7 +7,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiExtraModels } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { trimText } from '@/utils/trim-text';
 import { IsValidPassword } from '@/modules/Auth/password.policy';
 
 @ApiExtraModels()
@@ -15,6 +17,7 @@ export class InviteUserDto {
     description: 'First name of the user to invite',
     example: 'John',
   })
+  @Transform(trimText)
   @IsString()
   @IsNotEmpty()
   firstName: string;
@@ -23,6 +26,7 @@ export class InviteUserDto {
     description: 'Last name of the user to invite',
     example: 'Doe',
   })
+  @Transform(trimText)
   @IsString()
   @IsNotEmpty()
   lastName: string;
@@ -43,6 +47,7 @@ export class SendInviteUserDto {
   })
   @IsString()
   @IsNotEmpty()
+  @IsEmail()
   email: string;
 
   @ApiProperty({

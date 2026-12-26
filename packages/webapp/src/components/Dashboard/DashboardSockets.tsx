@@ -5,8 +5,10 @@ import { io } from 'socket.io-client';
 import { AppToaster, FormattedMessage as T } from '@/components';
 import { workspacesKeys } from '@/ee/workspaces/hooks/query';
 import { AccountsQueryKeys } from '@/hooks/query/accounts';
+import { invalidateBankRecognitionQueries } from '@/hooks/query/banking/invalidate-banking';
 import { CashflowAccountsQueryKeys } from '@/hooks/query/cashflow-accounts';
 import { notificationsKeys } from '@/hooks/query/notifications';
+import { usersKeys } from '@/hooks/query/users/query-keys';
 import { useAuthOrganizationId, useAuthToken } from '@/hooks/state';
 
 /** Keeps dashboard notifications connected to the active workspace. */
@@ -39,6 +41,15 @@ export function DashboardSockets() {
         message: 'The Plaid connected accounts have been updated.',
         intent: Intent.SUCCESS,
       });
+    });
+
+    socket.on('BANK_TRANSACTIONS_RECOGNIZED', () => {
+      invalidateBankRecognitionQueries(client);
+    });
+
+    /** Reloads the effective feature flags after the server revalidates a license. */
+    socket.on('ENTERPRISE_LICENSE_CHANGED', () => {
+      client.invalidateQueries({ queryKey: usersKeys.dashboardMeta() });
     });
 
     socket.on('SUBSCRIPTION_CHANGED', () => {

@@ -7,6 +7,12 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import {
+  ArrowLeftIcon,
+  ArrowsCwIcon,
+  PlayIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useParams } from 'react-router-dom';
@@ -17,7 +23,6 @@ import {
   DashboardActionsBar,
   DashboardPageContent,
   EmptyStatus,
-  Icon,
 } from '@/components';
 import { AccountDetailsBar } from '@/containers/CashFlow/AccountTransactions/AccountTransactionsDetailsBar';
 import { ReconciliationTheme } from '@/containers/CashFlow/AccountTransactions/Reconciliation/styles';
@@ -127,14 +132,14 @@ export function ReconciliationsListPage() {
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="arrow-left" iconSize={16} />}
+            icon={<ArrowLeftIcon />}
             text={intl.get('banking.reconciliation.back_to_account')}
             onClick={handleBackClick}
           />
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="refresh-16" iconSize={14} />}
+            icon={<ArrowsCwIcon size={14} />}
             text={intl.get('banking.reconciliation.refresh')}
             onClick={handleRefreshClick}
             loading={isFetching || isAccountFetching}
@@ -145,7 +150,7 @@ export function ReconciliationsListPage() {
           {meta?.hasInProgress && meta.inProgressId ? (
             <Button
               minimal
-              icon={<Icon icon="play-16" iconSize={16} />}
+              icon={<PlayIcon />}
               text={intl.get('banking.reconciliation.resume')}
               onClick={handleResumeClick}
               data-testId="resume-reconciliation"
@@ -153,7 +158,7 @@ export function ReconciliationsListPage() {
           ) : (
             <Button
               intent={Intent.PRIMARY}
-              icon={<Icon icon="plus" iconSize={16} />}
+              icon={<PlusIcon />}
               text={intl.get('banking.reconciliation.new')}
               onClick={handleStartClick}
               data-testId="new-reconciliation"
@@ -215,7 +220,7 @@ export function ReconciliationsListPage() {
             action={
               <Button
                 intent={Intent.PRIMARY}
-                icon={<Icon icon="plus" iconSize={16} />}
+                icon={<PlusIcon />}
                 text={intl.get('banking.reconciliation.start')}
                 onClick={handleStartClick}
               />

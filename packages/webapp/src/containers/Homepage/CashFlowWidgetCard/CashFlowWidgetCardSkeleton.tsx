@@ -6,6 +6,7 @@ import {
   Popover,
   PopupKind,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { Link, useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
@@ -13,7 +14,6 @@ import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { cashFlowChartHeight } from './CashFlowChart';
 import styles from './CashFlowWidgetCard.module.css';
 import type { CashFlowWidgetAction } from './CashFlowWidgetCardView';
-import { Icon } from '@/components/Icon';
 import '@/style/components/Skeleton.scss';
 
 interface CashFlowWidgetCardSkeletonProps {
@@ -87,7 +87,7 @@ export function CashFlowWidgetCardSkeleton({
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

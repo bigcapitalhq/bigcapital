@@ -1,4 +1,5 @@
 import { Alert, Intent } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -10,6 +11,7 @@ import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useDeleteRefundCreditNote } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
 
 interface RefundCreditNoteDeleteAlertPayload {
   creditNoteId: number;
@@ -49,13 +51,7 @@ function RefundCreditNoteDeleteAlertInner({
         });
         closeDrawer(DRAWERS.REFUND_CREDIT_NOTE_DETAILS);
       })
-      .catch((error: Error) => {
-        // Bugfix: the original had an empty `.catch(() => {})` that silently swallowed failures.
-        AppToaster.show({
-          message: error.message,
-          intent: Intent.DANGER,
-        });
-      })
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });
@@ -65,7 +61,7 @@ function RefundCreditNoteDeleteAlertInner({
     <Alert
       cancelButtonText={intl.get('cancel')}
       confirmButtonText={intl.get('delete')}
-      icon="trash"
+      icon={<TrashIcon />}
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelAlert}

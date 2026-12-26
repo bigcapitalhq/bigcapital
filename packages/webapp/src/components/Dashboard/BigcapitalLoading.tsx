@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import React from 'react';
-import { Icon } from '@/components';
+import { BigcapitalAlt, BigcapitalLogo } from '../Icons/BigcapitalAlt';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
 import '@/style/components/BigcapitalLoading.scss';
@@ -21,15 +21,14 @@ export default function BigcapitalLoading({
     <div className={classNames('bigcapital-loading', className)}>
       <div className="center">
         {isDarkmode ? (
-          <Icon
-            icon="bigcapital-alt"
+          <BigcapitalAlt
             height={37}
             width={228}
             color="#fff"
             className="bigcapital-logo"
           />
         ) : (
-          <Icon icon="bigcapital" height={37} width={228} />
+          <BigcapitalLogo height={37} width={228} />
         )}
       </div>
     </div>

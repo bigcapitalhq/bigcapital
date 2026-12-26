@@ -1,105 +1,46 @@
-import { Classes } from '@blueprintjs/core';
-import clsx from 'classnames';
-import React from 'react';
-import { useRecognizedTransactionsBoot } from './RecognizedTransactionsTableBoot';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { ArrowRightIcon } from '@blueprintjs/icons/next';
+import { useMemo } from 'react';
+import { createBankFeedColumns } from '../components/bankFeedColumns';
 import type { BankTransactionsListPage } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
-import { getColumnWidth } from '@/utils';
 
 export type RecognizedTransactionRow = NonNullable<
   BankTransactionsListPage['data']
 >[number];
 
-const getReportColWidth = (
-  data: RecognizedTransactionRow[] | undefined,
-  accessor: string,
-  headerText: string,
-) => {
-  return getColumnWidth(
-    data ?? [],
-    accessor,
-    { magicSpacing: 10, minWidth: 100 },
-    headerText,
-  );
-};
-
-const recognizeAccessor = (transaction: RecognizedTransactionRow) => {
+/** Shows the rule's proposed category and target account together. */
+function recognizeAccessor(transaction: RecognizedTransactionRow) {
   return (
     <>
       <span>{transaction.assignedCategoryFormatted}</span>
-      <Icon
-        icon={'arrowRight'}
+      <ArrowRightIcon
         color={'#8F99A8'}
-        iconSize={12}
+        size={12}
         style={{ marginLeft: 8, marginRight: 8 }}
       />
       <span>{transaction.assignedAccountName}</span>
     </>
   );
-};
+}
 
-/**
- * Retrieve recognized transactions columns table.
- */
-export function useUncategorizedTransactionsColumns(): DataTableColumn<RecognizedTransactionRow>[] {
-  const { recognizedTransactions: data } = useRecognizedTransactionsBoot();
-
-  const withdrawalWidth = getReportColWidth(
-    data,
-    'formattedWithdrawalAmount',
-    'Withdrawal',
-  );
-  const depositWidth = getReportColWidth(
-    data,
-    'formattedDepositAmount',
-    'Deposit',
-  );
-
-  return React.useMemo(
-    () => [
-      {
-        Header: 'Date',
-        accessor: 'formattedDate',
-        width: 110,
-        textOverview: true,
-      },
-      {
-        Header: 'Description',
-        accessor: 'description',
-        className: clsx(Classes.TEXT_MUTED),
-        textOverview: true,
-      },
-      {
-        Header: 'Payee',
-        accessor: 'payee',
-        textOverview: true,
-      },
-      {
-        Header: 'Recognize',
-        accessor: recognizeAccessor,
-        textOverview: true,
-      },
-      {
-        Header: 'Rule',
-        accessor: 'bankRuleName',
-        textOverview: true,
-      },
-      {
-        Header: 'Deposit',
-        accessor: 'formattedDepositAmount',
-        align: 'right',
-        width: depositWidth,
-        money: true,
-      },
-      {
-        Header: 'Withdrawal',
-        accessor: 'formattedWithdrawalAmount',
-        align: 'right',
-        width: withdrawalWidth,
-        money: true,
-      },
-    ],
-    [depositWidth, withdrawalWidth],
+/** Retrieves the recognized transactions table columns. */
+export function useRecognizedTransactionsColumns() {
+  return useMemo(
+    /** Places the assignment and matching rule before the amount columns. */
+    () =>
+      createBankFeedColumns<RecognizedTransactionRow>([
+        {
+          accessorKey: 'assignedCategoryFormatted',
+          header: 'Recognize',
+          size: 260,
+          /** Displays the complete recognition while sorting on the category. */
+          cell: ({ row }) => recognizeAccessor(row.original),
+        },
+        {
+          accessorKey: 'bankRuleName',
+          header: 'Rule',
+          size: 160,
+        },
+      ]),
+    [],
   );
 }

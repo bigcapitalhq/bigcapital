@@ -5,9 +5,11 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useRecurringInvoicesListContext } from './RecurringInvoicesListProvider';
 import { withRecurringInvoicesActions } from './withRecurringInvoicesActions';
@@ -20,7 +22,6 @@ import {
   DashboardSearchButton,
   DashboardFilterButton,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import {
   AbilitySubject,
@@ -65,7 +66,7 @@ function RecurringInvoicesActionsBarInner({
         >
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_recurring_invoice'} />}
             onClick={() => history.push('/recurring-invoices/new')}
           />
@@ -98,7 +99,8 @@ function RecurringInvoicesActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'refresh'} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={() =>
             queryClient.invalidateQueries({
               queryKey: recurringInvoicesKeys.all(),

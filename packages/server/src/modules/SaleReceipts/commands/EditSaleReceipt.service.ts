@@ -31,26 +31,24 @@ export class EditSaleReceipt {
     private readonly customerModel: TenantModelProxy<typeof Customer>,
   ) {}
 
-  /**
-   * Edit details sale receipt with associated entries.
-   * @param {Integer} saleReceiptId
-   * @param {ISaleReceipt} saleReceipt
-   * @return {void}
-   */
-  public async editSaleReceipt(
+  /** Locks the receipt and validates its existing postings before preparing the edit. */
+  private async validate(
     saleReceiptId: number,
     saleReceiptDTO: EditSaleReceiptDto,
+    trx: Knex.Transaction,
   ) {
-    // Retrieve sale receipt or throw not found service error.
     const oldSaleReceipt = await this.saleReceiptModel()
-      .query()
+      .query(trx)
       .findById(saleReceiptId)
+      .forUpdate()
       .withGraphFetched('entries')
       .throwIfNotFound();
 
+    await this.validators.validateReceiptNotReconciled(saleReceiptId, trx);
+
     // Retrieves the payment customer model.
     const paymentCustomer = await this.customerModel()
-      .query()
+      .query(trx)
       .findById(saleReceiptDTO.customerId)
       .throwIfNotFound();
 
@@ -84,8 +82,21 @@ export class EditSaleReceipt {
         saleReceiptId,
       );
     }
-    // Edits the sale receipt tranasctions with associated transactions under UOW env.
+    return { oldSaleReceipt, saleReceiptObj };
+  }
+
+  /** Updates the receipt and its ledger entries in the same transaction. */
+  public async editSaleReceipt(
+    saleReceiptId: number,
+    saleReceiptDTO: EditSaleReceiptDto,
+  ) {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const { oldSaleReceipt, saleReceiptObj } = await this.validate(
+        saleReceiptId,
+        saleReceiptDTO,
+        trx,
+      );
+
       // Triggers `onSaleReceiptsEditing` event.
       await this.eventPublisher.emitAsync(events.saleReceipt.onEditing, {
         oldSaleReceipt,

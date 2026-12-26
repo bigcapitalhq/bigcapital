@@ -62,7 +62,7 @@
         font-size: 15px;
 
         &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal) {
-          color: rgb(255, 255, 255);
+          color: var(--color-sidebar-head-organization-text);
         }
 
         &:hover,
@@ -128,6 +128,7 @@
 
   &-menu {
     background: transparent;
+    text-align: start;
     padding: 0;
     min-width: $sidebar-width;
     border-radius: 0;
@@ -152,10 +153,15 @@
         background: var(--color-sidebar-menu-item-active-background);
         color: var(--color-sidebar-menu-item-active-text);
       }
-      >.#{$ns}-icon {
-        color: #767b9b;
-        margin-right: 16px;
-        margin-top: 0;
+      > .#{$ns}-icon {
+        align-self: center;
+        margin-inline: 0 10px;
+        color: var(--color-gray3);
+
+        > svg {
+          width: 18px;
+          height: 18px;
+        }
       }
 
       >.#{$ns}-icon-caret-right {

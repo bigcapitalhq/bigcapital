@@ -31,6 +31,7 @@
 @import 'components/Overlay';
 @import 'components/Menu';
 @import 'components/SidebarOverlay';
+@import 'components/DataTable/FinanceTable';
 
 // Pages
 @import 'pages/view-form';
@@ -67,12 +68,12 @@ body.hide-scrollbar .Pane2 {
 
   .#{$ns}-button {
     width: 100%;
-    justify-content: start;
-  }
-}
 
-.#{$ns}-datepicker-caption .#{$ns}-html-select::after {
-  margin-right: 6px;
+    // Keep Blueprint's default centering for icon-only buttons.
+    &:where(:has(> .#{$ns}-button-text)) {
+      justify-content: start;
+    }
+  }
 }
 
 .#{$ns}-select-popover .#{$ns}-menu,
@@ -96,14 +97,6 @@ body.hide-scrollbar .Pane2 {
 
 .#{$ns}-popover.#{$ns}-tooltip {
   max-width: 300px;
-}
-
-.#{$ns}-timezone-select {
-  .#{$ns}-button {
-    [icon='caret-down'] {
-      display: none;
-    }
-  }
 }
 
 .#{$ns}-progress-bar.#{$ns}-intent-primary .#{$ns}-progress-meter {
@@ -313,10 +306,23 @@ span.table-tooltip-overview-target {
   display: inline;
 }
 
-.#{$ns}-callout .#{$ns}-heading:first-child {
-  font-size: 14px;
-  margin-bottom: 5px;
-  font-weight: 600;
+.#{$ns}-callout {
+  &,
+  &.#{$ns}-compact,
+  &.#{$ns}-callout-icon,
+  &.#{$ns}-compact.#{$ns}-callout-icon {
+    padding: 6px 10px;
+  }
+
+  &.#{$ns}-callout-icon > .#{$ns}-icon:first-child {
+    display: none;
+  }
+
+  .#{$ns}-heading:first-child {
+    font-size: 14px;
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
 }
 
 :root {

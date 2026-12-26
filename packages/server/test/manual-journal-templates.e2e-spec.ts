@@ -1,11 +1,14 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { useEnterpriseLicense } from './_utils/enterprise';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { manualJournalTemplateEvents as events } from '@/modules/EE/ManualJournalTemplates/ManualJournalTemplates.events';
 import { authHeaders } from './_utils/gl';
 import { app } from './init-app-test';
 
 const templatesPath = '/manual-journal-templates';
+
+useEnterpriseLicense();
 
 describe('Manual Journal Templates (e2e)', () => {
   const createdIds: number[] = [];

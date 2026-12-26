@@ -42,7 +42,7 @@ export class GetBankAccountTransactions extends FinancialSheet {
     this.runningBalance = runningBalance(this.repo.openingBalance);
   }
 
-  /** Formats a ledger row with the feed action for its underlying transaction. */
+  /** Formats a ledger row with its reconciliation status and the underlying transaction's feed action. */
   private transactionNode = (transaction: any): ICashflowAccountTransaction => {
     const ref = `${transaction.referenceType}-${transaction.referenceId}`;
     const { status, uncategorizedTransactionId } = getBankTransactionFeedLink(
@@ -76,6 +76,7 @@ export class GetBankAccountTransactions extends FinancialSheet {
       formattedBalance: '',
       status,
       formattedStatus: formatBankTransactionsStatus(status),
+      isReconciled: transaction.reconciledLineId != null,
       uncategorizedTransactionId,
     };
   };

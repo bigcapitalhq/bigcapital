@@ -98,6 +98,10 @@ describe('Plaid sync workspace resolution', () => {
         SocketGateway,
         AuthSocketAuthorizationService,
         {
+          provide: TenantModel.name,
+          useValue: { query: () => TenantModel.query(trx) },
+        },
+        {
           provide: UserTenant.name,
           useValue: { query: () => UserTenant.query(trx) },
         },
@@ -162,6 +166,37 @@ describe('Plaid sync workspace resolution', () => {
     expect(primary.notified).not.toHaveBeenCalled();
     expect(unrelated.notified).not.toHaveBeenCalled();
     expect(secondary.notified.mock.calls).toEqual([[]]);
+  });
+
+  it('refreshes only the importing workspace once rule matches commit', async () => {
+    const [otherId] = await trx('tenants').insert({ organizationId: 'other' });
+    const { token } = await createUser([tenantId, otherId]);
+    const owner = await connectDashboard('secondary', token);
+    const other = await connectDashboard('other', token);
+    const recognized = jest.fn();
+    const unrelated = jest.fn();
+    owner.socket.on('BANK_TRANSACTIONS_RECOGNIZED', recognized);
+    other.socket.on('BANK_TRANSACTIONS_RECOGNIZED', unrelated);
+    const gateway = app.get(SocketGateway);
+    const recognition = await trx.transaction();
+
+    await cls.run(async () => {
+      cls.set('organizationId', 'secondary');
+      await app
+        .get(EventEmitter2)
+        .emitAsync(events.bankRecognize.onRecognized, {
+          recognizedCount: 1,
+          uncategorizedTransactionIds: [101],
+          trx: recognition,
+        });
+    });
+    await gateway.server.timeout(2000).emitWithAck('checkpoint');
+    expect(recognized).not.toHaveBeenCalled();
+
+    await recognition.commit();
+    await gateway.server.timeout(2000).emitWithAck('checkpoint');
+    expect(recognized.mock.calls).toEqual([[]]);
+    expect(unrelated).not.toHaveBeenCalled();
   });
 
   it('rejects attempts to subscribe to another workspace', async () => {

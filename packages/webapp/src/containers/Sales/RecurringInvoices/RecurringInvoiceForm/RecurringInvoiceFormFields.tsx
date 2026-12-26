@@ -1,8 +1,9 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useRecurringInvoiceFormContext } from './RecurringInvoiceFormProvider';
@@ -17,9 +18,9 @@ import {
   FSelect,
   FieldRequiredHint,
   FormattedMessage as T,
-  Icon,
   Stack,
 } from '@/components';
+import { customerNameFieldShouldUpdate } from '@/containers/Sales/Invoices/InvoiceForm/utils';
 import { useDateInputFormatter } from '@/hooks';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
@@ -116,7 +117,7 @@ export function RecurringInvoiceFormFields() {
               minimal: true,
             }}
             inputProps={{
-              leftIcon: <Icon icon={'date-range'} />,
+              leftIcon: <CalendarIcon />,
             }}
             fill
             fastField
@@ -138,7 +139,7 @@ export function RecurringInvoiceFormFields() {
               minimal: true,
             }}
             inputProps={{
-              leftIcon: <Icon icon={'date-range'} />,
+              leftIcon: <CalendarIcon />,
             }}
             fill
             fastField
@@ -256,6 +257,7 @@ function RecurringInvoiceCustomerSelect() {
   const { values, setFieldValue } =
     useFormikContext<RecurringInvoiceFormValues>();
   const { customers } = useRecurringInvoiceFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const handleItemChange = (customer: { id: number; currencyCode: string }) => {
     if (values.customerId !== customer.id) {
@@ -271,6 +273,8 @@ function RecurringInvoiceCustomerSelect() {
       labelInfo={<FieldRequiredHint />}
       inline
       fastField
+      shouldUpdate={customerNameFieldShouldUpdate}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -280,6 +284,8 @@ function RecurringInvoiceCustomerSelect() {
           onItemChange={handleItemChange}
           allowCreate={true}
           fastField={true}
+          shouldUpdate={customerNameFieldShouldUpdate}
+          shouldUpdateDeps={shouldUpdateDeps}
           buttonProps={{ 'data-testId': 'recurring-invoice-customer-select' }}
         />
         {values.customerId && (

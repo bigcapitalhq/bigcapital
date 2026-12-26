@@ -11,6 +11,10 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { JsonWebTokenError } from '@nestjs/jwt';
 import { events } from '@/common/events/events';
 import { AuthSocketAuthorizationService } from '../Auth/commands/AuthSocketAuthorization.service';
+import type { IBankTransactionRecognizedEventPayload } from '../BankingTranasctionsRegonize/_types';
+import type { Notification } from '../Notifications/models/Notification.model';
+import { TenancyContext } from '../Tenancy/TenancyContext.service';
+import { runAfterTransaction } from '../Tenancy/TenancyDB/TransactionsHooks';
 import type {
   ITenantUserDeletedPayload,
   ITenantUserInactivatedPayload,
@@ -21,9 +25,14 @@ function tenantRoom(tenantId: number): string {
   return `tenant:${tenantId}`;
 }
 
-/** Names a user's personal notification room across their dashboards. */
+/** Groups all sessions for a user so access can be revoked across workspaces. */
 function userRoom(userId: number): string {
   return `user:${userId}`;
+}
+
+/** Groups a user's tabs that are viewing the same workspace. */
+function tenantUserRoom(tenantId: number, userId: number): string {
+  return `${tenantRoom(tenantId)}:${userRoom(userId)}`;
 }
 
 @WebSocketGateway({
@@ -42,7 +51,10 @@ export class SocketGateway
 
   private readonly logger = new Logger('SocketGateway');
 
-  constructor(private readonly auth: AuthSocketAuthorizationService) {}
+  constructor(
+    private readonly auth: AuthSocketAuthorizationService,
+    private readonly tenancyContext: TenancyContext,
+  ) {}
 
   /** Registers the dashboard authorization middleware. */
   afterInit(server: Namespace) {
@@ -62,7 +74,11 @@ export class SocketGateway
         organizationId,
       );
       client.data.expiresAt = expiresAt;
-      await client.join([userRoom(userId), tenantRoom(tenantId)]);
+      await client.join([
+        userRoom(userId),
+        tenantRoom(tenantId),
+        tenantUserRoom(tenantId, userId),
+      ]);
     } catch (error) {
       if (
         error instanceof UnauthorizedException ||
@@ -111,26 +127,40 @@ export class SocketGateway
     this.server.to(tenantRoom(tenantId)).emit('NEW_TRANSACTIONS_DATA');
   }
 
+  /** Tells dashboards in the current workspace when bank rule matches are visible. */
+  @OnEvent(events.bankRecognize.onRecognized)
+  async onBankTransactionsRecognized({
+    trx,
+  }: IBankTransactionRecognizedEventPayload): Promise<void> {
+    const tenant = await this.tenancyContext.getTenant();
+    if (tenant) {
+      runAfterTransaction(trx, () => {
+        this.server
+          .to(tenantRoom(tenant.id))
+          .emit('BANK_TRANSACTIONS_RECOGNIZED');
+      });
+    }
+  }
+
+  /** Refreshes all connected organizations when the server license changes. */
+  @OnEvent(events.settings.enterpriseLicenseChanged)
+  emitEnterpriseLicenseChanged() {
+    this.server.emit('ENTERPRISE_LICENSE_CHANGED');
+  }
+
   // Method to emit SUBSCRIPTION_CHANGED event
   emitSubscriptionChanged() {
     this.server.emit('SUBSCRIPTION_CHANGED');
     this.logger.log('Emitted SUBSCRIPTION_CHANGED event');
   }
-  /**
-   * Emits a notification event to specific user or broadcasts to all.
-   * @param {number | null} userId - Target user ID (null for broadcast)
-   * @param {any} notification - Notification payload
-   */
-  emitNotification(userId: number | null, notification: any) {
-    if (userId) {
-      // Emit to specific user's room
-      this.server.to(userRoom(userId)).emit('NOTIFICATION', notification);
-      this.logger.log(`Emitted NOTIFICATION event to user ${userId}`);
-    } else {
-      // Broadcast to all connected clients
-      this.server.emit('NOTIFICATION', notification);
-      this.logger.log('Emitted NOTIFICATION event to all users');
-    }
+
+  /** Delivers a saved notice to its recipient or, for automated jobs, the workspace. */
+  emitNotification(tenantId: number, notification: Notification) {
+    const room =
+      notification.userId === null
+        ? tenantRoom(tenantId)
+        : tenantUserRoom(tenantId, notification.userId);
+    this.server.to(room).emit('NOTIFICATION', notification);
   }
 
   // Method to emit WORKSPACES_CHANGED event

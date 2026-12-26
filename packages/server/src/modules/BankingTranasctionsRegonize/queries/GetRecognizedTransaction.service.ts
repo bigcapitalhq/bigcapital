@@ -15,16 +15,13 @@ export class GetRecognizedTransactionService {
     >,
   ) {}
 
-  /**
-   * Retrieves the recognized transaction of the given uncategorized transaction.
-   * @param {number} tenantId
-   * @param {number} uncategorizedTransactionId
-   */
+  /** Retrieves the rule match or reports that the transaction has no match yet. */
   public async getRecognizedTransaction(uncategorizedTransactionId: number) {
     const uncategorizedTransaction =
       await this.uncategorizedBankTransactionModel()
         .query()
         .findById(uncategorizedTransactionId)
+        .modify('recognized')
         .withGraphFetched('matchedBankTransactions')
         .withGraphFetched('recognizedTransaction.assignAccount')
         .withGraphFetched('recognizedTransaction.bankRule')

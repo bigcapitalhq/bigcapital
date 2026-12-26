@@ -5,6 +5,7 @@ import { ClsService } from 'nestjs-cls';
 import { S3_CLIENT, S3Module } from '../S3/S3.module';
 import { DeleteAttachment } from './DeleteAttachment';
 import { GetAttachment } from './GetAttachment';
+import { GetAttachmentLinks } from './GetAttachmentLinks';
 import { GetAttachmentPresignedUrl } from './GetAttachmentPresignedUrl';
 import { LinkAttachment } from './LinkAttachment';
 import { UnlinkAttachment } from './UnlinkAttachment';
@@ -42,6 +43,7 @@ const models = [
   providers: [
     DeleteAttachment,
     GetAttachment,
+    GetAttachmentLinks,
     GetAttachmentPresignedUrl,
     LinkAttachment,
     UnlinkAttachment,
@@ -84,11 +86,9 @@ const models = [
             }
             cb(null, `${organizationId}/${randomUUID()}`);
           },
-          acl: function (req, file, cb) {
-            // Conditionally set file to public or private based on isPublic flag
-            const aclValue = true ? 'public-read' : 'private';
-            // Set ACL based on the isPublic flag
-            cb(null, aclValue);
+          /** Omits multer-s3's default "private" ACL so ACL-disabled buckets accept uploads. */
+          acl: function (_req, _file, cb) {
+            cb(null, undefined);
           },
         }),
       }),

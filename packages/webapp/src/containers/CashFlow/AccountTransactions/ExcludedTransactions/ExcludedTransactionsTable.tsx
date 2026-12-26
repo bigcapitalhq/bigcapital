@@ -1,32 +1,29 @@
 import { Intent } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
-import React from 'react';
+import { withBanking } from '../../withBanking';
 import { withBankingActions } from '../../withBankingActions';
-import { useAccountTransactionsContext } from '../AccountTransactionsProvider';
-import { BankAccountDataTable } from '../components/BankAccountDataTable';
+import { BankFeedTable } from '../components/BankFeedTable';
+import { useBankFeedSelection } from '../components/useBankFeedSelection';
 import { ActionsMenu } from './_components';
 import { useExcludedTransactionsColumns } from './_utils';
 import { useExcludedTransactionsBoot } from './ExcludedTransactionsTableBoot';
 import type { ExcludedTransactionRow } from './_utils';
+import type { WithBankingProps } from '../../withBanking';
 import type { WithBankingActionsProps } from '../../withBankingActions';
-import {
-  TableFastCell,
-  TableSkeletonRows,
-  TableSkeletonHeader,
-  TableVirtualizedListRows,
-  AppToaster,
-} from '@/components';
-import { TABLES } from '@/constants/tables';
-import { useMemorizedColumnsWidths } from '@/hooks';
+import { AppToaster } from '@/components';
+import { getRowId } from '@/components/Datatable/blueprintTable';
 import { useUnexcludeUncategorizedTransaction } from '@/hooks/query/banking';
 
 interface ExcludeTransactionsTableProps
-  extends Pick<WithBankingActionsProps, 'setExcludedTransactionsSelected'> {}
+  extends Pick<WithBankingProps, 'excludedTransactionsIdsSelected'>,
+    Pick<WithBankingActionsProps, 'setExcludedTransactionsSelected'> {}
 
 /**
  * Renders the excluded account transactions datatable.
  */
 function ExcludedTransactionsTableRoot({
+  // #withBanking
+  excludedTransactionsIdsSelected,
   // #withBankingActions
   setExcludedTransactionsSelected,
 }: ExcludeTransactionsTableProps) {
@@ -38,87 +35,60 @@ function ExcludedTransactionsTableRoot({
   const { mutateAsync: unexcludeBankTransaction } =
     useUnexcludeUncategorizedTransaction();
 
-  const { scrollableRef } = useAccountTransactionsContext();
-
   // Retrieve table columns.
   const columns = useExcludedTransactionsColumns();
 
-  // Local storage memorizing columns widths.
-  const [initialColumnsWidths, , handleColumnResizing] =
-    useMemorizedColumnsWidths(TABLES.UNCATEGORIZED_ACCOUNT_TRANSACTIONS);
+  // Handle selected rows for bulk restore without assigning a cell click action.
+  const selection = useBankFeedSelection(
+    excludedBankTransactions,
+    excludedTransactionsIdsSelected,
+    setExcludedTransactionsSelected,
+  );
 
-  // Handle cell click.
-  const handleCellClick = (
-    _cell: { row: { original: ExcludedTransactionRow } },
-    _event: React.MouseEvent,
-  ) => {};
-
-  // Handle restore button click.
-  const handleRestoreClick = (transaction: ExcludedTransactionRow) => {
+  /** Restores an excluded transaction and reports the outcome. */
+  const handleRestoreClick = async (transaction: ExcludedTransactionRow) => {
     if (transaction.id == null) return;
-    unexcludeBankTransaction(transaction.id)
-      .then(() => {
-        AppToaster.show({
-          message: 'The excluded bank transaction has been restored.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong.',
-          intent: Intent.DANGER,
-        });
+    try {
+      await unexcludeBankTransaction(transaction.id);
+      AppToaster.show({
+        message: 'The excluded bank transaction has been restored.',
+        intent: Intent.SUCCESS,
       });
+    } catch {
+      AppToaster.show({
+        message: 'Something went wrong.',
+        intent: Intent.DANGER,
+      });
+    }
   };
 
-  // Handle selected rows change.
-  const handleSelectedRowsChange = React.useCallback(
-    (selected: Array<{ original: ExcludedTransactionRow }>) => {
-      const selectedIds =
-        selected
-          ?.map((row) => row.original.id)
-          .filter((id): id is number => id != null) ?? [];
-      setExcludedTransactionsSelected(selectedIds);
-    },
-    [setExcludedTransactionsSelected],
+  /** Offers Restore for the targeted excluded transaction. */
+  const renderMenu = (row: { original: ExcludedTransactionRow }) => (
+    <ActionsMenu row={row} payload={{ onRestore: handleRestoreClick }} />
   );
 
   return (
-    <BankAccountDataTable
-      noInitialFetch={true}
+    <BankFeedTable<ExcludedTransactionRow>
+      feed="excluded"
       columns={columns}
       data={excludedBankTransactions}
-      sticky={true}
+      getRowId={getRowId}
       loading={isExcludedTransactionsLoading}
-      headerLoading={isExcludedTransactionsLoading}
-      progressBarLoading={isExcludedTransactionsFetching}
-      expandColumnSpace={1}
-      expandToggleColumn={2}
-      selectionColumnWidth={45}
-      TableCellRenderer={TableFastCell}
-      TableLoadingRenderer={TableSkeletonRows}
-      TableRowsRenderer={TableVirtualizedListRows}
-      TableHeaderSkeletonRenderer={TableSkeletonHeader}
-      ContextMenu={ActionsMenu}
-      onCellClick={handleCellClick}
-      // #TableVirtualizedListRows props.
-      vListrowHeight={32}
-      vListOverscanRowCount={0}
-      initialColumnsWidths={initialColumnsWidths}
-      onColumnResizing={handleColumnResizing}
-      noResults={'There is no excluded bank transactions.'}
-      className="table-constrant"
-      selectionColumn={true}
-      onSelectedRowsChange={handleSelectedRowsChange}
-      windowScrollerProps={{ scrollElement: scrollableRef }}
-      payload={{
-        onRestore: handleRestoreClick,
-      }}
+      fetching={isExcludedTransactionsFetching}
+      {...selection}
+      renderMenu={renderMenu}
+      noResults="There are no excluded bank transactions."
     />
   );
 }
 
 export const ExcludedTransactionsTable = FF.pipe(
   ExcludedTransactionsTableRoot,
+  withBanking(
+    /** Reads the selection used by the Unexclude toolbar action. */
+    ({ excludedTransactionsIdsSelected }) => ({
+      excludedTransactionsIdsSelected,
+    }),
+  ),
   withBankingActions,
 );

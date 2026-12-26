@@ -1,4 +1,11 @@
 import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  FileLinesIcon,
+  PaperPlaneIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -6,7 +13,6 @@ import {
   FormattedMessage as T,
   Choose,
   If,
-  Icon,
 } from '@/components';
 import { safeCallback } from '@/utils';
 
@@ -36,27 +42,27 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <MenuDivider />
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('warehouse_transfer.action.edit_warehouse_transfer')}
         onClick={safeCallback(onEdit, original)}
       />
 
       <If condition={Boolean(!original.isTransferred && !original.isInitiated)}>
         <MenuItem
-          icon={<Icon icon={'check'} iconSize={18} />}
+          icon={<CheckIcon size={18} />}
           text={intl.get('warehouse_transfer.action.initiate_transfer')}
           onClick={safeCallback(onInitate, original)}
         />
       </If>
       <If condition={Boolean(original.isInitiated && !original.isTransferred)}>
         <MenuItem
-          icon={<Icon icon="send" iconSize={16} />}
+          icon={<PaperPlaneIcon />}
           text={intl.get('warehouse_transfer.action.mark_as_transferred')}
           onClick={safeCallback(onTransfer, original)}
         />
@@ -67,7 +73,7 @@ export function ActionsMenu({
         text={intl.get('warehouse_transfer.action.delete_warehouse_transfer')}
         intent={Intent.DANGER}
         onClick={safeCallback(onDelete, original)}
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
       />
     </Menu>
   );

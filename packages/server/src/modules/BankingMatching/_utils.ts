@@ -3,6 +3,7 @@ import * as R from 'ramda';
 import { isEmpty, round, sumBy } from 'lodash';
 import { ERRORS, MatchedTransactionPOJO } from './types';
 import { ServiceError } from '../Items/ServiceError';
+import type { UncategorizedBankTransaction } from '../BankingTransactions/models/UncategorizedBankTransaction';
 
 export const sortClosestMatchTransactions = (
   amount: number,
@@ -63,5 +64,22 @@ export const validateUncategorizedTransactionsExcluded = (
     throw new ServiceError(ERRORS.CANNOT_MATCH_EXCLUDED_TRANSACTION, '', {
       excludedTransactionsIds: excludedTransactions.map((e) => e.id),
     });
+  }
+};
+
+/** Rejects the entire match if any feed row is still awaiting posting. */
+export const validateUncategorizedTransactionsNotPending = (
+  transactions: UncategorizedBankTransaction[],
+) => {
+  const pendingTransactionsIds: number[] = [];
+  for (const transaction of transactions) {
+    if (transaction.isPending) pendingTransactionsIds.push(transaction.id);
+  }
+  if (pendingTransactionsIds.length) {
+    throw new ServiceError(
+      ERRORS.CANNOT_MATCH_PENDING_TRANSACTION,
+      'Wait for pending bank transactions to post before matching them.',
+      { pendingTransactionsIds },
+    );
   }
 };

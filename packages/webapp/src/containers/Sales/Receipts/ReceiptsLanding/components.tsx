@@ -8,12 +8,21 @@ import {
   Tag,
   Button,
 } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  DotsThreeIcon,
+  EnvelopeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { SaleReceiptsListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Money, Icon, If, Can } from '@/components';
+import { Money, If, Can } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { CLASSES } from '@/constants';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
@@ -48,34 +57,34 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, receipt)}
       />
       <Can I={SaleReceiptAction.Edit} a={AbilitySubject.Receipt}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_receipt')}
           onClick={safeCallback(onEdit, receipt)}
         />
 
         <If condition={!receipt.isClosed}>
           <MenuItem
-            icon={<Icon icon={'check'} iconSize={18} />}
+            icon={<CheckIcon size={18} />}
             text={intl.get('mark_as_closed')}
             onClick={safeCallback(onClose, receipt)}
           />
         </If>
-      </Can>
-      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
-          icon={<Icon icon={'envelope'} iconSize={16} />}
+          icon={<EnvelopeIcon />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, receipt)}
         />
+      </Can>
+      <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
         <MenuItem
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={intl.get('print')}
           onClick={safeCallback(onPrint, receipt)}
         />
@@ -86,7 +95,7 @@ export function ActionsMenu({
           text={intl.get('delete_receipt')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, receipt)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>
@@ -102,7 +111,7 @@ export function ActionsCell(props: ActionsMenuProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

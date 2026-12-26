@@ -65,8 +65,8 @@ export class SalesTaxLiabilitySummary extends FinancialSheet {
       payableTaxAmount,
     );
 
-    // Calculates the payable tax amount.
-    const collectedTaxAmount = payableTax ? payableTax.debit : 0;
+    // Collections credit tax payable. Refunds debit it and reduce the net tax amount above.
+    const collectedTaxAmount = payableTax ? payableTax.credit : 0;
 
     return {
       id: taxRate.id,

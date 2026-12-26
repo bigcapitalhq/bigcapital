@@ -14,14 +14,32 @@ import {
   Tooltip,
   MenuDivider,
 } from '@blueprintjs/core';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowsCwIcon,
+  ClockIcon,
+  DotsThreeIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  GitBranchIcon,
+  LinkSlashIcon,
+  ListChecklistIcon,
+  PauseIcon,
+  PlayIcon,
+  PrinterIcon,
+  RssIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
-import { isEmpty } from 'lodash';
 import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { withBanking } from '../withBanking';
 import { withBankingActions } from '../withBankingActions';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import { BankFeedBulkActionSlot } from './components/BankFeedBulkAction';
 import { CashFlowMenuItems } from './utils';
 import type { CashFlowMenuItem } from './utils';
 import type { WithBankingProps } from '../withBanking';
@@ -29,7 +47,6 @@ import type { WithBankingActionsProps } from '../withBankingActions';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
-  Icon,
   DashboardActionsBar,
   DashboardRowsHeightButton,
   FormattedMessage as T,
@@ -47,34 +64,22 @@ import { DialogsName } from '@/constants/dialogs';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useRefreshCashflowTransactions, useSaveSettings } from '@/hooks/query';
-import {
-  useUpdateBankAccount,
-  useExcludeUncategorizedTransactions,
-  useUnexcludeUncategorizedTransactions,
-} from '@/hooks/query/banking';
+import { useUpdateBankAccount } from '@/hooks/query/banking';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 interface AccountTransactionsActionsBarInnerProps
   extends Pick<WithDialogActionsProps, 'openDialog'>,
-    Pick<
-      WithBankingProps,
-      | 'uncategorizedTransationsIdsSelected'
-      | 'excludedTransactionsIdsSelected'
-      | 'openMatchingTransactionAside'
-      | 'categorizedTransactionsSelected'
-    >,
+    Pick<WithBankingProps, 'openMatchingTransactionAside'>,
     Pick<WithBankingActionsProps, 'enableMultipleCategorization'>,
     Pick<WithAlertActionsProps, 'openAlert'> {}
 
+/** Renders the account actions and a slot for the active feed's bulk action. */
 function AccountTransactionsActionsBarInner({
   // #withDialogActions
   openDialog,
 
   // #withBanking
-  uncategorizedTransationsIdsSelected,
-  excludedTransactionsIdsSelected,
   openMatchingTransactionAside,
-  categorizedTransactionsSelected,
 
   // #withBankingActions
   enableMultipleCategorization,
@@ -172,54 +177,6 @@ function AccountTransactionsActionsBarInner({
     refresh();
   };
 
-  const {
-    mutateAsync: excludeUncategorizedTransactions,
-    isPending: isExcludingLoading,
-  } = useExcludeUncategorizedTransactions();
-
-  const {
-    mutateAsync: unexcludeUncategorizedTransactions,
-    isPending: isUnexcludingLoading,
-  } = useUnexcludeUncategorizedTransactions();
-
-  // Handles the exclude uncategorized transactions in bulk.
-  const handleExcludeUncategorizedBtnClick = () => {
-    excludeUncategorizedTransactions({
-      ids: uncategorizedTransationsIdsSelected as number[],
-    })
-      .then(() => {
-        AppToaster.show({
-          message: 'The selected transactions have been excluded.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong',
-          intent: Intent.DANGER,
-        });
-      });
-  };
-
-  // Handles the unexclude categorized button click.
-  const handleUnexcludeUncategorizedBtnClick = () => {
-    unexcludeUncategorizedTransactions({
-      ids: excludedTransactionsIdsSelected as number[],
-    })
-      .then(() => {
-        AppToaster.show({
-          message: 'The selected excluded transactions have been unexcluded.',
-          intent: Intent.SUCCESS,
-        });
-      })
-      .catch(() => {
-        AppToaster.show({
-          message: 'Something went wrong',
-          intent: Intent.DANGER,
-        });
-      });
-  };
-
   // Handle multi select transactions for categorization or matching.
   const handleMultipleCategorizingSwitch = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -236,12 +193,6 @@ function AccountTransactionsActionsBarInner({
   const handlePauseFeedsSyncing = () => {
     openAlert('pause-feeds-syncing-bank-accounnt', {
       bankAccountId: accountId,
-    });
-  };
-  // Handles uncategorize the categorized transactions in bulk.
-  const handleUncategorizeCategorizedBulkBtnClick = () => {
-    openAlert('uncategorize-transactions-bulk', {
-      uncategorizeTransactionsIds: categorizedTransactionsSelected,
     });
   };
   // Handles the delete account button click.
@@ -266,7 +217,7 @@ function AccountTransactionsActionsBarInner({
           onItemSelect={handleMoneyInFormTransaction}
           text={<T id={'banking.label.add_money_in'} />}
           buttonProps={{
-            icon: <Icon icon={'arrow-downward'} iconSize={20} />,
+            icon: <ArrowDownIcon size={20} />,
           }}
         />
         <CashFlowMenuItems
@@ -274,7 +225,7 @@ function AccountTransactionsActionsBarInner({
           onItemSelect={handlMoneyOutFormTransaction}
           text={<T id={'banking.label.add_money_out'} />}
           buttonProps={{
-            icon: <Icon icon={'arrow-upward'} iconSize={20} />,
+            icon: <ArrowUpIcon size={20} />,
           }}
         />
         <NavbarDivider />
@@ -282,17 +233,17 @@ function AccountTransactionsActionsBarInner({
         <If condition={!shrinkActions}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" iconSize={16} />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
           />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="file-export-16" iconSize={16} />}
+            icon={<FileArrowOutIcon />}
             text={<T id={'export'} />}
           />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="file-import-16" iconSize={16} />}
+            icon={<FileArrowInIcon />}
             text={<T id={'import'} />}
             onClick={handleImportBtnClick}
           />
@@ -319,7 +270,7 @@ function AccountTransactionsActionsBarInner({
           >
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="feed" iconSize={16} />}
+              icon={<RssIcon />}
               intent={
                 isFeedsActive
                   ? isFeedsPaused
@@ -342,57 +293,24 @@ function AccountTransactionsActionsBarInner({
             }}
             content={
               <Menu>
+                <MenuItem icon={<PrinterIcon />} text={<T id={'print'} />} />
                 <MenuItem
-                  icon={<Icon icon="print-16" iconSize={16} />}
-                  text={<T id={'print'} />}
-                />
-                <MenuItem
-                  icon={<Icon icon="file-export-16" iconSize={16} />}
+                  icon={<FileArrowOutIcon />}
                   text={<T id={'export'} />}
                 />
                 <MenuItem
-                  icon={<Icon icon="file-import-16" iconSize={16} />}
+                  icon={<FileArrowInIcon />}
                   text={<T id={'import'} />}
                   onClick={handleImportBtnClick}
                 />
               </Menu>
             }
           >
-            <Button
-              icon={<Icon icon="more-h-16" iconSize={16} />}
-              minimal={true}
-            />
+            <Button icon={<DotsThreeIcon />} minimal={true} />
           </Popover>
         </If>
 
-        {!isEmpty(uncategorizedTransationsIdsSelected) && (
-          <Button
-            icon={<Icon icon="disable" iconSize={16} />}
-            text={'Exclude'}
-            onClick={handleExcludeUncategorizedBtnClick}
-            className={Classes.MINIMAL}
-            intent={Intent.DANGER}
-            disabled={isExcludingLoading}
-          />
-        )}
-        {!isEmpty(excludedTransactionsIdsSelected) && (
-          <Button
-            icon={<Icon icon="disable" iconSize={16} />}
-            text={'Unexclude'}
-            onClick={handleUnexcludeUncategorizedBtnClick}
-            className={Classes.MINIMAL}
-            intent={Intent.DANGER}
-            disabled={isUnexcludingLoading}
-          />
-        )}
-        {!isEmpty(categorizedTransactionsSelected) && (
-          <Button
-            text={'Uncategorize'}
-            onClick={handleUncategorizeCategorizedBulkBtnClick}
-            intent={Intent.DANGER}
-            minimal
-          />
-        )}
+        <BankFeedBulkActionSlot />
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
@@ -423,7 +341,7 @@ function AccountTransactionsActionsBarInner({
             <Menu>
               <If condition={isSyncingOwner && isFeedsActive}>
                 <MenuItem
-                  icon={<Icon icon="refresh-16" iconSize={16} />}
+                  icon={<ArrowsCwIcon />}
                   onClick={handleBankUpdateClick}
                   text={'Update'}
                 />
@@ -432,7 +350,7 @@ function AccountTransactionsActionsBarInner({
 
               <If condition={isSyncingOwner && isFeedsActive && !isFeedsPaused}>
                 <MenuItem
-                  icon={<Icon icon="pause-16" iconSize={16} />}
+                  icon={<PauseIcon />}
                   onClick={handlePauseFeedsSyncing}
                   text={'Pause bank feeds'}
                 />
@@ -441,7 +359,7 @@ function AccountTransactionsActionsBarInner({
 
               <If condition={isSyncingOwner && isFeedsActive && isFeedsPaused}>
                 <MenuItem
-                  icon={<Icon icon="play-16" iconSize={16} />}
+                  icon={<PlayIcon />}
                   onClick={handleResumeFeedsSyncing}
                   text={'Resume bank feeds'}
                 />
@@ -451,33 +369,33 @@ function AccountTransactionsActionsBarInner({
               {currentAccount?.accountType === 'bank' && (
                 <Can I={CashflowAction.Reconcile} a={AbilitySubject.Cashflow}>
                   <MenuItem
-                    icon={<Icon icon="form" iconSize={16} />}
+                    icon={<ListChecklistIcon />}
                     onClick={handleReconcileClick}
                     text={intl.get('banking.reconciliation.action')}
                   />
                   <MenuItem
-                    icon={<Icon icon="time-24" iconSize={16} />}
+                    icon={<ClockIcon />}
                     onClick={handleReconciliationsClick}
                     text={intl.get('banking.reconciliation.history')}
                   />
                 </Can>
               )}
               <MenuItem
-                icon={<Icon icon="flow-branch" iconSize={16} />}
+                icon={<GitBranchIcon />}
                 onClick={handleBankRulesClick}
                 text={'Bank rules'}
               />
               <MenuDivider />
               <If condition={isSyncingOwner && isFeedsActive}>
                 <MenuItem
-                  icon={<Icon icon="unlink" iconSize={16} />}
+                  icon={<LinkSlashIcon />}
                   intent={Intent.DANGER}
                   onClick={handleDisconnectClick}
                   text={'Disconnect'}
                 />
               </If>
               <MenuItem
-                icon={<Icon icon="trash-16" iconSize={16} />}
+                icon={<TrashIcon />}
                 intent={Intent.DANGER}
                 onClick={handleDeleteAccountClick}
                 text={'Delete'}
@@ -485,12 +403,12 @@ function AccountTransactionsActionsBarInner({
             </Menu>
           }
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
+          <Button icon={<GearIcon />} minimal={true} />
         </Popover>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -502,17 +420,8 @@ export const AccountTransactionsActionsBar = FF.pipe(
   AccountTransactionsActionsBarInner,
   withBankingActions,
   withBanking(
-    ({
-      uncategorizedTransationsIdsSelected,
-      excludedTransactionsIdsSelected,
-      openMatchingTransactionAside,
-      categorizedTransactionsSelected,
-    }) => ({
-      uncategorizedTransationsIdsSelected,
-      excludedTransactionsIdsSelected,
-      openMatchingTransactionAside,
-      categorizedTransactionsSelected,
-    }),
+    /** Tracks the separate multi-select categorization panel. */
+    ({ openMatchingTransactionAside }) => ({ openMatchingTransactionAside }),
   ),
   withAlertActions,
   withDialogActions,

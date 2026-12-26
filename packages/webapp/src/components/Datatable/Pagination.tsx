@@ -1,11 +1,12 @@
 import { Button, ButtonGroup, Intent, HTMLSelect } from '@blueprintjs/core';
+import { ArrowLeftIcon, ArrowRightIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import { range } from 'lodash';
 import { useReducer, useEffect } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { getPaginationRowRange } from './paginationRowRange';
-import { Icon, FormattedMessage as T } from '@/components';
+import { FormattedMessage as T } from '@/components';
 import { NS } from '@/constants/classes';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
@@ -94,18 +95,16 @@ const StyledHTMLSelect = styled(HTMLSelect)`
       height: 24px;
       width: auto;
       padding: 0;
-      padding-right: 14px;
+      padding-right: 20px;
       padding-left: 8px;
       border: 1px solid var(--x-html-select-border-color);
       font-size: 13px;
       border-radius: 3px;
       color: var(--x-html-select-text-color);
     }
-    &::after {
-      border-left-width: 3px;
-      border-right-width: 3px;
-      border-top-width: 4px;
-      margin-right: 6px;
+    > .${NS}-icon {
+      right: 2px;
+      top: 4px;
     }
   }
 `;
@@ -253,7 +252,7 @@ export function Pagination({
               onPageChange?.({ page, pageSize });
             }}
             minimal={true}
-            icon={<Icon icon={'arrow-back-24'} iconSize={12} />}
+            icon={<ArrowLeftIcon size={12} />}
           >
             <T id="previous" />
           </StyledPreviousButton>
@@ -288,7 +287,7 @@ export function Pagination({
               onPageChange?.({ page, pageSize });
             }}
             minimal={true}
-            icon={<Icon icon={'arrow-forward-24'} iconSize={12} />}
+            icon={<ArrowRightIcon size={12} />}
           >
             <T id="next" />
           </StyledNextButton>

@@ -7,6 +7,11 @@ import {
   Popover,
   Tooltip,
 } from '@blueprintjs/core';
+import {
+  ChartStackedBarFullIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -354,7 +359,7 @@ export function PurchaseBatchAllocationsPopover({
                       <Button
                         small={true}
                         minimal={true}
-                        icon={'trash'}
+                        icon={<TrashIcon />}
                         onClick={() => removeRow(row.key)}
                       />
                     </td>
@@ -369,7 +374,12 @@ export function PurchaseBatchAllocationsPopover({
               'batch-allocations__toolbar batch-allocations__toolbar--purchase'
             }
           >
-            <Button small={true} minimal={true} icon={'add'} onClick={addRow}>
+            <Button
+              small={true}
+              minimal={true}
+              icon={<PlusIcon />}
+              onClick={addRow}
+            >
               <T id={'batch.allocate.add_batch'} />
             </Button>
             <div className={'batch-allocations__toolbar-meta'}>
@@ -411,7 +421,7 @@ export function PurchaseBatchAllocationsPopover({
         <Button
           small={true}
           minimal={true}
-          icon={'full-stacked-chart'}
+          icon={<ChartStackedBarFullIcon />}
           intent={allocations?.length ? Intent.SUCCESS : Intent.NONE}
           aria-label={intl.get('batch.allocate.purchase_tooltip')}
         />

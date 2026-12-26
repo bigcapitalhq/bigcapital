@@ -11,50 +11,35 @@ import { events } from '@/common/events/events';
 
 @Injectable()
 export class ExpensesWriteGLSubscriber {
-  /**
-   * @param {ExpenseGLEntriesStorageService} expenseGLEntries - Expense GL entries storage service.
-   */
+  /** Connects expense events to the ledger in the originating transaction. */
   constructor(
     private readonly expenseGLEntries: ExpenseGLEntriesStorageService,
   ) {}
 
-  /**
-   * Handles the writing journal entries once the expense created.
-   * @param {IExpenseCreatedPayload} payload -
-   */
-  @OnEvent(events.expenses.onCreated)
+  /** Posts a newly created expense when it is published. */
+  @OnEvent(events.expenses.onCreated, { suppressErrors: false })
   public async handleWriteGLEntriesOnceCreated({
     expense,
     trx,
   }: IExpenseCreatedPayload) {
-    // In case expense published, write journal entries.
     if (!expense.publishedAt) return;
 
     await this.expenseGLEntries.writeExpenseGLEntries(expense.id, trx);
   }
 
-  /**
-   * Handle writing expense journal entries once the expense edited.
-   * @param {IExpenseEventEditPayload} payload -
-   */
-  @OnEvent(events.expenses.onEdited)
+  /** Replaces the postings for an edited, published expense. */
+  @OnEvent(events.expenses.onEdited, { suppressErrors: false })
   public async handleRewriteGLEntriesOnceEdited({
-    expenseId: _expenseId,
     expense,
-    authorizedUser: _authorizedUser,
     trx,
   }: IExpenseEventEditPayload) {
-    // Cannot continue if the expense is not published.
     if (!expense.publishedAt) return;
 
     await this.expenseGLEntries.rewriteExpenseGLEntries(expense.id, trx);
   }
 
-  /**
-   * Reverts expense journal entries once the expense deleted.
-   * @param {IExpenseEventDeletePayload} payload -
-   */
-  @OnEvent(events.expenses.onDeleted)
+  /** Reverses the postings for a deleted expense. */
+  @OnEvent(events.expenses.onDeleted, { suppressErrors: false })
   public async handleRevertGLEntriesOnceDeleted({
     expenseId,
     trx,
@@ -62,16 +47,12 @@ export class ExpensesWriteGLSubscriber {
     await this.expenseGLEntries.revertExpenseGLEntries(expenseId, trx);
   }
 
-  /**
-   * Handles writing expense journal once the expense publish.
-   * @param {IExpenseEventPublishedPayload} payload -
-   */
-  @OnEvent(events.expenses.onPublished)
+  /** Writes the journal entries when a draft is published. */
+  @OnEvent(events.expenses.onPublished, { suppressErrors: false })
   public async handleWriteGLEntriesOncePublished({
     expense,
     trx,
   }: IExpenseEventPublishedPayload) {
-    // In case expense published, write journal entries.
     if (!expense.publishedAt) return;
 
     await this.expenseGLEntries.rewriteExpenseGLEntries(expense.id, trx);

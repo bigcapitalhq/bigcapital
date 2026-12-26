@@ -9,15 +9,18 @@ import {
   Tooltip,
   Position,
 } from '@blueprintjs/core';
+import { RowsThreeIcon, RowsTwoIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import React from 'react';
+import intl from 'react-intl-universal';
 import Style from './style.module.scss';
-import { Icon, T } from '@/components';
+import { T } from '@/components';
 import { DEFAULT_TABLE_SIZE, getTableSize } from '@/constants/tables';
 
 interface DashboardRowsHeightButtonProps {
   initialValue?: any;
   value?: any;
+  showMenuIcons?: boolean;
   onChange?: (size: any, event?: React.SyntheticEvent) => void;
 }
 
@@ -27,6 +30,7 @@ interface DashboardRowsHeightButtonProps {
 export function DashboardRowsHeightButton({
   initialValue = DEFAULT_TABLE_SIZE,
   value,
+  showMenuIcons = false,
   onChange,
 }: DashboardRowsHeightButtonProps) {
   const [localSize, setLocalSize] = React.useState(
@@ -43,8 +47,8 @@ export function DashboardRowsHeightButton({
     setLocalSize(size);
     onChange && onChange(size, event);
   };
-  // Button icon name.
-  const btnIcon = `table-row-${localSize}`;
+  // The button icon reflects the current row height.
+  const btnIcon = localSize === 'medium' ? <RowsTwoIcon /> : <RowsThreeIcon />;
 
   return (
     <Popover
@@ -53,10 +57,12 @@ export function DashboardRowsHeightButton({
         <Menu className={Style.menu}>
           <MenuDivider title={<T id={'dashboard.rows_height'} />} />
           <MenuItem
+            icon={showMenuIcons ? <RowsThreeIcon /> : undefined}
             onClick={handleItemClick('small')}
             text={<T id={'dashboard.row_small'} />}
           />
           <MenuItem
+            icon={showMenuIcons ? <RowsTwoIcon /> : undefined}
             onClick={handleItemClick('medium')}
             text={<T id={'dashboard.row_medium'} />}
           />
@@ -75,7 +81,8 @@ export function DashboardRowsHeightButton({
       >
         <Button
           className={clsx(Classes.MINIMAL, Style.button)}
-          icon={<Icon icon={btnIcon} iconSize={16} />}
+          icon={btnIcon}
+          aria-label={intl.get('dashboard.rows_height')}
         />
       </Tooltip>
     </Popover>

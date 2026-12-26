@@ -32,6 +32,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
@@ -439,6 +440,7 @@ export function useSendCreditNoteMail(
   });
 }
 
+/** Loads sender options and defaults for each new credit note email draft. */
 export function useCreditNoteMailState(
   creditNoteId: number,
   props?: UseQueryOptions<CreditNoteMailStateResponse, Error>,
@@ -446,6 +448,7 @@ export function useCreditNoteMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: creditNotesKeys.mailOptions(creditNoteId),
     queryFn: () => fetchCreditNoteMail(fetcher, creditNoteId),

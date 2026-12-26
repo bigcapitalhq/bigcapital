@@ -1,6 +1,5 @@
 import { BankRulesAlerts } from '../Banking/Rules/RulesList/BankRulesAlerts';
 import { BrandingTemplatesAlerts } from '../BrandingTemplates/alerts/BrandingTemplatesAlerts';
-import { BudgetsAlerts } from '../Budgets/alerts';
 import { CashflowAlerts } from '../CashFlow/CashflowAlerts';
 import { PaymentMethodsAlerts } from '../Preferences/PaymentMethods/alerts/PaymentMethodsAlerts';
 import { SubscriptionAlerts } from '../Subscriptions/alerts/alerts';
@@ -32,6 +31,7 @@ import { TaxRatesAlerts } from '@/containers/TaxRates/alerts';
 import { TransactionsLockingAlerts } from '@/containers/TransactionsLocking/TransactionsLockingAlerts';
 import { VendorsAlerts } from '@/containers/Vendors/VendorsAlerts';
 import { WarehousesTransfersAlerts } from '@/containers/WarehouseTransfers/WarehousesTransfersAlerts';
+import { BudgetsAlerts } from '@/ee/budgets/containers/alerts';
 import WorkspacesAlerts from '@/ee/workspaces/containers/Alerts/WorkspacesAlerts';
 
 export interface RegisteredAlert {

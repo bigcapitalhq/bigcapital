@@ -1,3 +1,8 @@
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+} from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React, { useContext } from 'react';
 import { ScrollSyncPane } from 'react-scroll-sync';
@@ -26,12 +31,11 @@ function TableHeaderCell({ column, index }: TableHeaderCellProps) {
     >
       <If condition={!!expandable && index + 1 === expandToggleColumn}>
         <span {...getToggleAllRowsExpandedProps()} className="expand-toggle">
-          <span
-            className={classNames({
-              'arrow-down': isAllRowsExpanded,
-              'arrow-right': !isAllRowsExpanded,
-            })}
-          />
+          {isAllRowsExpanded ? (
+            <CaretDownIcon className="expand-arrow" />
+          ) : (
+            <CaretRightIcon className="expand-arrow" />
+          )}
         </span>
       </If>
 
@@ -44,15 +48,11 @@ function TableHeaderCell({ column, index }: TableHeaderCellProps) {
         {column.render('Header')}
 
         <If condition={column.isSorted}>
-          <span
-            className={classNames(
-              {
-                'sort-icon--desc': column.isSortedDesc,
-                'sort-icon--asc': !column.isSortedDesc,
-              },
-              'sort-icon',
-            )}
-          ></span>
+          {column.isSortedDesc ? (
+            <CaretDownIcon className="sort-icon" />
+          ) : (
+            <CaretUpIcon className="sort-icon" />
+          )}
         </If>
       </div>
 
@@ -84,7 +84,7 @@ function TableHeaderGroup({ headerGroup }: TableHeaderGroupProps) {
 
 export default function TableHeader() {
   const {
-    table: { headerGroups, page },
+    table: { headerGroups },
     props: {
       TableHeaderSkeletonRenderer,
       headerLoading,

@@ -1,4 +1,5 @@
 import { Position, SegmentedControl } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
 import React from 'react';
@@ -12,7 +13,6 @@ import {
   FSelect,
   FieldRequiredHint,
   Hint,
-  Icon,
   Stack,
 } from '@/components';
 import { JournalExchangeRateInputField } from '@/containers/Accounting/MakeJournal/components';
@@ -64,7 +64,7 @@ export function RecurringJournalFormFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField
@@ -86,7 +86,7 @@ export function RecurringJournalFormFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField

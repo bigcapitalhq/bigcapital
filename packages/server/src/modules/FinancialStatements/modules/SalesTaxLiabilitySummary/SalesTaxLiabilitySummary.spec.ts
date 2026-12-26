@@ -34,6 +34,24 @@ const createSummary = ({
 };
 
 describe('SalesTaxLiabilitySummary', () => {
+  /** Keeps gross collections separate from the tax reversed by a credit or refund. */
+  function verifyRefundedTax() {
+    const summary = createSummary({
+      payable: { 1: { taxRateId: 1, credit: 100, debit: 25 } },
+      sales: { 1: { taxRateId: 1, credit: 1000, debit: 250 } },
+    });
+
+    const { total } = summary.reportData();
+    expect(total.taxableAmount.amount).toBe(750);
+    expect(total.collectedTaxAmount.amount).toBe(100);
+    expect(total.taxAmount.amount).toBe(75);
+  }
+
+  it(
+    'separates collected tax from the net tax after refunds',
+    verifyRefundedTax,
+  );
+
   it('calculates the tax percentage from the payable tax over the taxable sales', () => {
     const summary = createSummary({
       payable: { 1: { taxRateId: 1, credit: 100, debit: 0 } },

@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import { AccountEmailPolicy } from '@/modules/Auth/email.policy';
 import { AcceptInviteUserService } from './AcceptInviteUser.service';
 import { ERRORS } from '../Users.constants';
 
@@ -17,11 +19,14 @@ describe('AcceptInviteUserService', () => {
     metadata: { name: 'Acme' },
   } as any;
 
+  /** Builds the acceptance service with the chosen email policy and stored invite. */
   const buildService = ({
+    blockDisposableEmails = false,
     foundInvite = invite,
     foundTenant = tenant,
     systemUser = { id: 10 },
   }: {
+    blockDisposableEmails?: boolean;
     foundInvite?: typeof invite | null;
     foundTenant?: typeof tenant | null;
     systemUser?: { id: number } | null;
@@ -76,6 +81,9 @@ describe('AcceptInviteUserService', () => {
       eventEmitter as any,
       cls as any,
       systemKnex as any,
+      new AccountEmailPolicy(
+        new ConfigService({ auth: { blockDisposableEmails } }),
+      ),
     );
 
     return {
@@ -127,6 +135,42 @@ describe('AcceptInviteUserService', () => {
       lastName: 'Doe',
       password: 'StrongPassword123!',
     };
+
+    /** Keeps previously issued public-inbox invitations usable by default. */
+    it('checks and accepts a public inbox invitation when blocking is off', async () => {
+      const email = 'invitee@mailinator.com';
+      const { service, userTenantQuery } = buildService({
+        foundInvite: { ...invite, email },
+      });
+      await expect(service.checkInvite(invite.token)).resolves.toMatchObject({
+        inviteToken: { email },
+      });
+      await service.acceptInvite(invite.token, inviteUserDTO);
+      expect(userTenantQuery.insert).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      'invitee@mailinator.com',
+      'invitee@mailinator.com,other@example.org',
+    ])(
+      'rejects a legacy invitation to %s at both check and acceptance',
+      /** Prevents previously issued public-inbox tokens from granting membership. */
+      async (email) => {
+        const { service, userTenantQuery, eventEmitter } = buildService({
+          blockDisposableEmails: true,
+          foundInvite: { ...invite, email },
+        });
+        const invalid = { errorType: ERRORS.INVITE_TOKEN_INVALID };
+        await expect(service.checkInvite(invite.token)).rejects.toMatchObject(
+          invalid,
+        );
+        await expect(
+          service.acceptInvite(invite.token, inviteUserDTO),
+        ).rejects.toMatchObject(invalid);
+        expect(userTenantQuery.insert).not.toHaveBeenCalled();
+        expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
+      },
+    );
 
     it('locks the invite row and links the user to the tenant', async () => {
       const { service, inviteQuery, userTenantQuery, eventEmitter } =

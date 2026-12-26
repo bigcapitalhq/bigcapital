@@ -1,4 +1,10 @@
 .dashboard__insider--items-list {
+  .item-thumbnail-cell {
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
   .quantity_on_hand {
     color: #ff0000;
   }

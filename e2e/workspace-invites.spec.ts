@@ -1,4 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { enableEnterpriseForTests } from './_api';
+
+test.beforeAll(enableEnterpriseForTests);
 
 const organizationId = 'new-workspace';
 

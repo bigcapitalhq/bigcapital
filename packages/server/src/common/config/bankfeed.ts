@@ -1,7 +1,7 @@
 import { registerAs } from '@nestjs/config';
+import { isPlaidConfigured } from './plaid';
 
+/** Enables bank feeds by default when Plaid credentials are configured. */
 export default registerAs('bankfeed', () => ({
-  enabled:
-    process.env.BANK_FEED_ENABLED === 'true' ||
-    process.env.BANK_FEED_ENABLED === 'yes',
+  enabled: isPlaidConfigured(),
 }));

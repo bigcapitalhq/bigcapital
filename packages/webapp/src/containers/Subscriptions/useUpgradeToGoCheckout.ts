@@ -1,45 +1,32 @@
 import { Intent } from '@blueprintjs/core';
-import { useCallback } from 'react';
-import { openPendingTab, redirectPendingTab } from './_utils';
-import { useBillingPageBoot } from './BillingPageBoot';
+import intl from 'react-intl-universal';
+import { openBillingUrl } from './_utils';
+import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
 import { AppToaster } from '@/components';
 import { useCreateSubscriptionCheckoutSession } from '@/hooks/query/subscription';
 
 /**
- * Starts a Stripe Checkout session for the Go monthly plan.
- * Shared by the trial banner and the subscription card upgrade CTA.
+ * Starts a Stripe Checkout session for the selected Go billing cycle.
+ * Shared by new subscribers and organizations upgrading to Go.
  */
-export function useUpgradeToGoCheckout() {
-  const { plans } = useBillingPageBoot();
+export function useUpgradeToGoCheckout(price?: SubscriptionPlanPrice) {
   const { mutateAsync: createCheckoutSession, isPending } =
     useCreateSubscriptionCheckoutSession();
 
-  const goPlan = plans.find((plan) => plan.slug === 'go') || plans[0];
-  const monthlyPrice = goPlan?.prices.find(
-    (price) => price.interval === 'month',
-  );
+  /** Keep the button loading until Stripe provides the checkout URL. */
+  async function upgrade() {
+    if (!price || isPending) return;
 
-  const upgrade = useCallback(() => {
-    if (!monthlyPrice) return;
-
-    const checkoutTab = openPendingTab();
-
-    createCheckoutSession({ planSlug: monthlyPrice.slug })
-      .then(({ url }) => {
-        redirectPendingTab(checkoutTab, url);
-      })
-      .catch(() => {
-        checkoutTab?.close();
-        AppToaster.show({
-          message: 'Unable to start the checkout. Please try again.',
-          intent: Intent.DANGER,
-        });
+    try {
+      const { url } = await createCheckoutSession({ planSlug: price.slug });
+      openBillingUrl(url);
+    } catch {
+      AppToaster.show({
+        message: intl.get('billing.checkout.error'),
+        intent: Intent.DANGER,
       });
-  }, [createCheckoutSession, monthlyPrice]);
+    }
+  }
 
-  return {
-    upgrade,
-    isPending,
-    canUpgrade: !!monthlyPrice,
-  };
+  return { upgrade, isPending };
 }

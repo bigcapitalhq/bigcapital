@@ -1,3 +1,6 @@
+import { Features } from '@/common/types/Features';
+import type { FeaturesManager } from '@/modules/Features/FeaturesManager';
+import { BatchesSubscriber } from './BatchesSubscriber';
 import { BatchesValidators } from './BatchesValidators.service';
 import { BATCHES_ERRORS } from './types/Batches.types';
 import type { BatchesBalanceService } from './BatchesBalance.service';
@@ -21,7 +24,97 @@ describe('required item batches', () => {
       }),
     }),
   }));
-  const validator = new BatchesValidators(batches as any, items as any, null);
+  const accessible = jest.fn().mockResolvedValue(true);
+  const validator = new BatchesValidators(batches as any, items as any, null, {
+    accessible,
+  } as unknown as FeaturesManager);
+  const subscriber = new BatchesSubscriber(validator);
+
+  /** Both single and split allocations require batch access on document writes. */
+  it('rejects allocations submitted on creation and edit when batch tracking is off', async () => {
+    accessible.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    await expect(
+      subscriber.onBillCreating({
+        billDTO: { entries: [{ itemId: 1, batchId: 5 }] },
+      } as any),
+    ).rejects.toMatchObject({
+      errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+    });
+    await expect(
+      subscriber.onBillEditing({
+        billDTO: {
+          entries: [{ itemId: 1, batches: [{ batchId: 6, quantity: 1 }] }],
+        },
+      } as any),
+    ).rejects.toMatchObject({
+      errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+    });
+    expect(accessible).toHaveBeenCalledWith(Features.BATCH_TRACKING);
+  });
+
+  it.each([
+    ['onBillOpening', 'oldBill'],
+    ['onSaleInvoiceDelivering', 'oldSaleInvoice'],
+    ['onSaleReceiptClosing', 'oldSaleReceipt'],
+    ['onCreditNoteOpening', 'oldCreditNote'],
+    ['onVendorCreditOpening', 'oldVendorCredit'],
+    ['onWarehouseTransferInitiate', 'oldWarehouseTransfer'],
+    ['onWarehouseTransferTransfer', 'oldWarehouseTransfer'],
+    ['onInventoryAdjustmentPublishing', 'oldInventoryAdjustment'],
+  ] as const)(
+    'checks current access to saved batch allocations on %s',
+    /** Prevents posting a draft whose allocations were saved before revocation. */
+    async (action, document) => {
+      accessible.mockResolvedValueOnce(false);
+      const entries = [{ itemId: 1, batchId: 5 }];
+      await expect(
+        subscriber[action]({ [document]: { entries } } as any),
+      ).rejects.toMatchObject({
+        errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+      });
+      expect(accessible).toHaveBeenLastCalledWith(Features.BATCH_TRACKING);
+    },
+  );
+
+  /** Split allocations may be stored without a single batch identifier. */
+  it('rechecks split allocations before opening a saved bill', async () => {
+    const oldBill = {
+      entries: [{ itemId: 1, batches: [{ batchId: 5, quantity: 1 }] }],
+    };
+    accessible.mockResolvedValueOnce(false);
+    await expect(
+      subscriber.onBillOpening({ oldBill } as any),
+    ).rejects.toMatchObject({
+      errorType: BATCHES_ERRORS.BATCH_FEATURE_NOT_ENABLED,
+    });
+    await expect(
+      subscriber.onBillOpening({ oldBill } as any),
+    ).resolves.toBeUndefined();
+  });
+
+  /** Ordinary entries can still be submitted and posted without checking the feature. */
+  it('keeps ordinary writes and posting untracked bills available', async () => {
+    accessible.mockClear();
+    itemQuery.whereIn.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await expect(
+      subscriber.onBillCreating({
+        billDTO: { entries: [{ itemId: 2, batchId: null, batches: [] }] },
+      } as any),
+    ).resolves.toBeUndefined();
+    await expect(
+      subscriber.onBillOpening({
+        oldBill: { entries: [{ itemId: 2, batchId: null, batches: [] }] },
+      } as any),
+    ).resolves.toBeUndefined();
+    expect(accessible).not.toHaveBeenCalled();
+  });
+
+  /** Feature access never replaces batch ownership validation. */
+  it('validates submitted allocations against the item when tracking is on', async () => {
+    await expect(
+      validator.validateEntriesBatches([{ itemId: 2, batchId: 5 }]),
+    ).rejects.toMatchObject({ errorType: BATCHES_ERRORS.BATCH_ITEM_MISMATCH });
+  });
 
   it('reports every unassigned tracked line in document order, including repeated items', async () => {
     await expect(
@@ -84,9 +177,14 @@ describe('warehouse batch availability', () => {
     async (_batches, _exclude, warehouseId) =>
       new Map([[1, warehouseId === 2 ? 4 : 3]]),
   );
-  const validators = new BatchesValidators(batchModel as any, jest.fn(), {
-    getAvailableQuantities,
-  } as unknown as BatchesBalanceService);
+  const validators = new BatchesValidators(
+    batchModel as any,
+    jest.fn(),
+    { getAvailableQuantities } as unknown as BatchesBalanceService,
+    {
+      accessible: jest.fn().mockResolvedValue(true),
+    } as unknown as FeaturesManager,
+  );
 
   it('checks each line against its warehouse, including document-level defaults', async () => {
     await validators.validateEntriesBatches(

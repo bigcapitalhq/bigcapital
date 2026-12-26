@@ -1,23 +1,13 @@
-import { useFormikContext } from 'formik';
 import { SendViewPreviewHeader } from '../../Estimates/SendMailViewDrawer/SendMailViewPreviewHeader';
 import { useSendReceiptMailSubject } from './_hooks';
-import { ReceiptSendMailFormValues } from './_types';
 import { useReceiptSendMailBoot } from './ReceiptSendMailBoot';
 
+/** Shows the receipt subject and the draft's current sender and recipients. */
 export function ReceiptSendMailPreviewHeader() {
   const subject = useSendReceiptMailSubject();
   const { receiptMailState } = useReceiptSendMailBoot();
-  const {
-    values: { to, from },
-  } = useFormikContext<ReceiptSendMailFormValues>();
 
   return (
-    <SendViewPreviewHeader
-      companyName={receiptMailState?.companyName || ''}
-      customerName={receiptMailState?.customerName || ''}
-      subject={subject}
-      from={from}
-      to={to}
-    />
+    <SendViewPreviewHeader mailState={receiptMailState} subject={subject} />
   );
 }

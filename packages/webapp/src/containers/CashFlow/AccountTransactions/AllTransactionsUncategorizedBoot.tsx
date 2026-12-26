@@ -2,14 +2,14 @@ import * as FF from 'fp-ts/function';
 import React from 'react';
 import { withBanking } from '../withBanking';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
+import type { UncategorizedTransactionRow } from './UncategorizedTransactions/hooks';
 import type { WithBankingProps } from '../withBanking';
-import type { UncategorizedTransactionResponse } from '@bigcapital/sdk-ts';
 import { IntersectionObserver } from '@/components';
 import { useAccountUncategorizedTransactionsInfinity } from '@/hooks/query';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
 export interface AccountUncategorizedTransactionsContextValue {
-  uncategorizedTransactions: UncategorizedTransactionResponse[];
+  uncategorizedTransactions: UncategorizedTransactionRow[];
   isUncategorizedTransactionFetching: boolean;
   isUncategorizedTransactionsLoading: boolean;
 }
@@ -23,6 +23,11 @@ const AccountUncategorizedTransactionsContext =
   React.createContext<AccountUncategorizedTransactionsContextValue>(
     {} as AccountUncategorizedTransactionsContextValue,
   );
+
+/** Reads the transaction fields omitted from the SDK's list response schema. */
+function getTransactionRows(page: { data?: unknown[] }) {
+  return (page.data ?? []) as UncategorizedTransactionRow[];
+}
 
 /**
  * Account un-categorized transactions provider.
@@ -54,7 +59,7 @@ function AccountUncategorizedTransactionsBootRoot({
     isUncategorizedTransactionsSuccess
       ? uncategorizedTransactionsPage
       : undefined,
-    (page) => (page.data ?? []) as UncategorizedTransactionResponse[],
+    getTransactionRows,
   );
   // Handle the observer inersection.
   const handleObserverInteract = React.useCallback(() => {
@@ -79,7 +84,9 @@ function AccountUncategorizedTransactionsBootRoot({
   return (
     <AccountUncategorizedTransactionsContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
+      {hasUncategorizedTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </AccountUncategorizedTransactionsContext.Provider>
   );
 }

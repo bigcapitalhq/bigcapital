@@ -1,8 +1,9 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { InvoiceExchangeRateInputField } from './components';
@@ -18,7 +19,6 @@ import {
   CustomersSelect,
   Stack,
   FInputGroup,
-  Icon,
   FDateInput,
 } from '@/components';
 import { useCustomerUpdateExRate } from '@/containers/Entries/withExRateItemEntriesPriceRecalc';
@@ -73,7 +73,7 @@ export function InvoiceFormHeaderFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField
@@ -96,7 +96,7 @@ export function InvoiceFormHeaderFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
           }}
           fill
@@ -125,6 +125,7 @@ export function InvoiceFormHeaderFields() {
 function InvoiceFormCustomerSelect() {
   const { values, setFieldValue } = useFormikContext<InvoiceFormValues>();
   const { customers } = useInvoiceFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
@@ -145,6 +146,8 @@ function InvoiceFormCustomerSelect() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={customerNameFieldShouldUpdate}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -155,7 +158,7 @@ function InvoiceFormCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customerNameFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
           buttonProps={{ 'data-testId': 'invoice-customer-select' }}
         />
         {values.customerId && (

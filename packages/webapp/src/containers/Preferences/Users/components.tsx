@@ -8,10 +8,18 @@ import {
   MenuItem,
   Position,
 } from '@blueprintjs/core';
+import {
+  DotsThreeIcon,
+  PaperPlaneIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { User } from '@bigcapital/sdk-ts';
-import { FormattedMessage as T, Icon, If } from '@/components';
+import { FormattedMessage as T, If } from '@/components';
 import { safeCallback, firstLettersArgs } from '@/utils';
 
 // The SDK User type is narrower than what the runtime exposes; preserve the
@@ -55,7 +63,7 @@ export function ActionsMenu({
     <Menu>
       <If condition={!!original.inviteAcceptedAt}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_user')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -65,13 +73,13 @@ export function ActionsMenu({
           <MenuItem
             text={intl.get('inactivate_user')}
             onClick={safeCallback(onInactivate, original)}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
           />
         ) : (
           <MenuItem
             text={intl.get('activate_user')}
             onClick={safeCallback(onActivate, original)}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
           />
         )}
       </If>
@@ -80,12 +88,12 @@ export function ActionsMenu({
         <MenuItem
           text={'Resend invitation'}
           onClick={safeCallback(onResendInvitation, original)}
-          icon={<Icon icon="send" iconSize={16} />}
+          icon={<PaperPlaneIcon />}
         />
       </If>
 
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('delete_user')}
         onClick={safeCallback(onDelete, original)}
         intent={Intent.DANGER}
@@ -127,7 +135,7 @@ function ActionsCell(props: ActionsCellProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

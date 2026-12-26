@@ -42,10 +42,12 @@ export class LedgerEntriesStorageService {
     const saveEntryQueue = async.queue(this.saveEntryTask.bind(this), 10);
     const entries = ledger.filter(filterBlankEntry).getEntries();
 
-    entries.forEach((entry) => {
-      saveEntryQueue.push({ entry, trx });
-    });
-    if (entries.length > 0) await saveEntryQueue.drain();
+    await Promise.all(
+      entries.map(
+        /** Fails the posting when a ledger entry cannot be stored. */
+        (entry) => saveEntryQueue.pushAsync({ entry, trx }),
+      ),
+    );
   };
 
   /**

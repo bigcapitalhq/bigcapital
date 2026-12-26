@@ -3,6 +3,7 @@ export const TABLES = {
   INVENTORY_ADJUSTMENTS: 'inventory_adjustment',
   ESTIMATES: 'estimates',
   INVOICES: 'invoices',
+  SALES_CHANNELS: 'sales_channels',
   RECURRING_INVOICES: 'recurring_invoices',
   RECEIPTS: 'receipts',
   PAYMENT_RECEIVES: 'payment_receives',
@@ -14,6 +15,7 @@ export const TABLES = {
   MANUAL_JOURNALS: 'manual_journal',
   RECURRING_JOURNALS: 'recurring_journals',
   EXPENSES: 'expenses',
+  DOCUMENTS: 'documents',
   CASHFLOW_ACCOUNTS: 'cashflow_accounts',
   CASHFLOW_Transactions: 'cashflow_transactions',
   UNCATEGORIZED_BANK_TRANSACTION: 'UNCATEGORIZED_BANK_TRANSACTION',
@@ -24,6 +26,7 @@ export const TABLES = {
   RECONCILIATIONS: 'reconciliations',
   UNCATEGORIZED_ACCOUNT_TRANSACTIONS: 'UNCATEGORIZED_ACCOUNT_TRANSACTIONS',
   EXCLUDED_BANK_TRANSACTIONS: 'EXCLUDED_BANK_TRANSACTIONS',
+  PENDING_BANK_TRANSACTIONS: 'PENDING_BANK_TRANSACTIONS',
 } as const;
 
 export const TABLE_SIZE = {

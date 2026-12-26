@@ -1,24 +1,37 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Knex } from 'knex';
 import { ERRORS } from '../constants';
 import { SaleReceipt } from '../models/SaleReceipt';
 import { Account } from '@/modules/Accounts/models/Account.model';
 import { ServiceError } from '@/modules/Items/ServiceError';
+import { LedgerStorageService } from '@/modules/Ledger/LedgerStorage.service';
 import { ACCOUNT_PARENT_TYPE } from '@/constants/accounts';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class SaleReceiptValidators {
-  /**
-   * @param {TenantModelProxy<typeof SaleReceipt>} saleReceiptModel - Sale receipt model.
-   * @param {TenantModelProxy<typeof Account>} accountModel - Account model.
-   */
+  /** Provides access to the receipt, its deposit account and its current postings. */
   constructor(
+    private readonly ledgerStorage: LedgerStorageService,
+
     @Inject(SaleReceipt.name)
     private saleReceiptModel: TenantModelProxy<typeof SaleReceipt>,
 
     @Inject(Account.name)
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
+
+  /** Rejects changes to receipts with a reconciled posting. */
+  public validateReceiptNotReconciled(
+    saleReceiptId: number,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    return this.ledgerStorage.validateReferenceNotReconciled(
+      saleReceiptId,
+      'SaleReceipt',
+      trx,
+    );
+  }
 
   /**
    * Validates the sale receipt existence.

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { MenuItem } from '@blueprintjs/core';
+import { BlankIcon, CheckIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { FMultiSelect } from '../Forms';
@@ -38,7 +39,7 @@ const branchItemRenderer = (
     <MenuItem
       active={modifiers.active}
       disabled={modifiers.disabled}
-      icon={isSelected ? 'tick' : 'blank'}
+      icon={isSelected ? <CheckIcon /> : <BlankIcon />}
       text={branch.name}
       label={branch.code}
       key={branch.id}

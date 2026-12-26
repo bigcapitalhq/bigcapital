@@ -1,4 +1,5 @@
 import { Button, InputGroup, Popover, Spinner } from '@blueprintjs/core';
+import { MagnifyingGlassIcon, XIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { Box } from '../Layout/Box/Box';
@@ -9,6 +10,7 @@ interface DashboardSearchButtonProps {
   isLoading?: boolean;
 }
 
+/** Opens the list search field and lets the user clear its current value. */
 export function DashboardSearchButton({
   value,
   onChange,
@@ -39,7 +41,7 @@ export function DashboardSearchButton({
                 {value.length > 0 && (
                   <Button
                     minimal
-                    icon="cross"
+                    icon={<XIcon />}
                     aria-label={intl.get('clear')}
                     onClick={handleClear}
                   />
@@ -57,7 +59,7 @@ export function DashboardSearchButton({
     >
       <Button
         minimal
-        icon="search"
+        icon={<MagnifyingGlassIcon />}
         aria-label={intl.get('search')}
         active={value.length > 0}
       />

@@ -6,6 +6,7 @@ import {
 } from '../types/BillPayments.types';
 import { BillPayment } from '../models/BillPayment';
 import { BillPaymentEntry } from '../models/BillPaymentEntry';
+import { BillPaymentValidators } from './BillPaymentValidators.service';
 import { UnitOfWork } from '../../Tenancy/TenancyDB/UnitOfWork.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
@@ -13,15 +14,11 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeleteBillPayment {
-  /**
-   * @param {EventPublisher} eventPublisher - Event publisher.
-   * @param {UnitOfWork} uow - Unit of work.
-   * @param {typeof BillPayment} billPaymentModel - Bill payment model.
-   * @param {typeof BillPaymentEntry} billPaymentEntryModel - Bill payment entry model.
-   */
+  /** Provides the payment models, transaction and validation services. */
   constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
+    private readonly validators: BillPaymentValidators,
 
     @Inject(BillPayment.name)
     private readonly billPaymentModel: TenantModelProxy<typeof BillPayment>,
@@ -42,16 +39,16 @@ export class DeleteBillPayment {
     billPaymentId: number,
     trx?: Knex.Transaction,
   ) {
-    // Retrieve the bill payment or throw not found service error.
-    const oldBillPayment = await this.billPaymentModel()
-      .query()
-      .withGraphFetched('entries')
-      .findById(billPaymentId)
-      .throwIfNotFound();
-
-    // Deletes the bill transactions with associated transactions under
-    // unit-of-work environment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldBillPayment = await this.billPaymentModel()
+        .query(trx)
+        .withGraphFetched('entries')
+        .findById(billPaymentId)
+        .forUpdate()
+        .throwIfNotFound();
+
+      await this.validators.validatePaymentNotReconciled(billPaymentId, trx);
+
       // Triggers `onBillPaymentDeleting` payload.
       await this.eventEmitter.emitAsync(events.billPayment.onDeleting, {
         oldBillPayment,

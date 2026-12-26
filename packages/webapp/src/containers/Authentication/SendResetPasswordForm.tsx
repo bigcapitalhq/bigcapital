@@ -1,9 +1,8 @@
 import { Intent } from '@blueprintjs/core';
-import { Form } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { AuthSubmitButton } from './_components';
+import { AuthForm, AuthSubmitButton } from './_components';
 import { FInputGroup, FFormGroup, FormattedMessage as T } from '@/components';
 
 /**
@@ -15,7 +14,7 @@ export function SendResetPasswordForm({
   isSubmitting: boolean;
 }) {
   return (
-    <Form>
+    <AuthForm>
       <TopParagraph>
         <T id={'enter_the_email_address_associated_with_your_account'} />
       </TopParagraph>
@@ -33,7 +32,7 @@ export function SendResetPasswordForm({
       >
         <T id={'reset_password'} />
       </AuthSubmitButton>
-    </Form>
+    </AuthForm>
   );
 }
 

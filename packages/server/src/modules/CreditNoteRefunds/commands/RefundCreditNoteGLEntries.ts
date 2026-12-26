@@ -4,7 +4,6 @@ import { RefundCreditNote } from '../models/RefundCreditNote';
 import { Ledger } from '@/modules/Ledger/Ledger';
 import { Knex } from 'knex';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
-import { Account } from '@/modules/Accounts/models/Account.model';
 import { ILedgerEntry } from '@/modules/Ledger/types/Ledger.types';
 import { AccountNormal } from '@/interfaces/Account';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
@@ -16,9 +15,6 @@ export class RefundCreditNoteGLEntries {
   constructor(
     private readonly ledgerStorage: LedgerStorageService,
     private readonly accountRepository: AccountRepository,
-
-    @Inject(Account.name)
-    private readonly accountModel: TenantModelProxy<typeof Account>,
 
     @Inject(RefundCreditNote.name)
     private readonly refundCreditNoteModel: TenantModelProxy<
@@ -148,6 +144,15 @@ export class RefundCreditNoteGLEntries {
     const refundCreditNoteCashGL = new RefundCreditNoteCashGL(refundCreditNote)
       .setDiscountAccountId(discountAccount.id)
       .setAdjustmentAccountId(adjustmentAccount.id);
+    if (
+      refundCreditNote.creditNote.entries.some(
+        /** Only taxable credits need a tax payable account. */
+        (entry) => entry.taxRate > 0,
+      )
+    ) {
+      const tax = await this.accountRepository.findOrCreateTaxPayable({}, trx);
+      refundCreditNoteCashGL.setTaxPayableAccountId(tax.id);
+    }
 
     // Cash basis ledger entries.
     const cashLedger = refundCreditNoteCashGL.getLedger();
@@ -174,9 +179,12 @@ export class RefundCreditNoteGLEntries {
       .withGraphFetched('creditNote.entries.item');
 
     // Receivable account A/R.
-    const receivableAccount = await this.accountModel()
-      .query()
-      .findOne('slug', 'accounts-receivable');
+    const receivableAccount =
+      await this.accountRepository.findOrCreateAccountReceivable(
+        refundCreditNote.creditNote.currencyCode,
+        {},
+        trx,
+      );
 
     // Retrieve refund credit ledger entries.
     const ledger = await this.getRefundCreditNoteGLedger(

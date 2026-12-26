@@ -29,7 +29,7 @@ import { PreferencesAction } from '../Settings/Settings.types';
 import { AuditLogAction } from '../EE/AuditLogs/types/AuditLogs.types';
 import { AttachmentAction } from '../Attachments/Attachments.types';
 import { WarehouseTransferAction } from '../Warehouses/Warehouse.types';
-import { BudgetAction } from '../Budgets/types/Budgets.types';
+import { BudgetAction } from '../EE/Budgets/types/Budgets.types';
 import { Features } from '@/common/types/Features';
 
 export const AbilitySchema: ISubjectAbilitiesSchema[] = [
@@ -427,6 +427,7 @@ export const AbilitySchema: ISubjectAbilitiesSchema[] = [
   },
   {
     subject: AbilitySubject.AuditLog,
+    feature: Features.AUDIT_LOGS,
     subjectLabel: 'ability.audit_log',
     abilities: [{ key: AuditLogAction.View, label: 'ability.view' }],
   },

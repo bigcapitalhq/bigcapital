@@ -18,6 +18,7 @@ import {
 import { VendorFormContent } from './VendorFormContent';
 import { useVendorFormContext } from './VendorFormProvider';
 import type { VendorFormSubmitPayload } from './VendorFormProvider';
+import type { Vendor } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { inferDisplayNameFormat } from '@/components/Select/displayNameUtils';
 import { NS } from '@/constants/classes';
@@ -39,7 +40,7 @@ function VendorFormFormikBase({
     values: VendorFormValues,
     formArgs: FormikHelpers<VendorFormValues>,
     submitPayload: VendorFormSubmitPayload,
-    responseData?: unknown,
+    createdVendor?: Vendor,
   ) => void;
   onSubmitError?: (
     values: VendorFormValues,
@@ -79,7 +80,7 @@ function VendorFormFormikBase({
     return merged;
   }, [vendor, contactDuplicate, baseCurrency, initialValues]);
 
-  // Handles the form submit.
+  /** Submits the vendor form for creation or editing. */
   const handleFormSubmit = (
     values: VendorFormValues,
     form: FormikHelpers<VendorFormValues>,
@@ -88,7 +89,8 @@ function VendorFormFormikBase({
 
     setSubmitting(true);
 
-    const onSuccess = () => {
+    /** Reports the created vendor to the parent when the save completes. */
+    const onSuccess = (createdVendor: Vendor | void) => {
       AppToaster.show({
         message: intl.get(
           isNewMode
@@ -100,7 +102,7 @@ function VendorFormFormikBase({
       setSubmitting(false);
       resetForm();
 
-      saveInvoke(onSubmitSuccess, values, form, submitPayload);
+      saveInvoke(onSubmitSuccess, values, form, submitPayload, createdVendor);
     };
 
     const onError = () => {

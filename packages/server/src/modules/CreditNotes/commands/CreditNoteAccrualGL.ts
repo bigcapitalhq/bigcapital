@@ -4,12 +4,14 @@ import { AccountNormal } from '@/interfaces/Account';
 import { Ledger } from '@/modules/Ledger/Ledger';
 import { ItemEntry } from '@/modules/TransactionItemEntry/models/ItemEntry';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
+import { creditNoteTaxEntries } from './CreditNoteTaxes';
 
 export class CreditNoteAccrualGL {
   creditNoteModel: CreditNote;
   ARAccountId: number;
   discountAccountId: number;
   adjustmentAccountId: number;
+  private taxPayableAccountId: number;
 
   /**
    * @param {CreditNote} creditNoteModel - Credit note model.
@@ -24,6 +26,12 @@ export class CreditNoteAccrualGL {
    */
   public setARAccountId(ARAccountId: number) {
     this.ARAccountId = ARAccountId;
+    return this;
+  }
+
+  /** Sets the account from which the invoice's sales tax is reversed. */
+  public setTaxPayableAccountId(taxPayableAccountId: number) {
+    this.taxPayableAccountId = taxPayableAccountId;
     return this;
   }
 
@@ -115,6 +123,10 @@ export class CreditNoteAccrualGL {
       index: index + 2,
       itemId: entry.itemId,
       accountNormal: AccountNormal.CREDIT,
+      ...(entry.taxRate != null && {
+        taxRateId: entry.taxRateId,
+        taxRate: entry.taxRate,
+      }),
     };
   }
 
@@ -171,7 +183,12 @@ export class CreditNoteAccrualGL {
     const discountEntry = this.discountEntry;
     const adjustmentEntry = this.adjustmentEntry;
 
-    return [AREntry, discountEntry, adjustmentEntry, ...itemsEntries];
+    const taxes = creditNoteTaxEntries(
+      this.creditNoteModel,
+      this.creditNoteCommonEntry,
+      this.taxPayableAccountId,
+    );
+    return [AREntry, discountEntry, adjustmentEntry, ...itemsEntries, ...taxes];
   }
 
   /**

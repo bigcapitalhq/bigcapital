@@ -11,9 +11,19 @@ export class Mail {
   cc: string | string[];
   bcc: string | string[];
   replyTo: string | string[];
-  from: string = `${process.env.MAIL_FROM_NAME} ${process.env.MAIL_FROM_ADDRESS}`;
+  from: string = Mail.platformSender();
   data: { [key: string]: string | number };
   attachments: IMailAttachment[];
+
+  /** Quotes the platform display name so punctuation cannot split the From header. */
+  private static platformSender(): string {
+    const address = process.env.MAIL_FROM_ADDRESS?.trim() ?? '';
+    const name = process.env.MAIL_FROM_NAME?.trim();
+    if (!address || !name) return address;
+
+    const mailbox = address.replace(/^<([^<>]+)>$/, '$1');
+    return `${JSON.stringify(name)} <${mailbox}>`;
+  }
 
   /**
    * Mail options.

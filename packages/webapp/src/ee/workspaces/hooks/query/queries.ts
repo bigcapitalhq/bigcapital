@@ -21,7 +21,8 @@ import type {
   CreateWorkspaceResponse,
   SetDefaultWorkspaceBody,
 } from '@bigcapital/sdk-ts';
-import { useAuthOrganizationId } from '@/hooks/state';
+import { Features } from '@/constants/features';
+import { useAuthOrganizationId, useFeatureCan } from '@/hooks/state';
 import { useApiFetcher } from '@/hooks/useRequest';
 
 const commonInvalidateQueries = (
@@ -31,7 +32,7 @@ const commonInvalidateQueries = (
 };
 
 /**
- * Retrieve workspaces of the authenticated user.
+ * Loads the user’s workspaces only when the active organization has access.
  * @param options.includeInactive - Whether to include inactive workspaces (default: false)
  */
 export function useWorkspaces(
@@ -42,11 +43,16 @@ export function useWorkspaces(
 ) {
   const { includeInactive = false, ...props } = options;
   const currentOrganizationId = useAuthOrganizationId();
+  const { featureCan } = useFeatureCan();
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery<Workspace[]>({
     ...props,
-    queryKey: workspacesKeys.list({ includeInactive }),
+    enabled:
+      !!currentOrganizationId &&
+      featureCan(Features.Workspaces) &&
+      (props.enabled ?? true),
+    queryKey: workspacesKeys.list({ includeInactive, currentOrganizationId }),
     queryFn: () =>
       fetchWorkspaces(fetcher, {
         includeInactive: String(includeInactive),

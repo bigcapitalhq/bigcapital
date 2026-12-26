@@ -73,6 +73,9 @@ const buildService = () => {
   const service = new DeletePaymentReceivedService(
     eventPublisher as any,
     uow as any,
+    {
+      validatePaymentNotReconciled: jest.fn().mockResolvedValue(undefined),
+    } as any,
     paymentReceiveModel as any,
     paymentReceiveEntryModel as any,
   );

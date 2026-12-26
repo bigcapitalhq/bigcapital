@@ -10,6 +10,7 @@ import openExchange from './open-exchange';
 import posthog from './posthog';
 import stripePayment from './stripe-payment';
 import stripeBilling from './stripe-billing';
+import subscription from './subscription';
 import signupConfirmation from './signup-confirmation';
 import signupRestrictions from './signup-restrictions';
 import jwt from './jwt';
@@ -41,6 +42,7 @@ export const config = [
   posthog,
   stripePayment,
   stripeBilling,
+  subscription,
   signupConfirmation,
   signupRestrictions,
   jwt,

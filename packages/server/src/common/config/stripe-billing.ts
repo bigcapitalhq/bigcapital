@@ -3,8 +3,7 @@ import { registerAs } from '@nestjs/config';
 /**
  * Whether the required Stripe Billing credentials are defined.
  *
- * A deployment is considered Bigcapital Cloud once billing is configured;
- * self-hosted installations leave these variables unset.
+ * Credentials configure the billing integration independently of deployment mode.
  */
 export const isStripeBillingConfigured = (): boolean =>
   Boolean(

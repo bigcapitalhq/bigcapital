@@ -1,4 +1,5 @@
 import React from 'react';
+import { AbilitySubject, PreferencesAbility } from './abilityOption';
 import type { PreferencesMenuItem } from './types';
 import { FormattedMessage as T } from '@/components';
 import { Features } from '@/constants/features';
@@ -15,9 +16,26 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
     href: '/preferences/branding',
   },
   {
-    text: 'Billing',
+    text: <T id="mail_senders.title" />,
+    href: '/preferences/mail-senders',
+    permission: {
+      subject: AbilitySubject.Preferences,
+      ability: PreferencesAbility.Mutate,
+    },
+  },
+  {
+    text: <T id="billing" />,
     href: '/preferences/billing',
     cloudOnly: true,
+  },
+  {
+    text: <T id="enterprise.title" />,
+    href: '/preferences/enterprise',
+    selfHostedOnly: true,
+    permission: {
+      subject: AbilitySubject.Preferences,
+      ability: PreferencesAbility.Mutate,
+    },
   },
   {
     text: <T id={'users'} />,
@@ -26,6 +44,14 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
   {
     text: <T id={'security.title'} />,
     href: '/preferences/security',
+  },
+  {
+    text: <T id="sales_channels.title" />,
+    href: '/sales-channels/connectors',
+    permission: {
+      subject: AbilitySubject.Preferences,
+      ability: PreferencesAbility.Mutate,
+    },
   },
   {
     text: 'Payment Methods',

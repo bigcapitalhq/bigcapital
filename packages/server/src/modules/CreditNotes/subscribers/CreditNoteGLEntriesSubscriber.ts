@@ -17,7 +17,7 @@ export class CreditNoteGLEntriesSubscriber {
    * Writes the GL entries once the credit note transaction created or open.
    * @param {ICreditNoteCreatedPayload|ICreditNoteOpenedPayload} payload -
    */
-  @OnEvent(events.creditNote.onCreated)
+  @OnEvent(events.creditNote.onCreated, { suppressErrors: false })
   public async writeGlEntriesOnceCreditNoteCreated({
     creditNote,
     trx,

@@ -5,9 +5,11 @@ import { ItemFormSections } from './ItemFormFields';
 import { ItemFormFloatingActions } from './ItemFormFloatingActions';
 import { Card, Group } from '@/components';
 
+/** Renders the item details card with its section navigation and save actions. */
 export function ItemFormContent() {
   const [selectedTabId, setSelectedTabId] = useState<string>('primary');
 
+  /** Scrolls the chosen section into view. */
   const handleTabChange = (tabId: string) => {
     const sectionId = String(tabId);
     setSelectedTabId(sectionId);

@@ -10,4 +10,8 @@ export const Features = {
   RecurringJournals: 'recurring_journals',
   BatchTracking: 'batch_tracking',
   Budgeting: 'budgeting',
+  AuditLogs: 'audit_logs',
+  ManualJournalTemplates: 'manual_journal_templates',
+  Workspaces: 'workspaces',
+  WooCommerce: 'woocommerce',
 };

@@ -704,6 +704,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/images/unlinked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List unlinked item pictures. */
+        get: operations["ItemsController_getUnlinkedItemImages"];
+        put?: never;
+        /** Upload pictures to the item image library. */
+        post: operations["ItemsController_uploadUnlinkedItemImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload item images. */
+        post: operations["ItemsController_uploadItemImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the given item image. */
+        delete: operations["ItemsController_deleteItemImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/validate-bulk-delete": {
         parameters: {
             query?: never;
@@ -834,6 +886,40 @@ export interface paths {
         get: operations["ItemsController_getItemReceiptTransactions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enterprise-license/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a self-hosted Enterprise license for all organizations */
+        post: operations["EnterpriseLicenseController_validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enterprise-license/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Enterprise access from this self-hosted server */
+        post: operations["EnterpriseLicenseController_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1748,10 +1834,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List uploaded documents, newest first */
+        get: operations["AttachmentsController_getAttachments"];
         put?: never;
         /** Upload attachment to S3 */
         post: operations["AttachmentsController_uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List visible transactions linked to an attachment */
+        get: operations["AttachmentsController_getAttachmentLinks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2064,6 +2168,161 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get organization mail senders and domains */
+        get: operations["MailSendersController_getSettings"];
+        put?: never;
+        /** Add an email sender and send a verification code */
+        post: operations["MailSendersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename an email sender */
+        put: operations["MailSendersController_edit"];
+        post?: never;
+        /** Remove an email sender */
+        delete: operations["MailSendersController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a sender email address */
+        post: operations["MailSendersController_verifySender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend a mailbox verification code */
+        post: operations["MailSendersController_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/{id}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the primary email sender */
+        post: operations["MailSendersController_setPrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect a domain and retrieve its DNS records */
+        post: operations["MailSendersController_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request domain verification */
+        post: operations["MailSendersController_verifyDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh domain verification status */
+        post: operations["MailSendersController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-senders/domains/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect a sending domain */
+        delete: operations["MailSendersController_disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3530,97 +3789,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ManualJournalsController_getProjects"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/budgets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves the budgets paginated list. */
-        get: operations["BudgetsController_getBudgets"];
-        put?: never;
-        /** Create a new budget. */
-        post: operations["BudgetsController_createBudget"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/budgets/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves the given budget details. */
-        get: operations["BudgetsController_getBudget"];
-        /** Edit the given budget. */
-        put: operations["BudgetsController_editBudget"];
-        post?: never;
-        /** Delete the given budget. */
-        delete: operations["BudgetsController_deleteBudget"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/budgets/bulk-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Deletes multiple budgets in bulk.
-         * @description Deletes matching budgets in the current organization in one transaction.
-         */
-        post: operations["BudgetsController_bulkDeleteBudgets"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/budgets/prefill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves the budget entries prefilled from previous actuals. */
-        get: operations["BudgetsController_getBudgetPrefill"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/budgets/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves accounts grouped for the budget form. */
-        get: operations["BudgetsController_getBudgetAccounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5144,7 +5312,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get payable aging summary */
+        /**
+         * Get payable aging summary
+         * @description The Current column includes outstanding balances on legacy bills without a due date.
+         */
         get: operations["APAgingSummaryController_get"];
         put?: never;
         post?: never;
@@ -5273,23 +5444,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reports/budget-vs-actual": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get budget vs actual report */
-        get: operations["BudgetVsActualController_budgetVsActual"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/dashboard/boot": {
         parameters: {
             query?: never;
@@ -5386,6 +5540,23 @@ export interface paths {
         get: operations["DashboardController_getIncomeAndExpenses"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit product feedback */
+        post: operations["FeedbackController_submitFeedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6130,6 +6301,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SalesChannelsController_connections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_syncOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SalesChannelsController_savePreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_authorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/authorize/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_finishAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SalesChannelsController_getChannel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_changeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SalesChannelsController_saveMappings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/records/bulk-action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_bulkAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/records/{id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit-logs/filter-options": {
         parameters: {
             query?: never;
@@ -6312,6 +6659,114 @@ export interface paths {
         };
         /** Get bill landed cost transactions */
         get: operations["BillAllocateLandedCostController_getBillLandedCostTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the budgets paginated list. */
+        get: operations["BudgetsController_getBudgets"];
+        put?: never;
+        /** Create a new budget. */
+        post: operations["BudgetsController_createBudget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the given budget details. */
+        get: operations["BudgetsController_getBudget"];
+        /** Edit the given budget. */
+        put: operations["BudgetsController_editBudget"];
+        post?: never;
+        /** Delete the given budget. */
+        delete: operations["BudgetsController_deleteBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deletes multiple budgets in bulk.
+         * @description Deletes matching budgets in the current organization in one transaction.
+         */
+        post: operations["BudgetsController_bulkDeleteBudgets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the budget entries prefilled from previous actuals. */
+        get: operations["BudgetsController_getBudgetPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves accounts grouped for the budget form. */
+        get: operations["BudgetsController_getBudgetAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/budget-vs-actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get budget vs actual report */
+        get: operations["BudgetVsActualController_budgetVsActual"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7059,6 +7514,59 @@ export interface components {
              */
             required: boolean;
         };
+        ItemActionResponseDto: {
+            /**
+             * @description The item id
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description The response message
+             * @example The item has been successfully created.
+             */
+            message: string;
+        };
+        ItemImageResponseDto: {
+            /**
+             * @description The item image id
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description The role of the image
+             * @example front
+             * @enum {string}
+             */
+            type: "front" | "rear" | "other";
+            /**
+             * @description The original file name
+             * @example front.jpg
+             */
+            originName?: string;
+            /**
+             * @description The image MIME type
+             * @example image/jpeg
+             */
+            mimeType?: string;
+            /**
+             * @description The image size in bytes
+             * @example 123456
+             */
+            size?: number;
+            /** @description The presigned URL of the original image */
+            imageUri?: string | null;
+            /** @description The presigned URL of the resized image */
+            thumbnailUri?: string | null;
+            /**
+             * Format: date-time
+             * @description The image creation date
+             */
+            createdAt?: string;
+        };
+        UploadItemImagesResponseDto: {
+            /** @description The item images */
+            images: components["schemas"]["ItemImageResponseDto"][];
+        };
         ItemErrorResponseDto: {
             /**
              * @description HTTP status code
@@ -7070,7 +7578,7 @@ export interface components {
              * @example ITEM_NAME_EXISTS
              * @enum {string}
              */
-            type: "ITEM_NAME_EXISTS" | "ITEM_CATEOGRY_NOT_FOUND" | "COST_ACCOUNT_NOT_COGS" | "COST_ACCOUNT_NOT_FOUMD" | "SELL_ACCOUNT_NOT_FOUND" | "SELL_ACCOUNT_NOT_INCOME" | "INVENTORY_ACCOUNT_NOT_FOUND" | "INVENTORY_ACCOUNT_NOT_INVENTORY" | "ITEMS_HAVE_ASSOCIATED_TRANSACTIONS" | "ITEM_HAS_ASSOCIATED_TRANSACTINS" | "ITEM_HAS_ASSOCIATED_INVENTORY_ADJUSTMENT" | "ITEM_CANNOT_CHANGE_INVENTORY_TYPE" | "TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS" | "INVENTORY_ACCOUNT_CANNOT_MODIFIED" | "PURCHASE_TAX_RATE_NOT_FOUND" | "SELL_TAX_RATE_NOT_FOUND" | "INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM" | "COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM" | "NOT_FOUND" | "ITEMS_NOT_FOUND";
+            type: "ITEM_NAME_EXISTS" | "ITEM_CATEOGRY_NOT_FOUND" | "COST_ACCOUNT_NOT_COGS" | "COST_ACCOUNT_NOT_FOUMD" | "SELL_ACCOUNT_NOT_FOUND" | "SELL_ACCOUNT_NOT_INCOME" | "INVENTORY_ACCOUNT_NOT_FOUND" | "INVENTORY_ACCOUNT_NOT_INVENTORY" | "ITEMS_HAVE_ASSOCIATED_TRANSACTIONS" | "ITEM_HAS_ASSOCIATED_TRANSACTINS" | "ITEM_HAS_ASSOCIATED_INVENTORY_ADJUSTMENT" | "ITEM_CANNOT_CHANGE_INVENTORY_TYPE" | "TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS" | "INVENTORY_ACCOUNT_CANNOT_MODIFIED" | "PURCHASE_TAX_RATE_NOT_FOUND" | "SELL_TAX_RATE_NOT_FOUND" | "INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM" | "COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM" | "NOT_FOUND" | "ITEMS_NOT_FOUND" | "ITEM_IMAGE_NOT_FOUND" | "ITEM_IMAGES_LIMIT_EXCEEDED" | "ITEM_IMAGE_INVALID_FORMAT" | "ITEM_IMAGE_INVALID_TYPE" | "ITEM_IMAGE_UPLOAD_FAILED";
             /**
              * @description Human-readable error message
              * @example The item name is already exist.
@@ -7557,6 +8065,10 @@ export interface components {
             purchaseTaxRate?: Record<string, never>;
             /** @description The warehouse quantities for the item */
             itemWarehouses?: unknown[];
+            /** @description The presigned URL of the resized primary item image */
+            pictureUri?: string | null;
+            /** @description The item images */
+            images?: components["schemas"]["ItemImageResponseDto"][];
             /**
              * Format: date-time
              * @description The date when the item was created
@@ -7569,6 +8081,15 @@ export interface components {
              * @example 2024-03-20T10:00:00Z
              */
             updatedAt: string;
+        };
+        ItemImageLinkDto: {
+            /** @description The unlinked item image ID */
+            id: number;
+            /**
+             * @description The image role
+             * @enum {string}
+             */
+            type: "front" | "rear" | "other";
         };
         EditItemDto: {
             /**
@@ -7683,6 +8204,12 @@ export interface components {
              *     ]
              */
             mediaIds?: number[];
+            /** @description Unlinked pictures to add when saving this item */
+            imageLinks?: components["schemas"]["ItemImageLinkDto"][];
+            /** @description Pictures to return from this item to the image library */
+            removedImageIds?: number[];
+            /** @description All image IDs after additions and removals, cover image first */
+            imageOrder?: number[];
         };
         BulkDeleteItemsDto: {
             /**
@@ -7813,6 +8340,20 @@ export interface components {
              *     ]
              */
             mediaIds?: number[];
+            /** @description Unlinked pictures to add when saving this item */
+            imageLinks?: components["schemas"]["ItemImageLinkDto"][];
+            /** @description Pictures to return from this item to the image library */
+            removedImageIds?: number[];
+            /** @description All image IDs after additions and removals, cover image first */
+            imageOrder?: number[];
+        };
+        ValidateEnterpriseLicenseDto: {
+            /** @description Self-hosted Enterprise license key */
+            licenseKey: string;
+        };
+        ValidateEnterpriseLicenseResponseDto: {
+            /** @description Whether the supplied key was accepted for this operation */
+            valid: boolean;
         };
         ItemLinkDto: {
             /**
@@ -9153,6 +9694,11 @@ export interface components {
              */
             referenceNo?: string;
             /**
+             * @description The sales channel that posted this invoice, when linked to an imported order
+             * @example woocommerce
+             */
+            salesChannelProvider?: string;
+            /**
              * @description The ID of the customer
              * @example 1
              */
@@ -9679,13 +10225,11 @@ export interface components {
              * @example active
              * @enum {string}
              */
-            status: "active" | "inactive" | "on_trial" | "canceled" | "past_due";
+            status: "active" | "inactive" | "canceled" | "past_due";
             /** @example true */
             active: boolean;
             /** @example false */
             inactive: boolean;
-            /** @example false */
-            onTrial: boolean;
             /** @example false */
             canceled: boolean;
             /** @example false */
@@ -9720,11 +10264,6 @@ export interface components {
              * @example null
              */
             canceledAt?: string | null;
-            /**
-             * Format: date-time
-             * @example 2024-01-07T00:00:00.000Z
-             */
-            trialEndsAt?: string | null;
             /** @example Active */
             statusFormatted: string;
             /** @example null */
@@ -9733,10 +10272,6 @@ export interface components {
             endsAtFormatted?: string | null;
             /** @example Jan 1, 2024 */
             startsAtFormatted?: string | null;
-            /** @example null */
-            trialStartsAtFormatted?: string | null;
-            /** @example Jan 7, 2024 */
-            trialEndsAtFormatted?: string | null;
             /** @example Standard */
             planName: string;
             /** @example standard */
@@ -9752,8 +10287,21 @@ export interface components {
             /** @example month */
             planPeriod: string;
         };
+        FreeTransactionsDto: {
+            /**
+             * @description Distinct free transactions used.
+             * @example 12
+             */
+            used: number;
+            /**
+             * @description Maximum number of free transactions an organization can keep at a time.
+             * @example 15
+             */
+            limit: number;
+        };
         SubscriptionsListResponseDto: {
             subscriptions: components["schemas"]["SubscriptionResponseDto"][];
+            freeTransactions?: components["schemas"]["FreeTransactionsDto"];
         };
         SubscriptionPlanFeatureResponseDto: {
             /** @example Unlimited Sale Invoices */
@@ -9838,6 +10386,28 @@ export interface components {
         };
         CreatePdfTemplateDto: Record<string, never>;
         EditPdfTemplateDto: Record<string, never>;
+        AttachmentDocumentDto: {
+            id: number;
+            key: string;
+            originName: string;
+            mimeType: string;
+            size: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Distinct types of records linked to the document */
+            modelRefs: string[];
+        };
+        AttachmentsListDto: {
+            documents: components["schemas"]["AttachmentDocumentDto"][];
+            total: number;
+        };
+        AttachmentTransactionDto: {
+            /** @enum {string} */
+            modelRef: "Bill" | "BillPayment" | "CreditNote" | "Expense" | "ManualJournal" | "PaymentReceived" | "SaleEstimate" | "SaleInvoice" | "SaleReceipt" | "VendorCredit";
+            modelId: number;
+            /** @description Transaction number or record ID when unnumbered */
+            reference: string;
+        };
         UploadAttachmentDto: {
             /** Format: binary */
             file: string;
@@ -10539,6 +11109,53 @@ export interface components {
              *     ]
              */
             attachments: string[];
+        };
+        MailDnsRecordDto: {
+            /** @example DKIM */
+            record: string;
+            /** @example resend._domainkey */
+            name: string;
+            /** @example TXT */
+            type: string;
+            value: string;
+            ttl: string;
+            priority?: number;
+            status: string;
+        };
+        MailSenderDto: {
+            id: number;
+            name: string;
+            email: string;
+            primary: boolean;
+            /** @description Whether the mailbox verification code was confirmed. */
+            verified: boolean;
+        };
+        MailDomainDto: {
+            id: number;
+            name: string;
+            /** @description Only verified domains can send mail. */
+            status: string;
+            records: components["schemas"]["MailDnsRecordDto"][];
+            senders: components["schemas"]["MailSenderDto"][];
+        };
+        MailSenderSettingsDto: {
+            enabled: boolean;
+            fallbackEmail: string;
+            domains: components["schemas"]["MailDomainDto"][];
+        };
+        CreateMailSenderDto: {
+            /** @example Acme Billing */
+            name: string;
+            /** @example billing@example.com */
+            email: string;
+        };
+        EditMailSenderDto: {
+            /** @example Acme Billing */
+            name: string;
+        };
+        VerifyMailSenderDto: {
+            /** @example 012345 */
+            code: string;
         };
         ImportFileUploadResourceDto: {
             /** @description Unique import identifier */
@@ -13974,7 +14591,7 @@ export interface components {
              * @description Date the bill is due
              * @example 2024-04-15
              */
-            dueDate?: string;
+            dueDate: string;
             /**
              * @description Vendor identifier
              * @example 1001
@@ -14058,7 +14675,7 @@ export interface components {
              * @description Date the bill is due
              * @example 2024-04-15
              */
-            dueDate?: string;
+            dueDate: string;
             /**
              * @description Vendor identifier
              * @example 1001
@@ -14440,208 +15057,6 @@ export interface components {
         ManualJournalProjectDto: {
             id: number;
             name: string;
-        };
-        BudgetEntryResponseDto: {
-            /**
-             * @description Budget entry ID
-             * @example 1
-             */
-            id: number;
-            /**
-             * @description Budget ID
-             * @example 1
-             */
-            budgetId: number;
-            /**
-             * @description Account ID
-             * @example 1
-             */
-            accountId: number;
-            /**
-             * @description Account name
-             * @example Sales
-             */
-            accountName: string;
-            /**
-             * @description Account code
-             * @example 4000
-             */
-            accountCode: string;
-            /**
-             * Format: date-time
-             * @description Budget entry month date
-             * @example 2024-01-01
-             */
-            date: string;
-            /**
-             * @description Formatted budget entry date
-             * @example Jan 2024
-             */
-            formattedDate: string;
-            /**
-             * @description Budgeted amount
-             * @example 1000
-             */
-            amount: number;
-            /**
-             * @description Formatted budgeted amount
-             * @example $1,000.00
-             */
-            formattedAmount: string;
-        };
-        BudgetResponseDto: {
-            /**
-             * @description Budget ID
-             * @example 1
-             */
-            id: number;
-            /**
-             * @description Budget name
-             * @example Annual budget 2024
-             */
-            name: string;
-            /**
-             * @description Budget type. Null for legacy budgets with both account groups.
-             * @enum {string|null}
-             */
-            budgetType: "balance_sheet" | "profit_and_loss" | null;
-            /**
-             * @description Budget description
-             * @example The annual budget of the organization
-             */
-            description?: string;
-            /**
-             * Format: date-time
-             * @description Budget start date
-             * @example 2024-01-01
-             */
-            fromDate: string;
-            /**
-             * Format: date-time
-             * @description Budget end date
-             * @example 2024-12-31
-             */
-            toDate: string;
-            /**
-             * @description Formatted budget start date
-             * @example Jan 1, 2024
-             */
-            formattedFromDate: string;
-            /**
-             * @description Formatted budget end date
-             * @example Dec 31, 2024
-             */
-            formattedToDate: string;
-            /**
-             * @description Formatted created date
-             * @example Mar 20, 2024
-             */
-            formattedCreatedAt: string;
-            /** @description Budget entries */
-            entries: components["schemas"]["BudgetEntryResponseDto"][];
-        };
-        BudgetPrefillEntryResponseDto: {
-            /**
-             * @description Account ID
-             * @example 1
-             */
-            accountId: number;
-            /**
-             * @description Target budget month date (the first day of the month)
-             * @example 2024-01-01
-             */
-            date: string;
-            /**
-             * @description Actual amount
-             * @example 1000
-             */
-            amount: number;
-        };
-        BudgetPrefillResponseDto: {
-            /**
-             * @description The year the actual amounts were sourced from
-             * @example 2023
-             */
-            sourceYear: number;
-            /**
-             * @description Budget start date
-             * @example 2024-01-01
-             */
-            fromDate: string;
-            /**
-             * @description Budget end date
-             * @example 2024-12-31
-             */
-            toDate: string;
-            /** @description The budget entries prefilled from the actual amounts */
-            entries: components["schemas"]["BudgetPrefillEntryResponseDto"][];
-        };
-        BudgetEntryDto: {
-            /** @description Account ID */
-            accountId: number;
-            /** @description Budget entry month date (the first day of the month) */
-            date: Record<string, never>;
-            /** @description Budgeted amount */
-            amount: number;
-        };
-        CreateBudgetDto: {
-            /** @description Budget name */
-            name: string;
-            /** @description Budget description */
-            description?: string;
-            /** @description Budget start date */
-            fromDate: Record<string, never>;
-            /** @description Budget end date */
-            toDate: Record<string, never>;
-            /** @description Budget entries */
-            entries: components["schemas"]["BudgetEntryDto"][];
-            /**
-             * @default profit_and_loss
-             * @enum {string}
-             */
-            budgetType: "balance_sheet" | "profit_and_loss";
-        };
-        EditBudgetDto: {
-            /** @description Budget name */
-            name: string;
-            /** @description Budget description */
-            description?: string;
-            /** @description Budget start date */
-            fromDate: Record<string, never>;
-            /** @description Budget end date */
-            toDate: Record<string, never>;
-            /** @description Budget entries */
-            entries: components["schemas"]["BudgetEntryDto"][];
-        };
-        BulkDeleteBudgetsDto: {
-            /**
-             * @description IDs of the budgets to delete
-             * @example [
-             *       1,
-             *       2,
-             *       3
-             *     ]
-             */
-            ids: number[];
-        };
-        BudgetAccountDto: {
-            id: number;
-            code: string;
-            accountTypeLabel: string;
-            rootType: string;
-        };
-        BudgetAccountTreeRowDto: {
-            /** @example account:12 */
-            id: string;
-            name: string;
-            account?: components["schemas"]["BudgetAccountDto"];
-            children: components["schemas"]["BudgetAccountTreeRowDto"][];
-        };
-        BudgetAccountsResponseDto: {
-            balanceSheet: components["schemas"]["BudgetAccountTreeRowDto"][];
-            profitAndLoss: components["schemas"]["BudgetAccountTreeRowDto"][];
-            /** @description Accounts available only to legacy mixed budgets. */
-            unclassifiedAccounts: components["schemas"]["BudgetAccountTreeRowDto"][];
         };
         CreditNoteHtmlContentResponseDto: {
             /**
@@ -16531,6 +16946,11 @@ export interface components {
              * @example Completed
              */
             formattedStatus: string;
+            /**
+             * @description Whether this ledger line has been reconciled
+             * @example false
+             */
+            isReconciled: boolean;
             /**
              * @description ID of the uncategorized transaction
              * @example 67890
@@ -19845,140 +20265,6 @@ export interface components {
             /** @description Report metadata */
             meta: components["schemas"]["CashflowStatementMetaDto"];
         };
-        BudgetVsActualPeriodDto: {
-            /**
-             * @description Period key
-             * @example 2024-01
-             */
-            key: string;
-            /**
-             * @description Period label
-             * @example Jan 2024
-             */
-            label: string;
-            /**
-             * Format: date-time
-             * @description Period from date
-             * @example 2024-01-01
-             */
-            fromDate: string;
-            /**
-             * Format: date-time
-             * @description Period to date
-             * @example 2024-01-31
-             */
-            toDate: string;
-        };
-        BudgetVsActualCellDto: {
-            /**
-             * @description Budgeted amount
-             * @example 1000
-             */
-            budget: number;
-            /**
-             * @description Formatted budgeted amount
-             * @example $1,000.00
-             */
-            formattedBudget: string;
-            /**
-             * @description Actual amount
-             * @example 800
-             */
-            actual: number;
-            /**
-             * @description Formatted actual amount
-             * @example $800.00
-             */
-            formattedActual: string;
-            /**
-             * @description Difference amount (actual - budget)
-             * @example 9000
-             */
-            difference: number;
-            /**
-             * @description Formatted difference amount
-             * @example $9,000.00
-             */
-            formattedDifference: string;
-            /**
-             * @description Difference divided by the budget, or null when the budget is zero
-             * @example 0.06
-             */
-            differencePercentage: number | null;
-            /**
-             * @description Formatted difference percentage, empty when the budget is zero
-             * @example %6.00
-             */
-            formattedDifferencePercentage: string;
-        };
-        BudgetVsActualAccountRowDto: {
-            /**
-             * @description Account ID
-             * @example 1
-             */
-            accountId: number;
-            /**
-             * @description Account code
-             * @example 4000
-             */
-            accountCode: string;
-            /**
-             * @description Account name
-             * @example Sales
-             */
-            accountName: string;
-            /**
-             * @description Account type
-             * @example income
-             */
-            accountType: string;
-            /** @description Period cells */
-            cells: components["schemas"]["BudgetVsActualCellDto"][];
-            /** @description Total cell */
-            total: components["schemas"]["BudgetVsActualCellDto"];
-        };
-        BudgetVsActualStatementRowDto: {
-            /** @description Statement row identifier */
-            id: string;
-            /** @description Statement row label */
-            name: string;
-            /** @enum {string} */
-            nodeType: "ACCOUNT" | "SECTION" | "TOTAL";
-            /** @description Account ID for account rows */
-            accountId?: number;
-            /** @description Period cells */
-            cells: components["schemas"]["BudgetVsActualCellDto"][];
-            /** @description Total cell */
-            total: components["schemas"]["BudgetVsActualCellDto"];
-            /** @description Child statement rows */
-            children?: components["schemas"]["BudgetVsActualStatementRowDto"][];
-        };
-        BudgetVsActualReportDataDto: {
-            /** @description The report date periods */
-            periods: components["schemas"]["BudgetVsActualPeriodDto"][];
-            /** @description The report accounts */
-            accounts: components["schemas"]["BudgetVsActualAccountRowDto"][];
-            /** @description The report totals */
-            totals?: Record<string, never>;
-            /** @description Statement hierarchy for Profit & Loss and Balance Sheet budgets */
-            rows?: components["schemas"]["BudgetVsActualStatementRowDto"][];
-        };
-        BudgetVsActualResponseDto: {
-            /** @description The report data */
-            data: components["schemas"]["BudgetVsActualReportDataDto"];
-            /** @description The report query */
-            query?: Record<string, never>;
-            /** @description The report meta */
-            meta?: Record<string, never>;
-        };
-        BudgetVsActualTableResponseDto: {
-            /** @description The report table columns and rows */
-            table: components["schemas"]["FinancialTableDataDto"];
-            /** @description The report query */
-            query?: Record<string, never>;
-            /** @description The report meta */
-            meta?: Record<string, never>;
-        };
         RoleAbilityResponseDto: {
             /**
              * @description The subject of the ability
@@ -20002,6 +20288,11 @@ export interface components {
              * @example true
              */
             isAccessible: boolean;
+            /**
+             * @description Whether the server requires an Enterprise license to configure this feature
+             * @example false
+             */
+            isLocked: boolean;
             /**
              * @description The default accessibility of the feature
              * @example false
@@ -20029,12 +20320,14 @@ export interface components {
              *       {
              *         "name": "warehouses",
              *         "isAccessible": true,
-             *         "defaultAccessible": false
+             *         "defaultAccessible": false,
+             *         "isLocked": false
              *       },
              *       {
-             *         "name": "branches",
+             *         "name": "budgeting",
              *         "isAccessible": false,
-             *         "defaultAccessible": false
+             *         "defaultAccessible": false,
+             *         "isLocked": true
              *       }
              *     ]
              */
@@ -20044,6 +20337,16 @@ export interface components {
              * @example true
              */
             isBigcapitalCloud: boolean;
+            /**
+             * @description Whether this installation accepts product feedback.
+             * @example true
+             */
+            feedbackEnabled: boolean;
+            /**
+             * @description Whether this server has an active self-hosted Enterprise license
+             * @example false
+             */
+            enterpriseLicenseActive: boolean;
         };
         DashboardBalanceSummaryResponseDto: {
             /** @description Total outstanding balance in base currency */
@@ -20139,6 +20442,16 @@ export interface components {
             /** @description Total expenses for the selected dates */
             expenses: number;
             history: components["schemas"]["DashboardIncomeAndExpensesPointDto"][];
+        };
+        SubmitFeedbackDto: {
+            /** @enum {string} */
+            topic: "bug_report" | "feature_request" | "improvement" | "praise" | "other";
+            message: string;
+            /**
+             * @description Optional face rating from terrible (1) to great (4).
+             * @enum {number}
+             */
+            rating?: 1 | 2 | 3 | 4;
         };
         RolePermissionResponseDto: {
             /**
@@ -21237,6 +21550,175 @@ export interface components {
             /** @example true */
             deleted: boolean;
         };
+        SalesChannelSummaryDto: {
+            id: number;
+            name: string;
+            storeUrl: string;
+            /** @enum {string} */
+            status: "disconnected" | "connected" | "paused";
+            version: number;
+            lastSyncAt?: string;
+        };
+        SalesChannelConnectionsDto: {
+            configured: boolean;
+            authorizationAvailable: boolean;
+            /** @description Editable store address for a local development connection. */
+            suggestedStoreUrl?: string;
+            connections: components["schemas"]["SalesChannelSummaryDto"][];
+        };
+        ChannelTargetDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+        };
+        ChannelGatewayDto: {
+            method: string;
+            clearingAccountId: number;
+        };
+        ChannelTaxDto: {
+            rateId: string;
+            taxRateId: number;
+        };
+        ChannelMappingsDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            version: number;
+            customerId: number;
+            branchId?: number;
+            salesAccountId: number;
+            shippingAccountId: number;
+            feeAccountId: number;
+            gateways: components["schemas"]["ChannelGatewayDto"][];
+            taxes: components["schemas"]["ChannelTaxDto"][];
+            confirmNonInventory: boolean;
+        };
+        ChannelRefundDto: {
+            id: string;
+            /** Format: date */
+            date: string;
+            amount: number;
+            /** @description The provider confirms a return of funds. */
+            paid: boolean;
+            creditNoteId?: number;
+            refundPaymentId?: number;
+        };
+        ChannelLineDto: {
+            kind: string;
+            description: string;
+            quantity: number;
+            amount: number;
+            tax: number;
+            rateId?: string;
+        };
+        ChannelRecordDto: {
+            id: number;
+            orderId: string;
+            number: string;
+            sourceStatus: string;
+            status: string;
+            date: string;
+            currency: string;
+            total: number;
+            tax: number;
+            refundTotal: number;
+            refunds?: components["schemas"]["ChannelRefundDto"][];
+            method: string;
+            transactionId: string;
+            revision: string;
+            issues: string[];
+            lines: components["schemas"]["ChannelLineDto"][];
+            invoiceId?: number;
+            paymentId?: number;
+        };
+        SalesChannelDto: {
+            configured: boolean;
+            authorizationAvailable: boolean;
+            /** @description Editable store address for a local development connection. */
+            suggestedStoreUrl?: string;
+            /** @description Permanent connection ID, absent before setup. */
+            id?: number;
+            webhooksEnabled?: boolean;
+            /** @description Publish Bigcapital quantities to this store. */
+            stockSyncEnabled: boolean;
+            /**
+             * Format: date
+             * @description First order date to import in the organization timezone.
+             */
+            transactionStartDate?: string;
+            ordersChanged?: boolean;
+            /** @enum {string} */
+            status: "disconnected" | "connected" | "paused";
+            storeUrl: string;
+            name: string;
+            currency: string;
+            canPost: boolean;
+            canRefund?: boolean;
+            version: number;
+            lastSyncAt?: string;
+            mappings?: components["schemas"]["ChannelMappingsDto"];
+            records: components["schemas"]["ChannelRecordDto"][];
+        };
+        WooCommercePreferencesDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            version: number;
+            stockSyncEnabled: boolean;
+            /** Format: date */
+            transactionStartDate?: string;
+        };
+        AuthorizeWooCommerceDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            version: number;
+            storeUrl: string;
+            name: string;
+        };
+        WooCommerceAuthorizationDto: {
+            authorizationUrl: string;
+            flowId: string;
+            verifier: string;
+        };
+        FinishWooCommerceDto: {
+            flowId: string;
+            verifier: string;
+            approved: boolean;
+        };
+        ChannelStatusDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            version: number;
+            /** @enum {string} */
+            status: "connected" | "paused" | "disconnected";
+        };
+        ChannelPreviewDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+        };
+        ChannelSelectionDto: {
+            revision: string;
+            id: number;
+        };
+        ChannelBulkActionDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            /** @enum {string} */
+            action: "exclude" | "restore";
+            records: components["schemas"]["ChannelSelectionDto"][];
+        };
+        ChannelActionDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+            revision: string;
+            /** @enum {string} */
+            action: "post" | "exclude" | "restore" | "syncRefunds" | "confirmRefund";
+            confirmed?: boolean;
+            refundId?: string;
+            /** Format: date */
+            refundDate?: string;
+        };
         AuditLogFilterOptionDto: {
             /** @example SaleInvoice */
             key: string;
@@ -21507,6 +21989,342 @@ export interface components {
             formattedLocalAmount?: string;
         };
         AllocateBillLandedCostDto: Record<string, never>;
+        BudgetEntryResponseDto: {
+            /**
+             * @description Budget entry ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Budget ID
+             * @example 1
+             */
+            budgetId: number;
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Account name
+             * @example Sales
+             */
+            accountName: string;
+            /**
+             * @description Account code
+             * @example 4000
+             */
+            accountCode: string;
+            /**
+             * Format: date-time
+             * @description Budget entry month date
+             * @example 2024-01-01
+             */
+            date: string;
+            /**
+             * @description Formatted budget entry date
+             * @example Jan 2024
+             */
+            formattedDate: string;
+            /**
+             * @description Budgeted amount
+             * @example 1000
+             */
+            amount: number;
+            /**
+             * @description Formatted budgeted amount
+             * @example $1,000.00
+             */
+            formattedAmount: string;
+        };
+        BudgetResponseDto: {
+            /**
+             * @description Budget ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Budget name
+             * @example Annual budget 2024
+             */
+            name: string;
+            /**
+             * @description Budget type. Null for legacy budgets with both account groups.
+             * @enum {string|null}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss" | null;
+            /**
+             * @description Budget description
+             * @example The annual budget of the organization
+             */
+            description?: string;
+            /**
+             * Format: date-time
+             * @description Budget start date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * Format: date-time
+             * @description Budget end date
+             * @example 2024-12-31
+             */
+            toDate: string;
+            /**
+             * @description Formatted budget start date
+             * @example Jan 1, 2024
+             */
+            formattedFromDate: string;
+            /**
+             * @description Formatted budget end date
+             * @example Dec 31, 2024
+             */
+            formattedToDate: string;
+            /**
+             * @description Formatted created date
+             * @example Mar 20, 2024
+             */
+            formattedCreatedAt: string;
+            /** @description Budget entries */
+            entries: components["schemas"]["BudgetEntryResponseDto"][];
+        };
+        BudgetPrefillEntryResponseDto: {
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Target budget month date (the first day of the month)
+             * @example 2024-01-01
+             */
+            date: string;
+            /**
+             * @description Actual amount
+             * @example 1000
+             */
+            amount: number;
+        };
+        BudgetPrefillResponseDto: {
+            /**
+             * @description The year the actual amounts were sourced from
+             * @example 2023
+             */
+            sourceYear: number;
+            /**
+             * @description Budget start date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * @description Budget end date
+             * @example 2024-12-31
+             */
+            toDate: string;
+            /** @description The budget entries prefilled from the actual amounts */
+            entries: components["schemas"]["BudgetPrefillEntryResponseDto"][];
+        };
+        BudgetEntryDto: {
+            /** @description Account ID */
+            accountId: number;
+            /** @description Budget entry month date (the first day of the month) */
+            date: Record<string, never>;
+            /** @description Budgeted amount */
+            amount: number;
+        };
+        CreateBudgetDto: {
+            /** @description Budget name */
+            name: string;
+            /** @description Budget description */
+            description?: string;
+            /** @description Budget start date */
+            fromDate: Record<string, never>;
+            /** @description Budget end date */
+            toDate: Record<string, never>;
+            /** @description Budget entries */
+            entries: components["schemas"]["BudgetEntryDto"][];
+            /**
+             * @default profit_and_loss
+             * @enum {string}
+             */
+            budgetType: "balance_sheet" | "profit_and_loss";
+        };
+        EditBudgetDto: {
+            /** @description Budget name */
+            name: string;
+            /** @description Budget description */
+            description?: string;
+            /** @description Budget start date */
+            fromDate: Record<string, never>;
+            /** @description Budget end date */
+            toDate: Record<string, never>;
+            /** @description Budget entries */
+            entries: components["schemas"]["BudgetEntryDto"][];
+        };
+        BulkDeleteBudgetsDto: {
+            /**
+             * @description IDs of the budgets to delete
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
+        };
+        BudgetAccountDto: {
+            id: number;
+            code: string;
+            accountTypeLabel: string;
+            rootType: string;
+        };
+        BudgetAccountTreeRowDto: {
+            /** @example account:12 */
+            id: string;
+            name: string;
+            account?: components["schemas"]["BudgetAccountDto"];
+            children: components["schemas"]["BudgetAccountTreeRowDto"][];
+        };
+        BudgetAccountsResponseDto: {
+            balanceSheet: components["schemas"]["BudgetAccountTreeRowDto"][];
+            profitAndLoss: components["schemas"]["BudgetAccountTreeRowDto"][];
+            /** @description Accounts available only to legacy mixed budgets. */
+            unclassifiedAccounts: components["schemas"]["BudgetAccountTreeRowDto"][];
+        };
+        BudgetVsActualPeriodDto: {
+            /**
+             * @description Period key
+             * @example 2024-01
+             */
+            key: string;
+            /**
+             * @description Period label
+             * @example Jan 2024
+             */
+            label: string;
+            /**
+             * Format: date-time
+             * @description Period from date
+             * @example 2024-01-01
+             */
+            fromDate: string;
+            /**
+             * Format: date-time
+             * @description Period to date
+             * @example 2024-01-31
+             */
+            toDate: string;
+        };
+        BudgetVsActualCellDto: {
+            /**
+             * @description Budgeted amount
+             * @example 1000
+             */
+            budget: number;
+            /**
+             * @description Formatted budgeted amount
+             * @example $1,000.00
+             */
+            formattedBudget: string;
+            /**
+             * @description Actual amount
+             * @example 800
+             */
+            actual: number;
+            /**
+             * @description Formatted actual amount
+             * @example $800.00
+             */
+            formattedActual: string;
+            /**
+             * @description Difference amount (actual - budget)
+             * @example 9000
+             */
+            difference: number;
+            /**
+             * @description Formatted difference amount
+             * @example $9,000.00
+             */
+            formattedDifference: string;
+            /**
+             * @description Difference divided by the budget, or null when the budget is zero
+             * @example 0.06
+             */
+            differencePercentage: number | null;
+            /**
+             * @description Formatted difference percentage, empty when the budget is zero
+             * @example %6.00
+             */
+            formattedDifferencePercentage: string;
+        };
+        BudgetVsActualAccountRowDto: {
+            /**
+             * @description Account ID
+             * @example 1
+             */
+            accountId: number;
+            /**
+             * @description Account code
+             * @example 4000
+             */
+            accountCode: string;
+            /**
+             * @description Account name
+             * @example Sales
+             */
+            accountName: string;
+            /**
+             * @description Account type
+             * @example income
+             */
+            accountType: string;
+            /** @description Period cells */
+            cells: components["schemas"]["BudgetVsActualCellDto"][];
+            /** @description Total cell */
+            total: components["schemas"]["BudgetVsActualCellDto"];
+        };
+        BudgetVsActualStatementRowDto: {
+            /** @description Statement row identifier */
+            id: string;
+            /** @description Statement row label */
+            name: string;
+            /** @enum {string} */
+            nodeType: "ACCOUNT" | "SECTION" | "TOTAL";
+            /** @description Account ID for account rows */
+            accountId?: number;
+            /** @description Period cells */
+            cells: components["schemas"]["BudgetVsActualCellDto"][];
+            /** @description Total cell */
+            total: components["schemas"]["BudgetVsActualCellDto"];
+            /** @description Child statement rows */
+            children?: components["schemas"]["BudgetVsActualStatementRowDto"][];
+        };
+        BudgetVsActualReportDataDto: {
+            /** @description The report date periods */
+            periods: components["schemas"]["BudgetVsActualPeriodDto"][];
+            /** @description The report accounts */
+            accounts: components["schemas"]["BudgetVsActualAccountRowDto"][];
+            /** @description The report totals */
+            totals?: Record<string, never>;
+            /** @description Statement hierarchy for Profit & Loss and Balance Sheet budgets */
+            rows?: components["schemas"]["BudgetVsActualStatementRowDto"][];
+        };
+        BudgetVsActualResponseDto: {
+            /** @description The report data */
+            data: components["schemas"]["BudgetVsActualReportDataDto"];
+            /** @description The report query */
+            query?: Record<string, never>;
+            /** @description The report meta */
+            meta?: Record<string, never>;
+        };
+        BudgetVsActualTableResponseDto: {
+            /** @description The report table columns and rows */
+            table: components["schemas"]["FinancialTableDataDto"];
+            /** @description The report query */
+            query?: Record<string, never>;
+            /** @description The report meta */
+            meta?: Record<string, never>;
+        };
         ManualJournalTemplateSummaryDto: {
             name: string;
             /**
@@ -22998,11 +23816,13 @@ export interface operations {
         };
         responses: {
             /** @description The item has been successfully created. */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ItemActionResponseDto"];
+                };
             };
             /** @description Validation error. Possible error types: ITEM_NAME_EXISTS, ITEM_CATEOGRY_NOT_FOUND, COST_ACCOUNT_NOT_COGS, SELL_ACCOUNT_NOT_INCOME, INVENTORY_ACCOUNT_NOT_INVENTORY, INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM, COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM, etc. */
             400: {
@@ -23076,7 +23896,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ItemActionResponseDto"];
+                };
             };
             /** @description Validation error. Possible error types: ITEM_NAME_EXISTS, INVENTORY_ACCOUNT_CANNOT_MODIFIED, TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS, etc. */
             400: {
@@ -23131,6 +23953,121 @@ export interface operations {
             };
             /** @description The item not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ItemsController_getUnlinkedItemImages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadItemImagesResponseDto"];
+                };
+            };
+        };
+    };
+    ItemsController_uploadUnlinkedItemImages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadItemImagesResponseDto"];
+                };
+            };
+        };
+    };
+    ItemsController_uploadItemImages: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                    /** @enum {string} */
+                    type: "front" | "rear" | "other";
+                };
+            };
+        };
+        responses: {
+            /** @description The item images have been uploaded successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadItemImagesResponseDto"];
+                };
+            };
+        };
+    };
+    ItemsController_deleteItemImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+                imageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The item image has been successfully deleted. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23393,6 +24330,76 @@ export interface operations {
             };
             /** @description The item not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseLicenseController_validate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateEnterpriseLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateEnterpriseLicenseResponseDto"];
+                };
+            };
+            /** @description Another license is active or was saved during activation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseLicenseController_revoke: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateEnterpriseLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateEnterpriseLicenseResponseDto"];
+                };
+            };
+            /** @description The server license changed during revocation. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25523,6 +26530,33 @@ export interface operations {
             };
         };
     };
+    AttachmentsController_getAttachments: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentsListDto"];
+                };
+            };
+        };
+    };
     AttachmentsController_uploadAttachment: {
         parameters: {
             query?: never;
@@ -25555,6 +26589,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AttachmentsController_getAttachmentLinks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description Attachment storage key */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentTransactionDto"][];
+                };
             };
         };
     };
@@ -26293,6 +27354,245 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SmsNotificationDetailsResponseDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_verifySender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyMailSenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_setPrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_verifyDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSendersController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSenderSettingsDto"];
                 };
             };
         };
@@ -29669,291 +30969,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ManualJournalProjectDto"][];
                 };
-            };
-        };
-    };
-    BudgetsController_getBudgets: {
-        parameters: {
-            query?: {
-                /** @description Page number (1-based) */
-                page?: number;
-                /** @description Page size */
-                pageSize?: number;
-                /** @description Custom view ID */
-                customViewId?: number;
-                /** @description Filter roles */
-                filterRoles?: string[];
-                /** @description Column to sort by */
-                columnSortBy?: string;
-                /** @description Sort order (asc/desc) */
-                sortOrder?: string;
-                /** @description Stringified filter roles */
-                stringifiedFilterRoles?: string;
-                /** @description Search keyword */
-                searchKeyword?: string;
-                /** @description View slug */
-                viewSlug?: string;
-            };
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The budgets have been successfully retrieved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedResponseDto"] & {
-                        data?: components["schemas"]["BudgetResponseDto"][];
-                    };
-                };
-            };
-        };
-    };
-    BudgetsController_createBudget: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateBudgetDto"];
-            };
-        };
-        responses: {
-            /** @description The budget has been successfully created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetResponseDto"];
-                };
-            };
-        };
-    };
-    BudgetsController_getBudget: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                /** @description The budget id */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The budget details have been successfully retrieved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetResponseDto"];
-                };
-            };
-            /** @description The budget not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BudgetsController_editBudget: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                /** @description The budget id */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditBudgetDto"];
-            };
-        };
-        responses: {
-            /** @description The budget has been successfully edited. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetResponseDto"];
-                };
-            };
-            /** @description The budget not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BudgetsController_deleteBudget: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                /** @description The budget id */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The budget has been successfully deleted. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The budget not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BudgetsController_bulkDeleteBudgets: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkDeleteBudgetsDto"];
-            };
-        };
-        responses: {
-            /** @description The matching budgets have been successfully deleted. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The budget IDs are invalid. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BudgetsController_getBudgetPrefill: {
-        parameters: {
-            query: {
-                /** @description Budget start date */
-                fromDate: string;
-                /** @description Budget end date */
-                toDate: string;
-                /** @description The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date. */
-                sourceYear?: number;
-                budgetType?: "balance_sheet" | "profit_and_loss";
-                /** @description Accounting basis for the actuals. */
-                basis?: "cash" | "accrual";
-            };
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The prefilled budget entries have been successfully retrieved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetPrefillResponseDto"];
-                };
-            };
-        };
-    };
-    BudgetsController_getBudgetAccounts: {
-        parameters: {
-            query?: {
-                /** @description Budget ID used to retain inactive accounts with saved entries. */
-                budgetId?: number;
-            };
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BudgetAccountsResponseDto"];
-                };
-            };
-            /** @description The budget was not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -38223,139 +39238,6 @@ export interface operations {
             };
         };
     };
-    BudgetVsActualController_budgetVsActual: {
-        parameters: {
-            query: {
-                /** @description Filter out branches (if multiple branches feature is enabled) */
-                branchesIds?: number[];
-                /** @description The budget id */
-                budgetId: number;
-                /** @description Accounting basis for actuals (defaults to the organization setting) */
-                basis?: "cash" | "accrual";
-                /** @description Start date of the report (defaults to the budget start date) */
-                fromDate?: string;
-                /** @description End date of the report (defaults to the budget end date) */
-                toDate?: string;
-                /** @description How to display the report columns */
-                displayColumnsBy?: "month" | "quarter" | "year";
-                /** @description Whether to display the difference amount column */
-                showDifference?: boolean;
-                /** @description Whether to display the difference percentage column */
-                showDifferencePercentage?: boolean;
-                /** @description Include accounts in the selected budget */
-                budgetAccounts?: boolean;
-                /** @description Include accounts with actual transactions. When both account filters are true, include accounts that match either filter. */
-                noneTransactions?: boolean;
-                /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
-                numberFormat?: components["schemas"]["NumberFormatQueryDto"];
-            };
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-                accept: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Budget vs actual report */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "periods": [
-                     *           {
-                     *             "key": "2024-01",
-                     *             "label": "Jan 2024",
-                     *             "fromDate": "2024-01-01",
-                     *             "toDate": "2024-01-31"
-                     *           },
-                     *           {
-                     *             "key": "2024-02",
-                     *             "label": "Feb 2024",
-                     *             "fromDate": "2024-02-01",
-                     *             "toDate": "2024-02-29"
-                     *           }
-                     *         ],
-                     *         "accounts": [
-                     *           {
-                     *             "accountId": 1,
-                     *             "accountCode": "4000",
-                     *             "accountName": "Sales",
-                     *             "accountType": "income",
-                     *             "cells": [
-                     *               {
-                     *                 "budget": 150000,
-                     *                 "formattedBudget": "$150,000.00",
-                     *                 "actual": 159000,
-                     *                 "formattedActual": "$159,000.00",
-                     *                 "difference": 9000,
-                     *                 "formattedDifference": "$9,000.00",
-                     *                 "differencePercentage": 0.06,
-                     *                 "formattedDifferencePercentage": "%6.00"
-                     *               }
-                     *             ],
-                     *             "total": {
-                     *               "budget": 150000,
-                     *               "formattedBudget": "$150,000.00",
-                     *               "actual": 159000,
-                     *               "formattedActual": "$159,000.00",
-                     *               "difference": 9000,
-                     *               "formattedDifference": "$9,000.00",
-                     *               "differencePercentage": 0.06,
-                     *               "formattedDifferencePercentage": "%6.00"
-                     *             }
-                     *           }
-                     *         ],
-                     *         "totals": {
-                     *           "periods": [],
-                     *           "total": {
-                     *             "budget": 150000,
-                     *             "formattedBudget": "$150,000.00",
-                     *             "actual": 159000,
-                     *             "formattedActual": "$159,000.00",
-                     *             "difference": 9000,
-                     *             "formattedDifference": "$9,000.00",
-                     *             "differencePercentage": 0.06,
-                     *             "formattedDifferencePercentage": "%6.00"
-                     *           }
-                     *         }
-                     *       },
-                     *       "query": {
-                     *         "budgetId": 1,
-                     *         "basis": "accrual",
-                     *         "fromDate": "2024-01-01",
-                     *         "toDate": "2024-12-31",
-                     *         "displayColumnsBy": "month",
-                     *         "showDifference": true,
-                     *         "showDifferencePercentage": true
-                     *       },
-                     *       "meta": {
-                     *         "organizationName": "Bigcapital, Inc.",
-                     *         "baseCurrency": "USD",
-                     *         "dateFormat": "YYYY MMM DD",
-                     *         "sheetName": "Budget vs actual",
-                     *         "budgetId": 1,
-                     *         "budgetName": "Annual budget 2024",
-                     *         "formattedFromDate": "2024 Jan 01",
-                     *         "formattedToDate": "2024 Dec 31",
-                     *         "formattedDateRange": "From 2024 Jan 01 | To 2024 Dec 31"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BudgetVsActualResponseDto"];
-                    "application/json+table": components["schemas"]["BudgetVsActualTableResponseDto"];
-                };
-            };
-        };
-    };
     DashboardController_getBootMeta: {
         parameters: {
             query?: never;
@@ -38510,6 +39392,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DashboardIncomeAndExpensesResponseDto"];
                 };
+            };
+        };
+    };
+    FeedbackController_submitFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitFeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description The feedback was accepted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -38841,7 +39750,12 @@ export interface operations {
                 includeInactive: string;
                 currentOrganizationId: string;
             };
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -38861,7 +39775,12 @@ export interface operations {
     WorkspacesController_createWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -38885,7 +39804,12 @@ export interface operations {
     WorkspacesController_deleteWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path: {
                 organizationId: string;
             };
@@ -38910,7 +39834,12 @@ export interface operations {
     WorkspacesController_inactivateWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path: {
                 organizationId: string;
             };
@@ -38930,7 +39859,12 @@ export interface operations {
     WorkspacesController_activateWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path: {
                 organizationId: string;
             };
@@ -38950,7 +39884,12 @@ export interface operations {
     WorkspacesController_buildJobStatus: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path: {
                 buildJobId: string;
             };
@@ -38972,7 +39911,12 @@ export interface operations {
     WorkspacesController_setDefaultWorkspace: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -39886,6 +40830,311 @@ export interface operations {
             };
         };
     };
+    SalesChannelsController_connections: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelConnectionsDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_syncOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelTargetDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_savePreferences: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WooCommercePreferencesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_authorize: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizeWooCommerceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WooCommerceAuthorizationDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_finishAuthorization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishWooCommerceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_getChannel: {
+        parameters: {
+            query?: {
+                /** @description Required when more than one store exists. */
+                channelId?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_changeStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_saveMappings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelMappingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelPreviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_bulkAction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelBulkActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelActionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
     AuditLogsController_getAuditLogFilterOptions: {
         parameters: {
             query?: never;
@@ -40280,6 +41529,424 @@ export interface operations {
                         billId?: number;
                         data?: components["schemas"]["BillLandedCostTransactionDto"][];
                     };
+                };
+            };
+        };
+    };
+    BudgetsController_getBudgets: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Page size */
+                pageSize?: number;
+                /** @description Custom view ID */
+                customViewId?: number;
+                /** @description Filter roles */
+                filterRoles?: string[];
+                /** @description Column to sort by */
+                columnSortBy?: string;
+                /** @description Sort order (asc/desc) */
+                sortOrder?: string;
+                /** @description Stringified filter roles */
+                stringifiedFilterRoles?: string;
+                /** @description Search keyword */
+                searchKeyword?: string;
+                /** @description View slug */
+                viewSlug?: string;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The budgets have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponseDto"] & {
+                        data?: components["schemas"]["BudgetResponseDto"][];
+                    };
+                };
+            };
+        };
+    };
+    BudgetsController_createBudget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBudgetDto"];
+            };
+        };
+        responses: {
+            /** @description The budget has been successfully created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetResponseDto"];
+                };
+            };
+        };
+    };
+    BudgetsController_getBudget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description The budget id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The budget details have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetResponseDto"];
+                };
+            };
+            /** @description The budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_editBudget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description The budget id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditBudgetDto"];
+            };
+        };
+        responses: {
+            /** @description The budget has been successfully edited. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetResponseDto"];
+                };
+            };
+            /** @description The budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_deleteBudget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                /** @description The budget id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The budget has been successfully deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The budget not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_bulkDeleteBudgets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteBudgetsDto"];
+            };
+        };
+        responses: {
+            /** @description The matching budgets have been successfully deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The budget IDs are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetsController_getBudgetPrefill: {
+        parameters: {
+            query: {
+                /** @description Budget start date */
+                fromDate: string;
+                /** @description Budget end date */
+                toDate: string;
+                /** @description The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date. */
+                sourceYear?: number;
+                budgetType?: "balance_sheet" | "profit_and_loss";
+                /** @description Accounting basis for the actuals. */
+                basis?: "cash" | "accrual";
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prefilled budget entries have been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPrefillResponseDto"];
+                };
+            };
+        };
+    };
+    BudgetsController_getBudgetAccounts: {
+        parameters: {
+            query?: {
+                /** @description Budget ID used to retain inactive accounts with saved entries. */
+                budgetId?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetAccountsResponseDto"];
+                };
+            };
+            /** @description The budget was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BudgetVsActualController_budgetVsActual: {
+        parameters: {
+            query: {
+                /** @description Filter out branches (if multiple branches feature is enabled) */
+                branchesIds?: number[];
+                /** @description The budget id */
+                budgetId: number;
+                /** @description Accounting basis for actuals (defaults to the organization setting) */
+                basis?: "cash" | "accrual";
+                /** @description Start date of the report (defaults to the budget start date) */
+                fromDate?: string;
+                /** @description End date of the report (defaults to the budget end date) */
+                toDate?: string;
+                /** @description How to display the report columns */
+                displayColumnsBy?: "month" | "quarter" | "year";
+                /** @description Whether to display the difference amount column */
+                showDifference?: boolean;
+                /** @description Whether to display the difference percentage column */
+                showDifferencePercentage?: boolean;
+                /** @description Include accounts in the selected budget */
+                budgetAccounts?: boolean;
+                /** @description Include accounts with actual transactions. When both account filters are true, include accounts that match either filter. */
+                noneTransactions?: boolean;
+                /** @description Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2) */
+                numberFormat?: components["schemas"]["NumberFormatQueryDto"];
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+                accept: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Budget vs actual report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "periods": [
+                     *           {
+                     *             "key": "2024-01",
+                     *             "label": "Jan 2024",
+                     *             "fromDate": "2024-01-01",
+                     *             "toDate": "2024-01-31"
+                     *           },
+                     *           {
+                     *             "key": "2024-02",
+                     *             "label": "Feb 2024",
+                     *             "fromDate": "2024-02-01",
+                     *             "toDate": "2024-02-29"
+                     *           }
+                     *         ],
+                     *         "accounts": [
+                     *           {
+                     *             "accountId": 1,
+                     *             "accountCode": "4000",
+                     *             "accountName": "Sales",
+                     *             "accountType": "income",
+                     *             "cells": [
+                     *               {
+                     *                 "budget": 150000,
+                     *                 "formattedBudget": "$150,000.00",
+                     *                 "actual": 159000,
+                     *                 "formattedActual": "$159,000.00",
+                     *                 "difference": 9000,
+                     *                 "formattedDifference": "$9,000.00",
+                     *                 "differencePercentage": 0.06,
+                     *                 "formattedDifferencePercentage": "%6.00"
+                     *               }
+                     *             ],
+                     *             "total": {
+                     *               "budget": 150000,
+                     *               "formattedBudget": "$150,000.00",
+                     *               "actual": 159000,
+                     *               "formattedActual": "$159,000.00",
+                     *               "difference": 9000,
+                     *               "formattedDifference": "$9,000.00",
+                     *               "differencePercentage": 0.06,
+                     *               "formattedDifferencePercentage": "%6.00"
+                     *             }
+                     *           }
+                     *         ],
+                     *         "totals": {
+                     *           "periods": [],
+                     *           "total": {
+                     *             "budget": 150000,
+                     *             "formattedBudget": "$150,000.00",
+                     *             "actual": 159000,
+                     *             "formattedActual": "$159,000.00",
+                     *             "difference": 9000,
+                     *             "formattedDifference": "$9,000.00",
+                     *             "differencePercentage": 0.06,
+                     *             "formattedDifferencePercentage": "%6.00"
+                     *           }
+                     *         }
+                     *       },
+                     *       "query": {
+                     *         "budgetId": 1,
+                     *         "basis": "accrual",
+                     *         "fromDate": "2024-01-01",
+                     *         "toDate": "2024-12-31",
+                     *         "displayColumnsBy": "month",
+                     *         "showDifference": true,
+                     *         "showDifferencePercentage": true
+                     *       },
+                     *       "meta": {
+                     *         "organizationName": "Bigcapital, Inc.",
+                     *         "baseCurrency": "USD",
+                     *         "dateFormat": "YYYY MMM DD",
+                     *         "sheetName": "Budget vs actual",
+                     *         "budgetId": 1,
+                     *         "budgetName": "Annual budget 2024",
+                     *         "formattedFromDate": "2024 Jan 01",
+                     *         "formattedToDate": "2024 Dec 31",
+                     *         "formattedDateRange": "From 2024 Jan 01 | To 2024 Dec 31"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BudgetVsActualResponseDto"];
+                    "application/json+table": components["schemas"]["BudgetVsActualTableResponseDto"];
                 };
             };
         };

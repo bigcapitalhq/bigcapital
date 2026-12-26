@@ -1,11 +1,12 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { useEnterpriseLicense } from './_utils/enterprise';
 import { read, utils, type WorkBook } from 'xlsx';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { events } from '@/common/events/events';
-import { BudgetType, ERRORS } from '@/modules/Budgets/types/Budgets.types';
-import type { IBudgetDeletedPayload } from '@/modules/Budgets/types/Budgets.types';
+import { budgetEvents } from '@/modules/EE/Budgets/Budgets.events';
+import { BudgetType, ERRORS } from '@/modules/EE/Budgets/types/Budgets.types';
+import type { IBudgetDeletedPayload } from '@/modules/EE/Budgets/types/Budgets.types';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 import {
   createManualJournal,
@@ -69,6 +70,8 @@ function expectBlankPercentageInExport(workbook: WorkBook) {
   const row = rows.find(([label]) => label.trim() === 'Liabilities and Equity');
   expect(row?.[column]).toBe('');
 }
+
+useEnterpriseLicense();
 
 describe('Budgets (e2e)', () => {
   beforeAll(async () => {
@@ -241,11 +244,11 @@ describe('Budgets (e2e)', () => {
       }
     };
 
-    eventEmitter.on(events.budgets.onDeleted, rejectSecondDeletion);
+    eventEmitter.on(budgetEvents.onDeleted, rejectSecondDeletion);
     try {
       await bulkDeleteBudgets([first.id, second.id]).expect(409);
     } finally {
-      eventEmitter.off(events.budgets.onDeleted, rejectSecondDeletion);
+      eventEmitter.off(budgetEvents.onDeleted, rejectSecondDeletion);
     }
 
     const responses = await Promise.all([

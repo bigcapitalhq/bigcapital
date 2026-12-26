@@ -15,8 +15,7 @@ import {
 } from '../Tenancy/TenancyDB/TransactionsHooks';
 import { LedgerClickHouseSink } from '../Analytics/services/LedgerClickHouseSink.service';
 import { BankReconciliationTransaction } from '../BankingReconciliation/models/BankReconciliationTransaction';
-import { ERRORS as BANK_RECONCILIATION_ERRORS } from '../BankingReconciliation/constants';
-import { ServiceError } from '../Items/ServiceError';
+import { reconciliationLockedError } from '../BankingReconciliation/reconciliationLockedError';
 
 @Injectable()
 export class LedgerStorageService {
@@ -73,13 +72,65 @@ export class LedgerStorageService {
     this.notifyLedgerChanged(trx);
   };
 
-  /**
-   * Deletes the given ledger and revert balances.
-   * @param {number} tenantId
-   * @param {ILedger} ledger
-   * @param {Knex.Transaction} trx
-   * @returns {Promise<void>}
-   */
+  /** Locks the current postings before reading the links that protect them. */
+  public async getReconciledReferenceEntries(
+    referenceId: number,
+    referenceType: string,
+    trx: Knex.Transaction,
+  ): Promise<BankReconciliationTransaction[]> {
+    const entries = await this.accountTransactionModel()
+      .query(trx)
+      .modify('filterByReference', referenceId, referenceType)
+      .select('id')
+      .forUpdate();
+
+    if (!entries.length) return [];
+
+    return this.reconciliationLinks(
+      entries.map((entry) => entry.id),
+      trx,
+    );
+  }
+
+  /** Rejects a full rewrite or deletion when any existing posting is reconciled. */
+  public async validateReferenceNotReconciled(
+    referenceId: number,
+    referenceType: string,
+    trx: Knex.Transaction,
+  ): Promise<void> {
+    const [link] = await this.getReconciledReferenceEntries(
+      referenceId,
+      referenceType,
+      trx,
+    );
+    if (link) throw reconciliationLockedError(link.reconciliationId);
+  }
+
+  /** Reads current reconciliation links using the same lock order as posting deletion. */
+  private reconciliationLinks(entryIds: number[], trx?: Knex.Transaction) {
+    return this.reconciliationTransactionModel()
+      .query(trx)
+      .whereIn('accountTransactionId', entryIds)
+      .select(
+        'reconciliationId',
+        'accountTransactionId',
+        'accountId',
+        'transactionIndex',
+      )
+      .forUpdate();
+  }
+
+  /** Rejects changes to ledger entries linked to a completed reconciliation. */
+  private async validateEntriesNotReconciled(
+    entryIds: number[],
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (!entryIds.length) return;
+    const link = await this.reconciliationLinks(entryIds, trx).first();
+    if (link) throw reconciliationLockedError(link.reconciliationId);
+  }
+
+  /** Deletes the ledger entries and reverses their balances. */
   public delete = async (ledger: ILedger, trx?: Knex.Transaction) => {
     // Retrieves the deleted rows before the deletion to sync them to
     // the ClickHouse analytics store.
@@ -97,23 +148,7 @@ export class LedgerStorageService {
             .select('accountId', 'credit', 'debit', 'basis')
         : [];
 
-    // Reconciled journal entries are immutable until the reconciliation is
-    // undone; deleting them would silently break the reconciliation relation.
-    if (deletedEntryIds.length > 0) {
-      const reconciled = await this.reconciliationTransactionModel()
-        .query(trx)
-        .whereIn('accountTransactionId', deletedEntryIds)
-        .select('reconciliationId')
-        .first();
-
-      if (reconciled) {
-        throw new ServiceError(
-          BANK_RECONCILIATION_ERRORS.BANK_RECONCILIATION_TRANSACTION_LOCKED,
-          'This transaction belongs to a completed reconciliation. Undo the reconciliation before editing or deleting it.',
-          { reconciliationId: reconciled.reconciliationId },
-        );
-      }
-    }
+    await this.validateEntriesNotReconciled(deletedEntryIds, trx);
 
     const tasks = [
       // Deletes the ledger entries.
@@ -142,7 +177,7 @@ export class LedgerStorageService {
   }
 
   /**
-   * Deletes the ledger entries by the given reference.
+   * Reverses the postings for a reference, leaving retained GL rows and their balances intact.
    * @param {number | number[]} referenceId - The reference ID.
    * @param {string | string[]} referenceType - The reference type.
    * @param {Knex.Transaction} trx - The knex transaction.
@@ -151,14 +186,17 @@ export class LedgerStorageService {
     referenceId: number | number[],
     referenceType: string | string[],
     trx?: Knex.Transaction,
+    retainedEntryIds: number[] = [],
   ) => {
     // Retrieves the transactions of the given reference. Locking read so a
     // concurrent delete of the same reference sees the rows already removed.
-    const transactions = await this.accountTransactionModel()
+    const query = this.accountTransactionModel()
       .query(trx)
       .modify('filterByReference', referenceId, referenceType)
       .forUpdate()
       .withGraphFetched('account');
+    if (retainedEntryIds.length) query.whereNotIn('id', retainedEntryIds);
+    const transactions = await query;
 
     // Creates a new ledger from transaction and reverse the entries.
     const reversedLedger = Ledger.fromTransactions(transactions).reverse();

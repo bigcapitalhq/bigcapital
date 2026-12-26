@@ -165,6 +165,7 @@ export interface ICashflowAccountTransaction {
 
   status: string;
   formattedStatus: string;
+  isReconciled: boolean;
 
   uncategorizedTransactionId: number;
 }

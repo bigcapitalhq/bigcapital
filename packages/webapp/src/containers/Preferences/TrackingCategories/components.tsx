@@ -1,8 +1,14 @@
 import { Intent, Menu, MenuDivider, MenuItem, Tag } from '@blueprintjs/core';
+import {
+  ArrowCcwIcon,
+  BoxArrowDownIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { TrackingCategoriesList } from '@bigcapital/sdk-ts';
-import { Icon, If } from '@/components';
+import { If } from '@/components';
 import {
   TRACKING_CATEGORY_MODULE_LABELS,
   TRACKING_CATEGORY_MODULES,
@@ -33,12 +39,12 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('tracking_categories.action.edit')}
         onClick={safeCallback(onEdit, original)}
       />
       <MenuItem
-        icon={<Icon icon={original.active ? 'archive' : 'reset'} />}
+        icon={original.active ? <BoxArrowDownIcon /> : <ArrowCcwIcon />}
         text={intl.get(
           original.active
             ? 'tracking_categories.action.archive'
@@ -48,7 +54,7 @@ export function ActionsMenu({
       />
       <MenuDivider />
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('tracking_categories.action.delete')}
         onClick={safeCallback(onDelete, original)}
         intent={Intent.DANGER}

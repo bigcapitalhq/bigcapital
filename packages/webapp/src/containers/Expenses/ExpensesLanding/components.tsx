@@ -10,13 +10,20 @@ import {
   Menu,
   MenuDivider,
 } from '@blueprintjs/core';
+import {
+  ArrowUpFromLinesIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
 import React, { ReactNode } from 'react';
 import intl from 'react-intl-universal';
 import type { Expense } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FormattedMessage as T, Icon, If, Can } from '@/components';
+import { FormattedMessage as T, If, Can } from '@/components';
 import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
@@ -74,7 +81,7 @@ export function DescriptionAccessor(row: ExpenseTableRow): ReactNode {
         position={Position.TOP}
         hoverOpenDelay={250}
       >
-        <Icon icon={'file-alt'} iconSize={16} />
+        <FileLinesIcon />
       </Tooltip>
     </If>
   );
@@ -90,7 +97,7 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
@@ -98,7 +105,7 @@ export function ActionsMenu({
         <MenuDivider />
         <If condition={!original.isPublished}>
           <MenuItem
-            icon={<Icon icon={'arrow-to-top'} iconSize={16} />}
+            icon={<ArrowUpFromLinesIcon />}
             text={intl.get('publish_expense')}
             onClick={safeCallback(onPublish, original)}
           />
@@ -106,7 +113,7 @@ export function ActionsMenu({
       </Can>
       <Can I={ExpenseAction.Edit} a={AbilitySubject.Expense}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_expense')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -114,7 +121,7 @@ export function ActionsMenu({
       <Can I={ExpenseAction.Delete} a={AbilitySubject.Expense}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('delete_expense')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
@@ -133,7 +140,7 @@ export function ActionsCell(props: ActionsMenuProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

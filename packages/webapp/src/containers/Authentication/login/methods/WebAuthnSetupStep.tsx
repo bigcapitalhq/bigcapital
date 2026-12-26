@@ -5,6 +5,7 @@ import {
   InputGroup,
   Intent,
 } from '@blueprintjs/core';
+import { KeyIcon } from '@blueprintjs/icons/next';
 import {
   browserSupportsWebAuthn,
   startRegistration,
@@ -93,7 +94,7 @@ export function WebAuthnSetupStep({
 
       <AuthSubmitButton
         type="submit"
-        icon="key"
+        icon={<KeyIcon />}
         intent={Intent.PRIMARY}
         fill={true}
         large={true}

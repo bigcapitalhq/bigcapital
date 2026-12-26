@@ -3,15 +3,20 @@ import intl from 'react-intl-universal';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountUncategorizedDateFilter } from './UncategorizedTransactions/AccountUncategorizedDateFilter';
 import { Group } from '@/components';
-import { useAppQueryString } from '@/hooks';
 
 type TransactionFilter = 'all' | 'recognized' | 'pending' | 'excluded';
 
+interface AccountTransactionsUncategorizeFilterProps {
+  activeFilter: string;
+  onChange: (filter: TransactionFilter) => void;
+}
+
 /** Renders the status and date filters for uncategorized transactions. */
-export function AccountTransactionsUncategorizeFilter() {
+export function AccountTransactionsUncategorizeFilter({
+  activeFilter,
+  onChange,
+}: AccountTransactionsUncategorizeFilterProps) {
   const { bankAccountMetaSummary } = useAccountTransactionsContext();
-  const [locationQuery, setLocationQuery] = useAppQueryString();
-  const activeFilter = locationQuery?.uncategorizedFilter || 'all';
 
   const totalUncategorized =
     bankAccountMetaSummary?.totalUncategorizedTransactions ?? 0;
@@ -30,7 +35,7 @@ export function AccountTransactionsUncategorizeFilter() {
       'aria-pressed': active,
       /** Switches the transaction table to this filter. */
       onClick() {
-        setLocationQuery({ uncategorizedFilter: filter });
+        onChange(filter);
       },
     };
   }

@@ -8,12 +8,13 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon, DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { usePaymentReceiveFormContext } from './PaymentReceiveFormProvider';
 import { usePaymentReceivedFormBrandingTemplatesOptions } from './utils';
-import { FSelect, Group, Icon, FormattedMessage as T } from '@/components';
+import { FSelect, Group, FormattedMessage as T } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -21,7 +22,6 @@ import {
   BrandingThemeSelectButton,
 } from '@/containers/BrandingTemplates/BrandingTemplatesSelectFields';
 import { useDrawerActions } from '@/hooks/state';
-import { MoreIcon } from '@/icons/More';
 
 type BrandingSelectInputRenderArgs = {
   activeItem?: { value: string | number; label: string };
@@ -101,7 +101,7 @@ export function PaymentReceiveFormFloatingActions() {
             <Button
               disabled={isSubmitting}
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
             />
           </Popover>
         </ButtonGroup>
@@ -159,7 +159,7 @@ export function PaymentReceiveFormFloatingActions() {
             </Menu>
           }
         >
-          <Button minimal icon={<MoreIcon height={'14px'} width={'14px'} />} />
+          <Button minimal icon={<DotsThreeIcon size={14} />} />
         </Popover>
       </Group>
     </PageForm.FooterActions>

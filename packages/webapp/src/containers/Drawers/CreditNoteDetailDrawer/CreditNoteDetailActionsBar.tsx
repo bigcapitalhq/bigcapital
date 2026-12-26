@@ -5,18 +5,19 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import {
+  ArrowUpIcon,
+  EnvelopeIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useCreditNoteDetailDrawerContext } from './CreditNoteDetailDrawerProvider';
 import { CreditNoteMenuItem } from './utils';
-import {
-  DrawerActionsBar,
-  Can,
-  Icon,
-  FormattedMessage as T,
-  If,
-} from '@/components';
+import { DrawerActionsBar, Can, FormattedMessage as T, If } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -94,7 +95,7 @@ function CreditNoteDetailActionsBarInner({
         <Can I={CreditNoteAction.Edit} a={AbilitySubject.CreditNote}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'credit_note.action.edit_credit_note'} />}
             onClick={handleEditCreditNote}
           />
@@ -104,7 +105,7 @@ function CreditNoteDetailActionsBarInner({
           <If condition={!creditNote.isClosed && !creditNote.isDraft}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="arrow-upward" iconSize={18} />}
+              icon={<ArrowUpIcon size={18} />}
               text={<T id={'refund'} />}
               onClick={handleRefundCreditNote}
             />
@@ -114,7 +115,7 @@ function CreditNoteDetailActionsBarInner({
         <Can I={CreditNoteAction.View} a={AbilitySubject.CreditNote}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
             onClick={handlePrintCreditNote}
           />
@@ -122,7 +123,7 @@ function CreditNoteDetailActionsBarInner({
             <Can I={CreditNoteAction.Edit} a={AbilitySubject.CreditNote}>
               <Button
                 className={Classes.MINIMAL}
-                icon={<Icon icon={'envelope'} iconSize={16} />}
+                icon={<EnvelopeIcon />}
                 text={<T id={'credit_note.action.send_mail'} />}
                 onClick={handleSendMailCreditNote}
               />
@@ -132,7 +133,7 @@ function CreditNoteDetailActionsBarInner({
         <Can I={CreditNoteAction.Delete} a={AbilitySubject.CreditNote}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteCreditNote}

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FeaturesModule } from '@/modules/Features/Features.module';
 import { ManualJournalsModule } from '@/modules/ManualJournals/ManualJournals.module';
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { RegisterTenancyModel } from '@/modules/Tenancy/TenancyModels/Tenancy.module';
@@ -19,7 +20,7 @@ const models = [
 ];
 
 @Module({
-  imports: [TenancyModule, ManualJournalsModule, ...models],
+  imports: [TenancyModule, ManualJournalsModule, FeaturesModule, ...models],
   controllers: [ManualJournalTemplatesController],
   providers: [
     GetManualJournalTemplates,

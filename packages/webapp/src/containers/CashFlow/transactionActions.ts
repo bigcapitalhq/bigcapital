@@ -3,10 +3,9 @@ import intl from 'react-intl-universal';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster } from '@/components';
 import { useUnmatchMatchedUncategorizedTransaction } from '@/hooks/query/banking';
+import { isReconciliationLockError } from '@/utils/transaction-errors';
 
 const transactionErrors: Record<string, string> = {
-  BANK_RECONCILIATION_TRANSACTION_LOCKED:
-    'banking.reconciliation.error.BANK_RECONCILIATION_TRANSACTION_LOCKED',
   CANNOT_DELETE_TRANSACTION_CONVERTED_FROM_UNCATEGORIZED:
     'cash_flow_transaction.delete.categorized',
   CANNOT_DELETE_TRANSACTION_MATCHED: 'cash_flow_transaction.delete.matched',
@@ -17,8 +16,9 @@ export function showBankTransactionError(error: unknown) {
   const errors = (error as ApiError | undefined)?.data?.errors;
   const type = Array.isArray(errors) ? errors[0]?.type : undefined;
 
-  // The global API handler already shows the locked period dialog.
-  if (type === 'TRANSACTIONS_DATE_LOCKED') return;
+  // The global API handler already explains period and reconciliation locks.
+  if (type === 'TRANSACTIONS_DATE_LOCKED' || isReconciliationLockError(error))
+    return;
 
   AppToaster.show({
     message: intl.get(transactionErrors[type] ?? 'ops_something_went_wrong'),

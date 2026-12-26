@@ -3,10 +3,13 @@ import { lazy } from 'react';
 import intl from 'react-intl-universal';
 import {
   AbilitySubject,
+  AuditLogAction,
   BudgetAction,
   BUDGET_VIEW_PERMISSION,
   BUDGET_VS_ACTUAL_PERMISSION,
+  DOCUMENTS_VIEW_PERMISSION,
   ManualJournalAction,
+  PreferencesAbility,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
@@ -60,6 +63,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates/new',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
         (m) => ({
@@ -84,6 +88,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates/:id/edit',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplateFormPage').then(
         (m) => ({
@@ -108,6 +113,7 @@ const buildDashboardRoutes = () => [
   },
   {
     path: '/manual-journals/templates',
+    feature: Features.ManualJournalTemplates,
     component: lazy(() =>
       import('@/ee/journal-templates/containers/JournalTemplatesPage').then(
         (m) => ({
@@ -166,7 +172,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id/edit`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -184,7 +190,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/new`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetForm/BudgetFormPage').then((m) => ({
+      import('@/ee/budgets/containers/BudgetForm/BudgetFormPage').then((m) => ({
         default: m.BudgetFormPage,
       })),
     ),
@@ -202,7 +208,7 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets/:id`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetDetails/BudgetDetailsPage').then(
+      import('@/ee/budgets/containers/BudgetDetails/BudgetDetailsPage').then(
         (m) => ({
           default: m.BudgetDetailsPage,
         }),
@@ -219,9 +225,11 @@ const buildDashboardRoutes = () => [
   {
     path: `/budgets`,
     component: lazy(() =>
-      import('@/containers/Budgets/BudgetsLanding/BudgetsList').then((m) => ({
-        default: m.BudgetsList,
-      })),
+      import('@/ee/budgets/containers/BudgetsLanding/BudgetsList').then(
+        (m) => ({
+          default: m.BudgetsList,
+        }),
+      ),
     ),
     breadcrumb: intl.get('budgets'),
     pageTitle: intl.get('budgets'),
@@ -358,6 +366,18 @@ const buildDashboardRoutes = () => [
     ),
     pageTitle: intl.get('warehouse_transfer.label.warehouse_transfer'),
     // defaultSearchResource: RESOURCES_TYPES.ITEM,
+  },
+
+  {
+    path: '/documents',
+    component: lazy(
+      /** Load the document library only when it is opened. */
+      () => import('@/containers/Documents/DocumentsPage'),
+    ),
+    breadcrumb: intl.get('documents.title'),
+    pageTitle: intl.get('documents.title'),
+    permissions: [DOCUMENTS_VIEW_PERMISSION],
+    exact: true,
   },
 
   // Financial Reports.
@@ -679,13 +699,17 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('audit_log_report'),
     backLink: true,
     sidebarExpand: false,
+    feature: Features.AuditLogs,
+    permissions: [
+      { ability: AuditLogAction.View, subject: AbilitySubject.AuditLog },
+    ],
   },
   {
     path: `/financial-reports/budget-vs-actual`,
     component: lazy(() =>
-      import(
-        '@/containers/FinancialStatements/BudgetVsActual/BudgetVsActual'
-      ).then((m) => ({ default: m.BudgetVsActual })),
+      import('@/ee/budgets/containers/BudgetVsActual/BudgetVsActual').then(
+        (m) => ({ default: m.BudgetVsActual }),
+      ),
     ),
     breadcrumb: intl.get('budget_vs_actual_report'),
     pageTitle: intl.get('budget_vs_actual_report'),
@@ -880,6 +904,40 @@ const buildDashboardRoutes = () => [
     pageTitle: intl.get('new_vendor'),
     backLink: true,
     defaultSearchResource: RESOURCES_TYPES.VENDOR,
+  },
+
+  {
+    path: '/sales-channels/connectors',
+    component: lazy(
+      /** Loads the store integration only when the connection list is opened. */
+      () => import('@/containers/Sales/SalesChannels/ConnectorsPage'),
+    ),
+    name: 'sales-channel-connectors',
+    breadcrumb: intl.get('sales_channels.connectors'),
+    pageTitle: intl.get('sales_channels.connectors'),
+    permissions: [
+      {
+        ability: PreferencesAbility.Mutate,
+        subject: AbilitySubject.Preferences,
+      },
+    ],
+  },
+
+  {
+    path: '/sales-channels',
+    component: lazy(
+      /** Loads the store integration only when its register is opened. */
+      () => import('@/containers/Sales/SalesChannels/SalesChannelsPage'),
+    ),
+    name: 'sales-channels',
+    breadcrumb: intl.get('sales_channels.transactions'),
+    pageTitle: intl.get('sales_channels.transactions'),
+    permissions: [
+      {
+        ability: PreferencesAbility.Mutate,
+        subject: AbilitySubject.Preferences,
+      },
+    ],
   },
 
   // Estimates

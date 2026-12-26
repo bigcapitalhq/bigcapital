@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { Button, MenuItem } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import classNames from 'classnames';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -93,6 +94,7 @@ export function ListSelect({
       )}
     >
       <Button
+        endIcon={<CaretDownIcon />}
         text={currentItem ? currentItem[textProp] : defaultText}
         loading={isLoading}
         disabled={disabled}

@@ -1,5 +1,6 @@
 import { useChat } from '@ai-sdk/react';
 import { Button, Spinner } from '@blueprintjs/core';
+import { ArrowsCwIcon, CircleXIcon, StarIcon } from '@blueprintjs/icons/next';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import classnames from 'classnames';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -10,7 +11,6 @@ import { AiAssistantEmpty } from './AiAssistantEmpty';
 import styles from './AiAssistantPage.module.scss';
 import { AiAssistantThread } from './AiAssistantThread';
 import { stripHistoricalToolParts } from './utils';
-import { Icon } from '@/components';
 import { DashboardInsider } from '@/components/Dashboard';
 import {
   useAiAssistantStatus,
@@ -28,7 +28,7 @@ function AiPageState({ title, description }: AiPageStateProps) {
     <div className={styles.state}>
       <div className={styles.stateCard}>
         <div className={styles.stateLogo}>
-          <Icon icon="star-18dp" iconSize={20} />
+          <StarIcon size={20} />
         </div>
         <h1>{title}</h1>
         <p>{description}</p>
@@ -146,14 +146,14 @@ export function AiAssistantPage() {
           })}
           role="alert"
         >
-          <Icon icon="times-circle" iconSize={14} />
+          <CircleXIcon size={14} />
           <span>{displayError}</span>
           {conversationId && !isBusy ? (
             <Button
               minimal
               small
               className={styles.retry}
-              icon={<Icon icon="refresh-16" iconSize={12} />}
+              icon={<ArrowsCwIcon size={12} />}
               onClick={() => {
                 setActionError(null);
                 regenerate({ body: { conversationId } });

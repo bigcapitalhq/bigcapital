@@ -5,17 +5,18 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  EnvelopeIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
 import { EstimateMoreMenuItems } from './components';
 import { useEstimateDetailDrawerContext } from './EstimateDetailDrawerProvider';
-import {
-  DrawerActionsBar,
-  Icon,
-  FormattedMessage as T,
-  Can,
-  If,
-} from '@/components';
+import { DrawerActionsBar, FormattedMessage as T, Can, If } from '@/components';
 import {
   SaleEstimateAction,
   AbilitySubject,
@@ -102,7 +103,7 @@ function EstimateDetailActionsBarInner({
         <Can I={SaleEstimateAction.Edit} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_estimate'} />}
             onClick={handleEditEstimate}
           />
@@ -113,23 +114,25 @@ function EstimateDetailActionsBarInner({
             <Button
               className={Classes.MINIMAL}
               intent={Intent.SUCCESS}
-              icon={<Icon icon="tick" />}
+              icon={<CheckIcon />}
               text={<T id={'convert_to_invoice'} />}
               onClick={handleConvertEstimate}
             />
             <NavbarDivider />
           </If>
         </Can>
-        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
+        <Can I={SaleEstimateAction.Edit} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="envelope" />}
+            icon={<EnvelopeIcon />}
             text={'Send Mail'}
             onClick={handleMailEstimate}
           />
+        </Can>
+        <Can I={SaleEstimateAction.View} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
             onClick={handlePrintEstimate}
           />
@@ -138,7 +141,7 @@ function EstimateDetailActionsBarInner({
         <Can I={SaleEstimateAction.Delete} a={AbilitySubject.Estimate}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteEstimate}

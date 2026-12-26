@@ -3,14 +3,18 @@ import * as FF from 'fp-ts/function';
 import { FSelect } from '../Forms';
 import { createNewItemFromQuery, createNewItemRenderer } from './utils';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
+import type { Vendor } from '@bigcapital/sdk-ts';
 import { DRAWERS } from '@/constants/drawers';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useCreateAutofillListener } from '@/hooks/state/autofill';
+
+type VendorOption = Pick<Vendor, 'id' | 'displayName' | 'currencyCode'>;
 
 interface VendorsSelectRootProps extends WithDrawerActionsProps {
   name: string;
   items: unknown[];
   allowCreate?: boolean;
+  onItemChange?: (vendor: VendorOption) => void;
   [key: string]: unknown;
 }
 
@@ -39,14 +43,15 @@ function VendorsSelectRoot({
     : null;
   const { setFieldValue } = useFormikContext();
 
-  // Creates a new autofill listener once the quick vendor drawer submits the form.
   const autofillRef = useCreateAutofillListener(
-    (payload: { vendorId?: number }) => {
-      setFieldValue(name, payload.vendorId);
+    /** Apply the same field and currency changes as a manual vendor selection. */
+    (vendor: VendorOption) => {
+      setFieldValue(name, vendor.id);
+      restProps.onItemChange?.(vendor);
     },
   );
 
-  // Handles the create item click.
+  /** Opens the vendor drawer with the current search text. */
   const handleCreateItemClick = (item: CreatedItem) => {
     openDrawer(DRAWERS.QUICK_WRITE_VENDOR, {
       autofillRef,
@@ -65,6 +70,7 @@ function VendorsSelectRoot({
       createNewItemRenderer={maybeCreateNewItemRenderer}
       createNewItemFromQuery={maybeCreateNewItemFromQuery}
       onCreateItemSelect={handleCreateItemClick}
+      resetOnSelect
       {...restProps}
     />
   );

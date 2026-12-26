@@ -8,6 +8,7 @@ import {
   createOpenedBillViaApi,
   createTaxRateViaApi,
   createVendorViaApi,
+  enableEnterpriseForTests,
   findCustomerIdByName,
   findItemIdByName,
   findVendorIdByName,
@@ -352,6 +353,7 @@ test.describe('financial reports', () => {
   });
 
   test('should render the Audit Log report.', async ({ page }) => {
+    await enableEnterpriseForTests();
     await page.goto('/financial-reports/audit-log');
     await waitForReportPage(page, 'Audit Log');
     await expect(page.getByTestId('audit-log-row').first()).toBeVisible({

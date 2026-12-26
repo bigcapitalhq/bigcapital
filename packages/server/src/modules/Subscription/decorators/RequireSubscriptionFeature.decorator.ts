@@ -6,12 +6,6 @@ export const REQUIRED_SUBSCRIPTION_FEATURE_KEY =
 
 export interface RequireSubscriptionFeatureOptions {
   /**
-   * Allow access while the organization is on a trial.
-   * @default true
-   */
-  allowTrial?: boolean;
-
-  /**
    * Allow access on self-hosted installations.
    * @default true
    */
@@ -33,6 +27,9 @@ export interface RequireSubscriptionFeatureOptions {
    * @default false
    */
   allowInactive?: boolean;
+
+  /** Require an active provider subscription even during the free Cloud allowance. */
+  requirePaid?: boolean;
 
   /**
    * Additional plan slugs or family slugs that always grant access.
@@ -78,7 +75,6 @@ export interface RequiredSubscriptionFeatureMetadata {
  * ```ts
  * @RequireSubscriptionFeature(SubscriptionFeature.Branches, {
  *   writeOnly: true,
- *   allowTrial: true,
  * })
  * @Post()
  * createBranch() {}

@@ -1401,8 +1401,15 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "The item has been successfully created."
+          "201": {
+            "description": "The item has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemActionResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error. Possible error types: ITEM_NAME_EXISTS, ITEM_CATEOGRY_NOT_FOUND, COST_ACCOUNT_NOT_COGS, SELL_ACCOUNT_NOT_INCOME, INVENTORY_ACCOUNT_NOT_INVENTORY, INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM, COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM, etc.",
@@ -1466,7 +1473,14 @@
         },
         "responses": {
           "200": {
-            "description": "The item has been successfully updated."
+            "description": "The item has been successfully updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemActionResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error. Possible error types: ITEM_NAME_EXISTS, INVENTORY_ACCOUNT_CANNOT_MODIFIED, TYPE_CANNOT_CHANGE_WITH_ITEM_HAS_TRANSACTIONS, etc.",
@@ -1587,6 +1601,244 @@
           },
           "404": {
             "description": "The item not found."
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      }
+    },
+    "/api/items/images/unlinked": {
+      "get": {
+        "operationId": "ItemsController_getUnlinkedItemImages",
+        "summary": "List unlinked item pictures.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItemImagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      },
+      "post": {
+        "operationId": "ItemsController_uploadUnlinkedItemImages",
+        "summary": "Upload pictures to the item image library.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "minItems": 1,
+                    "maxItems": 15
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItemImagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      }
+    },
+    "/api/items/{id}/images": {
+      "post": {
+        "operationId": "ItemsController_uploadItemImages",
+        "summary": "Upload item images.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "front",
+                      "rear",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "files",
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The item images have been uploaded successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItemImagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Items"
+        ]
+      }
+    },
+    "/api/items/{id}/images/{imageId}": {
+      "delete": {
+        "operationId": "ItemsController_deleteItemImage",
+        "summary": "Delete the given item image.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The item image has been successfully deleted."
           }
         },
         "tags": [
@@ -2010,6 +2262,116 @@
         },
         "tags": [
           "Items"
+        ]
+      }
+    },
+    "/api/enterprise-license/validate": {
+      "post": {
+        "operationId": "EnterpriseLicenseController_validate",
+        "summary": "Activate a self-hosted Enterprise license for all organizations",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateEnterpriseLicenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateEnterpriseLicenseResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another license is active or was saved during activation."
+          }
+        },
+        "tags": [
+          "Enterprise License"
+        ]
+      }
+    },
+    "/api/enterprise-license/revoke": {
+      "post": {
+        "operationId": "EnterpriseLicenseController_revoke",
+        "summary": "Remove Enterprise access from this self-hosted server",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateEnterpriseLicenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateEnterpriseLicenseResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server license changed during revocation."
+          }
+        },
+        "tags": [
+          "Enterprise License"
         ]
       }
     },
@@ -5624,6 +5986,67 @@
       }
     },
     "/api/attachments": {
+      "get": {
+        "operationId": "AttachmentsController_getAttachments",
+        "summary": "List uploaded documents, newest first",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 150,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentsListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Attachments"
+        ]
+      },
       "post": {
         "operationId": "AttachmentsController_uploadAttachment",
         "summary": "Upload attachment to S3",
@@ -5665,6 +6088,60 @@
           },
           "400": {
             "description": "Bad request - no file was provided in the upload"
+          }
+        },
+        "tags": [
+          "Attachments"
+        ]
+      }
+    },
+    "/api/attachments/{id}/links": {
+      "get": {
+        "operationId": "AttachmentsController_getAttachmentLinks",
+        "summary": "List visible transactions linked to an attachment",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Attachment storage key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttachmentTransactionDto"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -7043,6 +7520,355 @@
         },
         "tags": [
           "Payments Received"
+        ]
+      }
+    },
+    "/api/mail-senders": {
+      "get": {
+        "operationId": "MailSendersController_getSettings",
+        "summary": "Get organization mail senders and domains",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      },
+      "post": {
+        "operationId": "MailSendersController_create",
+        "summary": "Add an email sender and send a verification code",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}": {
+      "put": {
+        "operationId": "MailSendersController_edit",
+        "summary": "Rename an email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      },
+      "delete": {
+        "operationId": "MailSendersController_remove",
+        "summary": "Remove an email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/verify": {
+      "post": {
+        "operationId": "MailSendersController_verifySender",
+        "summary": "Verify a sender email address",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMailSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/resend": {
+      "post": {
+        "operationId": "MailSendersController_resend",
+        "summary": "Resend a mailbox verification code",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/{id}/primary": {
+      "post": {
+        "operationId": "MailSendersController_setPrimary",
+        "summary": "Set the primary email sender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/connect": {
+      "post": {
+        "operationId": "MailSendersController_connect",
+        "summary": "Connect a domain and retrieve its DNS records",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/verify": {
+      "post": {
+        "operationId": "MailSendersController_verifyDomain",
+        "summary": "Request domain verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}/refresh": {
+      "post": {
+        "operationId": "MailSendersController_refresh",
+        "summary": "Refresh domain verification status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
+        ]
+      }
+    },
+    "/api/mail-senders/domains/{id}": {
+      "delete": {
+        "operationId": "MailSendersController_disconnect",
+        "summary": "Disconnect a sending domain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSenderSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail senders"
         ]
       }
     },
@@ -13182,557 +14008,6 @@
         },
         "tags": [
           "Manual Journals"
-        ]
-      }
-    },
-    "/api/budgets": {
-      "post": {
-        "operationId": "BudgetsController_createBudget",
-        "summary": "Create a new budget.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBudgetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The budget has been successfully created.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      },
-      "get": {
-        "operationId": "BudgetsController_getBudgets",
-        "summary": "Retrieves the budgets paginated list.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based)",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "pageSize",
-            "required": false,
-            "in": "query",
-            "description": "Page size",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "customViewId",
-            "required": false,
-            "in": "query",
-            "description": "Custom view ID",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "filterRoles",
-            "required": false,
-            "in": "query",
-            "description": "Filter roles",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "columnSortBy",
-            "required": false,
-            "in": "query",
-            "description": "Column to sort by",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "sortOrder",
-            "required": false,
-            "in": "query",
-            "description": "Sort order (asc/desc)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "stringifiedFilterRoles",
-            "required": false,
-            "in": "query",
-            "description": "Stringified filter roles",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "searchKeyword",
-            "required": false,
-            "in": "query",
-            "description": "Search keyword",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "viewSlug",
-            "required": false,
-            "in": "query",
-            "description": "View slug",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The budgets have been successfully retrieved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/PaginatedResponseDto"
-                    },
-                    {
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/BudgetResponseDto"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      }
-    },
-    "/api/budgets/{id}": {
-      "put": {
-        "operationId": "BudgetsController_editBudget",
-        "summary": "Edit the given budget.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The budget id",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditBudgetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The budget has been successfully edited.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The budget not found."
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      },
-      "delete": {
-        "operationId": "BudgetsController_deleteBudget",
-        "summary": "Delete the given budget.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The budget id",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The budget has been successfully deleted."
-          },
-          "404": {
-            "description": "The budget not found."
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      },
-      "get": {
-        "operationId": "BudgetsController_getBudget",
-        "summary": "Retrieves the given budget details.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The budget id",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The budget details have been successfully retrieved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The budget not found."
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      }
-    },
-    "/api/budgets/bulk-delete": {
-      "post": {
-        "operationId": "BudgetsController_bulkDeleteBudgets",
-        "summary": "Deletes multiple budgets in bulk.",
-        "description": "Deletes matching budgets in the current organization in one transaction.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkDeleteBudgetsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The matching budgets have been successfully deleted."
-          },
-          "400": {
-            "description": "The budget IDs are invalid."
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      }
-    },
-    "/api/budgets/prefill": {
-      "get": {
-        "operationId": "BudgetsController_getBudgetPrefill",
-        "summary": "Retrieves the budget entries prefilled from previous actuals.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "fromDate",
-            "required": true,
-            "in": "query",
-            "description": "Budget start date",
-            "schema": {
-              "example": "2024-01-01",
-              "type": "string"
-            }
-          },
-          {
-            "name": "toDate",
-            "required": true,
-            "in": "query",
-            "description": "Budget end date",
-            "schema": {
-              "example": "2024-12-31",
-              "type": "string"
-            }
-          },
-          {
-            "name": "sourceYear",
-            "required": false,
-            "in": "query",
-            "description": "The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date.",
-            "schema": {
-              "example": 2023,
-              "type": "number"
-            }
-          },
-          {
-            "name": "budgetType",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "balance_sheet",
-                "profit_and_loss"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "basis",
-            "required": false,
-            "in": "query",
-            "description": "Accounting basis for the actuals.",
-            "schema": {
-              "enum": [
-                "cash",
-                "accrual"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The prefilled budget entries have been successfully retrieved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetPrefillResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Budgets"
-        ]
-      }
-    },
-    "/api/budgets/accounts": {
-      "get": {
-        "operationId": "BudgetsController_getBudgetAccounts",
-        "summary": "Retrieves accounts grouped for the budget form.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "budgetId",
-            "required": false,
-            "in": "query",
-            "description": "Budget ID used to retain inactive accounts with saved entries.",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetAccountsResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The budget was not found."
-          }
-        },
-        "tags": [
-          "Budgets"
         ]
       }
     },
@@ -23935,6 +24210,7 @@
       "get": {
         "operationId": "APAgingSummaryController_get",
         "summary": "Get payable aging summary",
+        "description": "The Current column includes outstanding balances on legacy bills without a due date.",
         "parameters": [
           {
             "name": "Authorization",
@@ -26172,257 +26448,6 @@
         ]
       }
     },
-    "/api/reports/budget-vs-actual": {
-      "get": {
-        "operationId": "BudgetVsActualController_budgetVsActual",
-        "summary": "Get budget vs actual report",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "branchesIds",
-            "required": false,
-            "in": "query",
-            "description": "Filter out branches (if multiple branches feature is enabled)",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              }
-            }
-          },
-          {
-            "name": "budgetId",
-            "required": true,
-            "in": "query",
-            "description": "The budget id",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "basis",
-            "required": false,
-            "in": "query",
-            "description": "Accounting basis for actuals (defaults to the organization setting)",
-            "schema": {
-              "enum": [
-                "cash",
-                "accrual"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "fromDate",
-            "required": false,
-            "in": "query",
-            "description": "Start date of the report (defaults to the budget start date)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "toDate",
-            "required": false,
-            "in": "query",
-            "description": "End date of the report (defaults to the budget end date)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "displayColumnsBy",
-            "required": false,
-            "in": "query",
-            "description": "How to display the report columns",
-            "schema": {
-              "enum": [
-                "month",
-                "quarter",
-                "year"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "showDifference",
-            "required": false,
-            "in": "query",
-            "description": "Whether to display the difference amount column",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "showDifferencePercentage",
-            "required": false,
-            "in": "query",
-            "description": "Whether to display the difference percentage column",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "budgetAccounts",
-            "required": false,
-            "in": "query",
-            "description": "Include accounts in the selected budget",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "noneTransactions",
-            "required": false,
-            "in": "query",
-            "description": "Include accounts with actual transactions. When both account filters are true, include accounts that match either filter.",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "accept",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "numberFormat",
-            "required": false,
-            "in": "query",
-            "description": "Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2)",
-            "schema": {
-              "$ref": "#/components/schemas/NumberFormatQueryDto"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Budget vs actual report",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetVsActualResponseDto"
-                },
-                "example": {
-                  "data": {
-                    "periods": [
-                      {
-                        "key": "2024-01",
-                        "label": "Jan 2024",
-                        "fromDate": "2024-01-01",
-                        "toDate": "2024-01-31"
-                      },
-                      {
-                        "key": "2024-02",
-                        "label": "Feb 2024",
-                        "fromDate": "2024-02-01",
-                        "toDate": "2024-02-29"
-                      }
-                    ],
-                    "accounts": [
-                      {
-                        "accountId": 1,
-                        "accountCode": "4000",
-                        "accountName": "Sales",
-                        "accountType": "income",
-                        "cells": [
-                          {
-                            "budget": 150000,
-                            "formattedBudget": "$150,000.00",
-                            "actual": 159000,
-                            "formattedActual": "$159,000.00",
-                            "difference": 9000,
-                            "formattedDifference": "$9,000.00",
-                            "differencePercentage": 0.06,
-                            "formattedDifferencePercentage": "%6.00"
-                          }
-                        ],
-                        "total": {
-                          "budget": 150000,
-                          "formattedBudget": "$150,000.00",
-                          "actual": 159000,
-                          "formattedActual": "$159,000.00",
-                          "difference": 9000,
-                          "formattedDifference": "$9,000.00",
-                          "differencePercentage": 0.06,
-                          "formattedDifferencePercentage": "%6.00"
-                        }
-                      }
-                    ],
-                    "totals": {
-                      "periods": [],
-                      "total": {
-                        "budget": 150000,
-                        "formattedBudget": "$150,000.00",
-                        "actual": 159000,
-                        "formattedActual": "$159,000.00",
-                        "difference": 9000,
-                        "formattedDifference": "$9,000.00",
-                        "differencePercentage": 0.06,
-                        "formattedDifferencePercentage": "%6.00"
-                      }
-                    }
-                  },
-                  "query": {
-                    "budgetId": 1,
-                    "basis": "accrual",
-                    "fromDate": "2024-01-01",
-                    "toDate": "2024-12-31",
-                    "displayColumnsBy": "month",
-                    "showDifference": true,
-                    "showDifferencePercentage": true
-                  },
-                  "meta": {
-                    "organizationName": "Bigcapital, Inc.",
-                    "baseCurrency": "USD",
-                    "dateFormat": "YYYY MMM DD",
-                    "sheetName": "Budget vs actual",
-                    "budgetId": 1,
-                    "budgetName": "Annual budget 2024",
-                    "formattedFromDate": "2024 Jan 01",
-                    "formattedToDate": "2024 Dec 31",
-                    "formattedDateRange": "From 2024 Jan 01 | To 2024 Dec 31"
-                  }
-                }
-              },
-              "application/json+table": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetVsActualTableResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Reports"
-        ]
-      }
-    },
     "/api/dashboard/boot": {
       "get": {
         "operationId": "DashboardController_getBootMeta",
@@ -26728,6 +26753,51 @@
         },
         "tags": [
           "Dashboard"
+        ]
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "operationId": "FeedbackController_submitFeedback",
+        "summary": "Submit product feedback",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The feedback was accepted."
+          }
+        },
+        "tags": [
+          "Feedback"
         ]
       }
     },
@@ -27258,6 +27328,25 @@
         "summary": "List workspaces the authenticated user belongs to",
         "parameters": [
           {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "includeInactive",
             "required": true,
             "in": "query",
@@ -27296,7 +27385,27 @@
       "post": {
         "operationId": "WorkspacesController_createWorkspace",
         "summary": "Create a new workspace",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -27329,6 +27438,25 @@
         "operationId": "WorkspacesController_deleteWorkspace",
         "summary": "Delete a workspace (owner only)",
         "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "organizationId",
             "required": true,
@@ -27368,6 +27496,25 @@
         "summary": "Inactivate a workspace (owner only)",
         "parameters": [
           {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "organizationId",
             "required": true,
             "in": "path",
@@ -27392,6 +27539,25 @@
         "summary": "Reactivate a workspace (owner only)",
         "parameters": [
           {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "organizationId",
             "required": true,
             "in": "path",
@@ -27415,6 +27581,25 @@
         "operationId": "WorkspacesController_buildJobStatus",
         "summary": "Get workspace build job status",
         "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "buildJobId",
             "required": true,
@@ -27445,7 +27630,27 @@
       "put": {
         "operationId": "WorkspacesController_setDefaultWorkspace",
         "summary": "Set default workspace",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -29001,6 +29206,564 @@
         ]
       }
     },
+    "/api/sales-channels/woocommerce/connections": {
+      "get": {
+        "operationId": "SalesChannelsController_connections",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelConnectionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/sync": {
+      "post": {
+        "operationId": "SalesChannelsController_syncOrders",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelTargetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/preferences": {
+      "put": {
+        "operationId": "SalesChannelsController_savePreferences",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WooCommercePreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/authorize": {
+      "post": {
+        "operationId": "SalesChannelsController_authorize",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeWooCommerceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WooCommerceAuthorizationDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/authorize/finish": {
+      "post": {
+        "operationId": "SalesChannelsController_finishAuthorization",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishWooCommerceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce": {
+      "get": {
+        "operationId": "SalesChannelsController_getChannel",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "required": false,
+            "in": "query",
+            "description": "Required when more than one store exists.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/status": {
+      "post": {
+        "operationId": "SalesChannelsController_changeStatus",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/mappings": {
+      "put": {
+        "operationId": "SalesChannelsController_saveMappings",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelMappingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/preview": {
+      "post": {
+        "operationId": "SalesChannelsController_preview",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/records/bulk-action": {
+      "post": {
+        "operationId": "SalesChannelsController_bulkAction",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelBulkActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/records/{id}/action": {
+      "post": {
+        "operationId": "SalesChannelsController_act",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
     "/api/audit-logs/filter-options": {
       "get": {
         "operationId": "AuditLogsController_getAuditLogFilterOptions",
@@ -29851,6 +30614,808 @@
         },
         "tags": [
           "Landed Cost"
+        ]
+      }
+    },
+    "/api/budgets": {
+      "post": {
+        "operationId": "BudgetsController_createBudget",
+        "summary": "Create a new budget.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The budget has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "get": {
+        "operationId": "BudgetsController_getBudgets",
+        "summary": "Retrieves the budgets paginated list.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Page size",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "customViewId",
+            "required": false,
+            "in": "query",
+            "description": "Custom view ID",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "filterRoles",
+            "required": false,
+            "in": "query",
+            "description": "Filter roles",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "columnSortBy",
+            "required": false,
+            "in": "query",
+            "description": "Column to sort by",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Sort order (asc/desc)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stringifiedFilterRoles",
+            "required": false,
+            "in": "query",
+            "description": "Stringified filter roles",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "searchKeyword",
+            "required": false,
+            "in": "query",
+            "description": "Search keyword",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewSlug",
+            "required": false,
+            "in": "query",
+            "description": "View slug",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The budgets have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BudgetResponseDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/{id}": {
+      "put": {
+        "operationId": "BudgetsController_editBudget",
+        "summary": "Edit the given budget.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The budget id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The budget has been successfully edited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The budget not found."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "delete": {
+        "operationId": "BudgetsController_deleteBudget",
+        "summary": "Delete the given budget.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The budget id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The budget has been successfully deleted."
+          },
+          "404": {
+            "description": "The budget not found."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "get": {
+        "operationId": "BudgetsController_getBudget",
+        "summary": "Retrieves the given budget details.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The budget id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The budget details have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The budget not found."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/bulk-delete": {
+      "post": {
+        "operationId": "BudgetsController_bulkDeleteBudgets",
+        "summary": "Deletes multiple budgets in bulk.",
+        "description": "Deletes matching budgets in the current organization in one transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteBudgetsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The matching budgets have been successfully deleted."
+          },
+          "400": {
+            "description": "The budget IDs are invalid."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/prefill": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetPrefill",
+        "summary": "Retrieves the budget entries prefilled from previous actuals.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": true,
+            "in": "query",
+            "description": "Budget start date",
+            "schema": {
+              "example": "2024-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": true,
+            "in": "query",
+            "description": "Budget end date",
+            "schema": {
+              "example": "2024-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceYear",
+            "required": false,
+            "in": "query",
+            "description": "The year to source actuals from, up to the budget start year. Defaults to the year before the budget start date.",
+            "schema": {
+              "example": 2023,
+              "type": "number"
+            }
+          },
+          {
+            "name": "budgetType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "balance_sheet",
+                "profit_and_loss"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for the actuals.",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The prefilled budget entries have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPrefillResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/accounts": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetAccounts",
+        "summary": "Retrieves accounts grouped for the budget form.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "budgetId",
+            "required": false,
+            "in": "query",
+            "description": "Budget ID used to retain inactive accounts with saved entries.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetAccountsResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The budget was not found."
+          }
+        },
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/reports/budget-vs-actual": {
+      "get": {
+        "operationId": "BudgetVsActualController_budgetVsActual",
+        "summary": "Get budget vs actual report",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchesIds",
+            "required": false,
+            "in": "query",
+            "description": "Filter out branches (if multiple branches feature is enabled)",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "budgetId",
+            "required": true,
+            "in": "query",
+            "description": "The budget id",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "Accounting basis for actuals (defaults to the organization setting)",
+            "schema": {
+              "enum": [
+                "cash",
+                "accrual"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Start date of the report (defaults to the budget start date)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "End date of the report (defaults to the budget end date)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "displayColumnsBy",
+            "required": false,
+            "in": "query",
+            "description": "How to display the report columns",
+            "schema": {
+              "enum": [
+                "month",
+                "quarter",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "showDifference",
+            "required": false,
+            "in": "query",
+            "description": "Whether to display the difference amount column",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "showDifferencePercentage",
+            "required": false,
+            "in": "query",
+            "description": "Whether to display the difference percentage column",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "budgetAccounts",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts in the selected budget",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "noneTransactions",
+            "required": false,
+            "in": "query",
+            "description": "Include accounts with actual transactions. When both account filters are true, include accounts that match either filter.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "accept",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "numberFormat",
+            "required": false,
+            "in": "query",
+            "description": "Number formatting options (serialized as bracket notation, e.g. numberFormat[precision]=2)",
+            "schema": {
+              "$ref": "#/components/schemas/NumberFormatQueryDto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Budget vs actual report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetVsActualResponseDto"
+                },
+                "example": {
+                  "data": {
+                    "periods": [
+                      {
+                        "key": "2024-01",
+                        "label": "Jan 2024",
+                        "fromDate": "2024-01-01",
+                        "toDate": "2024-01-31"
+                      },
+                      {
+                        "key": "2024-02",
+                        "label": "Feb 2024",
+                        "fromDate": "2024-02-01",
+                        "toDate": "2024-02-29"
+                      }
+                    ],
+                    "accounts": [
+                      {
+                        "accountId": 1,
+                        "accountCode": "4000",
+                        "accountName": "Sales",
+                        "accountType": "income",
+                        "cells": [
+                          {
+                            "budget": 150000,
+                            "formattedBudget": "$150,000.00",
+                            "actual": 159000,
+                            "formattedActual": "$159,000.00",
+                            "difference": 9000,
+                            "formattedDifference": "$9,000.00",
+                            "differencePercentage": 0.06,
+                            "formattedDifferencePercentage": "%6.00"
+                          }
+                        ],
+                        "total": {
+                          "budget": 150000,
+                          "formattedBudget": "$150,000.00",
+                          "actual": 159000,
+                          "formattedActual": "$159,000.00",
+                          "difference": 9000,
+                          "formattedDifference": "$9,000.00",
+                          "differencePercentage": 0.06,
+                          "formattedDifferencePercentage": "%6.00"
+                        }
+                      }
+                    ],
+                    "totals": {
+                      "periods": [],
+                      "total": {
+                        "budget": 150000,
+                        "formattedBudget": "$150,000.00",
+                        "actual": 159000,
+                        "formattedActual": "$159,000.00",
+                        "difference": 9000,
+                        "formattedDifference": "$9,000.00",
+                        "differencePercentage": 0.06,
+                        "formattedDifferencePercentage": "%6.00"
+                      }
+                    }
+                  },
+                  "query": {
+                    "budgetId": 1,
+                    "basis": "accrual",
+                    "fromDate": "2024-01-01",
+                    "toDate": "2024-12-31",
+                    "displayColumnsBy": "month",
+                    "showDifference": true,
+                    "showDifferencePercentage": true
+                  },
+                  "meta": {
+                    "organizationName": "Bigcapital, Inc.",
+                    "baseCurrency": "USD",
+                    "dateFormat": "YYYY MMM DD",
+                    "sheetName": "Budget vs actual",
+                    "budgetId": 1,
+                    "budgetName": "Annual budget 2024",
+                    "formattedFromDate": "2024 Jan 01",
+                    "formattedToDate": "2024 Dec 31",
+                    "formattedDateRange": "From 2024 Jan 01 | To 2024 Dec 31"
+                  }
+                }
+              },
+              "application/json+table": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetVsActualTableResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Reports"
         ]
       }
     },
@@ -32272,6 +33837,94 @@
           "required"
         ]
       },
+      "ItemActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The item id",
+            "example": 1
+          },
+          "message": {
+            "type": "string",
+            "description": "The response message",
+            "example": "The item has been successfully created."
+          }
+        },
+        "required": [
+          "id",
+          "message"
+        ]
+      },
+      "ItemImageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The item image id",
+            "example": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "The role of the image",
+            "enum": [
+              "front",
+              "rear",
+              "other"
+            ],
+            "example": "front"
+          },
+          "originName": {
+            "type": "string",
+            "description": "The original file name",
+            "example": "front.jpg"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "The image MIME type",
+            "example": "image/jpeg"
+          },
+          "size": {
+            "type": "number",
+            "description": "The image size in bytes",
+            "example": 123456
+          },
+          "imageUri": {
+            "type": "string",
+            "description": "The presigned URL of the original image",
+            "nullable": true
+          },
+          "thumbnailUri": {
+            "type": "string",
+            "description": "The presigned URL of the resized image",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The image creation date"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
+      "UploadItemImagesResponseDto": {
+        "type": "object",
+        "properties": {
+          "images": {
+            "description": "The item images",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageResponseDto"
+            }
+          }
+        },
+        "required": [
+          "images"
+        ]
+      },
       "ItemErrorResponseDto": {
         "type": "object",
         "properties": {
@@ -32303,7 +33956,12 @@
               "INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM",
               "COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM",
               "NOT_FOUND",
-              "ITEMS_NOT_FOUND"
+              "ITEMS_NOT_FOUND",
+              "ITEM_IMAGE_NOT_FOUND",
+              "ITEM_IMAGES_LIMIT_EXCEEDED",
+              "ITEM_IMAGE_INVALID_FORMAT",
+              "ITEM_IMAGE_INVALID_TYPE",
+              "ITEM_IMAGE_UPLOAD_FAILED"
             ],
             "example": "ITEM_NAME_EXISTS"
           },
@@ -32966,6 +34624,18 @@
             "type": "array",
             "description": "The warehouse quantities for the item"
           },
+          "pictureUri": {
+            "type": "string",
+            "description": "The presigned URL of the resized primary item image",
+            "nullable": true
+          },
+          "images": {
+            "description": "The item images",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageResponseDto"
+            }
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string",
@@ -32992,6 +34662,29 @@
           "active",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "ItemImageLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The unlinked item image ID",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "description": "The image role",
+            "enum": [
+              "front",
+              "rear",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type"
         ]
       },
       "EditItemDto": {
@@ -33144,6 +34837,32 @@
             "items": {
               "type": "number"
             }
+          },
+          "imageLinks": {
+            "description": "Unlinked pictures to add when saving this item",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageLinkDto"
+            }
+          },
+          "removedImageIds": {
+            "description": "Pictures to return from this item to the image library",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "imageOrder": {
+            "type": "array",
+            "description": "All image IDs after additions and removals, cover image first",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxItems": 15,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -33326,11 +35045,64 @@
             "items": {
               "type": "number"
             }
+          },
+          "imageLinks": {
+            "description": "Unlinked pictures to add when saving this item",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemImageLinkDto"
+            }
+          },
+          "removedImageIds": {
+            "description": "Pictures to return from this item to the image library",
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "imageOrder": {
+            "type": "array",
+            "description": "All image IDs after additions and removals, cover image first",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxItems": 15,
+            "uniqueItems": true
           }
         },
         "required": [
           "name",
           "type"
+        ]
+      },
+      "ValidateEnterpriseLicenseDto": {
+        "type": "object",
+        "properties": {
+          "licenseKey": {
+            "type": "string",
+            "description": "Self-hosted Enterprise license key",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "licenseKey"
+        ]
+      },
+      "ValidateEnterpriseLicenseResponseDto": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "Whether the supplied key was accepted for this operation"
+          }
+        },
+        "required": [
+          "valid"
         ]
       },
       "ItemLinkDto": {
@@ -35324,6 +37096,11 @@
             "description": "The reference number",
             "example": "REF-001"
           },
+          "salesChannelProvider": {
+            "type": "string",
+            "description": "The sales channel that posted this invoice, when linked to an imported order",
+            "example": "woocommerce"
+          },
           "customerId": {
             "type": "number",
             "description": "The ID of the customer",
@@ -36014,7 +37791,6 @@
             "enum": [
               "active",
               "inactive",
-              "on_trial",
               "canceled",
               "past_due"
             ]
@@ -36024,10 +37800,6 @@
             "example": true
           },
           "inactive": {
-            "type": "boolean",
-            "example": false
-          },
-          "onTrial": {
             "type": "boolean",
             "example": false
           },
@@ -36076,12 +37848,6 @@
             "example": null,
             "nullable": true
           },
-          "trialEndsAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2024-01-07T00:00:00.000Z",
-            "nullable": true
-          },
           "statusFormatted": {
             "type": "string",
             "example": "Active"
@@ -36099,16 +37865,6 @@
           "startsAtFormatted": {
             "type": "string",
             "example": "Jan 1, 2024",
-            "nullable": true
-          },
-          "trialStartsAtFormatted": {
-            "type": "string",
-            "example": null,
-            "nullable": true
-          },
-          "trialEndsAtFormatted": {
-            "type": "string",
-            "example": "Jan 7, 2024",
             "nullable": true
           },
           "planName": {
@@ -36146,7 +37902,6 @@
           "status",
           "active",
           "inactive",
-          "onTrial",
           "canceled",
           "ended",
           "cancelAtPeriodEnd",
@@ -36160,6 +37915,25 @@
           "planPeriod"
         ]
       },
+      "FreeTransactionsDto": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "number",
+            "example": 12,
+            "description": "Distinct free transactions used."
+          },
+          "limit": {
+            "type": "number",
+            "example": 15,
+            "description": "Maximum number of free transactions an organization can keep at a time."
+          }
+        },
+        "required": [
+          "used",
+          "limit"
+        ]
+      },
       "SubscriptionsListResponseDto": {
         "type": "object",
         "properties": {
@@ -36168,6 +37942,9 @@
             "items": {
               "$ref": "#/components/schemas/SubscriptionResponseDto"
             }
+          },
+          "freeTransactions": {
+            "$ref": "#/components/schemas/FreeTransactionsDto"
           }
         },
         "required": [
@@ -36376,6 +38153,96 @@
       "EditPdfTemplateDto": {
         "type": "object",
         "properties": {}
+      },
+      "AttachmentDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          },
+          "originName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "modelRefs": {
+            "description": "Distinct types of records linked to the document",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "originName",
+          "mimeType",
+          "size",
+          "createdAt",
+          "modelRefs"
+        ]
+      },
+      "AttachmentsListDto": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentDocumentDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "documents",
+          "total"
+        ]
+      },
+      "AttachmentTransactionDto": {
+        "type": "object",
+        "properties": {
+          "modelRef": {
+            "type": "string",
+            "enum": [
+              "Bill",
+              "BillPayment",
+              "CreditNote",
+              "Expense",
+              "ManualJournal",
+              "PaymentReceived",
+              "SaleEstimate",
+              "SaleInvoice",
+              "SaleReceipt",
+              "VendorCredit"
+            ]
+          },
+          "modelId": {
+            "type": "number"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Transaction number or record ID when unnumbered"
+          }
+        },
+        "required": [
+          "modelRef",
+          "modelId",
+          "reference"
+        ]
       },
       "UploadAttachmentDto": {
         "type": "object",
@@ -37400,6 +39267,172 @@
           "entries",
           "branchId",
           "attachments"
+        ]
+      },
+      "MailDnsRecordDto": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "type": "string",
+            "example": "DKIM"
+          },
+          "name": {
+            "type": "string",
+            "example": "resend._domainkey"
+          },
+          "type": {
+            "type": "string",
+            "example": "TXT"
+          },
+          "value": {
+            "type": "string"
+          },
+          "ttl": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record",
+          "name",
+          "type",
+          "value",
+          "ttl",
+          "status"
+        ]
+      },
+      "MailSenderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether the mailbox verification code was confirmed."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "primary",
+          "verified"
+        ]
+      },
+      "MailDomainDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Only verified domains can send mail."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailDnsRecordDto"
+            }
+          },
+          "senders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailSenderDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "records",
+          "senders"
+        ]
+      },
+      "MailSenderSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "fallbackEmail": {
+            "type": "string"
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailDomainDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "fallbackEmail",
+          "domains"
+        ]
+      },
+      "CreateMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Acme Billing",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "billing@example.com",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "EditMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Acme Billing",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "VerifyMailSenderDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "012345",
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "ImportFileUploadResourceDto": {
@@ -42776,6 +44809,7 @@
         },
         "required": [
           "billDate",
+          "dueDate",
           "vendorId",
           "entries"
         ]
@@ -42881,6 +44915,7 @@
         },
         "required": [
           "billDate",
+          "dueDate",
           "vendorId",
           "entries"
         ]
@@ -43407,398 +45442,6 @@
         "required": [
           "id",
           "name"
-        ]
-      },
-      "BudgetEntryResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "description": "Budget entry ID",
-            "example": 1
-          },
-          "budgetId": {
-            "type": "number",
-            "description": "Budget ID",
-            "example": 1
-          },
-          "accountId": {
-            "type": "number",
-            "description": "Account ID",
-            "example": 1
-          },
-          "accountName": {
-            "type": "string",
-            "description": "Account name",
-            "example": "Sales"
-          },
-          "accountCode": {
-            "type": "string",
-            "description": "Account code",
-            "example": "4000"
-          },
-          "date": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Budget entry month date",
-            "example": "2024-01-01"
-          },
-          "formattedDate": {
-            "type": "string",
-            "description": "Formatted budget entry date",
-            "example": "Jan 2024"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Budgeted amount",
-            "example": 1000
-          },
-          "formattedAmount": {
-            "type": "string",
-            "description": "Formatted budgeted amount",
-            "example": "$1,000.00"
-          }
-        },
-        "required": [
-          "id",
-          "budgetId",
-          "accountId",
-          "accountName",
-          "accountCode",
-          "date",
-          "formattedDate",
-          "amount",
-          "formattedAmount"
-        ]
-      },
-      "BudgetResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "description": "Budget ID",
-            "example": 1
-          },
-          "name": {
-            "type": "string",
-            "description": "Budget name",
-            "example": "Annual budget 2024"
-          },
-          "budgetType": {
-            "type": "string",
-            "description": "Budget type. Null for legacy budgets with both account groups.",
-            "enum": [
-              "balance_sheet",
-              "profit_and_loss"
-            ],
-            "nullable": true
-          },
-          "description": {
-            "type": "string",
-            "description": "Budget description",
-            "example": "The annual budget of the organization"
-          },
-          "fromDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Budget start date",
-            "example": "2024-01-01"
-          },
-          "toDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Budget end date",
-            "example": "2024-12-31"
-          },
-          "formattedFromDate": {
-            "type": "string",
-            "description": "Formatted budget start date",
-            "example": "Jan 1, 2024"
-          },
-          "formattedToDate": {
-            "type": "string",
-            "description": "Formatted budget end date",
-            "example": "Dec 31, 2024"
-          },
-          "formattedCreatedAt": {
-            "type": "string",
-            "description": "Formatted created date",
-            "example": "Mar 20, 2024"
-          },
-          "entries": {
-            "description": "Budget entries",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetEntryResponseDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "budgetType",
-          "fromDate",
-          "toDate",
-          "formattedFromDate",
-          "formattedToDate",
-          "formattedCreatedAt",
-          "entries"
-        ]
-      },
-      "BudgetPrefillEntryResponseDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "number",
-            "description": "Account ID",
-            "example": 1
-          },
-          "date": {
-            "type": "string",
-            "description": "Target budget month date (the first day of the month)",
-            "example": "2024-01-01"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Actual amount",
-            "example": 1000
-          }
-        },
-        "required": [
-          "accountId",
-          "date",
-          "amount"
-        ]
-      },
-      "BudgetPrefillResponseDto": {
-        "type": "object",
-        "properties": {
-          "sourceYear": {
-            "type": "number",
-            "description": "The year the actual amounts were sourced from",
-            "example": 2023
-          },
-          "fromDate": {
-            "type": "string",
-            "description": "Budget start date",
-            "example": "2024-01-01"
-          },
-          "toDate": {
-            "type": "string",
-            "description": "Budget end date",
-            "example": "2024-12-31"
-          },
-          "entries": {
-            "description": "The budget entries prefilled from the actual amounts",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetPrefillEntryResponseDto"
-            }
-          }
-        },
-        "required": [
-          "sourceYear",
-          "fromDate",
-          "toDate",
-          "entries"
-        ]
-      },
-      "BudgetEntryDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "number",
-            "description": "Account ID"
-          },
-          "date": {
-            "type": "object",
-            "description": "Budget entry month date (the first day of the month)"
-          },
-          "amount": {
-            "type": "number",
-            "description": "Budgeted amount"
-          }
-        },
-        "required": [
-          "accountId",
-          "date",
-          "amount"
-        ]
-      },
-      "CreateBudgetDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Budget name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Budget description"
-          },
-          "fromDate": {
-            "type": "object",
-            "description": "Budget start date"
-          },
-          "toDate": {
-            "type": "object",
-            "description": "Budget end date"
-          },
-          "entries": {
-            "description": "Budget entries",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetEntryDto"
-            }
-          },
-          "budgetType": {
-            "type": "string",
-            "enum": [
-              "balance_sheet",
-              "profit_and_loss"
-            ],
-            "default": "profit_and_loss"
-          }
-        },
-        "required": [
-          "name",
-          "fromDate",
-          "toDate",
-          "entries"
-        ]
-      },
-      "EditBudgetDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Budget name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Budget description"
-          },
-          "fromDate": {
-            "type": "object",
-            "description": "Budget start date"
-          },
-          "toDate": {
-            "type": "object",
-            "description": "Budget end date"
-          },
-          "entries": {
-            "description": "Budget entries",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetEntryDto"
-            }
-          }
-        },
-        "required": [
-          "name",
-          "fromDate",
-          "toDate",
-          "entries"
-        ]
-      },
-      "BulkDeleteBudgetsDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "type": "array",
-            "description": "IDs of the budgets to delete",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "minItems": 1,
-            "example": [
-              1,
-              2,
-              3
-            ]
-          }
-        },
-        "required": [
-          "ids"
-        ]
-      },
-      "BudgetAccountDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "code": {
-            "type": "string"
-          },
-          "accountTypeLabel": {
-            "type": "string"
-          },
-          "rootType": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "accountTypeLabel",
-          "rootType"
-        ]
-      },
-      "BudgetAccountTreeRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "account:12"
-          },
-          "name": {
-            "type": "string"
-          },
-          "account": {
-            "$ref": "#/components/schemas/BudgetAccountDto"
-          },
-          "children": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "children"
-        ]
-      },
-      "BudgetAccountsResponseDto": {
-        "type": "object",
-        "properties": {
-          "balanceSheet": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
-            }
-          },
-          "profitAndLoss": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
-            }
-          },
-          "unclassifiedAccounts": {
-            "description": "Accounts available only to legacy mixed budgets.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
-            }
-          }
-        },
-        "required": [
-          "balanceSheet",
-          "profitAndLoss",
-          "unclassifiedAccounts"
         ]
       },
       "CreditNoteHtmlContentResponseDto": {
@@ -46506,6 +48149,11 @@
             "description": "Formatted transaction status",
             "example": "Completed"
           },
+          "isReconciled": {
+            "type": "boolean",
+            "description": "Whether this ledger line has been reconciled",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "description": "ID of the uncategorized transaction",
@@ -46530,6 +48178,7 @@
           "formattedDate",
           "status",
           "formattedStatus",
+          "isReconciled",
           "uncategorizedTransactionId"
         ]
       },
@@ -55133,279 +56782,6 @@
           "meta"
         ]
       },
-      "BudgetVsActualPeriodDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Period key",
-            "example": "2024-01"
-          },
-          "label": {
-            "type": "string",
-            "description": "Period label",
-            "example": "Jan 2024"
-          },
-          "fromDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Period from date",
-            "example": "2024-01-01"
-          },
-          "toDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "Period to date",
-            "example": "2024-01-31"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "fromDate",
-          "toDate"
-        ]
-      },
-      "BudgetVsActualCellDto": {
-        "type": "object",
-        "properties": {
-          "budget": {
-            "type": "number",
-            "description": "Budgeted amount",
-            "example": 1000
-          },
-          "formattedBudget": {
-            "type": "string",
-            "description": "Formatted budgeted amount",
-            "example": "$1,000.00"
-          },
-          "actual": {
-            "type": "number",
-            "description": "Actual amount",
-            "example": 800
-          },
-          "formattedActual": {
-            "type": "string",
-            "description": "Formatted actual amount",
-            "example": "$800.00"
-          },
-          "difference": {
-            "type": "number",
-            "description": "Difference amount (actual - budget)",
-            "example": 9000
-          },
-          "formattedDifference": {
-            "type": "string",
-            "description": "Formatted difference amount",
-            "example": "$9,000.00"
-          },
-          "differencePercentage": {
-            "type": "number",
-            "description": "Difference divided by the budget, or null when the budget is zero",
-            "nullable": true,
-            "example": 0.06
-          },
-          "formattedDifferencePercentage": {
-            "type": "string",
-            "description": "Formatted difference percentage, empty when the budget is zero",
-            "example": "%6.00"
-          }
-        },
-        "required": [
-          "budget",
-          "formattedBudget",
-          "actual",
-          "formattedActual",
-          "difference",
-          "formattedDifference",
-          "differencePercentage",
-          "formattedDifferencePercentage"
-        ]
-      },
-      "BudgetVsActualAccountRowDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "number",
-            "description": "Account ID",
-            "example": 1
-          },
-          "accountCode": {
-            "type": "string",
-            "description": "Account code",
-            "example": "4000"
-          },
-          "accountName": {
-            "type": "string",
-            "description": "Account name",
-            "example": "Sales"
-          },
-          "accountType": {
-            "type": "string",
-            "description": "Account type",
-            "example": "income"
-          },
-          "cells": {
-            "description": "Period cells",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualCellDto"
-            }
-          },
-          "total": {
-            "description": "Total cell",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BudgetVsActualCellDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "accountId",
-          "accountCode",
-          "accountName",
-          "accountType",
-          "cells",
-          "total"
-        ]
-      },
-      "BudgetVsActualStatementRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Statement row identifier"
-          },
-          "name": {
-            "type": "string",
-            "description": "Statement row label"
-          },
-          "nodeType": {
-            "type": "string",
-            "enum": [
-              "ACCOUNT",
-              "SECTION",
-              "TOTAL"
-            ]
-          },
-          "accountId": {
-            "type": "number",
-            "description": "Account ID for account rows"
-          },
-          "cells": {
-            "description": "Period cells",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualCellDto"
-            }
-          },
-          "total": {
-            "description": "Total cell",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BudgetVsActualCellDto"
-              }
-            ]
-          },
-          "children": {
-            "description": "Child statement rows",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "nodeType",
-          "cells",
-          "total"
-        ]
-      },
-      "BudgetVsActualReportDataDto": {
-        "type": "object",
-        "properties": {
-          "periods": {
-            "description": "The report date periods",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualPeriodDto"
-            }
-          },
-          "accounts": {
-            "description": "The report accounts",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualAccountRowDto"
-            }
-          },
-          "totals": {
-            "type": "object",
-            "description": "The report totals"
-          },
-          "rows": {
-            "description": "Statement hierarchy for Profit & Loss and Balance Sheet budgets",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
-            }
-          }
-        },
-        "required": [
-          "periods",
-          "accounts"
-        ]
-      },
-      "BudgetVsActualResponseDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "description": "The report data",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BudgetVsActualReportDataDto"
-              }
-            ]
-          },
-          "query": {
-            "type": "object",
-            "description": "The report query"
-          },
-          "meta": {
-            "type": "object",
-            "description": "The report meta"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "BudgetVsActualTableResponseDto": {
-        "type": "object",
-        "properties": {
-          "table": {
-            "description": "The report table columns and rows",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FinancialTableDataDto"
-              }
-            ]
-          },
-          "query": {
-            "type": "object",
-            "description": "The report query"
-          },
-          "meta": {
-            "type": "object",
-            "description": "The report meta"
-          }
-        },
-        "required": [
-          "table"
-        ]
-      },
       "RoleAbilityResponseDto": {
         "type": "object",
         "properties": {
@@ -55438,6 +56814,11 @@
             "description": "Whether the feature is accessible for the tenant",
             "example": true
           },
+          "isLocked": {
+            "type": "boolean",
+            "description": "Whether the server requires an Enterprise license to configure this feature",
+            "example": false
+          },
           "defaultAccessible": {
             "type": "boolean",
             "description": "The default accessibility of the feature",
@@ -55447,6 +56828,7 @@
         "required": [
           "name",
           "isAccessible",
+          "isLocked",
           "defaultAccessible"
         ]
       },
@@ -55476,12 +56858,14 @@
               {
                 "name": "warehouses",
                 "isAccessible": true,
-                "defaultAccessible": false
+                "defaultAccessible": false,
+                "isLocked": false
               },
               {
-                "name": "branches",
+                "name": "budgeting",
                 "isAccessible": false,
-                "defaultAccessible": false
+                "defaultAccessible": false,
+                "isLocked": true
               }
             ],
             "type": "array",
@@ -55493,12 +56877,24 @@
             "type": "boolean",
             "description": "Whether the app is running on Bigcapital Cloud",
             "example": true
+          },
+          "feedbackEnabled": {
+            "type": "boolean",
+            "description": "Whether this installation accepts product feedback.",
+            "example": true
+          },
+          "enterpriseLicenseActive": {
+            "type": "boolean",
+            "description": "Whether this server has an active self-hosted Enterprise license",
+            "example": false
           }
         },
         "required": [
           "abilities",
           "features",
-          "isBigcapitalCloud"
+          "isBigcapitalCloud",
+          "feedbackEnabled",
+          "enterpriseLicenseActive"
         ]
       },
       "DashboardBalanceSummaryResponseDto": {
@@ -55742,6 +57138,40 @@
           "income",
           "expenses",
           "history"
+        ]
+      },
+      "SubmitFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "bug_report",
+              "feature_request",
+              "improvement",
+              "praise",
+              "other"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rating": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "description": "Optional face rating from terrible (1) to great (4)."
+          }
+        },
+        "required": [
+          "topic",
+          "message"
         ]
       },
       "RolePermissionResponseDto": {
@@ -57613,6 +59043,597 @@
           "deleted"
         ]
       },
+      "SalesChannelSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connected",
+              "paused"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "lastSyncAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "storeUrl",
+          "status",
+          "version"
+        ]
+      },
+      "SalesChannelConnectionsDto": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "authorizationAvailable": {
+            "type": "boolean"
+          },
+          "suggestedStoreUrl": {
+            "type": "string",
+            "description": "Editable store address for a local development connection."
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesChannelSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "configured",
+          "authorizationAvailable",
+          "connections"
+        ]
+      },
+      "ChannelTargetDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          }
+        }
+      },
+      "ChannelGatewayDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "clearingAccountId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "method",
+          "clearingAccountId"
+        ]
+      },
+      "ChannelTaxDto": {
+        "type": "object",
+        "properties": {
+          "rateId": {
+            "type": "string"
+          },
+          "taxRateId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rateId",
+          "taxRateId"
+        ]
+      },
+      "ChannelMappingsDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "version": {
+            "type": "number"
+          },
+          "customerId": {
+            "type": "number"
+          },
+          "branchId": {
+            "type": "number"
+          },
+          "salesAccountId": {
+            "type": "number"
+          },
+          "shippingAccountId": {
+            "type": "number"
+          },
+          "feeAccountId": {
+            "type": "number"
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelGatewayDto"
+            }
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelTaxDto"
+            }
+          },
+          "confirmNonInventory": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "customerId",
+          "salesAccountId",
+          "shippingAccountId",
+          "feeAccountId",
+          "gateways",
+          "taxes",
+          "confirmNonInventory"
+        ]
+      },
+      "ChannelRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "The provider confirms a return of funds."
+          },
+          "creditNoteId": {
+            "type": "number"
+          },
+          "refundPaymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "paid"
+        ]
+      },
+      "ChannelLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "rateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "amount",
+          "tax"
+        ]
+      },
+      "ChannelRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "refundTotal": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRefundDto"
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelLineDto"
+            }
+          },
+          "invoiceId": {
+            "type": "number"
+          },
+          "paymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "sourceStatus",
+          "status",
+          "date",
+          "currency",
+          "total",
+          "tax",
+          "refundTotal",
+          "method",
+          "transactionId",
+          "revision",
+          "issues",
+          "lines"
+        ]
+      },
+      "SalesChannelDto": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "authorizationAvailable": {
+            "type": "boolean"
+          },
+          "suggestedStoreUrl": {
+            "type": "string",
+            "description": "Editable store address for a local development connection."
+          },
+          "id": {
+            "type": "number",
+            "description": "Permanent connection ID, absent before setup."
+          },
+          "webhooksEnabled": {
+            "type": "boolean"
+          },
+          "stockSyncEnabled": {
+            "type": "boolean",
+            "description": "Publish Bigcapital quantities to this store."
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First order date to import in the organization timezone."
+          },
+          "ordersChanged": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connected",
+              "paused"
+            ]
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "canPost": {
+            "type": "boolean"
+          },
+          "canRefund": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "lastSyncAt": {
+            "type": "string"
+          },
+          "mappings": {
+            "$ref": "#/components/schemas/ChannelMappingsDto"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRecordDto"
+            }
+          }
+        },
+        "required": [
+          "configured",
+          "authorizationAvailable",
+          "stockSyncEnabled",
+          "status",
+          "storeUrl",
+          "name",
+          "currency",
+          "canPost",
+          "version",
+          "records"
+        ]
+      },
+      "WooCommercePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "version": {
+            "type": "number"
+          },
+          "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "transactionStartDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "version",
+          "stockSyncEnabled"
+        ]
+      },
+      "AuthorizeWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "version": {
+            "type": "number"
+          },
+          "storeUrl": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "storeUrl",
+          "name"
+        ]
+      },
+      "WooCommerceAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizationUrl",
+          "flowId",
+          "verifier"
+        ]
+      },
+      "FinishWooCommerceDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flowId",
+          "verifier",
+          "approved"
+        ]
+      },
+      "ChannelStatusDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "paused",
+              "disconnected"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status"
+        ]
+      },
+      "ChannelPreviewDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "ChannelSelectionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "revision",
+          "id"
+        ]
+      },
+      "ChannelBulkActionDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "exclude",
+              "restore"
+            ]
+          },
+          "records": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelSelectionDto"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "records"
+        ]
+      },
+      "ChannelActionDto": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "number",
+            "description": "Required when more than one store exists."
+          },
+          "revision": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "post",
+              "exclude",
+              "restore",
+              "syncRefunds",
+              "confirmRefund"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "refundId": {
+            "type": "string"
+          },
+          "refundDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "revision",
+          "action"
+        ]
+      },
       "AuditLogFilterOptionDto": {
         "type": "object",
         "properties": {
@@ -58088,6 +60109,671 @@
       "AllocateBillLandedCostDto": {
         "type": "object",
         "properties": {}
+      },
+      "BudgetEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Budget entry ID",
+            "example": 1
+          },
+          "budgetId": {
+            "type": "number",
+            "description": "Budget ID",
+            "example": 1
+          },
+          "accountId": {
+            "type": "number",
+            "description": "Account ID",
+            "example": 1
+          },
+          "accountName": {
+            "type": "string",
+            "description": "Account name",
+            "example": "Sales"
+          },
+          "accountCode": {
+            "type": "string",
+            "description": "Account code",
+            "example": "4000"
+          },
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Budget entry month date",
+            "example": "2024-01-01"
+          },
+          "formattedDate": {
+            "type": "string",
+            "description": "Formatted budget entry date",
+            "example": "Jan 2024"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Budgeted amount",
+            "example": 1000
+          },
+          "formattedAmount": {
+            "type": "string",
+            "description": "Formatted budgeted amount",
+            "example": "$1,000.00"
+          }
+        },
+        "required": [
+          "id",
+          "budgetId",
+          "accountId",
+          "accountName",
+          "accountCode",
+          "date",
+          "formattedDate",
+          "amount",
+          "formattedAmount"
+        ]
+      },
+      "BudgetResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Budget ID",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Budget name",
+            "example": "Annual budget 2024"
+          },
+          "budgetType": {
+            "type": "string",
+            "description": "Budget type. Null for legacy budgets with both account groups.",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Budget description",
+            "example": "The annual budget of the organization"
+          },
+          "fromDate": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Budget start date",
+            "example": "2024-01-01"
+          },
+          "toDate": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Budget end date",
+            "example": "2024-12-31"
+          },
+          "formattedFromDate": {
+            "type": "string",
+            "description": "Formatted budget start date",
+            "example": "Jan 1, 2024"
+          },
+          "formattedToDate": {
+            "type": "string",
+            "description": "Formatted budget end date",
+            "example": "Dec 31, 2024"
+          },
+          "formattedCreatedAt": {
+            "type": "string",
+            "description": "Formatted created date",
+            "example": "Mar 20, 2024"
+          },
+          "entries": {
+            "description": "Budget entries",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetEntryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "budgetType",
+          "fromDate",
+          "toDate",
+          "formattedFromDate",
+          "formattedToDate",
+          "formattedCreatedAt",
+          "entries"
+        ]
+      },
+      "BudgetPrefillEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number",
+            "description": "Account ID",
+            "example": 1
+          },
+          "date": {
+            "type": "string",
+            "description": "Target budget month date (the first day of the month)",
+            "example": "2024-01-01"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Actual amount",
+            "example": 1000
+          }
+        },
+        "required": [
+          "accountId",
+          "date",
+          "amount"
+        ]
+      },
+      "BudgetPrefillResponseDto": {
+        "type": "object",
+        "properties": {
+          "sourceYear": {
+            "type": "number",
+            "description": "The year the actual amounts were sourced from",
+            "example": 2023
+          },
+          "fromDate": {
+            "type": "string",
+            "description": "Budget start date",
+            "example": "2024-01-01"
+          },
+          "toDate": {
+            "type": "string",
+            "description": "Budget end date",
+            "example": "2024-12-31"
+          },
+          "entries": {
+            "description": "The budget entries prefilled from the actual amounts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetPrefillEntryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sourceYear",
+          "fromDate",
+          "toDate",
+          "entries"
+        ]
+      },
+      "BudgetEntryDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number",
+            "description": "Account ID"
+          },
+          "date": {
+            "type": "object",
+            "description": "Budget entry month date (the first day of the month)"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Budgeted amount"
+          }
+        },
+        "required": [
+          "accountId",
+          "date",
+          "amount"
+        ]
+      },
+      "CreateBudgetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Budget name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Budget description"
+          },
+          "fromDate": {
+            "type": "object",
+            "description": "Budget start date"
+          },
+          "toDate": {
+            "type": "object",
+            "description": "Budget end date"
+          },
+          "entries": {
+            "description": "Budget entries",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetEntryDto"
+            }
+          },
+          "budgetType": {
+            "type": "string",
+            "enum": [
+              "balance_sheet",
+              "profit_and_loss"
+            ],
+            "default": "profit_and_loss"
+          }
+        },
+        "required": [
+          "name",
+          "fromDate",
+          "toDate",
+          "entries"
+        ]
+      },
+      "EditBudgetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Budget name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Budget description"
+          },
+          "fromDate": {
+            "type": "object",
+            "description": "Budget start date"
+          },
+          "toDate": {
+            "type": "object",
+            "description": "Budget end date"
+          },
+          "entries": {
+            "description": "Budget entries",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetEntryDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fromDate",
+          "toDate",
+          "entries"
+        ]
+      },
+      "BulkDeleteBudgetsDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "IDs of the budgets to delete",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "example": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "BudgetAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "accountTypeLabel": {
+            "type": "string"
+          },
+          "rootType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "accountTypeLabel",
+          "rootType"
+        ]
+      },
+      "BudgetAccountTreeRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "account:12"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account": {
+            "$ref": "#/components/schemas/BudgetAccountDto"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "children"
+        ]
+      },
+      "BudgetAccountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "balanceSheet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "profitAndLoss": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          },
+          "unclassifiedAccounts": {
+            "description": "Accounts available only to legacy mixed budgets.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccountTreeRowDto"
+            }
+          }
+        },
+        "required": [
+          "balanceSheet",
+          "profitAndLoss",
+          "unclassifiedAccounts"
+        ]
+      },
+      "BudgetVsActualPeriodDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Period key",
+            "example": "2024-01"
+          },
+          "label": {
+            "type": "string",
+            "description": "Period label",
+            "example": "Jan 2024"
+          },
+          "fromDate": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Period from date",
+            "example": "2024-01-01"
+          },
+          "toDate": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Period to date",
+            "example": "2024-01-31"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "BudgetVsActualCellDto": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "type": "number",
+            "description": "Budgeted amount",
+            "example": 1000
+          },
+          "formattedBudget": {
+            "type": "string",
+            "description": "Formatted budgeted amount",
+            "example": "$1,000.00"
+          },
+          "actual": {
+            "type": "number",
+            "description": "Actual amount",
+            "example": 800
+          },
+          "formattedActual": {
+            "type": "string",
+            "description": "Formatted actual amount",
+            "example": "$800.00"
+          },
+          "difference": {
+            "type": "number",
+            "description": "Difference amount (actual - budget)",
+            "example": 9000
+          },
+          "formattedDifference": {
+            "type": "string",
+            "description": "Formatted difference amount",
+            "example": "$9,000.00"
+          },
+          "differencePercentage": {
+            "type": "number",
+            "description": "Difference divided by the budget, or null when the budget is zero",
+            "nullable": true,
+            "example": 0.06
+          },
+          "formattedDifferencePercentage": {
+            "type": "string",
+            "description": "Formatted difference percentage, empty when the budget is zero",
+            "example": "%6.00"
+          }
+        },
+        "required": [
+          "budget",
+          "formattedBudget",
+          "actual",
+          "formattedActual",
+          "difference",
+          "formattedDifference",
+          "differencePercentage",
+          "formattedDifferencePercentage"
+        ]
+      },
+      "BudgetVsActualAccountRowDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number",
+            "description": "Account ID",
+            "example": 1
+          },
+          "accountCode": {
+            "type": "string",
+            "description": "Account code",
+            "example": "4000"
+          },
+          "accountName": {
+            "type": "string",
+            "description": "Account name",
+            "example": "Sales"
+          },
+          "accountType": {
+            "type": "string",
+            "description": "Account type",
+            "example": "income"
+          },
+          "cells": {
+            "description": "Period cells",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualCellDto"
+            }
+          },
+          "total": {
+            "description": "Total cell",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BudgetVsActualCellDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "accountCode",
+          "accountName",
+          "accountType",
+          "cells",
+          "total"
+        ]
+      },
+      "BudgetVsActualStatementRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Statement row identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Statement row label"
+          },
+          "nodeType": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "SECTION",
+              "TOTAL"
+            ]
+          },
+          "accountId": {
+            "type": "number",
+            "description": "Account ID for account rows"
+          },
+          "cells": {
+            "description": "Period cells",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualCellDto"
+            }
+          },
+          "total": {
+            "description": "Total cell",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BudgetVsActualCellDto"
+              }
+            ]
+          },
+          "children": {
+            "description": "Child statement rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nodeType",
+          "cells",
+          "total"
+        ]
+      },
+      "BudgetVsActualReportDataDto": {
+        "type": "object",
+        "properties": {
+          "periods": {
+            "description": "The report date periods",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualPeriodDto"
+            }
+          },
+          "accounts": {
+            "description": "The report accounts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualAccountRowDto"
+            }
+          },
+          "totals": {
+            "type": "object",
+            "description": "The report totals"
+          },
+          "rows": {
+            "description": "Statement hierarchy for Profit & Loss and Balance Sheet budgets",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetVsActualStatementRowDto"
+            }
+          }
+        },
+        "required": [
+          "periods",
+          "accounts"
+        ]
+      },
+      "BudgetVsActualResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "The report data",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BudgetVsActualReportDataDto"
+              }
+            ]
+          },
+          "query": {
+            "type": "object",
+            "description": "The report query"
+          },
+          "meta": {
+            "type": "object",
+            "description": "The report meta"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "BudgetVsActualTableResponseDto": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "description": "The report table columns and rows",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinancialTableDataDto"
+              }
+            ]
+          },
+          "query": {
+            "type": "object",
+            "description": "The report query"
+          },
+          "meta": {
+            "type": "object",
+            "description": "The report meta"
+          }
+        },
+        "required": [
+          "table"
+        ]
       },
       "ManualJournalTemplateSummaryDto": {
         "type": "object",

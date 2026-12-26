@@ -7,18 +7,20 @@ import {
   Tooltip,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowDownLeftIcon,
+  EnvelopeIcon,
+  PencilIcon,
+  PrinterIcon,
+  ShareIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useInvoiceDetailDrawerContext } from './InvoiceDetailDrawerProvider';
 import { BadDebtMenuItem } from './utils';
-import {
-  If,
-  Can,
-  Icon,
-  DrawerActionsBar,
-  FormattedMessage as T,
-} from '@/components';
+import { If, Can, DrawerActionsBar, FormattedMessage as T } from '@/components';
 import {
   SaleInvoiceAction,
   PaymentReceiveAction,
@@ -38,7 +40,6 @@ import {
   withDrawerActions,
   WithDrawerActionsProps,
 } from '@/containers/Drawer/withDrawerActions';
-import { ArrowBottomLeft } from '@/icons/ArrowBottomLeft';
 
 interface InvoiceDetailActionsBarInnerProps
   extends WithDialogActionsProps,
@@ -134,7 +135,7 @@ function InvoiceDetailActionsBarInner({
         <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_invoice'} />}
             onClick={handleEditInvoice}
           />
@@ -144,23 +145,25 @@ function InvoiceDetailActionsBarInner({
           <If condition={invoice.isDelivered && !invoice.isFullyPaid}>
             <Button
               className={Classes.MINIMAL}
-              icon={<ArrowBottomLeft size={16} />}
+              icon={<ArrowDownLeftIcon />}
               text={<T id={'add_payment'} />}
               onClick={handleQuickPaymentInvoice}
             />
             <NavbarDivider />
           </If>
         </Can>
-        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
+        <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
           <Button
             text={'Send Mail'}
-            icon={<Icon icon="envelope" />}
+            icon={<EnvelopeIcon />}
             onClick={handleMailInvoice}
             className={Classes.MINIMAL}
           />
+        </Can>
+        <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
             onClick={handlePrintInvoice}
           />
@@ -169,7 +172,7 @@ function InvoiceDetailActionsBarInner({
         <Can I={SaleInvoiceAction.Delete} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteInvoice}
@@ -179,7 +182,7 @@ function InvoiceDetailActionsBarInner({
         <Tooltip content="Share" position={Position.BOTTOM} minimal>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'share'} iconSize={16} />}
+            icon={<ShareIcon />}
             onClick={handleShareButtonClick}
           />
         </Tooltip>

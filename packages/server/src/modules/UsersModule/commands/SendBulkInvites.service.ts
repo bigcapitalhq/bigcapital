@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { ERRORS as AUTH_ERRORS } from '@/modules/Auth/Auth.constants';
+import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
 import { BulkSendInviteUserDto } from '../dtos/InviteUser.dto';
 import { InviteTenantUserService } from './InviteUser.service';
@@ -40,7 +42,14 @@ export class SendBulkInvitesService {
     return { invitedUsers, failedInvites };
   }
 
+  /** Returns a localizable code for blocked inboxes and preserves other failure messages. */
   private getErrorMessage(error: unknown): string {
+    if (
+      error instanceof ServiceError &&
+      error.errorType === AUTH_ERRORS.DISPOSABLE_EMAIL_NOT_ALLOWED
+    ) {
+      return error.errorType;
+    }
     if (error instanceof Error && error.message) {
       return error.message;
     }

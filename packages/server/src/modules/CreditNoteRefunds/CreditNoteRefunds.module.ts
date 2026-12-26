@@ -26,7 +26,7 @@ import { AccountsModule } from '../Accounts/Accounts.module';
     RefundCreditNoteGLEntries,
     RefundCreditNoteGLEntriesSubscriber,
   ],
-  exports: [RefundSyncCreditNoteBalanceService],
+  exports: [RefundSyncCreditNoteBalanceService, CreateRefundCreditNoteService],
   controllers: [CreditNoteRefundsController],
 })
 export class CreditNoteRefundsModule {}

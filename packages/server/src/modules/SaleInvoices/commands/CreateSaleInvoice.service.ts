@@ -55,6 +55,7 @@ export class CreateSaleInvoice {
   /**
    * Creates a new sale invoices and store it to the storage
    * with associated to entries and journal transactions.
+   * @param options - Internal notification policy for imported sales.
    * @async
    * @param {number} tenantId - Tenant id.
    * @param {ISaleInvoice} saleInvoiceDTO - Sale invoice object DTO.
@@ -63,8 +64,9 @@ export class CreateSaleInvoice {
   public createSaleInvoice = async (
     saleInvoiceDTO: CreateSaleInvoiceDto,
     trx?: Knex.Transaction,
+    options?: { suppressCustomerNotifications?: boolean },
   ): Promise<SaleInvoice> => {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Validate customer existance.
@@ -132,6 +134,7 @@ export class CreateSaleInvoice {
       );
 
       const eventPayload: ISaleInvoiceCreatedPayload = {
+        suppressCustomerNotifications: options?.suppressCustomerNotifications,
         saleInvoice,
         saleInvoiceDTO,
         saleInvoiceId: saleInvoice.id,

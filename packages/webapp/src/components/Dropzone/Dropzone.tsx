@@ -28,6 +28,9 @@ export type DropzoneCssVariables = {
 };
 
 export interface DropzoneProps {
+  children?: React.ReactNode;
+  classNames?: { root?: string; content?: string };
+
   /** Key of `theme.colors` or any valid CSS color to set colors of `Dropzone.Accept`, `theme.primaryColor` by default */
   acceptColor?: MantineColor;
 
