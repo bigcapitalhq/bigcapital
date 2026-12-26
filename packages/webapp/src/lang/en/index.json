@@ -3236,7 +3236,7 @@
   "two_factor.error.too_many_attempts": "Too many wrong codes. Try again in a few minutes.",
   "two_factor.error.setup_expired": "The setup has expired. Start again.",
   "two_factor.error.enable_own_first": "Turn on two-factor authentication for your own account first (Preferences, Security).",
-  "two_factor.org.title": "Security",
+  "two_factor.org.title": "Organization policy",
   "two_factor.org.require_label": "Require two-factor authentication for all users",
   "two_factor.org.hint": "Users without two-factor authentication have to set it up the next time they sign in; their current sessions end. API keys are not affected.",
   "two_factor.org.required_on": "Two-factor authentication is now required for all users.",
