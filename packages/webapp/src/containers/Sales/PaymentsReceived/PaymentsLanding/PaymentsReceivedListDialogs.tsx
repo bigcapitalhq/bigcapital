@@ -1,5 +1,4 @@
 import { DialogsName } from '@/constants/dialogs';
-import { index as PaymentReceivePdfPreviewDialog } from '@/containers/Dialogs/PaymentReceivePdfPreviewDialog';
 import { PaymentReceivedBulkDeleteDialog } from '@/containers/Dialogs/PaymentsReceived/PaymentReceivedBulkDeleteDialog';
 
 export function PaymentsReceivedListDialogs() {
@@ -8,7 +7,6 @@ export function PaymentsReceivedListDialogs() {
       <PaymentReceivedBulkDeleteDialog
         dialogName={DialogsName.PaymentReceivedBulkDelete}
       />
-      <PaymentReceivePdfPreviewDialog dialogName={DialogsName.PaymentPdfForm} />
     </>
   );
 }
