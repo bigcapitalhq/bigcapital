@@ -12,7 +12,11 @@ import { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
-import { FormattedMessage as T, AppToaster } from '@/components';
+import {
+  FormattedHTMLMessage,
+  FormattedMessage as T,
+  AppToaster,
+} from '@/components';
 import withDialogRedux, {
   DialogBaseProps,
 } from '@/components/DialogReduxConnect';
@@ -27,6 +31,7 @@ type WorkspaceDeleteDialogPayload = {
   workspaceName?: string;
 };
 
+/** Confirm deletion by requiring the user to type the workspace name. */
 function WorkspaceDeleteDialog({
   dialogName,
   isOpen,
@@ -95,13 +100,10 @@ function WorkspaceDeleteDialog({
     >
       <div className={Classes.DIALOG_BODY}>
         <Callout intent={Intent.DANGER} icon="warning-sign">
-          <span
-            dangerouslySetInnerHTML={{
-              __html: intl.get('workspaces.delete_workspace_confirmation', {
-                name: workspaceName || organizationId,
-                fallback: `Are you sure you want to delete <b>${workspaceName || organizationId}</b>? This action cannot be undone and all data will be permanently lost.`,
-              }),
-            }}
+          <FormattedHTMLMessage
+            id="workspaces.delete_workspace_confirmation"
+            values={{ name: workspaceName || organizationId }}
+            defaultMessage="Are you sure you want to delete <b>{name}</b>? This action cannot be undone and all data will be permanently lost."
           />
         </Callout>
 

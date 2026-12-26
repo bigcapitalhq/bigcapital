@@ -1,6 +1,7 @@
 import React from 'react';
 import { x } from '@xstyled/emotion';
 import { Box } from '../lib/layout/Box';
+import { ReportStyles } from './ReportStyles';
 
 export interface ExportResourceTableColumn {
   accessor: string;
@@ -29,6 +30,7 @@ export interface ExportResourceTableTemplateProps {
   customCSS?: string;
 }
 
+/** Render resource records as text so field values cannot create HTML elements. */
 export function ExportResourceTableTemplate({
   sheetTitle,
   sheetDescription,
@@ -101,7 +103,7 @@ export function ExportResourceTableTemplate({
                     borderBottom="1px solid #CCC"
                     className={`cell--${cell.key}`}
                   >
-                    <span dangerouslySetInnerHTML={{ __html: cell.value }} />
+                    <span>{String(cell.value ?? '')}</span>
                   </x.td>
                 ))}
               </x.tr>
@@ -109,9 +111,7 @@ export function ExportResourceTableTemplate({
           </x.tbody>
         </x.table>
 
-        {customCSS && (
-          <x.style dangerouslySetInnerHTML={{ __html: customCSS }} />
-        )}
+        {customCSS && <ReportStyles css={customCSS} />}
       </Box>
     </Box>
   );
