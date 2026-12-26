@@ -117,7 +117,11 @@ export class EditPaymentReceivedService {
 
     // Validates the payment existance.
     this.validators.validatePaymentExistance(oldPaymentReceive);
-    await this.validators.validatePaymentNotReconciled(paymentReceiveId, trx);
+    await this.validators.validatePaymentNotReconciled(
+      oldPaymentReceive,
+      trx,
+      paymentReceiveDTO.entries,
+    );
 
     // Validate customer existance.
     const customer = await this.customerModel()

@@ -32,6 +32,7 @@ import { PaymentReceivedCostGLEntries } from './commands/PaymentReceivedCostGLEn
 import { PaymentReceivedCostGLEntriesSubscriber } from './subscribers/PaymentReceivedCostGLEntriesSubscriber';
 import { PaymentReceivedSyncInvoicesSubscriber } from './subscribers/PaymentReceivedSyncInvoices';
 import { PaymentReceivedInvoiceSync } from './commands/PaymentReceivedInvoiceSync.service';
+import { TransactionsLockingModule } from '../TransactionsLocking/TransactionsLocking.module';
 import { LedgerModule } from '../Ledger/Ledger.module';
 import { AccountsModule } from '../Accounts/Accounts.module';
 import { SendPaymentReceiveMailNotification } from './commands/PaymentReceivedMailNotification';
@@ -107,6 +108,7 @@ const models = [RegisterTenancyModel(InventoryCostLotTracker)];
     WarehousesModule,
     PdfTemplatesModule,
     AutoIncrementOrdersModule,
+    TransactionsLockingModule,
     LedgerModule,
     AccountsModule,
     MailNotificationModule,
