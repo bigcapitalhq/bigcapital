@@ -26756,6 +26756,51 @@
         ]
       }
     },
+    "/api/feedback": {
+      "post": {
+        "operationId": "FeedbackController_submitFeedback",
+        "summary": "Submit product feedback",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The feedback was accepted."
+          }
+        },
+        "tags": [
+          "Feedback"
+        ]
+      }
+    },
     "/api/roles": {
       "post": {
         "operationId": "RolesController_createRole",
@@ -56833,6 +56878,11 @@
             "description": "Whether the app is running on Bigcapital Cloud",
             "example": true
           },
+          "feedbackEnabled": {
+            "type": "boolean",
+            "description": "Whether this installation accepts product feedback.",
+            "example": true
+          },
           "enterpriseLicenseActive": {
             "type": "boolean",
             "description": "Whether this server has an active self-hosted Enterprise license",
@@ -56843,6 +56893,7 @@
           "abilities",
           "features",
           "isBigcapitalCloud",
+          "feedbackEnabled",
           "enterpriseLicenseActive"
         ]
       },
@@ -57087,6 +57138,40 @@
           "income",
           "expenses",
           "history"
+        ]
+      },
+      "SubmitFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "bug_report",
+              "feature_request",
+              "improvement",
+              "praise",
+              "other"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rating": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "description": "Optional face rating from terrible (1) to great (4)."
+          }
+        },
+        "required": [
+          "topic",
+          "message"
         ]
       },
       "RolePermissionResponseDto": {

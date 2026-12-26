@@ -12,6 +12,7 @@ import {
   Popover,
 } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import {
   DashboardHamburgerButton,
@@ -37,6 +38,7 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { QuickNewDropdown } from '@/containers/QuickNewDropdown/QuickNewDropdown';
 import { withUniversalSearchActions } from '@/containers/UniversalSearch/withUniversalSearchActions';
 import { useNotificationsUnreadCount } from '@/hooks/query/notifications';
+import { useDashboardMeta } from '@/hooks/query/users';
 import { useDrawerActions } from '@/hooks/state/dashboard';
 
 type DashboardTopbarProps = Pick<
@@ -71,6 +73,12 @@ function DashboardTopbar({
   const history = useHistory();
   const { openDrawer } = useDrawerActions();
   const { data: unreadCount = 0 } = useNotificationsUnreadCount();
+  const { data: dashboard } = useDashboardMeta();
+
+  /** Open the feedback form from the Help menu. */
+  function handleShareFeedback() {
+    openDialog(DialogsName.Feedback);
+  }
 
   const handlerClickEditView = () => {
     history.push(`/custom_views/${editViewId}/edit`);
@@ -183,8 +191,16 @@ function DashboardTopbar({
                     text={'Keyboard shortcuts'}
                     onClick={() => openDialog(DialogsName.KeyboardShortcutForm)}
                   />
-                  <MenuDivider />
-                  <MenuItem text={'Share feedback'} />
+                  {dashboard?.feedbackEnabled && (
+                    <>
+                      <MenuDivider />
+                      <MenuItem
+                        data-testId="share-feedback"
+                        text={intl.get('feedback.title')}
+                        onClick={handleShareFeedback}
+                      />
+                    </>
+                  )}
                 </Menu>
               }
             >

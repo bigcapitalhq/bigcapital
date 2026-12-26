@@ -56,6 +56,11 @@ Always place a short, descriptive TSDoc comment (`/** ... */`) directly above ev
 
 Do not remove existing code comments. You may correct inaccuracies or expand comments to clarify the code's behavior or intent.
 
+## React components and forms
+
+- Use named exports for React components. Avoid default exports. For lazy-loaded components, adapt the named export inside the `React.lazy` loader.
+- Build webapp forms with Formik's `<Formik>` and `<Form>`. Bind fields by `name` using shared components such as `FSelect`, `FTextArea`, and `FInputGroup` from `@/components/Forms`. Use `useField` for custom controls and `useFormikContext` for form-wide state.
+
 ## Database access
 
 Always use Objection.js ORM models for reads and writes in both the system and tenant databases. Do not use raw SQL or direct Knex table queries. If a model is missing, create it. Pass the active transaction to `Model.query(trx)` when applicable.
