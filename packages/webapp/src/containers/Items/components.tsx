@@ -14,7 +14,6 @@ import {
   CopyIcon,
   DotsThreeIcon,
   FileLinesIcon,
-  ImageIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -232,19 +231,7 @@ function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
   };
 
   if (!pictureUri) {
-    return (
-      <span
-        style={{
-          ...thumbnailStyle,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#8f99a8',
-        }}
-      >
-        <ImageIcon />
-      </span>
-    );
+    return <span style={thumbnailStyle} />;
   }
   return <img src={pictureUri} alt="" style={thumbnailStyle} loading="lazy" />;
 }
