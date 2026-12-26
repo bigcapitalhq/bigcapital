@@ -14,8 +14,8 @@ export interface CurrencyMeta {
 /**
  * ISO 4217 currencies that the `js-money` currency table does not ship,
  * for example the Netherlands Antillean guilder (ANG) and the Caribbean
- * guilder (XCG) that replaces it. None of these codes exist in `js-money`, so the
- * two tables can be merged without overriding anything.
+ * guilder (XCG) that replaces it, plus Nano (XNO). None of these codes exist in
+ * `js-money`, so the two tables can be merged without overriding anything.
  */
 export const additionalCurrencies: Record<string, CurrencyMeta> = {
   XCD: {
@@ -386,6 +386,17 @@ export const additionalCurrencies: Record<string, CurrencyMeta> = {
     rounding: 0,
     code: 'WST',
     name_plural: 'Samoan tala',
+  },
+  // Not ISO 4217: Nano, a cryptocurrency, listed beside the Bitcoin entry
+  // `js-money` already ships. Two digits, the precision invoices are priced in.
+  XNO: {
+    symbol: 'XNO',
+    name: 'Nano',
+    symbol_native: 'XNO',
+    decimal_digits: 2,
+    rounding: 0,
+    code: 'XNO',
+    name_plural: 'Nano',
   },
   ZMW: {
     symbol: 'ZK',
