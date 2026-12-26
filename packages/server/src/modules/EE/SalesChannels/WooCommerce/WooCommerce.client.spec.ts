@@ -3,7 +3,7 @@ import * as crypto from 'node:crypto';
 import * as dns from 'node:dns';
 import type { LookupFunction } from 'node:net';
 import { canonicalStoreUrl } from './WooCommerce.transport';
-import { WooCommerceClient } from './WooCommerce.client';
+import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
 
 const store = 'https://store.example/wordpress/';
 const base = store + 'wp-json/wc/v3/';
@@ -30,6 +30,15 @@ const product = {
   stock_quantity: 8,
 };
 const variation = { ...product, type: 'variation', parent_id: 17 };
+const catalogProduct = {
+  id: product.id,
+  name: product.name,
+  sku: product.sku,
+  price: '32.25',
+  description: '<p>Blue cotton shirt</p>',
+  short_description: 'Cotton shirt',
+  parent_id: 0,
+};
 
 const order = {
   id: 9,
@@ -322,6 +331,77 @@ it('probes both read endpoints with disabled redirects and proxies', async () =>
       }),
     );
   }
+});
+
+/** Missing products can still be imported from their original order lines. */
+it('batches unique catalog IDs and returns only available product details', async () => {
+  const ids = Array.from(
+    { length: 50 },
+    /** Fill one complete request before a repeated ID and one variation. */
+    (_, index) => index + 1,
+  );
+  const variant = { ...catalogProduct, id: 51, parent_id: 17, price: '' };
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page([{ ...catalogProduct, meta_data: [secret] }]))
+    .mockResolvedValueOnce(page([variant]));
+
+  const products = await client.productsById(store, credentials, [
+    ...ids,
+    catalogProduct.id,
+    variant.id,
+  ]);
+  expect([...products.values()]).toEqual([catalogProduct, variant]);
+  expect(products.get(variant.id)).toEqual(variant);
+  expect(get).toHaveBeenCalledTimes(2);
+  for (const [index, include] of [ids.join(','), '51'].entries()) {
+    const [url, options] = get.mock.calls[index];
+    expect(url).toBe(base + 'products');
+    expect(options.headers.Authorization).toMatch(/^OAuth /);
+    expect(options.params).toEqual({
+      include,
+      context: 'edit',
+      per_page: 50,
+      _fields: 'id,name,sku,price,description,short_description,parent_id',
+    });
+  }
+});
+
+/** Prevent invalid or repeated results from being associated with an order. */
+it('rejects malformed, duplicate and unrequested catalog products', async () => {
+  const get = jest.spyOn(axios, 'get');
+  for (const result of [
+    page([{ ...catalogProduct, id: 77 }]),
+    page([catalogProduct, catalogProduct]),
+    page([{ ...catalogProduct, price: 'unknown' }]),
+    page([{ ...catalogProduct, parent_id: -1 }]),
+    page([catalogProduct], 2),
+  ]) {
+    get.mockResolvedValueOnce(result);
+    await expect(
+      client.productsById(store, credentials, [catalogProduct.id, 24]),
+    ).rejects.toThrow(/product|pagination/);
+  }
+});
+
+/** An empty or unsafe ID list must never turn into an unrestricted catalog request. */
+it('skips empty product reads and bounds catalog requests before sending', async () => {
+  const get = jest.spyOn(axios, 'get');
+  await expect(client.productsById(store, credentials, [])).resolves.toEqual(
+    new Map(),
+  );
+  await expect(client.productsById(store, credentials, [0])).rejects.toThrow(
+    'product ID',
+  );
+  const ids = Array.from(
+    { length: 501 },
+    /** Supply one product more than a bounded order window permits. */
+    (_, index) => index + 1,
+  );
+  await expect(client.productsById(store, credentials, ids)).rejects.toThrow(
+    WooCommerceScanLimit,
+  );
+  expect(get).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -723,6 +803,9 @@ it('fetches all modified order pages and drops PII, plugin fields and the exclus
     tax_lines: order.tax_lines,
   });
   expect(orders[0]).not.toHaveProperty('billing');
+  expect(get.mock.calls[0][1].params._fields.split(',')).not.toContain(
+    'billing',
+  );
   expect(orders[0].line_items[0]).not.toHaveProperty('meta_data');
   expect(get.mock.calls[1][1].params).toMatchObject({
     dp: 8,
@@ -734,6 +817,37 @@ it('fetches all modified order pages and drops PII, plugin fields and the exclus
     modified_after: '2026-01-01T23:59:59.000Z',
     modified_before: '2026-01-03T00:00:01.000Z',
   });
+});
+
+/** Only opted-in stores request customer details on both scans and individual order reads. */
+it('selects only supported billing and shipping fields for customer tracking', async () => {
+  const buyer = {
+    ...order,
+    billing: { ...order.billing, first_name: 'Alex', plugin_key: 'secret' },
+    shipping: { city: 'Tripoli', plugin_key: 'secret' },
+  };
+  const get = jest
+    .spyOn(axios, 'get')
+    .mockResolvedValueOnce(page([buyer]))
+    .mockResolvedValueOnce({ data: buyer, headers: {} })
+    .mockResolvedValueOnce({ data: buyer, headers: {} });
+  const [scanned] = await client.orders(store, credentials, from, to, true);
+  const single = await client.order(store, credentials, '9', true);
+  for (const result of [scanned, single]) {
+    expect(result.billing).toEqual({
+      email: order.billing.email,
+      first_name: 'Alex',
+    });
+    expect(result.shipping).toEqual({ city: 'Tripoli' });
+  }
+  for (const [, options] of get.mock.calls) {
+    expect(options.params._fields.split(',')).toEqual(
+      expect.arrayContaining(['billing', 'shipping']),
+    );
+  }
+  expect(await client.order(store, credentials, '9')).not.toHaveProperty(
+    'billing',
+  );
 });
 
 /** Verifies the independent refunds endpoint. */

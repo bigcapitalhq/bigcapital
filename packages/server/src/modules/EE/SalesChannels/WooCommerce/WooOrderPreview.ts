@@ -8,11 +8,19 @@ import {
 } from '@/modules/SalesChannels/ChannelMoney';
 import {
   fingerprint,
+  orderCustomer,
   type OrderSnapshot,
   type previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import type { WooOrder, WooRefund } from './WooCommerce.types';
 import { orderRefunds } from './WooOrderRefunds';
+import { wooOrderCustomer } from './WooOrderCustomer';
+
+// Keep product data available during sync without serializing it into the register or financial hashes.
+export const wooProductLines = Symbol('wooProductLines');
+export interface WooOrderSnapshot extends OrderSnapshot {
+  [wooProductLines]: WooOrder['line_items'];
+}
 
 /** Reduces the provider order to accounting facts and conditions that require review. */
 export function snapshotOrder(
@@ -20,7 +28,7 @@ export function snapshotOrder(
   refunds: WooRefund[],
   timezone: string,
   window?: ReturnType<typeof previewWindow>,
-): OrderSnapshot {
+): WooOrderSnapshot {
   const issues = new Set<string>();
   const lines: ChannelLineDto[] = [];
   const taxRates: Record<string, number> = {};
@@ -171,9 +179,23 @@ export function snapshotOrder(
     lines,
     taxRates,
   };
-  const orderHash = fingerprint(order);
+  // Opting into contact reads must not change the evidence for existing sales and refunds.
+  const { billing, shipping: shippingAddress, ...source } = order;
+  const customer = wooOrderCustomer({
+    customer_id: order.customer_id,
+    billing,
+    shipping: shippingAddress,
+  });
+  const orderHash = fingerprint(source);
   return {
     ...facts,
+    [orderCustomer]: customer,
+    // Registered IDs are already part of the source. Bind guest approvals to their billing email.
+    guestHash:
+      !customer?.externalId && customer?.details?.email
+        ? fingerprint(orderHash, customer.details.email.toLowerCase())
+        : undefined,
+    [wooProductLines]: order.line_items,
     refunds: credits.refunds,
     orderHash,
     sourceStatus: order.status,
@@ -185,7 +207,7 @@ export function snapshotOrder(
       (moneyDate.valueOf() < window.from.getTime() ||
         moneyDate.valueOf() >= window.to.getTime()),
     sourceHash: credits.evidence.length
-      ? fingerprint(order, credits.evidence)
+      ? fingerprint(source, credits.evidence)
       : orderHash,
     // Match the pre-refund fingerprint stored with previously approved invoices.
     financialHash: fingerprint(

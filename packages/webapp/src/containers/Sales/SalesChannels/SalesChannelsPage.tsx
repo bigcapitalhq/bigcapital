@@ -445,6 +445,18 @@ function StorePanel({
                   {syncing && store.webhooksEnabled && (
                     <> · {intl.get('sales_channels.webhooks_enabled')}</>
                   )}
+                  {syncing && store.productTrackingEnabled && (
+                    <>
+                      {' '}
+                      · {intl.get('sales_channels.product_tracking_enabled')}
+                    </>
+                  )}
+                  {syncing && store.customerTrackingEnabled && (
+                    <>
+                      {' '}
+                      · {intl.get('sales_channels.customer_tracking_enabled')}
+                    </>
+                  )}
                   {syncing && store.stockSyncEnabled && (
                     <> · {intl.get('sales_channels.stock_sync_enabled')}</>
                   )}

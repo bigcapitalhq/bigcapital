@@ -25,6 +25,8 @@ import {
 import { ChannelRefundService } from './ChannelRefund.service';
 import { presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
+import { ChannelProductService } from './ChannelProduct.service';
+import { ChannelCustomerService } from './ChannelCustomer.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
 import { paymentReference } from './ChannelPayments';
 import {
@@ -86,6 +88,16 @@ function savedMappings(store?: SalesChannel): ChannelMappingsDto | undefined {
     return { ...JSON.parse(store.mappings), version: store.version };
 }
 
+/** Only unposted orders on an opted-in store can override the shared mapping. */
+function reviewedOrder(
+  store: SalesChannel,
+  row: SalesChannelRecord,
+): OrderSnapshot {
+  const order: OrderSnapshot = JSON.parse(row.snapshot);
+  if (!store.customerTrackingEnabled || row.invoiceId) delete order.customerId;
+  return order;
+}
+
 @Injectable()
 export class SalesChannelsService {
   private readonly logger = new Logger(SalesChannelsService.name);
@@ -97,6 +109,8 @@ export class SalesChannelsService {
     private readonly mappings: ChannelMappingsService,
     private readonly posting: ChannelPostingService,
     private readonly refunds: ChannelRefundService,
+    private readonly products: ChannelProductService,
+    private readonly customers: ChannelCustomerService,
   ) {}
 
   /** Lists public connection details without loading secrets, mappings or the register. */
@@ -183,6 +197,8 @@ export class SalesChannelsService {
       version: store?.version ?? 0,
       webhooksEnabled: !!store?.webhookRoute,
       stockSyncEnabled: store?.stockSyncVersion != null,
+      productTrackingEnabled: !!store?.productTrackingEnabled,
+      customerTrackingEnabled: !!store?.customerTrackingEnabled,
       transactionStartDate: store?.transactionStartDate ?? undefined,
       ordersChanged: !!store?.pendingWebhook,
       lastSyncAt: store?.lastSyncAt?.toISOString(),
@@ -253,7 +269,7 @@ export class SalesChannelsService {
     const transactions = new Set<string>();
     const duplicates = new Set<string>();
     for (const row of rows) {
-      const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+      const snapshot = reviewedOrder(store, row);
       snapshots.push(snapshot);
       if (snapshot.transactionId && transactions.has(snapshot.transactionId))
         duplicates.add(snapshot.transactionId);
@@ -267,6 +283,8 @@ export class SalesChannelsService {
         claims.push(connector.transactionClaim(transaction));
       }
     }
+    if (store.customerTrackingEnabled)
+      await this.customers.checkAvailability(db, snapshots, context.currency);
     const existing = await this.posting.findDuplicateReferences(references);
     const claimed = new Set<string>();
     if (claims.length) {
@@ -345,6 +363,7 @@ export class SalesChannelsService {
     }
     return {
       id: row.id,
+      customerId: snapshot.customerId,
       orderId: snapshot.orderId,
       number: snapshot.number,
       sourceStatus: snapshot.sourceStatus,
@@ -467,6 +486,10 @@ export class SalesChannelsService {
   ) {
     const previewId = (sync && store.previewId) || randomUUID();
     const marker = sync ? sync.marker : store.pendingWebhook;
+    const products =
+      store.productTrackingEnabled && incoming.length
+        ? await connector.products?.(store, incoming)
+        : undefined;
     await this.tenantDb().transaction(
       /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
       async (trx) => {
@@ -484,7 +507,26 @@ export class SalesChannelsService {
         )
           throw new ConflictException('A newer sync has already finished.');
 
+        // Serialize first-time matches across stores before taking the tenant's item snapshot.
+        const preferredAccount = products?.length
+          ? await this.products.lockItemSettings(trx)
+          : undefined;
+        if (current.customerTrackingEnabled && incoming.length)
+          await this.customers.lockCustomerImports(trx);
         const snapshots = await this.eligibleOrders(trx, current, incoming);
+        // A manual rescan after opting in must include previously synced, unchanged orders.
+        if (current.customerTrackingEnabled)
+          await this.customers.save(trx, current, snapshots);
+        if (products?.length && current.productTrackingEnabled) {
+          await this.products.save(
+            trx,
+            current,
+            snapshots,
+            products,
+            savedMappings(current)?.salesAccountId,
+            preferredAccount,
+          );
+        }
         const updates = sync
           ? await this.changedSnapshots(trx, store, snapshots)
           : snapshots;
@@ -578,23 +620,35 @@ export class SalesChannelsService {
     const previous = new Map<string, OrderSnapshot>();
     for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
 
-    return snapshots.filter(
+    return snapshots.flatMap(
       /** Clear obsolete manual period warnings and preserve independently discovered refunds. */
       (order) => {
         const prior = previous.get(order.orderId);
-        if (!prior || prior.timezone !== order.timezone) return true;
+        if (!prior || prior.timezone !== order.timezone) return [order];
+        const customerChanged =
+          prior.customerId !== order.customerId ||
+          prior.guestHash !== order.guestHash;
         // A later scan window can omit refunds discovered independently of an unchanged parent.
         if (
           prior.refundTotal > order.refundTotal &&
           (prior.orderHash ?? prior.sourceHash) ===
             (order.orderHash ?? order.sourceHash)
         )
-          return false;
-        return (
+          return customerChanged
+            ? [
+                {
+                  ...prior,
+                  customerId: order.customerId,
+                  guestHash: order.guestHash,
+                },
+              ]
+            : [];
+        return customerChanged ||
           prior.outsideWindow !== order.outsideWindow ||
           prior.sourceHash !== order.sourceHash ||
           prior.refundTotal !== order.refundTotal
-        );
+          ? [order]
+          : [];
       },
     );
   }
@@ -707,7 +761,7 @@ export class SalesChannelsService {
       throw new BadRequestException(
         'Confirm the sale or refund before posting.',
       );
-    const freshHash = await connector.currentSourceHash(store, prior.orderId);
+    const fresh = await connector.changedOrder(store, prior.orderId);
     await db.transaction(
       /** Persist the approval, sale, payment and durable import claim together. */
       async (trx) => {
@@ -724,9 +778,9 @@ export class SalesChannelsService {
           throw new ConflictException(
             'This review is out of date. Sync orders again.',
           );
-        const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+        const snapshot = reviewedOrder(current, row);
         if (refundAction) {
-          if (!row.invoiceId || snapshot.sourceHash !== freshHash)
+          if (!row.invoiceId || snapshot.sourceHash !== fresh.sourceHash)
             throw new ConflictException(
               'Sync the order and check its original payment first.',
             );
@@ -745,7 +799,11 @@ export class SalesChannelsService {
           throw new ForbiddenException(
             'Creating credits and recording refunds requires both permissions.',
           );
-        if (row.excluded || snapshot.sourceHash !== freshHash)
+        if (
+          row.excluded ||
+          snapshot.sourceHash !== fresh.sourceHash ||
+          (snapshot.customerId && snapshot.guestHash !== fresh.guestHash)
+        )
           throw new ConflictException(
             'The order is excluded or has changed. Sync orders again and review the order.',
           );

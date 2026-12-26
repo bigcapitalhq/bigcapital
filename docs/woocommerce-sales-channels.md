@@ -50,6 +50,24 @@ Bigcapital starts a sync when you connect, resume, or save a different start dat
 - **Recovery** starts from the last successfully scanned boundary with up to a one-minute overlap. The worker scans up to 31 days at a time, automatically shortening busy intervals to stay within the limits of 500 orders, 500 refunds and 20 additional parent orders. It yields after eight intervals and resumes in the background. Failed reads retry without advancing past missing data. Paused and disconnected stores skip background reads.
 - **Sales channels** shows the last sync time and whether webhooks are enabled. The visible page refreshes the saved register every 30 seconds when no dialog or action is active. Opening the page or clicking **Refresh** reads Bigcapital's saved data.
 
+### Customer Tracking
+
+Open the store’s three-dot menu, choose **Connector Preferences**, turn on **Customer Tracking**, and select **Save**. The switch starts off for each store. To include orders already synced, select **Sync Orders** to rescan the saved transaction period.
+
+- Bigcapital remembers each registered buyer’s WooCommerce ID for that store. For a new buyer, it looks for a unique match to the order’s billing email in customers’ primary and billing email addresses, ignoring case and surrounding spaces. Guests need a valid billing email. A name alone never links two contacts.
+- If there is no match, Bigcapital creates a customer in the organization’s base currency with the available name, company, email, phone, billing address and shipping address. A registered buyer without an email needs a name or company. Existing customer details stay unchanged.
+- Check the customer shown before posting. The invoice and payment use that customer. Orders without enough buyer information, with conflicting matches, or with an inactive or foreign-currency match use the default customer in **Account mappings**. Posted sales and their refunds keep their original customer.
+- Enabling tracking requires permission to change preferences and create customers. Bigcapital checks those permissions again during sync. Turning tracking off or disconnecting stops imports and keeps saved customers. Unposted orders use the default customer while tracking is off.
+
+### Product Tracking
+
+Open the store’s three-dot menu, choose **Connector Preferences**, turn on **Product Tracking**, and select **Save**. The switch starts off for each store. To include orders already in the register, select **Sync Orders** after saving. Bigcapital checks the saved transaction period, including unchanged orders.
+
+- Bigcapital remembers each store’s product and variation IDs. On the first sync it looks for a unique **Item code** matching the WooCommerce SKU. When either code is missing, it can match a unique full name, ignoring case and surrounding spaces. It skips ambiguous matches and leaves existing items unchanged.
+- For a new product, Bigcapital creates a sellable **non-inventory** item with the catalog name, SKU, selling price and plain-text description. If catalog details are unavailable, it uses the order’s name, SKU and pre-discount unit price. Orders in another currency leave the selling price blank. The store’s sales account takes precedence over the default item sales account.
+- Only products on synced orders are eligible. Shipping, fees and custom lines without a product ID are excluded. Product Tracking leaves inventory quantities and invoice approval unchanged.
+- The user who enables tracking needs permission to change preferences and create items. Bigcapital checks those permissions again during sync. Disabling tracking or disconnecting stops new imports and keeps previously saved items.
+
 ### Optional stock sync
 
 Open the store’s three-dot menu and choose **Connector Preferences → Sync stock quantities → Save**. Each store opts in separately. Enabling stock sync for multiple stores publishes the same organization-wide balance to each of them. No quantity is reserved for any particular store. It works with the same WooCommerce approval and Redis worker in development and production.
@@ -82,7 +100,7 @@ For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the d
 
 1. [Connect the store](#connect-a-store) for the current organization. Its original URL stays associated with the organization to preserve order identity.
 2. Review the synced orders or select **Sync Orders** to refresh the register. To include older sales, change the [transaction start date](#transaction-start-date-and-order-sync) in **Connector Preferences**. Manual and automatic updates merge into the same list.
-3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
+3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active default customer, sales, shipping and fee income accounts, and a branch when enabled. [Customer Tracking](#customer-tracking) uses the matched customer when available. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
 4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
 5. Check **Needs review** for changes, duplicate references and refund discrepancies. Record processor fees and bank payouts separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an excluded sale to review.
 

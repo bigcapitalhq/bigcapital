@@ -241,6 +241,12 @@ export class ChannelRecordDto {
   @ApiProperty()
   id: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Customer matched for this order instead of the shared mapping.',
+  })
+  customerId?: number;
+
   @ApiProperty()
   orderId: string;
 
@@ -342,6 +348,12 @@ export class SalesChannelDto extends ChannelSettingsDto {
 
   @ApiProperty({ description: 'Publish Bigcapital quantities to this store.' })
   stockSyncEnabled: boolean;
+
+  @ApiProperty({ description: 'Save store products as Bigcapital items.' })
+  productTrackingEnabled: boolean;
+
+  @ApiProperty({ description: 'Save store customers in Bigcapital.' })
+  customerTrackingEnabled: boolean;
 
   @ApiPropertyOptional({
     format: 'date',

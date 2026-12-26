@@ -1,4 +1,6 @@
 import type { ChannelRules } from './ChannelConnector';
+import type { CreateCustomerDto } from '../Customers/dtos/CreateCustomer.dto';
+import type { ContactAddressDto } from '../Customers/dtos/ContactAddress.dto';
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { bignumber } from 'mathjs';
@@ -28,10 +30,30 @@ export interface ChannelRefund
   lines: { lineIndex: number; amount: number; tax: number }[];
 }
 
+/** Keep the buyer's personal details transient when serializing order evidence. */
+export const orderCustomer = Symbol('orderCustomer');
+
+export interface ChannelCustomer {
+  externalId?: string;
+  details?: ContactAddressDto &
+    Pick<
+      CreateCustomerDto,
+      | 'customerType'
+      | 'displayName'
+      | 'firstName'
+      | 'lastName'
+      | 'companyName'
+      | 'email'
+      | 'workPhone'
+    >;
+}
+
 export interface OrderSnapshot
   extends Omit<ChannelRecordDto, 'id' | 'revision' | 'status' | 'refunds'> {
+  [orderCustomer]?: ChannelCustomer;
   refunds?: ChannelRefund[];
   orderHash?: string;
+  guestHash?: string;
   sourceHash: string;
   timezone: string;
   outsideWindow: boolean;
@@ -137,7 +159,7 @@ export function planOrder(
     lines.push(entry);
   }
   const sale: ChannelSale = {
-    customerId: mappings?.customerId,
+    customerId: order.customerId ?? mappings?.customerId,
     branchId: mappings?.branchId,
     clearingAccountId: gateway?.clearingAccountId,
     method: order.method,

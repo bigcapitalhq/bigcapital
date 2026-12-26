@@ -1,4 +1,5 @@
 import { Features } from '@/common/types/Features';
+import type { Knex } from 'knex';
 import { FeaturesManager } from '../Features/FeaturesManager';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -70,17 +71,19 @@ export class ItemsValidators {
   }
 
   /**
-   * Validate wether the given item name already exists on the storage.
+   * Check whether another item already uses the given name.
    * @param  {string} itemName
    * @param  {number} notItemId
+   * @param trx - Include items created earlier in the same transaction.
    * @return {Promise<void>}
    */
   public async validateItemNameUniquiness(
     itemName: string,
     notItemId?: number,
+    trx?: Knex.Transaction,
   ): Promise<void> {
     const foundItems = await this.itemModel()
-      .query()
+      .query(trx)
       .onBuild((builder: any) => {
         builder.where('name', itemName);
         if (notItemId) {
@@ -118,12 +121,16 @@ export class ItemsValidators {
   }
 
   /**
-   * Validate item sell account existance and type.
+   * Verify that the sales account exists and belongs to income.
    * @param {number} sellAccountId - Sell account id.
+   * @param trx - Active tenant transaction, when supplied.
    */
-  public async validateItemSellAccountExistance(sellAccountId: number) {
+  public async validateItemSellAccountExistance(
+    sellAccountId: number,
+    trx?: Knex.Transaction,
+  ) {
     const foundAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(sellAccountId);
 
     if (!foundAccount) {

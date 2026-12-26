@@ -2,6 +2,16 @@ import type { OrderSnapshot } from './ChannelOrderPreview';
 import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
 import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
 
+/** Describes a product from one incoming order without changing the saved accounting evidence. */
+export interface ChannelProduct {
+  orderId: string;
+  productId: string;
+  name: string;
+  sku: string;
+  sellPrice?: number;
+  sellDescription?: string;
+}
+
 /** Provider-specific evidence used by both preview and locked approval. */
 export interface ChannelRules {
   readonly name: string;
@@ -25,8 +35,13 @@ export interface ChannelConnector {
   transactionClaim(transactionId: string): string;
   /** Reads a complete channel preview before the shared register takes any locks. */
   scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
+  /** Retrieves item details for unlinked products before the register takes any locks. */
+  products?(
+    store: SalesChannel,
+    orders: OrderSnapshot[],
+  ): Promise<ChannelProduct[]>;
   /** Revalidates the original provider order before entering the tenant posting transaction. */
-  currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
+  changedOrder(store: SalesChannel, orderId: string): Promise<OrderSnapshot>;
   /** Requests an immediate catch-up after a paused connection resumes. */
   requestSync(channelId: number): Promise<void>;
   /** Removes the installation binding and credentials while retaining import history. */

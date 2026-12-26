@@ -59177,6 +59177,10 @@
           "id": {
             "type": "number"
           },
+          "customerId": {
+            "type": "number",
+            "description": "Customer matched for this order instead of the shared mapping."
+          },
           "orderId": {
             "type": "string"
           },
@@ -59280,6 +59284,14 @@
             "type": "boolean",
             "description": "Publish Bigcapital quantities to this store."
           },
+          "productTrackingEnabled": {
+            "type": "boolean",
+            "description": "Save store products as Bigcapital items."
+          },
+          "customerTrackingEnabled": {
+            "type": "boolean",
+            "description": "Save store customers in Bigcapital."
+          },
           "transactionStartDate": {
             "type": "string",
             "format": "date",
@@ -59331,6 +59343,8 @@
           "configured",
           "authorizationAvailable",
           "stockSyncEnabled",
+          "productTrackingEnabled",
+          "customerTrackingEnabled",
           "status",
           "storeUrl",
           "name",
@@ -59351,6 +59365,12 @@
             "type": "number"
           },
           "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "productTrackingEnabled": {
+            "type": "boolean"
+          },
+          "customerTrackingEnabled": {
             "type": "boolean"
           },
           "transactionStartDate": {

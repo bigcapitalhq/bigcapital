@@ -10,6 +10,7 @@ import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
+import { itemsKeys } from '../items/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
@@ -74,6 +75,8 @@ function sendAction(
         .create()({
         channelId,
         version: action.version,
+        productTrackingEnabled: action.productTrackingEnabled,
+        customerTrackingEnabled: action.customerTrackingEnabled,
         stockSyncEnabled: action.stockSyncEnabled,
         transactionStartDate: action.transactionStartDate,
       });
@@ -167,18 +170,22 @@ export function useConnections() {
   });
 }
 
-/** Refreshes native ledgers after an approval or subsequent refund sync. */
+/** Refreshes items and customers after a tracked sync and ledgers after an approval or refund sync. */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
   data: SalesChannel,
   posted = false,
 ) {
-  if (
-    !posted &&
-    !hasNewRefunds(data, queryClient.getQueryData<SalesChannel>(queryKey))
-  )
+  const previous = queryClient.getQueryData<SalesChannel>(queryKey);
+  const synced = data.lastSyncAt !== previous?.lastSyncAt;
+  if (data.productTrackingEnabled && synced)
+    void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
+  if (!posted && !hasNewRefunds(data, previous)) {
+    if (data.customerTrackingEnabled && synced)
+      void queryClient.invalidateQueries({ queryKey: customersKeys.all() });
     return;
+  }
   for (const key of [
     invoicesKeys.all(),
     paymentReceivesKeys.all(),
