@@ -1,5 +1,5 @@
 import { ModelObject } from 'objection';
-import { defaultTo, sumBy, get } from 'lodash';
+import { defaultTo, round, sumBy, get } from 'lodash';
 import * as moment from 'moment';
 import {
   IAgingPeriod,
@@ -230,5 +230,17 @@ export abstract class AgingSummaryReport extends AgingReport {
     contactsSummaries: IAgingSummaryContact[],
   ): number {
     return sumBy(contactsSummaries, (summary) => summary.total.amount);
+  }
+
+  /**
+   * Determines whether an amount is non-zero at monetary precision (at least
+   * 3 decimal places, matching ledger storage precision, so reduced display
+   * precision like whole-dollar formatting does not drop real balances).
+   * @param {number} amount
+   * @return {boolean}
+   */
+  protected isNonZeroAmount(amount: number): boolean {
+    const precision = Math.max(this.numberFormat?.precision ?? 2, 3);
+    return round(amount, precision) !== 0;
   }
 }
