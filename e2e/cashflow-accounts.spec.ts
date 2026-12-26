@@ -52,8 +52,10 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
     const connect = page.getByRole("button", {
       name: "Connect Bank/Credit Card",
     });
+    await expect(connect).toBeEnabled();
+    const lock = connect.locator('[data-icon="lock"]');
     if (deployment === "free Cloud") {
-      await expect(connect.locator('[data-icon="lock"]')).toBeVisible();
+      await expect(lock).toBeVisible();
       await connect.hover();
       await expect(
         page.getByText(
@@ -64,6 +66,7 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
       await expect(page).toHaveURL("/preferences/billing");
       expect(linkRequests).toBe(0);
     } else {
+      await expect(lock).toHaveCount(0);
       await Promise.all([
         page.waitForRequest("**/api/banking/plaid/link-token"),
         connect.click(),
