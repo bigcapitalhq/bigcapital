@@ -36,6 +36,49 @@ export async function waitForTransaction(trx) {
   return Promise.resolve(checkIsTransaction(trx) ? trx.executionPromise : null);
 }
 
+const afterCommitCallbacks = new WeakMap<object, Array<() => void>>();
+
+/**
+ * Run a callback only once the given transaction commits, the callback is
+ * dropped if the transaction rolls back. Runs at once without a transaction.
+ * @param {import('knex').Knex.Transaction | undefined} trx
+ * @param {Function} callback
+ */
+export function runAfterCommit(trx, callback: () => void) {
+  if (!trx || typeof trx.commit !== 'function') {
+    callback();
+    return;
+  }
+  let callbacks = afterCommitCallbacks.get(trx);
+
+  if (!callbacks) {
+    callbacks = [];
+    afterCommitCallbacks.set(trx, callbacks);
+
+    // The knex execution promise resolves on rollback too, so hook the
+    // commit itself, and knex resolves commit() even when the COMMIT query
+    // fails, so also wait for the execution promise to confirm it.
+    const commit = trx.commit;
+    trx.commit = async (...args) => {
+      const result = await commit.apply(trx, args);
+      try {
+        await trx.executionPromise;
+      } catch {
+        return result;
+      }
+      afterCommitCallbacks.get(trx).forEach((cb) => {
+        try {
+          cb();
+        } catch {
+          // A post-commit side effect must not fail the committed transaction.
+        }
+      });
+      return result;
+    };
+  }
+  callbacks.push(callback);
+}
+
 /**
  * Run a callback when the transaction is done.
  * @param {import('objection').TransactionOrKnex | undefined} trx
