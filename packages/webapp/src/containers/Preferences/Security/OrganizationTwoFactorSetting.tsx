@@ -26,6 +26,7 @@ export function OrganizationTwoFactorSetting() {
   }
   const required = !!data?.required;
 
+  /** Saves the organization's two-factor requirement immediately. */
   const handleChange = () => {
     update({ required: !required })
       .then(() =>
@@ -65,10 +66,9 @@ const Section = styled.div`
   .${NS}-dark & {
     --x-color-border: rgba(255, 255, 255, 0.15);
   }
-  margin-top: 30px;
+  margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--x-color-border);
-  max-width: 600px;
 
   h4 {
     margin: 0 0 12px;
@@ -76,6 +76,7 @@ const Section = styled.div`
     font-weight: 500;
   }
   p {
+    margin-bottom: 0;
     line-height: 1.5;
   }
 `;
