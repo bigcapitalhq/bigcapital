@@ -6,15 +6,18 @@ import {
 } from '../Auth.interfaces';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PasswordReset } from '../models/PasswordReset';
+import { PasswordResetRateLimiter } from '../PasswordResetRateLimiter';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { events } from '@/common/events/events';
 
 @Injectable()
 export class AuthSendResetPasswordService {
   /**
+   * Uses shared request history to limit password reset emails.
    * @param {EventEmitter2} eventPublisher - Event emitter.
    * @param {typeof PasswordReset} resetPasswordModel - Password reset model.
    * @param {typeof SystemUser} systemUserModel - System user model.
+   * @param {PasswordResetRateLimiter} rateLimiter - Per-email reset limits.
    */
   constructor(
     private readonly eventPublisher: EventEmitter2,
@@ -24,16 +27,25 @@ export class AuthSendResetPasswordService {
 
     @Inject(SystemUser.name)
     private readonly systemUserModel: typeof SystemUser,
+
+    private readonly rateLimiter: PasswordResetRateLimiter,
   ) {}
 
   /**
-   * Sends the given email reset password email.
-   * @param {string} email - Email address.
+   * Sends a reset link when the account exists and both email limits allow it.
+   * @param {string} requestedEmail - Email address.
    */
-  async sendResetPassword(email: string): Promise<void> {
-    const user = await this.systemUserModel.query().findOne({ email });
+  async sendResetPassword(requestedEmail: string): Promise<void> {
+    const user = await this.systemUserModel
+      .query()
+      .findOne({ email: requestedEmail.trim() });
 
+    // Keep the public response generic and preserve the current link on a retry.
     if (!user) return;
+
+    const { email } = user;
+    const allowed = await this.rateLimiter.recordRequestIfAllowed(email);
+    if (!allowed) return;
 
     const token: string = crypto.randomBytes(32).toString('hex');
 

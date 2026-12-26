@@ -1,8 +1,7 @@
 import { Intent } from '@blueprintjs/core';
-import { Form } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { AuthSubmitButton } from './_components';
+import { AuthForm, AuthSubmitButton } from './_components';
 import { FFormGroup, FInputGroup, FormattedMessage as T } from '@/components';
 
 /**
@@ -10,7 +9,7 @@ import { FFormGroup, FInputGroup, FormattedMessage as T } from '@/components';
  */
 export function ResetPasswordForm({ isSubmitting }: { isSubmitting: boolean }) {
   return (
-    <Form>
+    <AuthForm>
       <FFormGroup name={'password'} label={intl.get('new_password')}>
         <FInputGroup name={'password'} type={'password'} large={true} />
       </FFormGroup>
@@ -28,6 +27,6 @@ export function ResetPasswordForm({ isSubmitting }: { isSubmitting: boolean }) {
       >
         <T id={'submit'} />
       </AuthSubmitButton>
-    </Form>
+    </AuthForm>
   );
 }

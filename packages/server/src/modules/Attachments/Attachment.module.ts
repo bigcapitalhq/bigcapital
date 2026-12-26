@@ -5,6 +5,7 @@ import { ClsService } from 'nestjs-cls';
 import { S3_CLIENT, S3Module } from '../S3/S3.module';
 import { DeleteAttachment } from './DeleteAttachment';
 import { GetAttachment } from './GetAttachment';
+import { GetAttachmentLinks } from './GetAttachmentLinks';
 import { GetAttachmentPresignedUrl } from './GetAttachmentPresignedUrl';
 import { LinkAttachment } from './LinkAttachment';
 import { UnlinkAttachment } from './UnlinkAttachment';
@@ -42,6 +43,7 @@ const models = [
   providers: [
     DeleteAttachment,
     GetAttachment,
+    GetAttachmentLinks,
     GetAttachmentPresignedUrl,
     LinkAttachment,
     UnlinkAttachment,

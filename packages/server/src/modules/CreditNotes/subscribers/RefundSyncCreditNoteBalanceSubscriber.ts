@@ -17,7 +17,7 @@ export class RefundSyncCreditNoteBalanceSubscriber {
    * Increment credit note refunded amount once associated refund transaction created.
    * @param {IRefundCreditNoteCreatedPayload} payload -
    */
-  @OnEvent(events.creditNote.onRefundCreated)
+  @OnEvent(events.creditNote.onRefundCreated, { suppressErrors: false })
   async incrementRefundedAmountOnceRefundCreated({
     trx,
     refundCreditNote,

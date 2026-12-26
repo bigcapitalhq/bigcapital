@@ -1,13 +1,9 @@
 import { Button, NavbarGroup, Classes, Intent } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useRefundCreditNoteDrawerContext } from './RefundCreditNoteDrawerProvider';
-import {
-  Icon,
-  DrawerActionsBar,
-  FormattedMessage as T,
-  Can,
-} from '@/components';
+import { DrawerActionsBar, FormattedMessage as T, Can } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import {
   withAlertActions,
@@ -36,7 +32,7 @@ function RefundCreditNoteDetailActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteRefundCreditNote}

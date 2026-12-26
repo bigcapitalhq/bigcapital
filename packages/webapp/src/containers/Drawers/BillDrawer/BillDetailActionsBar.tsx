@@ -5,18 +5,13 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import { ArrowUpIcon, PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useBillDrawerContext } from './BillDrawerProvider';
 import { BillMenuItem } from './utils';
-import {
-  Can,
-  If,
-  Icon,
-  DrawerActionsBar,
-  FormattedMessage as T,
-} from '@/components';
+import { Can, If, DrawerActionsBar, FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
 import {
   BillAction,
@@ -97,7 +92,7 @@ function BillDetailActionsBarInner({
         <Can I={BillAction.Edit} a={AbilitySubject.Bill}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_bill'} />}
             onClick={safeCallback(onEditBill)}
           />
@@ -107,7 +102,7 @@ function BillDetailActionsBarInner({
           <If condition={!!bill?.isOpen && !bill?.isFullyPaid}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="arrow-upward" iconSize={16} />}
+              icon={<ArrowUpIcon />}
               text={<T id={'add_payment'} />}
               onClick={handleQuickBillPayment}
             />
@@ -117,7 +112,7 @@ function BillDetailActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={safeCallback(onDeleteBill)}

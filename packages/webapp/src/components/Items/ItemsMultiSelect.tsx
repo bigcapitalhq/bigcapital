@@ -1,4 +1,5 @@
 import { MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { ItemRenderer, ItemPredicate } from '@blueprintjs/select';
 import React, { useCallback, useMemo, ComponentType } from 'react';
 import intl from 'react-intl-universal';
@@ -21,7 +22,7 @@ const createNewItemRenderer = (
 ): React.ReactElement => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={intl.get('list.create', { value: `"${query}"` })}
       active={active}
       shouldDismissPopover={false}

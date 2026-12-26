@@ -12,6 +12,7 @@ interface SidebarMenuItemProps {
 
 interface SidebarMenuItemComponentProps {
   text?: React.ReactNode;
+  icon?: React.ReactElement;
   disabled?: boolean;
   dropdownType?: string;
   onClick?: (event: React.MouseEvent) => void;
@@ -37,6 +38,7 @@ function SidebarMenuItem({ item, index }: SidebarMenuItemProps) {
     <SidebarMenuItemComponent
       key={index}
       text={item.text}
+      icon={item.icon}
       disabled={item.disabled}
       dropdownType={item.dropdownType || 'collapse'}
       onClick={item.onClick}

@@ -1,4 +1,12 @@
 import { Button } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  CheckIcon,
+  CircleXIcon,
+  CopyIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+} from '@blueprintjs/icons/next';
 import { getToolName, isDynamicToolUIPart, isToolUIPart } from 'ai';
 import classnames from 'classnames';
 import React, { useMemo, useState } from 'react';
@@ -8,7 +16,6 @@ import { AiMarkdown } from './AiMarkdown';
 import { formatToolNumber } from './utils';
 import type { AiMessageFeedback } from '@/hooks/query/ai-assistant';
 import type { UIMessage } from 'ai';
-import { Icon } from '@/components';
 import { useSetAiMessageFeedback } from '@/hooks/query/ai-assistant';
 
 const TOOL_LABEL_KEYS: Record<string, string> = {
@@ -157,11 +164,13 @@ function ToolCall({ part }: { part: any }) {
   const isDone = state === 'output-available';
   const output = part.output;
 
-  const icon = isError
-    ? 'times-circle'
-    : isDone
-      ? 'checkmark-16'
-      : 'refresh-16';
+  const icon = isError ? (
+    <CircleXIcon size={14} />
+  ) : isDone ? (
+    <CheckIcon size={14} />
+  ) : (
+    <ArrowsCwIcon size={14} className={styles.spin} />
+  );
   const label = getToolLabel(toolName);
   const displayLabel = isDone || isError ? label.replace(/…$/, '') : label;
 
@@ -172,11 +181,7 @@ function ToolCall({ part }: { part: any }) {
       })}
     >
       <div className={styles.line}>
-        <Icon
-          icon={icon}
-          iconSize={14}
-          className={!isDone && !isError ? styles.spin : ''}
-        />
+        {icon}
         <span>{displayLabel}</span>
       </div>
 
@@ -314,7 +319,7 @@ export function AiAssistantMessage({
                 className={styles.action}
                 aria-label={intl.get('ai_assistant.copy')}
                 title={intl.get('ai_assistant.copy')}
-                icon={<Icon icon="content-copy" iconSize={13} />}
+                icon={<CopyIcon size={13} />}
                 onClick={handleCopy}
               />
             ) : null}
@@ -336,7 +341,7 @@ export function AiAssistantMessage({
               aria-pressed={feedback === 'like'}
               title={intl.get('ai_assistant.like')}
               disabled={!conversationId || setFeedbackMutation.isPending}
-              icon={<Icon icon="thumbs-up" iconSize={13} />}
+              icon={<ThumbsUpIcon size={13} />}
               onClick={() => handleFeedback('like')}
             />
             <Button
@@ -349,7 +354,7 @@ export function AiAssistantMessage({
               aria-pressed={feedback === 'dislike'}
               title={intl.get('ai_assistant.dislike')}
               disabled={!conversationId || setFeedbackMutation.isPending}
-              icon={<Icon icon="thumbs-down" iconSize={13} />}
+              icon={<ThumbsDownIcon size={13} />}
               onClick={() => handleFeedback('dislike')}
             />
           </div>

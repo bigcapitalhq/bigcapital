@@ -1,4 +1,5 @@
 import { Button, NavbarGroup, Intent } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React, { useMemo } from 'react';
 import {
@@ -6,7 +7,7 @@ import {
   getCustomizeDrawerNameFromResource,
 } from './_utils';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import { DrawerActionsBar, Icon } from '@/components';
+import { DrawerActionsBar } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 
@@ -32,7 +33,7 @@ function BrandingTemplateActionsBarRoot({
       <NavbarGroup>
         <Button
           intent={Intent.PRIMARY}
-          icon={<Icon icon="plus" />}
+          icon={<PlusIcon />}
           onClick={handleCreateBtnClick}
           minimal
         >

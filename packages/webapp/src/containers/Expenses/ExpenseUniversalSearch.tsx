@@ -1,8 +1,9 @@
 import { Intent, MenuItem } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { ExpenseTableRow } from './ExpensesLanding/components';
-import { Icon, T, TextStatus } from '@/components';
+import { T, TextStatus } from '@/components';
 import { AbilitySubject, ExpenseAction } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -76,7 +77,7 @@ export function ExpenseUniversalSearchItem(
             {subParts && reference.formattedDate ? (
               <>
                 {' '}
-                <Icon icon={'caret-right-16'} iconSize={16} />{' '}
+                <CaretRightIcon />{' '}
               </>
             ) : null}
             {reference.formattedDate}

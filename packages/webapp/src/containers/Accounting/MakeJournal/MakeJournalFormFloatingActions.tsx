@@ -8,13 +8,14 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useMakeJournalFormContext } from './MakeJournalProvider';
 import type { MakeJournalFormValues } from './utils';
-import { Icon, If, FormattedMessage as T } from '@/components';
+import { If, FormattedMessage as T } from '@/components';
 import { PageForm } from '@/components/PageForm';
 import { CLASSES } from '@/constants/classes';
 
@@ -111,7 +112,7 @@ export function MakeJournalFloatingAction() {
           >
             <Button
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
               disabled={isSubmitting}
             />
           </Popover>
@@ -142,7 +143,7 @@ export function MakeJournalFloatingAction() {
             position={Position.BOTTOM_LEFT}
           >
             <Button
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
               disabled={isSubmitting}
             />
           </Popover>
@@ -174,7 +175,7 @@ export function MakeJournalFloatingAction() {
           >
             <Button
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
               disabled={isSubmitting}
             />
           </Popover>

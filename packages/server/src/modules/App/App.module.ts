@@ -88,6 +88,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
 import { OrganizationModule } from '../Organization/Organization.module';
 import { WorkspacesModule } from '../EE/Workspaces/Workspaces.module';
 import { TenantDBManagerModule } from '../TenantDBManager/TenantDBManager.module';
+import { SalesChannelsModule } from '../SalesChannels/SalesChannels.module';
 import { PaymentServicesModule } from '../PaymentServices/PaymentServices.module';
 import { AuthModule } from '../Auth/Auth.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
@@ -192,10 +193,13 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     }),
     RedisModule.forRootAsync({
       imports: [ConfigModule],
+      /** Use the same Redis credentials and database as the request throttler. */
       useFactory: (configService: ConfigService) => ({
         config: {
           host: configService.get('redis.host'),
           port: configService.get('redis.port'),
+          password: configService.get('redis.password'),
+          db: configService.get('redis.db'),
         },
       }),
       inject: [ConfigService],
@@ -264,6 +268,7 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     WorkspacesModule,
     TenantDBManagerModule,
     PaymentServicesModule,
+    SalesChannelsModule,
     LoopsModule,
     AttachmentsModule,
     S3Module,

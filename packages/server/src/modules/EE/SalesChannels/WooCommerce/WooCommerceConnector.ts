@@ -1,0 +1,411 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { ClsService } from 'nestjs-cls';
+import * as moment from 'moment-timezone';
+import type { Knex } from 'knex';
+import { UniqueViolationError } from 'objection';
+import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
+import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
+import type { ChannelConnector } from '@/modules/SalesChannels/ChannelConnector';
+import type { ChannelPreviewDto } from '@/modules/SalesChannels/SalesChannel.dto';
+import {
+  checkVersion,
+  SalesChannelsService,
+} from '@/modules/SalesChannels/SalesChannels.service';
+import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import {
+  fingerprint,
+  previewWindow,
+} from '@/modules/SalesChannels/ChannelOrderPreview';
+import {
+  AuthorizeWooCommerceDto,
+  FinishWooCommerceDto,
+  WooCommercePreferencesDto,
+} from './WooCommerce.dto';
+import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
+import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
+import { canonicalStoreUrl } from './WooCommerce.transport';
+import { localStoreOrigins } from './WooCommerce.local';
+import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
+import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
+import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
+import type {
+  WooCommerceCredentials,
+  WooOrder,
+  WooRefund,
+} from './WooCommerce.types';
+import { snapshotOrder } from './WooOrderPreview';
+import { wooCommerceRules } from './WooCommerceRules';
+
+@Injectable()
+export class WooCommerceConnector implements ChannelConnector {
+  readonly provider = 'woocommerce';
+  readonly rules = wooCommerceRules;
+  private readonly logger = new Logger(WooCommerceConnector.name);
+
+  /** Binds credentials and pending approvals to the administrative session. */
+  constructor(
+    @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
+    private readonly tenancy: TenancyContext,
+    private readonly cls: ClsService,
+    private readonly client: WooCommerceClient,
+    private readonly secrets: WooCommerceCredentialsService,
+    private readonly authorization: WooCommerceAuthorizationService,
+    private readonly channels: SalesChannelsService,
+    private readonly hooks: WooCommerceWebhooksService,
+    private readonly syncQueue: WooCommerceSyncQueue,
+  ) {}
+
+  /** Reports approval readiness and suggests the first allowed store for local development. */
+  settings() {
+    return {
+      configured: this.secrets.isConfigured(),
+      authorizationAvailable: this.authorization.available(),
+      suggestedStoreUrl: localStoreOrigins()[0],
+    };
+  }
+
+  /** Keeps unpaid WooCommerce states out of the ready queue. */
+  isWaiting(status: string) {
+    return ['pending', 'on-hold', 'checkout-draft'].includes(status);
+  }
+
+  /** Names the invoice by immutable Woo ID, independent of the store's current label. */
+  invoiceReference(channelId: number, orderId: string) {
+    return 'WooCommerce ' + channelId + ' #' + orderId;
+  }
+
+  /** Preserves all existing WooCommerce transaction claims across reconnections. */
+  transactionClaim(transactionId: string) {
+    return fingerprint(this.provider, transactionId);
+  }
+
+  /** Identifies the administrator and organization behind a protected approval request. */
+  private approvalOwner() {
+    const userId = this.cls.get<number>('userId');
+    if (!userId) throw new ForbiddenException();
+    return JSON.stringify([this.tenancy.getOrganizationId(), userId]);
+  }
+
+  /** Validates the intended store before redirecting the administrator to WooCommerce. */
+  async authorize(body: AuthorizeWooCommerceDto, origin?: string) {
+    const { storeUrl, name, current } = await this.connectionSettings(body);
+    return this.authorization.start(
+      { storeUrl, name, version: body.version, channelId: current?.id },
+      this.approvalOwner(),
+      origin,
+    );
+  }
+
+  /** Reuses the normal connection checks only after both parties have completed the flow. */
+  async finishAuthorization(body: FinishWooCommerceDto) {
+    const { store, credentials } = await this.authorization.finish(
+      body,
+      this.approvalOwner(),
+    );
+    if (!credentials) return store.channelId ?? null;
+    return this.connect({ ...store, ...credentials });
+  }
+
+  /** Locks reconnections to the original store and the latest channel settings. */
+  private async connectionSettings(body: AuthorizeWooCommerceDto) {
+    const storeUrl = canonicalStoreUrl(body.storeUrl);
+    const name = body.name.trim();
+    if (!name) throw new BadRequestException('Enter a store name.');
+    const db = this.tenantDb();
+    if (body.version === 0 && body.channelId === undefined) {
+      const duplicate = await SalesChannel.query(db)
+        .select('id')
+        .findOne({
+          provider: this.provider,
+          storeUrlHash: storeUrlHash(storeUrl),
+        });
+      if (duplicate)
+        throw new ConflictException(
+          'This store already exists. Reconnect the existing store.',
+        );
+      return { storeUrl, name, current: undefined };
+    }
+    const current = await this.channels.store(
+      db,
+      this.provider,
+      body.channelId,
+    );
+    checkVersion(current, body.version);
+    if (current && current.storeUrl !== storeUrl)
+      throw new ConflictException(
+        'Reconnect the original store to preserve its order history.',
+      );
+    return { storeUrl, name, current };
+  }
+
+  /** Allows polling when WooCommerce cannot deliver hooks without replacing an existing live subscription. */
+  private async registerHooks(
+    storeUrl: string,
+    credentials: WooCommerceCredentials,
+    current?: SalesChannel,
+  ) {
+    try {
+      return await this.hooks.register(storeUrl, credentials);
+    } catch (error) {
+      if (
+        current?.webhookRoute ||
+        !(
+          error instanceof BadGatewayException ||
+          error instanceof BadRequestException
+        )
+      )
+        throw error;
+      this.logger.warn(
+        'WooCommerce webhook setup failed. Scheduled sync will continue every 15 minutes.',
+      );
+      return { route: null, webhooks: undefined };
+    }
+  }
+
+  /** Starts a catch-up read after connecting or resuming, leaving the periodic scan as a fallback. */
+  async requestSync(channelId: number) {
+    try {
+      await this.syncQueue.enqueueStore(
+        this.tenancy.getOrganizationId(),
+        channelId,
+      );
+    } catch {
+      this.logger.warn(
+        'Could not queue the initial WooCommerce sync. The next scheduled scan will retry.',
+      );
+    }
+  }
+
+  /** Restarts order history only on date changes and stock publishing only on explicit opt-in. */
+  async savePreferences({
+    channelId,
+    version,
+    stockSyncEnabled,
+    transactionStartDate,
+  }: WooCommercePreferencesDto) {
+    const store = await this.channels.store(
+      this.tenantDb(),
+      this.provider,
+      channelId,
+    );
+    checkVersion(store, version);
+    if (!store?.credentials || store.status === 'disconnected')
+      throw new ConflictException('Connect the store first.');
+    if (store.stockSyncVersion === undefined)
+      throw new ConflictException(
+        'Apply the stock sync migration to this workspace first.',
+      );
+    const stockChanged = stockSyncEnabled !== (store.stockSyncVersion !== null);
+    const dateChanged =
+      transactionStartDate !== undefined &&
+      transactionStartDate !== store.transactionStartDate;
+    if (!stockChanged && !dateChanged) return store.id;
+    if (dateChanged) {
+      if (store.transactionStartDate === undefined)
+        throw new ConflictException(
+          'Apply the transaction start date migration to this workspace first.',
+        );
+      const { timezone } = await this.tenancy.getTenantMetadata();
+      const today = moment.tz(timezone || 'UTC').format('YYYY-MM-DD');
+      if (transactionStartDate < '1970-01-01' || transactionStartDate > today)
+        throw new BadRequestException(
+          'Choose a transaction start date between January 1, 1970 and today.',
+        );
+    }
+
+    await this.channels.updateVersion(store, {
+      ...(stockChanged && {
+        stockSyncVersion: stockSyncEnabled ? version + 1 : null,
+      }),
+      ...(dateChanged && { transactionStartDate, syncCursor: null }),
+    });
+    if (store.status !== 'connected') return store.id;
+    if (dateChanged) await this.requestSync(store.id);
+    if (stockChanged && stockSyncEnabled)
+      await this.syncQueue.enqueueStock(
+        this.tenancy.getOrganizationId(),
+        store.id,
+      );
+    return store.id;
+  }
+
+  /** Tests new credentials and hooks before atomically creating or rotating the store key. */
+  private async connect(
+    body: AuthorizeWooCommerceDto & WooCommerceCredentials,
+  ) {
+    const { storeUrl, name, current } = await this.connectionSettings(body);
+    let channelId = current?.id;
+    await this.client.probe(storeUrl, body);
+    const { route, webhooks } = await this.registerHooks(
+      storeUrl,
+      body,
+      current,
+    );
+    try {
+      const context = this.secrets.storeContext(
+        this.tenancy.getOrganizationId(),
+        storeUrl,
+      );
+      const settings = {
+        name,
+        storeUrl,
+        credentials: this.secrets.encrypt({ ...body, webhooks }, context),
+        webhookRoute: route,
+        pendingWebhook: null,
+        status: 'connected' as const,
+        version: body.version + 1,
+      };
+      if (current) {
+        await this.channels.updateVersion(current, settings);
+      } else {
+        const { timezone } = await this.tenancy.getTenantMetadata();
+        const created = await SalesChannel.query(this.tenantDb()).insert({
+          storeUrlHash: storeUrlHash(storeUrl),
+          provider: this.provider,
+          transactionStartDate: moment
+            .tz(timezone || 'UTC')
+            .subtract(1, 'day')
+            .format('YYYY-MM-DD'),
+          ...settings,
+        });
+        channelId = created.id;
+      }
+    } catch (error) {
+      if (webhooks) {
+        await this.hooks.remove(
+          storeUrl,
+          body,
+          webhooks.deliveryUrl,
+          Object.values(webhooks.ids),
+        );
+      }
+      if (error instanceof UniqueViolationError)
+        throw new ConflictException(
+          'This store already exists. Reconnect the existing store.',
+        );
+      throw error;
+    }
+    await this.hooks.retire(current, body);
+    await this.requestSync(channelId);
+    return channelId;
+  }
+
+  /** Invalidates routing and credentials before attempting remote cleanup. */
+  async disconnect(store: SalesChannel) {
+    await this.channels.updateVersion(store, {
+      status: 'disconnected',
+      credentials: null,
+      ...(store.stockSyncVersion != null && { stockSyncVersion: null }),
+      webhookRoute: null,
+      pendingWebhook: null,
+    });
+    await this.hooks.retire(store);
+  }
+
+  /** Keeps the user's manual accounting window distinct from automatic change detection. */
+  scan(store: SalesChannel, body: ChannelPreviewDto) {
+    return this.scanWindow(store, previewWindow(body), true);
+  }
+
+  /** Combines newly discovered refunds with older details needed to reconcile each order. */
+  private async refundsForOrders(
+    store: SalesChannel,
+    keys: WooCommerceCredentials,
+    orders: WooOrder[],
+    scanned: WooRefund[],
+  ) {
+    const parents = new Map<number, number>();
+    const byOrder = new Map<number, WooRefund[]>();
+    for (const order of orders) {
+      byOrder.set(order.id, []);
+      for (const summary of order.refunds) parents.set(summary.id, order.id);
+    }
+
+    /** Refuse to attach a refund from another order to the current sale. */
+    function add(refund: WooRefund) {
+      const parent = parents.get(refund.id);
+      if (
+        !byOrder.has(refund.parent_id) ||
+        (parent && parent !== refund.parent_id)
+      )
+        throw new BadGatewayException(
+          'WooCommerce returned a refund for a different order.',
+        );
+      byOrder.get(refund.parent_id).push(refund);
+      parents.delete(refund.id);
+    }
+
+    for (const refund of scanned) add(refund);
+    if (parents.size) {
+      const earlier = await this.client.refundsById(store.storeUrl, keys, [
+        ...parents.keys(),
+      ]);
+      for (const refund of earlier) add(refund);
+    }
+    return byOrder;
+  }
+
+  /** Re-reads an authenticated notification's order using the current store credentials. */
+  async changedOrder(store: SalesChannel, orderId: string) {
+    const keys = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
+    );
+    const { timezone } = await this.tenancy.getTenantMetadata();
+    const order = await this.client.order(store.storeUrl, keys, orderId);
+    const refunds = await this.refundsForOrders(store, keys, [order], []);
+    return snapshotOrder(order, refunds.get(order.id), timezone || 'UTC');
+  }
+
+  /** Scans both WooCommerce streams and fetches parents of refunds on older orders. */
+  async scanWindow(
+    store: SalesChannel,
+    window: ReturnType<typeof previewWindow>,
+    manual = false,
+  ) {
+    const { from, to } = window;
+    const { timezone } = await this.tenancy.getTenantMetadata();
+    const keys = this.secrets.decryptStore(
+      store,
+      this.tenancy.getOrganizationId(),
+    );
+    const [orders, refunds] = await Promise.all([
+      this.client.orders(store.storeUrl, keys, from, to),
+      this.client.refunds(store.storeUrl, keys, from, to),
+    ]);
+    const missing = new Set<number>();
+    for (const refund of refunds) missing.add(refund.parent_id);
+    for (const order of orders) missing.delete(order.id);
+    if (missing.size > 20)
+      throw new WooCommerceScanLimit(
+        'Too many earlier orders have refunds. Select a shorter date range.',
+      );
+    for (const id of missing)
+      orders.push(await this.client.order(store.storeUrl, keys, String(id)));
+    const byOrder = await this.refundsForOrders(store, keys, orders, refunds);
+    return orders.map(
+      /** Preserve refund evidence even if the parent order reports an older state. */
+      (order) =>
+        snapshotOrder(
+          order,
+          byOrder.get(order.id),
+          timezone || 'UTC',
+          manual ? window : undefined,
+        ),
+    );
+  }
+
+  /** Revalidates both the sale and the refund evidence before taking accounting locks. */
+  async currentSourceHash(store: SalesChannel, orderId: string) {
+    return (await this.changedOrder(store, orderId)).sourceHash;
+  }
+}

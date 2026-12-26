@@ -1,8 +1,8 @@
 import { MenuItem } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { BillPayment } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
 import { AbilitySubject, PaymentMadeAction } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -71,7 +71,7 @@ export function PaymentsMadeUniversalSearchItem(
             {reference.paymentNumber && (
               <>
                 {highlightText(reference.paymentNumber, query)}
-                <Icon icon={'caret-right-16'} iconSize={16} />
+                <CaretRightIcon />
               </>
             )}
             {highlightText(reference.formattedPaymentDate, query)}

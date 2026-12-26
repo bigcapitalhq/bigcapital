@@ -9,6 +9,13 @@ import {
   MenuDivider,
   Popover,
 } from '@blueprintjs/core';
+import {
+  ArrowUpFromLinesIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { ManualJournal } from '@bigcapital/sdk-ts';
@@ -18,7 +25,6 @@ import {
   Choose,
   Money,
   If,
-  Icon,
   TruncatedTextTooltip,
 } from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
@@ -164,7 +170,7 @@ export const ActionsCell = (props: ActionsMenuProps) => {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 };
@@ -179,7 +185,7 @@ export const ActionsMenu = ({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
@@ -187,7 +193,7 @@ export const ActionsMenu = ({
         <MenuDivider />
         <If condition={!original.isPublished}>
           <MenuItem
-            icon={<Icon icon="arrow-to-top" />}
+            icon={<ArrowUpFromLinesIcon />}
             text={intl.get('publish_journal')}
             onClick={safeCallback(onPublish, original)}
           />
@@ -195,7 +201,7 @@ export const ActionsMenu = ({
       </Can>
       <Can I={ManualJournalAction.Edit} a={AbilitySubject.ManualJournal}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_journal')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -204,7 +210,7 @@ export const ActionsMenu = ({
         <MenuDivider />
         <MenuItem
           text={intl.get('delete_journal')}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
         />

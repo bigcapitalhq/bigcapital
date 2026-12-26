@@ -5,18 +5,13 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import { ArrowDownIcon, PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { VendorCreditMenuItem } from './utils';
 import { useVendorCreditDetailDrawerContext } from './VendorCreditDetailDrawerProvider';
-import {
-  If,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-  Can,
-} from '@/components';
+import { If, FormattedMessage as T, DrawerActionsBar, Can } from '@/components';
 import { VendorCreditAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -82,7 +77,7 @@ function VendorCreditDetailActionsBarInner({
         <Can I={VendorCreditAction.Edit} a={AbilitySubject.VendorCredit}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'vendor_credits.label.edit_vendor_credit'} />}
             onClick={handleEditVendorCredit}
           />
@@ -92,7 +87,7 @@ function VendorCreditDetailActionsBarInner({
           <If condition={!vendorCredit.isClosed && !vendorCredit.isDraft}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="arrow-downward" iconSize={18} />}
+              icon={<ArrowDownIcon size={18} />}
               text={<T id={'refund'} />}
               onClick={handleRefundVendorCredit}
             />
@@ -102,7 +97,7 @@ function VendorCreditDetailActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteVendorCredit}

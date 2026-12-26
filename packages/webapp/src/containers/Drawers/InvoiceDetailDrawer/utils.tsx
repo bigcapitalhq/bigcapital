@@ -8,13 +8,13 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useInvoiceDetailDrawerContext } from './InvoiceDetailDrawerProvider';
 import type { SaleInvoice } from '@bigcapital/sdk-ts';
 import {
-  Icon,
   FormattedMessage as T,
   Choose,
   Can,
@@ -194,7 +194,10 @@ export const BadDebtMenuItem = ({ payload }: BadDebtMenuItemProps) => {
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

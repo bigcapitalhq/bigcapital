@@ -1,4 +1,5 @@
 import { Button, ControlGroup, Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -23,7 +24,6 @@ import {
   InputPrependText,
   Money,
   Hint,
-  Icon,
   VendorDrawerLink,
 } from '@/components';
 import {
@@ -116,7 +116,7 @@ function PaymentMadeFormHeaderFieldsInner() {
           name={'paymentDate'}
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
-          inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
+          inputProps={{ leftIcon: <CalendarIcon /> }}
           fill
           fastField
         />

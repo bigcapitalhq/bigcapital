@@ -1,14 +1,10 @@
 import { MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { ItemRenderer, ItemPredicate } from '@blueprintjs/select';
 import React, { useCallback, ComponentType } from 'react';
 import intl from 'react-intl-universal';
 import { usePreprocessingAccounts } from './_hooks';
-import {
-  AccountSelectModel,
-  FSuggest,
-  Suggest,
-  FormattedMessage as T,
-} from '@/components';
+import { AccountSelectModel, FSuggest, Suggest } from '@/components';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
@@ -24,7 +20,7 @@ const createNewItemRenderer = (
 ): React.ReactElement => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={intl.get('list.create', { value: `"${query}"` })}
       active={active}
       onClick={handleClick}

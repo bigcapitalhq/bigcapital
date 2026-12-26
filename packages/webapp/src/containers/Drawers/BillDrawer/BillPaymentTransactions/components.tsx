@@ -1,9 +1,10 @@
 import { Intent, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { BillPaymentTransactionsResponse } from '@bigcapital/sdk-ts';
-import { Can, FormatDateCell, Icon } from '@/components';
+import { Can, FormatDateCell } from '@/components';
 import { PaymentMadeAction, AbilitySubject } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
@@ -29,7 +30,7 @@ export function ActionsMenu({
     <Menu>
       <Can I={PaymentMadeAction.Edit} a={AbilitySubject.PaymentMade}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('invoice_transactions.action.edit_transaction')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -40,7 +41,7 @@ export function ActionsMenu({
           text={intl.get('invoice_transactions.action.delete_transaction')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

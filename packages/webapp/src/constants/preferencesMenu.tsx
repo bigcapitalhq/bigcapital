@@ -46,6 +46,14 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
     href: '/preferences/security',
   },
   {
+    text: <T id="sales_channels.title" />,
+    href: '/sales-channels/connectors',
+    permission: {
+      subject: AbilitySubject.Preferences,
+      ability: PreferencesAbility.Mutate,
+    },
+  },
+  {
     text: 'Payment Methods',
     href: '/preferences/payment-methods',
   },

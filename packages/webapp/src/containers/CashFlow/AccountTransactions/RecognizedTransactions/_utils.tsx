@@ -1,7 +1,7 @@
+import { ArrowRightIcon } from '@blueprintjs/icons/next';
 import { useMemo } from 'react';
 import { createBankFeedColumns } from '../components/bankFeedColumns';
 import type { BankTransactionsListPage } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
 
 export type RecognizedTransactionRow = NonNullable<
   BankTransactionsListPage['data']
@@ -12,10 +12,9 @@ function recognizeAccessor(transaction: RecognizedTransactionRow) {
   return (
     <>
       <span>{transaction.assignedCategoryFormatted}</span>
-      <Icon
-        icon={'arrowRight'}
+      <ArrowRightIcon
         color={'#8F99A8'}
-        iconSize={12}
+        size={12}
         style={{ marginLeft: 8, marginRight: 8 }}
       />
       <span>{transaction.assignedAccountName}</span>

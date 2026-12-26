@@ -6,6 +6,7 @@ import {
   PopupKind,
   Tooltip,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import {
@@ -18,7 +19,6 @@ import { BankAccountPicker } from './BankAccountPicker';
 import styles from './BankAccountWidgetCard.module.css';
 import type { BankAccount } from './BankAccountPicker';
 import type { BankingAccountsListResponse } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components/Icon';
 
 export interface BankAccountWidgetAction {
   label: string;
@@ -165,7 +165,7 @@ export function BankAccountWidgetCardView({
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

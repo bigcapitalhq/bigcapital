@@ -1,0 +1,34 @@
+import type { OrderSnapshot } from './ChannelOrderPreview';
+import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
+import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
+
+/** Provider-specific evidence used by both preview and locked approval. */
+export interface ChannelRules {
+  readonly name: string;
+  readonly taxKey: RegExp;
+}
+
+/** The authenticated controller supplies a connector, never a provider selected by request data. */
+export interface ChannelConnector {
+  readonly provider: SalesChannelProvider;
+  readonly rules: ChannelRules;
+  /** Reports connection options without reading any remote data. */
+  settings(): Pick<
+    SalesChannelDto,
+    'configured' | 'authorizationAvailable' | 'suggestedStoreUrl'
+  >;
+  /** Identifies orders awaiting collection at the source. */
+  isWaiting(status: string): boolean;
+  /** Names an invoice using the permanent order identity. */
+  invoiceReference(channelId: number, orderId: string): string;
+  /** Preserves the provider's payment deduplication scope. */
+  transactionClaim(transactionId: string): string;
+  /** Reads a complete channel preview before the shared register takes any locks. */
+  scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
+  /** Revalidates the original provider order before entering the tenant posting transaction. */
+  currentSourceHash(store: SalesChannel, orderId: string): Promise<string>;
+  /** Requests an immediate catch-up after a paused connection resumes. */
+  requestSync(channelId: number): Promise<void>;
+  /** Removes the installation binding and credentials while retaining import history. */
+  disconnect(store: SalesChannel): Promise<void>;
+}

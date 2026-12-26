@@ -248,7 +248,7 @@ test.describe("warehouses", () => {
     await page.getByRole("menuitem", { name: "Mark as Primary" }).click();
 
     // The primary warehouse is rendered with a star icon next to its name.
-    await expect(item.locator('[data-icon="star-18dp"]')).toBeVisible({
+    await expect(item.locator('[data-icon="star"]')).toBeVisible({
       timeout: 15_000,
     });
   });

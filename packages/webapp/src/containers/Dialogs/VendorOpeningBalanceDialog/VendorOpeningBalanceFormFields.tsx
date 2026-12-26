@@ -1,4 +1,5 @@
 import { Classes, Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import { isEqual } from 'lodash';
 import intl from 'react-intl-universal';
@@ -7,7 +8,6 @@ import { useVendorOpeningBalanceContext } from './VendorOpeningBalanceFormProvid
 import type { VendorOpeningBalanceFormValues } from './utils';
 import {
   If,
-  Icon,
   ExchangeRateMutedField,
   BranchSelect,
   FeatureCan,
@@ -61,7 +61,7 @@ function VendorOpeningBalanceFormFieldsInner() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField

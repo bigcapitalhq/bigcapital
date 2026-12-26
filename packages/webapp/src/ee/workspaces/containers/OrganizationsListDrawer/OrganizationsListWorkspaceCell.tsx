@@ -1,4 +1,5 @@
-import { Spinner, Tag, Icon } from '@blueprintjs/core';
+import { Spinner, Tag } from '@blueprintjs/core';
+import { StarIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import React from 'react';
 import { firstLettersArgs } from '@/utils';
@@ -89,9 +90,7 @@ export function OrganizationsListWorkspaceCell({
           >
             {name}
           </x.span>
-          {workspace.isDefault && (
-            <Icon icon="star" size={14} color="#f5a623" />
-          )}
+          {workspace.isDefault && <StarIcon size={14} color="#f5a623" />}
         </x.div>
       </x.div>
     </x.div>

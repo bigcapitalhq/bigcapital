@@ -8,6 +8,11 @@ import {
   InputGroup,
   Intent,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  CheckIcon,
+  ClipboardIcon,
+} from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { DomainStatus } from './DomainCard';
 import styles from './MailSenders.module.scss';
@@ -38,7 +43,7 @@ function DnsField({ label, value }: { label: string; value: string }) {
         style={{ fontFamily: 'monospace' }}
         rightElement={
           <Button
-            icon={clipboard.copied ? 'tick' : 'clipboard'}
+            icon={clipboard.copied ? <CheckIcon /> : <ClipboardIcon />}
             minimal
             onClick={copy}
             aria-label={intl.get('mail_senders.copy', { label })}
@@ -157,7 +162,7 @@ export function DomainDialog({ domain, actions }: DomainProps) {
             </Button>
             {!missing && (
               <Button
-                icon="refresh"
+                icon={<ArrowsCwIcon />}
                 onClick={refresh}
                 loading={actions.pending?.type === 'refresh'}
                 disabled={actions.busy}

@@ -11,6 +11,15 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -24,7 +33,6 @@ import type { WithVendorsCreditNotesProps } from './withVendorsCreditNotes';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
-  Icon,
   Can,
   FormattedMessage as T,
   DashboardActionViewsList,
@@ -126,7 +134,7 @@ function VendorsCreditNoteActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -151,7 +159,7 @@ function VendorsCreditNoteActionsBarInner({
         <Can I={VendorCreditAction.Create} a={AbilitySubject.VendorCredit}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'vendor_credits.label.new_vendor_credit'} />}
             onClick={handleClickNewVendorCredit}
           />
@@ -172,19 +180,19 @@ function VendorsCreditNoteActionsBarInner({
         </AdvancedFilterPopover>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -219,12 +227,12 @@ function VendorsCreditNoteActionsBarInner({
             </Menu>
           }
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
+          <Button icon={<GearIcon />} minimal={true} />
         </Popover>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

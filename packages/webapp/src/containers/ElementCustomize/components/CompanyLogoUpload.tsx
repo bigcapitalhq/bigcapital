@@ -1,9 +1,10 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon, XSmallIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import { useRef, useState } from 'react';
 import styles from './CompanyLogoUpload.module.scss';
 import type { ComponentType, PropsWithChildren, ReactNode } from 'react';
-import { Icon, Stack } from '@/components';
+import { Stack } from '@/components';
 import { Dropzone, DropzoneProps } from '@/components/Dropzone';
 import { MIME_TYPES } from '@/components/Dropzone/mine-types';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
@@ -46,7 +47,7 @@ export function CompanyLogoUpload({
   value,
   onChange,
   dropzoneProps,
-  uploadIcon = <Icon icon="download" iconSize={26} />,
+  uploadIcon = <ArrowDownToTrayIcon size={26} />,
   title = 'Drag images here or click to select files',
   classNames,
 }: CompanyLogoUploadProps) {
@@ -90,7 +91,7 @@ export function CompanyLogoUpload({
             minimal
             intent={Intent.DANGER}
             onClick={handleRemove}
-            icon={<Icon icon={'smallCross'} iconSize={16} />}
+            icon={<XSmallIcon />}
             className={styles?.removeButton}
           />
         </span>

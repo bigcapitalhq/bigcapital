@@ -5,6 +5,7 @@ import { AccountNormal } from '@/interfaces/Account';
 import { AccountingBasis } from '@/common/types/AccountingBasis';
 import { ItemEntry } from '@/modules/TransactionItemEntry/models/ItemEntry';
 import { RefundCreditNote } from '../models/RefundCreditNote';
+import { creditNoteTaxEntries } from '@/modules/CreditNotes/commands/CreditNoteTaxes';
 
 /**
  * Records the cash basis journal entries of the credit note refund.
@@ -12,7 +13,7 @@ import { RefundCreditNote } from '../models/RefundCreditNote';
  * when the credit note is actually refunded in cash.
  *
  * The entries mirror the income composition of the credit note (the income
- * accounts, discount, and other charges) scaled by the refunded proportion
+ * accounts, sales tax, discount, and other charges) scaled by the refunded proportion
  * of the credit note.
  */
 export class RefundCreditNoteCashGL {
@@ -20,6 +21,7 @@ export class RefundCreditNoteCashGL {
 
   private discountAccountId: number;
   private adjustmentAccountId: number;
+  private taxPayableAccountId: number;
 
   /**
    * Constructor method.
@@ -36,6 +38,12 @@ export class RefundCreditNoteCashGL {
    */
   setDiscountAccountId(discountAccountId: number) {
     this.discountAccountId = discountAccountId;
+    return this;
+  }
+
+  /** Sets the account that received the original payment's sales tax. */
+  setTaxPayableAccountId(taxPayableAccountId: number) {
+    this.taxPayableAccountId = taxPayableAccountId;
     return this;
   }
 
@@ -130,6 +138,10 @@ export class RefundCreditNoteCashGL {
       index: index + 2,
       itemId: item.itemId,
       accountNormal: AccountNormal.CREDIT,
+      ...(item.taxRate != null && {
+        taxRateId: item.taxRateId,
+        taxRate: item.taxRate,
+      }),
     };
   }
 
@@ -198,6 +210,12 @@ export class RefundCreditNoteCashGL {
       ...this.discountEntry,
       ...this.adjustmentEntry,
       ...itemsEntries,
+      ...creditNoteTaxEntries(
+        creditNote,
+        this.cashEntriesCommonEntry,
+        this.taxPayableAccountId,
+        this.refundRatio,
+      ),
     ];
   }
 

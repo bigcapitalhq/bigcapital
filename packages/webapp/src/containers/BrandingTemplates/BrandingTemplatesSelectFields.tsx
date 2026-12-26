@@ -1,6 +1,7 @@
 import { Button, ButtonProps } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import styled from 'styled-components';
-import { FFormGroup, Icon } from '@/components';
+import { FFormGroup } from '@/components';
 import { NS } from '@/constants/classes';
 
 export const BrandingThemeFormGroup = styled(FFormGroup)`
@@ -19,7 +20,7 @@ export const BrandingThemeSelectButton = (props: ButtonProps) => {
   return (
     <Button
       text={props?.text || 'Brand Theme'}
-      rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+      rightIcon={<CaretUpIcon size={20} />}
       minimal
       {...props}
     />

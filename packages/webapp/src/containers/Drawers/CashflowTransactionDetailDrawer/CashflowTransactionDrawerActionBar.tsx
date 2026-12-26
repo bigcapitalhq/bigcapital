@@ -5,15 +5,11 @@ import {
   Intent,
   Callout,
 } from '@blueprintjs/core';
+import { LockIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useCashflowTransactionDrawerContext } from './CashflowTransactionDrawerProvider';
-import {
-  Can,
-  FormattedMessage as T,
-  DrawerActionsBar,
-  Icon,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { AbilitySubject, CashflowAction } from '@/constants/abilityOption';
 import {
   withAlertActions,
@@ -34,7 +30,7 @@ function CashflowTransactionDrawerActionBarInner({
   if (!cashflowTransaction || isCashflowTransactionFetching) return null;
   if (cashflowTransaction.isReconciled) {
     return (
-      <Callout icon="lock">
+      <Callout icon={<LockIcon />}>
         <T id="banking.reconciliation.error.BANK_RECONCILIATION_TRANSACTION_LOCKED" />
       </Callout>
     );
@@ -66,7 +62,7 @@ function CashflowTransactionDrawerActionBarInner({
           {status === 'manual' && uncategorizedTransactionId == null && (
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="trash-16" iconSize={16} />}
+              icon={<TrashIcon />}
               text={<T id="delete" />}
               intent={Intent.DANGER}
               onClick={handleDelete}

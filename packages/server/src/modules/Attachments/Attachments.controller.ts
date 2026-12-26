@@ -1,4 +1,5 @@
-import mime from 'mime-types';
+import type { Ability } from '@casl/ability';
+import * as mime from 'mime-types';
 import { Response } from 'express';
 import {
   ApiBody,
@@ -17,12 +18,17 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
+  Req,
   Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  AttachmentsListDto,
+  AttachmentTransactionDto,
+  GetAttachmentsQueryDto,
   LinkAttachmentDto,
   UnlinkAttachmentDto,
   UploadAttachmentDto,
@@ -36,7 +42,7 @@ import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
-import { AttachmentAction } from './Attachments.types';
+import { AttachmentAction, type UploadedAttachment } from './Attachments.types';
 
 @ApiTags('Attachments')
 @Controller('/attachments')
@@ -52,6 +58,32 @@ export class AttachmentsController {
     private readonly uploadPipelineService: AttachmentUploadPipeline,
     private readonly configService: ConfigService,
   ) {}
+
+  /** Lists uploaded documents and their linked record types for the active tenant. */
+  @Get()
+  @RequirePermission(AttachmentAction.View, AbilitySubject.Attachment)
+  @ApiOperation({ summary: 'List uploaded documents, newest first' })
+  @ApiResponse({ status: 200, type: AttachmentsListDto })
+  getAttachments(
+    @Query() query: GetAttachmentsQueryDto,
+  ): Promise<AttachmentsListDto> {
+    return this.attachmentsApplication.list(query);
+  }
+
+  /** List the transactions the caller may open from the document preview. */
+  @Get('/:id/links')
+  @RequirePermission(AttachmentAction.View, AbilitySubject.Attachment)
+  @ApiOperation({
+    summary: 'List visible transactions linked to an attachment',
+  })
+  @ApiParam({ name: 'id', description: 'Attachment storage key' })
+  @ApiResponse({ status: 200, type: [AttachmentTransactionDto] })
+  getAttachmentLinks(
+    @Param('id') documentKey: string,
+    @Req() { ability }: { ability: Ability },
+  ): Promise<AttachmentTransactionDto[]> {
+    return this.attachmentsApplication.links(documentKey, ability);
+  }
 
   /**
    * Uploads the attachments to S3 and store the file metadata to DB.
@@ -71,7 +103,7 @@ export class AttachmentsController {
     status: 400,
     description: 'Bad request - no file was provided in the upload',
   })
-  async uploadAttachment(@UploadedFile() file: Express.Multer.File) {
+  async uploadAttachment(@UploadedFile() file: UploadedAttachment) {
     if (!file) {
       throw new BadRequestException({
         errorType: 'FILE_UPLOAD_FAILED',
@@ -106,7 +138,8 @@ export class AttachmentsController {
     const extension = mime.extension(contentType) || 'bin';
     const buffer = Buffer.from(byte);
 
-    res.set('Content-Disposition', `filename="${documentId}.${extension}"`);
+    res.attachment(`${documentId}.${extension}`);
+    res.set('X-Content-Type-Options', 'nosniff');
     res.set('Content-Type', contentType);
     res.send(buffer);
   }

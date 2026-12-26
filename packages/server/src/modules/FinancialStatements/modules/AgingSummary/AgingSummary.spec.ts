@@ -185,6 +185,21 @@ describe('AgingSummary', () => {
       ]);
     });
 
+    it.each([1, 4, 12])(
+      'leaves only the last of %i buckets open-ended',
+      (agingPeriods) => {
+        const sheet = new ARAgingSummarySheet(
+          { ...baseQuery, agingPeriods, customersIds: [] },
+          buildRepository([]),
+          baseMeta,
+        );
+        const toDays = sheet.agingPeriods.map((period) => period.toDays);
+
+        expect(toDays).toHaveLength(agingPeriods);
+        expect(toDays.indexOf(null)).toBe(agingPeriods - 1);
+      },
+    );
+
     it('assigns an invoice exactly 30 days overdue to the first bucket', () => {
       const { customers, total } = reportFor([invoiceAt(30)]);
 

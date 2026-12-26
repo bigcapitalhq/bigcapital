@@ -7,6 +7,13 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  DigitsOneTwoThreeIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PrinterIcon,
+} from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -15,7 +22,7 @@ import {
   withRealizedGainOrLossActions,
   WithRealizedGainOrLossActionsProps,
 } from './withRealizedGainOrLossActions';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import { DashboardActionsBar, FormattedMessage as T } from '@/components';
 import NumberFormatDropdown from '@/components/NumberFormatDropdown';
 import { saveInvoke } from '@/utils';
 
@@ -54,14 +61,14 @@ function RealizedGainOrLossActionsBarInner({
           className={classNames(Classes.MINIMAL, 'button--gray-highlight')}
           text={<T id={'recalc_report'} />}
           onClick={handleRecalculateReport}
-          icon={<Icon icon="refresh-16" iconSize={16} />}
+          icon={<ArrowsCwIcon />}
         />
 
         <NavbarDivider />
 
         <Button
           className={classNames(Classes.MINIMAL, 'button--table-views')}
-          icon={<Icon icon="cog-16" iconSize={16} />}
+          icon={<GearIcon />}
           text={
             isFilterDrawerOpen ? (
               <T id={'hide_customizer'} />
@@ -89,7 +96,7 @@ function RealizedGainOrLossActionsBarInner({
           <Button
             className={classNames(Classes.MINIMAL, 'button--filter')}
             text={<T id={'format'} />}
-            icon={<Icon icon="numbers" width={23} height={16} />}
+            icon={<DigitsOneTwoThreeIcon />}
           />
         </Popover>
 
@@ -97,12 +104,12 @@ function RealizedGainOrLossActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="print-16" iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
         />
       </NavbarGroup>

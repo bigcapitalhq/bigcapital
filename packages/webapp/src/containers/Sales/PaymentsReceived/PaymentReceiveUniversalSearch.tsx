@@ -1,7 +1,7 @@
 import { MenuItem } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Icon } from '@/components';
 import {
   AbilitySubject,
   PaymentReceiveAction,
@@ -77,7 +77,7 @@ export function PaymentReceiveUniversalSearchItem(
 
           <span className={`${NS}-text-muted`}>
             {highlightText(item.reference.paymentReceiveNo, query)}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+            <CaretRightIcon />
             {highlightText(item.reference.formattedPaymentDate, query)}
           </span>
         </div>

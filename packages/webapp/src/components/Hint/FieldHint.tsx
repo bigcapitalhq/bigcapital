@@ -1,12 +1,13 @@
 // @ts-nocheck
 import { Position, Tooltip, TooltipProps } from '@blueprintjs/core';
+import { CircleInfoIcon } from '@blueprintjs/icons/next';
 import React from 'react';
-import { Icon } from '../Icon';
 import '@/style/components/Hint.scss';
 
 interface HintProps {
   content?: string | React.ReactNode;
   position?: Position;
+  icon?: React.ReactElement;
   iconSize?: number;
   tooltipProps?: Partial<TooltipProps>;
 }
@@ -17,13 +18,14 @@ interface HintProps {
 export function FieldHint({
   content,
   position,
+  icon,
   iconSize = 12,
   tooltipProps,
 }: HintProps) {
   return (
-    <span class="hint">
+    <span className="hint">
       <Tooltip content={content} position={position} {...tooltipProps}>
-        <Icon icon="info-circle" iconSize={iconSize} />
+        {icon ?? <CircleInfoIcon size={iconSize} />}
       </Tooltip>
     </span>
   );

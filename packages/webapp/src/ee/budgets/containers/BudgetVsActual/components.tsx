@@ -7,6 +7,10 @@ import {
   ProgressBar,
   Text,
 } from '@blueprintjs/core';
+import {
+  ComparisonIcon,
+  MapMagnifyingGlassIcon,
+} from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -108,7 +112,7 @@ export function BudgetVsActualNoBudgetsState() {
   return (
     <Card style={{ padding: 20 }}>
       <NonIdealState
-        icon={'comparison'}
+        icon={<ComparisonIcon />}
         title={intl.get('budget_vs_actual.no_budgets')}
         description={intl.get('budget_vs_actual.no_budgets_desc')}
       />
@@ -123,7 +127,7 @@ export function BudgetVsActualSelectBudgetState() {
   return (
     <Card style={{ padding: 20 }}>
       <NonIdealState
-        icon={'path-search'}
+        icon={<MapMagnifyingGlassIcon />}
         title={intl.get('budget_vs_actual.select_budget')}
       />
     </Card>

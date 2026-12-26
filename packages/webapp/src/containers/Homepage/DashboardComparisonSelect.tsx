@@ -1,4 +1,5 @@
 import { Button, Classes, MenuItem } from '@blueprintjs/core';
+import { CaretDownIcon, GreaterThanIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import {
@@ -64,8 +65,8 @@ export function DashboardComparisonSelect({
       <Button
         type="button"
         variant="minimal"
-        icon="greater-than"
-        endIcon="caret-down"
+        icon={<GreaterThanIcon />}
+        endIcon={<CaretDownIcon />}
       >
         <span className={Classes.TEXT_MUTED}>
           {intl.get('homepage.comparison.prefix')}{' '}

@@ -1,6 +1,6 @@
 import { Button, Classes } from '@blueprintjs/core';
+import { XSmallIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
-import { Icon } from '../Icon';
 import { Box, BoxProps, Group } from '../Layout';
 import styles from './Aside.module.scss';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
@@ -34,9 +34,7 @@ export function Aside({
           <Button
             aria-label="Close"
             className={Classes.DIALOG_CLOSE_BUTTON}
-            icon={
-              <Icon icon={'smallCross'} color={isDarkMode ? '#fff' : '#000'} />
-            }
+            icon={<XSmallIcon color={isDarkMode ? '#fff' : '#000'} />}
             minimal={true}
             onClick={handleClose}
           />

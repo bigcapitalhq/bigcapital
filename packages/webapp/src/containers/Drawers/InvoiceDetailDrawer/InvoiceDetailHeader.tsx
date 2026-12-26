@@ -14,6 +14,7 @@ import {
   CustomerDrawerLink,
   ExchangeRateDetailItem,
 } from '@/components';
+import { InvoiceCustomerName } from '@/containers/Sales/Invoices/InvoiceCustomerName';
 
 export function InvoiceDetailHeader() {
   const { invoice } = useInvoiceDetailDrawerContext();
@@ -48,9 +49,11 @@ export function InvoiceDetailHeader() {
             </DetailItem>
 
             <DetailItem label={intl.get('customer_name')}>
-              <CustomerDrawerLink customerId={invoice.customerId}>
-                {invoice.customer?.displayName}
-              </CustomerDrawerLink>
+              <InvoiceCustomerName provider={invoice.salesChannelProvider}>
+                <CustomerDrawerLink customerId={invoice.customerId}>
+                  {invoice.customer?.displayName}
+                </CustomerDrawerLink>
+              </InvoiceCustomerName>
             </DetailItem>
 
             <DetailItem label={intl.get('invoice.details.invoice_no')}>

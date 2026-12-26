@@ -9,6 +9,11 @@ import {
   Position,
   Tooltip,
 } from '@blueprintjs/core';
+import {
+  CalendarIcon,
+  CaretDownIcon,
+  ClipboardIcon,
+} from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import { useSharePaymentLink } from './SharePaymentLinkProvider';
 import {
@@ -16,7 +21,6 @@ import {
   FDateInput,
   FFormGroup,
   FSelect,
-  Icon,
   Stack,
 } from '@/components';
 import { useDialogContext } from '@/components/Dialog/DialogProvider';
@@ -69,7 +73,7 @@ export function SharePaymentLinkFormContent() {
               }) => (
                 <Button
                   text={text || 'Select an item ...'}
-                  rightIcon={<Icon icon={'caret-down-16'} iconSize={16} />}
+                  rightIcon={<CaretDownIcon />}
                   minimal
                 />
               )}
@@ -99,7 +103,7 @@ export function SharePaymentLinkFormContent() {
               inputProps={{
                 fill: true,
                 style: { minWidth: 260 },
-                leftElement: <Icon icon={'date-range'} />,
+                leftElement: <CalendarIcon />,
               }}
               fastField
             />
@@ -118,7 +122,7 @@ export function SharePaymentLinkFormContent() {
                     <Button
                       onClick={handleCopyBtnClick}
                       minimal
-                      icon={<Icon icon={'clipboard'} iconSize={16} />}
+                      icon={<ClipboardIcon />}
                     />
                   </Tooltip>
                 }

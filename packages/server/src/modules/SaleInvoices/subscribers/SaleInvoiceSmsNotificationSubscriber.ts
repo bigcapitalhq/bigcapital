@@ -12,14 +12,17 @@ export class SaleInvoiceSmsNotificationSubscriber {
   ) {}
 
   /**
-   * Handles sending SMS notification after the sale invoice creation.
+   * Sends an SMS after invoice creation unless the caller suppressed buyer notifications.
    * @param {ISaleInvoiceCreatedPayload} payload -
    */
   @OnEvent(events.saleInvoice.onCreated)
   private async handleNotifyBySmsAfterCreation({
     saleInvoiceId,
+    suppressCustomerNotifications,
     trx,
   }: ISaleInvoiceCreatedPayload) {
+    if (suppressCustomerNotifications) return;
+
     runAfterTransaction(trx, async () => {
       try {
         await this.saleInvoiceSmsNotification.notifyDetailsBySmsAfterCreation(

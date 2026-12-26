@@ -8,11 +8,12 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import styled from 'styled-components';
 import { useCustomerFormContext } from './CustomerFormProvider';
-import { Group, Icon, FormattedMessage as T } from '@/components';
+import { Group, FormattedMessage as T } from '@/components';
 
 export function CustomerFloatingActions() {
   // Customer form context.
@@ -63,7 +64,7 @@ export function CustomerFloatingActions() {
           <Button
             disabled={isSubmitting}
             intent={Intent.PRIMARY}
-            rightIcon={<Icon icon="arrow-drop-up-16" iconSize={20} />}
+            rightIcon={<CaretUpIcon size={20} />}
           />
         </Popover>
       </ButtonGroup>

@@ -6,11 +6,12 @@ import {
   NavbarGroup,
   Spinner,
 } from '@blueprintjs/core';
+import { ArrowLeftIcon, ArrowsCwIcon, PlusIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import { DashboardActionsBar, DashboardPageContent, Icon } from '@/components';
+import { DashboardActionsBar, DashboardPageContent } from '@/components';
 import { ReconciliationDetailPanel } from '@/containers/CashFlow/AccountTransactions/Reconciliation/ReconciliationDetailPanel';
 import { ReconciliationTheme } from '@/containers/CashFlow/AccountTransactions/Reconciliation/styles';
 import { getReconciliationErrorMessage } from '@/containers/CashFlow/AccountTransactions/Reconciliation/utils';
@@ -114,19 +115,19 @@ export function ReconcileTransactionsPage() {
         <NavbarGroup align={Alignment.RIGHT}>
           <Button
             minimal
-            icon="arrow-left"
+            icon={<ArrowLeftIcon />}
             text={intl.get('banking.reconciliation.statement_details')}
             onClick={handleBackClick}
           />
           <Button
             minimal
-            icon={<Icon icon="refresh-16" iconSize={16} />}
+            icon={<ArrowsCwIcon />}
             text={intl.get('banking.reconciliation.reload')}
             onClick={handleRefresh}
           />
           {detail && !detail.reconciliation.isInProgress && (
             <Button
-              icon="plus"
+              icon={<PlusIcon />}
               text={intl.get('banking.reconciliation.start_another')}
               onClick={handleStartAnotherClick}
             />

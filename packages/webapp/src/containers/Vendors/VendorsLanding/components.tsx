@@ -8,19 +8,21 @@ import {
   Intent,
   Classes,
 } from '@blueprintjs/core';
+import {
+  CopyIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import type { Vendor } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import {
-  Can,
-  Icon,
-  Money,
-  If,
-  AvatarCell,
-  TruncatedTextTooltip,
-} from '@/components';
+import { Can, Money, If, AvatarCell, TruncatedTextTooltip } from '@/components';
 import { VendorAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback, firstLettersArgs } from '@/utils';
 
@@ -53,21 +55,21 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={VendorAction.Edit} a={AbilitySubject.Vendor}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_vendor')}
           onClick={safeCallback(onEdit, original)}
         />
       </Can>
       <Can I={VendorAction.Create} a={AbilitySubject.Customer}>
         <MenuItem
-          icon={<Icon icon="content-copy" iconSize={16} />}
+          icon={<CopyIcon />}
           text={intl.get('duplicate')}
           onClick={safeCallback(onDuplicate, original)}
         />
@@ -76,14 +78,14 @@ export function ActionsMenu({
         <If condition={original.active}>
           <MenuItem
             text={intl.get('inactivate_item')}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             onClick={safeCallback(onInactivate, original)}
           />
         </If>
         <If condition={!original.active}>
           <MenuItem
             text={intl.get('activate_item')}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             onClick={safeCallback(onActivate, original)}
           />
         </If>
@@ -91,7 +93,7 @@ export function ActionsMenu({
       <Can I={VendorAction.Delete} a={AbilitySubject.Vendor}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('delete_vendor')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
@@ -113,7 +115,7 @@ export function ActionsCell(props: {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

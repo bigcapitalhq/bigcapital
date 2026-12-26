@@ -9,6 +9,7 @@ import {
   Text,
   Tooltip,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import styled from 'styled-components';
 import { STRIPE_PRICING_LINK } from './constants';
@@ -22,7 +23,6 @@ import {
   useDrawerActions,
 } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
-import { MoreIcon } from '@/icons/More';
 import { StripeLogo } from '@/icons/StripeLogo';
 
 export function StripePaymentMethod() {
@@ -112,7 +112,7 @@ export function StripePaymentMethod() {
                 </Menu>
               }
             >
-              <Button small icon={<MoreIcon height={10} width={10} />} />
+              <Button small icon={<DotsThreeIcon size={10} />} />
             </Popover>
           )}
         </Group>

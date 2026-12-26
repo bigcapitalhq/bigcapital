@@ -1,8 +1,9 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import { FeatureCan, FormattedMessage as T, Icon } from '@/components';
+import { FeatureCan, FormattedMessage as T } from '@/components';
 import { Features } from '@/constants';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 
@@ -19,7 +20,7 @@ function WarehousesActionsInner({
     <React.Fragment>
       <FeatureCan feature={Features.Warehouses}>
         <Button
-          icon={<Icon icon="plus" iconSize={12} />}
+          icon={<PlusIcon size={12} />}
           onClick={handleClickNewWarehouse}
           intent={Intent.PRIMARY}
         >
