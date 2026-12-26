@@ -6,7 +6,6 @@ import {
   GetMatchedTransactionsFilter,
   IMatchTransactionDTO,
   MatchedTransactionPOJO,
-  MatchedTransactionsPOJO,
 } from '../types';
 import { GetMatchedTransactionsByType } from './GetMatchedTransactionsByType';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
@@ -36,17 +35,19 @@ export class GetMatchedTransactionsByInvoices extends GetMatchedTransactionsByTy
   /**
    * Retrieves the matched transactions.
    * @param {GetMatchedTransactionsFilter} filter -
-   * @returns {Promise<MatchedTransactionsPOJO>}
+   * @returns {Promise<MatchedTransactionPOJO[]>}
    */
   public async getMatchedTransactions(
-    filter: GetMatchedTransactionsFilter,
-  ): Promise<MatchedTransactionsPOJO> {
+    filter: Partial<GetMatchedTransactionsFilter>,
+    trx?: Knex.Transaction,
+  ): Promise<MatchedTransactionPOJO[]> {
     // Retrieve the invoices that not matched, unpaid.
     const invoices = await this.saleInvoiceModel()
-      .query()
+      .query(trx)
       .onBuild((q) => {
-        q.withGraphJoined('matchedBankTransaction');
-        q.whereNull('matchedBankTransaction.id');
+        q.whereNotExists(
+          this.saleInvoiceModel().relatedQuery('matchedBankTransaction', trx),
+        );
         q.modify('unpaid');
         q.modify('published');
 

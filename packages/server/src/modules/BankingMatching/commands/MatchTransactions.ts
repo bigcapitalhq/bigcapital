@@ -23,9 +23,11 @@ import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/mode
 import { events } from '@/common/events/events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { MatchTransactionEntryDto } from '../dtos/MatchBankTransaction.dto';
+import { CommandBankTransactionValidator } from '@/modules/BankingTransactions/commands/CommandCasflowValidator.service';
 
 @Injectable()
 export class MatchBankTransactions {
+  /** Shares feed eligibility checks with the posting command. */
   constructor(
     private readonly uow: UnitOfWork,
     private readonly eventPublisher: EventEmitter2,
@@ -35,6 +37,7 @@ export class MatchBankTransactions {
     private readonly uncategorizedBankTransactionModel: TenantModelProxy<
       typeof UncategorizedBankTransaction
     >,
+    private readonly validator: CommandBankTransactionValidator,
   ) {}
 
   /**
@@ -64,6 +67,11 @@ export class MatchBankTransactions {
       uncategorizedTransactionsQuery.forUpdate();
     }
     const uncategorizedTransactions = await uncategorizedTransactionsQuery;
+
+    // A concurrent categorization may have committed while this request waited for its lock.
+    this.validator.validateTransactionsShouldNotCategorized(
+      uncategorizedTransactions,
+    );
 
     // Validates the uncategorized transaction is not already matched.
     validateUncategorizedTransactionsNotMatched(uncategorizedTransactions);

@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Inject, Injectable } from '@nestjs/common';
 import { GetMatchedTransactionManualJournalsTransformer } from './GetMatchedTransactionManualJournalsTransformer';
 import { GetMatchedTransactionsByType } from './GetMatchedTransactionsByType';
@@ -23,18 +24,21 @@ export class GetMatchedTransactionsByManualJournals extends GetMatchedTransactio
    * @returns
    */
   async getMatchedTransactions(
-    filter: Omit<GetMatchedTransactionsFilter, 'transactionType'>,
+    filter: Partial<GetMatchedTransactionsFilter>,
+    trx?: Knex.Transaction,
   ) {
-    // @todo: get the account id from the filter
-    const accountId = 1000;
+    // Restrict journal entries to the account from the selected feed rows.
+    const accountId = filter.accountId;
+    if (!accountId) return [];
 
     const manualJournals = await this.manualJournalModel()
-      .query()
+      .query(trx)
+      .withGraphJoined('entries')
       .onBuild((query) => {
-        query.withGraphJoined('matchedBankTransaction');
-        query.whereNull('matchedBankTransaction.id');
+        query.whereNotExists(
+          this.manualJournalModel().relatedQuery('matchedBankTransaction', trx),
+        );
 
-        query.withGraphJoined('entries');
         query.where('entries.accountId', accountId);
         query.modify('filterByPublished');
 

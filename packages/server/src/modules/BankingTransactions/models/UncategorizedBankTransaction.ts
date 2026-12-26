@@ -1,5 +1,6 @@
 import * as moment from 'moment';
 import { Model } from 'objection';
+import type { MatchedBankTransaction } from '@/modules/BankingMatching/models/MatchedBankTransaction';
 import { TenantBaseModel } from '@/modules/System/models/TenantBaseModel';
 import { UncategorizedBankTransactionMeta } from './UncategorizedBankTransaction.meta';
 import { InjectModelMeta } from '@/modules/Tenancy/TenancyModels/decorators/InjectModelMeta.decorator';
@@ -20,6 +21,7 @@ export class UncategorizedBankTransaction extends TenantBaseModel {
   readonly categorizeRefId!: number;
   readonly categorizeRefType!: string;
   readonly currencyCode!: string;
+  readonly matchedBankTransactions?: MatchedBankTransaction[];
 
   /**
    * Table name.

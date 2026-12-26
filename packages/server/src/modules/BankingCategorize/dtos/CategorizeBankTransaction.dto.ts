@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -14,6 +15,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  * DTO for categorizing bank transactions
  */
 export class CategorizeBankTransactionDto {
+  @ApiPropertyOptional({
+    description: 'Suggestion used to prepare this single-row posting.',
+  })
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  suggestionId?: number;
+
   @ApiProperty({
     description: 'The date of the bank transaction',
     type: Date,

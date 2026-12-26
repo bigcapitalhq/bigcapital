@@ -369,6 +369,9 @@ export const SettingsOptions = {
     ]),
   },
   features: {
+    bank_categorization_suggestions: {
+      type: 'boolean',
+    },
     warehouses: {
       type: 'boolean',
     },

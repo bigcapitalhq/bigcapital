@@ -27,15 +27,19 @@ export class GetMatchedTransactionsByCashflow extends GetMatchedTransactionsByTy
       .query(trx)
       .modify('published')
       .modify('notCategorized')
-      .whereNotExists(cashflows.relatedQuery('matchedBankTransaction'))
-      .whereNotExists(cashflows.relatedQuery('reconciliationTransactions'));
+      .whereNotExists(cashflows.relatedQuery('matchedBankTransaction', trx))
+      .whereNotExists(
+        cashflows.relatedQuery('reconciliationTransactions', trx),
+      );
   }
 
   /** Lists cashflows eligible for a bank feed match in the requested period. */
   async getMatchedTransactions(
-    filter: Omit<GetMatchedTransactionsFilter, 'transactionType'>,
+    filter: Partial<GetMatchedTransactionsFilter>,
+    trx?: Knex.Transaction,
   ) {
-    const query = this.availableCashflows();
+    const query = this.availableCashflows(trx);
+    if (filter.accountId) query.where('cashflowAccountId', filter.accountId);
     if (filter.fromDate) query.where('date', '>=', filter.fromDate);
     if (filter.toDate) query.where('date', '<=', filter.toDate);
 

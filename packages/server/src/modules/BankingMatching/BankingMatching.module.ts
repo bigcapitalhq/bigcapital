@@ -52,6 +52,6 @@ const models = [RegisterTenancyModel(MatchedBankTransaction)];
     ValidateMatchingOnManualJournalDeleteSubscriber,
     ValidateMatchingOnCashflowDeleteSubscriber,
   ],
-  exports: [...models],
+  exports: [...models, GetMatchedTransactions],
 })
 export class BankingMatchingModule {}

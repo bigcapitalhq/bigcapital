@@ -2,6 +2,7 @@ import { FormGroup } from '@blueprintjs/core';
 import { useFormikContext } from 'formik';
 import React, { lazy } from 'react';
 import styled from 'styled-components';
+import { BankCategorizationSuggestion } from './BankCategorizationSuggestion';
 import { useCategorizeTransactionBoot } from './CategorizeTransactionBoot';
 import type { CategorizeTransactionFormValues } from './_utils';
 import { Box, FFormGroup, FSelect } from '@/components';
@@ -17,8 +18,10 @@ const Title = styled('h3')`
   color: #cd4246;
 `;
 
+/** Presents transaction details and an optional suggestion for manual review. */
 export function CategorizeTransactionFormContent() {
   const { autofillCategorizeValues } = useCategorizeTransactionBoot();
+  const { setValues } = useFormikContext<CategorizeTransactionFormValues>();
 
   const transactionTypes = autofillCategorizeValues?.isDepositTransaction
     ? MoneyInOptions
@@ -26,15 +29,36 @@ export function CategorizeTransactionFormContent() {
 
   const formattedAmount = autofillCategorizeValues?.formattedAmount;
 
+  /** Detaches the suggestion and its account when switching to a different category. */
+  function changeCategory(transactionType: string) {
+    void setValues(
+      /** Retains edits made after the selector mounted. */
+      (values) => {
+        if (transactionType === values.transactionType) return values;
+        return {
+          ...values,
+          transactionType,
+          ...(values.suggestionId && {
+            creditAccountId: '',
+            suggestionId: undefined,
+          }),
+        };
+      },
+    );
+  }
+
   return (
     <Box style={{ flex: 1, margin: 20 }}>
       <FormGroup label={'Amount'} inline>
         <Title>{formattedAmount}</Title>
       </FormGroup>
 
+      <BankCategorizationSuggestion />
+
       <FFormGroup name={'category'} label={'Category'} fastField inline>
         <FSelect
           name={'transactionType'}
+          onValueChange={changeCategory}
           items={transactionTypes}
           popoverProps={{ minimal: true }}
           valueAccessor={'value'}

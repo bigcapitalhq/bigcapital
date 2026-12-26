@@ -7,13 +7,14 @@ import { transformToForm } from '@/utils';
 export interface CategorizeTransactionFormValues {
   amount: string;
   date: string;
-  creditAccountId: string;
+  creditAccountId: string | number;
   debitAccountId: string;
   exchangeRate: string;
   transactionType: string;
   referenceNo: string;
   description: string;
   branchId: string | number | null;
+  suggestionId?: number;
 }
 
 // Default initial form values.
@@ -29,6 +30,7 @@ export const defaultInitialValues: CategorizeTransactionFormValues = {
   branchId: '',
 };
 
+/** Keeps only values backed by editable categorization fields. */
 export const transformToCategorizeForm = (
   autofillCategorizeTransaction:
     | GetAutofillCategorizeTransaction
@@ -38,6 +40,7 @@ export const transformToCategorizeForm = (
   return transformToForm(autofillCategorizeTransaction, defaultInitialValues);
 };
 
+/** Associates a reviewed suggestion with the booking only after the user applies it. */
 export const tranformToRequest = (
   formValues: CategorizeTransactionFormValues,
   uncategorizedTransactionIds: Array<number>,
@@ -51,6 +54,7 @@ export const tranformToRequest = (
     description: formValues.description,
     branchId: toNumber(formValues.branchId),
     uncategorizedTransactionIds,
+    suggestionId: formValues.suggestionId,
   };
 };
 

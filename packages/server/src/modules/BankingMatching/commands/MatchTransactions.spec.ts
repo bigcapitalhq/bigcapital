@@ -1,6 +1,7 @@
 import { events } from '@/common/events/events';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { MatchBankTransactions } from './MatchTransactions';
+import { CommandBankTransactionValidator } from '@/modules/BankingTransactions/commands/CommandCasflowValidator.service';
 
 describe('MatchBankTransactions', () => {
   const trx = { id: 'trx' } as any;
@@ -61,7 +62,23 @@ describe('MatchBankTransactions', () => {
       eventPublisher as any,
       matchedBankTransactions as any,
       uncategorizedBankTransactionModel as any,
+      new CommandBankTransactionValidator(),
     );
+  });
+
+  /** A posted row cannot also consume an existing transaction. */
+  it('rejects a feed row that was categorized before the match acquired its lock', async () => {
+    uncategorizedBankTransactionModel.mockReturnValue(
+      buildUncategorizedQuery([{ id: 1, amount: 100, categorized: true }]),
+    );
+    await expect(
+      service.matchTransaction(1, {
+        referenceType: 'SaleInvoice',
+        referenceId: 5,
+      }),
+    ).rejects.toMatchObject({ errorType: 'TRANSACTION_ALREADY_CATEGORIZED' });
+    expect(matchedService.createMatchedTransaction).not.toHaveBeenCalled();
+    expect(eventPublisher.emitAsync).not.toHaveBeenCalled();
   });
 
   it('emits the matching and matched events on success', async () => {
