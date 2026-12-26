@@ -9,7 +9,7 @@ import {
 import {
   T,
   Choose,
-  FormatNumberCell,
+  FormatMoneyCell,
   TextOverviewTooltipCell,
 } from '@/components';
 import { Features } from '@/constants';
@@ -123,7 +123,7 @@ export const useManualJournalEntriesColumns = () => {
       {
         Header: intl.get('debit'),
         accessor: 'debit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'debit', {
           minWidth: 60,
           magicSpacing: 5,
@@ -137,7 +137,7 @@ export const useManualJournalEntriesColumns = () => {
       {
         Header: intl.get('credit'),
         accessor: 'credit',
-        Cell: FormatNumberCell,
+        Cell: FormatMoneyCell,
         width: getColumnWidth(entries, 'credit', {
           minWidth: 60,
           magicSpacing: 5,

@@ -10,7 +10,7 @@ import {
   TotalLine,
   TotalLineBorderStyle,
   TotalLineTextStyle,
-  FormatNumber,
+  FormatMoney,
 } from '@/components';
 import { NS } from '@/constants/classes';
 
@@ -32,7 +32,7 @@ export function PaymentReceiveFormFootetRight() {
       />
       <TotalLine
         title={'Exceeded Amount'}
-        value={<FormatNumber value={exceededAmount} noZero={false} />}
+        value={<FormatMoney value={exceededAmount} noZero={false} />}
         textStyle={TotalLineTextStyle.Regular}
       />
     </PaymentReceiveTotalLines>
