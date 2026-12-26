@@ -16,19 +16,19 @@ export const ARAgingSummaryResponseExample = {
   },
   columns: [
     {
-      from_period: '2025-06-30',
+      from_period: '2025-06-29',
       to_period: '2025-05-31',
-      before_days: 0,
+      before_days: 1,
       to_days: 30,
     },
     {
-      from_period: '2025-05-31',
+      from_period: '2025-05-30',
       to_period: '2025-05-01',
       before_days: 31,
       to_days: 60,
     },
     {
-      from_period: '2025-05-01',
+      from_period: '2025-04-30',
       to_period: null,
       before_days: 61,
       to_days: null,
@@ -44,9 +44,9 @@ export const ARAgingSummaryResponseExample = {
         },
         aging: [
           {
-            from_period: '2025-06-30',
+            from_period: '2025-06-29',
             to_period: '2025-05-31',
-            before_days: 0,
+            before_days: 1,
             to_days: 30,
             total: {
               amount: 5000,
@@ -54,7 +54,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-31',
+            from_period: '2025-05-30',
             to_period: '2025-05-01',
             before_days: 31,
             to_days: 60,
@@ -64,7 +64,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-01',
+            from_period: '2025-04-30',
             to_period: null,
             before_days: 61,
             to_days: null,
@@ -87,9 +87,9 @@ export const ARAgingSummaryResponseExample = {
         },
         aging: [
           {
-            from_period: '2025-06-30',
+            from_period: '2025-06-29',
             to_period: '2025-05-31',
-            before_days: 0,
+            before_days: 1,
             to_days: 30,
             total: {
               amount: 0,
@@ -97,7 +97,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-31',
+            from_period: '2025-05-30',
             to_period: '2025-05-01',
             before_days: 31,
             to_days: 60,
@@ -107,7 +107,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-01',
+            from_period: '2025-04-30',
             to_period: null,
             before_days: 61,
             to_days: null,
@@ -130,9 +130,9 @@ export const ARAgingSummaryResponseExample = {
         },
         aging: [
           {
-            from_period: '2025-06-30',
+            from_period: '2025-06-29',
             to_period: '2025-05-31',
-            before_days: 0,
+            before_days: 1,
             to_days: 30,
             total: {
               amount: 0,
@@ -140,7 +140,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-31',
+            from_period: '2025-05-30',
             to_period: '2025-05-01',
             before_days: 31,
             to_days: 60,
@@ -150,7 +150,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-01',
+            from_period: '2025-04-30',
             to_period: null,
             before_days: 61,
             to_days: null,
@@ -173,9 +173,9 @@ export const ARAgingSummaryResponseExample = {
         },
         aging: [
           {
-            from_period: '2025-06-30',
+            from_period: '2025-06-29',
             to_period: '2025-05-31',
-            before_days: 0,
+            before_days: 1,
             to_days: 30,
             total: {
               amount: 0,
@@ -183,7 +183,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-31',
+            from_period: '2025-05-30',
             to_period: '2025-05-01',
             before_days: 31,
             to_days: 60,
@@ -193,7 +193,7 @@ export const ARAgingSummaryResponseExample = {
             },
           },
           {
-            from_period: '2025-05-01',
+            from_period: '2025-04-30',
             to_period: null,
             before_days: 61,
             to_days: null,
@@ -216,9 +216,9 @@ export const ARAgingSummaryResponseExample = {
       },
       aging: [
         {
-          from_period: '2025-06-30',
+          from_period: '2025-06-29',
           to_period: '2025-05-31',
-          before_days: 0,
+          before_days: 1,
           to_days: 30,
           total: {
             amount: 5000,
@@ -226,7 +226,7 @@ export const ARAgingSummaryResponseExample = {
           },
         },
         {
-          from_period: '2025-05-31',
+          from_period: '2025-05-30',
           to_period: '2025-05-01',
           before_days: 31,
           to_days: 60,
@@ -236,7 +236,7 @@ export const ARAgingSummaryResponseExample = {
           },
         },
         {
-          from_period: '2025-05-01',
+          from_period: '2025-04-30',
           to_period: null,
           before_days: 61,
           to_days: null,
