@@ -1,0 +1,132 @@
+@import '@/style/_common';
+
+.dialog {
+  width: min(460px, 100% - 24px);
+
+  :global(.#{$ns}-dialog-header) {
+    padding-inline: 16px 4px;
+  }
+
+  :global(.#{$ns}-button.#{$ns}-large) {
+    padding-inline: 12px 32px;
+
+    &::after {
+      right: auto;
+      margin-right: 0;
+      inset-inline-end: 12px;
+      pointer-events: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--bp-typography-color-primary-rest);
+      outline-offset: 1px;
+    }
+  }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    margin-top: 12px;
+
+    textarea {
+      height: auto;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    span {
+      color: var(--bp-typography-color-muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+
+    :global(.#{$ns}-dialog-footer-actions) {
+      margin-inline-start: auto;
+
+      button {
+        margin: 0;
+      }
+    }
+  }
+}
+
+.rating {
+  display: flex;
+  margin-inline-start: -8px;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bp-typography-color-muted);
+  cursor: pointer;
+
+  &[data-rating='1'] {
+    --sentiment: var(--bp-typography-color-danger-rest);
+  }
+
+  &[data-rating='2'] {
+    --sentiment: var(--bp-typography-color-warning-rest);
+  }
+
+  &[data-rating='3'] {
+    --sentiment: var(--bp-typography-color-primary-rest);
+  }
+
+  &[data-rating='4'] {
+    --sentiment: var(--bp-typography-color-success-rest);
+  }
+
+  &:enabled:hover,
+  &:focus-visible,
+  &[aria-pressed='true'] {
+    color: var(--sentiment);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bp-typography-color-primary-rest);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--bp-typography-color-danger-rest);
+}
+
+.sendShort {
+  display: none;
+}
+
+@media (max-width: 425px) {
+  .send {
+    display: none;
+  }
+
+  .sendShort {
+    display: inline;
+  }
+}

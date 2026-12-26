@@ -5546,6 +5546,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit product feedback */
+        post: operations["FeedbackController_submitFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/roles": {
         parameters: {
             query?: never;
@@ -20321,6 +20338,11 @@ export interface components {
              */
             isBigcapitalCloud: boolean;
             /**
+             * @description Whether this installation accepts product feedback.
+             * @example true
+             */
+            feedbackEnabled: boolean;
+            /**
              * @description Whether this server has an active self-hosted Enterprise license
              * @example false
              */
@@ -20420,6 +20442,16 @@ export interface components {
             /** @description Total expenses for the selected dates */
             expenses: number;
             history: components["schemas"]["DashboardIncomeAndExpensesPointDto"][];
+        };
+        SubmitFeedbackDto: {
+            /** @enum {string} */
+            topic: "bug_report" | "feature_request" | "improvement" | "praise" | "other";
+            message: string;
+            /**
+             * @description Optional face rating from terrible (1) to great (4).
+             * @enum {number}
+             */
+            rating?: 1 | 2 | 3 | 4;
         };
         RolePermissionResponseDto: {
             /**
@@ -39360,6 +39392,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DashboardIncomeAndExpensesResponseDto"];
                 };
+            };
+        };
+    };
+    FeedbackController_submitFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitFeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description The feedback was accepted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
