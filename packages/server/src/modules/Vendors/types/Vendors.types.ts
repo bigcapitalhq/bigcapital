@@ -34,6 +34,8 @@ export interface IVendorNewDTO extends IContactAddressDTO {
   code?: string;
 }
 export interface IVendorEditDTO extends IContactAddressDTO {
+  currencyCode?: string;
+
   salutation?: string;
   firstName?: string;
   lastName?: string;

@@ -167,11 +167,12 @@ export const transformFormToCreateRequest = (
 });
 
 /**
- * Coerces form values into the edit-vendor request body (no currency/opening balance).
+ * Coerces form values into the edit-vendor request body (no opening balance).
  */
 export const transformFormToEditRequest = (
   values: VendorFormValues,
 ): EditVendorBody => ({
+  currencyCode: values.currencyCode,
   active: parseBoolean(values.active, true),
 
   salutation: values.salutation,

@@ -12505,6 +12505,8 @@ export interface components {
             active?: boolean;
             /** @description Customer code */
             code?: string;
+            /** @description Currency code */
+            currencyCode?: string;
         };
         CustomerOpeningBalanceEditDto: {
             /**
@@ -12810,6 +12812,8 @@ export interface components {
             active?: boolean;
             /** @description Vendor code */
             code?: string;
+            /** @description Currency code */
+            currencyCode?: string;
         };
         VendorOpeningBalanceEditDto: {
             /**

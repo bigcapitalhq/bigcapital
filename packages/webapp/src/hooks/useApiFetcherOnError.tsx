@@ -58,6 +58,19 @@ export function useApiFetcherOnError() {
       }
       if (status === 400 && Array.isArray(data?.errors)) {
         const errors = data.errors as ApiErrorEntry[];
+        const contactCurrencyError = errors.find((entry) =>
+          [
+            'CUSTOMER_CANNOT_CHANGE_CURRENCY',
+            'VENDOR_CANNOT_CHANGE_CURRENCY',
+          ].includes(entry.type as string),
+        );
+        if (contactCurrencyError) {
+          AppToaster.show({
+            message:
+              contactCurrencyError.message || intl.get('something_went_wrong'),
+            intent: Intent.DANGER,
+          });
+        }
         if (isReconciliationLockError(error)) {
           AppToaster.show({
             intent: Intent.DANGER,
