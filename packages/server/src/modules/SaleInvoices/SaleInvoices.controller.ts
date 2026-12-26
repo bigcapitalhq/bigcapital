@@ -60,6 +60,7 @@ import { SaleInvoiceWriteoffDto } from './dtos/SaleInvoiceWriteoff.dto';
 import { SmsNotificationsFeatureGuard } from '../SMS/SmsNotificationsFeatureGuard';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
+import { attachmentHeader } from '@/utils/attachment-header';
 
 @Controller('sale-invoices')
 @ApiTags('Sale Invoices')
@@ -257,7 +258,7 @@ export class SaleInvoicesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}.pdf"`,
+        'Content-Disposition': attachmentHeader(`${filename}.pdf`),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {
