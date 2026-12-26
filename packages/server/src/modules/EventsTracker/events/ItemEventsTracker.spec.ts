@@ -4,6 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ClsModule, ClsService } from 'nestjs-cls';
 import { setImmediate } from 'node:timers/promises';
 import { events } from '@/common/events/events';
+import { ImportContextModule } from '@/modules/Import/ImportContext.module';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { EventTrackerService } from '../EventTracker.service';
 import { POSTHOG_PROVIDER } from '../PostHog.constants';
@@ -26,6 +27,7 @@ describe('Item image tracking', () => {
     moduleRef = await Test.createTestingModule({
       imports: [
         EventEmitterModule.forRoot(),
+        ImportContextModule,
         ClsModule.forRoot({ global: true }),
       ],
       providers: [
