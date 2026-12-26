@@ -9,7 +9,7 @@ const FinancialStatementRoot = styled.div<FinancialStatementRootProps>`
   ${({ $showNegativeInRed }) =>
     $showNegativeInRed &&
     css`
-      .td.is-negative-amount .cell-inner {
+      .is-negative-amount .cell-inner {
         color: var(--color-financial-sheet-negative-amount-text);
       }
     `}
