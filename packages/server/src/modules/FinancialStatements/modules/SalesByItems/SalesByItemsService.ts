@@ -63,7 +63,7 @@ export class SalesByItemsReportService {
         builder.modify('OUTDirection');
 
         // Filter the inventory items only.
-        builder.whereIn('itemId', inventoryItemsIds);
+        builder.whereIn('inventory_transactions.itemId', inventoryItemsIds);
 
         // Filter the date range of the sheet.
         builder.modify('filterDateRange', filter.fromDate, filter.toDate);
