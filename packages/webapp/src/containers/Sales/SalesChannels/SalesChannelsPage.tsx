@@ -487,11 +487,13 @@ function StorePanel({
               )}
           </header>
           {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-          {connected && !store.mappings && store.records.length > 0 && (
-            <Callout intent={Intent.PRIMARY}>
-              {intl.get('sales_channels.mapping_hint')}
-            </Callout>
-          )}
+          {connected &&
+            !store.mappings?.confirmNonInventory &&
+            store.records.length > 0 && (
+              <Callout intent={Intent.PRIMARY}>
+                {intl.get('sales_channels.mapping_hint')}
+              </Callout>
+            )}
         </div>
         {store.records.length > 0 ? (
           <OrderRegister
