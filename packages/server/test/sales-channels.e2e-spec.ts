@@ -17,6 +17,7 @@ import {
   up as addStores,
   down as restoreSingleStore,
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
+import { up as unlinkDeletedDocuments } from '@/database/tenant/migrations/20261227120000_unlink_deleted_channel_documents';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
@@ -2631,6 +2632,8 @@ async function migrateSingleStore() {
     wrapIdentifier(name, wrap, context) {
       const isolated =
         name === 'sales_channels' ||
+        name === 'sales_invoices' ||
+        name === 'payment_receives' ||
         name === 'sales_channel_records' ||
         name === 'sales_channel_records_channel_id_foreign';
       return config.wrapIdentifier(
@@ -2674,6 +2677,36 @@ async function migrateSingleStore() {
       storeUrlHash: hash,
     });
     expect(await SalesChannelRecord.query(db).first()).toMatchObject(order);
+    for (const table of [SaleInvoice.tableName, PaymentReceived.tableName]) {
+      await db.schema.createTable(
+        table,
+        /** Only the document identity and model timestamp are needed for the backfill. */
+        (schema) => {
+          schema.increments('id');
+          schema.dateTime('created_at');
+        },
+      );
+    }
+    await SaleInvoice.query(db).insert({ id: order.invoiceId });
+    await PaymentReceived.query(db).insert({ id: order.paymentId });
+    const orphan = await SalesChannelRecord.query(db).insert({
+      ...order,
+      orderId: '13',
+      invoiceId: 90,
+      paymentId: 33,
+      paymentClaim: 'original-claim',
+    });
+    await unlinkDeletedDocuments(db);
+    expect(
+      await SalesChannelRecord.query(db).findOne({ orderId: '12' }),
+    ).toMatchObject(order);
+    expect(
+      await SalesChannelRecord.query(db).findById(orphan.id),
+    ).toMatchObject({
+      invoiceId: null,
+      paymentId: null,
+      paymentClaim: 'original-claim',
+    });
     await expect(
       SalesChannel.query(db).insert({ ...original, storeUrlHash: hash }),
     ).rejects.toMatchObject({ name: 'UniqueViolationError' });
@@ -2687,6 +2720,8 @@ async function migrateSingleStore() {
     expect(await SalesChannel.query(db).resultSize()).toBe(2);
   } finally {
     await db.schema.dropTableIfExists(prefix + 'sales_channel_records');
+    await db.schema.dropTableIfExists(prefix + 'sales_invoices');
+    await db.schema.dropTableIfExists(prefix + 'payment_receives');
     await db.schema.dropTableIfExists(prefix + 'sales_channels');
     await db.destroy();
   }
@@ -3035,6 +3070,40 @@ async function multipleStores() {
       ...south.mappings,
       version: rotated.version,
     });
+
+    // Bulk validation rolls back the deletion and must leave the order unchanged.
+    const validation = await post('/payments-received/validate-bulk-delete', {
+      ids: [alsoPosted.paymentId],
+    }).expect(201);
+    expect(validation.body.deletable_ids).toEqual([alsoPosted.paymentId]);
+    expect((await state(b)).records[0].paymentId).toBe(alsoPosted.paymentId);
+
+    await request(app.getHttpServer())
+      .delete('/payments-received/' + alsoPosted.paymentId)
+      .set(authHeaders())
+      .expect(200);
+    const [unpaid] = (await state(b)).records;
+    expect(unpaid.paymentId).toBeUndefined();
+    expect(unpaid.invoiceId).toBe(alsoPosted.invoiceId);
+
+    await request(app.getHttpServer())
+      .delete('/sale-invoices/' + alsoPosted.invoiceId)
+      .set(authHeaders())
+      .expect(200);
+    const [unlinked] = (await state(b)).records;
+    expect(unlinked.invoiceId).toBeUndefined();
+    expect(unlinked.paymentId).toBeUndefined();
+    expect(unlinked.status).toBe('posted');
+    expect(unlinked.refunds).toEqual(alsoPosted.refunds);
+    expect(unlinked.issues).toContainEqual(expect.stringMatching(/missing/i));
+    expect(
+      await SalesChannelRecord.query(db).findById(alsoPosted.id),
+    ).toMatchObject({
+      invoiceId: null,
+      paymentId: null,
+      paymentClaim: expect.any(String),
+    });
+    expect((await state(a)).records[0]).toEqual(posted);
   } finally {
     // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
     const created = await SalesChannel.query(db).findOne({

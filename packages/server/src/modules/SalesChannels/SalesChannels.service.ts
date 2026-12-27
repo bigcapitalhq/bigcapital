@@ -90,13 +90,18 @@ function savedMappings(store?: SalesChannel): ChannelMappingsDto | undefined {
     return { ...JSON.parse(store.mappings), version: store.version };
 }
 
+/** The original payment claim still prevents duplicate imports after either document is deleted. */
+function isPosted(row: SalesChannelRecord): boolean {
+  return !!(row.paymentClaim || row.invoiceId || row.paymentId);
+}
+
 /** Only unposted orders on an opted-in store can override the shared mapping. */
 function reviewedOrder(
   store: SalesChannel,
   row: SalesChannelRecord,
 ): OrderSnapshot {
   const order: OrderSnapshot = JSON.parse(row.snapshot);
-  if (!store.customerTrackingEnabled || row.invoiceId) delete order.customerId;
+  if (!store.customerTrackingEnabled || isPosted(row)) delete order.customerId;
   return order;
 }
 
@@ -227,7 +232,7 @@ export class SalesChannelsService {
     const postedIds = rows
       .filter(
         /** Only a posted sale can have a credit in this workspace. */
-        (row) => !!row.invoiceId,
+        isPosted,
       )
       .map(
         /** Include claims even if the store no longer returns a refund. */
@@ -276,7 +281,7 @@ export class SalesChannelsService {
       if (snapshot.transactionId && transactions.has(snapshot.transactionId))
         duplicates.add(snapshot.transactionId);
       transactions.add(snapshot.transactionId);
-      if (row.invoiceId) continue;
+      if (isPosted(row)) continue;
       const reference = connector.invoiceReference(store.id, row.orderId);
       const transaction = paymentReference(snapshot, reference);
       references.push(reference);
@@ -342,7 +347,7 @@ export class SalesChannelsService {
     let issues = [...snapshot.issues];
     let status: ChannelRecordDto['status'];
     const reference = connector.invoiceReference(store.id, row.orderId);
-    if (row.invoiceId) {
+    if (isPosted(row)) {
       status = 'posted';
       if (!matchesPostedSale(snapshot, row.postedHash))
         issues.push(
@@ -381,7 +386,7 @@ export class SalesChannelsService {
       total: snapshot.total,
       tax: snapshot.tax,
       refundTotal: snapshot.refundTotal,
-      refunds: presentRefunds(snapshot, claims, issues, !!row.invoiceId),
+      refunds: presentRefunds(snapshot, claims, issues, status === 'posted'),
       method: snapshot.method,
       transactionId: snapshot.transactionId,
       lines: snapshot.lines,
@@ -587,6 +592,7 @@ export class SalesChannelsService {
     const posted = await SalesChannelRecord.query(trx)
       .where({ channelId: store.id, excluded: false })
       .whereNotNull('invoiceId')
+      .whereNotNull('paymentId')
       .whereIn('orderId', [...byOrder.keys()])
       .forUpdate();
     for (const row of posted) {
@@ -714,7 +720,14 @@ export class SalesChannelsService {
           .whereIn('id', [...revisions.keys()]);
         const rows = await selection
           .clone()
-          .select('id', 'snapshot', 'excluded', 'invoiceId', 'paymentId')
+          .select(
+            'id',
+            'snapshot',
+            'excluded',
+            'invoiceId',
+            'paymentId',
+            'paymentClaim',
+          )
           .orderBy('id')
           .forUpdate();
         if (rows.length !== body.records.length)
@@ -723,7 +736,7 @@ export class SalesChannelsService {
           );
         const context = await this.mappings.organizationSettings();
         for (const row of rows) {
-          if (row.invoiceId || row.paymentId)
+          if (isPosted(row))
             throw new ConflictException('Posted sales cannot be excluded.');
           if (
             !!row.excluded === excluded ||
@@ -759,7 +772,7 @@ export class SalesChannelsService {
     const db = this.tenantDb();
     const store = await this.activeStore(db, provider, body.channelId);
     const prior = await this.record(db, store, id);
-    if (body.action === 'post' && prior.invoiceId) return store.id;
+    if (body.action === 'post' && isPosted(prior)) return store.id;
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
     if (refundAction && !canRefund)
@@ -781,7 +794,7 @@ export class SalesChannelsService {
         const current = await this.activeStore(trx, provider, store.id, true);
         checkVersion(current, store.version);
         const row = await this.record(trx, current, id, true);
-        if (row.invoiceId && body.action === 'post') return;
+        if (body.action === 'post' && isPosted(row)) return;
         const context = await this.mappings.resolve(
           trx,
           savedMappings(current),

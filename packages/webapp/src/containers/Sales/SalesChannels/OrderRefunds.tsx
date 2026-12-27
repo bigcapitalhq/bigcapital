@@ -166,7 +166,8 @@ export function OrderRefunds({
     (refund) =>
       !refund.creditNoteId || (refund.paid && !refund.refundPaymentId),
   );
-  const canRecord = active && canRefund && posted;
+  const canRecord =
+    active && canRefund && posted && !!record.invoiceId && !!record.paymentId;
 
   /** Retries missing credits and verified payments without reposting the original sale. */
   function syncRefunds() {
