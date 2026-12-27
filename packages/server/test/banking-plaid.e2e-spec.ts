@@ -251,6 +251,7 @@ describe('Plaid sync workspace resolution', () => {
     const sync = await trx.transaction();
     const updateTransactions = jest.fn(async () => {
       expect(cls.get('organizationId')).toBe('secondary');
+      expect(cls.get('tenantId')).toBe(tenantId);
       expect(cls.get('userId')).toBeUndefined();
       expect(cls.getProxy(TENANCY_DB_CONNECTION)).toBeDefined();
       await subscriber.handleRecognizeSyncedBankTransactions({
@@ -280,6 +281,7 @@ describe('Plaid sync workspace resolution', () => {
   it('handles verified webhooks without inheriting or overwriting a caller identity', async () => {
     const webhooks = jest.fn(async () => {
       expect(cls.get('organizationId')).toBe('secondary');
+      expect(cls.get('tenantId')).toBe(tenantId);
       expect(cls.get('userId')).toBeUndefined();
     });
     const controller = new BankingPlaidWebhooksController(
@@ -302,6 +304,7 @@ describe('Plaid sync workspace resolution', () => {
         'SYNC_UPDATES_AVAILABLE',
       );
       expect(cls.get('organizationId')).toBe('primary');
+      expect(cls.get('tenantId')).toBeUndefined();
       expect(cls.get('userId')).toBe(42);
     });
   });

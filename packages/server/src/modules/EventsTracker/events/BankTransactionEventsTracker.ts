@@ -1,5 +1,6 @@
 import {
   BANK_TRANSACTION_MATCHED,
+  BANK_TRANSACTION_UNMATCHED,
   BANK_TRANSACTION_EXCLUDED,
   BANK_TRANSACTION_CATEGORIZED,
   BANK_TRANSACTION_UNCATEGORIZED,
@@ -9,7 +10,10 @@ import { Injectable } from '@nestjs/common';
 import { EventTrackerService } from '../EventTracker.service';
 import { OnEvent } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
-import { IBankTransactionMatchedEventPayload } from '@/modules/BankingMatching/types';
+import type {
+  IBankTransactionMatchedEventPayload,
+  IBankTransactionUnmatchedEventPayload,
+} from '@/modules/BankingMatching/types';
 import { IBankTransactionExcludedEventPayload } from '@/modules/BankingTransactionsExclude/types/BankTransactionsExclude.types';
 import {
   ICashflowTransactionCategorizedPayload,
@@ -21,11 +25,23 @@ import { IBankAccountDisconnectedEventPayload } from '@/modules/BankingAccounts/
 export class BankTransactionEventsTracker {
   constructor(public readonly posthog: EventTrackerService) {}
 
+  /** Count a saved bank match only after the entire matching operation commits. */
   @OnEvent(events.bankMatch.onMatched)
-  public handleTrackBankTransactionMatchedEvent({}: IBankTransactionMatchedEventPayload) {
-    this.posthog.trackEvent({
+  public handleTrackBankTransactionMatchedEvent({
+    trx,
+  }: IBankTransactionMatchedEventPayload) {
+    this.posthog.trackEventAfterCommit(trx, {
       event: BANK_TRANSACTION_MATCHED,
-      properties: {},
+    });
+  }
+
+  /** Distinguish a removed match from the original matching operation. */
+  @OnEvent(events.bankMatch.onUnmatched)
+  public handleTrackBankTransactionUnmatchedEvent({
+    trx,
+  }: IBankTransactionUnmatchedEventPayload) {
+    this.posthog.trackEventAfterCommit(trx, {
+      event: BANK_TRANSACTION_UNMATCHED,
     });
   }
 

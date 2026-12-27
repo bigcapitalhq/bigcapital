@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ImportAls } from './ImportALS';
+import { ImportContextModule } from './ImportContext.module';
 import { ImportSampleService } from './ImportSample';
 import { ImportResourceApplication } from './ImportResourceApplication';
 import { ImportDeleteExpiredFiles } from './ImportRemoveExpiredFiles';
@@ -24,10 +24,9 @@ import { ImportDeleteExpiredFilesJobs } from './jobs/ImportDeleteExpiredFilesJob
 const models = [InjectSystemModel(ImportModel)];
 
 @Module({
-  imports: [ResourceModule, TenancyModule, AccountsModule],
+  imports: [ResourceModule, TenancyModule, AccountsModule, ImportContextModule],
   providers: [
     ...models,
-    ImportAls,
     ImportSampleService,
     ImportResourceApplication,
     ImportDeleteExpiredFiles,
@@ -44,6 +43,6 @@ const models = [InjectSystemModel(ImportModel)];
     ImportDeleteExpiredFilesJobs,
   ],
   controllers: [ImportController],
-  exports: [ImportAls, ...models],
+  exports: [ImportContextModule, ...models],
 })
 export class ImportModule {}

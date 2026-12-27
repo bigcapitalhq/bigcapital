@@ -10,6 +10,7 @@ import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
 import { SubscriptionPaymentStatus } from '@/interfaces/SubscriptionPlan';
 import { PlanSubscription } from '../models/PlanSubscription';
+import type { SubscriptionPaymentEventPayload } from '../types';
 import { StripeWebhookEvent } from '../models/StripeWebhookEvent';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { StripeBillingService } from './StripeBillingService';
@@ -243,8 +244,10 @@ export class StripeBillingWebhooksService {
         : events.subscription.onSubscriptionPaymentFailed;
 
     await this.eventEmitter.emitAsync(eventName, {
+      tenantId: localSubscription.tenantId,
       subscriptionSlug: localSubscription.slug || 'main',
-    });
+      stripeInvoiceId: invoice.id,
+    } satisfies SubscriptionPaymentEventPayload);
   }
 
   /**

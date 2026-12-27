@@ -4,9 +4,10 @@ import { EventTrackerService } from './EventTracker.service';
 import { ConfigService } from '@nestjs/config';
 import { POSTHOG_PROVIDER } from './PostHog.constants';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
+import { ImportContextModule } from '../Import/ImportContext.module';
 
 @Module({
-  imports: [TenancyModule],
+  imports: [TenancyModule, ImportContextModule],
   providers: [
     EventTrackerService,
     {
