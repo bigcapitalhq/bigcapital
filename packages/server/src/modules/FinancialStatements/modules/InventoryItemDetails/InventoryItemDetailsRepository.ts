@@ -1,5 +1,5 @@
 import { ModelObject, raw } from 'objection';
-import { isEmpty } from 'lodash';
+import { get, isEmpty } from 'lodash';
 import * as moment from 'moment';
 import { IInventoryDetailsQuery } from './InventoryItemDetails.types';
 import { Item } from '@/modules/Items/models/Item';
@@ -173,16 +173,6 @@ export class InventoryItemDetailsRepository {
       .select('*')
       .select(raw("IF(`DIRECTION` = 'IN', `QUANTITY`, 0) as 'QUANTITY_IN'"))
       .select(raw("IF(`DIRECTION` = 'OUT', `QUANTITY`, 0) as 'QUANTITY_OUT'"))
-      .select(
-        raw(
-          "IF(`DIRECTION` = 'IN', IF(`QUANTITY` IS NULL, `RATE`, `QUANTITY` * `RATE`), 0) as 'VALUE_IN'",
-        ),
-      )
-      .select(
-        raw(
-          "IF(`DIRECTION` = 'OUT', IF(`QUANTITY` IS NULL, `RATE`, `QUANTITY` * `RATE`), 0) as 'VALUE_OUT'",
-        ),
-      )
       .modify('filterDateRange', null, openingBalanceDate)
       .orderBy('date', 'ASC')
       .as('inventory_transactions');
@@ -198,16 +188,33 @@ export class InventoryItemDetailsRepository {
       .from(openingTransactions)
       .select('itemId')
       .select(raw('SUM(`QUANTITY_IN` - `QUANTITY_OUT`) AS `QUANTITY`'))
-      .select(raw('SUM(`VALUE_IN` - `VALUE_OUT`) AS `VALUE`'))
       .groupBy('itemId')
       .sum('rate as rate')
       .sum('quantityIn as quantityIn')
       .sum('quantityOut as quantityOut')
-      .sum('valueIn as valueIn')
-      .sum('valueOut as valueOut')
-      .withGraphFetched('itemCostAggregated');
+      .withGraphFetched('itemCostAggregated')
+      .modifyGraph('itemCostAggregated', (query) => {
+        // Values the opening stock from the computed costs, since the rate of
+        // an outgoing transaction is its selling price.
+        query
+          .select(
+            raw("SUM(IF(`DIRECTION` = 'IN', `COST`, -`COST`)) AS `VALUE`"),
+          )
+          .modify('filterDateRange', null, openingBalanceDate);
 
-    return openingBalanceTransactions;
+        if (!isEmpty(filter.warehousesIds)) {
+          query.modify('filterByWarehouses', filter.warehousesIds);
+        }
+        if (!isEmpty(filter.branchesIds)) {
+          query.modify('filterByBranches', filter.branchesIds);
+        }
+      });
+
+    return openingBalanceTransactions.map((transaction) =>
+      Object.assign(transaction, {
+        value: get(transaction, 'itemCostAggregated.value', 0),
+      }),
+    );
   }
 
   /**
