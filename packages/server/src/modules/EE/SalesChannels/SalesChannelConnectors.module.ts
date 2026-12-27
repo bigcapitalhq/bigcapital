@@ -1,6 +1,8 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { AccountsModule } from '@/modules/Accounts/Accounts.module';
 import { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
+import { CustomersModule } from '@/modules/Customers/Customers.module';
 import { EnterpriseLicenseModule } from '@/modules/EnterpriseLicense/EnterpriseLicense.module';
 import { FeaturesModule } from '@/modules/Features/Features.module';
 import { ImportModule } from '@/modules/Import/Import.module';
@@ -23,10 +25,13 @@ import { WooCommerceWebhooksService } from './WooCommerce/WooCommerceWebhooks.se
 import { WooCommerceConnector } from './WooCommerce/WooCommerceConnector';
 import { WooCommerceClient } from './WooCommerce/WooCommerce.client';
 import { WooCommerceCredentialsService } from './WooCommerce/WooCommerceCredentials.service';
+import { WooCommerceDefaultMappings } from './WooCommerce/WooCommerceDefaultMappings.service';
 
 @Module({
   imports: [
     BullModule.registerQueue({ name: WOOCOMMERCE_SYNC_QUEUE }),
+    AccountsModule,
+    CustomersModule,
     SalesChannelsModule,
     TenancyModule,
     FeaturesModule,
@@ -42,6 +47,7 @@ import { WooCommerceCredentialsService } from './WooCommerce/WooCommerceCredenti
     ConnectorLicenseGuard,
     TenantConnectionFactory,
     WooCommerceConnector,
+    WooCommerceDefaultMappings,
     WooCommerceSyncQueue,
     WooCommerceSyncProcessor,
     WooCommerceSyncService,

@@ -160,34 +160,25 @@
   max-width: 95vw;
   line-height: 1.5;
   overflow-wrap: anywhere;
+
+  h4 {
+    margin: 6px 0;
+  }
+}
+
+.fields {
+  margin-top: 14px;
 }
 
 .wideDialog {
   width: 690px;
 
-  h4 {
-    margin: 6px 0;
-  }
-
-  .tableScroll,
-  .fields {
+  .tableScroll {
     margin-top: 14px;
   }
 
   .summary {
     padding-block: 14px;
-  }
-}
-
-.fields {
-  display: grid;
-  gap: 0 18px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 560px) {
-  .fields {
-    grid-template-columns: 1fr;
   }
 }
 

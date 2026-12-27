@@ -113,7 +113,7 @@ export class SalesChannelsController extends ChannelOperations {
     @Body() body: FinishWooCommerceDto,
     @Req() request: ChannelRequest,
   ) {
-    const channelId = await this.woo.finishAuthorization(body);
+    const channelId = await this.woo.finishAuthorization(body, request.ability);
     return this.register(request, channelId);
   }
 }

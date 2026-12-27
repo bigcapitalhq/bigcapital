@@ -113,6 +113,7 @@ function MappingField({
           aria-label={label}
           aria-describedby={id + '-value'}
           fill
+          size="large"
           alignText="start"
           ellipsizeText
           className={selected ? 'is-selected' : undefined}
@@ -315,7 +316,7 @@ export function MappingsDialog({
       isOpen
       title={intl.get('sales_channels.mappings')}
       onClose={close}
-      className={styles.wideDialog}
+      className={styles.dialog}
     >
       <form onSubmit={save}>
         <DialogBody>
@@ -386,6 +387,7 @@ export function MappingsDialog({
               ) : (
                 <Checkbox
                   required
+                  size="large"
                   name="nonInventory"
                   defaultChecked={prior?.confirmNonInventory}
                   label={intl.get('sales_channels.non_stock')}

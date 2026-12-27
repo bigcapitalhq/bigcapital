@@ -19,6 +19,9 @@ import {
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
+import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
+import { Account } from '@/modules/Accounts/models/Account.model';
+import { Customer } from '@/modules/Customers/models/Customer';
 import { Item } from '@/modules/Items/models/Item';
 import {
   isMissingChannelSchema,
@@ -347,6 +350,83 @@ function deliverKeys(body: object) {
     .post(authorize + '/callback')
     .send(body);
 }
+
+/** Connect two stores concurrently without duplicating the workspace's default accounting records. */
+async function defaultMappings() {
+  mockWebhooks();
+  jest.spyOn(app.get(WooCommerceClient), 'probe').mockResolvedValue(undefined);
+  jest
+    .spyOn(AccountsSettingsService.prototype, 'getAccountsSettings')
+    .mockResolvedValue({ accountCodeRequired: true, accountCodeUnique: true });
+  const db = await getTenantDb();
+  const currencyCode = await getBaseCurrency();
+  const urls = [
+    'https://' + randomUUID() + '.example.test',
+    'https://' + randomUUID() + '.example.test',
+  ];
+  const names = [
+    'WooCommerce Sales Income',
+    'WooCommerce Shipping Income',
+    'WooCommerce Fee Income',
+  ];
+  const existing = await Account.query(db)
+    .select('id', 'code')
+    .whereIn('name', names);
+  const approvals = [];
+  for (const url of urls) {
+    const grant = await beginAuthorization(0, url);
+    await deliverKeys(grant.callback).expect(200);
+    approvals.push(grant.approval);
+  }
+  try {
+    const results = await Promise.all([
+      post(finish, approvals[0]),
+      post(finish, approvals[1]),
+    ]);
+    const customers = await Customer.query(db).select('id').where({
+      displayName: 'WooCommerce Customers',
+      currencyCode,
+      active: true,
+    });
+    expect(customers).toHaveLength(1);
+    const accounts = await Account.query(db)
+      .select('id', 'name', 'code')
+      .where({ currencyCode, active: true, accountType: 'income' })
+      .whereIn('name', names);
+    expect(accounts).toHaveLength(3);
+    const ids = new Map<string, number>();
+    for (const account of accounts) {
+      const prior = existing.find(
+        /** Preserve any code the workspace already assigned to this account. */
+        (row) => row.id === account.id,
+      );
+      expect(account.code).toBe(prior?.code ?? null);
+      ids.set(account.name, account.id);
+    }
+    expect(ids.size).toBe(3);
+    for (const result of results) {
+      expect(result.status).toBe(200);
+      const channel = snakeToCamel<SalesChannelDto>(result.body);
+      expect(channel.mappings).toEqual({
+        version: 1,
+        customerId: customers[0].id,
+        salesAccountId: ids.get(names[0]),
+        shippingAccountId: ids.get(names[1]),
+        feeAccountId: ids.get(names[2]),
+        gateways: [],
+        taxes: [],
+        confirmNonInventory: false,
+      });
+      expect((await state(channel.id)).mappings).toEqual(channel.mappings);
+    }
+  } finally {
+    await SalesChannel.query(db).whereIn('storeUrl', urls).delete();
+  }
+}
+it(
+  'creates and assigns shared WooCommerce defaults on approval',
+  defaultMappings,
+);
 
 /** Requires both a valid store callback and the authenticated browser's one-time verifier. */
 async function authorizeStore() {
@@ -2672,7 +2752,10 @@ async function multipleStores() {
     const rotated = await connect(otherUrl, disconnected.body.version, b);
     expect(rotated.id).toBe(b);
     expect(rotated.records[0].refunds).toEqual(alsoPosted.refunds);
-    expect(rotated.mappings.customerId).toBe(south.mappings.customerId);
+    expect(rotated.mappings).toEqual({
+      ...south.mappings,
+      version: rotated.version,
+    });
   } finally {
     // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
     const created = await SalesChannel.query(db).findOne({

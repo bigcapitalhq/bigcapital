@@ -1137,6 +1137,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     active: true,
     currency_code: "LYD",
   };
+  const defaultCustomer = {
+    ...customer,
+    id: 25,
+    display_name: "WooCommerce Customers",
+  };
+  const defaults = [
+    { ...sales, id: 34, name: "WooCommerce Sales Income" },
+    { ...sales, id: 35, name: "WooCommerce Shipping Income" },
+    { ...sales, id: 36, name: "WooCommerce Fee Income" },
+  ];
   const bank = { ...sales, id: 32, name: "Woo clearing", account_type: "bank" };
   const cash = {
     ...sales,
@@ -1146,8 +1156,8 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   };
   await page.route(
     /\/api\/customers(?:\?|$)/,
-    /** Supplies one eligible store customer. */
-    (route) => route.fulfill({ json: { data: [customer] } }),
+    /** Supplies a custom customer alongside the one created during connection. */
+    (route) => route.fulfill({ json: { data: [customer, defaultCustomer] } }),
   );
   await page.route(
     /\/api\/customers\/24$/,
@@ -1157,7 +1167,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await page.route(
     /\/api\/accounts(?:\?|$)/,
     /** Separates income, cash and bank accounts by type. */
-    (route) => route.fulfill({ json: [sales, bank, cash] }),
+    (route) => route.fulfill({ json: [sales, bank, cash, ...defaults] }),
   );
   const order = {
     id: 1,
@@ -1240,6 +1250,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     name: "WooCommerce",
     store_url: "https://shop.example.com",
     records: [] as (typeof order)[],
+    mappings: {
+      version: 1,
+      customer_id: defaultCustomer.id,
+      sales_account_id: defaults[0].id,
+      shipping_account_id: defaults[1].id,
+      fee_account_id: defaults[2].id,
+      gateways: [],
+      taxes: [],
+      confirm_non_inventory: false,
+    },
   };
   let syncs = 0;
   let posts = 0;
@@ -1350,6 +1370,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await syncOrders.click();
   await expect(dialog).toHaveCount(0);
   await expect(register).toContainText("Posted · Review changes");
+  await expect(register).toContainText("review Account mappings");
   expect(syncs).toBe(1);
   await expect(register).not.toContainText("Sync pending");
   await expect(register.getByText("15/02/26", { exact: true })).toHaveCount(
@@ -1401,6 +1422,17 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   }
 
   await expect(mappingField("Store customer")).toBeVisible();
+  await expect(mappingField("Store customer")).toHaveText(
+    defaultCustomer.display_name,
+  );
+  await expect(mappingField("Sales income")).toHaveText(defaults[0].name);
+  await expect(mappingField("Shipping income")).toHaveText(defaults[1].name);
+  await expect(mappingField("Customer fee income")).toHaveText(
+    defaults[2].name,
+  );
+  await expect(mappingField("WooPayments")).toHaveText("Leave for review");
+  await expect(mappingField("Tax ID 23")).toHaveText("Leave for review");
+  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   await expect(dialog.locator("select")).toHaveCount(0);
   await dialog.getByText("I will post only", { exact: false }).click();
   await expect(save).toBeDisabled();
@@ -1431,6 +1463,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await cashOption.click();
   await save.click();
   await expect(register).toContainText("Ready to post");
+  await expect(register).not.toContainText("review Account mappings");
   await bar.getByTestId("channel-settings").click();
   await mappings.click();
   await expect(mappingField("Store customer")).toHaveText(
@@ -1583,6 +1616,7 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
     version: 1,
     mappings: {
       customer_id: 24,
+      confirm_non_inventory: false,
       gateways: [{ method: "cod", clearing_account_id: 33 }],
     },
     records: [order],
@@ -1648,6 +1682,7 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
   const payment = dialog.getByRole("button", { name: "View refund payment" });
 
   await expect(row).toBeVisible({ timeout: 30_000 });
+  await expect(register).not.toContainText("review Account mappings");
   await row.click();
   await expect(dialog).toContainText(
     "permission to create and refund credit notes",

@@ -42,6 +42,7 @@ function fixture() {
     channels as unknown as SalesChannelsService,
     { retire: jest.fn() } as unknown as WooCommerceWebhooksService,
     queue as unknown as WooCommerceSyncQueue,
+    null,
   );
   return { connector, store, channels, queue, db, cls };
 }

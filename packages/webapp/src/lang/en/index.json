@@ -76,7 +76,7 @@
   "sales_channels.no_orders": "No orders to show",
   "sales_channels.sync_hint": "Orders and refunds appear here automatically. To include older orders, set an earlier Transaction Start Date. Only orders you approve are posted.",
   "sales_channels.mappings": "Account mappings",
-  "sales_channels.mapping_hint": "Map your customer, income accounts, payment methods and tax rates before posting orders.",
+  "sales_channels.mapping_hint": "Before posting orders, review Account mappings, choose payment accounts and match any tax rates.",
   "sales_channels.mapping_error": "Couldn’t load the available accounts. Check your permissions and reopen this form.",
   "sales_channels.mapping_missing": "Create an active customer, an income account and a cash or bank account in {currency} before posting orders.",
   "sales_channels.mapping_intro": "Use one customer for store sales in {currency}. These choices apply to unposted orders.",

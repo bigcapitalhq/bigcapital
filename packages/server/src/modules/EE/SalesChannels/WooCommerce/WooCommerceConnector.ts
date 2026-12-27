@@ -1,3 +1,4 @@
+import type { Ability } from '@casl/ability';
 import {
   BadGatewayException,
   BadRequestException,
@@ -7,6 +8,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { ClsService } from 'nestjs-cls';
 import * as moment from 'moment-timezone';
 import type { Knex } from 'knex';
@@ -39,6 +41,7 @@ import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
 import { canonicalStoreUrl } from './WooCommerce.transport';
 import { localStoreOrigins } from './WooCommerce.local';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
+import { WooCommerceDefaultMappings } from './WooCommerceDefaultMappings.service';
 import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
 import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
 import type {
@@ -72,6 +75,7 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly channels: SalesChannelsService,
     private readonly hooks: WooCommerceWebhooksService,
     private readonly syncQueue: WooCommerceSyncQueue,
+    private readonly modules: ModuleRef,
   ) {}
 
   /** Reports approval readiness and suggests the first allowed store for local development. */
@@ -116,13 +120,13 @@ export class WooCommerceConnector implements ChannelConnector {
   }
 
   /** Reuses the normal connection checks only after both parties have completed the flow. */
-  async finishAuthorization(body: FinishWooCommerceDto) {
+  async finishAuthorization(body: FinishWooCommerceDto, ability: Ability) {
     const { store, credentials } = await this.authorization.finish(
       body,
       this.approvalOwner(),
     );
     if (!credentials) return store.channelId ?? null;
-    return this.connect({ ...store, ...credentials });
+    return this.connect({ ...store, ...credentials }, ability);
   }
 
   /** Locks reconnections to the original store and the latest channel settings. */
@@ -272,12 +276,38 @@ export class WooCommerceConnector implements ChannelConnector {
     return store.id;
   }
 
-  /** Tests new credentials and hooks before atomically creating or rotating the store key. */
+  /** Applies the initial sync window and reports concurrent approvals of the same store. */
+  private async insertStore(
+    trx: Knex.Transaction,
+    settings: Partial<SalesChannel>,
+    timezone: string,
+  ) {
+    try {
+      return await SalesChannel.query(trx).insert({
+        ...settings,
+        storeUrlHash: storeUrlHash(settings.storeUrl),
+        provider: this.provider,
+        transactionStartDate: moment
+          .tz(timezone || 'UTC')
+          .subtract(1, 'day')
+          .format('YYYY-MM-DD'),
+      });
+    } catch (error) {
+      if (error instanceof UniqueViolationError)
+        throw new ConflictException(
+          'This store already exists. Reconnect the existing store.',
+        );
+      throw error;
+    }
+  }
+
+  /** Tests credentials and hooks before committing the connection and its accounting defaults together. */
   private async connect(
     body: AuthorizeWooCommerceDto & WooCommerceCredentials,
+    ability: Ability,
   ) {
     const { storeUrl, name, current } = await this.connectionSettings(body);
-    let channelId = current?.id;
+    let channelId: number;
     await this.client.probe(storeUrl, body);
     const { route, webhooks } = await this.registerHooks(
       storeUrl,
@@ -289,30 +319,35 @@ export class WooCommerceConnector implements ChannelConnector {
         this.tenancy.getOrganizationId(),
         storeUrl,
       );
-      const settings = {
+      const settings: Partial<SalesChannel> = {
         name,
         storeUrl,
         credentials: this.secrets.encrypt({ ...body, webhooks }, context),
         webhookRoute: route,
         pendingWebhook: null,
-        status: 'connected' as const,
+        status: 'connected',
         version: body.version + 1,
       };
-      if (current) {
-        await this.channels.updateVersion(current, settings);
-      } else {
-        const { timezone } = await this.tenancy.getTenantMetadata();
-        const created = await SalesChannel.query(this.tenantDb()).insert({
-          storeUrlHash: storeUrlHash(storeUrl),
-          provider: this.provider,
-          transactionStartDate: moment
-            .tz(timezone || 'UTC')
-            .subtract(1, 'day')
-            .format('YYYY-MM-DD'),
-          ...settings,
-        });
-        channelId = created.id;
-      }
+      const { baseCurrency, timezone } = await this.tenancy.getTenantMetadata();
+      channelId = await this.tenantDb().transaction(
+        /** Preserve reviewed mappings on rotation and seed previously unmapped stores once. */
+        async (trx) => {
+          if (!current?.mappings) {
+            // Keep request-scoped account commands out of the background sync worker.
+            const defaults = await this.modules.resolve(
+              WooCommerceDefaultMappings,
+            );
+            const initial = await defaults.create(trx, baseCurrency, ability);
+            if (initial) settings.mappings = JSON.stringify(initial);
+          }
+          if (current) {
+            await this.channels.updateVersion(current, settings, trx);
+            return current.id;
+          }
+          const created = await this.insertStore(trx, settings, timezone);
+          return created.id;
+        },
+      );
     } catch (error) {
       if (webhooks) {
         await this.hooks.remove(
@@ -322,10 +357,6 @@ export class WooCommerceConnector implements ChannelConnector {
           Object.values(webhooks.ids),
         );
       }
-      if (error instanceof UniqueViolationError)
-        throw new ConflictException(
-          'This store already exists. Reconnect the existing store.',
-        );
       throw error;
     }
     await this.hooks.retire(current, body);
