@@ -19,7 +19,7 @@ import {
   LastSyncTime,
 } from './ConnectionStatus';
 import { MappingsDialog } from './MappingsDialog';
-import { OrderDialog, OrderRegister } from './OrderRegister';
+import { OrderDialog, OrderRegister, UndoPostingAlert } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
 import {
   SalesChannelsActionsBar,
@@ -227,8 +227,9 @@ function StorePanel({
     [dismissDrawer],
   );
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [undoOrder, setUndoOrder] = useState<ChannelRecord | null>(null);
   const { busy, syncingOrders, update } = useChannelCommands();
-  const channel = useSalesChannel(channelId, !panel && !busy);
+  const channel = useSalesChannel(channelId, !panel && !undoOrder && !busy);
   const [filters, setFilters] = useState({ search: '', status: 'all' });
   const [selection, setSelection] = useState<{
     source: ChannelRecord[];
@@ -290,12 +291,39 @@ function StorePanel({
     if (!busy) setPanel(null);
   }
 
+  /** Cancel just the warning when it was opened from order details. */
+  function cancelUndo() {
+    if (!busy) setUndoOrder(null);
+  }
+
+  /** Reveal excluded orders only when the operator follows the success message. */
+  function showExcluded() {
+    changeFilters({ status: 'excluded', search: '' });
+  }
+
   /** Applies one change and refreshes the register on a conflict. */
   async function submit(action: ChannelAction) {
     try {
       if (!(await update(action, channelId))) return;
       if (action.type !== 'sync') setPanel(null);
       if (action.type === 'authorize') return;
+      if (action.type === 'record' && action.action === 'undo' && undoOrder) {
+        setUndoOrder(null);
+        AppToaster.show({
+          intent: Intent.SUCCESS,
+          message: intl.get('sales_channels.done.undo', {
+            number: undoOrder.number,
+          }),
+          action:
+            filters.status !== 'all'
+              ? {
+                  text: intl.get('sales_channels.view_excluded'),
+                  onClick: showExcluded,
+                }
+              : undefined,
+        });
+        return;
+      }
       if (action.type === 'bulk') {
         clearSelection();
         AppToaster.show({
@@ -336,6 +364,7 @@ function StorePanel({
         action.type === 'bulk'
       ) {
         if ((error as ApiError).status === 409) clearSelection();
+        setUndoOrder(null);
         setPanel(null);
         retry();
       }
@@ -499,6 +528,7 @@ function StorePanel({
             filters={filters}
             compact={isSmallTableSize(tableSize)}
             open={setPanel}
+            undo={setUndoOrder}
           />
         ) : (
           connected && (
@@ -533,7 +563,15 @@ function StorePanel({
       {panel === 'mappings' && <MappingsDialog {...dialog} />}
       {panel === 'preferences' && <PreferencesDialog {...dialog} />}
       {panel && typeof panel === 'object' && (
-        <OrderDialog {...dialog} record={panel} mappings={mappings} />
+        <OrderDialog
+          {...dialog}
+          record={panel}
+          mappings={mappings}
+          undo={setUndoOrder}
+        />
+      )}
+      {undoOrder && (
+        <UndoPostingAlert {...dialog} record={undoOrder} close={cancelUndo} />
       )}
       <InvoiceDetailDrawer name={DRAWERS.INVOICE_DETAILS} />
       <PaymentReceiveDetailDrawer name={DRAWERS.PAYMENT_RECEIVED_DETAILS} />

@@ -22,6 +22,7 @@ import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
 import { Account } from '@/modules/Accounts/models/Account.model';
+import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 import { Customer } from '@/modules/Customers/models/Customer';
 import { Item } from '@/modules/Items/models/Item';
 import { SalesChannelCustomer } from '@/modules/SalesChannels/models/SalesChannelCustomer';
@@ -33,7 +34,9 @@ import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelSt
 import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
 import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import { SalesChannelRefund } from '@/modules/SalesChannels/models/SalesChannelRefund';
+import { DeleteSaleInvoice } from '@/modules/SaleInvoices/commands/DeleteSaleInvoice.service';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
+import { TaxRateTransaction } from '@/modules/TaxRates/models/TaxRateTransaction.model';
 import { PaymentReceived } from '@/modules/PaymentReceived/models/PaymentReceived';
 import { PaymentReceivedEntry } from '@/modules/PaymentReceived/models/PaymentReceivedEntry';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
@@ -85,7 +88,14 @@ import {
   sumCredits,
   sumDebits,
 } from './_utils/gl';
-import { createBankAccount, getTenantDb, post } from './_utils/reconciliation';
+import {
+  createBankAccount,
+  expectLocked,
+  getTenantDb,
+  post,
+  reconcileEntry,
+  undoReconciliation,
+} from './_utils/reconciliation';
 
 /** Exercise the licensed connector workflow while retaining the real permissions and feature guards. */
 beforeEach(function enableConnectorLicense() {
@@ -849,6 +859,7 @@ async function bulkOrderDecisions() {
     expect(original).toHaveLength(3);
     const records = original.slice(0, 2).map(selectedOrder);
     await post(bulkAction, { action: 'post', records }).expect(400);
+    await post(bulkAction, { action: 'undo', records }).expect(400);
     await post(bulkAction, { action: 'exclude', records: [] }).expect(400);
     await post(bulkAction, {
       action: 'exclude',
@@ -886,9 +897,16 @@ async function bulkOrderDecisions() {
       action: 'restore',
       records: [first, second],
     }).expect(200);
-    expect(snakeToCamel<SalesChannelDto>(restored.body).records).toEqual(
-      original,
-    );
+    const restoredOrders = snakeToCamel<SalesChannelDto>(restored.body).records;
+    expect(restoredOrders).toHaveLength(original.length);
+    for (const [index, order] of original.entries()) {
+      const revision = restoredOrders[index].revision;
+      expect(restoredOrders[index]).toEqual({ ...order, revision });
+      if (index < records.length) expect(revision).not.toBe(order.revision);
+      else expect(revision).toBe(order.revision);
+    }
+    // A delayed request from the previous cycle cannot override the new review.
+    await post(bulkAction, { action: 'exclude', records }).expect(409);
     expect(lookup).not.toHaveBeenCalled();
   } finally {
     await disconnectTestStore();
@@ -1715,6 +1733,34 @@ async function automaticPosting() {
     expect(await invoices.clone()).toHaveLength(2);
     expect(await payments.clone()).toHaveLength(2);
 
+    // Undo must survive a queued retry and the next sync even while automatic posting is enabled.
+    const automatic = (await state(channelId)).records[2];
+    const path = route + '/records/' + automatic.id + '/action';
+    await post(path, {
+      ...target,
+      action: 'undo',
+      revision: automatic.revision,
+      confirmed: true,
+    }).expect(200);
+    expect(check).not.toHaveBeenCalled();
+    await postOrder(retry[0]);
+    await runSync(change, SYNC_JOB, channelId);
+    expect(await findReady({ orderId: change.orderId })).toEqual([]);
+    const undone = (await state(channelId)).records[2];
+    expect(undone.status).toBe('excluded');
+    expect(await invoices.clone()).toHaveLength(1);
+    expect(await payments.clone()).toHaveLength(1);
+    await post(path, {
+      ...target,
+      action: 'restore',
+      revision: undone.revision,
+    }).expect(200);
+    const repost = await findReady({ recordIds: [undone.id] });
+    expect(repost).toHaveLength(1);
+    await postOrder(repost[0]);
+    expect(await invoices.clone()).toHaveLength(2);
+    expect(await payments.clone()).toHaveLength(2);
+
     // A failed collection rolls back its own invoice while another ready order posts.
     orders.push(paidOrder(currency, date), paidOrder(currency, date));
     await post(route + '/sync', target).expect(200);
@@ -1823,6 +1869,286 @@ async function automaticPosting() {
 it(
   'automatically posts only ready WooCommerce orders while authorized and opted in',
   automaticPosting,
+);
+
+/** Reverse two partial refunds, one paid and one still open, with their original taxable sale. */
+async function undoRefundedOrder() {
+  mockWebhooks();
+  const db = await getTenantDb();
+  const date = moment.utc().subtract(1, 'day').format('YYYY-MM-DD');
+  const sale = paidOrder(await getBaseCurrency(), date);
+  const refunds: WooRefund[] = [71, 72].map(
+    /** Each refund credits one unit and its tax, with only the first payment confirmed. */
+    (id) => ({
+      id,
+      parent_id: sale.id,
+      date_created_gmt: sale.date_paid_gmt,
+      amount: '22',
+      refunded_payment: id === 71,
+      line_items: [
+        {
+          ...sale.line_items[0],
+          id,
+          quantity: -1,
+          total: '-20',
+          total_tax: '-2',
+          taxes: [{ id: 7, total: '-2' }],
+        },
+      ],
+    }),
+  );
+  sale.refunds = refunds.map(
+    /** Keep the order summary in agreement with the individual credits. */
+    ({ id, amount }) => ({ id, total: '-' + amount }),
+  );
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'orders').mockResolvedValue([sale]);
+  jest.spyOn(client, 'order').mockResolvedValue(sale);
+  jest.spyOn(client, 'refunds').mockResolvedValue(refunds);
+  const details = jest.spyOn(client, 'refundsById').mockResolvedValue(refunds);
+  const url = 'https://' + randomUUID() + '.example.test';
+  const { callback, approval } = await beginAuthorization(0, url);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const channelId = connected.body.id;
+  const target = { channel_id: channelId };
+  try {
+    const bank = await createBankAccount();
+    const customerId = await createCustomer(sale.currency);
+    await request(app.getHttpServer())
+      .put(route + '/mappings')
+      .set(authHeaders())
+      .send({
+        ...target,
+        ...connected.body.mappings,
+        customer_id: customerId,
+        confirm_non_inventory: true,
+        gateways: [{ method: sale.payment_method, clearing_account_id: bank }],
+        taxes: [{ rate_id: '7', tax_rate_id: await createTaxRate(10) }],
+      })
+      .expect(200);
+    const synced = await post(route + '/sync', target).expect(200);
+    const [ready] = snakeToCamel<SalesChannelDto>(synced.body).records;
+    const path = route + '/records/' + ready.id + '/action';
+    const approve = { ...target, confirmed: true, action: 'post' };
+    const response = await post(path, {
+      ...approve,
+      revision: ready.revision,
+    }).expect(200);
+    const [posted] = snakeToCamel<SalesChannelDto>(response.body).records;
+    expect(posted).toMatchObject({
+      status: 'posted',
+      canUndo: true,
+      refunds: [
+        {
+          creditNoteId: expect.any(Number),
+          refundPaymentId: expect.any(Number),
+        },
+        { creditNoteId: expect.any(Number), paid: false },
+      ],
+    });
+    const [paid, open] = posted.refunds;
+    expect(open.refundPaymentId).toBeUndefined();
+    const undo = {
+      ...target,
+      action: 'undo',
+      revision: posted.revision,
+      confirmed: true,
+    };
+    await post(path, { ...undo, confirmed: false }).expect(400);
+    // A same-total edit to the deposit account is invisible to the provider fingerprint.
+    const changedBank = await createBankAccount();
+    await PaymentReceived.query(db)
+      .findById(posted.paymentId)
+      .patch({ depositAccountId: changedBank });
+    await post(path, undo).expect(409);
+    await PaymentReceived.query(db)
+      .findById(posted.paymentId)
+      .patch({ depositAccountId: bank });
+    for (const [permission, resource] of [
+      ['Delete', AbilitySubject.SaleInvoice],
+      ['Delete', AbilitySubject.PaymentReceive],
+      ['Delete', AbilitySubject.CreditNote],
+      ['Refund', AbilitySubject.CreditNote],
+    ]) {
+      const denied = jest.spyOn(Ability.prototype, 'can').mockImplementation(
+        /** Remove only one native permission and retain access to the connector. */
+        (action, subject) => action !== permission || subject !== resource,
+      );
+      try {
+        expect((await state(channelId)).records[0].canUndo).toBeFalsy();
+        await post(path, undo).expect(403);
+      } finally {
+        denied.mockRestore();
+      }
+    }
+    // A newly confirmed return at the store changes the evidence that was reviewed.
+    details.mockResolvedValueOnce([
+      refunds[0],
+      { ...refunds[1], refunded_payment: true },
+    ]);
+    await post(path, undo).expect(409);
+
+    // An independent return of funds on the open credit does not belong to this posting.
+    const external = await post(
+      '/credit-notes/' + open.creditNoteId + '/refunds',
+      {
+        date: open.date,
+        fromAccountId: bank,
+        amount: 1,
+        referenceNo: randomUUID(),
+      },
+    ).expect(201);
+    await post(path, undo).expect(409);
+    await request(app.getHttpServer())
+      .delete('/credit-notes/refunds/' + external.body.id)
+      .set(authHeaders())
+      .expect(200);
+
+    const reconciliation = await reconcileEntry(
+      bank,
+      paid.date,
+      -paid.amount,
+      'RefundCreditNote',
+      paid.refundPaymentId,
+      2,
+    );
+    try {
+      await expectLocked(post(path, undo), reconciliation);
+    } finally {
+      await undoReconciliation(reconciliation);
+    }
+
+    const credits = [paid.creditNoteId, open.creditNoteId];
+    /** Capture the exact native rows to check both rollback and cleanup of every posting. */
+    async function documents() {
+      return {
+        invoice: await SaleInvoice.query(db).findById(posted.invoiceId),
+        payment: await PaymentReceived.query(db).findById(posted.paymentId),
+        allocation: await PaymentReceivedEntry.query(db).where({
+          invoiceId: posted.invoiceId,
+        }),
+        claims: await SalesChannelRefund.query(db)
+          .where({ recordId: posted.id })
+          .orderBy('id'),
+        credits: await CreditNote.query(db).findByIds(credits).orderBy('id'),
+        refunds: await RefundCreditNote.query(db).whereIn(
+          'creditNoteId',
+          credits,
+        ),
+        taxes: await TaxRateTransaction.query(db).where({
+          referenceType: 'SaleInvoice',
+          referenceId: posted.invoiceId,
+        }),
+        ledger: await AccountTransaction.query(db)
+          .whereInComposite(
+            ['referenceType', 'referenceId'],
+            [
+              ['SaleInvoice', posted.invoiceId],
+              ['PaymentReceive', posted.paymentId],
+              ['CreditNote', paid.creditNoteId],
+              ['CreditNote', open.creditNoteId],
+              ['RefundCreditNote', paid.refundPaymentId],
+            ],
+          )
+          .orderBy('id'),
+      };
+    }
+    const before = await documents();
+    expect(before.taxes).toHaveLength(1);
+    expect(before.claims).toHaveLength(2);
+    expect(before.ledger.length).toBeGreaterThan(0);
+    const remove = DeleteSaleInvoice.prototype.deleteSaleInvoice;
+    let deleted = false;
+    const failure = jest
+      .spyOn(DeleteSaleInvoice.prototype, 'deleteSaleInvoice')
+      .mockImplementationOnce(
+        /** Fail after the native invoice, payment, credit and refund deletes have run. */
+        async function (this: DeleteSaleInvoice, id, trx) {
+          await remove.call(this, id, trx);
+          deleted = true;
+          throw new ConflictException('Rollback the completed deletion.');
+        },
+      );
+    await post(path, undo).expect(409);
+    expect(deleted).toBe(true);
+    failure.mockRestore();
+    expect(await documents()).toEqual(before);
+    expect((await state(channelId)).records[0]).toEqual(posted);
+
+    const results = await Promise.all([post(path, undo), post(path, undo)]);
+    expect([results[0].status, results[1].status].sort()).toEqual([200, 409]);
+    const [excluded] = (await state(channelId)).records;
+    expect(excluded.status).toBe('excluded');
+    expect(excluded.refundTotal).toBe(44);
+    expect(excluded.refunds).toHaveLength(2);
+    for (const refund of excluded.refunds) {
+      expect(refund.creditNoteId).toBeUndefined();
+      expect(refund.refundPaymentId).toBeUndefined();
+    }
+    expect(
+      await SalesChannelRecord.query(db).findById(posted.id),
+    ).toMatchObject({
+      invoiceId: null,
+      paymentId: null,
+      postedHash: null,
+      postedDocumentHash: null,
+      paymentClaim: null,
+      actionBy: authenticatedUserId,
+    });
+    expect(await documents()).toEqual({
+      invoice: undefined,
+      payment: undefined,
+      allocation: [],
+      claims: [],
+      credits: [],
+      refunds: [],
+      taxes: [],
+      ledger: [],
+    });
+
+    // A stale Undo cannot delete newly posted documents with the same provider references.
+    const restored = await post(path, {
+      ...target,
+      action: 'restore',
+      revision: excluded.revision,
+    }).expect(200);
+    const repost = await post(path, {
+      ...approve,
+      revision: restored.body.records[0].revision,
+    }).expect(200);
+    const [reposted] = snakeToCamel<SalesChannelDto>(repost.body).records;
+    expect(reposted.invoiceId).not.toBe(posted.invoiceId);
+    expect(reposted.paymentId).not.toBe(posted.paymentId);
+    expect(reposted.refunds[0].refundPaymentId).toEqual(expect.any(Number));
+    expect(reposted.refunds[1].refundPaymentId).toBeUndefined();
+    await post(path, undo).expect(409);
+    expect((await state(channelId)).records[0]).toEqual(reposted);
+    expect(
+      await SalesChannelRefund.query(db).where({ recordId: posted.id }),
+    ).toHaveLength(2);
+    // Existing orders with verified source details and matching mappings can also be undone.
+    await SalesChannelRecord.query(db)
+      .findById(posted.id)
+      .patch({ postedDocumentHash: null });
+    const [legacy] = (await state(channelId)).records;
+    await post(path, { ...undo, revision: legacy.revision }).expect(200);
+    expect((await state(channelId)).records[0].status).toBe('excluded');
+  } finally {
+    await post(route + '/status', {
+      ...target,
+      version: (await state(channelId)).version,
+      status: 'disconnected',
+    }).expect(200);
+    await SalesChannelRefund.query(db).where({ channelId }).delete();
+    await SalesChannelRecord.query(db).where({ channelId }).delete();
+    await SalesChannel.query(db).findById(channelId).delete();
+  }
+}
+it(
+  'undoes an order with an open credit and a paid refund atomically and protects later postings',
+  undoRefundedOrder,
 );
 
 /** Sends the preference as the webapp would, including the reviewed store version. */
@@ -2866,6 +3192,30 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       1,
     );
 
+    if (tracking) {
+      // The original invoice still controls stock reversal after tracking is disabled.
+      reread.mockResolvedValue(fullyRefunded);
+      details.mockResolvedValue([partial, rest]);
+      const [current] = (await state()).records;
+      const { itemId } = await SalesChannelProduct.query(db).findOne({
+        channelId,
+        productId: String(sale.line_items[0].variation_id),
+      });
+      await post(path, {
+        channel_id: channelId,
+        action: 'undo',
+        confirmed: true,
+        revision: current.revision,
+      }).expect(200);
+      expect(await Item.query(db).findById(itemId)).toMatchObject({
+        quantityOnHand: 0,
+      });
+      expect(
+        await InventoryTransaction.query(db).where({ itemId }),
+      ).toHaveLength(0);
+      expect(await CreditNote.query(db).where({ customerId })).toHaveLength(0);
+    }
+
     if (cashOnDelivery) {
       // A manual refund records the credit with the original sale, pending actual cash confirmation.
       const id = sale.id + 2;
@@ -2931,7 +3281,18 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       );
       await post(action, confirmation).expect(200);
       await post(action, confirmation).expect(200);
-      const settled = (await previewOrder()).refunds[0];
+      await post(action, { ...confirmation, revision: ready.revision }).expect(
+        409,
+      );
+      // Another operator may still be reviewing Undo for the previously unpaid credit.
+      await post(action, {
+        channel_id: channelId,
+        action: 'undo',
+        confirmed: true,
+        revision: credited.revision,
+      }).expect(409);
+      const confirmedOrder = await previewOrder();
+      const settled = confirmedOrder.refunds[0];
       expect(settled).toMatchObject({
         creditNoteId: creditId,
         refundPaymentId: expect.any(Number),
@@ -2941,6 +3302,15 @@ async function approveSale(currency = '', cashOnDelivery = false) {
           creditNoteId: creditId,
         }),
       ).toHaveLength(1);
+      await post(action, {
+        channel_id: channelId,
+        action: 'undo',
+        confirmed: true,
+        revision: confirmedOrder.revision,
+      }).expect(200);
+      expect(
+        await RefundCreditNote.query(db).findById(settled.refundPaymentId),
+      ).toBeUndefined();
     }
   } finally {
     await disconnectTestStore();

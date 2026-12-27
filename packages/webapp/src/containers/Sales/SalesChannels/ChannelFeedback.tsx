@@ -14,6 +14,8 @@ export function errorMessage(error: unknown, action: ChannelAction) {
   if (status === 409 && action.type === 'authorize' && !action.version)
     return intl.get('sales_channels.duplicate_store');
   if (status && status < 500 && typeof message === 'string') return message;
+  if (action.type === 'record' && action.action === 'undo')
+    return intl.get('sales_channels.undo_error');
   if (action.type === 'finish' && action.approved)
     return intl.get('sales_channels.authorization_failed');
   return intl.get('sales_channels.error');

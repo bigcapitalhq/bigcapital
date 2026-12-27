@@ -49,16 +49,19 @@ export class CreditNoteGLEntriesSubscriber {
   /**
    * Reverts GL entries once credit note deleted.
    */
-  @OnEvent(events.creditNote.onDeleted)
+  @OnEvent(events.creditNote.onDeleted, { suppressErrors: false })
   public async revertGLEntriesOnceCreditNoteDeleted({
     oldCreditNote,
     creditNoteId,
-    trx: _trx,
+    trx,
   }: ICreditNoteDeletedPayload) {
     // Can't continue if the credit note is not published yet.
     if (!oldCreditNote.isPublished) return;
 
-    await this.creditNoteGLEntries.revertVendorCreditGLEntries(creditNoteId);
+    await this.creditNoteGLEntries.revertVendorCreditGLEntries(
+      creditNoteId,
+      trx,
+    );
   }
 
   /**

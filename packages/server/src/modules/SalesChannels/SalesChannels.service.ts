@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Ability } from '@casl/ability';
 import {
   BadRequestException,
   ConflictException,
@@ -25,6 +26,11 @@ import {
 import { ChannelRefundService } from './ChannelRefund.service';
 import { canRefund, presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
+import {
+  canUndoPosting,
+  ChannelUndoService,
+  undoAvailability,
+} from './ChannelUndo.service';
 import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelCustomerService } from './ChannelCustomer.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
@@ -59,11 +65,15 @@ interface RegisterRow extends SalesChannelRecord {
   deliveredAt?: Date | null;
 }
 
-/** Binds a decision to the reviewed order, register, store settings, currency and timezone. */
+/** Bind the review to the store, settings and exact generation of sale and refund documents. */
 function revision(
   store: SalesChannel,
   record: SalesChannelRecord,
   context: Pick<ChannelContext, 'currency' | 'timezone'>,
+  claims: Pick<
+    SalesChannelRefund,
+    'refundId' | 'creditNoteId' | 'refundPaymentId'
+  >[] = [],
 ): string {
   return fingerprint(
     store.id,
@@ -72,6 +82,15 @@ function revision(
     record.id,
     record.snapshot,
     !!record.excluded,
+    record.decisionVersion,
+    record.invoiceId,
+    record.paymentId,
+    record.paymentClaim,
+    record.postedHash,
+    claims.map(
+      /** Both register and command queries return claims in primary-key order. */
+      (claim) => [claim.refundId, claim.creditNoteId, claim.refundPaymentId],
+    ),
     context.currency,
     context.timezone,
   );
@@ -119,6 +138,7 @@ export class SalesChannelsService {
     private readonly cls: ClsService,
     private readonly mappings: ChannelMappingsService,
     private readonly posting: ChannelPostingService,
+    private readonly undo: ChannelUndoService,
     private readonly refunds: ChannelRefundService,
     private readonly products: ChannelProductService,
     private readonly customers: ChannelCustomerService,
@@ -183,9 +203,8 @@ export class SalesChannelsService {
 
   /** Returns a fresh projection of the latest preview against the current mappings. */
   async getChannel(
-    canPost: boolean,
+    ability: Ability,
     connector: ChannelConnector,
-    canRefund: boolean,
     channelId?: number | null,
   ): Promise<SalesChannelDto> {
     const { provider } = connector;
@@ -200,8 +219,8 @@ export class SalesChannelsService {
     const result: SalesChannelDto = {
       ...connector.settings(),
       id: store?.id,
-      canPost,
-      canRefund,
+      canPost: canPost(ability),
+      canRefund: canRefund(ability),
       currency: context.currency,
       status: store?.status ?? 'disconnected',
       name: store?.name ?? '',
@@ -244,6 +263,7 @@ export class SalesChannelsService {
         /** Include claims even if the store no longer returns a refund. */
         (row) => row.id,
       );
+    let undoAbility: Ability | undefined = ability;
     if (postedIds.length) {
       try {
         const claims = await SalesChannelRefund.query(db)
@@ -251,6 +271,7 @@ export class SalesChannelsService {
           .leftJoinRelated('[creditNote, refundPayment]')
           .where('r.channelId', store.id)
           .whereIn('r.recordId', postedIds)
+          .orderBy('r.id')
           .select(
             'r.recordId',
             'r.refundId',
@@ -273,6 +294,7 @@ export class SalesChannelsService {
         // Tenants awaiting the refund migration can still view their invoices.
         if (!isMissingChannelSchema(error)) throw error;
         result.canRefund = false;
+        undoAbility = undefined;
       }
     }
     result.records = await this.projectRecords(
@@ -281,6 +303,7 @@ export class SalesChannelsService {
       context,
       rows,
       refundClaims,
+      undoAbility,
     );
     return result;
   }
@@ -292,6 +315,7 @@ export class SalesChannelsService {
     context: ChannelContext,
     rows: RegisterRow[],
     refundClaims = new Map<number, RefundLink[]>(),
+    undoAbility?: Ability,
   ): Promise<ChannelRecordDto[]> {
     const db = this.tenantDb();
     const records: ChannelRecordDto[] = [];
@@ -354,6 +378,7 @@ export class SalesChannelsService {
           duplicate,
           connector,
           refundClaims.get(row.id) ?? [],
+          undoAbility,
         ),
       );
     }
@@ -369,6 +394,7 @@ export class SalesChannelsService {
     duplicate: boolean,
     connector: ChannelConnector,
     claims: RefundLink[],
+    undoAbility?: Ability,
   ): ChannelRecordDto {
     let issues = [...snapshot.issues];
     let status: ChannelRecordDto['status'];
@@ -401,6 +427,26 @@ export class SalesChannelsService {
       const waiting = connector.isWaiting(snapshot.sourceStatus);
       status = waiting ? 'waiting' : issues.length ? 'review' : 'ready';
     }
+    const refunds = presentRefunds(
+      snapshot,
+      claims,
+      issues,
+      status === 'posted',
+    );
+    // A pending store refund has no local documents to undo. Only integrity issues block Undo.
+    const blockedReason = issues[0];
+    if (
+      status === 'posted' &&
+      !blockedReason &&
+      refunds?.some(
+        /** A manual credit may legitimately have no payment yet. */
+        (entry) =>
+          !entry.creditNoteId || (entry.paid && !entry.refundPaymentId),
+      )
+    )
+      issues.push(
+        'Refund sync is pending. Check the original documents and retry.',
+      );
     return {
       id: row.id,
       customerId: snapshot.customerId,
@@ -412,13 +458,16 @@ export class SalesChannelsService {
       total: snapshot.total,
       tax: snapshot.tax,
       refundTotal: snapshot.refundTotal,
-      refunds: presentRefunds(snapshot, claims, issues, status === 'posted'),
+      refunds,
       method: snapshot.method,
       transactionId: snapshot.transactionId,
       lines: snapshot.lines,
       status,
       issues,
-      revision: revision(store, row, context),
+      revision: revision(store, row, context, claims),
+      ...(status === 'posted' &&
+        undoAbility &&
+        undoAvailability(undoAbility, store, row, claims, blockedReason)),
       invoiceId: row.invoiceId ?? undefined,
       paymentId: row.paymentId ?? undefined,
     };
@@ -704,7 +753,7 @@ export class SalesChannelsService {
             confirmed: true,
           },
           connector,
-          refundsAllowed,
+          ability,
         );
       },
     );
@@ -857,6 +906,8 @@ export class SalesChannelsService {
             'invoiceId',
             'paymentId',
             'paymentClaim',
+            'postedHash',
+            'decisionVersion',
           )
           .orderBy('id')
           .forUpdate();
@@ -876,7 +927,8 @@ export class SalesChannelsService {
               'The selected orders have changed. Review your selection and try again.',
             );
         }
-        await selection.patch({ ...this.actionAudit(), excluded });
+        await selection.clone().patch({ ...this.actionAudit(), excluded });
+        await selection.increment('decisionVersion', 1);
         return store;
       },
     );
@@ -892,8 +944,19 @@ export class SalesChannelsService {
     id: number,
     body: ChannelActionDto,
     connector: ChannelConnector,
-    canRefund: boolean,
+    ability: Ability,
   ) {
+    if (body.action === 'post' && !canPost(ability))
+      throw new ForbiddenException(
+        'Creating invoices and payments requires both permissions.',
+      );
+    if (body.action === 'undo') {
+      if (!canUndoPosting(ability, [])) throw new ForbiddenException();
+      if (!body.channelId || body.confirmed !== true)
+        throw new BadRequestException(
+          'Select the store and confirm undoing this posting.',
+        );
+    }
     if (body.action === 'exclude' || body.action === 'restore')
       return this.bulkAction(
         {
@@ -908,9 +971,11 @@ export class SalesChannelsService {
     const store = await this.activeStore(db, provider, body.channelId);
     const prior = await this.record(db, store, id);
     if (body.action === 'post' && isPosted(prior)) return store.id;
+    if (body.action === 'undo' && !isPosted(prior))
+      throw new ConflictException('This order is no longer posted.');
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
-    if (refundAction && !canRefund)
+    if (refundAction && !canRefund(ability))
       throw new ForbiddenException(
         'Creating credits and recording refunds requires both permissions.',
       );
@@ -935,11 +1000,54 @@ export class SalesChannelsService {
           savedMappings(current),
           connector.rules,
         );
-        if (revision(current, row, context) !== body.revision)
-          throw new ConflictException(
-            'This review is out of date. Sync orders again.',
-          );
+        const claims = isPosted(row)
+          ? await SalesChannelRefund.query(trx)
+              .where({ recordId: row.id })
+              .orderBy('id')
+              .forUpdate()
+          : [];
+        if (revision(current, row, context, claims) !== body.revision) {
+          // Accept an exact retry only when the selected payment was the sole change.
+          const previousClaims =
+            body.action === 'confirmRefund' &&
+            claims.map(
+              /** Reconstruct this claim as it appeared before payment confirmation. */
+              (claim) =>
+                claim.refundId === body.refundId &&
+                claim.paymentDate === body.refundDate
+                  ? { ...claim, refundPaymentId: null }
+                  : claim,
+            );
+          if (
+            !previousClaims ||
+            revision(current, row, context, previousClaims) !== body.revision
+          )
+            throw new ConflictException(
+              'This review is out of date. Sync orders again.',
+            );
+        }
         const snapshot = reviewedOrder(current, row);
+        if (body.action === 'undo') {
+          if (!canUndoPosting(ability, claims)) throw new ForbiddenException();
+          if (snapshot.sourceHash !== fresh.sourceHash)
+            throw new ConflictException(
+              'The store order changed. Sync orders and review the posting again.',
+            );
+          await this.undo.undo(trx, row, snapshot, claims, connector, context);
+          await SalesChannelRecord.query(trx)
+            .where({ id, channelId: current.id })
+            .patch({
+              ...this.actionAudit(),
+              invoiceId: null,
+              paymentId: null,
+              paymentClaim: null,
+              postedHash: null,
+              postedDocumentHash: null,
+              decisionVersion: row.decisionVersion + 1,
+              excluded: true,
+            });
+          return;
+        }
         if (refundAction) {
           if (!row.invoiceId || snapshot.sourceHash !== fresh.sourceHash)
             throw new ConflictException(
@@ -956,7 +1064,7 @@ export class SalesChannelsService {
           );
           return;
         }
-        if (snapshot.refunds?.length && !canRefund)
+        if (snapshot.refunds?.length && !canRefund(ability))
           throw new ForbiddenException(
             'Creating credits and recording refunds requires both permissions.',
           );
@@ -1007,6 +1115,7 @@ export class SalesChannelsService {
             'This payment has already been imported.',
           );
         const links = await this.posting.post(sale, trx);
+        const postedDocumentHash = await this.undo.documentHash(trx, links);
         const postedHash = current.productTrackingEnabled
           ? trackedSaleHash(snapshot)
           : snapshot.financialHash;
@@ -1021,6 +1130,8 @@ export class SalesChannelsService {
             ...links,
             paymentClaim,
             postedHash,
+            postedDocumentHash,
+            decisionVersion: row.decisionVersion + 1,
           });
       },
     );

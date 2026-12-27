@@ -66,6 +66,7 @@ export class ChannelPreviewDto extends ChannelTargetDto {
 const exclusionActions = ['exclude', 'restore'] as const;
 const channelActions = [
   'post',
+  'undo',
   ...exclusionActions,
   'syncRefunds',
   'confirmRefund',
@@ -297,6 +298,16 @@ export class ChannelRecordDto {
 
   @ApiPropertyOptional()
   paymentId?: number;
+
+  @ApiPropertyOptional({
+    description: 'The operator may undo this posting after confirmation.',
+  })
+  canUndo?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'A known reason this posting cannot be undone.',
+  })
+  undoBlockedReason?: string;
 }
 
 export class SalesChannelSummaryDto {

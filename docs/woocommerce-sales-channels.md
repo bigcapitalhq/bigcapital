@@ -121,6 +121,16 @@ For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the d
 
 WooPayments orders must be processing or completed and have a transaction ID. Cash on delivery orders must be completed. Both also accept a fully refunded order when all refunds reconcile to the original sale. Both methods require a paid date, the organization's base currency and amounts reproducible by the invoice engine. The connector cannot independently verify collection or detect every manual entry. Other gateways, FX and payouts require manual accounting. Pausing blocks new imports. Disconnecting removes the stored credentials and keeps the register and documents. Revoke the key in WooCommerce too.
 
+### Undo a posting
+
+In **Transactions**, open a posted order’s three-dot menu or **View details** and select **Undo posting**. Check the order, amount and documents in the confirmation. This works for both manual and automatic postings.
+
+Bigcapital deletes the linked refund payments, credit notes, payment received and invoice together. It reverses the associated accounting entries and returns tracked stock to inventory. Normal stock sync can publish the updated quantities to connected stores. The WooCommerce order and any actual payments or refunds stay unchanged. Undo does not send money or contact the customer.
+
+The order moves to **Excluded** so the next sync cannot post it again. The order, source refund history, customer and products remain available. **Correct mappings before using Restore order** because an eligible order can post immediately if automatic posting is enabled. Reposting creates new documents. For a manual return, verify the actual return date again before recording the returned payment.
+
+You need an active connection, permission to change preferences and permission to delete invoices and payments received. Linked credits also require permission to delete credit notes. Linked refund payments require permission to refund credit notes. Bigcapital rechecks the source and the original documents before deleting anything. A changed or missing document, additional payment, applied credit, bank match, reconciliation or locked period can block the whole operation. Older postings without a stored document fingerprint must still match their original settings. Deleting a document separately leaves duplicate protection in place.
+
 ### Exclude or restore multiple orders
 
 Select up to 100 unposted orders using the table checkboxes. Choose **Exclude** to set aside orders already recorded elsewhere or **Unexclude** to make excluded orders eligible for posting again. If automatic posting is on, restored orders can post as soon as they are ready. For a mixed selection, each button shows how many orders it affects. Posted orders cannot be selected. If a selected order changes during review, refresh the list and try again. The action updates all affected orders together.

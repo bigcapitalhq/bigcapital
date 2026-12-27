@@ -21630,6 +21630,10 @@ export interface components {
             lines: components["schemas"]["ChannelLineDto"][];
             invoiceId?: number;
             paymentId?: number;
+            /** @description The operator may undo this posting after confirmation. */
+            canUndo?: boolean;
+            /** @description A known reason this posting cannot be undone. */
+            undoBlockedReason?: string;
         };
         SalesChannelDto: {
             configured: boolean;
@@ -21724,7 +21728,7 @@ export interface components {
             channelId?: number;
             revision: string;
             /** @enum {string} */
-            action: "post" | "exclude" | "restore" | "syncRefunds" | "confirmRefund";
+            action: "post" | "undo" | "exclude" | "restore" | "syncRefunds" | "confirmRefund";
             confirmed?: boolean;
             refundId?: string;
             /** Format: date */

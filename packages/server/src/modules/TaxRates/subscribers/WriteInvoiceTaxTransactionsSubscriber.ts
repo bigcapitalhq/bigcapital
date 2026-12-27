@@ -50,7 +50,7 @@ export class WriteInvoiceTaxTransactionsSubscriber {
    * Removes the invoice tax transactions on invoice deleted.
    * @param {ISaleInvoiceEditingPayload}
    */
-  @OnEvent(events.saleInvoice.onDelete)
+  @OnEvent(events.saleInvoice.onDelete, { suppressErrors: false })
   async removeInvoiceTaxTransactionsOnDeleted({
     oldSaleInvoice,
     trx,

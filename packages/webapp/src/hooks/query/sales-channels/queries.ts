@@ -11,6 +11,7 @@ import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
 import { itemsKeys } from '../items/query-keys';
+import { organizationKeys } from '../organization/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
 import { salesChannelRegistersKey } from './query-keys';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
@@ -31,7 +32,7 @@ export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 export type ChannelBulkAction = components['schemas']['ChannelBulkActionDto'];
 
 type RecordCommand =
-  | { action: 'post' | 'exclude' | 'restore' | 'syncRefunds' }
+  | { action: 'post' | 'undo' | 'exclude' | 'restore' | 'syncRefunds' }
   | { action: 'confirmRefund'; refundId: string; refundDate: string };
 
 export type ChannelAction =
@@ -118,16 +119,28 @@ function sendAction(
   }
 }
 
-/** Detects sales posted by the sync worker or another command between register reads. */
-function hasNewSales(data: SalesChannel, previous?: SalesChannel) {
-  const posted = new Set<number>();
+/** Detect sales posted, undone or reposted between register reads, including from another tab. */
+function postingChanges(data: SalesChannel, previous?: SalesChannel) {
+  const prior = new Map<number, ChannelRecord>();
   for (const record of previous?.records ?? []) {
-    if (record.status === 'posted') posted.add(record.id);
+    if (record.status === 'posted') prior.set(record.id, record);
   }
-  return data.records.some(
-    /** Durable register IDs distinguish new postings from already imported sales. */
-    (record) => record.status === 'posted' && !posted.has(record.id),
-  );
+  let posted = false;
+  let reversed = false;
+  for (const record of data.records) {
+    // Durable register IDs distinguish new postings from already imported sales.
+    const original = prior.get(record.id);
+    if (!original) {
+      if (record.status === 'posted') posted = true;
+    } else if (
+      record.status !== 'posted' ||
+      original.invoiceId !== record.invoiceId ||
+      original.paymentId !== record.paymentId
+    ) {
+      reversed = true;
+    }
+  }
+  return { posted, reversed };
 }
 
 /** Detects newly linked credits and payments without refreshing ledgers on every poll. */
@@ -181,42 +194,59 @@ export function useConnections() {
   });
 }
 
-/** Refreshes tracked items and customers on sync, inventory on sale, and ledgers on posting or refund. */
+/** Refresh sales, returns and stock after posting changes even if tracking was disabled later. */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
   data: SalesChannel,
-  manuallyPosted = false,
+  command?: RecordCommand['action'],
 ) {
   const previous = queryClient.getQueryData<SalesChannel>(queryKey);
-  const posted = manuallyPosted || hasNewSales(data, previous);
+  const { posted, reversed } = postingChanges(data, previous);
+  const undo = command === 'undo' || reversed;
+  const salesChanged = command === 'post' || posted || undo;
   const synced = data.lastSyncAt !== previous?.lastSyncAt;
-  if (data.productTrackingEnabled && (posted || synced))
+  if (undo || (data.productTrackingEnabled && (salesChanged || synced)))
     void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
-  if (data.productTrackingEnabled && posted) {
-    void queryClient.invalidateQueries({
-      queryKey: itemsKeys.detail(null).slice(0, 1),
-    });
-    void queryClient.invalidateQueries({
-      queryKey: itemsKeys.associatedInvoices(null).slice(0, 1),
-    });
+  if (undo || (data.productTrackingEnabled && salesChanged)) {
+    for (const key of [
+      itemsKeys.detail(null),
+      itemsKeys.associatedInvoices(null),
+      itemsKeys.warehousesLocation(null),
+      itemsKeys.inventoryCost(),
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: key.slice(0, 1) });
+    }
   }
-  if (!posted && !hasNewRefunds(data, previous)) {
+  if (!salesChanged && !hasNewRefunds(data, previous)) {
     if (data.customerTrackingEnabled && synced)
       void queryClient.invalidateQueries({ queryKey: customersKeys.all() });
     return;
   }
   for (const key of [
     invoicesKeys.all(),
+    invoicesKeys.detail(null).slice(0, 1),
+    invoicesKeys.paymentTransactions(null).slice(0, 1),
     paymentReceivesKeys.all(),
+    paymentReceivesKeys.detail(null).slice(0, 1),
+    paymentReceivesKeys.editPage(null).slice(0, 1),
     creditNotesKeys.all(),
     creditNotesKeys.detail(null).slice(0, 1),
     creditNotesKeys.refund(null).slice(0, 1),
     creditNotesKeys.refundTransaction(null).slice(0, 1),
+    creditNotesKeys.reconcile(null).slice(0, 1),
+    creditNotesKeys.reconciles(null).slice(0, 1),
     accountsKeys.all(),
+    accountsKeys.detail(null).slice(0, 1),
+    accountsKeys.transactions(null).slice(0, 1),
     customersKeys.all(),
+    customersKeys.detail(null).slice(0, 1),
     cashflowAccountsKeys.all(),
+    cashflowAccountsKeys.transactions().slice(0, 1),
+    cashflowAccountsKeys.transactionsInfinity().slice(0, 1),
     financialReportsKeys.all(),
+    financialReportsKeys.transactionsByReference().slice(0, 1),
+    organizationKeys.mutateAbilities(),
   ]) {
     void queryClient.invalidateQueries({ queryKey: key });
   }
@@ -287,7 +317,7 @@ export function useChannelCommands() {
         queryClient,
         queryKey,
         data,
-        action.type === 'record' && action.action === 'post',
+        action.type === 'record' ? action.action : undefined,
       );
       queryClient.setQueryData(queryKey, data);
       // A directory read started before approval can still be in flight on the first visit.
