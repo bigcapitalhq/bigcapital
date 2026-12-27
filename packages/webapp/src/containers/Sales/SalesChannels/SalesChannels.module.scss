@@ -186,11 +186,6 @@
   min-width: min(300px, calc(100vw - 24px));
 }
 
-:global(.#{$ns}-navbar) .storeTrigger:global(.#{$ns}-button) {
-  height: 36px;
-  padding-block: 2px;
-}
-
 .storeLabel {
   display: grid;
   text-align: start;
@@ -223,4 +218,12 @@
   svg {
     flex: none;
   }
+}
+
+.storePicker .connectorName svg {
+  color: var(--color-gray2);
+}
+
+.storePicker :global(.#{$ns}-active) .connectorName svg {
+  color: inherit;
 }
