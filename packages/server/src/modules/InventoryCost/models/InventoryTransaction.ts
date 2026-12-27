@@ -76,7 +76,7 @@ export class InventoryTransaction extends TenantBaseModel {
       costingOrder(query) {
         query
           .orderBy('date', 'ASC')
-          .orderByRaw("FIELD(direction, 'IN', 'OUT')")
+          .orderBy('direction', 'ASC')
           .orderBy('createdAt', 'ASC')
           .orderBy('id', 'ASC');
       },
