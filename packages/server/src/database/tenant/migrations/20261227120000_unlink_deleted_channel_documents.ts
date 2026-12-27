@@ -1,33 +1,24 @@
 import type { Knex } from 'knex';
-import { Model } from 'objection';
 
-class ChannelRecord extends Model {
-  static tableName = 'sales_channel_records';
-  invoice_id: number | null;
-  payment_id: number | null;
-}
-
-class Invoice extends Model {
-  static tableName = 'sales_invoices';
-}
-
-class Payment extends Model {
-  static tableName = 'payment_receives';
-}
+const recordsTable = 'sales_channel_records';
 
 /** Clear links to previously deleted documents without releasing duplicate import claims. */
 export async function up(knex: Knex): Promise<void> {
-  await ChannelRecord.query(knex)
-    .whereNotNull('invoice_id')
-    .whereNotIn('invoice_id', Invoice.query(knex).select('id'))
-    .patch({ invoice_id: null });
-  await ChannelRecord.query(knex)
-    .whereNotNull('payment_id')
-    .whereNotIn('payment_id', Payment.query(knex).select('id'))
-    .patch({ payment_id: null });
+  // Each left join returns the original ID for a surviving document and NULL for a missing one.
+  await knex.raw(
+    `
+      UPDATE ?? AS r
+      LEFT JOIN ?? AS i ON i.id = r.invoice_id
+      LEFT JOIN ?? AS p ON p.id = r.payment_id
+      SET r.invoice_id = i.id, r.payment_id = p.id
+      WHERE (r.invoice_id IS NOT NULL AND i.id IS NULL)
+         OR (r.payment_id IS NOT NULL AND p.id IS NULL)
+    `,
+    [recordsTable, 'sales_invoices', 'payment_receives'],
+  );
 
   await knex.schema.alterTable(
-    ChannelRecord.tableName,
+    recordsTable,
     /** Match the existing invoice index for lookups on every payment deletion. */
     (table) => table.index('payment_id'),
   );
@@ -36,7 +27,7 @@ export async function up(knex: Knex): Promise<void> {
 /** Remove the lookup index without recreating dangling links. */
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.alterTable(
-    ChannelRecord.tableName,
+    recordsTable,
     /** Leave the original invoice index in place. */
     (table) => table.dropIndex('payment_id'),
   );
