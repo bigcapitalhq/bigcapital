@@ -38,6 +38,7 @@ import { estimatesKeys } from '../estimates/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { itemsKeys } from '../items/query-keys';
 import { organizationKeys } from '../organization/query-keys';
+import { salesChannelRegistersKey } from '../sales-channels/query-keys';
 import { settingsKeys } from '../settings/query-keys';
 import { invoicesKeys } from './query-keys';
 import type {
@@ -130,7 +131,9 @@ export function useDeleteInvoice(
   return useMutation({
     ...props,
     mutationFn: (id: number) => deleteSaleInvoice(fetcher, id),
+    /** Refresh the order register and other records linked to the deleted invoice. */
     onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
       queryClient.invalidateQueries({ queryKey: invoicesKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: estimatesKeys.all() });
       commonInvalidateQueries(queryClient);
@@ -157,7 +160,11 @@ export function useBulkDeleteInvoices(
       ids: number[];
       skipUndeletable?: boolean;
     }) => bulkDeleteSaleInvoices(fetcher, { ids, skipUndeletable }),
-    onSuccess: () => commonInvalidateQueries(queryClient),
+    /** Refresh order links and accounting data after the batch completes. */
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
+      commonInvalidateQueries(queryClient);
+    },
   });
 }
 

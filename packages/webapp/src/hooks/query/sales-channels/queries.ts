@@ -12,6 +12,7 @@ import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
 import { itemsKeys } from '../items/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
+import { salesChannelRegistersKey } from './query-keys';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
 import {
@@ -138,17 +139,14 @@ function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
   return false;
 }
 
-/** Shares a tenant and provider prefix across the directory and its registers. */
+/** Scopes the directory and its registers to the current organization and provider. */
 function useChannelKeys() {
-  const root = [
-    'sales-channels',
-    useAuthOrganizationId(),
-    'woocommerce',
-  ] as const;
+  const scope = [useAuthOrganizationId(), 'woocommerce'] as const;
   return {
-    connections: [...root, 'connections'] as const,
+    connections: ['sales-channels', ...scope, 'connections'] as const,
     /** Keeps every register independent, including paused and disconnected stores. */
-    register: (channelId: number) => [...root, channelId] as const,
+    register: (channelId: number) =>
+      [...salesChannelRegistersKey, ...scope, channelId] as const,
   };
 }
 

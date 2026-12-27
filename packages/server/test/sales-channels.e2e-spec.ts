@@ -3035,6 +3035,40 @@ async function multipleStores() {
       ...south.mappings,
       version: rotated.version,
     });
+
+    // Bulk validation rolls back the deletion and must leave the order unchanged.
+    const validation = await post('/payments-received/validate-bulk-delete', {
+      ids: [alsoPosted.paymentId],
+    }).expect(201);
+    expect(validation.body.deletable_ids).toEqual([alsoPosted.paymentId]);
+    expect((await state(b)).records[0].paymentId).toBe(alsoPosted.paymentId);
+
+    await request(app.getHttpServer())
+      .delete('/payments-received/' + alsoPosted.paymentId)
+      .set(authHeaders())
+      .expect(200);
+    const [unpaid] = (await state(b)).records;
+    expect(unpaid.paymentId).toBeUndefined();
+    expect(unpaid.invoiceId).toBe(alsoPosted.invoiceId);
+
+    await request(app.getHttpServer())
+      .delete('/sale-invoices/' + alsoPosted.invoiceId)
+      .set(authHeaders())
+      .expect(200);
+    const [unlinked] = (await state(b)).records;
+    expect(unlinked.invoiceId).toBeUndefined();
+    expect(unlinked.paymentId).toBeUndefined();
+    expect(unlinked.status).toBe('posted');
+    expect(unlinked.refunds).toEqual(alsoPosted.refunds);
+    expect(unlinked.issues).toContainEqual(expect.stringMatching(/missing/i));
+    expect(
+      await SalesChannelRecord.query(db).findById(alsoPosted.id),
+    ).toMatchObject({
+      invoiceId: null,
+      paymentId: null,
+      paymentClaim: expect.any(String),
+    });
+    expect((await state(a)).records[0]).toEqual(posted);
   } finally {
     // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
     const created = await SalesChannel.query(db).findOne({
