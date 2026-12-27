@@ -1,4 +1,10 @@
-import { Dialog, DialogBody, FormGroup, InputGroup } from '@blueprintjs/core';
+import {
+  Classes,
+  Dialog,
+  DialogBody,
+  FormGroup,
+  InputGroup,
+} from '@blueprintjs/core';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import type { ChannelDialogProps } from '@/containers/Sales/SalesChannels/SalesChannelsPage';
@@ -55,6 +61,7 @@ export function WooCommerceConnectionDialog({
             <InputGroup
               id="channel-url"
               name="storeUrl"
+              size="large"
               dir="ltr"
               type="url"
               maxLength={1024}
@@ -74,12 +81,15 @@ export function WooCommerceConnectionDialog({
             <InputGroup
               id="channel-name"
               name="name"
+              size="large"
               defaultValue={channel.name}
               placeholder={defaultName}
               maxLength={100}
             />
           </FormGroup>
-          <p>{intl.get('sales_channels.authorization_hint')}</p>
+          <p className={Classes.TEXT_MUTED}>
+            {intl.get('sales_channels.authorization_hint')}
+          </p>
         </DialogBody>
         <ChannelFooter
           {...footer}
