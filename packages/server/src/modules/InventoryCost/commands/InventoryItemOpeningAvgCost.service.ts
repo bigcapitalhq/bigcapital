@@ -1,3 +1,4 @@
+import * as moment from 'moment';
 import { Inject, Injectable } from '@nestjs/common';
 import { TenantModelProxy } from '../../System/models/TenantBaseModel';
 import { InventoryCostLotTracker } from '../models/InventoryCostLotTracker';
@@ -24,7 +25,8 @@ export class InventoryItemOpeningAvgCostService {
   public async getOpeningAverageCost(closingDate: Date, itemId: number) {
     const commonBuilder = (builder: any) => {
       if (closingDate) {
-        builder.where('date', '<', closingDate);
+        // Cuts off at the start of the day, where the cost replay begins.
+        builder.where('date', '<', moment(closingDate).format('YYYY-MM-DD'));
       }
       builder.where('item_id', itemId);
       builder.sum('rate as rate');
