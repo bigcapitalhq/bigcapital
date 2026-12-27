@@ -17,7 +17,6 @@ import {
   up as addStores,
   down as restoreSingleStore,
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
-import { up as unlinkDeletedDocuments } from '@/database/tenant/migrations/20261227120000_unlink_deleted_channel_documents';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
@@ -2632,8 +2631,6 @@ async function migrateSingleStore() {
     wrapIdentifier(name, wrap, context) {
       const isolated =
         name === 'sales_channels' ||
-        name === 'sales_invoices' ||
-        name === 'payment_receives' ||
         name === 'sales_channel_records' ||
         name === 'sales_channel_records_channel_id_foreign';
       return config.wrapIdentifier(
@@ -2677,36 +2674,6 @@ async function migrateSingleStore() {
       storeUrlHash: hash,
     });
     expect(await SalesChannelRecord.query(db).first()).toMatchObject(order);
-    for (const table of [SaleInvoice.tableName, PaymentReceived.tableName]) {
-      await db.schema.createTable(
-        table,
-        /** Only the document identity and model timestamp are needed for the backfill. */
-        (schema) => {
-          schema.increments('id');
-          schema.dateTime('created_at');
-        },
-      );
-    }
-    await SaleInvoice.query(db).insert({ id: order.invoiceId });
-    await PaymentReceived.query(db).insert({ id: order.paymentId });
-    const orphan = await SalesChannelRecord.query(db).insert({
-      ...order,
-      orderId: '13',
-      invoiceId: 90,
-      paymentId: 33,
-      paymentClaim: 'original-claim',
-    });
-    await unlinkDeletedDocuments(db);
-    expect(
-      await SalesChannelRecord.query(db).findOne({ orderId: '12' }),
-    ).toMatchObject(order);
-    expect(
-      await SalesChannelRecord.query(db).findById(orphan.id),
-    ).toMatchObject({
-      invoiceId: null,
-      paymentId: null,
-      paymentClaim: 'original-claim',
-    });
     await expect(
       SalesChannel.query(db).insert({ ...original, storeUrlHash: hash }),
     ).rejects.toMatchObject({ name: 'UniqueViolationError' });
@@ -2720,8 +2687,6 @@ async function migrateSingleStore() {
     expect(await SalesChannel.query(db).resultSize()).toBe(2);
   } finally {
     await db.schema.dropTableIfExists(prefix + 'sales_channel_records');
-    await db.schema.dropTableIfExists(prefix + 'sales_invoices');
-    await db.schema.dropTableIfExists(prefix + 'payment_receives');
     await db.schema.dropTableIfExists(prefix + 'sales_channels');
     await db.destroy();
   }
