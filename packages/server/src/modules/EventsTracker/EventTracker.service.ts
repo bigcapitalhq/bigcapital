@@ -61,8 +61,21 @@ export class EventTrackerService {
    *
    * @param event - Event details to enrich with the workspace and user IDs.
    */
-  public async trackEvent(event: Omit<EventMessage, 'distinctId'>) {
-    if (!this.posthog || this.cls.get<number>('userId') == null) return;
+  public trackEvent(event: Omit<EventMessage, 'distinctId'>) {
+    return this.trackEvents([event]);
+  }
+
+  /** Resolve the workspace and user once for all events from a single action. */
+  public async trackEvents(
+    events: readonly Omit<EventMessage, 'distinctId'>[],
+  ): Promise<void> {
+    if (
+      !events.length ||
+      !this.posthog ||
+      this.cls.get<number>('userId') == null
+    ) {
+      return;
+    }
 
     const tenant = await this.tenancyContext.getTenant();
     const authorizedUser = await this.tenancyContext.getSystemUser();
@@ -70,15 +83,17 @@ export class EventTrackerService {
     if (!tenant || !authorizedUser) {
       throw new Error('Tenant or authorized user not found');
     }
-    const properties = {
-      ...event.properties,
-      tenantId: tenant.id,
-      userId: authorizedUser.id,
-    };
-    this.trackEventForIdentity({
-      ...event,
-      distinctId: this.getDistinctId(tenant.id, authorizedUser.id),
-      properties,
-    });
+    const distinctId = this.getDistinctId(tenant.id, authorizedUser.id);
+    for (const event of events) {
+      this.trackEventForIdentity({
+        ...event,
+        distinctId,
+        properties: {
+          ...event.properties,
+          tenantId: tenant.id,
+          userId: authorizedUser.id,
+        },
+      });
+    }
   }
 }

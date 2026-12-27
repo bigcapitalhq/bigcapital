@@ -6,6 +6,49 @@ import { events } from '@/common/events/events';
 import { CommandOrganizationValidators } from './CommandOrganizationValidators.service';
 import { TenantRepository } from '@/modules/System/repositories/Tenant.repository';
 import { Injectable } from '@nestjs/common';
+import { isEmpty, isEqual, omitBy, snakeCase } from 'lodash';
+import type { PreferenceChange } from '@/modules/Settings/Settings.types';
+
+const organizationPreferences = [
+  'name',
+  'industry',
+  'location',
+  'baseCurrency',
+  'timezone',
+  'fiscalYear',
+  'language',
+  'dateFormat',
+  'taxNumber',
+  'address',
+  'primaryColor',
+  'logoKey',
+] as const satisfies readonly (keyof UpdateOrganizationDto)[];
+
+/** Compare submitted General and Branding fields without exposing organization details. */
+function getOrganizationChanges(
+  previous: UpdateOrganizationDto,
+  update: UpdateOrganizationDto,
+): PreferenceChange[] {
+  const changes: PreferenceChange[] = [];
+  for (const key of organizationPreferences) {
+    if (update[key] === undefined) continue;
+    const unchanged =
+      key === 'address'
+        ? isEqual(
+            omitBy(previous?.address, isEmpty),
+            omitBy(update.address, isEmpty),
+          )
+        : (previous?.[key] ?? '') === (update[key] ?? '');
+    if (!unchanged) {
+      const group =
+        key === 'primaryColor' || key === 'logoKey'
+          ? 'branding'
+          : 'organization';
+      changes.push({ group, key: snakeCase(key) });
+    }
+  }
+  return changes;
+}
 
 @Injectable()
 export class UpdateOrganizationService {
@@ -45,6 +88,8 @@ export class UpdateOrganizationService {
         },
       );
     }
-    await this.eventEmitter.emitAsync(events.organization.metadataUpdated);
+    await this.eventEmitter.emitAsync(events.organization.metadataUpdated, {
+      changes: getOrganizationChanges(tenant.metadata, organizationDTO),
+    });
   }
 }

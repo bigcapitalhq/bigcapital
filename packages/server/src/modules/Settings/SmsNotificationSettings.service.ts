@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { SETTINGS_PROVIDER } from './Settings.types';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
+import { type PreferenceChange, SETTINGS_PROVIDER } from './Settings.types';
 import { SettingsStore } from './SettingsStore';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { SmsNotificationSettingResponseDto } from './dtos/SmsNotificationSettings.dto';
@@ -26,9 +28,11 @@ export interface SmsNotificationDto {
 
 @Injectable()
 export class SmsNotificationSettingsService {
+  /** Load tenant settings and publish changes after a successful edit. */
   constructor(
     @Inject(SETTINGS_PROVIDER)
     private readonly settingsStore: () => SettingsStore,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   private readonly notifications: SmsNotificationMeta[] = [
@@ -167,7 +171,7 @@ export class SmsNotificationSettingsService {
   }
 
   /**
-   * Edits the given SMS notification settings.
+   * Edits SMS notification settings and reports changes to the effective template and switch.
    * @param {string} key - Notification key.
    * @param {SmsNotificationDto} dto - Update DTO.
    * @returns {Promise<Record<string, unknown>>}
@@ -178,6 +182,7 @@ export class SmsNotificationSettingsService {
   ): Promise<SmsNotificationSettingResponseDto> {
     const store = await this.settingsStore();
     const notification = this.findNotification(key);
+    const previous = this.toResponse(store, notification);
 
     const messageText =
       dto.messageText ?? dto.message_text ?? dto.smsMessage ?? dto.sms_message;
@@ -210,7 +215,24 @@ export class SmsNotificationSettingsService {
 
     await store.save();
 
-    return this.toResponse(store, notification);
+    const updated = this.toResponse(store, notification);
+    const changes: PreferenceChange[] = [];
+    if (previous.smsMessage !== updated.smsMessage) {
+      changes.push({ group: 'sms-notification', key: `sms-message.${key}` });
+    }
+    if (previous.isNotificationEnabled !== updated.isNotificationEnabled) {
+      changes.push({
+        group: 'sms-notification',
+        key: `sms-notification-enable.${key}`,
+        enabled: updated.isNotificationEnabled,
+      });
+    }
+    if (changes.length) {
+      await this.eventEmitter.emitAsync(events.settings.preferencesChanged, {
+        changes,
+      });
+    }
+    return updated;
   }
 
   /**

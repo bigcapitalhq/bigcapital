@@ -50,6 +50,7 @@ export const events = {
   },
 
   settings: {
+    preferencesChanged: 'onPreferencesChanged',
     accountingBasisUpdated: 'onAccountingBasisUpdated',
     enterpriseLicenseChanged: 'onEnterpriseLicenseChanged',
   },

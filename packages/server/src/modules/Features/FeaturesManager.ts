@@ -46,6 +46,11 @@ export class FeaturesManager {
     return this.drive.getSnapshot();
   }
 
+  /** Reads a feature's default without loading the workspace settings again. */
+  public getDefaultValue(feature: string): boolean {
+    return this.drive.getDefaultValue(feature);
+  }
+
   /** Verifies that a feature switch can be changed through preferences. */
   public assertConfigurable(feature: string): void {
     this.drive.assertConfigurable(feature);
