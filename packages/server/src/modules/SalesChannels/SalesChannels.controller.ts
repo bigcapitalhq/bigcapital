@@ -1,7 +1,6 @@
 import type { Ability } from '@casl/ability';
 import {
   Body,
-  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -13,7 +12,6 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { canPost } from './ChannelPayments';
 import {
   ChannelActionDto,
   ChannelBulkActionDto,
@@ -23,7 +21,6 @@ import {
   ChannelStatusDto,
   SalesChannelDto,
 } from './SalesChannel.dto';
-import { canRefund } from './ChannelRefunds';
 import { SalesChannelsService } from './SalesChannels.service';
 import type { ChannelConnector } from './ChannelConnector';
 
@@ -45,12 +42,7 @@ export abstract class ChannelOperations {
 
   /** Returns the exact store that handled a command, even if another connection was just added. */
   protected register(request: ChannelRequest, channelId?: number | null) {
-    return this.channels.getChannel(
-      canPost(request.ability),
-      this.connector,
-      canRefund(request.ability),
-      channelId,
-    );
+    return this.channels.getChannel(request.ability, this.connector, channelId);
   }
 
   /** Pauses, resumes or disconnects the store without deleting import history. */
@@ -109,16 +101,11 @@ export abstract class ChannelOperations {
     @Body() body: ChannelActionDto,
     @Req() request: ChannelRequest,
   ) {
-    if (body.action === 'post' && !canPost(request.ability)) {
-      throw new ForbiddenException(
-        'Creating invoices and payments requires both permissions.',
-      );
-    }
     const channelId = await this.channels.act(
       id,
       body,
       this.connector,
-      canRefund(request.ability),
+      request.ability,
     );
     return this.register(request, channelId);
   }

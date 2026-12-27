@@ -30,10 +30,10 @@ export class RefundSyncCreditNoteBalanceSubscriber {
   }
 
   /**
-   * Decrement credit note refunded amount once associated refuned transaction deleted.
+   * Decrement the credit note's refunded amount when a refund is deleted.
    * @param {IRefundCreditNoteDeletedPayload} payload -
    */
-  @OnEvent(events.creditNote.onRefundDeleted)
+  @OnEvent(events.creditNote.onRefundDeleted, { suppressErrors: false })
   async decrementRefundedAmountOnceRefundDeleted({
     trx,
     oldRefundCredit,

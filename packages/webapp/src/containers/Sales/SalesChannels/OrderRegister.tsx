@@ -4,6 +4,7 @@ import {
 } from '@bigcapitalhq/blueprintjs-react-table';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import {
+  Alert,
   Button,
   Callout,
   Checkbox,
@@ -17,7 +18,11 @@ import {
   Popover,
   Tag,
 } from '@blueprintjs/core';
-import { DotsThreeIcon, FileLinesIcon } from '@blueprintjs/icons/next';
+import {
+  ArrowArcLeftIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { isValid, parseISO } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
@@ -152,11 +157,19 @@ interface RegisterProps {
   filters: OrderFilters;
   compact: boolean;
   open: (record: ChannelRecord) => void;
+  undo: (record: ChannelRecord) => void;
 }
 
 /** Protect an order as soon as either accounting document is linked. */
 function isPosted(order: ChannelRecord) {
   return order.status === 'posted' || !!order.invoiceId || !!order.paymentId;
+}
+
+/** Hide Undo when the server withheld access, including for unposted orders. */
+function showUndo(order: ChannelRecord) {
+  return (
+    order.status === 'posted' && (order.canUndo || !!order.undoBlockedReason)
+  );
 }
 
 /** Filters synced orders by status and search text across all pages. */
@@ -198,6 +211,8 @@ function filterOrders(
 /** Shows the original order total before deducting any refunds. */
 function orderColumns(
   open: RegisterProps['open'],
+  undo: RegisterProps['undo'],
+  enabled: boolean,
   formatOrderDate: (date: string) => string,
 ) {
   return column.columns([
@@ -260,6 +275,10 @@ function orderColumns(
         function review() {
           open(row.original);
         }
+        /** Bind the warning to the posting visible when the menu was opened. */
+        function confirmUndo() {
+          undo(row.original);
+        }
         return (
           <Popover
             minimal
@@ -271,6 +290,16 @@ function orderColumns(
                   text={intl.get('sales_channels.details')}
                   onClick={review}
                 />
+                {showUndo(row.original) && (
+                  <MenuItem
+                    icon={<ArrowArcLeftIcon aria-hidden />}
+                    text={intl.get('sales_channels.undo')}
+                    intent={Intent.DANGER}
+                    disabled={!enabled || !row.original.canUndo}
+                    title={row.original.undoBlockedReason}
+                    onClick={confirmUndo}
+                  />
+                )}
               </Menu>
             }
           >
@@ -307,6 +336,7 @@ export function OrderRegister({
   filters,
   compact,
   open,
+  undo,
 }: RegisterProps) {
   const [columnSizing, setColumnSizing] = useMemorizedColumnsWidths(
     TABLES.SALES_CHANNELS,
@@ -314,8 +344,8 @@ export function OrderRegister({
   const formatOrderDate = useOrderDateFormatter();
   const columns = useMemo(
     /** Keeps column definitions stable when a dialog opens or the filters change. */
-    () => orderColumns(open, formatOrderDate),
-    [open, formatOrderDate],
+    () => orderColumns(open, undo, active && !busy, formatOrderDate),
+    [open, undo, active, busy, formatOrderDate],
   );
   const rows = useMemo(
     /** Preserves the current page when unrelated store controls change. */
@@ -403,9 +433,70 @@ export function OrderRegister({
   );
 }
 
+/** Confirm deletion of the sale and the linked credit notes and refund payments together. */
+export function UndoPostingAlert({
+  record,
+  channel,
+  busy,
+  close,
+  submit,
+}: ChannelDialogProps<'name'> & { record: ChannelRecord }) {
+  let credits = 0;
+  let payments = 0;
+  for (const refund of record.refunds ?? []) {
+    if (refund.creditNoteId) credits++;
+    if (refund.refundPaymentId) payments++;
+  }
+
+  /** Send only the reviewed order revision, leaving document selection to the server. */
+  function confirm() {
+    if (busy || !record.canUndo) return;
+    submit({
+      type: 'record',
+      action: 'undo',
+      id: record.id,
+      revision: record.revision,
+    });
+  }
+
+  return (
+    <Alert
+      isOpen
+      canEscapeKeyCancel={!busy}
+      intent={Intent.DANGER}
+      icon={<ArrowArcLeftIcon />}
+      className={styles.dialog}
+      confirmButtonText={intl.get('sales_channels.undo')}
+      cancelButtonText={intl.get('cancel')}
+      onConfirm={confirm}
+      onCancel={close}
+      loading={busy}
+    >
+      <p>
+        <strong>
+          {intl.get('sales_channels.undo_title', {
+            number: record.number,
+            store: channel.name,
+          })}
+        </strong>
+      </p>
+      <p>
+        {intl.get('sales_channels.undo_sale', {
+          amount: money(record.total, record.currency),
+        })}{' '}
+        {credits > 0 &&
+          intl.get('sales_channels.undo_refunds', { credits, payments })}
+      </p>
+      <p>{intl.get('sales_channels.undo_store')}</p>
+      <p>{intl.get('sales_channels.undo_excluded')}</p>
+    </Alert>
+  );
+}
+
 interface OrderProps extends ChannelDialogProps {
   record: ChannelRecord;
   mappings: () => void;
+  undo: RegisterProps['undo'];
 }
 
 /** Reviews immutable source amounts and requires explicit approval of each eligible sale. */
@@ -416,6 +507,7 @@ export function OrderDialog({
   busy,
   submit,
   mappings,
+  undo,
 }: OrderProps) {
   const [confirmed, setConfirmed] = useState(false);
   const formatOrderDate = useOrderDateFormatter();
@@ -489,6 +581,10 @@ export function OrderDialog({
       revision: record.revision,
       action: record.status === 'excluded' ? 'restore' : 'exclude',
     });
+  }
+  /** Keep the details open behind the warning in case the user cancels. */
+  function confirmUndo() {
+    undo(record);
   }
   /** Formats a line or order total in the source currency. */
   function format(value: number) {
@@ -652,6 +748,17 @@ export function OrderDialog({
         {record.status === 'ready' && !channel.canPost && (
           <p>{intl.get('sales_channels.permission')}</p>
         )}
+        {record.undoBlockedReason &&
+          !record.issues.includes(record.undoBlockedReason) && (
+            <Callout intent={Intent.WARNING}>
+              {record.undoBlockedReason}
+            </Callout>
+          )}
+        {active && record.status === 'excluded' && channel.autoPostEnabled && (
+          <Callout intent={Intent.WARNING}>
+            {intl.get('sales_channels.restore_auto_post')}
+          </Callout>
+        )}
       </DialogBody>
       <DialogFooter
         actions={
@@ -671,6 +778,17 @@ export function OrderDialog({
                   {intl.get('sales_channels.payment')}
                 </Button>
               )}
+            {showUndo(record) && (
+              <Button
+                minimal
+                icon={<ArrowArcLeftIcon />}
+                intent={Intent.DANGER}
+                disabled={busy || !active || !record.canUndo}
+                onClick={confirmUndo}
+              >
+                {intl.get('sales_channels.undo')}
+              </Button>
+            )}
             {!posted && active && (
               <Button minimal disabled={busy} onClick={toggleExclude}>
                 {intl.get(

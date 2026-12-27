@@ -1045,6 +1045,197 @@ function registerOrders(length = 26) {
   );
 }
 
+/** Undo a sale and its linked refunds from one confirmation without moving money. */
+test("undo a WooCommerce posting with credit notes and refund payments", async ({
+  page,
+}) => {
+  const [record] = registerOrders(1);
+  const refunds = [
+    { id: "18", date: record.date, amount: 4, paid: true },
+    { id: "19", date: record.date, amount: 6, paid: false },
+  ];
+  const order = { ...record, source_status: "refunded", refund_total: 10 };
+  const posted = {
+    ...order,
+    status: "posted",
+    can_undo: true,
+    invoice_id: 21,
+    payment_id: 22,
+    refunds: [
+      { ...refunds[0], credit_note_id: 31, refund_payment_id: 41 },
+      { ...refunds[1], credit_note_id: 32 },
+    ],
+  };
+  const store = {
+    id: 1,
+    configured: true,
+    status: "connected",
+    name: "North Shop",
+    store_url: "https://shop.example.com",
+    auto_post_enabled: true,
+    version: 1,
+  };
+  const requests: unknown[] = [];
+  const excluded = {
+    ...order,
+    status: "excluded",
+    revision: "a".repeat(64),
+    refunds,
+  };
+  let current: typeof posted | typeof excluded = posted;
+  await page.route(
+    "**/api/sales-channels/woocommerce?channel_id=1",
+    /** Preserve the WooCommerce refunds when only their Bigcapital documents are removed. */
+    (route) => route.fulfill({ json: { ...store, records: [current] } }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/records/1/action",
+    /** Return a fresh revision for each confirmed change. */
+    (route) => {
+      const body = route.request().postDataJSON();
+      requests.push(body);
+      current =
+        body.action === "undo"
+          ? excluded
+          : { ...excluded, status: "ready", revision: "b".repeat(64) };
+      return route.fulfill({ json: { ...store, records: [current] } });
+    },
+  );
+
+  await page.goto("/sales-channels");
+  const row = page.getByTestId("channel-order-1");
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  const status = page.getByRole("combobox", { name: "Status" });
+  await status.click();
+  await page.getByRole("option", { name: "Posted", exact: true }).click();
+  const warning = page.getByRole("alertdialog");
+  const dialog = page.getByRole("dialog");
+  const undo = { name: "Undo posting", exact: true };
+  await page.getByRole("button", { name: "Actions for order #A1" }).click();
+  await page.getByRole("menuitem", undo).click();
+  await expect(warning).toContainText("order #A1 from North Shop");
+  await expect(warning).toContainText("invoice and payment for USD 10.00");
+  await expect(warning).toContainText("2 credit notes and 1 refund payment");
+  await expect(warning).toContainText("No money moves.");
+  await expect(warning).toContainText("may sync to connected stores");
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await expect(warning).toHaveCount(0);
+  await row.click();
+  await dialog.getByRole("button", undo).click();
+  await expect(warning).toContainText("stay Excluded");
+  expect(requests).toEqual([]);
+  await warning.getByRole("button", undo).click();
+  await expect(warning).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await expect(
+    page.getByText("Posting undone. Order #A1 moved to Excluded."),
+  ).toBeVisible();
+  expect(requests).toEqual([
+    {
+      channel_id: 1,
+      revision: posted.revision,
+      action: "undo",
+      confirmed: true,
+    },
+  ]);
+  await page.getByRole("button", { name: "View excluded orders" }).click();
+  await expect(status).toHaveText("Excluded");
+  await row.click();
+  await expect(dialog).toContainText("Refund #18");
+  await expect(dialog).toContainText(
+    "Restoring this order may post it immediately",
+  );
+  await expect(
+    dialog.getByRole("button", {
+      name: /^View (invoice|payment|credit note|refund payment)$/,
+    }),
+  ).toHaveCount(0);
+  await expect(dialog.getByRole("button", undo)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Restore order" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(requests[1]).toEqual({
+    channel_id: 1,
+    revision: excluded.revision,
+    action: "restore",
+    confirmed: false,
+  });
+});
+
+/** Guard missing permissions and refresh after a stale undo confirmation. */
+test("WooCommerce undo respects access and refreshes a changed posting", async ({
+  page,
+}) => {
+  const [first, second] = registerOrders(2);
+  const restricted = {
+    ...first,
+    status: "posted",
+    invoice_id: 4,
+    payment_id: 5,
+  };
+  const posted = { ...second, status: "posted", invoice_id: 6, payment_id: 7 };
+  const reason = "Unmatch the bank transaction before undoing this posting.";
+  let attempts = 0;
+  await page.route(
+    "**/api/sales-channels/woocommerce?channel_id=1",
+    /** The refresh reports the new dependency from another operator. */
+    (route) =>
+      route.fulfill({
+        json: {
+          id: 1,
+          configured: true,
+          status: "connected",
+          name: "WooCommerce",
+          store_url: "https://shop.example.com",
+          version: 1,
+          records: [
+            restricted,
+            attempts
+              ? { ...posted, can_undo: false, undo_blocked_reason: reason }
+              : { ...posted, can_undo: true },
+          ],
+        },
+      }),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/records/2/action",
+    /** Reject the request without changing the sale or retrying the command. */
+    (route) => {
+      attempts++;
+      return route.fulfill({
+        status: 409,
+        json: { message: "The posting has changed." },
+      });
+    },
+  );
+  await page.goto("/sales-channels");
+  const undo = { name: "Undo posting", exact: true };
+  const dialog = page.getByRole("dialog");
+  await page.getByTestId("channel-order-1").click();
+  await expect(dialog).toContainText("View payment");
+  await expect(dialog.getByRole("button", undo)).toHaveCount(0);
+  await dialog.getByText("Close", { exact: true }).click();
+  await page.getByRole("button", { name: "Actions for order #A2" }).click();
+  await page.getByRole("menuitem", undo).click();
+  const warning = page.getByRole("alertdialog");
+  await expect(warning).toContainText("order #A2 from WooCommerce");
+  await expect(warning).not.toContainText("credit note");
+  const refresh = page.waitForResponse(
+    "**/api/sales-channels/woocommerce?channel_id=1",
+  );
+  await warning.getByRole("button", undo).click();
+  await expect(page.getByText("The posting has changed.")).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await refresh;
+  await page.getByRole("button", { name: "Actions for order #A2" }).click();
+  await expect(page.getByRole("menuitem", undo)).toBeDisabled();
+  await page.getByRole("menuitem", { name: "View details" }).click();
+  await expect(dialog).toContainText(reason);
+  await expect(dialog.getByRole("button", undo)).toBeDisabled();
+  await expect(dialog).toContainText("View invoice");
+  expect(attempts).toBe(1);
+});
+
 /** Keep bulk decisions limited to checked, unposted orders and their reviewed revisions. */
 test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   const records = registerOrders(102);

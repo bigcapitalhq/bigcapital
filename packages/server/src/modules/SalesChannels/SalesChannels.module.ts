@@ -8,6 +8,8 @@ import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.modu
 import { FeaturesModule } from '../Features/Features.module';
 import { SalesChannelsService } from './SalesChannels.service';
 import { ChannelPostingService } from './ChannelPosting.service';
+import { ChannelUndoService } from './ChannelUndo.service';
+import { ChannelUndoRefundsService } from './ChannelUndoRefunds.service';
 import { ChannelPostingSubscriber } from './ChannelPosting.subscriber';
 import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelCustomerService } from './ChannelCustomer.service';
@@ -27,6 +29,8 @@ import { ChannelMappingsService } from './ChannelMappings.service';
     SalesChannelsService,
     ChannelMappingsService,
     ChannelPostingService,
+    ChannelUndoService,
+    ChannelUndoRefundsService,
     ChannelPostingSubscriber,
     ChannelProductService,
     ChannelCustomerService,

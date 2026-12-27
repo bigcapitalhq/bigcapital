@@ -44,7 +44,7 @@ type PaidInvoice = Pick<
 > &
   Pick<PaymentReceived, 'depositAccountId'>;
 
-interface OriginalSale {
+export interface OriginalSale {
   customerId: number;
   branchId?: number;
   clearingAccountId: number;
@@ -276,7 +276,7 @@ export class ChannelRefundService {
   }
 
   /** Reverse the original document accounts even after a change to the store mappings. */
-  private async originalSale(
+  async originalSale(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
     order: OrderSnapshot,
@@ -317,7 +317,7 @@ export class ChannelRefundService {
       (sale.taxAmountWithheld ?? 0) !== order.tax
     )
       throw new ConflictException(
-        'Review the original invoice and its payment before syncing refunds.',
+        'Review the original invoice and its payment before continuing.',
       );
     const entries = await ItemEntry.query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: row.invoiceId })
@@ -452,7 +452,7 @@ export class ChannelRefundService {
   }
 
   /** Reject any incomplete native ledger write before the order's transaction can commit. */
-  private async verifyLedger(
+  async verifyLedger(
     trx: Knex.Transaction,
     type: 'CreditNote' | 'RefundCreditNote',
     id: number,

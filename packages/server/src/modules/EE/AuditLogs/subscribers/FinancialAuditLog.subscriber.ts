@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ChannelPostingUndone } from '@/modules/SalesChannels/ChannelUndo.service';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Knex } from 'knex';
 import { events } from '@/common/events/events';
@@ -170,6 +171,16 @@ export class FinancialAuditLogSubscriber {
     metadata: Record<string, unknown>,
   ) {
     await this.auditLog.record({ trx, action, subject, subjectId, metadata });
+  }
+
+  /** Keep the order and all former document identities together after a posting is undone. */
+  @OnEvent(events.salesChannel.onPostingUndone, { suppressErrors: false })
+  async onChannelPostingUndone({
+    trx,
+    recordId,
+    metadata,
+  }: ChannelPostingUndone) {
+    await this.write(trx, 'reverted', 'SalesChannelRecord', recordId, metadata);
   }
 
   // --- Bills ---

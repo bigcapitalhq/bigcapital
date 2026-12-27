@@ -59325,6 +59325,14 @@
           },
           "paymentId": {
             "type": "number"
+          },
+          "canUndo": {
+            "type": "boolean",
+            "description": "The operator may undo this posting after confirmation."
+          },
+          "undoBlockedReason": {
+            "type": "string",
+            "description": "A known reason this posting cannot be undone."
           }
         },
         "required": [
@@ -59640,6 +59648,7 @@
             "type": "string",
             "enum": [
               "post",
+              "undo",
               "exclude",
               "restore",
               "syncRefunds",
