@@ -9,7 +9,7 @@ describe('InventoryTransaction', () => {
       .toSQL();
 
     expect(sql).toContain(
-      "order by `date` ASC, `direction` ASC, `createdAt` ASC, `id` ASC",
+      'order by `date` ASC, `direction` ASC, `createdAt` ASC, `id` ASC',
     );
   });
 });
