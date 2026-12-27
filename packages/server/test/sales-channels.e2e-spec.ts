@@ -19,8 +19,10 @@ import {
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
-import { Item } from '@/modules/Items/models/Item';
+import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
+import { Account } from '@/modules/Accounts/models/Account.model';
 import { Customer } from '@/modules/Customers/models/Customer';
+import { Item } from '@/modules/Items/models/Item';
 import { SalesChannelCustomer } from '@/modules/SalesChannels/models/SalesChannelCustomer';
 import {
   isMissingChannelSchema,
@@ -55,6 +57,7 @@ import {
   WooCommerceScanLimit,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
 import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
+import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import type {
   WooOrder,
@@ -348,6 +351,83 @@ function deliverKeys(body: object) {
     .post(authorize + '/callback')
     .send(body);
 }
+
+/** Connect two stores concurrently without duplicating the workspace's default accounting records. */
+async function defaultMappings() {
+  mockWebhooks();
+  jest.spyOn(app.get(WooCommerceClient), 'probe').mockResolvedValue(undefined);
+  jest
+    .spyOn(AccountsSettingsService.prototype, 'getAccountsSettings')
+    .mockResolvedValue({ accountCodeRequired: true, accountCodeUnique: true });
+  const db = await getTenantDb();
+  const currencyCode = await getBaseCurrency();
+  const urls = [
+    'https://' + randomUUID() + '.example.test',
+    'https://' + randomUUID() + '.example.test',
+  ];
+  const names = [
+    'WooCommerce Sales Income',
+    'WooCommerce Shipping Income',
+    'WooCommerce Fee Income',
+  ];
+  const existing = await Account.query(db)
+    .select('id', 'code')
+    .whereIn('name', names);
+  const approvals = [];
+  for (const url of urls) {
+    const grant = await beginAuthorization(0, url);
+    await deliverKeys(grant.callback).expect(200);
+    approvals.push(grant.approval);
+  }
+  try {
+    const results = await Promise.all([
+      post(finish, approvals[0]),
+      post(finish, approvals[1]),
+    ]);
+    const customers = await Customer.query(db).select('id').where({
+      displayName: 'WooCommerce Customers',
+      currencyCode,
+      active: true,
+    });
+    expect(customers).toHaveLength(1);
+    const accounts = await Account.query(db)
+      .select('id', 'name', 'code')
+      .where({ currencyCode, active: true, accountType: 'income' })
+      .whereIn('name', names);
+    expect(accounts).toHaveLength(3);
+    const ids = new Map<string, number>();
+    for (const account of accounts) {
+      const prior = existing.find(
+        /** Preserve any code the workspace already assigned to this account. */
+        (row) => row.id === account.id,
+      );
+      expect(account.code).toBe(prior?.code ?? null);
+      ids.set(account.name, account.id);
+    }
+    expect(ids.size).toBe(3);
+    for (const result of results) {
+      expect(result.status).toBe(200);
+      const channel = snakeToCamel<SalesChannelDto>(result.body);
+      expect(channel.mappings).toEqual({
+        version: 1,
+        customerId: customers[0].id,
+        salesAccountId: ids.get(names[0]),
+        shippingAccountId: ids.get(names[1]),
+        feeAccountId: ids.get(names[2]),
+        gateways: [],
+        taxes: [],
+        confirmNonInventory: false,
+      });
+      expect((await state(channel.id)).mappings).toEqual(channel.mappings);
+    }
+  } finally {
+    await SalesChannel.query(db).whereIn('storeUrl', urls).delete();
+  }
+}
+it(
+  'creates and assigns shared WooCommerce defaults on approval',
+  defaultMappings,
+);
 
 /** Requires both a valid store callback and the authenticated browser's one-time verifier. */
 async function authorizeStore() {
@@ -1063,10 +1143,14 @@ async function productTracking() {
     const created = await Item.query(db).findOne({ code: product.sku });
     expect(created).toMatchObject({
       name: product.name,
-      type: 'non-inventory',
+      type: 'inventory',
+      inventoryAccountId: expect.any(Number),
+      costAccountId: expect.any(Number),
       sellDescription: product.description,
     });
     expect(created.sellable).toBeTruthy();
+    expect(created.purchasable).toBeTruthy();
+    expect(Number(created.quantityOnHand)).toBe(0);
     expect(Number(created.sellPrice)).toBe(62.5);
     expect(await items.clone()).toHaveLength(3);
     expect(
@@ -1090,7 +1174,7 @@ async function productTracking() {
     await runSync(change, SYNC_JOB, channelId);
     const blue = await Item.query(db).findOne({ code: prefix + '-blue' });
     const [line] = variation.line_items;
-    expect(blue).toMatchObject({ name: line.name, type: 'non-inventory' });
+    expect(blue).toMatchObject({ name: line.name, type: 'inventory' });
     expect(Number(blue.sellPrice)).toBe(Number(line.subtotal) / line.quantity);
     expect(await links.clone().findOne({ productId: '16' })).toMatchObject({
       itemId: blue.id,
@@ -1825,6 +1909,15 @@ async function approveSale(currency = '', cashOnDelivery = false) {
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
   const date = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const sale = paidOrder(currency || (await getBaseCurrency()), date);
+  // Exercise inventory with the tenant's real base currency and seeded accounts.
+  const tracking = !currency;
+  if (tracking) {
+    Object.assign(sale.line_items[0], {
+      variation_id: sale.id,
+      name: 'Tracked variation ' + sale.id,
+      sku: 'TRACK-' + sale.id,
+    });
+  }
   if (cashOnDelivery) {
     sale.payment_method = 'cod';
     sale.payment_method_title = 'Cash on delivery';
@@ -1877,7 +1970,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       status: 'connected',
     }).expect(200);
     const preview = await post(route + '/preview', window).expect(200);
-    await request(app.getHttpServer())
+    const mapped = await request(app.getHttpServer())
       .put(route + '/mappings')
       .set(authHeaders())
       .send({
@@ -1886,7 +1979,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         sales_account_id: sales.body.id,
         shipping_account_id: sales.body.id,
         fee_account_id: sales.body.id,
-        confirm_non_inventory: true,
+        confirm_non_inventory: !tracking,
         gateways: [
           {
             method: sale.payment_method,
@@ -1896,6 +1989,19 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         taxes: [{ rate_id: '7', tax_rate_id: taxRateId }],
       })
       .expect(200);
+
+    if (tracking) {
+      jest.spyOn(client, 'productsById').mockResolvedValue(new Map());
+      await request(app.getHttpServer())
+        .put(route + '/preferences')
+        .set(authHeaders())
+        .send({
+          version: mapped.body.version,
+          product_tracking_enabled: true,
+          stock_sync_enabled: false,
+        })
+        .expect(200);
+    }
 
     /** Fetches the single order in the current preview, including its latest revision. */
     async function previewOrder() {
@@ -1984,12 +2090,17 @@ async function approveSale(currency = '', cashOnDelivery = false) {
 
     const refreshed = await previewOrder();
     const confirmed = { ...approval, revision: refreshed.revision };
+    const scheduleCost = jest.spyOn(
+      app.get(InventoryComputeCostService),
+      'scheduleComputeItemCost',
+    );
     // Simulate a failed collection after the invoice has been issued.
     const collect = jest
       .spyOn(CreatePaymentReceivedService.prototype, 'createPaymentReceived')
       .mockRejectedValueOnce(new ConflictException('Collection failed.'));
     await post(path, confirmed).expect(409);
     expect(collect).toHaveBeenCalledTimes(1);
+    expect(scheduleCost).not.toHaveBeenCalled();
     collect.mockRestore();
     expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(0);
     expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
@@ -2016,6 +2127,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       posted,
     );
     const retry = await post(path, confirmed).expect(200);
+    expect(scheduleCost).toHaveBeenCalledTimes(tracking ? 1 : 0);
     expect(snakeToCamel<SalesChannelDto>(retry.body).records[0]).toMatchObject({
       status: 'posted',
       invoiceId: posted.invoiceId,
@@ -2150,6 +2262,46 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       .set(authHeaders())
       .expect(200);
     expect(detail.body.sales_channel_provider).toBe('woocommerce');
+    expect(detail.body.entries[1].item_id).toBeNull();
+    if (tracking) {
+      const link = await SalesChannelProduct.query(db).findOne({
+        channelId,
+        productId: String(sale.line_items[0].variation_id),
+      });
+      expect(detail.body.entries[0]).toMatchObject({
+        item_id: link.itemId,
+        rate: 45,
+        quantity: 2,
+        sell_account_id: sales.body.id,
+      });
+      expect(await Item.query(db).findById(link.itemId)).toMatchObject({
+        type: 'inventory',
+        sellAccountId: sales.body.id,
+        quantityOnHand: -2,
+      });
+      expect(
+        await InventoryTransaction.query(db).where({ itemId: link.itemId }),
+      ).toMatchObject([
+        {
+          transactionType: 'SaleInvoice',
+          transactionId: posted.invoiceId,
+          direction: 'OUT',
+          quantity: 2,
+        },
+      ]);
+      // Refunds still need the original product link after the store opts out.
+      await request(app.getHttpServer())
+        .put(route + '/preferences')
+        .set(authHeaders())
+        .send({
+          version: (await state()).version,
+          product_tracking_enabled: false,
+          stock_sync_enabled: false,
+        })
+        .expect(200);
+    } else {
+      expect(detail.body.entries[0].item_id).toBeNull();
+    }
     const list = await request(app.getHttpServer())
       .get('/sale-invoices')
       .set(authHeaders())
@@ -2879,7 +3031,10 @@ async function multipleStores() {
     const rotated = await connect(otherUrl, disconnected.body.version, b);
     expect(rotated.id).toBe(b);
     expect(rotated.records[0].refunds).toEqual(alsoPosted.refunds);
-    expect(rotated.mappings.customerId).toBe(south.mappings.customerId);
+    expect(rotated.mappings).toEqual({
+      ...south.mappings,
+      version: rotated.version,
+    });
   } finally {
     // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
     const created = await SalesChannel.query(db).findOne({

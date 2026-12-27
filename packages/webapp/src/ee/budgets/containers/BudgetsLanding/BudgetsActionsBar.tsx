@@ -7,6 +7,7 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { PlusIcon, TrashIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
@@ -18,7 +19,6 @@ import {
   DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import {
   AbilitySubject,
@@ -93,7 +93,7 @@ export function BudgetsActionsBar({
           <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="trash-16" iconSize={16} />}
+              icon={<TrashIcon />}
               text={<T id="delete" />}
               intent={Intent.DANGER}
               onClick={() => setBudgetIdsToDelete(selectedIds)}
@@ -101,7 +101,7 @@ export function BudgetsActionsBar({
             <Alert
               cancelButtonText={intl.get('cancel')}
               confirmButtonText={intl.get('delete')}
-              icon="trash"
+              icon={<TrashIcon />}
               intent={Intent.DANGER}
               isOpen={budgetIdsToDelete.length > 0}
               loading={isPending}
@@ -121,7 +121,7 @@ export function BudgetsActionsBar({
             <Can I={BudgetAction.Create} a={AbilitySubject.Budget}>
               <Button
                 className={Classes.MINIMAL}
-                icon={<Icon icon={'plus'} />}
+                icon={<PlusIcon />}
                 text={<T id={'budget.form.new_title'} />}
                 onClick={handleNewBudgetClick}
               />

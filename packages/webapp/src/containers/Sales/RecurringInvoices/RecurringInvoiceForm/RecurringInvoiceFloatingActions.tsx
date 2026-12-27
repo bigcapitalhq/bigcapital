@@ -1,11 +1,12 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { FileIcon, FloppyDiskIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useLocation } from 'react-router-dom';
 import { useRecurringInvoiceFormContext } from './RecurringInvoiceFormProvider';
 import { RecurringInvoiceGeneratedInvoicesDialog } from './RecurringInvoiceGeneratedInvoicesDialog';
-import { Group, Icon } from '@/components';
+import { Group } from '@/components';
 import { PageForm } from '@/components/PageForm';
 
 /**
@@ -29,7 +30,7 @@ export function RecurringInvoiceFloatingActions() {
             type="submit"
             loading={isSubmitting}
             disabled={!isValid || (!dirty && !isNewMode)}
-            icon={<Icon icon={'floppy-disk'} />}
+            icon={<FloppyDiskIcon />}
           >
             {isNewMode ? intl.get('create') : intl.get('save')}
           </Button>
@@ -45,7 +46,7 @@ export function RecurringInvoiceFloatingActions() {
           {!isNewMode && (
             <Button
               minimal
-              icon={<Icon icon={'document'} />}
+              icon={<FileIcon />}
               onClick={() => setGeneratedInvoicesOpen(true)}
               disabled={isSubmitting}
             >

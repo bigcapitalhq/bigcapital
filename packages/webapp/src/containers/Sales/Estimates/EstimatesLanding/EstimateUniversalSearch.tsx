@@ -1,9 +1,10 @@
 import { MenuItem, Intent } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import type { ItemRenderer } from '@blueprintjs/select';
-import { Choose, T, Icon, TextStatus } from '@/components';
+import { Choose, T, TextStatus } from '@/components';
 import { AbilitySubject, SaleEstimateAction } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -104,8 +105,7 @@ export const EstimateUniversalSearchItem: ItemRenderer<
         <div>
           <div>{item.text}</div>
           <span className={`${NS}-text-muted`}>
-            {item.reference.estimateNumber}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+            {item.reference.estimateNumber} <CaretRightIcon />
             {item.reference.formattedEstimateDate}
           </span>
           <div className="amount">{item.reference.formattedAmount}</div>

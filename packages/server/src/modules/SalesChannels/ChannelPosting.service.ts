@@ -18,6 +18,7 @@ import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
 import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
+import { Warehouse } from '../Warehouses/models/Warehouse.model';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
 
@@ -32,6 +33,7 @@ export interface ChannelSale {
   transactionId: string;
   total: number;
   lines: {
+    itemId?: number;
     description: string;
     quantity: number;
     amount: number;
@@ -129,10 +131,26 @@ export class ChannelPostingService {
   ): Promise<{ invoiceId: number; paymentId: number }> {
     const { net, tax } = await this.validateSale(sale, trx);
     const date = moment(sale.date, 'YYYY-MM-DD', true).toDate();
+    const hasItems = sale.lines.some(
+      /** Account-only invoices do not move stock. */
+      (line) => !!line.itemId,
+    );
+    let warehouseId: number | undefined;
+    if (hasItems && (await this.features.accessible(Features.WAREHOUSES))) {
+      const primary = await Warehouse.query(trx)
+        .select('id')
+        .findOne({ primary: true });
+      if (!primary)
+        throw new ConflictException(
+          'Select a primary warehouse before posting tracked sales.',
+        );
+      warehouseId = primary.id;
+    }
     const invoice = await this.invoices.createSaleInvoice(
       {
         customerId: sale.customerId,
         branchId: sale.branchId,
+        warehouseId,
         invoiceDate: date,
         dueDate: date,
         referenceNo: sale.reference,
@@ -142,9 +160,10 @@ export class ChannelPostingService {
         discount: 0,
         adjustment: 0,
         entries: sale.lines.map(
-          /** Import post-coupon amounts without stock movements or a second discount. */
+          /** Import post-coupon amounts once and let native invoicing move stock for linked items. */
           (line, index) => ({
             index: index + 1,
+            itemId: line.itemId,
             description: line.description,
             quantity: line.quantity,
             rate: unitPrice(line).toNumber(),

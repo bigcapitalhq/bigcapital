@@ -10,6 +10,12 @@ import {
   H5,
   H6,
 } from '@blueprintjs/core';
+import {
+  CircleArrowLeftIcon,
+  CircleArrowRightIcon,
+  CircleXIcon,
+  MagnifyingGlassIcon,
+} from '@blueprintjs/icons/next';
 import { useFormik } from 'formik';
 import { pick, get } from 'lodash';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -19,7 +25,7 @@ import { useHistory } from 'react-router-dom';
 import { ReactSortable } from 'react-sortablejs';
 import * as Yup from 'yup';
 import { FormattedMessage as T } from '@/components';
-import { If, Icon, AppToaster } from '@/components';
+import { If, AppToaster } from '@/components';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ViewFormContainer } from '@/containers/Views/ViewForm.container';
 import { transfromToSnakeCase } from '@/utils';
@@ -432,7 +438,7 @@ function ViewFormInner({
               </FormGroup>
 
               <Button
-                icon={<Icon icon="times-circle" iconSize={14} />}
+                icon={<CircleXIcon size={14} />}
                 className="ml2"
                 minimal={true}
                 intent={Intent.DANGER}
@@ -492,7 +498,10 @@ function ViewFormInner({
             <Col sm={4} className="dragable-columns__column">
               <H6 className="dragable-columns__title">Available Columns</H6>
 
-              <InputGroup placeholder={intl.get('search')} leftIcon="search" />
+              <InputGroup
+                placeholder={intl.get('search')}
+                leftIcon={<MagnifyingGlassIcon />}
+              />
 
               <div className="dragable-columns__items">
                 <Menu>
@@ -512,25 +521,20 @@ function ViewFormInner({
             <Col sm={1}>
               <div className="dragable-columns__arrows">
                 <div>
-                  <Icon
-                    icon="arrow-circle-left"
-                    iconSize={30}
-                    color="#cecece"
-                  />
+                  <CircleArrowLeftIcon size={30} color="#cecece" />
                 </div>
                 <div className="mt2">
-                  <Icon
-                    icon="arrow-circle-right"
-                    iconSize={30}
-                    color="#cecece"
-                  />
+                  <CircleArrowRightIcon size={30} color="#cecece" />
                 </div>
               </div>
             </Col>
 
             <Col sm={4} className="dragable-columns__column">
               <H6 className="dragable-columns__title">Selected Columns</H6>
-              <InputGroup placeholder={intl.get('search')} leftIcon="search" />
+              <InputGroup
+                placeholder={intl.get('search')}
+                leftIcon={<MagnifyingGlassIcon />}
+              />
 
               <div className="dragable-columns__items">
                 <Menu>

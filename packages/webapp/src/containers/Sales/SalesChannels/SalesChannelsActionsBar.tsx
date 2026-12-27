@@ -7,6 +7,17 @@ import {
   NavbarGroup,
   Popover,
 } from '@blueprintjs/core';
+import {
+  ArrowArcLeftIcon,
+  ArrowsCwIcon,
+  CaretDownIcon,
+  CircleSlashIcon,
+  DotsThreeIcon,
+  LinkIcon,
+  PlayIcon,
+  TableArrowsCwIcon,
+  XIcon,
+} from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
@@ -86,7 +97,7 @@ function OrderBulkActions({
       {exclude.length > 0 && (
         <Button
           minimal
-          icon="disable"
+          icon={<CircleSlashIcon />}
           intent={Intent.DANGER}
           disabled={busy}
           onClick={excludeOrders}
@@ -98,7 +109,7 @@ function OrderBulkActions({
       {restore.length > 0 && (
         <Button
           minimal
-          icon="undo"
+          icon={<ArrowArcLeftIcon />}
           intent={Intent.PRIMARY}
           disabled={busy}
           onClick={unexcludeOrders}
@@ -109,7 +120,7 @@ function OrderBulkActions({
       )}
       <Button
         minimal
-        icon="cross"
+        icon={<XIcon />}
         aria-label={intl.get('sales_channels.clear_selection')}
         disabled={busy}
         onClick={onClearSelection}
@@ -210,7 +221,7 @@ export function StoreSelector({
         minimal
         disabled={busy}
         className={styles.storeTrigger}
-        endIcon="caret-down"
+        endIcon={<CaretDownIcon />}
         text={storeLabel(channel)}
         data-testId="channel-selector"
       />
@@ -281,7 +292,7 @@ export function SalesChannelsActionsBar({
         {connected && (
           <Button
             minimal
-            icon="table-sync"
+            icon={<TableArrowsCwIcon />}
             onClick={actions.syncOrders}
             loading={syncingOrders}
             disabled={disabled}
@@ -293,7 +304,7 @@ export function SalesChannelsActionsBar({
         {channel.status === 'paused' && (
           <Button
             minimal
-            icon="play"
+            icon={<PlayIcon />}
             disabled={disabled}
             onClick={actions.togglePause}
           >
@@ -303,7 +314,7 @@ export function SalesChannelsActionsBar({
         {channel.status === 'disconnected' && (
           <Button
             minimal
-            icon="link"
+            icon={<LinkIcon />}
             onClick={actions.connect}
             disabled={cannotAuthorize}
             data-testId="channel-connect"
@@ -331,7 +342,7 @@ export function SalesChannelsActionsBar({
             >
               <Button
                 minimal
-                endIcon="caret-down"
+                endIcon={<CaretDownIcon />}
                 text={statusLabel(filters.status)}
               />
             </Select>
@@ -374,7 +385,7 @@ export function SalesChannelsActionsBar({
           >
             <Button
               minimal
-              icon="more"
+              icon={<DotsThreeIcon />}
               aria-label={intl.get('sales_channels.settings')}
               aria-haspopup="menu"
               disabled={busy}
@@ -385,7 +396,7 @@ export function SalesChannelsActionsBar({
         <NavbarDivider />
         <Button
           minimal
-          icon="refresh"
+          icon={<ArrowsCwIcon />}
           aria-label={intl.get('refresh')}
           disabled={busy}
           loading={fetching}

@@ -238,7 +238,7 @@ test.describe("branches", () => {
     await page.getByRole("menuitem", { name: "Make as Primary" }).click();
 
     // The primary branch is rendered with a star icon next to its name.
-    await expect(row.locator('[data-icon="star-18dp"]')).toBeVisible({
+    await expect(row.locator('[data-icon="star"]')).toBeVisible({
       timeout: 15_000,
     });
   });

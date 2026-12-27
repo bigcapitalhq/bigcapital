@@ -6,6 +6,7 @@ import {
   MenuItem,
   Popover,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
@@ -107,7 +108,7 @@ function BatchActionsCell({ row: { original } }: { row: { original: Batch } }) {
       <BatchFormPopover
         itemId={original.itemId}
         batch={original}
-        buttonProps={{ minimal: true, icon: 'edit' }}
+        buttonProps={{ minimal: true, icon: <PencilIcon /> }}
         buttonText={<span className={'visually-hidden'}>Edit</span>}
         popoverClassName={'batch-form-popover-wrapper'}
       />
@@ -130,7 +131,7 @@ function BatchActionsCell({ row: { original } }: { row: { original: Batch } }) {
           </Menu>
         }
       >
-        <Button minimal={true} icon={'trash'} disabled={isPending} />
+        <Button minimal={true} icon={<TrashIcon />} disabled={isPending} />
       </Popover>
     </div>
   );

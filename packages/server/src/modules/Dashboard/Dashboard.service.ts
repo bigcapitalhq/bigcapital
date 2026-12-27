@@ -1,6 +1,7 @@
 import { Inject } from '@nestjs/common';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { FeaturesManager } from '../Features/FeaturesManager';
+import { FeedbackService } from '../Feedback/Feedback.service';
 import { isCloudDeployment } from '@/utils/deployment';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { IFeatureAllItem } from '@/common/types/Features';
@@ -15,12 +16,15 @@ interface IDashboardBootMeta {
   abilities: IRoleAbility[];
   features: IFeatureAllItem[];
   isBigcapitalCloud: boolean;
+  feedbackEnabled: boolean;
   enterpriseLicenseActive: boolean;
 }
 
 export class DashboardService {
+  /** Resolve workspace permissions, licensed features and feedback availability. */
   constructor(
     private readonly featuresManager: FeaturesManager,
+    private readonly feedback: FeedbackService,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(TenantUser.name)
@@ -43,6 +47,7 @@ export class DashboardService {
       features,
       enterpriseLicenseActive,
       isBigcapitalCloud: isCloudDeployment(),
+      feedbackEnabled: this.feedback.isEnabled(),
     };
   };
 

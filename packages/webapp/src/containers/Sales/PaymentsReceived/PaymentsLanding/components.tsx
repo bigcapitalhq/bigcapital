@@ -7,12 +7,19 @@ import {
   MenuDivider,
   Position,
 } from '@blueprintjs/core';
+import {
+  DotsThreeIcon,
+  EnvelopeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { PaymentsReceivedListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Icon, Can } from '@/components';
+import { Can } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import {
   PaymentReceiveAction,
@@ -44,19 +51,19 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, paymentReceive)}
       />
       <Can I={PaymentReceiveAction.Edit} a={AbilitySubject.PaymentReceive}>
         <MenuItem
-          icon={<Icon icon={'envelope'} iconSize={16} />}
+          icon={<EnvelopeIcon />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, paymentReceive)}
         />
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_payment_received')}
           onClick={safeCallback(onEdit, paymentReceive)}
         />
@@ -67,7 +74,7 @@ export function ActionsMenu({
           text={intl.get('delete_payment_received')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, paymentReceive)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>
@@ -86,7 +93,7 @@ export function ActionsCell(props: ActionsCellProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

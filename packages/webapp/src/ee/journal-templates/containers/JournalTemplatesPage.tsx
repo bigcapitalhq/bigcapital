@@ -6,6 +6,7 @@ import {
   Intent,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon, PlusIcon, TrashIcon } from '@blueprintjs/icons/next';
 import { useCallback, useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
@@ -18,7 +19,6 @@ import {
   DashboardActionsBar,
   DashboardInsider,
   DashboardPageContent,
-  Icon,
 } from '@/components';
 import { AbilitySubject, ManualJournalAction } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
@@ -103,7 +103,7 @@ export function JournalTemplatesPage() {
           {canDelete && !templates.isError && selectedTemplateIds.length > 0 ? (
             <Button
               minimal
-              icon={<Icon icon="trash-16" iconSize={16} />}
+              icon={<TrashIcon />}
               intent={Intent.DANGER}
               text={intl.get('delete')}
               onClick={() =>
@@ -118,7 +118,7 @@ export function JournalTemplatesPage() {
             >
               <Button
                 minimal
-                icon="plus"
+                icon={<PlusIcon />}
                 text={intl.get('journal_template.new')}
                 onClick={() => history.push('/manual-journals/templates/new')}
               />
@@ -128,7 +128,7 @@ export function JournalTemplatesPage() {
         <NavbarGroup align={Alignment.RIGHT}>
           <Button
             minimal
-            icon="refresh"
+            icon={<ArrowsCwIcon />}
             aria-label={intl.get('refresh')}
             onClick={() => void templates.refetch()}
           />
@@ -159,7 +159,7 @@ export function JournalTemplatesPage() {
       <Alert
         isOpen={canDelete && !!deleteTarget}
         intent={Intent.DANGER}
-        icon="trash"
+        icon={<TrashIcon />}
         loading={deleting}
         confirmButtonText={intl.get('delete')}
         cancelButtonText={intl.get('cancel')}

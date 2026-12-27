@@ -1,4 +1,5 @@
 import { Callout, Intent, Spinner } from '@blueprintjs/core';
+import { LockIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -31,7 +32,7 @@ export function ConnectorAccess({ name, children }: ConnectorAccessProps) {
 
   return (
     <Callout
-      icon="lock"
+      icon={<LockIcon />}
       className={styles.loading}
       data-testId="channel-locked"
     >

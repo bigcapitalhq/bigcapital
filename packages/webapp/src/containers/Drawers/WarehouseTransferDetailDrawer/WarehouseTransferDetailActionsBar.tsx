@@ -5,13 +5,14 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useWarehouseDetailDrawerContext } from './WarehouseTransferDetailDrawerProvider';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import { DrawerActionsBar, FormattedMessage as T, Icon } from '@/components';
+import { DrawerActionsBar, FormattedMessage as T } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
@@ -42,14 +43,14 @@ function WarehouseTransferDetailActionsBarInner({
       <NavbarGroup>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={<T id={'warehouse_transfer.action.edit_warehouse_transfer'} />}
           onClick={handleEditWarehosueTransfer}
         />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'trash-16'} iconSize={16} />}
+          icon={<TrashIcon />}
           text={<T id={'delete'} />}
           intent={Intent.DANGER}
           onClick={handleDeletetWarehosueTransfer}

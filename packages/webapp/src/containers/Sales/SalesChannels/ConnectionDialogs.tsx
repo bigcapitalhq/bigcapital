@@ -223,11 +223,16 @@ export function PreferencesDialog({
           {channel.status === 'paused' && (
             <p>{intl.get('sales_channels.preferences_paused')}</p>
           )}
-          {!initialStock && stockSyncEnabled && (
-            <Callout intent={Intent.WARNING} role="alert">
-              {intl.get('sales_channels.stock_sync_overwrite')}
-            </Callout>
-          )}
+          {stockSyncEnabled &&
+            (!initialStock ||
+              (productTrackingEnabled && !initialProductTracking)) && (
+              <Callout intent={Intent.WARNING} role="alert">
+                {intl.get('sales_channels.stock_sync_overwrite')}
+                {productTrackingEnabled && (
+                  <> {intl.get('sales_channels.tracked_stock_sync_warning')}</>
+                )}
+              </Callout>
+            )}
         </DialogBody>
         <ChannelFooter
           busy={busy}

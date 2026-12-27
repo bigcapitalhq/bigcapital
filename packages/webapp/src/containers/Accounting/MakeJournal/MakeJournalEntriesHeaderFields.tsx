@@ -1,4 +1,5 @@
 import { Position, SegmentedControl } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
 import intl from 'react-intl-universal';
@@ -10,7 +11,6 @@ import type { MakeJournalFormValues } from './utils';
 import {
   Hint,
   FieldRequiredHint,
-  Icon,
   FSelect,
   FormattedMessage as T,
   FFormGroup,
@@ -48,7 +48,7 @@ export function MakeJournalEntriesHeader() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField

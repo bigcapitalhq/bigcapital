@@ -6,6 +6,7 @@ import {
   Intent,
   Popover,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
@@ -15,7 +16,7 @@ import type { BatchAvailabilityAdjustment } from './ItemEntriesTableProvider';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { Item } from '@bigcapital/sdk-ts';
-import { Hint, Icon, FormattedMessage as T } from '@/components';
+import { Hint, FormattedMessage as T } from '@/components';
 import {
   InputGroupCell,
   MoneyFieldCell,
@@ -94,18 +95,10 @@ export function ActionsCellRenderer({
     </Menu>
   );
 
-  // The `iconSize` prop is not exposed by the Blueprint v4 `Button` props but
-  // it is kept on the element to preserve the current rendering behavior.
-  const buttonProps = {
-    icon: <Icon icon={'more-13'} iconSize={13} />,
-    iconSize: 14,
-    className: 'm12',
-    minimal: true,
-  } as React.ComponentProps<typeof Button>;
-
   return (
     <Popover content={exampleMenu} placement="left-start">
-      <Button {...buttonProps} />
+      {/* Blueprint buttons take their icon size from the icon element. */}
+      <Button icon={<DotsThreeIcon size={13} />} className="m12" minimal />
     </Popover>
   );
 }

@@ -124,6 +124,7 @@ services:
 
   gotenberg:
     image: gotenberg/gotenberg:7
+    command: ['gotenberg', '--chromium-disable-javascript']
     expose:
       - '9000'
     networks:

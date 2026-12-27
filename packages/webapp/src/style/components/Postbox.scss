@@ -21,20 +21,11 @@
     }
 
     &__toggle-indicator {
-        margin-left: auto;
+        margin-inline-start: auto;
         width: 40px;
-        text-align: center;
         display: flex;
-
-        &:before {
-            content: "";
-            width: 0;
-            height: 0;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
-            border-bottom: 6px solid #8ca0b3;
-            margin: auto;
-        }
+        justify-content: center;
+        color: #8ca0b3;
     }
 
     &__title {}

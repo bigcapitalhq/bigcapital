@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
@@ -18,7 +19,6 @@ import {
   CustomersSelect,
   Stack,
   FInputGroup,
-  Icon,
   FDateInput,
 } from '@/components';
 import { useCustomerUpdateExRate } from '@/containers/Entries/withExRateItemEntriesPriceRecalc';
@@ -73,7 +73,7 @@ export function InvoiceFormHeaderFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField
@@ -96,7 +96,7 @@ export function InvoiceFormHeaderFields() {
             minimal: true,
           }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
           }}
           fill

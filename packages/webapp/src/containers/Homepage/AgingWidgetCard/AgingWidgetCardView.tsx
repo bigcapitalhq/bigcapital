@@ -1,4 +1,5 @@
 import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useHistory } from 'react-router-dom';
 import { DashboardMoney } from '../DashboardSensitiveData';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
@@ -6,7 +7,6 @@ import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
 import { AgingChart, type AgingBucket } from './AgingChart';
 import styles from './AgingWidgetCard.module.css';
 import type { DashboardAmountFormatter } from '../dashboardFormat';
-import { Icon } from '@/components/Icon';
 
 export interface AgingWidgetAction {
   label: string;
@@ -74,7 +74,7 @@ export function AgingWidgetCardView({
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

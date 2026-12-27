@@ -100,15 +100,17 @@ export class ItemsValidators {
   }
 
   /**
-   * Validate item COGS account existance and type.
+   * Verify that the cost account exists and belongs to expenses.
    * @param {number} costAccountId
+   * @param trx - Active tenant transaction, when supplied.
    * @return {Promise<void>}
    */
   public async validateItemCostAccountExistance(
     costAccountId: number,
+    trx?: Knex.Transaction,
   ): Promise<void> {
     const foundAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(costAccountId);
 
     if (!foundAccount) {
@@ -177,14 +179,16 @@ export class ItemsValidators {
   }
 
   /**
-   * Validate item inventory account existance and type.
+   * Verify that the inventory account exists and has the inventory type.
    * @param {number} inventoryAccountId
+   * @param trx - Active tenant transaction, when supplied.
    */
   public async validateItemInventoryAccountExistance(
     inventoryAccountId: number,
+    trx?: Knex.Transaction,
   ) {
     const foundAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(inventoryAccountId);
 
     if (!foundAccount) {

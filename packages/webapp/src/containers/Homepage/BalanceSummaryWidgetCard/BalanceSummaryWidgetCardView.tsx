@@ -1,4 +1,5 @@
 import { Button, Menu, MenuItem, Popover, PopupKind } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useHistory } from 'react-router-dom';
 import { DashboardWidgetCard } from '../DashboardWidgetCard/DashboardWidgetCard';
 import cardStyles from '../DashboardWidgetCard/DashboardWidgetCard.module.css';
@@ -6,7 +7,6 @@ import { BalanceSummary } from './BalanceSummary';
 import styles from './BalanceSummaryWidgetCard.module.css';
 import type { DashboardBalanceSummaryResponse } from '@bigcapital/sdk-ts';
 import type { ReactNode } from 'react';
-import { Icon } from '@/components/Icon';
 
 export interface BalanceSummaryWidgetAction {
   label: string;
@@ -75,7 +75,7 @@ export function BalanceSummaryWidgetCardView({
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

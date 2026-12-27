@@ -7,10 +7,18 @@ import {
   MenuDivider,
   Intent,
 } from '@blueprintjs/core';
+import {
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Account } from '@bigcapital/sdk-ts';
-import { Can, Icon, If } from '@/components';
+import { Can, If } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { AbilitySubject, AccountAction } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
@@ -52,20 +60,20 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, account)}
       />
       <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_account')}
           onClick={safeCallback(onEdit, account)}
         />
 
         <MenuItem
-          icon={<Icon icon="plus" />}
+          icon={<PlusIcon />}
           text={intl.get('new_child_account')}
           onClick={safeCallback(onNewChild, account)}
         />
@@ -75,14 +83,14 @@ export function ActionsMenu({
         <If condition={!!account.active}>
           <MenuItem
             text={intl.get('inactivate_account')}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             onClick={safeCallback(onInactivate, account)}
           />
         </If>
         <If condition={!account.active}>
           <MenuItem
             text={intl.get('activate_account')}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             onClick={safeCallback(onActivate, account)}
           />
         </If>
@@ -90,7 +98,7 @@ export function ActionsMenu({
       <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
         <MenuItem
           text={intl.get('delete_account')}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, account)}
         />

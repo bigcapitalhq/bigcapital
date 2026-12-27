@@ -80,6 +80,12 @@ export class GetDashboardBootMetaResponseDto {
   isBigcapitalCloud: boolean;
 
   @ApiProperty({
+    description: 'Whether this installation accepts product feedback.',
+    example: true,
+  })
+  feedbackEnabled: boolean;
+
+  @ApiProperty({
     description:
       'Whether this server has an active self-hosted Enterprise license',
     example: false,

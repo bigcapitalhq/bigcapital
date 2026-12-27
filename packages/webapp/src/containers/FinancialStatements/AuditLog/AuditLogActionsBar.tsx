@@ -1,8 +1,9 @@
 import { Button, Classes, NavbarGroup, NavbarDivider } from '@blueprintjs/core';
+import { ArrowsCwIcon, FunnelIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 import { useAuditLogContext } from './AuditLogProvider';
-import { DashboardActionsBar, Icon } from '@/components';
+import { DashboardActionsBar } from '@/components';
 
 interface AuditLogActionsBarProps {
   isFilterDrawerOpen: boolean;
@@ -32,12 +33,12 @@ export function AuditLogActionsBar({
           className={classNames(Classes.MINIMAL)}
           text={'Reload'}
           onClick={handleRecalcReport}
-          icon={<Icon icon="refresh-16" iconSize={16} />}
+          icon={<ArrowsCwIcon />}
         />
         <NavbarDivider />
         <Button
           className={classNames(Classes.MINIMAL)}
-          icon={<Icon icon="cog-16" iconSize={16} />}
+          icon={<FunnelIcon />}
           text={'Filter'}
           onClick={handleCustomizeClick}
           active={isFilterDrawerOpen}

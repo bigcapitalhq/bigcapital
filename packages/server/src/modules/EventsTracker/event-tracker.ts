@@ -143,3 +143,5 @@ export const PURCHASES_BY_ITEM_VIEWED = 'Purchases by item viewed';
 export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
 export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
 export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';
+
+export const FEEDBACK_SUBMITTED = 'Feedback submitted';

@@ -9,6 +9,7 @@ import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
 import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
+import { Warehouse } from '../Warehouses/models/Warehouse.model';
 import { SaleInvoiceSmsNotificationSubscriber } from '../SaleInvoices/subscribers/SaleInvoiceSmsNotificationSubscriber';
 import { PaymentReceivedSmsNotificationSubscriber } from '../PaymentReceived/subscribers/PaymentReceivedSmsNotificationSubscriber';
 import {
@@ -84,6 +85,7 @@ function setup() {
     receipts: [] as { referenceNo: string }[],
     payments: [] as { referenceNo: string }[],
     customer: { id: 42 },
+    warehouse: { id: 9 },
     accounts: [
       { id: 101, accountType: 'bank', currencyCode: 'USD' },
       { id: 102, accountType: 'income', currencyCode: 'USD' },
@@ -126,6 +128,8 @@ function setup() {
           return rows.accounts;
         case TaxRateModel:
           return rows.taxRates;
+        case Warehouse:
+          return rows.warehouse;
         case AccountTransaction:
           return rows.transactions;
         case SaleInvoice:
@@ -243,6 +247,18 @@ async function rejectDuplicateReferences() {
   await expect(service.post(sale, trx)).rejects.toThrow(ConflictException);
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
 }
+
+/** Keep the store's price and income account when a merchandise line has a linked item. */
+it('passes the tracked item to the invoice without assigning it to shipping', async () => {
+  const { service, invoices, trx } = setup();
+  const lines = [{ ...sale.lines[0], itemId: 75 }, sale.lines[1]];
+  await service.post({ ...sale, lines }, trx);
+  const invoice = invoices.createSaleInvoice.mock.calls[0][0];
+  expect(invoice.warehouseId).toBe(9);
+  const [product, shipping] = invoice.entries;
+  expect(product).toMatchObject({ itemId: 75, rate: 45, sellAccountId: 102 });
+  expect(shipping.itemId).toBeUndefined();
+});
 
 /** Rejects an invoice where opposing rounding changes would leave the gross amount unchanged. */
 async function detectOffsettingRounding() {

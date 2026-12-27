@@ -2,12 +2,12 @@ import {
   Button,
   Callout,
   Classes,
-  Icon,
   Intent,
   NavbarGroup,
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import { FolderOpenIcon, GearIcon, StoreIcon } from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Link, useHistory, useLocation } from 'react-router-dom';
@@ -173,7 +173,7 @@ function Transactions({ storageKey }: { storageKey: string }) {
   if (!selected)
     return (
       <div className={styles.empty} data-testId="channels-empty">
-        <Icon icon="shop" size={28} className={Classes.TEXT_MUTED} />
+        <StoreIcon size={28} className={Classes.TEXT_MUTED} />
         <h3>{intl.get('sales_channels.no_stores')}</h3>
         <p>{intl.get('sales_channels.no_stores_hint')}</p>
         <Link to="/sales-channels/connectors">
@@ -352,6 +352,9 @@ function StorePanel({
   const connected = store.status === 'connected';
   const syncing = connected && store.configured;
   const paused = store.status === 'paused';
+  const needsMappings =
+    !store.mappings?.gateways?.length ||
+    (!store.productTrackingEnabled && !store.mappings.confirmNonInventory);
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
   // A refreshed register must never silently replace the revisions the user selected.
@@ -499,7 +502,7 @@ function StorePanel({
               )}
           </header>
           {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-          {connected && !store.mappings && store.records.length > 0 && (
+          {connected && needsMappings && store.records.length > 0 && (
             <Callout intent={Intent.PRIMARY}>
               {intl.get('sales_channels.mapping_hint')}
             </Callout>
@@ -519,11 +522,7 @@ function StorePanel({
         ) : (
           connected && (
             <div className={styles.empty}>
-              <Icon
-                icon="document-open"
-                size={28}
-                className={Classes.TEXT_MUTED}
-              />
+              <FolderOpenIcon size={28} className={Classes.TEXT_MUTED} />
               <h3>
                 {intl.get(
                   store.lastSyncAt
@@ -534,7 +533,11 @@ function StorePanel({
               <p className={Classes.TEXT_MUTED}>
                 {intl.get('sales_channels.sync_hint')}
               </p>
-              <Button icon="cog" onClick={preferences} disabled={disabled}>
+              <Button
+                icon={<GearIcon />}
+                onClick={preferences}
+                disabled={disabled}
+              >
                 {intl.get('sales_channels.preferences')}
               </Button>
             </div>

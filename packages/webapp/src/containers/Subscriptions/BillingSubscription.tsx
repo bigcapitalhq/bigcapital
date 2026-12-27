@@ -6,6 +6,7 @@ import {
   ProgressBar,
   SegmentedControl,
 } from '@blueprintjs/core';
+import { ArrowUpRightIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -282,7 +283,7 @@ function CurrentPlanCard({
             className={ending ? styles.link : styles.primary}
             minimal={ending}
             intent={Intent.PRIMARY}
-            endIcon="arrow-top-right"
+            endIcon={<ArrowUpRightIcon />}
             onClick={openPortal}
             loading={pending}
           >

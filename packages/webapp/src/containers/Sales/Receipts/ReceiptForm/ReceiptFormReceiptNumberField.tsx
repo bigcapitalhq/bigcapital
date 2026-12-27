@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { GearIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -9,7 +10,6 @@ import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActio
 import {
   FFormGroup,
   FieldRequiredHint,
-  Icon,
   InputPrependButton,
   FormattedMessage as T,
   FInputGroup,
@@ -78,7 +78,7 @@ export const ReceiptFormReceiptNumberField = FF.pipe(
           <InputPrependButton
             buttonProps={{
               onClick: handleReceiptNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

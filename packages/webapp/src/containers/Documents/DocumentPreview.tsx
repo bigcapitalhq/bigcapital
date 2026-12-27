@@ -1,4 +1,5 @@
-import { Button, Classes, Dialog, Icon, Spinner } from '@blueprintjs/core';
+import { Button, Classes, Dialog, Spinner } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon, FileIcon } from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { documentCategory } from './documentDetails';
@@ -60,7 +61,7 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   if (failed || (!isPdf && !isImage && !isText)) {
     return (
       <div className={styles.message}>
-        <Icon icon="document" size={32} />
+        <FileIcon size={32} />
         {intl.get('documents.no_preview')}
       </div>
     );
@@ -142,7 +143,7 @@ export function DocumentPreview({ file, onClose }: DocumentPreviewProps) {
             )}
           </dl>
           <Button
-            icon="download"
+            icon={<ArrowDownToTrayIcon />}
             text={intl.get('pdf_preview.download.button')}
             disabled={!data}
             onClick={download}

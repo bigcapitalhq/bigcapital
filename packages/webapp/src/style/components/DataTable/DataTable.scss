@@ -34,24 +34,8 @@
       }
 
       .sort-icon {
-        width: 0;
-        height: 0;
-        position: relative;
-        top: -2px;
-        display: inline-block;
-        margin-left: 5px;
-
-        &--desc {
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-bottom: 6px solid #666;
-        }
-
-        &--asc {
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-top: 6px solid #666;
-        }
+        vertical-align: middle;
+        color: inherit;
       }
     }
 
@@ -233,31 +217,19 @@
     .tr .td {
       .expand-toggle {
         cursor: auto;
-        display: inline-block;
-        padding: 4px 8px;
-        padding-left: 0;
+        display: inline-flex;
+        padding-block: 1px;
+        padding-inline-end: 4px;
         margin: auto 0;
-        margin-left: 4px;
         vertical-align: top;
 
         .expand-arrow {
-          width: 0;
-          height: 0;
-          border-top: 5px solid transparent;
-          border-bottom: 5px solid transparent;
-          border-left: 8px solid var(--color-datatable-caret);
-          display: block;
-          transition: all 0.1s cubic-bezier(0.4, 1, 0.75, 0.9);
-
-          &.is-expanded {
-            transform: rotate(90deg);
-          }
+          color: var(--color-datatable-caret);
+          transition: color 0.1s cubic-bezier(0.4, 1, 0.75, 0.9);
         }
 
-        &:hover {
-          .expand-arrow {
-            border-left-color: var(--color-datatable-caret-hover);
-          }
+        &:hover .expand-arrow {
+          color: var(--color-datatable-caret-hover);
         }
       }
     }

@@ -6,9 +6,13 @@ import { currencyDecimals } from '@/modules/SalesChannels/ChannelMoney';
 import { AuthorizeWooCommerceDto } from './WooCommerce.dto';
 import {
   ChannelContext,
+  type ChannelItem,
+  type OrderSnapshot,
+  matchesPostedSale,
   orderCustomer,
   planOrder,
   previewWindow,
+  trackedSaleHash,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import { snapshotOrder } from './WooOrderPreview';
 import type { WooOrder, WooRefund } from './WooCommerce.types';
@@ -149,6 +153,69 @@ it(
   'applies the coupon once and converts the payment to the tenant calendar',
   approvedSale,
 );
+
+/** Keep variations, repeated products and custom lines aligned after saving a preview. */
+it('uses only the store item links when tracking products', () => {
+  const input = order();
+  const line = input.line_items[0];
+  const extra = {
+    ...line,
+    total: '0',
+    subtotal: '0',
+    total_tax: '0',
+    taxes: [],
+  };
+  input.line_items.push(
+    { ...extra, id: 3, product_id: 0 },
+    { ...extra, id: 4, variation_id: 11 },
+    { ...extra, id: 5 },
+  );
+  const snapshot: OrderSnapshot = JSON.parse(
+    JSON.stringify(snapshotOrder(input, [], context.timezone)),
+  );
+  const tracked = {
+    ...context,
+    mappings: { ...context.mappings, confirmNonInventory: false },
+    productItems: new Map<string, ChannelItem>([
+      ['10', { id: 73, inventoryTracking: 'none' }],
+      ['11', { id: 75, inventoryTracking: 'none' }],
+    ]),
+  };
+  const { sale, issues } = planOrder(snapshot, tracked, 'Sale');
+  expect(issues).toEqual([]);
+  expect(
+    sale.lines.map(
+      /** Include the trailing fee in the check for unlinked lines. */
+      (entry) => entry.itemId,
+    ),
+  ).toEqual([73, undefined, 75, 73, undefined]);
+  expect(
+    planOrder(snapshot, context, 'Sale').sale.lines[0].itemId,
+  ).toBeUndefined();
+  tracked.productItems.set('11', { id: 75, inventoryTracking: 'batches' });
+  expect(planOrder(snapshot, tracked, 'Sale').issues).toContainEqual(
+    expect.stringMatching(/assign inventory batches/i),
+  );
+  tracked.productItems.delete('11');
+  expect(planOrder(snapshot, tracked, 'Sale').issues).toContainEqual(
+    expect.stringMatching(/sync orders again/i),
+  );
+});
+
+/** Detect a same-price variation swap without flagging invoices posted before product tracking. */
+it('checks product identity only for tracked postings', () => {
+  const input = order();
+  const original = snapshotOrder(input, [], context.timezone);
+  const legacy = { ...original, productIds: undefined };
+  expect(
+    planOrder(legacy, { ...context, productItems: new Map() }, 'Sale').issues,
+  ).toContainEqual(expect.stringMatching(/sync orders again/i));
+  input.line_items[0].variation_id = 11;
+  const changed = snapshotOrder(input, [], context.timezone);
+  expect(matchesPostedSale(changed, original.financialHash)).toBe(true);
+  expect(matchesPostedSale(changed, trackedSaleHash(original))).toBe(false);
+  expect(matchesPostedSale(original, trackedSaleHash(original))).toBe(true);
+});
 
 /** Checks the collection evidence and payment identity required for cash on delivery. */
 function cashOnDelivery() {

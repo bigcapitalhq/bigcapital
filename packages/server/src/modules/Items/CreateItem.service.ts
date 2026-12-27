@@ -32,7 +32,7 @@ export class CreateItemService {
   ) {}
 
   /**
-   * Validate the item, including names and sales accounts visible in the caller's transaction.
+   * Validate the item, including names and item accounts visible in the caller's transaction.
    * @param itemDTO - Proposed item details.
    * @param trx - Active tenant transaction, when supplied.
    */
@@ -62,6 +62,7 @@ export class CreateItemService {
     if (itemDTO.costAccountId) {
       await this.validators.validateItemCostAccountExistance(
         itemDTO.costAccountId,
+        trx,
       );
     }
     // Validate the cost account id existance if the item is purchasable.
@@ -72,6 +73,7 @@ export class CreateItemService {
     if (itemDTO.inventoryAccountId) {
       await this.validators.validateItemInventoryAccountExistance(
         itemDTO.inventoryAccountId,
+        trx,
       );
     }
     if (itemDTO.purchaseTaxRateId) {

@@ -2,6 +2,12 @@
 import 'regenerator-runtime/runtime';
 import './wdyr';
 import { OverlaysProvider } from '@blueprintjs/core';
+import {
+  defaultNextIconPathsLoader,
+  iconNameToIconNextName,
+  Icons,
+  IconVariant,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { Provider } from 'react-redux';
@@ -9,12 +15,22 @@ import { BrowserRouter } from 'react-router-dom';
 import { PersistGate } from 'redux-persist/integration/react';
 import '@/services/yup';
 import App from '@/components/App';
+import { SplashScreen } from '@/components/Dashboard/SplashScreen';
 import * as serviceWorker from '@/serviceWorker';
 import { store, persistor } from '@/store/create-store';
 
+Icons.setLoaderOptions({
+  /** Use Next outlines for icon names supplied internally by the table and other Blueprint controls. */
+  loader: (name) =>
+    defaultNextIconPathsLoader(
+      iconNameToIconNextName(name),
+      IconVariant.OUTLINED,
+    ),
+});
+
 ReactDOM.render(
   <Provider store={store}>
-    <PersistGate loading={null} persistor={persistor}>
+    <PersistGate loading={<SplashScreen />} persistor={persistor}>
       <BrowserRouter>
         <OverlaysProvider>
           <App />
