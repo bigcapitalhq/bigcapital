@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { GearIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -10,7 +11,6 @@ import {
   FFormGroup,
   FInputGroup,
   FormattedMessage as T,
-  Icon,
   InputPrependButton,
 } from '@/components';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -74,7 +74,7 @@ export const EstimateFormEstimateNumberField = FF.pipe(
           <InputPrependButton
             buttonProps={{
               onClick: handleEstimateNumberBtnClick,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

@@ -1,16 +1,21 @@
 import { css } from '@emotion/css';
 import clsx from 'classnames';
 
-interface SendMailViewPreviewPdfIframeProps
-  extends React.IframeHTMLAttributes<HTMLIFrameElement> {}
+interface SendMailViewPreviewPdfIframeProps {
+  srcDoc?: string;
+  className?: string;
+}
 
+/** Isolates document previews from the app and disables scripts in the frame. */
 export const SendMailViewPreviewPdfIframe = ({
-  ...props
+  srcDoc,
+  className,
 }: SendMailViewPreviewPdfIframeProps) => {
   return (
     <iframe
       title={'invoice-pdf-preview'}
-      {...props}
+      sandbox=""
+      srcDoc={srcDoc}
       className={clsx(
         css`
           height: 1123px;
@@ -20,7 +25,7 @@ export const SendMailViewPreviewPdfIframe = ({
           box-shadow: 0 10px 15px rgba(0, 0, 0, 0.05);
           margin: 0 auto;
         `,
-        props.className,
+        className,
       )}
     />
   );

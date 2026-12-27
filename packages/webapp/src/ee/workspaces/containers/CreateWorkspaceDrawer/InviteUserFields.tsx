@@ -1,4 +1,5 @@
 import { Button } from '@blueprintjs/core';
+import { PlusIcon, XIcon } from '@blueprintjs/icons/next';
 import { ErrorMessage, FieldArray, useFormikContext } from 'formik';
 import { useRef } from 'react';
 import intl from 'react-intl-universal';
@@ -87,7 +88,7 @@ export function InviteUserFields({
                   aria-label={intl.get('create_workspace.invite.remove', {
                     number: index + 1,
                   })}
-                  icon="cross"
+                  icon={<XIcon />}
                   minimal
                   disabled={isSubmitting || invites.length === 1}
                   onClick={() => remove(index)}
@@ -108,7 +109,7 @@ export function InviteUserFields({
             <Button
               type="button"
               className={styles.add}
-              icon="plus"
+              icon={<PlusIcon />}
               minimal
               small
               onClick={() =>

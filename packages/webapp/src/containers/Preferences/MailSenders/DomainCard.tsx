@@ -1,4 +1,5 @@
 import { Button, Classes, Intent, Tag } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import styles from './MailSenders.module.scss';
 import type { MailActions } from './MailSendersPage';
@@ -175,7 +176,7 @@ function SenderRow({
         <Button
           small
           minimal
-          icon="edit"
+          icon={<PencilIcon />}
           aria-label={intl.get('edit')}
           title={intl.get('edit')}
           onClick={edit}
@@ -185,7 +186,7 @@ function SenderRow({
         <Button
           small
           minimal
-          icon="trash"
+          icon={<TrashIcon />}
           aria-label={intl.get('mail_senders.remove')}
           title={intl.get('mail_senders.remove')}
           disabled={actions.busy}

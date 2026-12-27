@@ -6,6 +6,7 @@ import {
   InputGroup,
   Intent,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon } from '@blueprintjs/icons/next';
 import { useId, useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
@@ -277,7 +278,12 @@ export function OrderRefunds({
     <section className={styles.refunds}>
       {refunds.map(renderRefund)}
       {canRecord && pending && !confirming && (
-        <Button small icon="refresh" onClick={syncRefunds} loading={busy}>
+        <Button
+          small
+          icon={<ArrowsCwIcon />}
+          onClick={syncRefunds}
+          loading={busy}
+        >
           {intl.get('sales_channels.retry_refunds')}
         </Button>
       )}

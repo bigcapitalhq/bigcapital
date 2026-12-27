@@ -8,6 +8,7 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { CaretUpIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import React from 'react';
@@ -17,7 +18,7 @@ import { useBudgetFormContext } from './BudgetFormProvider';
 import { BudgetPrefillPopover } from './BudgetPrefillPopover';
 import type { BudgetFormValues, BudgetPeriod } from './types';
 import type { BudgetAccount } from '@bigcapital/sdk-ts';
-import { Can, FormattedMessage as T, Group, Icon } from '@/components';
+import { Can, FormattedMessage as T, Group } from '@/components';
 import { AbilitySubject, ReportsAction } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 
@@ -92,7 +93,7 @@ export function BudgetFormFloatingActions({
             <Button
               disabled={isSubmitting}
               intent={Intent.PRIMARY}
-              rightIcon={<Icon icon={'arrow-drop-up-16'} iconSize={20} />}
+              rightIcon={<CaretUpIcon size={20} />}
             />
           </Popover>
         </ButtonGroup>

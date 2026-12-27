@@ -1,4 +1,5 @@
 import { Classes, Text } from '@blueprintjs/core';
+import { CreditCardIcon } from '@blueprintjs/icons/next';
 import { Link } from 'react-router-dom';
 import { MANAGE_LINK_URL } from './constants';
 import styles from './InvoiceCustomizeGeneralFields.module.scss';
@@ -16,7 +17,6 @@ import { FColorInput } from '@/components/Forms/FColorInput';
 import { useIsTemplateNamedFilled } from '@/containers/BrandingTemplates/utils';
 import { BrandingCompanyLogoUploadField } from '@/containers/ElementCustomize/components/BrandingCompanyLogoUploadField';
 import { useDrawerActions } from '@/hooks/state';
-import { CreditCardIcon } from '@/icons/CreditCardIcon';
 
 export function InvoiceCustomizeGeneralField() {
   const isTemplateNameFilled = useIsTemplateNamedFilled();
@@ -109,7 +109,7 @@ function InvoiceCustomizePaymentManage() {
   return (
     <Group className={styles.customizePayment} position={'apart'}>
       <Group spacing={10}>
-        <CreditCardIcon fill={'#7D8897'} height={16} width={16} />
+        <CreditCardIcon color={'#7D8897'} size={16} />
         <Text>Accept payment methods</Text>
       </Group>
 

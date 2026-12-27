@@ -8,6 +8,7 @@ export enum DialogsName {
   InventoryAdjustmentForm = 'inventory-adjustment',
   PaymentViaVoucherForm = 'payment-via-voucher',
   KeyboardShortcutForm = 'keyboard-shortcuts',
+  Feedback = 'feedback',
   ContactDuplicateForm = 'contact-duplicate',
   QuickPaymentReceiveForm = 'quick-payment-receive',
   QuickPaymentMadeForm = 'quick-payment-made',

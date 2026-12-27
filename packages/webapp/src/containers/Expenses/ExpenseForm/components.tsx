@@ -1,11 +1,11 @@
 import { Button, Intent, Menu, MenuItem, Popover } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useExpensesIsForeign } from './utils';
 import type { ExpenseFormValues } from './types';
 import {
-  Icon,
   Hint,
   ExchangeRateInputGroup,
   FormattedMessage as T,
@@ -60,7 +60,7 @@ const ActionsCellRenderer: React.FC<ActionsCellRendererProps> & {
   return (
     <Popover content={exampleMenu} placement="left-start">
       <Button
-        icon={<Icon icon={'more-13'} iconSize={13} />}
+        icon={<DotsThreeIcon size={13} />}
         className="m12"
         minimal={true}
       />

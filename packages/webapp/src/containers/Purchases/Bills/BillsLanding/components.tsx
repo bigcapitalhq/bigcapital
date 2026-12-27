@@ -1,11 +1,20 @@
 import { Intent, Menu, MenuItem, MenuDivider, Tag } from '@blueprintjs/core';
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  CreditCardIcon,
+  FileLinesIcon,
+  PencilIcon,
+  ScrollIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { BillsListResponse } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { FormatDate, Icon, If, Can } from '@/components';
+import { FormatDate, If, Can } from '@/components';
 import { CLASSES, Features } from '@/constants';
 import {
   BillAction,
@@ -50,26 +59,26 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={BillAction.Edit} a={AbilitySubject.Bill}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_bill')}
           onClick={safeCallback(onEdit, original)}
         />
         <MenuItem
-          icon={<Icon icon="convert_to" />}
+          icon={<ArrowRightIcon />}
           text={intl.get('bill.convert_to_credit_note')}
           onClick={safeCallback(onConvert, original)}
         />
 
         <If condition={!original.isOpen}>
           <MenuItem
-            icon={<Icon icon={'check'} iconSize={18} />}
+            icon={<CheckIcon size={18} />}
             text={intl.get('mark_as_open')}
             onClick={safeCallback(onOpen, original)}
           />
@@ -78,7 +87,7 @@ export function ActionsMenu({
       <Can I={PaymentMadeAction.Create} a={AbilitySubject.PaymentMade}>
         <If condition={!!(original.isOpen && !original.isFullyPaid)}>
           <MenuItem
-            icon={<Icon icon="quick-payment-16" iconSize={16} />}
+            icon={<CreditCardIcon />}
             text={intl.get('add_payment')}
             onClick={safeCallback(onQuick, original)}
           />
@@ -86,7 +95,7 @@ export function ActionsMenu({
       </Can>
       {isLandedCostEnabled && (
         <MenuItem
-          icon={<Icon icon="receipt-24" iconSize={16} />}
+          icon={<ScrollIcon />}
           text={intl.get('allocate_landed_coast')}
           onClick={safeCallback(onAllocateLandedCost, original)}
         />
@@ -97,7 +106,7 @@ export function ActionsMenu({
           text={intl.get('delete_bill')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

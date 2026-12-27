@@ -1,12 +1,11 @@
-import { Button, MenuItem } from '@blueprintjs/core';
-import { Position } from '@blueprintjs/core';
+import { Button, MenuItem, Position } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import type { QuickNewActionOption } from '@/constants/types';
 import type { ItemRendererProps } from '@blueprintjs/select';
 import { FormattedMessage as T } from '@/components';
-import { Icon } from '@/components';
 import { useGetQuickNewMenu } from '@/constants/quickNewOptions';
 
 /**
@@ -51,7 +50,7 @@ export function QuickNewDropdown() {
     >
       <Button
         text={<T id={'quick_new'} />}
-        icon={<Icon icon={'plus-24'} iconSize={20} />}
+        icon={<PlusIcon />}
         minimal={true}
       />
     </Select>

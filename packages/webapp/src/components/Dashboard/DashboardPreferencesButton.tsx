@@ -1,5 +1,5 @@
 import { Button, Menu, Popover } from '@blueprintjs/core';
-import { Icon } from '../Icon';
+import { GearIcon } from '@blueprintjs/icons/next';
 import type { ReactNode } from 'react';
 
 interface DashboardPreferencesButtonProps {
@@ -21,7 +21,7 @@ export function DashboardPreferencesButton({
     >
       <Button
         minimal
-        icon={<Icon icon="cog-16" />}
+        icon={<GearIcon />}
         aria-label={ariaLabel}
         aria-haspopup="menu"
       />

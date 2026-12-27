@@ -7,6 +7,7 @@ import {
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import { KeyIcon } from '@blueprintjs/icons/next';
 import {
   browserSupportsWebAuthn,
   startAuthentication,
@@ -520,7 +521,7 @@ export function WebAuthnSettings() {
             <Actions>
               <Button
                 type="submit"
-                icon="key"
+                icon={<KeyIcon />}
                 intent={Intent.PRIMARY}
                 loading={registering}
                 disabled={
@@ -712,7 +713,7 @@ export function WebAuthnSettings() {
           <Actions>
             <Button
               type="submit"
-              icon="key"
+              icon={<KeyIcon />}
               intent={Intent.PRIMARY}
               loading={regenerating}
               disabled={(hasPassword && !password) || !supported}
@@ -801,7 +802,7 @@ export function WebAuthnSettings() {
           {supported ? (
             <Actions>
               <Button
-                icon="key"
+                icon={<KeyIcon />}
                 intent={Intent.PRIMARY}
                 onClick={() => {
                   setKeyName('');

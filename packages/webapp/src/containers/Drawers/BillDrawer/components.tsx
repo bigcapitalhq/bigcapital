@@ -1,10 +1,10 @@
 import { Intent, MenuItem, Menu } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import type { BillLandedCostTransaction } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
 import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
 
@@ -35,7 +35,7 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('delete_transaction')}
         intent={Intent.DANGER}
         onClick={safeCallback(onDelete, original)}

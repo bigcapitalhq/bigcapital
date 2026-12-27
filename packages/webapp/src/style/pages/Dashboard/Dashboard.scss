@@ -168,10 +168,12 @@ $dashboard-views-bar-height: 44px;
           background: var(--color-dark-gray5);
         }
       }
+      > .#{$ns}-icon {
+        color: #6b8193;
+      }
+
       &::before {
-        background: escape-svg($breadcrumbs-collapsed-icon) center center;
-        width: 15px;
-        height: 15px;
+        content: none;
       }
     }
   }
@@ -348,7 +350,7 @@ $dashboard-views-bar-height: 44px;
     margin-left: 2px;
 
     h1 {
-      font-size: 22px;
+      font-size: 20px;
       color: var(--color-dashboard-topbar-title-text);
       font-weight: 500;
       margin: 0;

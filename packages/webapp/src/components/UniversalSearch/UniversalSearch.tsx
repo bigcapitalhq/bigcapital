@@ -8,6 +8,11 @@ import {
   OverlayProps,
   Button,
 } from '@blueprintjs/core';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MagnifyingGlassIcon,
+} from '@blueprintjs/icons/next';
 import { QueryList, ItemRenderer } from '@blueprintjs/select';
 import { Select } from '@blueprintjs-formik/select';
 import { css } from '@emotion/css';
@@ -20,7 +25,7 @@ import {
   useUniversalSearchContext,
 } from './UniversalSearchProvider';
 import { filterItemsByResourceType } from './utils';
-import { Icon, If, FormattedMessage as T } from '@/components';
+import { If, FormattedMessage as T } from '@/components';
 import { NS } from '@/constants/classes';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
@@ -351,10 +356,10 @@ function UniversalQuerySearchActions() {
 
       <x.div className={actionArrowsStyles}>
         <Tag>
-          <Icon icon={'arrow-up-24'} iconSize={16} />
+          <ArrowUpIcon />
         </Tag>
         <Tag>
-          <Icon icon={'arrow-down-24'} iconSize={16} />
+          <ArrowDownIcon />
         </Tag>
         <x.span ml="6px">{intl.get('universal_seach.navigate_text')}</x.span>
       </x.div>
@@ -387,7 +392,7 @@ function UniversalSearchBar({
     <x.div {...handlers}>
       <InputGroup
         large={true}
-        leftIcon={<Icon icon={'universal-search'} iconSize={20} />}
+        leftIcon={<MagnifyingGlassIcon size={20} />}
         placeholder={intl.get('universal_search.placeholder')}
         onChange={listProps.handleQueryChange}
         value={listProps.query}

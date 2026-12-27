@@ -11,8 +11,6 @@ export interface WithDashboardProps {
   sidebarExpended: boolean;
   preferencesPageTitle: string;
   dashboardBackLink: boolean;
-  splashScreenLoading: boolean;
-  splashScreenCompleted: boolean;
 }
 
 export function withDashboard<
@@ -25,7 +23,6 @@ export function withDashboard<
     ApplicationState
   > = (state, props) => {
     const { dashboard } = state;
-    const splash = dashboard.splashScreenLoading ?? 0;
     const mapped: WithDashboardProps = {
       pageTitle: dashboard.pageTitle,
       pageSubtitle: dashboard.pageSubtitle,
@@ -34,8 +31,6 @@ export function withDashboard<
       sidebarExpended: dashboard.sidebarExpended,
       preferencesPageTitle: dashboard.preferencesPageTitle,
       dashboardBackLink: dashboard.backLink,
-      splashScreenLoading: splash > 0,
-      splashScreenCompleted: splash === 0,
     };
     return mapState
       ? (mapState(mapped, state, props) as WithDashboardProps)

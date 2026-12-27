@@ -7,13 +7,21 @@ import {
   MenuDivider,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowRightFromBracketIcon,
+  BuildingIcon,
+  CaretDownIcon,
+  CheckIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import styled, { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-import type { ComponentType } from 'react';
-import { Icon, IconProps, FormattedMessage as T } from '@/components';
+import { FormattedMessage as T, MiniBigcapitalLogo } from '@/components';
 import { UpgradeToGoMenuItem } from '@/components/Dashboard/UpgradeToGoMenuItem';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
@@ -120,14 +128,8 @@ const DashboardSearchInput = styled(InputGroup)`
 
 interface SidebarHeadProps extends Pick<WithDrawerActionsProps, 'openDrawer'> {}
 
-// The shared `Icon` ignores the legacy `size` prop (it wants `iconSize`) and
-// renders it as a DOM attribute; accepted here to preserve the current output.
-const SidebarIcon = Icon as unknown as ComponentType<
-  IconProps & { size?: number }
->;
-
 /**
- * Sidebar head.
+ * Renders the sidebar head and organization menu with the default 16px Next icons.
  */
 function SidebarHeadJSX({
   // #withDrawerActions
@@ -228,7 +230,7 @@ function SidebarHeadJSX({
                 <>
                   <MenuDivider />
                   <MenuItem
-                    icon={<SidebarIcon icon={'list'} size={16} />}
+                    icon={<ListIcon />}
                     text={<T id={'workspaces.view_all_workspaces'} />}
                     onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
                   />
@@ -239,7 +241,7 @@ function SidebarHeadJSX({
               {(workspaces?.length ?? 0) > WORKSPACES_SEARCH_MIN_COUNT && (
                 <x.div mb={'10px'} px={'2px'} flexShrink={0}>
                   <DashboardSearchInput
-                    leftIcon="search"
+                    leftIcon={<MagnifyingGlassIcon />}
                     placeholder={intl.get(
                       'workspaces.search_workspaces_short',
                       { fallback: 'Search...' },
@@ -311,9 +313,8 @@ function SidebarHeadJSX({
                             {name}
                           </x.span>
                           {isActive && (
-                            <Icon
-                              icon={'tick'}
-                              iconSize={14}
+                            <CheckIcon
+                              size={14}
                               color="#48aff0"
                               style={{ flexShrink: 0 }}
                             />
@@ -344,7 +345,7 @@ function SidebarHeadJSX({
                 <>
                   <MenuDivider />
                   <MenuItem
-                    icon={<SidebarIcon icon={'plus'} size={16} />}
+                    icon={<PlusIcon />}
                     text={<T id={'workspaces.create_workspace'} />}
                     onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
                   />
@@ -354,7 +355,7 @@ function SidebarHeadJSX({
                 <>
                   <MenuDivider />
                   <MenuItem
-                    icon="office"
+                    icon={<BuildingIcon />}
                     text={<T id="enterprise.upgrade" />}
                     {...(canManageLicense
                       ? { onClick: openEnterprisePreferences }
@@ -368,7 +369,7 @@ function SidebarHeadJSX({
               )}
               <MenuDivider />
               <MenuItem
-                icon={<SidebarIcon icon={'log-out'} size={16} />}
+                icon={<ArrowRightFromBracketIcon />}
                 text={<T id={'logout'} />}
                 onClick={handleLogout}
               />
@@ -378,18 +379,14 @@ function SidebarHeadJSX({
           position={Position.BOTTOM}
           minimal={true}
         >
-          <Button
-            className="title"
-            rightIcon={<SidebarIcon icon={'caret-down-16'} size={16} />}
-          >
+          <Button className="title" rightIcon={<CaretDownIcon />}>
             {metadata?.name}
           </Button>
         </Popover>
       </div>
 
       <div className="sidebar__head-logo">
-        <Icon
-          icon={'mini-bigcapital'}
+        <MiniBigcapitalLogo
           width={28}
           height={28}
           className="bigcapital--alt"

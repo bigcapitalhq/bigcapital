@@ -1,8 +1,9 @@
 import { Button, Classes, NavbarDivider, NavbarGroup } from '@blueprintjs/core';
+import { ChartLineIcon, PencilIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
-import { Can, DashboardActionsBar, Icon } from '@/components';
+import { Can, DashboardActionsBar } from '@/components';
 import {
   AbilitySubject,
   BudgetAction,
@@ -49,7 +50,7 @@ export function BudgetDetailsActionsBar({
         <Can I={BudgetAction.Edit} a={AbilitySubject.Budget}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'pen'} iconSize={16} />}
+            icon={<PencilIcon />}
             text={intl.get('budget.edit')}
             onClick={handleEditClick}
           />
@@ -58,7 +59,7 @@ export function BudgetDetailsActionsBar({
         <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'analytics'} iconSize={16} />}
+            icon={<ChartLineIcon />}
             text={intl.get('budget_vs_actual_report')}
             onClick={handleRunBudgetReportClick}
           />

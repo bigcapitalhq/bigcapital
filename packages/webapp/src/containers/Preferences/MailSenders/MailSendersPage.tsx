@@ -7,6 +7,11 @@ import {
   Spinner,
   Tooltip,
 } from '@blueprintjs/core';
+import {
+  EnvelopeIcon,
+  PlusIcon,
+  TriangleExclamationIcon,
+} from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { Redirect } from 'react-router-dom';
@@ -237,7 +242,7 @@ function MailSenders() {
           >
             <span aria-description={addSenderHint}>
               <Button
-                icon="plus"
+                icon={<PlusIcon />}
                 intent={Intent.PRIMARY}
                 disabled={actions.busy}
                 onClick={addSender}
@@ -254,7 +259,7 @@ function MailSenders() {
           </Callout>
         )}
         {enabled && (
-          <Callout icon="envelope">
+          <Callout icon={<EnvelopeIcon />}>
             {primaryEmail
               ? intl.get('mail_senders.active', { email: primaryEmail })
               : intl.get('mail_senders.fallback', {
@@ -280,7 +285,7 @@ function MailSenders() {
       {(modal?.type === 'remove' || modal?.type === 'disconnect') && (
         <Alert
           isOpen
-          icon="warning-sign"
+          icon={<TriangleExclamationIcon />}
           intent={Intent.DANGER}
           loading={update.isPending}
           confirmButtonText={intl.get('mail_senders.' + modal.type)}

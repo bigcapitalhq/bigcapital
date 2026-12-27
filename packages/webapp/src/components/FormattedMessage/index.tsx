@@ -6,6 +6,11 @@ interface FormattedMessageProps {
   values?: Record<string, any>;
 }
 
+interface FormattedHTMLMessageProps extends FormattedMessageProps {
+  defaultMessage?: string;
+}
+
+/** Renders a translated text message with its interpolation values. */
 export function FormattedMessage({
   id,
   values,
@@ -13,16 +18,14 @@ export function FormattedMessage({
   return <>{intl.get(id, values)}</>;
 }
 
+/** Renders a translated HTML message with an optional fallback. */
 export function FormattedHTMLMessage({
-  id,
   values,
-}: FormattedMessageProps): ReactElement {
-  // `formatHTMLMessage` returns a plain string. A string is a valid child but
-  // not a valid component return type before TypeScript 5.1, so the message is
-  // wrapped in a fragment — the rendered output (a text node) is identical.
-  const descriptor = { id, ...(values !== undefined ? { values } : {}) };
-
-  return <>{intl.formatHTMLMessage(descriptor)}</>;
+  ...descriptor
+}: FormattedHTMLMessageProps): ReactElement {
+  // `formatHTMLMessage` is typed as returning a string. Wrap it in a fragment
+  // so the component also has a valid return type before TypeScript 5.1.
+  return <>{intl.formatHTMLMessage(descriptor, values)}</>;
 }
 
 export const T = FormattedMessage;

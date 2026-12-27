@@ -1,9 +1,14 @@
 import { Button, Classes, Dialog, Intent, Callout } from '@blueprintjs/core';
+import { ArrowsCwIcon, TriangleExclamationIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { FormattedMessage as T, AppToaster } from '@/components';
+import {
+  FormattedHTMLMessage,
+  FormattedMessage as T,
+  AppToaster,
+} from '@/components';
 import withDialogRedux, {
   DialogBaseProps,
 } from '@/components/DialogReduxConnect';
@@ -22,6 +27,7 @@ type WorkspaceInactivateDialogPayload = {
   isActive?: boolean;
 };
 
+/** Confirm the requested change to workspace access. */
 function WorkspaceInactivateDialog({
   dialogName,
   isOpen,
@@ -96,11 +102,10 @@ function WorkspaceInactivateDialog({
     : 'workspaces.activate_workspace_confirmation';
 
   const confirmationFallback = isInactivateAction
-    ? `Are you sure you want to inactivate <b>${workspaceName || organizationId}</b>? No one will be able to sign in until it's reactivated.`
-    : `Reactivate <b>${workspaceName || organizationId}</b>? Users will be able to sign in again.`;
+    ? "Are you sure you want to inactivate <b>{name}</b>? No one will be able to sign in until it's reactivated."
+    : 'Reactivate <b>{name}</b>? Users will be able to sign in again.';
 
   const intent = isInactivateAction ? Intent.WARNING : Intent.SUCCESS;
-  const icon = isInactivateAction ? 'warning-sign' : 'refresh';
 
   return (
     <Dialog
@@ -112,14 +117,16 @@ function WorkspaceInactivateDialog({
       className="workspace-inactivate-dialog"
     >
       <div className={Classes.DIALOG_BODY}>
-        <Callout intent={intent} icon={icon}>
-          <span
-            dangerouslySetInnerHTML={{
-              __html: intl.get(confirmationKey, {
-                name: workspaceName || organizationId,
-                fallback: confirmationFallback,
-              }),
-            }}
+        <Callout
+          intent={intent}
+          icon={
+            isInactivateAction ? <TriangleExclamationIcon /> : <ArrowsCwIcon />
+          }
+        >
+          <FormattedHTMLMessage
+            id={confirmationKey}
+            values={{ name: workspaceName || organizationId }}
+            defaultMessage={confirmationFallback}
           />
         </Callout>
 

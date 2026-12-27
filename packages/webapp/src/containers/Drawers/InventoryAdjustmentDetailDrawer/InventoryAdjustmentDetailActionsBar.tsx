@@ -5,15 +5,11 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useInventoryAdjustmentDrawerContext } from './InventoryAdjustmentDrawerProvider';
-import {
-  Icon,
-  DrawerActionsBar,
-  FormattedMessage as T,
-  Can,
-} from '@/components';
+import { DrawerActionsBar, FormattedMessage as T, Can } from '@/components';
 import {
   InventoryAdjustmentAction,
   AbilitySubject,
@@ -70,7 +66,7 @@ function InventoryAdjustmentDetailActionsBarInner({
         >
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit'} />}
             onClick={handleEditInventoryAdjustment}
           />
@@ -83,7 +79,7 @@ function InventoryAdjustmentDetailActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteInventoryAdjustment}

@@ -1,7 +1,7 @@
 import { Menu, MenuItem } from '@blueprintjs/core';
+import { ArrowArcRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import type { ExcludedTransactionRow } from './_utils';
-import { Icon } from '@/components';
 import { safeCallback } from '@/utils';
 
 interface ActionsMenuProps {
@@ -17,7 +17,7 @@ export function ActionsMenu({
     <Menu>
       <MenuItem
         text={'Restore'}
-        icon={<Icon icon="redo" iconSize={16} />}
+        icon={<ArrowArcRightIcon />}
         onClick={safeCallback(onRestore, original)}
       />
     </Menu>

@@ -1,14 +1,16 @@
 import { Button, DialogBody, DialogFooter, Intent } from '@blueprintjs/core';
+import {
+  CreditCardIcon,
+  CurrencyDollarIcon,
+  PanelLayoutIcon,
+  SwitchIcon,
+} from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import styled from 'styled-components';
 import { usePaymentMethodsBoot } from '../../PreferencesPaymentMethodsBoot';
 import { Stack } from '@/components';
 import { useDialogContext } from '@/components/Dialog/DialogProvider';
 import { useDialogActions } from '@/hooks/state';
-import { CreditCard2Icon } from '@/icons/CreditCard2';
-import { DollarIcon } from '@/icons/Dollar';
-import { LayoutAutoIcon } from '@/icons/LayoutAuto';
-import { SwitchIcon } from '@/icons/SwitchIcon';
 
 export function StripePreSetupDialogContent() {
   const { name } = useDialogContext();
@@ -33,7 +35,7 @@ export function StripePreSetupDialogContent() {
         <Stack style={{ paddingTop: 10, paddingBottom: 20 }}>
           <PaymentFeatureItem>
             <PaymentFeatureIcon>
-              <LayoutAutoIcon size={16} />
+              <PanelLayoutIcon />
             </PaymentFeatureIcon>{' '}
             If you're already using Stripe, you can connect your Stripe account
             to Bigcapital.
@@ -41,7 +43,7 @@ export function StripePreSetupDialogContent() {
 
           <PaymentFeatureItem>
             <PaymentFeatureIcon>
-              <DollarIcon size={16} />
+              <CurrencyDollarIcon />
             </PaymentFeatureIcon>{' '}
             Stripe applies a processing fee for each card payment, but we only
             charge for the application subscription.
@@ -49,7 +51,7 @@ export function StripePreSetupDialogContent() {
 
           <PaymentFeatureItem>
             <PaymentFeatureIcon>
-              <CreditCard2Icon size={16} />
+              <CreditCardIcon />
             </PaymentFeatureIcon>{' '}
             Customers can pay invoice using credit card, debit card or digital
             wallets like Apple Pay or Google Pay.
@@ -57,7 +59,7 @@ export function StripePreSetupDialogContent() {
 
           <PaymentFeatureItem>
             <PaymentFeatureIcon>
-              <SwitchIcon size={16} />
+              <SwitchIcon />
             </PaymentFeatureIcon>{' '}
             You can enable or disable card payments for each invoice
           </PaymentFeatureItem>

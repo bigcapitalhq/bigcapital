@@ -5,6 +5,7 @@ import {
   Position,
   Popover,
 } from '@blueprintjs/core';
+import { PencilIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { ErrorMessage, Form, Formik, useFormikContext } from 'formik';
 import moment from 'moment';
 import React from 'react';
@@ -387,7 +388,7 @@ export function BatchFormPopover({
         <Button
           small={true}
           minimal={true}
-          icon={batch ? 'edit' : 'plus'}
+          icon={batch ? <PencilIcon /> : <PlusIcon />}
           intent={batch ? Intent.NONE : Intent.PRIMARY}
           {...buttonProps}
           onClick={(event) => {

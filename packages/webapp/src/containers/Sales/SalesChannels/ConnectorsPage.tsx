@@ -15,6 +15,7 @@ import {
   Popover,
   Tag,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon, DotsThreeIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
@@ -127,7 +128,7 @@ function ConnectionMenu({
         small
         minimal
         disabled={actions.busy}
-        icon="more"
+        icon={<DotsThreeIcon />}
         aria-haspopup="menu"
         aria-label={intl.get('sales_channels.store_actions', {
           store: store.name,
@@ -292,7 +293,7 @@ function Directory() {
         <NavbarGroup>
           <Button
             intent={Intent.PRIMARY}
-            icon="plus"
+            icon={<PlusIcon />}
             onClick={add}
             disabled={cannotAuthorize}
             data-testId="channel-add"
@@ -303,7 +304,7 @@ function Directory() {
         <NavbarGroup align={Alignment.RIGHT}>
           <Button
             minimal
-            icon="refresh"
+            icon={<ArrowsCwIcon />}
             aria-label={intl.get('refresh')}
             disabled={busy}
             loading={directory.isFetching}

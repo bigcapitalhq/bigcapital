@@ -32,7 +32,7 @@ interface ApiErrorEntry {
  * openapi-typescript-fetch's ApiError shape (`error.data` instead of
  * `error.response.data`).
  */
-export function useApiFetcherOnError() {
+export function useApiFetcherOnError(suppressServerErrorToast = false) {
   const queryClient = useQueryClient();
   const setGlobalErrors = useSetGlobalErrors();
   const { setLogout } = useAuthActions();
@@ -43,7 +43,7 @@ export function useApiFetcherOnError() {
       const { status, data } = (error as ApiError) ?? {};
       if (typeof status !== 'number') return;
 
-      if (status >= 500) {
+      if (status >= 500 && !suppressServerErrorToast) {
         setGlobalErrors({ something_wrong: true });
       }
       if (status === 401) {
@@ -181,6 +181,6 @@ export function useApiFetcherOnError() {
         }
       }
     },
-    [queryClient, setGlobalErrors, setLogout],
+    [queryClient, setGlobalErrors, setLogout, suppressServerErrorToast],
   );
 }

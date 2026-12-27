@@ -1,4 +1,5 @@
 import { MenuItem } from '@blueprintjs/core';
+import { BlankIcon, CheckIcon } from '@blueprintjs/icons/next';
 import { ItemPredicate } from '@blueprintjs/select';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -43,7 +44,7 @@ const warehouseItemRenderer: FormikItemRenderer<WarehouseSelectModel> = (
     <MenuItem
       active={modifiers.active}
       disabled={modifiers.disabled}
-      icon={isSelected ? 'tick' : 'blank'}
+      icon={isSelected ? <CheckIcon /> : <BlankIcon />}
       text={warehouse.name}
       label={warehouse.code}
       key={warehouse.id}

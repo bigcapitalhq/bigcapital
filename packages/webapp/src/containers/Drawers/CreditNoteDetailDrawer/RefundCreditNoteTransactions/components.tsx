@@ -1,8 +1,9 @@
 import { Intent, MenuItem, Menu } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { RefundCreditNoteTransaction } from '@bigcapital/sdk-ts';
-import { Can, FormatDateCell, Icon } from '@/components';
+import { Can, FormatDateCell } from '@/components';
 import { CreditNoteAction, AbilitySubject } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
 
@@ -23,7 +24,7 @@ export function ActionsMenu({
     <Menu>
       <Can I={CreditNoteAction.Delete} a={AbilitySubject.CreditNote}>
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('delete_transaction')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}

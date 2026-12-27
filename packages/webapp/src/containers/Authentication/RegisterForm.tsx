@@ -1,4 +1,5 @@
 import { Intent, Button, Tooltip } from '@blueprintjs/core';
+import { LockIcon, LockOpenIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
@@ -30,7 +31,7 @@ export function RegisterForm({ isSubmitting }: { isSubmitting: boolean }) {
   const lockButton = (
     <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
-        icon={showPassword ? 'unlock' : 'lock'}
+        icon={showPassword ? <LockOpenIcon /> : <LockIcon />}
         intent={Intent.WARNING}
         minimal={true}
         onClick={handleLockClick}

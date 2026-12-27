@@ -32,14 +32,6 @@ $organizations-drawer-border: rgba(255, 255, 255, 0.08);
     color: rgba(255, 255, 255, 0.78);
   }
 
-  .sort-icon--desc {
-    border-bottom-color: rgba(255, 255, 255, 0.45) !important;
-  }
-
-  .sort-icon--asc {
-    border-top-color: rgba(255, 255, 255, 0.45) !important;
-  }
-
   .th.align-right,
   .td.align-right {
     justify-content: flex-end;

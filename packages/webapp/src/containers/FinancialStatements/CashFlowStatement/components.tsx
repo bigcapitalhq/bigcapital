@@ -7,6 +7,7 @@ import {
   ProgressBar,
   Text,
 } from '@blueprintjs/core';
+import { CircleInfoIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
@@ -17,13 +18,7 @@ import type {
   CashflowStatementXlsxQuery,
   CashflowStatementCsvQuery,
 } from '@bigcapital/sdk-ts';
-import {
-  AppToaster,
-  Icon,
-  If,
-  Stack,
-  FormattedMessage as T,
-} from '@/components';
+import { AppToaster, If, Stack, FormattedMessage as T } from '@/components';
 import {
   useCashFlowStatementCsvExport,
   useCashFlowStatementXlsxExport,
@@ -79,7 +74,7 @@ export function CashFlowStatementAlerts() {
   }
   return (
     <FinancialComputeAlert>
-      <Icon icon="info-block" iconSize={12} />
+      <CircleInfoIcon size={12} />
       <T id={'just_a_moment_we_re_calculating_your_cost_transactions'} />
       <Button onClick={handleRecalcReport} minimal={true} small={true}>
         <T id={'refresh'} />

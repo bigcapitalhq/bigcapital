@@ -52,8 +52,10 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
     const connect = page.getByRole("button", {
       name: "Connect Bank/Credit Card",
     });
+    await expect(connect).toBeEnabled();
+    const lock = connect.locator('[data-icon="lock"]');
     if (deployment === "free Cloud") {
-      await expect(connect.locator('[data-icon="lock"]')).toBeVisible();
+      await expect(lock).toBeVisible();
       await connect.hover();
       await expect(
         page.getByText(
@@ -64,6 +66,7 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
       await expect(page).toHaveURL("/preferences/billing");
       expect(linkRequests).toBe(0);
     } else {
+      await expect(lock).toHaveCount(0);
       await Promise.all([
         page.waitForRequest("**/api/banking/plaid/link-token"),
         connect.click(),
@@ -154,7 +157,9 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
     accounts.nth(1).locator('[data-icon="credit-card"]'),
   ).toBeVisible();
   await expect(accounts.last()).toContainText("Manual account");
-  await expect(accounts.last().locator('[data-icon="payments"]')).toBeVisible();
+  await expect(
+    accounts.last().locator('[data-icon="currency-dollar"]'),
+  ).toBeVisible();
   const table = page.locator(".cashflow-accounts-table");
   await expect(
     table.locator(".bp6-table-column-name-text").filter({ hasText: /\S/ }),
@@ -189,7 +194,7 @@ test("bank accounts show feed status, logos, balances, and account-specific acti
     .click();
   const reconcile = page.getByRole("menuitem", { name: "Reconcile account" });
   await expect(reconcile).toBeVisible();
-  await expect(reconcile.locator('[data-icon="form"]')).toBeVisible();
+  await expect(reconcile.locator('[data-icon="list-checklist"]')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("menuitem", { name: "View Details" }),
