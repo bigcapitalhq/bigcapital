@@ -209,6 +209,11 @@
   }
 }
 
+.connectorName svg,
+.emptyConnectorLogo {
+  color: var(--color-gray2);
+}
+
 .connectorName {
   display: flex;
   align-items: center;
@@ -217,6 +222,5 @@
 
   svg {
     flex: none;
-    color: #873eff;
   }
 }

@@ -292,7 +292,7 @@ function Directory() {
       <DashboardActionsBar name="sales-channel-connectors">
         <NavbarGroup>
           <Button
-            intent={Intent.PRIMARY}
+            minimal
             icon={<PlusIcon />}
             onClick={add}
             disabled={cannotAuthorize}
@@ -341,7 +341,11 @@ function Directory() {
           </DashboardContentTable>
         ) : (
           <div className={styles.empty}>
-            <WooCommerceLogo width={64} height={20} />
+            <WooCommerceLogo
+              className={styles.emptyConnectorLogo}
+              width={64}
+              height={20}
+            />
             <h3>{intl.get('sales_channels.no_stores')}</h3>
             <p>{intl.get('sales_channels.no_stores_hint')}</p>
           </div>

@@ -237,6 +237,12 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   );
   await page.getByTestId("channel-add").click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".bp6-input-group.bp6-large input")).toHaveCount(
+    2,
+  );
+  await expect(dialog.getByText(/Approve Read\/Write access/)).toHaveClass(
+    /bp6-text-muted/,
+  );
   await expect(dialog.getByLabel("Store URL")).toHaveValue("");
   await expect(dialog.getByLabel("Store name")).toHaveValue("");
   await expect(dialog.getByLabel("Store URL")).toHaveAttribute(
@@ -1834,7 +1840,13 @@ test("empty Transactions links to Connectors and a blank new store", async ({
   await page.getByRole("link", { name: "Manage connectors" }).click();
   await expect(page).toHaveURL(/\/sales-channels\/connectors$/);
   await expect(page.getByText("No stores connected")).toBeVisible();
-  await page.getByRole("button", { name: "Add Connection" }).click();
+  await expect(page.getByRole("img", { name: "WooCommerce" })).toHaveCSS(
+    "fill",
+    "rgb(115, 128, 145)",
+  );
+  const addConnection = page.getByRole("button", { name: "Add Connection" });
+  await expect(addConnection).toHaveClass(/bp6-minimal/);
+  await addConnection.click();
   await expect(page.getByLabel("Store name")).toHaveValue("");
   await expect(page.getByLabel("Store URL")).toHaveValue("");
 });
@@ -1902,11 +1914,11 @@ test("manages multiple connectors and remembers the selected transaction registe
   await page.goto("/sales-channels/connectors");
   const menu = page.getByTestId("connector-actions-8");
   await expect(menu).toBeVisible();
-  await expect(
-    page
-      .getByTestId("sales-channel-connectors")
-      .getByRole("img", { name: "WooCommerce" }),
-  ).toHaveCount(3);
+  const logos = page
+    .getByTestId("sales-channel-connectors")
+    .getByRole("img", { name: "WooCommerce" });
+  await expect(logos).toHaveCount(stores.length);
+  await expect(logos.first()).toHaveCSS("fill", "rgb(115, 128, 145)");
   expect(reads).toEqual([]);
   await menu.click();
   await page.getByText("Connector Preferences", { exact: true }).click();
