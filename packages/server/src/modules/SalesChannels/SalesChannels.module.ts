@@ -8,6 +8,7 @@ import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.modu
 import { FeaturesModule } from '../Features/Features.module';
 import { SalesChannelsService } from './SalesChannels.service';
 import { ChannelPostingService } from './ChannelPosting.service';
+import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
 
 @Module({
@@ -23,6 +24,7 @@ import { ChannelMappingsService } from './ChannelMappings.service';
     SalesChannelsService,
     ChannelMappingsService,
     ChannelPostingService,
+    ChannelProductService,
     ChannelRefundService,
   ],
   exports: [SalesChannelsService],

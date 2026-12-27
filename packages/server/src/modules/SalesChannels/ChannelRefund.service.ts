@@ -28,8 +28,13 @@ import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
 import { currencyDecimals } from './ChannelMoney';
-import type { OrderSnapshot, ChannelRefund } from './ChannelOrderPreview';
+import {
+  matchesPostedSale,
+  type OrderSnapshot,
+  type ChannelRefund,
+} from './ChannelOrderPreview';
 import { canPostChannelLine } from './ChannelPosting.service';
+import { ChannelProductService } from './ChannelProduct.service';
 import { acceptsPaymentAccount, paymentReference } from './ChannelPayments';
 import { canRefund, creditHash, validateRefunds } from './ChannelRefunds';
 import { isMissingChannelSchema } from './models/SalesChannel';
@@ -63,6 +68,7 @@ export class ChannelRefundService {
     private readonly payments: CreateRefundCreditNoteService,
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
+    private readonly products: ChannelProductService,
   ) {}
 
   /** Prevents native edits from replacing imported refund lines and their original taxes. */
@@ -95,7 +101,7 @@ export class ChannelRefundService {
     if (
       !row.actionBy ||
       snapshot.issues.length ||
-      row.postedHash !== snapshot.financialHash
+      !matchesPostedSale(snapshot, row.postedHash)
     )
       return;
     const user = await TenantUser.query(trx)
@@ -134,7 +140,7 @@ export class ChannelRefundService {
       !row.paymentId ||
       row.excluded ||
       order.issues.length ||
-      row.postedHash !== order.financialHash ||
+      !matchesPostedSale(order, row.postedHash) ||
       !order.refunds?.length
     )
       throw new ConflictException(
@@ -333,13 +339,20 @@ export class ChannelRefundService {
       .forUpdate();
     if (entries.length !== order.lines.length)
       throw new ConflictException('The original invoice lines changed.');
+    // Only tracked invoices used product links, even if the store has since changed its preference.
+    const items =
+      row.postedHash !== order.financialHash
+        ? await this.products.linkedItems(trx, row.channelId, [order], 'refund')
+        : undefined;
     const rates = new Map<number, number>();
     const income = new Set<number>();
     for (const [index, entry] of entries.entries()) {
       const line = order.lines[index];
+      const productId = line.kind === 'product' && order.productIds?.[index];
+      const itemId = items && productId ? items.get(productId)?.id : null;
       const rate = order.taxRates[line.rateId] ?? 0;
       if (
-        entry.itemId ||
+        entry.itemId !== itemId ||
         entry.discount ||
         entry.isInclusiveTax ||
         entry.description !== line.description ||

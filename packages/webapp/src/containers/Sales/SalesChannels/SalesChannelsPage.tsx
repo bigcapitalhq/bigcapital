@@ -352,6 +352,9 @@ function StorePanel({
   const connected = store.status === 'connected';
   const syncing = connected && store.configured;
   const paused = store.status === 'paused';
+  const needsMappings =
+    !store.mappings?.gateways?.length ||
+    (!store.productTrackingEnabled && !store.mappings.confirmNonInventory);
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
   // A refreshed register must never silently replace the revisions the user selected.
@@ -445,6 +448,12 @@ function StorePanel({
                   {syncing && store.webhooksEnabled && (
                     <> · {intl.get('sales_channels.webhooks_enabled')}</>
                   )}
+                  {syncing && store.productTrackingEnabled && (
+                    <>
+                      {' '}
+                      · {intl.get('sales_channels.product_tracking_enabled')}
+                    </>
+                  )}
                   {syncing && store.stockSyncEnabled && (
                     <> · {intl.get('sales_channels.stock_sync_enabled')}</>
                   )}
@@ -487,13 +496,11 @@ function StorePanel({
               )}
           </header>
           {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-          {connected &&
-            !store.mappings?.confirmNonInventory &&
-            store.records.length > 0 && (
-              <Callout intent={Intent.PRIMARY}>
-                {intl.get('sales_channels.mapping_hint')}
-              </Callout>
-            )}
+          {connected && needsMappings && store.records.length > 0 && (
+            <Callout intent={Intent.PRIMARY}>
+              {intl.get('sales_channels.mapping_hint')}
+            </Callout>
+          )}
         </div>
         {store.records.length > 0 ? (
           <OrderRegister

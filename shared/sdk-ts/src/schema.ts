@@ -21639,6 +21639,8 @@ export interface components {
             webhooksEnabled?: boolean;
             /** @description Publish Bigcapital quantities to this store. */
             stockSyncEnabled: boolean;
+            /** @description Save store products as Bigcapital items. */
+            productTrackingEnabled: boolean;
             /**
              * Format: date
              * @description First order date to import in the organization timezone.
@@ -21662,6 +21664,7 @@ export interface components {
             channelId?: number;
             version: number;
             stockSyncEnabled: boolean;
+            productTrackingEnabled?: boolean;
             /** Format: date */
             transactionStartDate?: string;
         };

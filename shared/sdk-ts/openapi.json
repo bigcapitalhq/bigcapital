@@ -59365,6 +59365,10 @@
             "type": "boolean",
             "description": "Publish Bigcapital quantities to this store."
           },
+          "productTrackingEnabled": {
+            "type": "boolean",
+            "description": "Save store products as Bigcapital items."
+          },
           "transactionStartDate": {
             "type": "string",
             "format": "date",
@@ -59416,6 +59420,7 @@
           "configured",
           "authorizationAvailable",
           "stockSyncEnabled",
+          "productTrackingEnabled",
           "status",
           "storeUrl",
           "name",
@@ -59436,6 +59441,9 @@
             "type": "number"
           },
           "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "productTrackingEnabled": {
             "type": "boolean"
           },
           "transactionStartDate": {

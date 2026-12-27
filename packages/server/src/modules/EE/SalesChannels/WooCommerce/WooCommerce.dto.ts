@@ -14,6 +14,14 @@ export class WooCommercePreferencesDto extends ChannelVersionDto {
   @IsBoolean()
   stockSyncEnabled: boolean;
 
+  @ApiPropertyOptional()
+  @ValidateIf(
+    /** Preserve the saved opt-in when an older client omits it. */
+    (_, value) => value !== undefined,
+  )
+  @IsBoolean()
+  productTrackingEnabled?: boolean;
+
   @ApiPropertyOptional({ format: 'date' })
   @ValidateIf(
     /** A stock-only request must preserve the saved start date. */

@@ -10,6 +10,7 @@ import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
+import { itemsKeys } from '../items/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
 import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
@@ -74,6 +75,7 @@ function sendAction(
         .create()({
         channelId,
         version: action.version,
+        productTrackingEnabled: action.productTrackingEnabled,
         stockSyncEnabled: action.stockSyncEnabled,
         transactionStartDate: action.transactionStartDate,
       });
@@ -167,18 +169,28 @@ export function useConnections() {
   });
 }
 
-/** Refreshes native ledgers after an approval or subsequent refund sync. */
+/** Refreshes items after a tracked sync or sale and ledgers after an approval or refund sync. */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
   data: SalesChannel,
   posted = false,
 ) {
+  const previous = queryClient.getQueryData<SalesChannel>(queryKey);
   if (
-    !posted &&
-    !hasNewRefunds(data, queryClient.getQueryData<SalesChannel>(queryKey))
+    data.productTrackingEnabled &&
+    (posted || data.lastSyncAt !== previous?.lastSyncAt)
   )
-    return;
+    void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
+  if (data.productTrackingEnabled && posted) {
+    void queryClient.invalidateQueries({
+      queryKey: itemsKeys.detail(null).slice(0, 1),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: itemsKeys.associatedInvoices(null).slice(0, 1),
+    });
+  }
+  if (!posted && !hasNewRefunds(data, previous)) return;
   for (const key of [
     invoicesKeys.all(),
     paymentReceivesKeys.all(),

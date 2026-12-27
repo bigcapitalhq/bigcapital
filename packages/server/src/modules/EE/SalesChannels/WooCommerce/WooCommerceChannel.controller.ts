@@ -1,4 +1,5 @@
 import { Features } from '@/common/types/Features';
+import { ItemAction } from '@/interfaces/Item';
 import { FeatureGuard } from '@/modules/EE/FeatureGuard';
 import {
   Body,
@@ -76,14 +77,17 @@ export class SalesChannelsController extends ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Saves the workspace's order history and stock publishing preferences together. */
+  /** Saves the store's order history, product tracking and stock publishing preferences together. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Put('preferences')
   async savePreferences(
     @Body() body: WooCommercePreferencesDto,
     @Req() request: ChannelRequest,
   ) {
-    const channelId = await this.woo.savePreferences(body);
+    const channelId = await this.woo.savePreferences(
+      body,
+      request.ability.can(ItemAction.CREATE, AbilitySubject.Item),
+    );
     return this.register(request, channelId);
   }
 

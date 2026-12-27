@@ -32,14 +32,18 @@ export class CreateItemService {
   ) {}
 
   /**
-   * Authorize the creating item.
-   * @param {number} tenantId
-   * @param {IItemDTO} itemDTO
+   * Validate the item, including names and item accounts visible in the caller's transaction.
+   * @param itemDTO - Proposed item details.
+   * @param trx - Active tenant transaction, when supplied.
    */
-  async authorize(itemDTO: CreateItemDto) {
+  async authorize(itemDTO: CreateItemDto, trx?: Knex.Transaction) {
     await this.validators.validateBatchTrackingEnabled(itemDTO);
     // Validate whether the given item name already exists on the storage.
-    await this.validators.validateItemNameUniquiness(itemDTO.name);
+    await this.validators.validateItemNameUniquiness(
+      itemDTO.name,
+      undefined,
+      trx,
+    );
 
     if (itemDTO.categoryId) {
       await this.validators.validateItemCategoryExistance(itemDTO.categoryId);
@@ -47,6 +51,7 @@ export class CreateItemService {
     if (itemDTO.sellAccountId) {
       await this.validators.validateItemSellAccountExistance(
         itemDTO.sellAccountId,
+        trx,
       );
     }
     // Validate the income account id existance if the item is sellable.
@@ -57,6 +62,7 @@ export class CreateItemService {
     if (itemDTO.costAccountId) {
       await this.validators.validateItemCostAccountExistance(
         itemDTO.costAccountId,
+        trx,
       );
     }
     // Validate the cost account id existance if the item is purchasable.
@@ -67,6 +73,7 @@ export class CreateItemService {
     if (itemDTO.inventoryAccountId) {
       await this.validators.validateItemInventoryAccountExistance(
         itemDTO.inventoryAccountId,
+        trx,
       );
     }
     if (itemDTO.purchaseTaxRateId) {
@@ -110,7 +117,7 @@ export class CreateItemService {
     trx?: Knex.Transaction,
   ): Promise<number> {
     // Authorize the item before creating.
-    await this.authorize(itemDTO);
+    await this.authorize(itemDTO, trx);
 
     // Creates a new item with associated transactions under unit-of-work envirement.
     return this.uow.withTransaction<number>(async (trx: Knex.Transaction) => {
