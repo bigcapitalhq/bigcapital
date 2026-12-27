@@ -14,7 +14,7 @@ import {
 import type { WooOrder, WooRefund } from './WooCommerce.types';
 import { orderRefunds } from './WooOrderRefunds';
 
-// Keep product data available during sync without serializing it into the register or financial hashes.
+// Keep full product details available during sync without serializing them into the register or financial hashes.
 export const wooProductLines = Symbol('wooProductLines');
 export interface WooOrderSnapshot extends OrderSnapshot {
   [wooProductLines]: WooOrder['line_items'];
@@ -181,6 +181,11 @@ export function snapshotOrder(
   return {
     ...facts,
     [wooProductLines]: order.line_items,
+    productIds: order.line_items.map(
+      /** Merchandise comes first in the snapshot, including custom lines with no catalog identity. */
+      (line) =>
+        line.product_id ? String(line.variation_id || line.product_id) : null,
+    ),
     refunds: credits.refunds,
     orderHash,
     sourceStatus: order.status,

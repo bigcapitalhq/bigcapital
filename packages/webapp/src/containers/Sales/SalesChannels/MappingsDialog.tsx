@@ -381,12 +381,16 @@ export function MappingsDialog({
                   )}
                 </>
               )}
-              <Checkbox
-                required
-                name="nonInventory"
-                defaultChecked={prior?.confirmNonInventory}
-                label={intl.get('sales_channels.non_stock')}
-              />
+              {channel.productTrackingEnabled ? (
+                <p>{intl.get('sales_channels.tracked_stock')}</p>
+              ) : (
+                <Checkbox
+                  required
+                  name="nonInventory"
+                  defaultChecked={prior?.confirmNonInventory}
+                  label={intl.get('sales_channels.non_stock')}
+                />
+              )}
             </>
           )}
         </DialogBody>

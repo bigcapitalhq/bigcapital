@@ -621,6 +621,9 @@ export function OrderDialog({
                 account: clearing ?? '—',
               })}
             </p>
+            {channel.productTrackingEnabled && (
+              <p>{intl.get('sales_channels.tracked_stock')}</p>
+            )}
             <p className={Classes.TEXT_MUTED}>
               {intl.get(
                 record.refunds?.length

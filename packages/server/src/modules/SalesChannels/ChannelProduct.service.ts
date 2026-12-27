@@ -3,7 +3,7 @@ import { ContextIdFactory, ModuleRef } from '@nestjs/core';
 import type { Knex } from 'knex';
 import { ClsService } from 'nestjs-cls';
 import { fn, ref } from 'objection';
-import { ACCOUNT_TYPE } from '@/constants/accounts';
+import { ACCOUNT_PARENT_TYPE, ACCOUNT_TYPE } from '@/constants/accounts';
 import { ItemAction } from '@/interfaces/Item';
 import { Account } from '../Accounts/models/Account.model';
 import { CreateItemService } from '../Items/CreateItem.service';
@@ -17,11 +17,22 @@ import { PreferencesAction } from '../Settings/Settings.types';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
 import type { ChannelProduct } from './ChannelConnector';
-import type { OrderSnapshot } from './ChannelOrderPreview';
+import type { ChannelItem, OrderSnapshot } from './ChannelOrderPreview';
 import type { SalesChannel } from './models/SalesChannel';
 import { SalesChannelProduct } from './models/SalesChannelProduct';
 
 type Match = Pick<Item, 'id' | 'code' | 'name'>;
+type ItemAccounts = Pick<
+  Item,
+  'sellAccountId' | 'costAccountId' | 'inventoryAccountId'
+>;
+
+const defaultAccounts = {
+  preferred_sell_account: 'sales-of-product-income',
+  preferred_cost_account: 'cost-of-goods-sold',
+  preferred_inventory_account: 'inventory-asset',
+};
+type AccountPreference = keyof typeof defaultAccounts;
 
 /** Keep one product per store ID from eligible orders, preferring prices in the base currency. */
 function eligibleProducts(
@@ -97,44 +108,110 @@ export class ChannelProductService {
     private readonly modules: ModuleRef,
   ) {}
 
-  /** Use the shared item preference to serialize concurrent imports from different stores. */
-  async lockItemSettings(trx: Knex.Transaction) {
-    const preference = await Setting.query(trx)
-      .select('value')
-      .findOne({ group: 'items', key: 'preferred_sell_account' })
-      .forUpdate()
-      .castTo<{ value: string }>();
-    return Number(preference?.value) || undefined;
+  /** Resolve this store's product links in one read, retaining inactive items only for historical refunds. */
+  async linkedItems(
+    db: Knex,
+    channelId: number,
+    orders: OrderSnapshot[],
+    purpose: 'preview' | 'post' | 'refund',
+  ): Promise<Map<string, ChannelItem>> {
+    const ids = new Set<string>();
+    for (const order of orders) {
+      for (const id of order.productIds ?? []) if (id) ids.add(id);
+    }
+    const items = new Map<string, ChannelItem>();
+    if (!ids.size) return items;
+    const links = SalesChannelProduct.query(db)
+      .alias('p')
+      .join(Item.tableName + ' as i', 'i.id', 'p.itemId')
+      .select('p.productId', 'i.id', 'i.inventoryTracking')
+      .where('p.channelId', channelId)
+      .whereIn('p.productId', [...ids])
+      .castTo<(ChannelItem & { productId: string })[]>();
+    if (purpose !== 'refund')
+      links.where({ 'i.active': true, 'i.sellable': true });
+    if (purpose !== 'preview') links.forUpdate();
+    for (const link of await links) items.set(link.productId, link);
+    return items;
   }
 
-  /** Prefer the store's sales mapping, then the organization's default product income account. */
-  private async incomeAccount(
+  /** Lock shared item preferences to serialize concurrent imports from different stores. */
+  async lockItemSettings(trx: Knex.Transaction) {
+    const settings = await Setting.query(trx)
+      .select('key', 'value')
+      .where({ group: 'items' })
+      .whereIn('key', Object.keys(defaultAccounts))
+      .forUpdate()
+      .castTo<{ key: AccountPreference; value: string }[]>();
+    const preferences = new Map<AccountPreference, number>();
+    for (const { key, value } of settings) {
+      const id = Number(value);
+      if (Number.isSafeInteger(id) && id > 0) preferences.set(key, id);
+    }
+    return preferences;
+  }
+
+  /** Prefer the store's sales mapping and the organization's item preferences over seeded accounts. */
+  private async itemAccounts(
     trx: Knex.Transaction,
     currency: string,
-    mapped?: number,
-    preferred?: number,
-  ) {
+    mappedSalesAccount: number | undefined,
+    preferred: ReadonlyMap<AccountPreference, number>,
+  ): Promise<ItemAccounts | undefined> {
     const accounts = await Account.query(trx)
-      .select('id', 'slug')
+      .select('id', 'slug', 'accountType')
       .where({ active: true, currencyCode: currency })
-      .whereIn('accountType', [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME])
       .where(
-        /** Only consider configured accounts and the predefined product income account. */
+        /** Only consider configured accounts and the predefined item accounts. */
         (query) =>
           query
-            .whereIn('id', [mapped, preferred].filter(Boolean))
-            .orWhere('slug', 'sales-of-product-income'),
+            .whereIn(
+              'id',
+              [mappedSalesAccount, ...preferred.values()].filter(Boolean),
+            )
+            .orWhereIn('slug', Object.values(defaultAccounts)),
       );
-    for (const id of [mapped, preferred]) {
-      if (
-        accounts.some(
-          /** Skip removed or deactivated mappings. */
-          (account) => account.id === id,
+
+    /** Skip removed, deactivated or mistyped mappings before falling back to the matching default. */
+    function resolve(
+      key: AccountPreference,
+      accepts: (account: Account) => boolean,
+      mapped?: number,
+    ) {
+      const candidates = accounts.filter(accepts);
+      for (const id of [mapped, preferred.get(key)]) {
+        if (
+          candidates.some(
+            /** Check each configured ID in priority order. */
+            (account) => account.id === id,
+          )
         )
-      )
-        return id;
+          return id;
+      }
+      return candidates.find(
+        /** Fall back only to the predefined account for this role. */
+        (account) => account.slug === defaultAccounts[key],
+      )?.id;
     }
-    return accounts[0]?.id;
+
+    const sellAccountId = resolve(
+      'preferred_sell_account',
+      /** Sales must use an income account. */
+      (account) => account.isParentType(ACCOUNT_PARENT_TYPE.INCOME),
+      mappedSalesAccount,
+    );
+    const costAccountId = resolve(
+      'preferred_cost_account',
+      /** Cost accounts follow the native item expense validation. */
+      (account) => account.isParentType(ACCOUNT_PARENT_TYPE.EXPENSE),
+    );
+    const inventoryAccountId = resolve(
+      'preferred_inventory_account',
+      /** Only inventory asset accounts can hold inventory value. */
+      (account) => account.isAccountType(ACCOUNT_TYPE.INVENTORY),
+    );
+    if (sellAccountId && costAccountId && inventoryAccountId)
+      return { sellAccountId, costAccountId, inventoryAccountId };
   }
 
   /** Load matching items in one read, including inactive items and existing inventory. */
@@ -178,7 +255,7 @@ export class ChannelProductService {
     orders: OrderSnapshot[],
     products: ChannelProduct[],
     mappedAccount?: number,
-    preferredAccount?: number,
+    preferredAccounts: ReadonlyMap<AccountPreference, number> = new Map(),
   ) {
     const actor = store.productTrackingBy;
     if (!actor || !orders.length) return;
@@ -203,13 +280,13 @@ export class ChannelProductService {
         if (!(await this.tenancy.getSystemUser())?.active) return;
         // Item-created subscribers also use tenant-bound models for auditing and webhooks.
         await this.cls.resolveProxyProviders();
-        const sellAccountId = await this.incomeAccount(
+        const accounts = await this.itemAccounts(
           trx,
           baseCurrency,
           mappedAccount,
-          preferredAccount,
+          preferredAccounts,
         );
-        await this.linkItems(trx, store.id, eligible, sellAccountId);
+        await this.linkItems(trx, store.id, eligible, accounts);
       },
     );
   }
@@ -219,7 +296,7 @@ export class ChannelProductService {
     trx: Knex.Transaction,
     channelId: number,
     products: ChannelProduct[],
-    sellAccountId?: number,
+    accounts?: ItemAccounts,
   ) {
     const creator = await this.modules.resolve(
       CreateItemService,
@@ -233,9 +310,9 @@ export class ChannelProductService {
       let itemId = match?.id;
       if (!itemId) {
         const name = matches.newName(product);
-        if (!name || !sellAccountId) {
+        if (!name || !accounts) {
           this.logger.warn(
-            'Check item names and the sales income account before syncing products again.',
+            'Check item names and the sales, cost and inventory accounts before syncing products again.',
           );
           continue;
         }
@@ -245,10 +322,10 @@ export class ChannelProductService {
             {
               name,
               code,
-              type: 'non-inventory',
+              type: 'inventory',
               sellable: true,
-              purchasable: false,
-              sellAccountId,
+              purchasable: true,
+              ...accounts,
               sellPrice: product.sellPrice,
               sellDescription: product.sellDescription,
             },

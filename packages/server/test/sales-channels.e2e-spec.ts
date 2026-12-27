@@ -53,6 +53,7 @@ import {
   WooCommerceScanLimit,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
 import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
+import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import type {
   WooOrder,
@@ -1055,10 +1056,14 @@ async function productTracking() {
     const created = await Item.query(db).findOne({ code: product.sku });
     expect(created).toMatchObject({
       name: product.name,
-      type: 'non-inventory',
+      type: 'inventory',
+      inventoryAccountId: expect.any(Number),
+      costAccountId: expect.any(Number),
       sellDescription: product.description,
     });
     expect(created.sellable).toBeTruthy();
+    expect(created.purchasable).toBeTruthy();
+    expect(Number(created.quantityOnHand)).toBe(0);
     expect(Number(created.sellPrice)).toBe(62.5);
     expect(await items.clone()).toHaveLength(3);
     expect(
@@ -1082,7 +1087,7 @@ async function productTracking() {
     await runSync(change, SYNC_JOB, channelId);
     const blue = await Item.query(db).findOne({ code: prefix + '-blue' });
     const [line] = variation.line_items;
-    expect(blue).toMatchObject({ name: line.name, type: 'non-inventory' });
+    expect(blue).toMatchObject({ name: line.name, type: 'inventory' });
     expect(Number(blue.sellPrice)).toBe(Number(line.subtotal) / line.quantity);
     expect(await links.clone().findOne({ productId: '16' })).toMatchObject({
       itemId: blue.id,
@@ -1581,6 +1586,15 @@ async function approveSale(currency = '', cashOnDelivery = false) {
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
   const date = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const sale = paidOrder(currency || (await getBaseCurrency()), date);
+  // Exercise inventory with the tenant's real base currency and seeded accounts.
+  const tracking = !currency;
+  if (tracking) {
+    Object.assign(sale.line_items[0], {
+      variation_id: sale.id,
+      name: 'Tracked variation ' + sale.id,
+      sku: 'TRACK-' + sale.id,
+    });
+  }
   if (cashOnDelivery) {
     sale.payment_method = 'cod';
     sale.payment_method_title = 'Cash on delivery';
@@ -1633,7 +1647,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       status: 'connected',
     }).expect(200);
     const preview = await post(route + '/preview', window).expect(200);
-    await request(app.getHttpServer())
+    const mapped = await request(app.getHttpServer())
       .put(route + '/mappings')
       .set(authHeaders())
       .send({
@@ -1642,7 +1656,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         sales_account_id: sales.body.id,
         shipping_account_id: sales.body.id,
         fee_account_id: sales.body.id,
-        confirm_non_inventory: true,
+        confirm_non_inventory: !tracking,
         gateways: [
           {
             method: sale.payment_method,
@@ -1652,6 +1666,19 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         taxes: [{ rate_id: '7', tax_rate_id: taxRateId }],
       })
       .expect(200);
+
+    if (tracking) {
+      jest.spyOn(client, 'productsById').mockResolvedValue(new Map());
+      await request(app.getHttpServer())
+        .put(route + '/preferences')
+        .set(authHeaders())
+        .send({
+          version: mapped.body.version,
+          product_tracking_enabled: true,
+          stock_sync_enabled: false,
+        })
+        .expect(200);
+    }
 
     /** Fetches the single order in the current preview, including its latest revision. */
     async function previewOrder() {
@@ -1740,12 +1767,17 @@ async function approveSale(currency = '', cashOnDelivery = false) {
 
     const refreshed = await previewOrder();
     const confirmed = { ...approval, revision: refreshed.revision };
+    const scheduleCost = jest.spyOn(
+      app.get(InventoryComputeCostService),
+      'scheduleComputeItemCost',
+    );
     // Simulate a failed collection after the invoice has been issued.
     const collect = jest
       .spyOn(CreatePaymentReceivedService.prototype, 'createPaymentReceived')
       .mockRejectedValueOnce(new ConflictException('Collection failed.'));
     await post(path, confirmed).expect(409);
     expect(collect).toHaveBeenCalledTimes(1);
+    expect(scheduleCost).not.toHaveBeenCalled();
     collect.mockRestore();
     expect(await SaleInvoice.query(db).where({ customerId })).toHaveLength(0);
     expect(await PaymentReceived.query(db).where({ customerId })).toHaveLength(
@@ -1772,6 +1804,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       posted,
     );
     const retry = await post(path, confirmed).expect(200);
+    expect(scheduleCost).toHaveBeenCalledTimes(tracking ? 1 : 0);
     expect(snakeToCamel<SalesChannelDto>(retry.body).records[0]).toMatchObject({
       status: 'posted',
       invoiceId: posted.invoiceId,
@@ -1906,6 +1939,46 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       .set(authHeaders())
       .expect(200);
     expect(detail.body.sales_channel_provider).toBe('woocommerce');
+    expect(detail.body.entries[1].item_id).toBeNull();
+    if (tracking) {
+      const link = await SalesChannelProduct.query(db).findOne({
+        channelId,
+        productId: String(sale.line_items[0].variation_id),
+      });
+      expect(detail.body.entries[0]).toMatchObject({
+        item_id: link.itemId,
+        rate: 45,
+        quantity: 2,
+        sell_account_id: sales.body.id,
+      });
+      expect(await Item.query(db).findById(link.itemId)).toMatchObject({
+        type: 'inventory',
+        sellAccountId: sales.body.id,
+        quantityOnHand: -2,
+      });
+      expect(
+        await InventoryTransaction.query(db).where({ itemId: link.itemId }),
+      ).toMatchObject([
+        {
+          transactionType: 'SaleInvoice',
+          transactionId: posted.invoiceId,
+          direction: 'OUT',
+          quantity: 2,
+        },
+      ]);
+      // Refunds still need the original product link after the store opts out.
+      await request(app.getHttpServer())
+        .put(route + '/preferences')
+        .set(authHeaders())
+        .send({
+          version: (await state()).version,
+          product_tracking_enabled: false,
+          stock_sync_enabled: false,
+        })
+        .expect(200);
+    } else {
+      expect(detail.body.entries[0].item_id).toBeNull();
+    }
     const list = await request(app.getHttpServer())
       .get('/sale-invoices')
       .set(authHeaders())

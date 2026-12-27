@@ -30,7 +30,9 @@ import { ChannelMappingsService } from './ChannelMappings.service';
 import { paymentReference } from './ChannelPayments';
 import {
   fingerprint,
+  matchesPostedSale,
   planOrder,
+  trackedSaleHash,
   ChannelContext,
   OrderSnapshot,
 } from './ChannelOrderPreview';
@@ -270,6 +272,13 @@ export class SalesChannelsService {
         claims.push(connector.transactionClaim(transaction));
       }
     }
+    if (store.productTrackingEnabled && references.length)
+      context.productItems = await this.products.linkedItems(
+        db,
+        store.id,
+        snapshots,
+        'preview',
+      );
     const existing = await this.posting.findDuplicateReferences(references);
     const claimed = new Set<string>();
     if (claims.length) {
@@ -320,7 +329,7 @@ export class SalesChannelsService {
     const reference = connector.invoiceReference(store.id, row.orderId);
     if (row.invoiceId) {
       status = 'posted';
-      if (row.postedHash !== snapshot.financialHash)
+      if (!matchesPostedSale(snapshot, row.postedHash))
         issues.push(
           'The source has changed since posting. Review the linked invoice and payment.',
         );
@@ -492,7 +501,7 @@ export class SalesChannelsService {
           throw new ConflictException('A newer sync has already finished.');
 
         // Serialize first-time matches across stores before taking the tenant's item snapshot.
-        const preferredAccount = products?.length
+        const preferredAccounts = products?.length
           ? await this.products.lockItemSettings(trx)
           : undefined;
         const snapshots = await this.eligibleOrders(trx, current, incoming);
@@ -504,7 +513,7 @@ export class SalesChannelsService {
             snapshots,
             products,
             savedMappings(current)?.salesAccountId,
-            preferredAccount,
+            preferredAccounts,
           );
         }
         const updates = sync
@@ -613,6 +622,7 @@ export class SalesChannelsService {
         )
           return false;
         return (
+          (!prior.productIds && !!order.productIds) ||
           prior.outsideWindow !== order.outsideWindow ||
           prior.sourceHash !== order.sourceHash ||
           prior.refundTotal !== order.refundTotal
@@ -787,6 +797,13 @@ export class SalesChannelsService {
               'Multiple orders share the same payment reference.',
             );
         }
+        if (current.productTrackingEnabled)
+          context.productItems = await this.products.linkedItems(
+            trx,
+            current.id,
+            [snapshot],
+            'post',
+          );
         const { issues, sale } = planOrder(
           snapshot,
           context,
@@ -803,8 +820,11 @@ export class SalesChannelsService {
             'This payment has already been imported.',
           );
         const links = await this.posting.post(sale, trx);
+        const postedHash = current.productTrackingEnabled
+          ? trackedSaleHash(snapshot)
+          : snapshot.financialHash;
         if (snapshot.refunds?.length) {
-          Object.assign(row, links, { postedHash: snapshot.financialHash });
+          Object.assign(row, links, { postedHash });
           await this.refunds.apply(trx, row, snapshot, sale.reference);
         }
         await SalesChannelRecord.query(trx)
@@ -813,7 +833,7 @@ export class SalesChannelsService {
             ...this.actionAudit(),
             ...links,
             paymentClaim,
-            postedHash: snapshot.financialHash,
+            postedHash,
           });
       },
     );

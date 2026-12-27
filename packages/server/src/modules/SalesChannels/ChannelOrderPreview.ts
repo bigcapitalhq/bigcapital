@@ -2,6 +2,7 @@ import type { ChannelRules } from './ChannelConnector';
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { bignumber } from 'mathjs';
+import type { Item } from '../Items/models/Item';
 import type {
   ChannelMappingsDto,
   ChannelPreviewDto,
@@ -12,12 +13,16 @@ import { canPostChannelLine, ChannelSale } from './ChannelPosting.service';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
 import { paymentReference } from './ChannelPayments';
 
+export type ChannelItem = Pick<Item, 'id' | 'inventoryTracking'>;
+
 export interface ChannelContext {
   rules: ChannelRules;
   currency: string;
   timezone: string;
   invoiceTaxDecimals?: number;
   mappings?: ChannelMappingsDto;
+  /** Present only when the store posts merchandise against its linked items. */
+  productItems?: ReadonlyMap<string, ChannelItem>;
   rates: Map<number, number>;
   mappingIssues: string[];
 }
@@ -32,6 +37,8 @@ export interface OrderSnapshot
   extends Omit<ChannelRecordDto, 'id' | 'revision' | 'status' | 'refunds'> {
   refunds?: ChannelRefund[];
   orderHash?: string;
+  /** Store product or variation IDs indexed by sale line, absent from legacy previews. */
+  productIds?: (string | null)[];
   sourceHash: string;
   timezone: string;
   outsideWindow: boolean;
@@ -42,6 +49,21 @@ export interface OrderSnapshot
 /** Fingerprints selected source fields and settings without retaining the provider response. */
 export function fingerprint(...values: unknown[]): string {
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
+}
+
+/** Bind a tracked posting to the exact products sold, independently of later store preferences. */
+export function trackedSaleHash(order: OrderSnapshot): string {
+  return fingerprint(order.financialHash, order.productIds);
+}
+
+/** Preserve the original fingerprint for invoices posted without product tracking. */
+export function matchesPostedSale(
+  order: OrderSnapshot,
+  postedHash: string,
+): boolean {
+  return (
+    postedHash === order.financialHash || postedHash === trackedSaleHash(order)
+  );
 }
 
 /** Converts an inclusive UTC calendar selection to a bounded, half-open scan. */
@@ -82,7 +104,7 @@ export function planOrder(
     issues.add(
       'This order needs three decimal places for tax. Apply the invoice tax precision migration to this workspace before posting.',
     );
-  if (!mappings?.confirmNonInventory)
+  if (!context.productItems && !mappings?.confirmNonInventory)
     issues.add('Confirm non-inventory sales in the channel mappings.');
   const gateway = mappings?.gateways.find(
     /** Select the account assigned to this exact payment method. */
@@ -95,7 +117,16 @@ export function planOrder(
         : 'Map the payment method to a clearing account.',
     );
   const lines: ChannelSale['lines'] = [];
-  for (const line of order.lines) {
+  for (const [index, line] of order.lines.entries()) {
+    const productId =
+      line.kind === 'product' ? order.productIds?.[index] : null;
+    const item = productId ? context.productItems?.get(productId) : undefined;
+    if (context.productItems && productId !== null && !item)
+      issues.add(
+        'Check the product matches and sellable items, then sync orders again.',
+      );
+    if (item?.inventoryTracking === 'batches')
+      issues.add('Record this sale manually to assign inventory batches.');
     const mapping = mappings?.taxes.find(
       /** Match the store rate ID independently of the rate name. */
       (entry) => entry.rateId === line.rateId,
@@ -119,6 +150,7 @@ export function planOrder(
           ? mappings?.feeAccountId
           : mappings?.salesAccountId;
     const entry = {
+      itemId: item?.id,
       description: line.description,
       quantity: line.quantity,
       amount: line.amount,

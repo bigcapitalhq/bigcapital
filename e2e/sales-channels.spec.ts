@@ -343,7 +343,7 @@ test("WooCommerce Product Tracking is opt-in per connection", async ({
     await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
     await expect(tracking).toBeChecked({ checked: !enabled });
     await expect(tracking).toHaveAccessibleDescription(
-      "Save WooCommerce products info into Bigcapital",
+      "Link WooCommerce products to invoice lines and create new products as inventory items",
     );
     await expect(save).toBeDisabled();
     await tracking.press("Space");
@@ -468,6 +468,8 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
   );
   await stock.press("Space");
   await expect(dialog).toContainText("replaces WooCommerce quantities");
+  await dialog.getByRole("switch", { name: "Product Tracking" }).press("Space");
+  await expect(dialog).toContainText("New inventory items start at zero");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
   expect(changes).toEqual([]);
@@ -1576,6 +1578,7 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
     currency: "LYD",
     can_post: true,
     can_refund: false,
+    product_tracking_enabled: true,
     orders_changed: true,
     version: 1,
     mappings: {
@@ -1663,6 +1666,10 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
   await expect(dialog).toContainText("After refunds LYD 568.000");
   await expect(dialog).toContainText("Refund #19 · 16/02/26");
   await expect(dialog).toContainText("No money is sent.");
+  await expect(dialog).toContainText(
+    "Posting reduces stock for linked inventory items.",
+  );
+  await expect(dialog).not.toContainText("non-inventory sale");
   await expect(post).toHaveText("Post sale and refunds");
   await dialog
     .getByText("I verified that we collected", { exact: false })

@@ -169,7 +169,7 @@ export function useConnections() {
   });
 }
 
-/** Refreshes items after a tracked sync and ledgers after an approval or refund sync. */
+/** Refreshes items after a tracked sync or sale and ledgers after an approval or refund sync. */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
@@ -177,8 +177,19 @@ function refreshDocuments(
   posted = false,
 ) {
   const previous = queryClient.getQueryData<SalesChannel>(queryKey);
-  if (data.productTrackingEnabled && data.lastSyncAt !== previous?.lastSyncAt)
+  if (
+    data.productTrackingEnabled &&
+    (posted || data.lastSyncAt !== previous?.lastSyncAt)
+  )
     void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
+  if (data.productTrackingEnabled && posted) {
+    void queryClient.invalidateQueries({
+      queryKey: itemsKeys.detail(null).slice(0, 1),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: itemsKeys.associatedInvoices(null).slice(0, 1),
+    });
+  }
   if (!posted && !hasNewRefunds(data, previous)) return;
   for (const key of [
     invoicesKeys.all(),
