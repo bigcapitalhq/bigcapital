@@ -369,8 +369,9 @@ export class SalesChannelsService {
   async updateVersion(
     { id, provider, version }: SalesChannel,
     changes: Partial<SalesChannel>,
+    trx?: Knex.Transaction,
   ) {
-    const count = await SalesChannel.query(this.tenantDb())
+    const count = await SalesChannel.query(trx ?? this.tenantDb())
       .where({ id, provider, version })
       .patch({ ...changes, version: version + 1 });
     if (!count)

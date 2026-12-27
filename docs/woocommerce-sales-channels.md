@@ -23,6 +23,10 @@ The [WooCommerce application authentication endpoint](https://developer.woocomme
 
 **Existing connections** keep working. Select **Reconnect store** to approve webhooks for the same URL. Bigcapital attempts to remove previous subscriptions after a successful replacement or disconnect. Revoke unused keys under **WooCommerce → Settings → Advanced → REST API** and check **Advanced → Webhooks** for old Bigcapital subscriptions if cleanup could not reach the store.
 
+**Account mappings** are prefilled when you connect a store. Bigcapital creates **WooCommerce Customers** as the store customer and **WooCommerce Sales Income**, **WooCommerce Shipping Income** and **WooCommerce Fee Income** as income accounts in your base currency. New accounts have blank codes. Stores can share these records, and reconnecting preserves your saved mappings.
+
+Bigcapital reuses active, compatible records with matching names. If a name is ambiguous, a record is incompatible or you lack permission to create a missing record, the store still connects. Choose the mappings manually before posting.
+
 ### Manage stores and switch registers
 
 **Sales → Sales channels → Connectors** lists each store, its URL, connection status and last sync. **Preferences → Sales channels** opens the same list. Use the row menu to view transactions, change preferences, configure account mappings, pause or resume syncing, reconnect, or disconnect. Repeat **Add Connection** for each distinct store. Hostname case and trailing slashes do not create a new identity. For an existing URL, including a disconnected store, use **Reconnect store** on the original row.
@@ -82,7 +86,7 @@ For other local WordPress origins, `WOOCOMMERCE_LOCAL_STORE_URLS` replaces the d
 
 1. [Connect the store](#connect-a-store) for the current organization. Its original URL stays associated with the organization to preserve order identity.
 2. Review the synced orders or select **Sync Orders** to refresh the register. To include older sales, change the [transaction start date](#transaction-start-date-and-order-sync) in **Connector Preferences**. Manual and automatic updates merge into the same list.
-3. Open the three-dot **Store settings** menu and select **Account mappings**. Choose an active shared customer, sales, shipping and fee income accounts, and a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
+3. Open the three-dot **Store settings** menu and select **Account mappings**. Review or change the store customer and income accounts. Select a branch when enabled. Choose a bank clearing account for WooPayments or a cash or bank account for **Cash on delivery**. Use distinct accounts if you accept both methods. Map each observed store tax ID to an active non-compound rate with the same percentage. Confirm that the orders you will post are non-inventory sales.
 4. Open a **Ready to post** order. Verify that you received the entire amount in one payment on the displayed date. Check the original order, the accounts and any prior bookkeeping. Then confirm **Post invoice and payment**. Bigcapital re-reads the order and records both documents in one transaction. The invoice uses net amounts after discounts. The gross payment goes to the account mapped to the payment method. The posting date uses the organization's timezone. The two documents open from the order details.
 5. Check **Needs review** for changes, duplicate references and refund discrepancies. Record processor fees and bank payouts separately. A review warning never automatically reverses a sale or charges a buyer. Use **Exclude order** for sales already handled elsewhere. **Restore order** returns an excluded sale to review.
 

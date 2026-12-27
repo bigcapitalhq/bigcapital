@@ -239,7 +239,7 @@ export function useChannelCommands() {
     ChannelAction['type'] | null
   >(null);
   const pending = useRef(false);
-  /** Serializes user actions and refreshes native sales data after posting. */
+  /** Serializes actions and refreshes the affected records after connection or posting. */
   async function update(
     action: ChannelAction,
     channelId?: number,
@@ -264,8 +264,11 @@ export function useChannelCommands() {
       );
       queryClient.setQueryData(queryKey, data);
       // A directory read started before approval can still be in flight on the first visit.
-      if (action.type === 'finish')
+      if (action.type === 'finish') {
         await queryClient.cancelQueries({ queryKey: keys.connections });
+        void queryClient.invalidateQueries({ queryKey: accountsKeys.all() });
+        void queryClient.invalidateQueries({ queryKey: customersKeys.all() });
+      }
       if (action.type !== 'record' && action.type !== 'bulk')
         await queryClient.invalidateQueries({ queryKey: keys.connections });
       return { channelId: data.id };
