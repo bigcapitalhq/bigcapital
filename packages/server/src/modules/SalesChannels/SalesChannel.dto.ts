@@ -349,6 +349,11 @@ export class SalesChannelDto extends ChannelSettingsDto {
   @ApiProperty({ description: 'Publish Bigcapital quantities to this store.' })
   stockSyncEnabled: boolean;
 
+  @ApiProperty({
+    description: 'Automatically post ready orders as invoices and payments.',
+  })
+  autoPostEnabled: boolean;
+
   @ApiProperty({ description: 'Save store products as Bigcapital items.' })
   productTrackingEnabled: boolean;
 

@@ -1,4 +1,5 @@
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
+import { Ability } from '@casl/ability';
 import { RedisService } from '@liaoliaots/nestjs-redis';
 import {
   createHash,
@@ -35,6 +36,7 @@ import { SalesChannelRefund } from '@/modules/SalesChannels/models/SalesChannelR
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { PaymentReceived } from '@/modules/PaymentReceived/models/PaymentReceived';
 import { PaymentReceivedEntry } from '@/modules/PaymentReceived/models/PaymentReceivedEntry';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { CreditNote } from '@/modules/CreditNotes/models/CreditNote';
 import { RefundCreditNote } from '@/modules/CreditNoteRefunds/models/RefundCreditNote';
 import { DelayedError, type Job } from 'bullmq';
@@ -43,6 +45,13 @@ import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
 import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/commands/CreateRefundCreditNote.service';
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
+import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPost.processor';
+import {
+  FIND_READY_JOB,
+  POST_ORDER_JOB,
+  WooCommerceAutoPostQueue,
+  type WooCommerceAutoPostJob,
+} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPostQueue.service';
 import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
 import {
   DISPATCH_JOB,
@@ -58,6 +67,7 @@ import {
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
 import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
+import type { ChannelAutoPostSelection } from '@/modules/SalesChannels/ChannelConnector';
 import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
 import type {
   WooOrder,
@@ -65,7 +75,7 @@ import type {
   WooRefund,
 } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { app, orgainzationId } from './init-app-test';
+import { app, authenticatedUserId, orgainzationId } from './init-app-test';
 import {
   authHeaders,
   createCustomer,
@@ -87,6 +97,12 @@ beforeEach(function enableConnectorLicense() {
     .mockResolvedValue(undefined);
   jest
     .spyOn(app.get(WooCommerceSyncQueue), 'enqueueStock')
+    .mockResolvedValue(undefined);
+  jest
+    .spyOn(app.get(WooCommerceAutoPostQueue), 'enqueueCheck')
+    .mockResolvedValue(undefined);
+  jest
+    .spyOn(app.get(WooCommerceAutoPostQueue), 'enqueueOrders')
     .mockResolvedValue(undefined);
 });
 
@@ -112,6 +128,18 @@ async function runSync(
     moveToDelayed: () => Promise.resolve(),
   };
   return processor.process(job as Job<WooCommerceSyncJob>);
+}
+
+/** Run a captured job in the posting worker's own tenant and user context. */
+async function runAutoPost(name: string, data: WooCommerceAutoPostJob) {
+  const processor = await app.resolve(WooCommerceAutoPostProcessor);
+  const job: Partial<Job<WooCommerceAutoPostJob>> = {
+    name,
+    data,
+    attemptsMade: 0,
+    opts: { attempts: 3 },
+  };
+  return processor.process(job as Job<WooCommerceAutoPostJob>);
 }
 
 const route = '/sales-channels/woocommerce';
@@ -1476,6 +1504,325 @@ async function customerTracking() {
 it(
   'tracks WooCommerce customers only for eligible orders and authorized stores',
   customerTracking,
+);
+
+/** Exercise opt-in, background posting and retries against real invoices and payments. */
+async function automaticPosting() {
+  mockWebhooks();
+  const queue = app.get(WooCommerceAutoPostQueue);
+  const check = jest.mocked(queue.enqueueCheck);
+  const enqueue = jest.mocked(queue.enqueueOrders);
+  const db = await getTenantDb();
+  const currency = await getBaseCurrency();
+  const date = moment.utc().subtract(1, 'day').format('YYYY-MM-DD');
+  const ready = paidOrder(currency, date);
+  const waiting = { ...paidOrder(currency, date), status: 'pending' };
+  const review = { ...paidOrder(currency, date), status: 'cancelled' };
+  const excluded = paidOrder(currency, date);
+  const orders = [ready, waiting, review, excluded];
+  const client = app.get(WooCommerceClient);
+  jest.spyOn(client, 'probe').mockResolvedValue(undefined);
+  jest.spyOn(client, 'refunds').mockResolvedValue([]);
+  jest.spyOn(client, 'orders').mockResolvedValue(orders);
+  jest.spyOn(client, 'order').mockImplementation(
+    /** Revalidate each order against the store's latest status. */
+    async (_url, _keys, id) =>
+      orders.find(
+        /** Resolve the exact order requested by the worker or posting command. */
+        (order) => String(order.id) === id,
+      ),
+  );
+  const url = 'https://' + randomUUID() + '.example.test';
+  const { callback, approval } = await beginAuthorization(0, url);
+  await deliverKeys(callback).expect(200);
+  const connected = await post(finish, approval).expect(200);
+  const channelId = connected.body.id;
+  const target = { channel_id: channelId };
+
+  /** Verify the requested scope and return only the jobs the readiness worker selected. */
+  async function findReady(selection?: ChannelAutoPostSelection) {
+    expect(check).toHaveBeenCalledTimes(1);
+    const [[organizationId, storeId, scope]] = check.mock.calls;
+    check.mockClear();
+    expect([organizationId, storeId, scope]).toEqual([
+      orgainzationId,
+      channelId,
+      selection,
+    ]);
+    expect(enqueue).not.toHaveBeenCalled();
+    await runAutoPost(FIND_READY_JOB, {
+      organizationId,
+      channelId,
+      ...(scope && { selection: scope }),
+    });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    const [[tenant, store, jobs]] = enqueue.mock.calls;
+    enqueue.mockClear();
+    expect([tenant, store]).toEqual([organizationId, channelId]);
+    return jobs;
+  }
+
+  /** Deliver one queued revision independently so failures and replays are deterministic. */
+  function postOrder({ id, revision }: ReturnType<typeof selectedOrder>) {
+    return runAutoPost(POST_ORDER_JOB, {
+      organizationId: orgainzationId,
+      channelId,
+      recordId: id,
+      revision,
+    });
+  }
+
+  /** Change just the automatic posting preference on this connection. */
+  function autoPost(version: number, enabled?: boolean) {
+    return request(app.getHttpServer())
+      .put(route + '/preferences')
+      .set(authHeaders())
+      .send({
+        ...target,
+        version,
+        auto_post_enabled: enabled,
+        stock_sync_enabled: false,
+      });
+  }
+
+  /** Simulate a preferences administrator without permission to record payments. */
+  function denyPayments() {
+    return jest.spyOn(Ability.prototype, 'can').mockImplementation(
+      /** Keep the other permissions of the test administrator. */
+      (_action, subject) => subject !== AbilitySubject.PaymentReceive,
+    );
+  }
+
+  try {
+    expect(connected.body.auto_post_enabled).toBe(false);
+    const customerId = await createCustomer(currency);
+    const invoices = SaleInvoice.query(db).where({ customerId });
+    const payments = PaymentReceived.query(db).where({ customerId });
+    await request(app.getHttpServer())
+      .put(route + '/mappings')
+      .set(authHeaders())
+      .send({
+        ...target,
+        ...connected.body.mappings,
+        customer_id: customerId,
+        confirm_non_inventory: true,
+        gateways: [
+          {
+            method: ready.payment_method,
+            clearing_account_id: await createBankAccount(),
+          },
+        ],
+        taxes: [{ rate_id: '7', tax_rate_id: await createTaxRate(10) }],
+      })
+      .expect(200);
+    const synced = await post(route + '/sync', target).expect(200);
+    const { records, version } = snakeToCamel<SalesChannelDto>(synced.body);
+    expect(records).toMatchObject([
+      { orderId: String(excluded.id), status: 'ready' },
+      { status: 'review' },
+      { status: 'waiting' },
+      { status: 'ready' },
+    ]);
+    await post(bulkAction, {
+      ...target,
+      action: 'exclude',
+      records: [selectedOrder(records[0])],
+    }).expect(200);
+    const denied = denyPayments();
+    await autoPost(version, true).expect(403);
+    denied.mockRestore();
+    expect(await invoices.clone()).toHaveLength(0);
+    expect(check).not.toHaveBeenCalled();
+
+    const enabled = await autoPost(version, true).expect(200);
+    expect(enabled.body.auto_post_enabled).toBe(true);
+    expect(enabled.body.records).toMatchObject([
+      { status: 'excluded' },
+      { status: 'review' },
+      { status: 'waiting' },
+      { order_id: String(ready.id), status: 'ready' },
+    ]);
+    const initial = await findReady();
+    expect(initial).toEqual([selectedOrder(enabled.body.records[3])]);
+    expect(await invoices.clone()).toHaveLength(0);
+    await autoPost(version, false).expect(409);
+    const unchanged = await autoPost(enabled.body.version).expect(200);
+    expect(unchanged.body.auto_post_enabled).toBe(true);
+
+    // Opting out invalidates queued work even if the store is re-enabled before delivery.
+    const disabled = await autoPost(unchanged.body.version, false).expect(200);
+    expect(disabled.body.auto_post_enabled).toBe(false);
+    await postOrder(initial[0]);
+    await post(route + '/sync', target).expect(200);
+    expect(check).not.toHaveBeenCalled();
+    expect(await invoices.clone()).toHaveLength(0);
+    const resumed = await autoPost(disabled.body.version, true).expect(200);
+    const current = await findReady();
+    expect(current).toEqual([selectedOrder(resumed.body.records[3])]);
+    expect(current[0].revision).not.toBe(initial[0].revision);
+    await postOrder(initial[0]);
+    expect(await invoices.clone()).toHaveLength(0);
+
+    // Restoring a single order must not enqueue another ready order from this store.
+    const restored = await post(bulkAction, {
+      ...target,
+      action: 'restore',
+      records: [selectedOrder(resumed.body.records[0])],
+    }).expect(200);
+    const restoredJobs = await findReady({ recordIds: [records[0].id] });
+    expect(restoredJobs).toEqual([selectedOrder(restored.body.records[0])]);
+    await post(bulkAction, {
+      ...target,
+      action: 'exclude',
+      records: restoredJobs,
+    }).expect(200);
+    await postOrder(restoredJobs[0]);
+    expect((await state(channelId)).records[0].status).toBe('excluded');
+    expect(await invoices.clone()).toHaveLength(0);
+
+    // A worker starts without a browser user and must recheck the original approver.
+    waiting.status = 'completed';
+    const change = { orderId: String(waiting.id), marker: 'a'.repeat(64) };
+    await runSync(change, SYNC_JOB, channelId);
+    const webhook = await findReady({ orderId: change.orderId });
+    expect(webhook).toEqual([
+      selectedOrder((await state(channelId)).records[2]),
+    ]);
+    const revoked = denyPayments();
+    await postOrder(webhook[0]);
+    revoked.mockRestore();
+    expect((await state(channelId)).records[2].status).toBe('ready');
+    await postOrder(current[0]);
+    expect((await state(channelId)).records[3]).toMatchObject({
+      status: 'posted',
+      invoiceId: expect.any(Number),
+      paymentId: expect.any(Number),
+    });
+    await runSync(change, SYNC_JOB, channelId);
+    const retry = await findReady({ orderId: change.orderId });
+    expect(retry).toEqual(webhook);
+    await postOrder(retry[0]);
+    await postOrder(retry[0]);
+    const posted = await SalesChannelRecord.query(db)
+      .where({ channelId })
+      .whereNotNull('paymentClaim')
+      .select('orderId', 'actionBy')
+      .orderBy('id');
+    expect(posted).toEqual([
+      { orderId: String(ready.id), actionBy: authenticatedUserId },
+      { orderId: String(waiting.id), actionBy: authenticatedUserId },
+    ]);
+    expect(await invoices.clone()).toHaveLength(2);
+    expect(await payments.clone()).toHaveLength(2);
+
+    // A failed collection rolls back its own invoice while another ready order posts.
+    orders.push(paidOrder(currency, date), paidOrder(currency, date));
+    await post(route + '/sync', target).expect(200);
+    const pair = await findReady();
+    expect(pair).toHaveLength(2);
+    expect(await invoices.clone()).toHaveLength(2);
+    const collect = jest
+      .spyOn(CreatePaymentReceivedService.prototype, 'createPaymentReceived')
+      .mockRejectedValueOnce(new ConflictException('Collection failed.'));
+    await expect(postOrder(pair[0])).rejects.toThrow(
+      /^WooCommerce automatic posting failed\.$/,
+    );
+    await postOrder(pair[1]);
+    expect(collect).toHaveBeenCalledTimes(2);
+    collect.mockRestore();
+    expect(await invoices.clone()).toHaveLength(3);
+    expect(await payments.clone()).toHaveLength(3);
+    await postOrder(pair[0]);
+    expect(await invoices.clone()).toHaveLength(4);
+    expect(await payments.clone()).toHaveLength(4);
+
+    // Restoring an eligible order also uses the store's posting preference.
+    const selection = (await state(channelId)).records.find(
+      /** Select the original excluded row despite newer orders. */
+      (row) => row.orderId === String(excluded.id),
+    );
+    await post(bulkAction, {
+      ...target,
+      action: 'restore',
+      records: [selectedOrder(selection)],
+    }).expect(200);
+    const jobs = await findReady({ recordIds: [selection.id] });
+    expect(jobs).toHaveLength(1);
+    await postOrder(jobs[0]);
+    expect(await invoices.clone()).toHaveLength(5);
+
+    // A large interactive sync hands every ready order to the posting queue and skips duplicates.
+    for (let i = 0; i < 6; i++) orders.push(paidOrder(currency, date));
+    orders.push({
+      ...paidOrder(currency, date),
+      transaction_id: ready.transaction_id,
+    });
+    const batch = await post(route + '/sync', target).expect(200);
+    expect(batch.body.records[0].status).toBe('review');
+    const batchJobs = await findReady();
+    expect(batchJobs).toHaveLength(6);
+    expect(await invoices.clone()).toHaveLength(5);
+    for (const job of batchJobs) await postOrder(job);
+    expect(await invoices.clone()).toHaveLength(11);
+    expect(await payments.clone()).toHaveLength(11);
+
+    // A sale with a refund needs credit permissions before *any* document can be issued.
+    const refunded = paidOrder(currency, date);
+    refunded.status = 'refunded';
+    refunded.refunds = [{ id: 77, total: '-' + refunded.total }];
+    orders.push(refunded);
+    jest.spyOn(client, 'refundsById').mockResolvedValue([
+      {
+        id: 77,
+        parent_id: refunded.id,
+        amount: refunded.total,
+        date_created_gmt: refunded.date_paid_gmt,
+        refunded_payment: true,
+        line_items: [],
+      },
+    ]);
+    const refundChange = {
+      orderId: String(refunded.id),
+      marker: 'b'.repeat(64),
+    };
+    await runSync(refundChange, SYNC_JOB, channelId);
+    const refundJobs = await findReady({ orderId: refundChange.orderId });
+    expect(refundJobs).toHaveLength(1);
+    const denyCredits = jest.spyOn(Ability.prototype, 'can').mockImplementation(
+      /** Keep permission to create invoices and payments while denying credits. */
+      (_action, subject) => subject !== AbilitySubject.CreditNote,
+    );
+    await postOrder(refundJobs[0]);
+    denyCredits.mockRestore();
+    expect(await invoices.clone()).toHaveLength(11);
+    await runSync(refundChange, SYNC_JOB, channelId);
+    const refundRetry = await findReady({ orderId: refundChange.orderId });
+    expect(refundRetry).toEqual(refundJobs);
+    await postOrder(refundRetry[0]);
+    expect((await state(channelId)).records[0]).toMatchObject({
+      status: 'posted',
+      refunds: [
+        {
+          creditNoteId: expect.any(Number),
+          refundPaymentId: expect.any(Number),
+        },
+      ],
+    });
+  } finally {
+    const disconnected = await post(route + '/status', {
+      ...target,
+      version: (await state(channelId)).version,
+      status: 'disconnected',
+    }).expect(200);
+    await SalesChannelRefund.query(db).where({ channelId }).delete();
+    await SalesChannelRecord.query(db).where({ channelId }).delete();
+    await SalesChannel.query(db).findById(channelId).delete();
+    expect(disconnected.body.auto_post_enabled).toBe(false);
+  }
+}
+it(
+  'automatically posts only ready WooCommerce orders while authorized and opted in',
+  automaticPosting,
 );
 
 /** Sends the preference as the webapp would, including the reviewed store version. */

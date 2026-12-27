@@ -43,6 +43,7 @@ export class SalesChannel extends BaseModel {
   syncCursor: number | null;
   syncRevision: number;
   stockSyncVersion: number | null;
+  autoPostBy: number | null;
   productTrackingEnabled: boolean;
   productTrackingBy: number | null;
   customerTrackingEnabled: boolean;

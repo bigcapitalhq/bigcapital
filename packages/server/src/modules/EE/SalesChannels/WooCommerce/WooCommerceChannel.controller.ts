@@ -26,6 +26,7 @@ import {
   type ChannelRequest,
 } from '@/modules/SalesChannels/SalesChannels.controller';
 import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
+import { canPost } from '@/modules/SalesChannels/ChannelPayments';
 import {
   SalesChannelDto,
   ChannelTargetDto,
@@ -78,7 +79,7 @@ export class SalesChannelsController extends ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Saves the store's order history, product and customer tracking, and stock publishing preferences together. */
+  /** Saves the store's history, automatic posting, tracking and stock preferences together. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Put('preferences')
   async savePreferences(
@@ -86,6 +87,7 @@ export class SalesChannelsController extends ChannelOperations {
     @Req() request: ChannelRequest,
   ) {
     const channelId = await this.woo.savePreferences(body, {
+      canPost: canPost(request.ability),
       canCreateItems: request.ability.can(
         ItemAction.CREATE,
         AbilitySubject.Item,

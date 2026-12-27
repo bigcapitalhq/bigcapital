@@ -59369,6 +59369,10 @@
             "type": "boolean",
             "description": "Publish Bigcapital quantities to this store."
           },
+          "autoPostEnabled": {
+            "type": "boolean",
+            "description": "Automatically post ready orders as invoices and payments."
+          },
           "productTrackingEnabled": {
             "type": "boolean",
             "description": "Save store products as Bigcapital items."
@@ -59428,6 +59432,7 @@
           "configured",
           "authorizationAvailable",
           "stockSyncEnabled",
+          "autoPostEnabled",
           "productTrackingEnabled",
           "customerTrackingEnabled",
           "status",
@@ -59450,6 +59455,9 @@
             "type": "number"
           },
           "stockSyncEnabled": {
+            "type": "boolean"
+          },
+          "autoPostEnabled": {
             "type": "boolean"
           },
           "productTrackingEnabled": {

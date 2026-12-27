@@ -16,6 +16,7 @@ import { UniqueViolationError } from 'objection';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import type {
+  ChannelAutoPostSelection,
   ChannelConnector,
   ChannelProduct,
 } from '@/modules/SalesChannels/ChannelConnector';
@@ -42,6 +43,7 @@ import { canonicalStoreUrl } from './WooCommerce.transport';
 import { localStoreOrigins } from './WooCommerce.local';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 import { WooCommerceDefaultMappings } from './WooCommerceDefaultMappings.service';
+import { WooCommerceAutoPostQueue } from './WooCommerceAutoPostQueue.service';
 import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
 import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
 import type {
@@ -75,6 +77,7 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly channels: SalesChannelsService,
     private readonly hooks: WooCommerceWebhooksService,
     private readonly syncQueue: WooCommerceSyncQueue,
+    private readonly autoPostQueue: WooCommerceAutoPostQueue,
     private readonly modules: ModuleRef,
   ) {}
 
@@ -199,6 +202,24 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
+  /** Leave committed orders available for the next scheduled scan if Redis is unavailable. */
+  async requestAutoPost(
+    channelId: number,
+    selection?: ChannelAutoPostSelection,
+  ) {
+    try {
+      await this.autoPostQueue.enqueueCheck(
+        this.tenancy.getOrganizationId(),
+        channelId,
+        selection,
+      );
+    } catch {
+      this.logger.warn(
+        'Could not queue WooCommerce automatic posting. The next scheduled scan will retry.',
+      );
+    }
+  }
+
   /** Checks the migration and native create permission before recording a tracking opt-in. */
   private trackingChange(
     type: 'product' | 'customer',
@@ -223,17 +244,41 @@ export class WooCommerceConnector implements ChannelConnector {
       : { customerTrackingEnabled: enabled, customerTrackingBy: actor };
   }
 
-  /** Records who enabled product or customer tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
+  /** Keep the original posting authorization until the store explicitly opts out. */
+  private postingChange(
+    store: SalesChannel,
+    enabled: boolean | undefined,
+    canPost: boolean,
+  ) {
+    if (enabled === undefined || enabled === !!store.autoPostBy) return;
+    if (store.autoPostBy === undefined)
+      throw new ConflictException(
+        'Apply the automatic posting migration to this workspace first.',
+      );
+    const actor = enabled ? this.cls.get<number>('userId') : null;
+    if (enabled && (!canPost || !actor))
+      throw new ForbiddenException(
+        'Automatic posting requires permission to create invoices and payments.',
+      );
+    return { autoPostBy: actor };
+  }
+
+  /** Records who enabled posting or tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
   async savePreferences(
     {
       channelId,
       version,
       stockSyncEnabled,
+      autoPostEnabled,
       productTrackingEnabled,
       customerTrackingEnabled,
       transactionStartDate,
     }: WooCommercePreferencesDto,
-    permissions: { canCreateItems: boolean; canCreateCustomers: boolean },
+    permissions: {
+      canCreateItems: boolean;
+      canCreateCustomers: boolean;
+      canPost: boolean;
+    },
   ) {
     const store = await this.channels.store(
       this.tenantDb(),
@@ -248,6 +293,11 @@ export class WooCommerceConnector implements ChannelConnector {
         'Apply the stock sync migration to this workspace first.',
       );
     const stockChanged = stockSyncEnabled !== (store.stockSyncVersion !== null);
+    const posting = this.postingChange(
+      store,
+      autoPostEnabled,
+      permissions.canPost,
+    );
     const products = this.trackingChange(
       'product',
       store.productTrackingEnabled,
@@ -263,7 +313,7 @@ export class WooCommerceConnector implements ChannelConnector {
     const dateChanged =
       transactionStartDate !== undefined &&
       transactionStartDate !== store.transactionStartDate;
-    if (!stockChanged && !products && !customers && !dateChanged)
+    if (!stockChanged && !posting && !products && !customers && !dateChanged)
       return store.id;
     if (dateChanged) {
       if (store.transactionStartDate === undefined)
@@ -279,6 +329,7 @@ export class WooCommerceConnector implements ChannelConnector {
     }
 
     await this.channels.updateVersion(store, {
+      ...posting,
       ...products,
       ...customers,
       ...(stockChanged && {
@@ -287,6 +338,9 @@ export class WooCommerceConnector implements ChannelConnector {
       ...(dateChanged && { transactionStartDate, syncCursor: null }),
     });
     if (store.status !== 'connected') return store.id;
+    // Every settings version invalidates the revisions held by outstanding posting jobs.
+    if (posting ? posting.autoPostBy : store.autoPostBy)
+      await this.requestAutoPost(store.id);
     if (dateChanged) await this.requestSync(store.id);
     if (stockChanged && stockSyncEnabled)
       await this.syncQueue.enqueueStock(
@@ -389,6 +443,7 @@ export class WooCommerceConnector implements ChannelConnector {
     await this.channels.updateVersion(store, {
       status: 'disconnected',
       credentials: null,
+      ...(store.autoPostBy && { autoPostBy: null }),
       ...(store.productTrackingEnabled && {
         productTrackingEnabled: false,
         productTrackingBy: null,

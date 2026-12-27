@@ -76,6 +76,7 @@ function sendAction(
         .create()({
         channelId,
         version: action.version,
+        autoPostEnabled: action.autoPostEnabled,
         productTrackingEnabled: action.productTrackingEnabled,
         customerTrackingEnabled: action.customerTrackingEnabled,
         stockSyncEnabled: action.stockSyncEnabled,
@@ -115,6 +116,18 @@ function sendAction(
         }),
       });
   }
+}
+
+/** Detects sales posted by the sync worker or another command between register reads. */
+function hasNewSales(data: SalesChannel, previous?: SalesChannel) {
+  const posted = new Set<number>();
+  for (const record of previous?.records ?? []) {
+    if (record.status === 'posted') posted.add(record.id);
+  }
+  return data.records.some(
+    /** Durable register IDs distinguish new postings from already imported sales. */
+    (record) => record.status === 'posted' && !posted.has(record.id),
+  );
 }
 
 /** Detects newly linked credits and payments without refreshing ledgers on every poll. */
@@ -168,14 +181,15 @@ export function useConnections() {
   });
 }
 
-/** Refreshes tracked items and customers on sync, inventory on sale, and ledgers on approval or refund. */
+/** Refreshes tracked items and customers on sync, inventory on sale, and ledgers on posting or refund. */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
   data: SalesChannel,
-  posted = false,
+  manuallyPosted = false,
 ) {
   const previous = queryClient.getQueryData<SalesChannel>(queryKey);
+  const posted = manuallyPosted || hasNewSales(data, previous);
   const synced = data.lastSyncAt !== previous?.lastSyncAt;
   if (data.productTrackingEnabled && (posted || synced))
     void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
