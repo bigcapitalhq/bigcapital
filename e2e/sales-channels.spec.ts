@@ -1927,7 +1927,7 @@ test("manages multiple connectors and remembers the selected transaction registe
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.goto("/sales-channels");
   const selector = page.getByTestId("channel-selector");
-  await expect(selector).toContainText("North");
+  await expect(selector).toHaveText("North");
   await expect(page.getByTestId("channel-order-1")).toContainText("North-1");
   const filter = page.getByRole("combobox", { name: "Status" });
   await filter.click();
@@ -1940,10 +1940,27 @@ test("manages multiple connectors and remembers the selected transaction registe
   ).toBeVisible();
   await page.getByRole("button", { name: "Next page" }).click();
   await selector.click();
-  await page
-    .getByPlaceholder("Search by store name or URL")
-    .fill("branch.example");
-  await page.getByRole("option", { name: /South/ }).click();
+  for (const store of stores) {
+    const option = page.getByRole("option", { name: store.name });
+    const logo = option.getByRole("img", { name: "WooCommerce" });
+    await expect(logo).toBeVisible();
+    await expect(option).toContainText(store.store_url);
+  }
+  const search = page.getByPlaceholder("Search by store name or URL");
+  const south = page.getByRole("option", { name: /South/ });
+  const southLogo = south.getByRole("img", { name: "WooCommerce" });
+  await expect(southLogo).toHaveCSS("fill", "rgb(115, 128, 145)");
+  await search.press("ArrowUp");
+  const activeColor = await south.getByText("South", { exact: true }).evaluate(
+    /** Read the active text color from the current theme. */
+    (label) => getComputedStyle(label).color,
+  );
+  await expect(southLogo).toHaveCSS("fill", activeColor);
+  await search.press("ArrowDown");
+  await expect(southLogo).toHaveCSS("fill", "rgb(115, 128, 145)");
+  await search.fill("branch.example");
+  await expect(southLogo).toHaveCSS("fill", activeColor);
+  await south.click();
   await expect(page).toHaveURL(/sales-channels\?channelId=8$/);
   await expect(page.getByTestId("channel-order-1")).toContainText("South-1");
   await expect(filter).toContainText("All statuses");

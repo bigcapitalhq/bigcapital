@@ -36,6 +36,7 @@ import {
   DashboardRowsHeightButton,
   DashboardSearchButton,
 } from '@/components';
+import { WooCommerceLogo } from '@/icons/WooCommerceLogo';
 
 const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
 
@@ -154,12 +155,15 @@ function matchesStore(query: string, store: Connection) {
     .includes(query.trim().toLowerCase());
 }
 
-/** Keeps stores with identical names distinguishable in both the trigger and search results. */
-function storeLabel(store: Pick<Connection, 'name' | 'storeUrl'>) {
+/** Shows the connector and URL so stores with identical names can be distinguished in the dropdown. */
+function storeOptionLabel(store: Connection) {
   return (
-    <span className={styles.storeLabel}>
-      <bdi>{store.name}</bdi>
-      <bdi dir="ltr">{store.storeUrl}</bdi>
+    <span className={styles.connectorName}>
+      <WooCommerceLogo width={44} height={16} />
+      <span className={styles.storeLabel}>
+        <bdi>{store.name}</bdi>
+        <bdi dir="ltr">{store.storeUrl}</bdi>
+      </span>
     </span>
   );
 }
@@ -171,7 +175,7 @@ export function StoreSelector({
   channel,
   busy,
 }: Pick<SalesChannelsActionsBarProps, 'stores' | 'selectStore' | 'busy'> & {
-  channel: Pick<SalesChannel, 'name' | 'storeUrl' | 'id'>;
+  channel: Pick<SalesChannel, 'name' | 'id'>;
 }) {
   /** Highlights the active connection separately from the current keyboard choice. */
   const renderStore: ItemRenderer<Connection> = (
@@ -185,7 +189,7 @@ export function StoreSelector({
       roleStructure="listoption"
       active={modifiers.active}
       selected={store.id === channel.id}
-      text={storeLabel(store)}
+      text={storeOptionLabel(store)}
       onClick={handleClick}
       onFocus={handleFocus}
     />
@@ -220,9 +224,12 @@ export function StoreSelector({
       <Button
         minimal
         disabled={busy}
-        className={styles.storeTrigger}
         endIcon={<CaretDownIcon />}
-        text={storeLabel(channel)}
+        text={
+          <span className={styles.storeLabel}>
+            <bdi>{channel.name}</bdi>
+          </span>
+        }
         data-testId="channel-selector"
       />
     </Select>
