@@ -1,5 +1,6 @@
 import { Intent, Menu, MenuItem } from '@blueprintjs/core';
 import {
+  CircleInfoIcon,
   GearIcon,
   LinkIcon,
   LinkSlashIcon,
@@ -24,12 +25,14 @@ export function StoreMenu({
   cannotAuthorize,
   actions,
   view,
+  showStatus,
 }: {
   status: Connection['status'];
   disabled: boolean;
   cannotAuthorize: boolean;
   actions: Record<StoreCommand, () => void>;
   view?: () => void;
+  showStatus?: () => void;
 }) {
   const connected = status === 'connected';
   return (
@@ -39,6 +42,13 @@ export function StoreMenu({
           icon={<ListIcon />}
           text={intl.get('sales_channels.view_transactions')}
           onClick={view}
+        />
+      )}
+      {showStatus && (
+        <MenuItem
+          icon={<CircleInfoIcon />}
+          text={intl.get('sales_channels.connection_status')}
+          onClick={showStatus}
         />
       )}
       {status !== 'disconnected' && (

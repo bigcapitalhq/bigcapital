@@ -59,6 +59,10 @@
 .title {
   flex: 1 1 300px;
 
+  h2 {
+    color: var(--color-light-gray1);
+  }
+
   p {
     max-width: 640px;
   }
@@ -168,6 +172,25 @@
 
 .fields {
   margin-top: 14px;
+}
+
+.statusDetails {
+  margin: 16px 0 0;
+
+  > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 9px;
+    border-top: 1px solid var(--color-card-border);
+  }
+
+  dd {
+    margin: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .wideDialog {

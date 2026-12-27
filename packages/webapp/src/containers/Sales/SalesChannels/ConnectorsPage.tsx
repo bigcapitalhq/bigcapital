@@ -13,7 +13,6 @@ import {
   Intent,
   NavbarGroup,
   Popover,
-  Tag,
 } from '@blueprintjs/core';
 import { ArrowsCwIcon, DotsThreeIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
@@ -22,6 +21,11 @@ import intl from 'react-intl-universal';
 import { Link, useHistory } from 'react-router-dom';
 import { ChannelLoading, errorMessage } from './ChannelFeedback';
 import { DisconnectDialog, PreferencesDialog } from './ConnectionDialogs';
+import {
+  ConnectionStatusDialog,
+  ConnectionStatusTag,
+  LastSyncTime,
+} from './ConnectionStatus';
 import { MappingsDialog } from './MappingsDialog';
 import styles from './SalesChannels.module.scss';
 import { StoreMenu, type StoreCommand } from './StoreMenu';
@@ -55,7 +59,7 @@ const column = createColumnHelper<BP_TableFeatures, Connection>();
 type Panel =
   | { kind: 'connect'; store?: Connection }
   | {
-      kind: Exclude<StoreCommand, 'connect' | 'togglePause'>;
+      kind: Exclude<StoreCommand, 'connect' | 'togglePause'> | 'status';
       store: Connection;
     };
 
@@ -172,14 +176,18 @@ function connectionColumns(actions: RowActions) {
       header: intl.get('sales_channels.status'),
       size: 150,
       /** Localize each connection state without relying on color alone. */
-      cell: ({ getValue }) => (
-        <Tag
-          minimal
-          intent={getValue() === 'connected' ? Intent.SUCCESS : Intent.NONE}
-        >
-          {intl.get('sales_channels.' + getValue())}
-        </Tag>
-      ),
+      cell: ({ row, getValue }) => {
+        /** Load details for this row only when its status is opened. */
+        function showStatus() {
+          actions.open({ kind: 'status', store: row.original });
+        }
+        return (
+          <ConnectionStatusTag
+            status={getValue()}
+            onClick={actions.busy ? undefined : showStatus}
+          />
+        );
+      },
     }),
     column.accessor('lastSyncAt', {
       header: intl.get('sales_channels.last_sync_column'),
@@ -187,16 +195,7 @@ function connectionColumns(actions: RowActions) {
       /** Sort using the original timestamp and display the localized date and time. */
       cell: ({ getValue }) => {
         const date = getValue();
-        return date ? (
-          <time dateTime={date}>
-            {new Date(date).toLocaleString(
-              intl.getInitOptions().currentLocale,
-              { dateStyle: 'medium', timeStyle: 'short' },
-            )}
-          </time>
-        ) : (
-          '—'
-        );
+        return date ? <LastSyncTime date={date} /> : '—';
       },
     }),
     column.display({
@@ -212,18 +211,19 @@ function connectionColumns(actions: RowActions) {
   ]);
 }
 
-/** Loads a full register only when an accounting or preference form needs its details. */
+/** Loads a full register only for status, accounting and preference dialogs. */
 function Directory() {
   const directory = useConnections();
   const data = directory.data;
   const [panel, setPanel] = useState<Panel>();
   const { busy, update } = useChannelCommands();
-  const details = useSalesChannel(
-    panel?.kind === 'mappings' || panel?.kind === 'preferences'
-      ? panel.store.id
-      : undefined,
-    false,
-  );
+  const detailsPanel =
+    panel?.kind === 'mappings' ||
+    panel?.kind === 'preferences' ||
+    panel?.kind === 'status'
+      ? panel
+      : undefined;
+  const details = useSalesChannel(detailsPanel?.store.id, false);
   const disabled = busy || !data?.configured;
   const cannotAuthorize = disabled || !data?.authorizationAvailable;
 
@@ -351,19 +351,21 @@ function Directory() {
           </div>
         )}
       </DashboardPageContent>
-      {panel &&
-        (panel.kind === 'preferences' || panel.kind === 'mappings') &&
-        !details.data && (
-          <Dialog
-            isOpen
-            onClose={close}
-            title={intl.get('sales_channels.' + panel.kind)}
-          >
-            <DialogBody>
-              <ChannelLoading query={details} />
-            </DialogBody>
-          </Dialog>
-        )}
+      {detailsPanel && !details.data && (
+        <Dialog
+          isOpen
+          onClose={close}
+          title={intl.get(
+            detailsPanel.kind === 'status'
+              ? 'sales_channels.connection_status'
+              : 'sales_channels.' + detailsPanel.kind,
+          )}
+        >
+          <DialogBody>
+            <ChannelLoading query={details} />
+          </DialogBody>
+        </Dialog>
+      )}
       {panel?.kind === 'connect' && (
         <WooCommerceConnectionDialog
           {...dialog}
@@ -376,6 +378,9 @@ function Directory() {
       )}
       {panel?.kind === 'disconnect' && (
         <DisconnectDialog {...dialog} channel={panel.store} />
+      )}
+      {panel?.kind === 'status' && details.data && (
+        <ConnectionStatusDialog channel={details.data} close={close} />
       )}
       {panel?.kind === 'preferences' && details.data && (
         <PreferencesDialog {...dialog} channel={details.data} />
