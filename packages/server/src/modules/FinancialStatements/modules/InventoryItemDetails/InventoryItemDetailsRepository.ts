@@ -221,7 +221,7 @@ export class InventoryItemDetailsRepository {
     const inventoryTransactions = this.inventoryTransactionModel()
       .query()
       .modify('filterDateRange', filter.fromDate, filter.toDate)
-      .orderBy('date', 'ASC')
+      .modify('costingOrder')
       .withGraphFetched('meta')
       .withGraphFetched('costLotAggregated');
 

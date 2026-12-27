@@ -120,13 +120,13 @@ export class InventoryDetails extends FinancialSheet {
   /**
    * Accumulate and mapping running quantity on transactions.
    * @param {IInventoryDetailsItemTransaction[]} transactions
+   * @param {IInventoryDetailsNumber} initial - The opening quantity.
    * @returns {IInventoryDetailsItemTransaction[]}
    */
   public mapAccumTransactionsRunningQuantity = (
     transactions: IInventoryDetailsItemTransaction[],
+    initial: IInventoryDetailsNumber,
   ): IInventoryDetailsItemTransaction[] => {
-    const initial = this.getNumberMeta(0);
-
     return transactions.reduce<
       [
         { runningQuantity: IInventoryDetailsNumber },
@@ -147,13 +147,13 @@ export class InventoryDetails extends FinancialSheet {
   /**
    * Accumulate and mapping running valuation on transactions.
    * @param {IInventoryDetailsItemTransaction[]} transactions
+   * @param {IInventoryDetailsNumber} initial - The opening value.
    * @returns {IInventoryDetailsItemTransaction}
    */
   public mapAccumTransactionsRunningValuation = (
     transactions: IInventoryDetailsItemTransaction[],
+    initial: IInventoryDetailsNumber,
   ): IInventoryDetailsItemTransaction[] => {
-    const initial = this.getNumberMeta(0);
-
     return transactions.reduce<
       [
         { runningValuation: IInventoryDetailsNumber },
@@ -161,8 +161,7 @@ export class InventoryDetails extends FinancialSheet {
       ]
     >(
       ([a, mapped], b) => {
-        const adjustment = b.direction === 'OUT' ? -1 : 1;
-        const total = a.runningValuation.number + b.cost.number * adjustment;
+        const total = a.runningValuation.number + b.valueMovement.number;
         const totalMeta = this.getNumberMeta(total, { excerptZero: false });
         const accum = { ...b, runningValuation: totalMeta };
 
@@ -252,18 +251,25 @@ export class InventoryDetails extends FinancialSheet {
   /**
    * Retrieve the item transaction node by the given item.
    * @param {IItem} item
+   * @param {IInventoryDetailsOpening} openingValuation
    * @returns {IInventoryDetailsItemTransaction[]}
    */
   public getItemTransactions(
     item: ModelObject<Item>,
+    openingValuation: IInventoryDetailsOpening,
   ): IInventoryDetailsItemTransaction[] {
     const transactions = this.getInventoryTransactionsByItemId(item.id);
 
     return flow(
       (transactionsList: ModelObject<InventoryTransaction>[]) =>
         transactionsList.map(this.itemTransactionMapper),
-      this.mapAccumTransactionsRunningValuation,
-      this.mapAccumTransactionsRunningQuantity,
+      (rows: IInventoryDetailsItemTransaction[]) =>
+        this.mapAccumTransactionsRunningValuation(rows, openingValuation.value),
+      (rows: IInventoryDetailsItemTransaction[]) =>
+        this.mapAccumTransactionsRunningQuantity(
+          rows,
+          openingValuation.quantity,
+        ),
     )(transactions);
   }
 
@@ -283,8 +289,8 @@ export class InventoryDetails extends FinancialSheet {
     | IInventoryDetailsOpening
     | IInventoryDetailsClosing
   > {
-    const transactions = this.getItemTransactions(item);
     const openingValuation = this.getItemOpeingValuation(item);
+    const transactions = this.getItemTransactions(item, openingValuation);
     const closingValuation = this.getItemClosingValuation(
       item,
       transactions,
@@ -300,7 +306,7 @@ export class InventoryDetails extends FinancialSheet {
         (rows: TInventoryDetailsNodeChildren[]) => [openingValuation, ...rows],
       ),
       when(
-        constant(hasTransactions),
+        constant(hasTransactions || isItemHasOpeningBalance),
         (rows: TInventoryDetailsNodeChildren[]) => [...rows, closingValuation],
       ),
     )([]) as Array<
