@@ -8,6 +8,7 @@ import type { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { SETTINGS_PROVIDER } from '@/modules/Settings/Settings.types';
 import type { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
+import { WooCommerceJobContext } from './WooCommerceJobContext.service';
 import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
 import type { WooCommerceSyncService } from './WooCommerceSync.service';
 import type { WooCommerceStockService } from './WooCommerceStock.service';
@@ -50,14 +51,21 @@ function fixture() {
   const accessible = jest.fn().mockResolvedValue(true);
   const syncStore = jest.fn();
   const syncStock = jest.fn();
-  const processor = new WooCommerceSyncProcessor(
-    {
-      query: jest.fn().mockReturnValue(query),
-    } as unknown as typeof TenantModel,
-    { hasAccess } as unknown as EnterpriseLicenseService,
+  const tenants = {
+    query: jest.fn().mockReturnValue(query),
+  } as unknown as typeof TenantModel;
+  const license = { hasAccess } as unknown as EnterpriseLicenseService;
+  const context = new WooCommerceJobContext(
+    tenants,
+    license,
     { createTenantKnex } as unknown as TenantConnectionFactory,
     cls,
     { accessible } as unknown as FeaturesManager,
+  );
+  const processor = new WooCommerceSyncProcessor(
+    tenants,
+    license,
+    context,
     queue,
     { sync: syncStore } as unknown as WooCommerceSyncService,
     { sync: syncStock } as unknown as WooCommerceStockService,

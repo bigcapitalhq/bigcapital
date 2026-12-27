@@ -6,15 +6,28 @@ import type { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels
 import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { WooCommercePreferencesDto } from './WooCommerce.dto';
 import { WooCommerceConnector } from './WooCommerceConnector';
+import type { WooCommerceAutoPostQueue } from './WooCommerceAutoPostQueue.service';
 import type { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
 import type { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
 
 const preferences = { channelId: 7, version: 3, stockSyncEnabled: false };
-const itemsOnly = { canCreateItems: true, canCreateCustomers: false };
-const customersOnly = { canCreateItems: false, canCreateCustomers: true };
-const neither = { canCreateItems: false, canCreateCustomers: false };
+const itemsOnly = {
+  canPost: false,
+  canCreateItems: true,
+  canCreateCustomers: false,
+};
+const customersOnly = {
+  canPost: false,
+  canCreateItems: false,
+  canCreateCustomers: true,
+};
+const neither = {
+  canPost: false,
+  canCreateItems: false,
+  canCreateCustomers: false,
+};
 
-/** Isolates the selected store's settings writes and the two independent sync queues. */
+/** Isolates the selected store's settings writes and independent sync and posting queues. */
 function fixture() {
   const db = {};
   const cls = { get: jest.fn().mockReturnValue(42) };
@@ -24,6 +37,7 @@ function fixture() {
     status: 'connected',
     credentials: 'sealed',
     stockSyncVersion: null,
+    autoPostBy: null,
     productTrackingEnabled: false,
     productTrackingBy: null,
     customerTrackingEnabled: false,
@@ -35,6 +49,7 @@ function fixture() {
     updateVersion: jest.fn(),
   };
   const queue = { enqueueStore: jest.fn(), enqueueStock: jest.fn() };
+  const autoPostQueue = { enqueueCheck: jest.fn() };
   const connector = new WooCommerceConnector(
     jest.fn().mockReturnValue(db),
     {
@@ -47,14 +62,19 @@ function fixture() {
     channels as unknown as SalesChannelsService,
     { retire: jest.fn() } as unknown as WooCommerceWebhooksService,
     queue as unknown as WooCommerceSyncQueue,
+    autoPostQueue as unknown as WooCommerceAutoPostQueue,
     null,
   );
-  return { connector, store, channels, queue, db, cls };
+  return { connector, store, channels, queue, autoPostQueue, db, cls };
 }
 
-/** Accepts legacy requests and requires an explicit boolean for either tracking choice. */
-it('rejects non-boolean product and customer tracking preferences', () => {
-  for (const field of ['productTrackingEnabled', 'customerTrackingEnabled']) {
+/** Accepts legacy requests and requires an explicit boolean for each opt-in. */
+it('rejects non-boolean posting and tracking preferences', () => {
+  for (const field of [
+    'autoPostEnabled',
+    'productTrackingEnabled',
+    'customerTrackingEnabled',
+  ]) {
     const dto = Object.assign(new WooCommercePreferencesDto(), preferences);
     expect(validateSync(dto)).toHaveLength(0);
     for (const value of [true, false, null, 'false', 1]) {
@@ -64,6 +84,94 @@ it('rejects non-boolean product and customer tracking preferences', () => {
       );
     }
   }
+});
+
+/** Only a posting user can opt in, and changing other preferences cannot transfer authorization. */
+it('preserves the posting actor until explicit opt-out', async () => {
+  const { connector, store, channels, queue, autoPostQueue, cls } = fixture();
+  const allowed = { ...neither, canPost: true };
+  const enabled = { ...preferences, autoPostEnabled: true };
+  await expect(
+    connector.savePreferences(enabled, neither),
+  ).rejects.toBeInstanceOf(ForbiddenException);
+  cls.get.mockReturnValue(undefined);
+  await expect(
+    connector.savePreferences(enabled, allowed),
+  ).rejects.toBeInstanceOf(ForbiddenException);
+  expect(channels.updateVersion).not.toHaveBeenCalled();
+
+  cls.get.mockReturnValue(42);
+  await connector.savePreferences(enabled, allowed);
+  expect(channels.updateVersion).toHaveBeenCalledWith(store, {
+    autoPostBy: 42,
+  });
+  expect(autoPostQueue.enqueueCheck).toHaveBeenCalledWith(
+    'shop',
+    store.id,
+    undefined,
+  );
+  store.autoPostBy = 42;
+  cls.get.mockReturnValue(58);
+  await connector.savePreferences(enabled, neither);
+  await connector.savePreferences(preferences, neither);
+  expect(channels.updateVersion).toHaveBeenCalledTimes(1);
+  await connector.savePreferences(
+    { ...preferences, autoPostEnabled: false },
+    neither,
+  );
+  expect(channels.updateVersion).toHaveBeenLastCalledWith(store, {
+    autoPostBy: null,
+  });
+  expect(autoPostQueue.enqueueCheck).toHaveBeenCalledTimes(1);
+  expect(queue.enqueueStore).not.toHaveBeenCalled();
+  expect(queue.enqueueStock).not.toHaveBeenCalled();
+});
+
+/** A settings change supersedes queued revisions and survives a temporary queue outage. */
+it('requests fresh posting checks without undoing committed preferences when Redis fails', async () => {
+  const { connector, store, channels, autoPostQueue } = fixture();
+  store.autoPostBy = 42;
+  autoPostQueue.enqueueCheck.mockRejectedValueOnce(
+    new Error('Queue unavailable'),
+  );
+  await expect(
+    connector.savePreferences(
+      { ...preferences, customerTrackingEnabled: true },
+      customersOnly,
+    ),
+  ).resolves.toBe(store.id);
+  expect(channels.updateVersion).toHaveBeenCalledWith(store, {
+    customerTrackingEnabled: true,
+    customerTrackingBy: 42,
+  });
+  expect(autoPostQueue.enqueueCheck).toHaveBeenCalledWith(
+    'shop',
+    store.id,
+    undefined,
+  );
+});
+
+/** Paused stores can opt in without issuing any documents until they resume. */
+it('requires the migration to opt in and defers posting while paused', async () => {
+  const { connector, store, channels, autoPostQueue } = fixture();
+  const allowed = { ...neither, canPost: true };
+  const enabled = { ...preferences, autoPostEnabled: true };
+  delete store.autoPostBy;
+  await connector.savePreferences(
+    { ...preferences, autoPostEnabled: false },
+    neither,
+  );
+  await expect(connector.savePreferences(enabled, allowed)).rejects.toThrow(
+    'automatic posting migration',
+  );
+  expect(channels.updateVersion).not.toHaveBeenCalled();
+  store.autoPostBy = null;
+  store.status = 'paused';
+  await connector.savePreferences(enabled, allowed);
+  expect(channels.updateVersion).toHaveBeenCalledWith(store, {
+    autoPostBy: 42,
+  });
+  expect(autoPostQueue.enqueueCheck).not.toHaveBeenCalled();
 });
 
 /** A tracking change must neither restart order history nor publish stock. */
@@ -211,11 +319,13 @@ it('clears both tracking settings when disconnecting the store', async () => {
   store.productTrackingBy = 42;
   store.customerTrackingEnabled = true;
   store.customerTrackingBy = 12;
+  store.autoPostBy = 42;
   await connector.disconnect(store);
   expect(channels.updateVersion).toHaveBeenCalledWith(
     store,
     expect.objectContaining({
       status: 'disconnected',
+      autoPostBy: null,
       productTrackingEnabled: false,
       productTrackingBy: null,
       customerTrackingEnabled: false,

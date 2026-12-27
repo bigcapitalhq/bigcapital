@@ -2,6 +2,11 @@ import type { OrderSnapshot } from './ChannelOrderPreview';
 import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
 import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
 
+/** Restrict a posting check to a webhook order or the register rows just restored. */
+export type ChannelAutoPostSelection =
+  | { orderId: string }
+  | { recordIds: number[] };
+
 /** Describes a product from one incoming order without changing the saved accounting evidence. */
 export interface ChannelProduct {
   orderId: string;
@@ -44,6 +49,11 @@ export interface ChannelConnector {
   changedOrder(store: SalesChannel, orderId: string): Promise<OrderSnapshot>;
   /** Requests an immediate catch-up after a paused connection resumes. */
   requestSync(channelId: number): Promise<void>;
+  /** Schedule a background readiness check after the triggering changes have committed. */
+  requestAutoPost(
+    channelId: number,
+    selection?: ChannelAutoPostSelection,
+  ): Promise<void>;
   /** Removes the installation binding and credentials while retaining import history. */
   disconnect(store: SalesChannel): Promise<void>;
 }

@@ -13,6 +13,12 @@ import { SalesChannelsController } from './WooCommerce/WooCommerceChannel.contro
 import { WooCommerceAuthorizationService } from './WooCommerce/WooCommerceAuthorization.service';
 import { WooCommerceCallbackController } from './WooCommerce/WooCommerceCallback.controller';
 import { WooCommerceSyncProcessor } from './WooCommerce/WooCommerceSync.processor';
+import { WooCommerceJobContext } from './WooCommerce/WooCommerceJobContext.service';
+import { WooCommerceAutoPostProcessor } from './WooCommerce/WooCommerceAutoPost.processor';
+import {
+  WOOCOMMERCE_AUTO_POST_QUEUE,
+  WooCommerceAutoPostQueue,
+} from './WooCommerce/WooCommerceAutoPostQueue.service';
 import { WooCommerceSyncService } from './WooCommerce/WooCommerceSync.service';
 import { WooCommerceStockService } from './WooCommerce/WooCommerceStock.service';
 import { WooCommerceStockSubscriber } from './WooCommerce/WooCommerceStock.subscriber';
@@ -29,7 +35,10 @@ import { WooCommerceDefaultMappings } from './WooCommerce/WooCommerceDefaultMapp
 
 @Module({
   imports: [
-    BullModule.registerQueue({ name: WOOCOMMERCE_SYNC_QUEUE }),
+    BullModule.registerQueue(
+      { name: WOOCOMMERCE_SYNC_QUEUE },
+      { name: WOOCOMMERCE_AUTO_POST_QUEUE },
+    ),
     AccountsModule,
     CustomersModule,
     SalesChannelsModule,
@@ -48,6 +57,9 @@ import { WooCommerceDefaultMappings } from './WooCommerce/WooCommerceDefaultMapp
     TenantConnectionFactory,
     WooCommerceConnector,
     WooCommerceDefaultMappings,
+    WooCommerceJobContext,
+    WooCommerceAutoPostQueue,
+    WooCommerceAutoPostProcessor,
     WooCommerceSyncQueue,
     WooCommerceSyncProcessor,
     WooCommerceSyncService,

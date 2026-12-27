@@ -13,9 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { AbilitySubject } from '../Roles/Roles.types';
-import { SaleInvoiceAction } from '../SaleInvoices/SaleInvoice.types';
-import { PaymentReceiveAction } from '../PaymentReceived/types/PaymentReceived.types';
+import { canPost } from './ChannelPayments';
 import {
   ChannelActionDto,
   ChannelBulkActionDto,
@@ -30,14 +28,6 @@ import { SalesChannelsService } from './SalesChannels.service';
 import type { ChannelConnector } from './ChannelConnector';
 
 export type ChannelRequest = Request & { ability: Ability };
-
-/** Requires the same native creation permissions as an interactive invoice and payment. */
-function canPost({ ability }: ChannelRequest): boolean {
-  return (
-    ability.can(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice) &&
-    ability.can(PaymentReceiveAction.Create, AbilitySubject.PaymentReceive)
-  );
-}
 
 export abstract class ChannelOperations {
   /** Binds every inherited route to the provider selected by its controller. */
@@ -56,7 +46,7 @@ export abstract class ChannelOperations {
   /** Returns the exact store that handled a command, even if another connection was just added. */
   protected register(request: ChannelRequest, channelId?: number | null) {
     return this.channels.getChannel(
-      canPost(request),
+      canPost(request.ability),
       this.connector,
       canRefund(request.ability),
       channelId,
@@ -119,7 +109,7 @@ export abstract class ChannelOperations {
     @Body() body: ChannelActionDto,
     @Req() request: ChannelRequest,
   ) {
-    if (body.action === 'post' && !canPost(request)) {
+    if (body.action === 'post' && !canPost(request.ability)) {
       throw new ForbiddenException(
         'Creating invoices and payments requires both permissions.',
       );

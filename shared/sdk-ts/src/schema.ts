@@ -21641,6 +21641,8 @@ export interface components {
             webhooksEnabled?: boolean;
             /** @description Publish Bigcapital quantities to this store. */
             stockSyncEnabled: boolean;
+            /** @description Automatically post ready orders as invoices and payments. */
+            autoPostEnabled: boolean;
             /** @description Save store products as Bigcapital items. */
             productTrackingEnabled: boolean;
             /** @description Save store customers in Bigcapital. */
@@ -21668,6 +21670,7 @@ export interface components {
             channelId?: number;
             version: number;
             stockSyncEnabled: boolean;
+            autoPostEnabled?: boolean;
             productTrackingEnabled?: boolean;
             customerTrackingEnabled?: boolean;
             /** Format: date */

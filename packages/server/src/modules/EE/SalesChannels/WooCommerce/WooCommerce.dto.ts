@@ -16,6 +16,14 @@ export class WooCommercePreferencesDto extends ChannelVersionDto {
 
   @ApiPropertyOptional()
   @ValidateIf(
+    /** Preserve the store's posting preference when an older client omits it. */
+    (_, value) => value !== undefined,
+  )
+  @IsBoolean()
+  autoPostEnabled?: boolean;
+
+  @ApiPropertyOptional()
+  @ValidateIf(
     /** Preserve the saved opt-in when an older client omits it. */
     (_, value) => value !== undefined,
   )

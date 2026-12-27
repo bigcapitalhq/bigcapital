@@ -23,12 +23,13 @@ import {
   SalesChannelConnectionsDto,
 } from './SalesChannel.dto';
 import { ChannelRefundService } from './ChannelRefund.service';
-import { presentRefunds, type RefundLink } from './ChannelRefunds';
+import { canRefund, presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
 import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelCustomerService } from './ChannelCustomer.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
-import { paymentReference } from './ChannelPayments';
+import { ChannelTrackingService } from './ChannelTracking.service';
+import { canPost, paymentReference } from './ChannelPayments';
 import {
   fingerprint,
   matchesPostedSale,
@@ -44,15 +45,18 @@ import {
 } from './models/SalesChannel';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
-import type { ChannelConnector } from './ChannelConnector';
+import type {
+  ChannelAutoPostSelection,
+  ChannelConnector,
+} from './ChannelConnector';
 
 interface RegisterRow extends SalesChannelRecord {
-  invoiceReference: string | null;
-  paymentReference: string | null;
-  paidAmount: number | null;
-  paymentAmount: number | null;
-  allocatedAmount: number | null;
-  deliveredAt: Date | null;
+  invoiceReference?: string | null;
+  paymentReference?: string | null;
+  paidAmount?: number | null;
+  paymentAmount?: number | null;
+  allocatedAmount?: number | null;
+  deliveredAt?: Date | null;
 }
 
 /** Binds a decision to the reviewed order, register, store settings, currency and timezone. */
@@ -118,6 +122,7 @@ export class SalesChannelsService {
     private readonly refunds: ChannelRefundService,
     private readonly products: ChannelProductService,
     private readonly customers: ChannelCustomerService,
+    private readonly tracking: ChannelTrackingService,
   ) {}
 
   /** Lists public connection details without loading secrets, mappings or the register. */
@@ -204,6 +209,7 @@ export class SalesChannelsService {
       version: store?.version ?? 0,
       webhooksEnabled: !!store?.webhookRoute,
       stockSyncEnabled: store?.stockSyncVersion != null,
+      autoPostEnabled: !!store?.autoPostBy,
       productTrackingEnabled: !!store?.productTrackingEnabled,
       customerTrackingEnabled: !!store?.customerTrackingEnabled,
       transactionStartDate: store?.transactionStartDate ?? undefined,
@@ -269,6 +275,26 @@ export class SalesChannelsService {
         result.canRefund = false;
       }
     }
+    result.records = await this.projectRecords(
+      store,
+      connector,
+      context,
+      rows,
+      refundClaims,
+    );
+    return result;
+  }
+
+  /** Use the register's readiness checks for both manual and automatic posting. */
+  private async projectRecords(
+    store: SalesChannel,
+    connector: ChannelConnector,
+    context: ChannelContext,
+    rows: RegisterRow[],
+    refundClaims = new Map<number, RefundLink[]>(),
+  ): Promise<ChannelRecordDto[]> {
+    const db = this.tenantDb();
+    const records: ChannelRecordDto[] = [];
     const references: string[] = [];
     const claims: string[] = [];
     const snapshots: OrderSnapshot[] = [];
@@ -319,7 +345,7 @@ export class SalesChannelsService {
         existing.has(reference) ||
         existing.has(transaction) ||
         claimed.has(connector.transactionClaim(transaction));
-      result.records.push(
+      records.push(
         this.present(
           store,
           row,
@@ -331,7 +357,7 @@ export class SalesChannelsService {
         ),
       );
     }
-    return result;
+    return records;
   }
 
   /** Keeps later refunds and financial edits visible without making the sale importable again. */
@@ -428,8 +454,10 @@ export class SalesChannelsService {
       return store.id;
     }
     await this.updateVersion(store, { status });
-    if (status === 'connected' && store.status === 'paused')
+    if (status === 'connected' && store.status === 'paused') {
+      if (store.autoPostBy) await connector.requestAutoPost(store.id);
       await connector.requestSync(store.id);
+    }
     return store.id;
   }
 
@@ -449,6 +477,7 @@ export class SalesChannelsService {
     await this.updateVersion(store, {
       mappings: JSON.stringify({ ...body, channelId: undefined }),
     });
+    if (store.autoPostBy) await connector.requestAutoPost(store.id);
     return store.id;
   }
 
@@ -497,7 +526,7 @@ export class SalesChannelsService {
     store: SalesChannel,
     incoming: OrderSnapshot[],
     connector: ChannelConnector,
-    sync?: { cursor?: number; marker?: string },
+    sync?: { cursor?: number; marker?: string; orderId?: string },
   ) {
     const previewId = (sync && store.previewId) || randomUUID();
     const marker = sync ? sync.marker : store.pendingWebhook;
@@ -576,6 +605,107 @@ export class SalesChannelsService {
                 pendingWebhook: null,
               }),
           });
+      },
+    );
+    // Native invoice commands must be able to read newly committed items and customers.
+    if (store.autoPostBy) {
+      const selection = sync?.orderId ? { orderId: sync.orderId } : undefined;
+      await connector.requestAutoPost(store.id, selection);
+    }
+  }
+
+  /** Ignore queued work for removed, paused, unmapped or opted-out stores. */
+  private async autoPostStore(channelId: number, connector: ChannelConnector) {
+    const store = await SalesChannel.query(this.tenantDb()).findOne({
+      id: channelId,
+      provider: connector.provider,
+      status: 'connected',
+    });
+    if (
+      store?.autoPostBy &&
+      store.credentials &&
+      store.previewId &&
+      store.mappings
+    )
+      return store;
+  }
+
+  /** Select ready revisions in the background without putting order details in the queue. */
+  async findReady(
+    channelId: number,
+    connector: ChannelConnector,
+    selection?: ChannelAutoPostSelection,
+  ): Promise<Pick<ChannelRecordDto, 'id' | 'revision'>[]> {
+    const store = await this.autoPostStore(channelId, connector);
+    if (!store) return [];
+
+    // Retain excluded orders for duplicate detection but skip historical documents and refunds.
+    const db = this.tenantDb();
+    const pending = SalesChannelRecord.query(db)
+      .where({ channelId, previewId: store.previewId })
+      .whereNull('paymentClaim')
+      .whereNull('invoiceId')
+      .whereNull('paymentId')
+      .orderBy('id');
+    // Webhooks and restores need only their affected orders. Approval still checks the entire register under lock.
+    if (selection) {
+      if ('orderId' in selection) pending.where('orderId', selection.orderId);
+      else pending.whereIn('id', selection.recordIds);
+    }
+    const rows = await pending;
+    if (!rows.length) return [];
+    const context = await this.mappings.resolve(
+      db,
+      savedMappings(store),
+      connector.rules,
+    );
+    const records = await this.projectRecords(store, connector, context, rows);
+    const ready: Pick<ChannelRecordDto, 'id' | 'revision'>[] = [];
+    for (const { id, revision, status } of records) {
+      if (status === 'ready') ready.push({ id, revision });
+    }
+    return ready;
+  }
+
+  /** Reauthorize one queued order and let the worker retry failures independently. */
+  async postAutomatically(
+    channelId: number,
+    connector: ChannelConnector,
+    recordId: number,
+    expectedRevision: string,
+  ): Promise<void> {
+    const store = await this.autoPostStore(channelId, connector);
+    if (!store) return;
+    const db = this.tenantDb();
+    const row = await SalesChannelRecord.query(db).findOne({
+      id: recordId,
+      channelId,
+      previewId: store.previewId,
+    });
+    if (!row || row.excluded || isPosted(row)) return;
+    const context = await this.mappings.organizationSettings();
+    if (revision(store, row, context) !== expectedRevision) return;
+
+    await this.tracking.runAs(
+      db,
+      store.autoPostBy,
+      canPost,
+      /** Reuse the source re-read, revision, locked posting and payment claim of a manual approval. */
+      async (ability) => {
+        const refundsAllowed = canRefund(ability);
+        if (!refundsAllowed && reviewedOrder(store, row).refunds?.length)
+          return;
+        await this.act(
+          recordId,
+          {
+            channelId,
+            action: 'post',
+            revision: expectedRevision,
+            confirmed: true,
+          },
+          connector,
+          refundsAllowed,
+        );
       },
     );
   }
@@ -706,7 +836,7 @@ export class SalesChannelsService {
     const revisions = new Map<number, string>();
     for (const { id, revision } of body.records) revisions.set(id, revision);
     const excluded = body.action === 'exclude';
-    return this.tenantDb().transaction(
+    const store = await this.tenantDb().transaction(
       /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
       async (trx) => {
         const store = await this.activeStore(
@@ -747,9 +877,14 @@ export class SalesChannelsService {
             );
         }
         await selection.patch({ ...this.actionAudit(), excluded });
-        return store.id;
+        return store;
       },
     );
+    if (!excluded && store.autoPostBy)
+      await connector.requestAutoPost(store.id, {
+        recordIds: [...revisions.keys()],
+      });
+    return store.id;
   }
 
   /** Applies a reviewed order decision while protecting the provider's source and payment identities. */

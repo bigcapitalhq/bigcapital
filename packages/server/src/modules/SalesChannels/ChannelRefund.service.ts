@@ -20,12 +20,8 @@ import { CreateRefundCreditNoteService } from '../CreditNoteRefunds/commands/Cre
 import { RefundCreditNote } from '../CreditNoteRefunds/models/RefundCreditNote';
 import type { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { PaymentReceivedEntry } from '../PaymentReceived/models/PaymentReceivedEntry';
-import { getAbilityForRole } from '../Roles/TenantAbilities';
-import { AbilitySubject } from '../Roles/Roles.types';
 import type { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
-import { PreferencesAction } from '../Settings/Settings.types';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
-import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
 import { currencyDecimals } from './ChannelMoney';
 import {
@@ -35,6 +31,7 @@ import {
 } from './ChannelOrderPreview';
 import { canPostChannelLine } from './ChannelPosting.service';
 import { ChannelProductService } from './ChannelProduct.service';
+import { ChannelTrackingService } from './ChannelTracking.service';
 import { acceptsPaymentAccount, paymentReference } from './ChannelPayments';
 import { canRefund, creditHash, validateRefunds } from './ChannelRefunds';
 import { isMissingChannelSchema } from './models/SalesChannel';
@@ -69,6 +66,7 @@ export class ChannelRefundService {
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
     private readonly products: ChannelProductService,
+    private readonly tracking: ChannelTrackingService,
   ) {}
 
   /** Prevents native edits from replacing imported refund lines and their original taxes. */
@@ -104,24 +102,12 @@ export class ChannelRefundService {
       !matchesPostedSale(snapshot, row.postedHash)
     )
       return;
-    const user = await TenantUser.query(trx)
-      .findOne({ systemUserId: row.actionBy, active: true })
-      .withGraphFetched('role.permissions');
-    if (!user?.role) return;
-    const ability = getAbilityForRole(user.role);
-    if (
-      !ability.can(PreferencesAction.Mutate, AbilitySubject.Preferences) ||
-      !canRefund(ability)
-    )
-      return;
-    await this.cls.run(
+    await this.tracking.runAs(
+      trx,
+      row.actionBy,
+      canRefund,
       /** Restrict the posting identity and native model bindings to this order. */
-      async () => {
-        this.cls.set('userId', row.actionBy);
-        if (!(await this.tenancy.getSystemUser())?.active) return;
-        await this.cls.resolveProxyProviders();
-        await this.apply(trx, row, snapshot, reference);
-      },
+      () => this.apply(trx, row, snapshot, reference),
     );
   }
 

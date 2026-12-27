@@ -21,7 +21,7 @@ export interface WooCommerceSyncJob {
   change?: WooCommerceSyncChange;
 }
 
-const retryOptions = {
+export const retryOptions = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 5000 },
   removeOnComplete: true,

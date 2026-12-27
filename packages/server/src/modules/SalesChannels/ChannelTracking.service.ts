@@ -1,3 +1,4 @@
+import type { Ability } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { ClsService } from 'nestjs-cls';
@@ -24,19 +25,39 @@ export class ChannelTrackingService {
     subject: AbilitySubject.Item | AbilitySubject.Customer,
     save: (baseCurrency: string) => Promise<void>,
   ) {
-    if (!actor) return;
-    const user = await TenantUser.query(trx)
-      .findOne({ systemUserId: actor, active: true })
-      .withGraphFetched('role.permissions');
-    if (!user?.role) return;
-    const ability = getAbilityForRole(user.role);
     const action =
       subject === AbilitySubject.Item
         ? ItemAction.CREATE
         : CustomerAction.Create;
+    await this.runAs(
+      trx,
+      actor,
+      /** Authorize the selected type of tracking independently. */
+      (ability) => ability.can(action, subject),
+      /** Resolve the currency inside the authorized import context. */
+      async () => {
+        const { baseCurrency } = await this.tenancy.getTenantMetadata();
+        await save(baseCurrency);
+      },
+    );
+  }
+
+  /** Run an automated command only while its authorizing user still has access. */
+  async runAs(
+    db: Knex,
+    actor: number | null,
+    allowed: (ability: Ability) => boolean,
+    execute: (ability: Ability) => Promise<void>,
+  ) {
+    if (!actor) return;
+    const user = await TenantUser.query(db)
+      .findOne({ systemUserId: actor, active: true })
+      .withGraphFetched('role.permissions');
+    if (!user?.role) return;
+    const ability = getAbilityForRole(user.role);
     if (
       !ability.can(PreferencesAction.Mutate, AbilitySubject.Preferences) ||
-      !ability.can(action, subject)
+      !allowed(ability)
     )
       return;
 
@@ -45,10 +66,9 @@ export class ChannelTrackingService {
       async () => {
         this.cls.set('userId', actor);
         if (!(await this.tenancy.getSystemUser())?.active) return;
-        // Item and customer creation subscribers use tenant-bound models for auditing and webhooks.
+        // Native creation subscribers use tenant-bound models for auditing and webhooks.
         await this.cls.resolveProxyProviders();
-        const { baseCurrency } = await this.tenancy.getTenantMetadata();
-        await save(baseCurrency);
+        await execute(ability);
       },
     );
   }

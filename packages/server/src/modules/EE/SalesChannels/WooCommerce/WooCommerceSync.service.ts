@@ -116,6 +116,7 @@ export class WooCommerceSyncService {
         const order = await this.woo.changedOrder(store, change.orderId);
         await this.channels.savePreview(store, [order], this.woo, {
           marker: change.marker,
+          orderId: change.orderId,
         });
         return false;
       }
@@ -132,7 +133,11 @@ export class WooCommerceSyncService {
         start ?? 0,
         store.syncCursor ?? start ?? until - daySeconds,
       );
-      if (cursor >= until) return false;
+      if (cursor >= until) {
+        // Recover missed posting checks even when the order cursor is already current.
+        if (store.autoPostBy) await this.woo.requestAutoPost(store.id);
+        return false;
+      }
       if (store.syncCursor == null && start == null) {
         // Fix the first starting point even if the store is unreachable for several days.
         const initialized = await SalesChannel.query(db)

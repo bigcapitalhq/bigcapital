@@ -302,6 +302,106 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
   await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
 });
 
+/** Pick up background posting on the next register refresh without sending manual approvals. */
+test("WooCommerce automatically posts ready transactions only after opting in", async ({
+  page,
+}) => {
+  const records = registerOrders(4);
+  records[0].status = "ready";
+  records[1].status = "review";
+  records[2].status = "excluded";
+  const store = {
+    id: 1,
+    configured: true,
+    status: "connected",
+    name: "WooCommerce",
+    store_url: "https://shop.example.com",
+    can_post: true,
+    auto_post_enabled: false,
+    stock_sync_enabled: false,
+    version: 3,
+    records,
+  };
+  const changes: boolean[] = [];
+  await page.route(
+    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    /** Save the preference and leave the order ready until the worker finishes. */
+    (route) => {
+      const request = route.request();
+      if (request.method() !== "GET") {
+        expect(request.method()).toBe("PUT");
+        expect(request.url()).toMatch(/\/preferences$/);
+        const body = request.postDataJSON();
+        expect(body).toEqual({
+          channel_id: store.id,
+          version: store.version,
+          auto_post_enabled: !store.auto_post_enabled,
+          product_tracking_enabled: false,
+          customer_tracking_enabled: false,
+          stock_sync_enabled: false,
+        });
+        changes.push(body.auto_post_enabled);
+        store.auto_post_enabled = body.auto_post_enabled;
+        store.version++;
+      }
+      return route.fulfill({ json: store });
+    },
+  );
+  await page.goto("/sales-channels");
+  const register = page.getByTestId("sales-channels");
+  const dialog = page.getByRole("dialog", { name: "Connector Preferences" });
+  const label = "Post Transactions Automatically";
+  const toggle = dialog.getByRole("switch", { name: label });
+  const save = dialog.getByRole("button", { name: "Save" });
+
+  /** Reopen the store's current preferences after each decision. */
+  async function openPreferences() {
+    await page.getByTestId("channel-settings").click();
+    await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
+    await expect(save).toBeDisabled();
+  }
+
+  await expect(register).toContainText("Ready to post");
+  await openPreferences();
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toHaveAccessibleDescription(
+    /in the background for all existing and future orders/,
+  );
+  await toggle.press("Space");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  expect(changes).toEqual([]);
+
+  await openPreferences();
+  await expect(toggle).not.toBeChecked();
+  await toggle.press("Space");
+  await save.click();
+  await expect(dialog).toBeHidden();
+  await expect(register).toContainText("Ready to post");
+  records[0].status = "posted";
+  // Losing posting permission must not prevent the operator from opting out.
+  store.can_post = false;
+  // The visible register refreshes every 30 seconds without a manual sync.
+  await expect(register).not.toContainText("Ready to post", {
+    timeout: 35_000,
+  });
+  for (const state of [
+    "Posted",
+    "Needs review",
+    "Excluded",
+    "Awaiting payment",
+  ])
+    await expect(register).toContainText(state);
+
+  await openPreferences();
+  await expect(toggle).toBeChecked();
+  await toggle.press("Space");
+  await save.click();
+  await expect(dialog).toBeHidden();
+  await expect(register).toContainText("Posted");
+  expect(changes).toEqual([true, false]);
+});
+
 /** Saves product and customer preferences independently without publishing inventory or changing the start date. */
 test("WooCommerce Product Tracking and Customer Tracking are opt-in per connection", async ({
   page,
@@ -337,6 +437,7 @@ test("WooCommerce Product Tracking and Customer Tracking are opt-in per connecti
         channel_id: 1,
         version: store.version,
         transaction_start_date: store.transaction_start_date,
+        auto_post_enabled: false,
         ...expected,
         stock_sync_enabled: false,
       });
@@ -379,7 +480,7 @@ test("WooCommerce Product Tracking and Customer Tracking are opt-in per connecti
 });
 
 /** Prevents enabling imports without creation access while keeping the other settings usable. */
-test("WooCommerce tracking requires permission to create items or customers", async ({
+test("WooCommerce tracking and automatic posting require creation permissions", async ({
   page,
 }) => {
   await page.route(
@@ -402,6 +503,8 @@ test("WooCommerce tracking requires permission to create items or customers", as
           id: 1,
           configured: true,
           status: "connected",
+          can_post: false,
+          auto_post_enabled: false,
           product_tracking_enabled: false,
           customer_tracking_enabled: false,
           stock_sync_enabled: false,
@@ -413,6 +516,13 @@ test("WooCommerce tracking requires permission to create items or customers", as
   await page.goto("/sales-channels/connectors");
   await page.getByTestId("connector-actions-1").click();
   await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
+  const posting = page.getByRole("switch", {
+    name: "Post Transactions Automatically",
+  });
+  await expect(posting).toBeDisabled();
+  await expect(posting).toHaveAccessibleDescription(
+    /permission to create invoices and payments received/,
+  );
   const tracking = page.getByRole("switch", { name: "Product Tracking" });
   await expect(tracking).toBeDisabled();
   await expect(tracking).toHaveAccessibleDescription(
@@ -454,6 +564,7 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
         expect(body).toEqual({
           channel_id: 1,
           version: store.version,
+          auto_post_enabled: false,
           product_tracking_enabled: false,
           customer_tracking_enabled: false,
           stock_sync_enabled: !store.stock_sync_enabled,
@@ -554,6 +665,7 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
         expect(request.postDataJSON()).toEqual({
           channel_id: 1,
           version: 4,
+          auto_post_enabled: false,
           product_tracking_enabled: true,
           customer_tracking_enabled: true,
           stock_sync_enabled: true,
