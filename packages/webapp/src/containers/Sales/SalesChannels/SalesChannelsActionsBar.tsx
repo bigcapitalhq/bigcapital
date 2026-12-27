@@ -56,6 +56,7 @@ interface SalesChannelsActionsBarProps {
     syncOrders: () => void;
     mappings: () => void;
     preferences: () => void;
+    showStatus: () => void;
     togglePause: () => void;
     refresh: () => void;
   };
@@ -377,29 +378,28 @@ export function SalesChannelsActionsBar({
             isLoading={fetching}
           />
         )}
-        {channel.status !== 'disconnected' && (
-          <Popover
-            minimal
-            placement="bottom-end"
-            content={
-              <StoreMenu
-                status={channel.status}
-                disabled={disabled}
-                cannotAuthorize={cannotAuthorize}
-                actions={actions}
-              />
-            }
-          >
-            <Button
-              minimal
-              icon={<DotsThreeIcon />}
-              aria-label={intl.get('sales_channels.settings')}
-              aria-haspopup="menu"
-              disabled={busy}
-              data-testId="channel-settings"
+        <Popover
+          minimal
+          placement="bottom-end"
+          content={
+            <StoreMenu
+              status={channel.status}
+              showStatus={actions.showStatus}
+              disabled={disabled}
+              cannotAuthorize={cannotAuthorize}
+              actions={actions}
             />
-          </Popover>
-        )}
+          }
+        >
+          <Button
+            minimal
+            icon={<DotsThreeIcon />}
+            aria-label={intl.get('sales_channels.settings')}
+            aria-haspopup="menu"
+            disabled={busy}
+            data-testId="channel-settings"
+          />
+        </Popover>
         <NavbarDivider />
         <Button
           minimal

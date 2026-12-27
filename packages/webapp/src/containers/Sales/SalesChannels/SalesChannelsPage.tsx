@@ -13,6 +13,11 @@ import intl from 'react-intl-universal';
 import { Link, useHistory, useLocation } from 'react-router-dom';
 import { ChannelLoading, errorMessage } from './ChannelFeedback';
 import { DisconnectDialog, PreferencesDialog } from './ConnectionDialogs';
+import {
+  ConnectionStatusDialog,
+  ConnectionStatusTag,
+  LastSyncTime,
+} from './ConnectionStatus';
 import { MappingsDialog } from './MappingsDialog';
 import { OrderDialog, OrderRegister } from './OrderRegister';
 import styles from './SalesChannels.module.scss';
@@ -66,6 +71,7 @@ type Panel =
   | 'disconnect'
   | 'mappings'
   | 'preferences'
+  | 'status'
   | ChannelRecord;
 export interface ChannelDialogProps<
   K extends keyof SalesChannel = keyof SalesChannel,
@@ -274,6 +280,11 @@ function StorePanel({
     setPanel('preferences');
   }
 
+  /** Shows the selected store's connection and sync details. */
+  function showStatus() {
+    setPanel('status');
+  }
+
   /** Keeps the active dialog mounted until the request finishes. */
   function close() {
     if (!busy) setPanel(null);
@@ -398,6 +409,7 @@ function StorePanel({
           syncOrders,
           mappings,
           preferences,
+          showStatus,
           togglePause,
           refresh: retry,
         }}
@@ -429,12 +441,10 @@ function StorePanel({
               <div className={styles.group}>
                 <h2>{store.name || 'WooCommerce'}</h2>
                 {store.storeUrl && (
-                  <Tag
-                    minimal
-                    intent={connected ? Intent.SUCCESS : Intent.NONE}
-                  >
-                    {intl.get('sales_channels.' + store.status)}
-                  </Tag>
+                  <ConnectionStatusTag
+                    status={store.status}
+                    onClick={busy ? undefined : showStatus}
+                  />
                 )}
                 {syncing && store.ordersChanged && (
                   <Tag minimal intent={Intent.PRIMARY} role="status">
@@ -444,40 +454,11 @@ function StorePanel({
               </div>
               {store.storeUrl ? (
                 <div className={Classes.TEXT_MUTED}>
-                  <bdi>{store.storeUrl}</bdi>
-                  {syncing && store.webhooksEnabled && (
-                    <> · {intl.get('sales_channels.webhooks_enabled')}</>
-                  )}
-                  {syncing && store.productTrackingEnabled && (
-                    <>
-                      {' '}
-                      · {intl.get('sales_channels.product_tracking_enabled')}
-                    </>
-                  )}
-                  {syncing && store.customerTrackingEnabled && (
-                    <>
-                      {' '}
-                      · {intl.get('sales_channels.customer_tracking_enabled')}
-                    </>
-                  )}
-                  {syncing && store.stockSyncEnabled && (
-                    <> · {intl.get('sales_channels.stock_sync_enabled')}</>
-                  )}
-                  {syncing && (
-                    <> · {intl.get('sales_channels.sync_schedule')}</>
-                  )}
+                  <bdi dir="ltr">{store.storeUrl}</bdi>
                   {store.lastSyncAt && (
                     <>
-                      {' '}
-                      ·{' '}
-                      <time dateTime={store.lastSyncAt}>
-                        {intl.get('sales_channels.last_sync', {
-                          date: new Date(store.lastSyncAt).toLocaleString(
-                            intl.getInitOptions().currentLocale,
-                            { dateStyle: 'medium', timeStyle: 'short' },
-                          ),
-                        })}
-                      </time>
+                      {' · '}
+                      <LastSyncTime date={store.lastSyncAt} withLabel />
                     </>
                   )}
                 </div>
@@ -544,6 +525,9 @@ function StorePanel({
           )
         )}
       </DashboardPageContent>
+      {panel === 'status' && (
+        <ConnectionStatusDialog channel={store} close={close} />
+      )}
       {panel === 'connect' && <WooCommerceConnectionDialog {...dialog} />}
       {panel === 'disconnect' && <DisconnectDialog {...dialog} />}
       {panel === 'mappings' && <MappingsDialog {...dialog} />}

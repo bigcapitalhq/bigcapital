@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // A transaction's calendar date must survive a browser west of UTC.
 test.use({ timezoneId: "America/Los_Angeles" });
@@ -255,6 +255,29 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   await expect(page).toHaveURL(grant.href);
 });
 
+/** Opens the connection badge and scopes each detail to its label. */
+async function openConnectionStatus(page: Page, state = "Connected") {
+  await page.getByRole("button", { name: state, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Connection status" });
+  await expect(dialog).toContainText(state);
+
+  /** Finds the value paired with a single status label. */
+  function value(label: string) {
+    return dialog
+      .locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .locator("dd");
+  }
+
+  /** Dismisses the details before another dialog opens. */
+  async function close() {
+    await dialog.getByText("Close", { exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  return { dialog, value, close };
+}
+
 /** Scheduled sync stays active while a merchant chooses whether to enable webhooks. */
 test("WooCommerce syncs every 15 minutes without webhooks", async ({
   page,
@@ -270,6 +293,10 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
           configured: true,
           authorization_available: true,
           webhooks_enabled: false,
+          auto_post_enabled: false,
+          product_tracking_enabled: false,
+          customer_tracking_enabled: false,
+          stock_sync_enabled: false,
           last_sync_at: "2026-02-15T11:45:00.000Z",
           suggested_store_url: "http://localhost:5050",
           status: "connected",
@@ -283,13 +310,31 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
   await page.goto("/sales-channels");
   const register = page.getByTestId("sales-channels");
   await expect(page.getByTestId("channel-sync")).toBeEnabled();
-  await expect(register).toContainText("Syncs every 15 minutes");
-  await expect(register).not.toContainText("Order webhooks enabled");
+  await expect(register).not.toContainText(/every 15 minutes|order webhooks/i);
   await expect(register.locator("time")).toHaveAttribute(
     "datetime",
     "2026-02-15T11:45:00.000Z",
   );
   await expect(register.locator("time")).toHaveText(/Last sync .*\d+:\d\d/);
+  const status = await openConnectionStatus(page);
+  await expect(status.value("Automatic sync")).toHaveText("Every 15 minutes");
+  await expect(status.value("Last sync").locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-02-15T11:45:00.000Z",
+  );
+  await expect(status.value("Transaction Start Date")).toHaveText(
+    "Previous 24 hours",
+  );
+  for (const label of [
+    "Order webhooks",
+    "Post Transactions Automatically",
+    "Product Tracking",
+    "Customer Tracking",
+    "Stock sync",
+  ]) {
+    await expect(status.value(label)).toHaveText("Disabled");
+  }
+  await status.close();
   await page
     .getByRole("button", { name: "Reconnect for instant updates" })
     .click();
@@ -392,6 +437,9 @@ test("WooCommerce automatically posts ready transactions only after opting in", 
     "Awaiting payment",
   ])
     await expect(register).toContainText(state);
+  const status = await openConnectionStatus(page);
+  await expect(status.value(label)).toHaveText("Enabled");
+  await status.close();
 
   await openPreferences();
   await expect(toggle).toBeChecked();
@@ -620,11 +668,18 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
   await expect(stock).not.toBeChecked();
   await dialog.getByText("Sync stock quantities", { exact: true }).click();
   await save.click();
-  await expect(register).toContainText("Stock sync enabled");
-  await expect(register).toContainText("Syncs every 15 minutes");
+  await expect(dialog).toBeHidden();
+  await expect(register).not.toContainText(/stock sync|every 15 minutes/i);
+  const active = await openConnectionStatus(page);
+  await expect(active.value("Stock sync")).toHaveText("Enabled");
+  await expect(active.value("Automatic sync")).toHaveText("Every 15 minutes");
+  await active.close();
   await menu.click();
   await page.getByRole("menuitem", { name: "Pause connection" }).click();
-  await expect(register).not.toContainText("Stock sync enabled");
+  const paused = await openConnectionStatus(page, "Paused");
+  await expect(paused.value("Automatic sync")).toHaveText("Paused");
+  await expect(paused.value("Stock sync")).toHaveText("Enabled");
+  await paused.close();
 
   await openPreferences();
   await expect(dialog).toContainText("until you resume");
@@ -694,6 +749,18 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await save.click();
   await expect(dialog).toBeHidden();
+  await expect(register).not.toContainText(
+    /product tracking|customer tracking|stock sync|every 15 minutes/i,
+  );
+  const status = await openConnectionStatus(page);
+  const date = status.value("Transaction Start Date").locator("time");
+  await expect(date).toHaveAttribute("datetime", "2024-02-29");
+  await expect(date).toContainText("29");
+  await expect(status.value("Last sync")).toHaveText("No sync yet");
+  await expect(status.value("Product Tracking")).toHaveText("Enabled");
+  await expect(status.value("Customer Tracking")).toHaveText("Enabled");
+  await expect(status.value("Stock sync")).toHaveText("Enabled");
+  await status.close();
   await page.getByTestId("channel-settings").click();
   await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
   await expect(start).toHaveValue("2024-02-29");
@@ -863,12 +930,14 @@ for (const scenario of [
     expect(finishes).toBe(1);
     if (approved) {
       await expect(page.getByTestId("channel-sync")).toBeVisible();
-      await expect(
-        page.getByText("Order webhooks enabled", { exact: false }),
-      ).toHaveCount(webhooks ? 1 : 0);
-      await expect(page.getByTestId("sales-channels")).toContainText(
-        "Syncs every 15 minutes",
+      const status = await openConnectionStatus(page);
+      await expect(status.value("Order webhooks")).toHaveText(
+        webhooks ? "Enabled" : "Disabled",
       );
+      await expect(status.value("Automatic sync")).toHaveText(
+        "Every 15 minutes",
+      );
+      await status.close();
       await page.getByTestId("channel-settings").click();
       await page.getByText("Reconnect store", { exact: true }).click();
       await expect(dialog.getByLabel("Store URL")).toHaveAttribute(
@@ -947,9 +1016,8 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
     page.getByText(/Couldn’t complete the connection/),
   ).toBeVisible();
   await expect(page.getByTestId("channel-sync")).toBeEnabled();
-  await expect(page.getByTestId("sales-channels")).toContainText(
-    "Order webhooks enabled",
-  );
+  const status = await openConnectionStatus(page);
+  await expect(status.value("Order webhooks")).toHaveText("Enabled");
 });
 
 /** Create multiple pages of orders for register filtering and selection. */
@@ -1520,7 +1588,11 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const bar = page.locator(".dashboard__actions-bar--sales-channels");
   await expect(register).toBeVisible({ timeout: 30_000 });
   await expect(register).toContainText("Sync pending");
-  await expect(register).toContainText("Customer tracking enabled");
+  await expect(register).not.toContainText(/order webhooks|customer tracking/i);
+  const pending = await openConnectionStatus(page);
+  await expect(pending.dialog).toContainText("Sync pending");
+  await expect(pending.value("Customer Tracking")).toHaveText("Enabled");
+  await pending.close();
   const syncOrders = bar.getByTestId("channel-sync");
   await expect(syncOrders).toHaveText("Sync Orders");
   await syncOrders.click();
@@ -1672,8 +1744,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await bar.getByTestId("channel-settings").click();
   await page.getByText("Pause connection", { exact: true }).click();
   await expect(bar).toContainText("Resume connection");
-  await expect(register).not.toContainText("Order webhooks enabled");
-  await expect(register).not.toContainText("Syncs every 15 minutes");
+  await expect(register).not.toContainText(/order webhooks|every 15 minutes/i);
   await expect(page.getByTestId("channel-sync")).toHaveCount(0);
   await bar.getByTestId("channel-settings").click();
   const disconnect = page.getByRole("menuitem", { name: "Disconnect store" });
@@ -1686,12 +1757,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   await expect(disconnect).toBeHidden();
   await bar.getByText("Resume connection").click();
   await expect(bar.getByTestId("channel-sync")).toBeVisible();
-  await expect(register).toContainText("Order webhooks enabled");
-  await expect(register).toContainText("Syncs every 15 minutes");
+  const resumed = await openConnectionStatus(page);
+  await expect(resumed.value("Order webhooks")).toHaveText("Enabled");
+  await expect(resumed.value("Automatic sync")).toHaveText("Every 15 minutes");
+  await resumed.close();
   await bar.getByTestId("channel-settings").click();
   await page.getByText("Disconnect store", { exact: true }).click();
   await page.getByRole("button", { name: "Disconnect store" }).click();
-  await expect(register).not.toContainText("Syncs every 15 minutes");
+  const disconnected = await openConnectionStatus(page, "Disconnected");
+  await expect(disconnected.value("Automatic sync")).toHaveText("Disabled");
+  await disconnected.close();
   await bar.getByTestId("channel-connect").click();
   await expect(dialog.getByLabel("Store URL")).toHaveAttribute("readonly", "");
   await expect(dialog.getByLabel(/Consumer (key|secret)/)).toHaveCount(0);
@@ -2032,12 +2107,19 @@ test("manages multiple connectors and remembers the selected transaction registe
   await expect(logos).toHaveCount(stores.length);
   await expect(logos.first()).toHaveCSS("fill", "rgb(115, 128, 145)");
   expect(reads).toEqual([]);
+  const archive = await openConnectionStatus(page, "Disconnected");
+  await expect(archive.dialog).toContainText(stores[0].name);
+  await expect(archive.dialog).toContainText(stores[0].store_url);
+  await expect(archive.value("Automatic sync")).toHaveText("Disabled");
+  expect(reads).toEqual([4]);
+  await page.keyboard.press("Escape");
+  await expect(archive.dialog).toBeHidden();
   await menu.click();
   await page.getByText("Connector Preferences", { exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Connector Preferences" }),
   ).toBeVisible();
-  expect(reads).toEqual([8]);
+  expect(reads).toEqual([4, 8]);
   await page.getByRole("button", { name: "Cancel" }).click();
   await menu.click();
   await page.getByText("Pause connection", { exact: true }).click();
@@ -2094,6 +2176,21 @@ test("manages multiple connectors and remembers the selected transaction registe
   await expect(
     page.getByRole("button", { name: "Clear selection" }),
   ).toHaveCount(0);
+
+  /** Check the Transactions menu against the current store, including archived registers. */
+  async function checkStatusMenu(store: (typeof stores)[number]) {
+    await page.getByTestId("channel-settings").click();
+    await page
+      .getByRole("menuitem", { name: "Connection status", exact: true })
+      .click();
+    const status = page.getByRole("dialog", { name: "Connection status" });
+    await expect(status).toContainText(store.name);
+    await expect(status).toContainText(store.store_url);
+    await status.getByText("Close", { exact: true }).click();
+    await expect(status).toBeHidden();
+  }
+
+  await checkStatusMenu(stores[2]);
   await page.goto("/sales-channels");
   await expect(selector).toContainText("South");
   await page.goto("/sales-channels/connectors");
@@ -2103,6 +2200,7 @@ test("manages multiple connectors and remembers the selected transaction registe
   await expect(selector).toContainText("Archive");
   await expect(page.getByTestId("channel-order-1")).toContainText("Archive-1");
   await expect(page.getByTestId("channel-sync")).toHaveCount(0);
+  await checkStatusMenu(stores[0]);
 });
 
 /** A single damaged register must not prevent navigation to another connection. */
