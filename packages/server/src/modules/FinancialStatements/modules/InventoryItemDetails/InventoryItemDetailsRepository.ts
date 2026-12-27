@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import { IInventoryDetailsQuery } from './InventoryItemDetails.types';
 import { Item } from '@/modules/Items/models/Item';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
+import { TInventoryTransactionDirection } from '@/modules/InventoryCost/types/InventoryCost.types';
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { transformToMapKeyValue } from '@/utils/transform-to-map-key-value';
@@ -183,6 +184,20 @@ export class InventoryItemDetailsRepository {
     if (!isEmpty(filter.branchesIds)) {
       openingTransactions.modify('filterByBranches', filter.branchesIds);
     }
+    /** Limits the costs to a direction and to the report's period and locations. */
+    const filterOpeningCosts =
+      (direction: TInventoryTransactionDirection) => (query) => {
+        query
+          .where('direction', direction)
+          .modify('filterDateRange', null, openingBalanceDate);
+
+        if (!isEmpty(filter.warehousesIds)) {
+          query.modify('filterByWarehouses', filter.warehousesIds);
+        }
+        if (!isEmpty(filter.branchesIds)) {
+          query.modify('filterByBranches', filter.branchesIds);
+        }
+      };
     const openingBalanceTransactions = await this.inventoryTransactionModel()
       .query()
       .from(openingTransactions)
@@ -192,27 +207,19 @@ export class InventoryItemDetailsRepository {
       .sum('rate as rate')
       .sum('quantityIn as quantityIn')
       .sum('quantityOut as quantityOut')
-      .withGraphFetched('itemCostAggregated')
-      .modifyGraph('itemCostAggregated', (query) => {
-        // Values the opening stock from the computed costs, since the rate of
-        // an outgoing transaction is its selling price.
-        query
-          .select(
-            raw("SUM(IF(`DIRECTION` = 'IN', `COST`, -`COST`)) AS `VALUE`"),
-          )
-          .modify('filterDateRange', null, openingBalanceDate);
+      .withGraphFetched(
+        '[itemCostAggregated as costIn, itemCostAggregated as costOut]',
+      )
+      .modifyGraph('costIn', filterOpeningCosts('IN'))
+      .modifyGraph('costOut', filterOpeningCosts('OUT'));
 
-        if (!isEmpty(filter.warehousesIds)) {
-          query.modify('filterByWarehouses', filter.warehousesIds);
-        }
-        if (!isEmpty(filter.branchesIds)) {
-          query.modify('filterByBranches', filter.branchesIds);
-        }
-      });
-
+    // Values the opening stock from the computed costs, since the rate of an
+    // outgoing transaction is its selling price.
     return openingBalanceTransactions.map((transaction) =>
       Object.assign(transaction, {
-        value: get(transaction, 'itemCostAggregated.value', 0),
+        value:
+          get(transaction, 'costIn.cost', 0) -
+          get(transaction, 'costOut.cost', 0),
       }),
     );
   }

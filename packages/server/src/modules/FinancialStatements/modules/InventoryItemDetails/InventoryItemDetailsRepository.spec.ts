@@ -13,8 +13,14 @@ describe('InventoryItemDetailsRepository', () => {
     warehousesIds: [9],
   };
 
-  /** Loads the opening balances from the given rows and records the queries. */
-  const loadOpeningBalances = async (responses: object[][]) => {
+  const rows = {
+    opening: [{ itemId: 1, quantity: 6 }],
+    IN: [{ itemId: 1, cost: 100 }],
+    OUT: [{ itemId: 1, cost: 40 }],
+  };
+
+  /** Loads the opening balances from the rows above and records the queries. */
+  const loadOpeningBalances = async () => {
     const queries: { sql: string; bindings: unknown[] }[] = [];
     const db = knex({ client: 'mysql2' });
 
@@ -22,7 +28,10 @@ describe('InventoryItemDetailsRepository', () => {
     db.client.releaseConnection = async () => {};
     db.client._query = async (_connection, query) => {
       queries.push(query);
-      return { ...query, response: [responses.shift(), []] };
+      const direction = ['IN', 'OUT'].find((name) =>
+        query.bindings.includes(name),
+      );
+      return { ...query, response: [rows[direction ?? 'opening'], []] };
     };
     const repository = new InventoryItemDetailsRepository();
     (repository as any).inventoryTransactionModel = () =>
@@ -34,10 +43,7 @@ describe('InventoryItemDetailsRepository', () => {
   };
 
   it('values the opening stock at the cost of issues, not their selling rate', async () => {
-    const { repository, queries } = await loadOpeningBalances([
-      [{ itemId: 1, quantity: 6 }],
-      [{ itemId: 1, value: 60 }],
-    ]);
+    const { repository } = await loadOpeningBalances();
     const report = new InventoryDetails(
       filter,
       repository,
@@ -48,23 +54,21 @@ describe('InventoryItemDetailsRepository', () => {
 
     expect(opening.quantity.number).toBe(6);
     expect(opening.value.number).toBe(60);
-    expect(queries[1].sql).toContain('inventory_cost_lot_tracker');
-    expect(queries[1].sql).toContain(
-      "SUM(IF(`DIRECTION` = 'IN', `COST`, -`COST`)) AS `VALUE`",
-    );
   });
 
   it('filters the opening costs by the report period and locations', async () => {
-    const { queries } = await loadOpeningBalances([
-      [{ itemId: 1, quantity: 6 }],
-      [{ itemId: 1, value: 60 }],
-    ]);
+    const { queries } = await loadOpeningBalances();
 
-    expect(queries[1].sql).toMatch(/`date` <= \?/);
-    expect(queries[1].sql).toMatch(/`branchId` in \(\?\)/);
-    expect(queries[1].sql).toMatch(/`warehouseId` in \(\?\)/);
-    expect(queries[1].bindings).toEqual(
-      expect.arrayContaining(['2026-01-02', 7, 9]),
+    const costQueries = queries.filter(({ sql }) =>
+      sql.includes('inventory_cost_lot_tracker'),
     );
+
+    expect(costQueries).toHaveLength(2);
+    costQueries.forEach(({ sql, bindings }) => {
+      expect(sql).toMatch(/`date` <= \?/);
+      expect(sql).toMatch(/`branchId` in \(\?\)/);
+      expect(sql).toMatch(/`warehouseId` in \(\?\)/);
+      expect(bindings).toEqual(expect.arrayContaining(['2026-01-02', 7, 9]));
+    });
   });
 });
