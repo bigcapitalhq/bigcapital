@@ -26,10 +26,8 @@ import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction
 import { Customer } from '@/modules/Customers/models/Customer';
 import { Item } from '@/modules/Items/models/Item';
 import { SalesChannelCustomer } from '@/modules/SalesChannels/models/SalesChannelCustomer';
-import {
-  isMissingChannelSchema,
-  SalesChannel,
-} from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingChannelSchema';
 import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
 import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
 import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
@@ -47,15 +45,15 @@ import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
 import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/commands/CreateRefundCreditNote.service';
-import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
-import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPost.processor';
+import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/services/WooCommerceAuthorization.service';
+import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/processors/WooCommerceAutoPost.processor';
 import {
   FIND_READY_JOB,
   POST_ORDER_JOB,
   WooCommerceAutoPostQueue,
   type WooCommerceAutoPostJob,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPostQueue.service';
-import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
+} from '@/modules/EE/SalesChannels/WooCommerce/queues/WooCommerceAutoPostQueue.service';
+import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/processors/WooCommerceSync.processor';
 import {
   DISPATCH_JOB,
   STOCK_JOB,
@@ -63,11 +61,11 @@ import {
   WooCommerceSyncQueue,
   type WooCommerceSyncChange,
   type WooCommerceSyncJob,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSyncQueue.service';
+} from '@/modules/EE/SalesChannels/WooCommerce/queues/WooCommerceSyncQueue.service';
 import {
   WooCommerceClient,
   WooCommerceScanLimit,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
+} from '@/modules/EE/SalesChannels/WooCommerce/client/WooCommerce.client';
 import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import type { ChannelAutoPostSelection } from '@/modules/SalesChannels/ChannelConnector';
@@ -76,7 +74,7 @@ import type {
   WooOrder,
   WooProduct,
   WooRefund,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.types';
+} from '@/modules/EE/SalesChannels/WooCommerce/types/WooCommerce.types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { app, authenticatedUserId, orgainzationId } from './init-app-test';
 import {

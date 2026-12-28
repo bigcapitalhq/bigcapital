@@ -14,17 +14,18 @@ import { ChannelUndoRefundsService } from './ChannelUndoRefunds.service';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
 
-const db = knex({ client: 'mysql2', ...knexSnakeCaseMappers() });
-const trx = db as Knex.Transaction;
+const config = { client: 'mysql2', ...knexSnakeCaseMappers() };
+const db = knex(config);
+const trx = knex(config) as Knex.Transaction;
 
 /** Isolate each command's tenant queries. */
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Release the connectionless tenant query builder. */
+/** Release the connectionless tenant and transaction query builders. */
 afterAll(async () => {
-  await db.destroy();
+  await Promise.all([db.destroy(), trx.destroy()]);
 });
 
 /**
@@ -116,6 +117,7 @@ function setup() {
      * Compile actual Objection queries and emulate their locked results in this transaction.
      */
     async function (this: BaseQueryBuilder<Model>) {
+      expect(this.modelClass().knex()).toBe(db);
       expect(this.knex()).toBe(trx);
       queries.push(this.toKnexQuery().toSQL());
       return rows[this.modelClass().tableName];
@@ -127,6 +129,13 @@ function setup() {
     { verifyLedger: jest.fn() } as never,
     payments as never,
     credits as never,
+    jest.fn().mockReturnValue(CreditNote.bindKnex(db)),
+    jest.fn().mockReturnValue(ItemEntry.bindKnex(db)),
+    jest.fn().mockReturnValue(RefundCreditNote.bindKnex(db)),
+    jest.fn().mockReturnValue(CreditNoteAppliedInvoice.bindKnex(db)),
+    jest.fn().mockReturnValue(MatchedBankTransaction.bindKnex(db)),
+    jest.fn().mockReturnValue(AccountTransaction.bindKnex(db)),
+    jest.fn().mockReturnValue(SalesChannelRefund.bindKnex(db)),
   );
   /**
    * Execute exactly the claims held by the parent order command.

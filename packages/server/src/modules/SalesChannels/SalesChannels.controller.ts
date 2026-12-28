@@ -21,7 +21,7 @@ import {
   ChannelStatusDto,
   SalesChannelDto,
 } from './SalesChannel.dto';
-import { SalesChannelsService } from './SalesChannels.service';
+import { SalesChannelsApplication } from './SalesChannelsApplication.service';
 import type { ChannelConnector } from './ChannelConnector';
 
 export type ChannelRequest = Request & { ability: Ability };
@@ -31,7 +31,7 @@ export abstract class ChannelOperations {
    * Binds every inherited route to the provider selected by its controller.
    */
   protected constructor(
-    protected readonly channels: SalesChannelsService,
+    protected readonly channels: SalesChannelsApplication,
     private readonly connector: ChannelConnector,
   ) {}
 

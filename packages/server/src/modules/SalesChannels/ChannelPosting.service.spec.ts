@@ -12,11 +12,11 @@ import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { Warehouse } from '../Warehouses/models/Warehouse.model';
 import { SaleInvoiceSmsNotificationSubscriber } from '../SaleInvoices/subscribers/SaleInvoiceSmsNotificationSubscriber';
 import { PaymentReceivedSmsNotificationSubscriber } from '../PaymentReceived/subscribers/PaymentReceivedSmsNotificationSubscriber';
+import { ChannelPostingService } from './ChannelPosting.service';
 import {
   canPostChannelLine,
-  ChannelPostingService,
-  ChannelSale,
-} from './ChannelPosting.service';
+  type ChannelSale,
+} from './utils/ChannelPosting.utils';
 
 const sale: ChannelSale = {
   customerId: 42,
@@ -48,20 +48,23 @@ const sale: ChannelSale = {
   ],
 };
 
-const db = knex({
+const config = {
   client: 'mysql2',
   ...knexSnakeCaseMappers({ upperCase: true }),
-});
+};
+const db = knex(config);
+// A separate builder makes a missing transaction observable even on tenant-bound models.
+const trx = knex(config) as Knex.Transaction;
 
-/** Releases the connectionless tenant query builder after the suite. */
+/** Releases both connectionless query builders after the suite. */
 afterAll(async () => {
-  await db.destroy();
+  await Promise.all([db.destroy(), trx.destroy()]);
 });
 
 /**
  * Builds an isolated tenant transaction with the expected result of each native subscriber.
  */
-function setup() {
+function setup(expectedConnection: Knex = trx) {
   const invoices = {
     createSaleInvoice: jest.fn().mockResolvedValue({ id: 12 }),
   };
@@ -116,32 +119,31 @@ function setup() {
     ],
   };
 
-  const trx = db as Knex.Transaction;
   const queries: Knex.Sql[] = [];
   jest.spyOn(BaseQueryBuilder.prototype, 'execute').mockImplementation(
     /**
      * Compile the real tenant queries and supply the expected subscriber results in memory.
      */
     async function (this: BaseQueryBuilder<Model>) {
-      expect(this.knex()).toBe(trx);
+      expect(this.knex()).toBe(expectedConnection);
       queries.push(this.toKnexQuery().toSQL());
       switch (this.modelClass()) {
-        case Customer:
+        case Customer.bindKnex(db):
           return rows.customer;
-        case Account:
+        case Account.bindKnex(db):
           return rows.accounts;
-        case TaxRateModel:
+        case TaxRateModel.bindKnex(db):
           return rows.taxRates;
-        case Warehouse:
+        case Warehouse.bindKnex(db):
           return rows.warehouse;
-        case AccountTransaction:
+        case AccountTransaction.bindKnex(db):
           return rows.transactions;
-        case SaleInvoice:
+        case SaleInvoice.bindKnex(db):
           if (this.hasWithGraph()) return paid;
           return this.has('findById') ? issued : rows.invoices;
-        case SaleReceipt:
+        case SaleReceipt.bindKnex(db):
           return rows.receipts;
-        case PaymentReceived:
+        case PaymentReceived.bindKnex(db):
           return rows.payments;
         default:
           throw new Error('Unexpected posting query.');
@@ -157,7 +159,14 @@ function setup() {
     /**
      * Supplies the fixture connection for the preview duplicate check.
      */
-    () => trx,
+    jest.fn().mockReturnValue(SaleInvoice.bindKnex(db)),
+    jest.fn().mockReturnValue(SaleReceipt.bindKnex(db)),
+    jest.fn().mockReturnValue(PaymentReceived.bindKnex(db)),
+    jest.fn().mockReturnValue(Warehouse.bindKnex(db)),
+    jest.fn().mockReturnValue(Customer.bindKnex(db)),
+    jest.fn().mockReturnValue(Account.bindKnex(db)),
+    jest.fn().mockReturnValue(TaxRateModel.bindKnex(db)),
+    jest.fn().mockReturnValue(AccountTransaction.bindKnex(db)),
   );
   return {
     service,
@@ -247,15 +256,21 @@ async function postApprovedSale() {
   );
 }
 
+/** Checks the current tenant for duplicates before an approval transaction exists. */
+async function previewDuplicateReferences() {
+  const { service, rows } = setup(db);
+  rows.payments.push({ referenceNo: sale.transactionId });
+  expect(await service.findDuplicateReferences([sale.transactionId])).toEqual(
+    new Set([sale.transactionId]),
+  );
+}
+
 /**
  * A manual entry recorded between preview and approval cannot be posted again.
  */
 async function rejectDuplicateReferences() {
   const { service, rows, trx, invoices } = setup();
   rows.payments.push({ referenceNo: sale.transactionId });
-  expect(await service.findDuplicateReferences([sale.transactionId])).toEqual(
-    new Set([sale.transactionId]),
-  );
   await expect(service.post(sale, trx)).rejects.toThrow(ConflictException);
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
 }
@@ -413,7 +428,11 @@ it(
   postApprovedSale,
 );
 it(
-  'rejects an existing payment reference at preview and approval time',
+  'finds an existing payment reference on the tenant connection during preview',
+  previewDuplicateReferences,
+);
+it(
+  'rechecks payment references in the approval transaction',
   rejectDuplicateReferences,
 );
 it(

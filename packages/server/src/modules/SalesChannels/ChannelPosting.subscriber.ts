@@ -1,14 +1,25 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { events } from '@/common/events/events';
 import type { IPaymentReceivedDeletedPayload } from '../PaymentReceived/types/PaymentReceived.types';
 import type { ISaleInvoiceDeletedPayload } from '../SaleInvoices/SaleInvoice.types';
-import { isMissingChannelSchema } from './models/SalesChannel';
+import { isMissingChannelSchema } from './utils/isMissingChannelSchema';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 
 @Injectable()
 export class ChannelPostingSubscriber {
+  /**
+   * Resolves the order register for the tenant that deleted the document.
+   */
+  constructor(
+    @Inject(SalesChannelRecord.name)
+    private readonly salesChannelRecordModel: TenantModelProxy<
+      typeof SalesChannelRecord
+    >,
+  ) {}
+
   /**
    * Remove the deleted invoice link while retaining any surviving payment.
    */
@@ -37,7 +48,8 @@ export class ChannelPostingSubscriber {
     id: number,
   ) {
     try {
-      await SalesChannelRecord.query(trx)
+      await this.salesChannelRecordModel()
+        .query(trx)
         .where(column, id)
         .patch({ [column]: null });
     } catch (error) {

@@ -11,7 +11,10 @@ import type {
   ChannelRecordDto,
   ChannelRefundDto,
 } from './SalesChannel.dto';
-import { canPostChannelLine, ChannelSale } from './ChannelPosting.service';
+import {
+  canPostChannelLine,
+  type ChannelSale,
+} from './utils/ChannelPosting.utils';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
 import { paymentReference } from './ChannelPayments';
 

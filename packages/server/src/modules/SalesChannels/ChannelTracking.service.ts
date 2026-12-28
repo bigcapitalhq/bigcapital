@@ -1,6 +1,7 @@
 import type { Ability } from '@casl/ability';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { ClsService } from 'nestjs-cls';
 import { ItemAction } from '@/interfaces/Item';
 import { CustomerAction } from '../Customers/types/Customers.types';
@@ -18,6 +19,9 @@ export class ChannelTrackingService {
   constructor(
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
+
+    @Inject(TenantUser.name)
+    private readonly tenantUserModel: TenantModelProxy<typeof TenantUser>,
   ) {}
 
   /**
@@ -34,7 +38,6 @@ export class ChannelTrackingService {
         ? ItemAction.CREATE
         : CustomerAction.Create;
     await this.runAs(
-      trx,
       actor,
       /**
        * Authorize the selected type of tracking independently.
@@ -47,6 +50,7 @@ export class ChannelTrackingService {
         const { baseCurrency } = await this.tenancy.getTenantMetadata();
         await save(baseCurrency);
       },
+      trx,
     );
   }
 
@@ -54,13 +58,14 @@ export class ChannelTrackingService {
    * Run an automated command only while its authorizing user still has access.
    */
   async runAs(
-    db: Knex,
     actor: number | null,
     allowed: (ability: Ability) => boolean,
     execute: (ability: Ability) => Promise<void>,
+    trx?: Knex.Transaction,
   ) {
     if (!actor) return;
-    const user = await TenantUser.query(db)
+    const user = await this.tenantUserModel()
+      .query(trx)
       .findOne({ systemUserId: actor, active: true })
       .withGraphFetched('role.permissions');
     if (!user?.role) return;
