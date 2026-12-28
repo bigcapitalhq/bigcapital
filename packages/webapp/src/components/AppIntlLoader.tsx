@@ -69,7 +69,9 @@ function useDocumentDirectionModifier(locale, isRTL) {
   }, [isRTL, locale]);
 }
 
-/** Maps the application's Arabic locale to Moment's Libyan Arabic bundle. */
+/**
+ * Maps the application's Arabic locale to Moment's Libyan Arabic bundle.
+ */
 function transformMomentLocale(currentLocale) {
   return currentLocale === 'ar' ? 'ar-ly' : currentLocale;
 }
@@ -108,7 +110,9 @@ export function AppIntlLoader({ children }) {
 
   React.useEffect(() => {
     let active = true;
-    /** Loads application locales and reports a failed download instead of waiting indefinitely. */
+    /**
+     * Loads application locales and reports a failed download instead of waiting indefinitely.
+     */
     async function load() {
       try {
         await initializeLocales(currentLocale);

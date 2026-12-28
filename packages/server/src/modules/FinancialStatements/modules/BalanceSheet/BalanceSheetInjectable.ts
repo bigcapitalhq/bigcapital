@@ -24,13 +24,17 @@ export class BalanceSheetInjectable {
     private readonly accountingBasisService: AccountingBasisService,
   ) {}
 
-  /** Applies the statement defaults and resolves the accounting basis. */
+  /**
+   * Applies the statement defaults and resolves the accounting basis.
+   */
   public resolveQuery = (query: Partial<IBalanceSheetQuery>) =>
     this.accountingBasisService.resolveQuery(
       normalizeComparisonQuery({ ...getBalanceSheetDefaultQuery(), ...query }),
     );
 
-  /** Builds Balance Sheet rows alongside the ledger used to calculate them. */
+  /**
+   * Builds Balance Sheet rows alongside the ledger used to calculate them.
+   */
   public buildStatement = async (
     query: WithAccountingBasis<IBalanceSheetQuery>,
     meta: IFinancialReportMeta,

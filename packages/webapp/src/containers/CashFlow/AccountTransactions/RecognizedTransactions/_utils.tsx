@@ -7,7 +7,9 @@ export type RecognizedTransactionRow = NonNullable<
   BankTransactionsListPage['data']
 >[number];
 
-/** Shows the rule's proposed category and target account together. */
+/**
+ * Shows the rule's proposed category and target account together.
+ */
 function recognizeAccessor(transaction: RecognizedTransactionRow) {
   return (
     <>
@@ -22,17 +24,23 @@ function recognizeAccessor(transaction: RecognizedTransactionRow) {
   );
 }
 
-/** Retrieves the recognized transactions table columns. */
+/**
+ * Retrieves the recognized transactions table columns.
+ */
 export function useRecognizedTransactionsColumns() {
   return useMemo(
-    /** Places the assignment and matching rule before the amount columns. */
+    /**
+     * Places the assignment and matching rule before the amount columns.
+     */
     () =>
       createBankFeedColumns<RecognizedTransactionRow>([
         {
           accessorKey: 'assignedCategoryFormatted',
           header: 'Recognize',
           size: 260,
-          /** Displays the complete recognition while sorting on the category. */
+          /**
+           * Displays the complete recognition while sorting on the category.
+           */
           cell: ({ row }) => recognizeAccessor(row.original),
         },
         {

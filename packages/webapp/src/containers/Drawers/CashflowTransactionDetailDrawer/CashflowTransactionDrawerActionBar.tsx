@@ -19,7 +19,9 @@ import { useUnmatchBankTransaction } from '@/containers/CashFlow/transactionActi
 
 type CashflowTransactionDrawerActionBarInnerProps = WithAlertActionsProps;
 
-/** Offers only the action that applies to the current bank feed link. */
+/**
+ * Offers only the action that applies to the current bank feed link.
+ */
 function CashflowTransactionDrawerActionBarInner({
   openAlert,
 }: CashflowTransactionDrawerActionBarInnerProps) {
@@ -38,19 +40,25 @@ function CashflowTransactionDrawerActionBarInner({
 
   const { id, status, uncategorizedTransactionId } = cashflowTransaction;
 
-  /** Asks for confirmation before deleting a manually entered transaction. */
+  /**
+   * Asks for confirmation before deleting a manually entered transaction.
+   */
   const handleDelete = () => {
     openAlert('account-transaction-delete', { referenceId: id });
   };
 
-  /** Uses the original feed entry to undo the entire categorization. */
+  /**
+   * Uses the original feed entry to undo the entire categorization.
+   */
   const handleUncategorize = () => {
     openAlert('cashflow-tranaction-uncategorize', {
       uncategorizedTransactionId,
     });
   };
 
-  /** Removes the feed link without deleting the matched transaction. */
+  /**
+   * Removes the feed link without deleting the matched transaction.
+   */
   const handleUnmatch = () => {
     if (uncategorizedTransactionId != null) unmatch(uncategorizedTransactionId);
   };

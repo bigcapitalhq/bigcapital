@@ -15,7 +15,9 @@ export class GetRecognizedTransactionService {
     >,
   ) {}
 
-  /** Retrieves the rule match or reports that the transaction has no match yet. */
+  /**
+   * Retrieves the rule match or reports that the transaction has no match yet.
+   */
   public async getRecognizedTransaction(uncategorizedTransactionId: number) {
     const uncategorizedTransaction =
       await this.uncategorizedBankTransactionModel()

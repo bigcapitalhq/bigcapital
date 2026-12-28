@@ -17,10 +17,14 @@ import {
 
 @Injectable()
 export class TransactionsLockingEventsTracker {
-  /** Use the shared tracker to identify the workspace and user. */
+  /**
+   * Use the shared tracker to identify the workspace and user.
+   */
   constructor(public readonly posthog: EventTrackerService) {}
 
-  /** Track a saved lock without disclosing its cutoff date or reason. */
+  /**
+   * Track a saved lock without disclosing its cutoff date or reason.
+   */
   @OnEvent(events.transactionsLocking.locked)
   public handleTransactionsLockingLockedEvent({ module }: ITransactionsLocked) {
     return this.posthog.trackEvent({
@@ -29,7 +33,9 @@ export class TransactionsLockingEventsTracker {
     });
   }
 
-  /** Track removal of a module's lock. */
+  /**
+   * Track removal of a module's lock.
+   */
   @OnEvent(events.transactionsLocking.lockCanceled)
   public handleTransactionsLockingCancelledEvent({
     module,
@@ -40,7 +46,9 @@ export class TransactionsLockingEventsTracker {
     });
   }
 
-  /** Track a temporary unlock without forwarding the date range. */
+  /**
+   * Track a temporary unlock without forwarding the date range.
+   */
   @OnEvent(events.transactionsLocking.partialUnlocked)
   public handleTransactionsLockingPartiallyUnlockedEvent({
     module,
@@ -51,7 +59,9 @@ export class TransactionsLockingEventsTracker {
     });
   }
 
-  /** Track cancellation of a temporary unlock. */
+  /**
+   * Track cancellation of a temporary unlock.
+   */
   @OnEvent(events.transactionsLocking.partialUnlockCanceled)
   public handleTransactionsLockingPartiallyUnlockCancelledEvent({
     module,

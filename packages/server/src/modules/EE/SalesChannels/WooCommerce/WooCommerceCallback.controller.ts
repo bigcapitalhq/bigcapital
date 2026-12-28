@@ -17,12 +17,16 @@ import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.serv
 @Controller('sales-channels/woocommerce/authorize')
 @UseGuards(ConnectorLicenseGuard)
 export class WooCommerceCallbackController {
-  /** Exposes only short-lived approval state to unauthenticated WooCommerce requests. */
+  /**
+   * Exposes only short-lived approval state to unauthenticated WooCommerce requests.
+   */
   constructor(
     private readonly authorization: WooCommerceAuthorizationService,
   ) {}
 
-  /** Acknowledges an accepted key pair with the HTTP 200 WooCommerce requires. */
+  /**
+   * Acknowledges an accepted key pair with the HTTP 200 WooCommerce requires.
+   */
   @Post('callback')
   @PublicRoute()
   @AuthThrottle()

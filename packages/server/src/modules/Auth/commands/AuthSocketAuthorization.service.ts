@@ -15,7 +15,9 @@ export class AuthSocketAuthorizationService {
     private readonly mfaMethods: MfaMethodRegistry,
   ) {}
 
-  /** Verifies the dashboard session and resolves its selected workspace outside HTTP guards. */
+  /**
+   * Verifies the dashboard session and resolves its selected workspace outside HTTP guards.
+   */
   async authorize(token: unknown, organizationId: unknown) {
     if (
       typeof token !== 'string' ||

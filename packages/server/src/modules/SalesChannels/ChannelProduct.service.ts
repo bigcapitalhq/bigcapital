@@ -29,7 +29,9 @@ const defaultAccounts = {
 };
 type AccountPreference = keyof typeof defaultAccounts;
 
-/** Keep one product per store ID from eligible orders, preferring prices in the base currency. */
+/**
+ * Keep one product per store ID from eligible orders, preferring prices in the base currency.
+ */
 function eligibleProducts(
   orders: OrderSnapshot[],
   products: ChannelProduct[],
@@ -66,7 +68,9 @@ class ItemMatches {
   private readonly codes = new Map<string, Match | null>();
   private readonly names = new Map<string, Match | null>();
 
-  /** Include newly created items immediately when matching later lines in this batch. */
+  /**
+   * Include newly created items immediately when matching later lines in this batch.
+   */
   add(item: Match) {
     const code = item.code?.trim();
     const name = item.name?.trim().toLowerCase();
@@ -74,7 +78,9 @@ class ItemMatches {
     if (name) this.names.set(name, this.names.has(name) ? null : item);
   }
 
-  /** Prefer a unique SKU and allow a full-name match only without conflicting codes. */
+  /**
+   * Prefer a unique SKU and allow a full-name match only without conflicting codes.
+   */
   find({ sku, name }: ChannelProduct) {
     if (sku && this.codes.has(sku)) return this.codes.get(sku);
     const byName = this.names.get(name.toLowerCase());
@@ -83,7 +89,9 @@ class ItemMatches {
     return byName;
   }
 
-  /** Keep distinct SKUs with the same product name separate in Bigcapital's unique names. */
+  /**
+   * Keep distinct SKUs with the same product name separate in Bigcapital's unique names.
+   */
   newName({ name, sku }: ChannelProduct) {
     if (!this.names.has(name.toLowerCase())) return name;
     const qualified = name + ' (' + sku + ')';
@@ -96,13 +104,17 @@ class ItemMatches {
 export class ChannelProductService {
   private readonly logger = new Logger(ChannelProductService.name);
 
-  /** Resolve the native request-scoped item command only for an authorized import. */
+  /**
+   * Resolve the native request-scoped item command only for an authorized import.
+   */
   constructor(
     private readonly tracking: ChannelTrackingService,
     private readonly modules: ModuleRef,
   ) {}
 
-  /** Resolve this store's product links in one read, retaining inactive items only for historical refunds. */
+  /**
+   * Resolve this store's product links in one read, retaining inactive items only for historical refunds.
+   */
   async linkedItems(
     db: Knex,
     channelId: number,
@@ -129,7 +141,9 @@ export class ChannelProductService {
     return items;
   }
 
-  /** Lock shared item preferences to serialize concurrent imports from different stores. */
+  /**
+   * Lock shared item preferences to serialize concurrent imports from different stores.
+   */
   async lockItemSettings(trx: Knex.Transaction) {
     const settings = await Setting.query(trx)
       .select('key', 'value')
@@ -145,7 +159,9 @@ export class ChannelProductService {
     return preferences;
   }
 
-  /** Prefer the store's sales mapping and the organization's item preferences over seeded accounts. */
+  /**
+   * Prefer the store's sales mapping and the organization's item preferences over seeded accounts.
+   */
   private async itemAccounts(
     trx: Knex.Transaction,
     currency: string,
@@ -156,7 +172,9 @@ export class ChannelProductService {
       .select('id', 'slug', 'accountType')
       .where({ active: true, currencyCode: currency })
       .where(
-        /** Only consider configured accounts and the predefined item accounts. */
+        /**
+         * Only consider configured accounts and the predefined item accounts.
+         */
         (query) =>
           query
             .whereIn(
@@ -166,7 +184,9 @@ export class ChannelProductService {
             .orWhereIn('slug', Object.values(defaultAccounts)),
       );
 
-    /** Skip removed, deactivated or mistyped mappings before falling back to the matching default. */
+    /**
+     * Skip removed, deactivated or mistyped mappings before falling back to the matching default.
+     */
     function resolve(
       key: AccountPreference,
       accepts: (account: Account) => boolean,
@@ -176,39 +196,51 @@ export class ChannelProductService {
       for (const id of [mapped, preferred.get(key)]) {
         if (
           candidates.some(
-            /** Check each configured ID in priority order. */
+            /**
+             * Check each configured ID in priority order.
+             */
             (account) => account.id === id,
           )
         )
           return id;
       }
       return candidates.find(
-        /** Fall back only to the predefined account for this role. */
+        /**
+         * Fall back only to the predefined account for this role.
+         */
         (account) => account.slug === defaultAccounts[key],
       )?.id;
     }
 
     const sellAccountId = resolve(
       'preferred_sell_account',
-      /** Sales must use an income account. */
+      /**
+       * Sales must use an income account.
+       */
       (account) => account.isParentType(ACCOUNT_PARENT_TYPE.INCOME),
       mappedSalesAccount,
     );
     const costAccountId = resolve(
       'preferred_cost_account',
-      /** Cost accounts follow the native item expense validation. */
+      /**
+       * Cost accounts follow the native item expense validation.
+       */
       (account) => account.isParentType(ACCOUNT_PARENT_TYPE.EXPENSE),
     );
     const inventoryAccountId = resolve(
       'preferred_inventory_account',
-      /** Only inventory asset accounts can hold inventory value. */
+      /**
+       * Only inventory asset accounts can hold inventory value.
+       */
       (account) => account.isAccountType(ACCOUNT_TYPE.INVENTORY),
     );
     if (sellAccountId && costAccountId && inventoryAccountId)
       return { sellAccountId, costAccountId, inventoryAccountId };
   }
 
-  /** Load matching items in one read, including inactive items and existing inventory. */
+  /**
+   * Load matching items in one read, including inactive items and existing inventory.
+   */
   private async candidates(trx: Knex.Transaction, products: ChannelProduct[]) {
     const names = new Set<string>();
     const codes = new Set<string>();
@@ -242,7 +274,9 @@ export class ChannelProductService {
     return matches;
   }
 
-  /** Match or create each eligible product once inside the transaction that advances order sync. */
+  /**
+   * Match or create each eligible product once inside the transaction that advances order sync.
+   */
   async save(
     trx: Knex.Transaction,
     store: SalesChannel,
@@ -256,7 +290,9 @@ export class ChannelProductService {
       trx,
       store.productTrackingBy,
       AbilitySubject.Item,
-      /** Import eligible products under the item tracking user's permissions. */
+      /**
+       * Import eligible products under the item tracking user's permissions.
+       */
       async (baseCurrency) => {
         const eligible = eligibleProducts(orders, products, baseCurrency);
         if (!eligible.length) return;
@@ -271,7 +307,9 @@ export class ChannelProductService {
     );
   }
 
-  /** Link existing items without editing them and create only the unmatched products. */
+  /**
+   * Link existing items without editing them and create only the unmatched products.
+   */
   private async linkItems(
     trx: Knex.Transaction,
     channelId: number,

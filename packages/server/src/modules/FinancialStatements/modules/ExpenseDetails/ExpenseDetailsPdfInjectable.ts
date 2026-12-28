@@ -8,13 +8,17 @@ import { EXPENSE_DETAILS_PDF_CSS } from './_constants';
 
 @Injectable()
 export class ExpenseDetailsPdfInjectable {
-  /** Connect the expense table to the financial report PDF renderer. */
+  /**
+   * Connect the expense table to the financial report PDF renderer.
+   */
   constructor(
     private readonly report: ExpenseDetailsTableInjectable,
     private readonly tableSheetPdf: TableSheetPdf,
   ) {}
 
-  /** Render the expense table and selected date range as a PDF. */
+  /**
+   * Render the expense table and selected date range as a PDF.
+   */
   public async pdf(query: ExpenseDetailsQueryDto): Promise<Buffer> {
     const { table, meta } = await this.report.table(query);
     return this.tableSheetPdf.convertToPdf(

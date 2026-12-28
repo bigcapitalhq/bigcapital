@@ -8,7 +8,9 @@ import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 
 @Injectable()
 export class GetSubscriptionsService {
-  /** Reads billing and usage for the current organization. */
+  /**
+   * Reads billing and usage for the current organization.
+   */
   constructor(
     private readonly usage: FreeTransactionUsageService,
     private readonly transformer: TransformerInjectable,
@@ -33,7 +35,9 @@ export class GetSubscriptionsService {
     const free =
       isCloudDeployment() &&
       !subscriptions.some(
-        /** The primary plan controls the organization's allowance. */
+        /**
+         * The primary plan controls the organization's allowance.
+         */
         (subscription) => subscription.slug === 'main',
       );
     return {

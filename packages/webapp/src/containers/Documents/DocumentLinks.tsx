@@ -16,17 +16,23 @@ interface DocumentLinksProps {
   onClose: () => void;
 }
 
-/** Show accessible transaction references independently of the file preview. */
+/**
+ * Show accessible transaction references independently of the file preview.
+ */
 export function DocumentLinks({ fileKey, onClose }: DocumentLinksProps) {
   const { data, isLoading, isError, refetch } = useAttachmentLinks(fileKey);
   const { openDrawer } = useDrawerActions();
 
-  /** Reload the linked records without downloading the document again. */
+  /**
+   * Reload the linked records without downloading the document again.
+   */
   function retry() {
     void refetch();
   }
 
-  /** Open the linked record by ID while displaying its original transaction number. */
+  /**
+   * Open the linked record by ID while displaying its original transaction number.
+   */
   function renderLink({ modelRef, modelId, reference }: AttachmentLink) {
     const label =
       modelRef === 'SaleInvoice'
@@ -34,7 +40,9 @@ export function DocumentLinks({ fileKey, onClose }: DocumentLinksProps) {
         : transactionLabel(modelRef);
     const number = reference.startsWith('#') ? reference : `#${reference}`;
 
-    /** Replace the preview with the transaction drawer, keeping the Documents page in place. */
+    /**
+     * Replace the preview with the transaction drawer, keeping the Documents page in place.
+     */
     function viewTransaction() {
       onClose();
       handleViewTransactionDetail(
@@ -55,7 +63,9 @@ export function DocumentLinks({ fileKey, onClose }: DocumentLinksProps) {
   }
 
   const links = data?.filter(
-    /** Only offer links for supported detail drawers. */
+    /**
+     * Only offer links for supported detail drawers.
+     */
     (link) => hasTransactionDrawer(link.modelRef),
   );
   if (!isLoading && !isError && !links?.length) return null;

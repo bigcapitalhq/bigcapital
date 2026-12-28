@@ -21,7 +21,9 @@ it('uploads attachments without sending an object ACL', async () => {
     AttachmentsModule,
   );
   const multerOptions = providers.find(
-    /** Selects the storage configuration used by the file interceptor. */
+    /**
+     * Selects the storage configuration used by the file interceptor.
+     */
     (provider) => provider.provide === MULTER_MODULE_OPTIONS,
   );
   const { storage } = multerOptions.useFactory(

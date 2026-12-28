@@ -29,7 +29,9 @@ import type {
   WooCommerceWebhooks,
 } from './WooCommerce.types';
 
-/** Keeps the opaque delivery route out of Redis keys during setup. */
+/**
+ * Keeps the opaque delivery route out of Redis keys during setup.
+ */
 function pingKey(route: string) {
   return (
     'sales-channels:woocommerce:ping:' +
@@ -41,7 +43,9 @@ function pingKey(route: string) {
 export class WooCommerceWebhooksService {
   private readonly logger = new Logger(WooCommerceWebhooksService.name);
 
-  /** Uses shared setup state so a different API replica can acknowledge WooCommerce's ping. */
+  /**
+   * Uses shared setup state so a different API replica can acknowledge WooCommerce's ping.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly tenancy: TenancyContext,
@@ -54,7 +58,9 @@ export class WooCommerceWebhooksService {
     private readonly syncQueue: WooCommerceSyncQueue,
   ) {}
 
-  /** Creates both subscriptions, requiring a successful round trip before activating the connection. */
+  /**
+   * Creates both subscriptions, requiring a successful round trip before activating the connection.
+   */
   async register(storeUrl: string, credentials: WooCommerceCredentials) {
     const route = this.secrets.webhookRoute(this.tenancy.getOrganizationId());
     const deliveryUrl = this.authorization.webhookUrl() + '/' + route;
@@ -63,7 +69,9 @@ export class WooCommerceWebhooksService {
     const key = pingKey(route);
     const created: number[] = [];
 
-    /** Checks the synchronous setup ping because WooCommerce can return 201 even if it failed. */
+    /**
+     * Checks the synchronous setup ping because WooCommerce can return 201 even if it failed.
+     */
     const subscribe = async (topic: keyof WooCommerceWebhooks['ids']) => {
       await redis.set(key, 'pending', 'EX', 60);
       const id = await this.client.createWebhook(
@@ -95,7 +103,9 @@ export class WooCommerceWebhooksService {
     }
   }
 
-  /** Retires only this installation's subscriptions, even when the original key was revoked. */
+  /**
+   * Retires only this installation's subscriptions, even when the original key was revoked.
+   */
   async retire(store?: SalesChannel, replacement?: WooCommerceCredentials) {
     if (!store?.webhookRoute || !store.credentials) return;
     try {
@@ -118,7 +128,9 @@ export class WooCommerceWebhooksService {
     }
   }
 
-  /** Keeps a local disconnect or rollback effective even if the store becomes unreachable. */
+  /**
+   * Keeps a local disconnect or rollback effective even if the store becomes unreachable.
+   */
   async remove(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -127,7 +139,9 @@ export class WooCommerceWebhooksService {
   ) {
     await Promise.all(
       ids.map(
-        /** Recheck each destination before deleting a remote subscription. */
+        /**
+         * Recheck each destination before deleting a remote subscription.
+         */
         async (id) => {
           try {
             await this.client.deleteWebhook(
@@ -146,14 +160,18 @@ export class WooCommerceWebhooksService {
     );
   }
 
-  /** Accepts an unsigned reachability check only as a short-lived setup acknowledgement. */
+  /**
+   * Accepts an unsigned reachability check only as a short-lived setup acknowledgement.
+   */
   async ping(route: string, id: string) {
     if (!this.secrets.webhookOrganization(route))
       throw new ForbiddenException();
     await this.redis.getOrThrow().set(pingKey(route), id, 'EX', 60, 'XX');
   }
 
-  /** Verifies the original order bytes before retaining only the order ID and a delivery fingerprint. */
+  /**
+   * Verifies the original order bytes before retaining only the order ID and a delivery fingerprint.
+   */
   private verifyOrder(raw: Buffer, secret: string, signature: string) {
     const expected = createHmac('sha256', secret).update(raw).digest('base64');
     const actual = Buffer.from(signature);
@@ -177,7 +195,9 @@ export class WooCommerceWebhooksService {
     throw new BadRequestException('Invalid WooCommerce order notification.');
   }
 
-  /** Resolves the workspace from the authenticated route and ignores incoming tenant headers. */
+  /**
+   * Resolves the workspace from the authenticated route and ignores incoming tenant headers.
+   */
   async receive(
     route: string,
     raw: Buffer,
@@ -196,7 +216,9 @@ export class WooCommerceWebhooksService {
     const context = { ...this.cls.get(), organizationId, userId: undefined };
     return this.cls.runWith(
       context,
-      /** Verify the tenant, current subscription and original bytes before touching notification state. */
+      /**
+       * Verify the tenant, current subscription and original bytes before touching notification state.
+       */
       async () => {
         const tenant = await this.tenancy.getTenant();
         if (!tenant?.isActive || !tenant.isReady)

@@ -15,7 +15,9 @@ export class Mail {
   data: { [key: string]: string | number };
   attachments: IMailAttachment[];
 
-  /** Quotes the platform display name so punctuation cannot split the From header. */
+  /**
+   * Quotes the platform display name so punctuation cannot split the From header.
+   */
   private static platformSender(): string {
     const address = process.env.MAIL_FROM_ADDRESS?.trim() ?? '';
     const name = process.env.MAIL_FROM_NAME?.trim();

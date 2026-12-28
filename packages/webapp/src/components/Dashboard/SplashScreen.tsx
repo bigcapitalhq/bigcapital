@@ -1,7 +1,9 @@
 import { Button, NonIdealState } from '@blueprintjs/core';
 import { useLayoutEffect } from 'react';
 
-/** Keeps the initial HTML logo visible across loading steps so it can fade over the ready app. */
+/**
+ * Keeps the initial HTML logo visible across loading steps so it can fade over the ready app.
+ */
 export function SplashScreen() {
   useLayoutEffect(() => {
     const splash = document.getElementById('splash-screen');
@@ -14,12 +16,16 @@ export function SplashScreen() {
   return null;
 }
 
-/** Restarts the app so the browser can fetch fresh assets and data. */
+/**
+ * Restarts the app so the browser can fetch fresh assets and data.
+ */
 function reloadApp() {
   window.location.reload();
 }
 
-/** Offers recovery even when the translation bundle itself failed to load. */
+/**
+ * Offers recovery even when the translation bundle itself failed to load.
+ */
 export function AppBootError() {
   const isArabic = document.documentElement.lang === 'ar';
   return (

@@ -15,7 +15,9 @@ describe('MatchBankTransactions', () => {
   let uncategorizedBankTransactionModel: jest.Mock;
   let service: MatchBankTransactions;
 
-  /** Returns the feed rows that the matching command locks for validation. */
+  /**
+   * Returns the feed rows that the matching command locks for validation.
+   */
   const buildUncategorizedQuery = (transactions: any[]) => {
     const queryBuilder = Object.assign(Promise.resolve(transactions), {
       forUpdate: jest.fn(),
@@ -91,7 +93,9 @@ describe('MatchBankTransactions', () => {
     },
   ])(
     'rejects the entire selection $ids when a transaction is pending',
-    /** Checks that a balanced match cannot create links or change the feed count. */
+    /**
+     * Checks that a balanced match cannot create links or change the feed count.
+     */
     async ({ rows, ids }) => {
       uncategorizedBankTransactionModel.mockReturnValue(
         buildUncategorizedQuery(rows),

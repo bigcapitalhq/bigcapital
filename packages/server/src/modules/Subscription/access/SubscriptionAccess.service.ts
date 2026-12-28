@@ -14,7 +14,9 @@ type SubscriptionWithPlan = PlanSubscription & { plan?: Plan };
 
 @Injectable()
 export class SubscriptionAccessService {
-  /** Uses the current tenant and system subscriptions to resolve Cloud access. */
+  /**
+   * Uses the current tenant and system subscriptions to resolve Cloud access.
+   */
   constructor(
     private readonly tenancyContext: TenancyContext,
 
@@ -22,7 +24,9 @@ export class SubscriptionAccessService {
     private readonly planSubscriptionModel: typeof PlanSubscription,
   ) {}
 
-  /** Enforces lapsed plans for background jobs and identifies writes subject to the free limit. */
+  /**
+   * Enforces lapsed plans for background jobs and identifies writes subject to the free limit.
+   */
   public async requiresTransactionLimit(tenantId: number): Promise<boolean> {
     if (isSelfHostedDeployment()) return false;
 
@@ -102,7 +106,9 @@ export class SubscriptionAccessService {
     if (
       plan &&
       options.allowPlans?.some(
-        /** Matches either the billing cycle or the whole plan family. */
+        /**
+         * Matches either the billing cycle or the whole plan family.
+         */
         (slug) => slug === plan.slug || slug === plan.familySlug,
       )
     ) {
@@ -148,7 +154,9 @@ export class SubscriptionAccessService {
     return undefined;
   }
 
-  /** Builds the read-only subscription error. */
+  /**
+   * Builds the read-only subscription error.
+   */
   private buildSubscriptionError(): BadRequestException {
     const message = 'Organization subscription is inactive.';
     return new BadRequestException({

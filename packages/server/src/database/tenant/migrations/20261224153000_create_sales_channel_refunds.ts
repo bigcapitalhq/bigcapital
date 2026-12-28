@@ -1,10 +1,14 @@
 import type { Knex } from 'knex';
 
-/** Retains the two accounting claims for each store refund across scans and document deletion. */
+/**
+ * Retains the two accounting claims for each store refund across scans and document deletion.
+ */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable(
     'sales_channel_refunds',
-    /** Never cascade a deleted credit or payment into a second import. */
+    /**
+     * Never cascade a deleted credit or payment into a second import.
+     */
     (table) => {
       table.increments('id');
       table
@@ -31,7 +35,9 @@ export async function up(knex: Knex): Promise<void> {
   );
 }
 
-/** Removes refund links without deleting accounting documents. */
+/**
+ * Removes refund links without deleting accounting documents.
+ */
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('sales_channel_refunds');
 }

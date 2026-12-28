@@ -66,7 +66,9 @@ interface SalesChannelsActionsBarProps {
   onTableSizeChange: (size: string) => void;
 }
 
-/** Show each action with the number of checked orders it will change. */
+/**
+ * Show each action with the number of checked orders it will change.
+ */
 function OrderBulkActions({
   selected,
   busy,
@@ -83,12 +85,16 @@ function OrderBulkActions({
     group.push({ id, revision });
   }
 
-  /** Exclude only selected orders that are still in the active register. */
+  /**
+   * Exclude only selected orders that are still in the active register.
+   */
   function excludeOrders() {
     onBulkAction({ action: 'exclude', records: exclude });
   }
 
-  /** Restore only selected orders that were previously excluded. */
+  /**
+   * Restore only selected orders that were previously excluded.
+   */
   function unexcludeOrders() {
     onBulkAction({ action: 'restore', records: restore });
   }
@@ -131,12 +137,16 @@ function OrderBulkActions({
   );
 }
 
-/** Uses the same localized status label in the trigger and its list of options. */
+/**
+ * Uses the same localized status label in the trigger and its list of options.
+ */
 function statusLabel(status: string) {
   return intl.get('sales_channels.' + status);
 }
 
-/** Dismisses the unfiltered Select on Escape while keyboard focus remains on its trigger. */
+/**
+ * Dismisses the unfiltered Select on Escape while keyboard focus remains on its trigger.
+ */
 function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
   const { currentTarget, key } = event;
   if (
@@ -149,14 +159,18 @@ function handleStatusKeyDown(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-/** Matches the display name or any part of the canonical address. */
+/**
+ * Matches the display name or any part of the canonical address.
+ */
 function matchesStore(query: string, store: Connection) {
   return (store.name + ' ' + store.storeUrl)
     .toLowerCase()
     .includes(query.trim().toLowerCase());
 }
 
-/** Shows the connector and URL so stores with identical names can be distinguished in the dropdown. */
+/**
+ * Shows the connector and URL so stores with identical names can be distinguished in the dropdown.
+ */
 function storeOptionLabel(store: Connection) {
   return (
     <span className={styles.connectorName}>
@@ -169,7 +183,9 @@ function storeOptionLabel(store: Connection) {
   );
 }
 
-/** Keeps the store switcher usable even if a register cannot load. */
+/**
+ * Keeps the store switcher usable even if a register cannot load.
+ */
 export function StoreSelector({
   stores,
   selectStore,
@@ -178,7 +194,9 @@ export function StoreSelector({
 }: Pick<SalesChannelsActionsBarProps, 'stores' | 'selectStore' | 'busy'> & {
   channel: Pick<SalesChannel, 'name' | 'id'>;
 }) {
-  /** Highlights the active connection separately from the current keyboard choice. */
+  /**
+   * Highlights the active connection separately from the current keyboard choice.
+   */
   const renderStore: ItemRenderer<Connection> = (
     store,
     { handleClick, handleFocus, id, modifiers, ref },
@@ -196,7 +214,9 @@ export function StoreSelector({
     />
   );
 
-  /** Switches the register without remounting the current store unnecessarily. */
+  /**
+   * Switches the register without remounting the current store unnecessarily.
+   */
   function chooseStore(store: Connection) {
     if (store.id !== channel.id) selectStore(store.id);
   }
@@ -237,7 +257,9 @@ export function StoreSelector({
   );
 }
 
-/** Keeps store actions and filters available above the order register. */
+/**
+ * Keeps store actions and filters available above the order register.
+ */
 export function SalesChannelsActionsBar({
   stores,
   selectStore,
@@ -259,17 +281,23 @@ export function SalesChannelsActionsBar({
   const cannotAuthorize = disabled || !channel.authorizationAvailable;
   const hasOrders = channel.records.length > 0;
 
-  /** Searches all synced orders and resets pagination. */
+  /**
+   * Searches all synced orders and resets pagination.
+   */
   function searchOrders(search: string) {
     onFiltersChange({ ...filters, search });
   }
 
-  /** Applies a status filter to all synced orders. */
+  /**
+   * Applies a status filter to all synced orders.
+   */
   function filterOrders(status: string) {
     onFiltersChange({ ...filters, status });
   }
 
-  /** Marks the selected status separately from the option highlighted by keyboard navigation. */
+  /**
+   * Marks the selected status separately from the option highlighted by keyboard navigation.
+   */
   const renderStatus: ItemRenderer<string> = (
     status,
     { handleClick, handleFocus, id, modifiers, ref },

@@ -12,7 +12,9 @@ export const developmentRelay = 'https://bc-woo-callback.test';
 const defaultStores = ['http://localhost:5050', 'http://wordpress'];
 const loopbackHosts = ['localhost', '127.0.0.1', '[::1]'];
 
-/** Recognizes the server's dev script when Nest watch runs without an explicit NODE_ENV. */
+/**
+ * Recognizes the server's dev script when Nest watch runs without an explicit NODE_ENV.
+ */
 function isSelfHostedDevelopment(config?: ConfigService) {
   const mode = config
     ? config.get('DEPLOYMENT_MODE')
@@ -27,7 +29,9 @@ function isSelfHostedDevelopment(config?: ConfigService) {
   );
 }
 
-/** Restricts automatic development settings to the loopback webapp, including the stock example configuration. */
+/**
+ * Restricts automatic development settings to the loopback webapp, including the stock example configuration.
+ */
 export function localWebapp(config?: ConfigService) {
   if (!isSelfHostedDevelopment(config)) return;
   const value = config ? config.get<string>('BASE_URL') : process.env.BASE_URL;
@@ -44,7 +48,9 @@ export function localWebapp(config?: ConfigService) {
     return url;
 }
 
-/** Keeps the tab's verifier on the same local hostname when Vite is opened via a loopback alias. */
+/**
+ * Keeps the tab's verifier on the same local hostname when Vite is opened via a loopback alias.
+ */
 export function localReturnBase(base: URL, origin?: string) {
   if (!origin || !URL.canParse(origin)) return base;
   const browser = new URL(origin);
@@ -58,7 +64,9 @@ export function localReturnBase(base: URL, origin?: string) {
   return base;
 }
 
-/** Limits the loopback transport to the development defaults or an explicit list of single-label origins. */
+/**
+ * Limits the loopback transport to the development defaults or an explicit list of single-label origins.
+ */
 export function localStoreOrigins(): string[] {
   if (!isSelfHostedDevelopment()) return [];
   const configured = process.env.WOOCOMMERCE_LOCAL_STORE_URLS?.trim();
@@ -75,7 +83,9 @@ export function localStoreOrigins(): string[] {
   return origins;
 }
 
-/** Uses WordPress's plain permalink route and pins the HTTP socket to IPv4 loopback. */
+/**
+ * Uses WordPress's plain permalink route and pins the HTTP socket to IPv4 loopback.
+ */
 export function localStoreRequest(
   origin: string,
   resource: string,

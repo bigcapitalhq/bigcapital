@@ -32,7 +32,9 @@ type WorkspaceDeleteDialogPayload = {
   workspaceName?: string;
 };
 
-/** Confirm deletion by requiring the user to type the workspace name. */
+/**
+ * Confirm deletion by requiring the user to type the workspace name.
+ */
 function WorkspaceDeleteDialog({
   dialogName,
   isOpen,

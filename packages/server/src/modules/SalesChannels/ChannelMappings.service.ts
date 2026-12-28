@@ -18,19 +18,25 @@ import type { ChannelContext } from './ChannelOrderPreview';
 
 @Injectable()
 export class ChannelMappingsService {
-  /** Resolves every mapping inside the current tenant, including after settings change. */
+  /**
+   * Resolves every mapping inside the current tenant, including after settings change.
+   */
   constructor(
     private readonly tenancy: TenancyContext,
     private readonly features: FeaturesManager,
   ) {}
 
-  /** Reads the organization settings that determine whether a reviewed order is current. */
+  /**
+   * Reads the organization settings that determine whether a reviewed order is current.
+   */
   async organizationSettings() {
     const { baseCurrency, timezone } = await this.tenancy.getTenantMetadata();
     return { currency: baseCurrency, timezone: timezone || 'UTC' };
   }
 
-  /** Validates the selected native entities and returns the active tax rates for the preview. */
+  /**
+   * Validates the selected native entities and returns the active tax rates for the preview.
+   */
   async resolve(
     db: Knex,
     mappings: ChannelMappingsDto | undefined,

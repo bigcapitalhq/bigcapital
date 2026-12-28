@@ -86,7 +86,9 @@ const models = [
             }
             cb(null, `${organizationId}/${randomUUID()}`);
           },
-          /** Omits multer-s3's default "private" ACL so ACL-disabled buckets accept uploads. */
+          /**
+           * Omits multer-s3's default "private" ACL so ACL-disabled buckets accept uploads.
+           */
           acl: function (_req, _file, cb) {
             cb(null, undefined);
           },

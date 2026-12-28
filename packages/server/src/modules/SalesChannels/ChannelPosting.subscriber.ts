@@ -9,13 +9,17 @@ import { SalesChannelRecord } from './models/SalesChannelRecord';
 
 @Injectable()
 export class ChannelPostingSubscriber {
-  /** Remove the deleted invoice link while retaining any surviving payment. */
+  /**
+   * Remove the deleted invoice link while retaining any surviving payment.
+   */
   @OnEvent(events.saleInvoice.onDeleted, { suppressErrors: false })
   async unlinkInvoice({ saleInvoiceId, trx }: ISaleInvoiceDeletedPayload) {
     await this.unlink(trx, 'invoiceId', saleInvoiceId);
   }
 
-  /** Remove the deleted payment link while retaining the original invoice. */
+  /**
+   * Remove the deleted payment link while retaining the original invoice.
+   */
   @OnEvent(events.paymentReceive.onDeleted, { suppressErrors: false })
   async unlinkPayment({
     paymentReceiveId,
@@ -24,7 +28,9 @@ export class ChannelPostingSubscriber {
     await this.unlink(trx, 'paymentId', paymentReceiveId);
   }
 
-  /** Clear only the matching link in the deletion transaction, preserving import claims. */
+  /**
+   * Clear only the matching link in the deletion transaction, preserving import claims.
+   */
   private async unlink(
     trx: Knex.Transaction,
     column: 'invoiceId' | 'paymentId',

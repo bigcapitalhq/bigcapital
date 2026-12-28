@@ -36,7 +36,9 @@ export class CreateBankTransactionService {
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Validates the requested cashflow type and its credit account. */
+  /**
+   * Validates the requested cashflow type and its credit account.
+   */
   public authorize = async (
     newCashflowTransactionDTO: CreateBankTransactionDto,
     creditAccount: Account,
@@ -54,7 +56,9 @@ export class CreateBankTransactionService {
     );
   };
 
-  /** Builds the cashflow record using the account currency and numbering settings. */
+  /**
+   * Builds the cashflow record using the account currency and numbering settings.
+   */
   private transformCashflowTransactionDTO = async (
     newCashflowTransactionDTO: CreateBankTransactionDto,
     cashflowAccount: Account,
@@ -100,7 +104,9 @@ export class CreateBankTransactionService {
     ) as BankTransaction;
   };
 
-  /** Creates a cashflow in the caller's transaction or starts one if needed. */
+  /**
+   * Creates a cashflow in the caller's transaction or starts one if needed.
+   */
   public newCashflowTransaction = async (
     newTransactionDTO: CreateBankTransactionDto,
     userId?: number,

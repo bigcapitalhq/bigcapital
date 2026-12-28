@@ -23,7 +23,9 @@ for (const [form, contact] of [
 
     await page.route(
       `**/api/${contact}s?*`,
-      /** Delay the list refresh so Formik receives the ID before the new option. */
+      /**
+       * Delay the list refresh so Formik receives the ID before the new option.
+       */
       async (route) => {
         await expect(drawer).toBeHidden();
         await route.continue();

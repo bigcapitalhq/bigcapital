@@ -20,7 +20,9 @@ import * as serviceWorker from '@/serviceWorker';
 import { store, persistor } from '@/store/create-store';
 
 Icons.setLoaderOptions({
-  /** Use Next outlines for icon names supplied internally by the table and other Blueprint controls. */
+  /**
+   * Use Next outlines for icon names supplied internally by the table and other Blueprint controls.
+   */
   loader: (name) =>
     defaultNextIconPathsLoader(
       iconNameToIconNextName(name),

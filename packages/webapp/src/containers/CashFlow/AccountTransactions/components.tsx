@@ -35,7 +35,9 @@ interface ActionsMenuProps {
   payload: ActionsMenuPayload;
 }
 
-/** Shows account-level loading progress above the register. */
+/**
+ * Shows account-level loading progress above the register.
+ */
 export function AccountTransactionsLoadingBar() {
   const {
     isBankAccountMetaSummaryFetching,
@@ -54,7 +56,9 @@ export function AccountTransactionsLoadingBar() {
   return null;
 }
 
-/** Offers the action that reverses the current bank feed link. */
+/**
+ * Offers the action that reverses the current bank feed link.
+ */
 export function ActionsMenu({
   payload: { onUncategorize, onUnmatch },
   row: { original },
@@ -79,7 +83,9 @@ export function ActionsMenu({
   );
 }
 
-/** Shows the ledger line's reconciliation tag before the bank feed status. */
+/**
+ * Shows the ledger line's reconciliation tag before the bank feed status.
+ */
 function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
   const { isReconciled, status } = transaction;
   const linked = status === 'categorized' || status === 'matched';
@@ -110,16 +116,22 @@ function allTransactionsStatusAccessor(transaction: AccountTransactionRow) {
   );
 }
 
-/** Retrieves the account transactions table columns. */
+/**
+ * Retrieves the account transactions table columns.
+ */
 export function useAccountTransactionsColumns() {
   return React.useMemo<BP_TableProps<AccountTransactionRow>['columns']>(
-    /** Sorts the register by raw dates and amounts while displaying the server's formatting. */
+    /**
+     * Sorts the register by raw dates and amounts while displaying the server's formatting.
+     */
     () => [
       {
         accessorKey: 'date',
         header: intl.get('date'),
         size: 120,
-        /** Displays the configured transaction date format. */
+        /**
+         * Displays the configured transaction date format.
+         */
         cell: ({ row }) => row.original.formattedDate,
       },
       {
@@ -143,7 +155,9 @@ export function useAccountTransactionsColumns() {
         accessorKey: 'status',
         header: intl.get('status'),
         size: 150,
-        /** Keeps both tags separate from the sortable feed status. */
+        /**
+         * Keeps both tags separate from the sortable feed status.
+         */
         cell: ({ row }) => allTransactionsStatusAccessor(row.original),
       },
       {
@@ -151,7 +165,9 @@ export function useAccountTransactionsColumns() {
         header: intl.get('banking.label.deposit'),
         size: 140,
         meta: { textAlign: 'right', tabularNums: true },
-        /** Shows the formatted deposit or a blank for withdrawals. */
+        /**
+         * Shows the formatted deposit or a blank for withdrawals.
+         */
         cell: ({ row }) => row.original.formattedDeposit,
       },
       {
@@ -159,7 +175,9 @@ export function useAccountTransactionsColumns() {
         header: intl.get('banking.label.withdrawal'),
         size: 150,
         meta: { textAlign: 'right', tabularNums: true },
-        /** Shows the formatted withdrawal or a blank for deposits. */
+        /**
+         * Shows the formatted withdrawal or a blank for deposits.
+         */
         cell: ({ row }) => row.original.formattedWithdrawal,
       },
       {
@@ -168,7 +186,9 @@ export function useAccountTransactionsColumns() {
         header: intl.get('banking.label.running_balance'),
         size: 185,
         meta: { textAlign: 'right', tabularNums: true },
-        /** Preserves the balance calculated for this posting in ledger order. */
+        /**
+         * Preserves the balance calculated for this posting in ledger order.
+         */
         cell: ({ row }) => row.original.formattedRunningBalance,
       },
     ],

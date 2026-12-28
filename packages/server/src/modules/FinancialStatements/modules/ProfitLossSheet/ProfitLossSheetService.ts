@@ -29,13 +29,17 @@ export class ProfitLossSheetService {
     private readonly accountingBasisService: AccountingBasisService,
   ) {}
 
-  /** Applies the statement defaults and resolves the accounting basis. */
+  /**
+   * Applies the statement defaults and resolves the accounting basis.
+   */
   public resolveQuery = (query: Partial<IProfitLossSheetQuery>) =>
     pipe(query, mergeQueryWithDefaults, normalizeComparisonQuery, (filter) =>
       this.accountingBasisService.resolveQuery(filter),
     );
 
-  /** Builds Profit & Loss rows alongside the ledger used to calculate them. */
+  /**
+   * Builds Profit & Loss rows alongside the ledger used to calculate them.
+   */
   public buildStatement = async (
     query: WithAccountingBasis<IProfitLossSheetQuery>,
     meta: IFinancialReportMeta,

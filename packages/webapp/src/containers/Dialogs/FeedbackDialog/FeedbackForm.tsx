@@ -44,7 +44,9 @@ const validationSchema = Yup.object({
   message: Yup.string().trim().required().max(MAX_MESSAGE_LENGTH),
 });
 
-/** Close the topic menu on Escape without dismissing the feedback draft. */
+/**
+ * Close the topic menu on Escape without dismissing the feedback draft.
+ */
 function handleTopicKeyDown(event: KeyboardEvent<HTMLElement>) {
   const { currentTarget, key } = event;
   if (
@@ -57,14 +59,20 @@ function handleTopicKeyDown(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-/** Collect a topic, a message, and an optional rating in one submission. */
+/**
+ * Collect a topic, a message, and an optional rating in one submission.
+ */
 export function FeedbackForm({ onSubmit }: FeedbackFormProps) {
   const topics = TOPICS.map(
-    /** Render a translated topic while keeping the submitted value locale-independent. */
+    /**
+     * Render a translated topic while keeping the submitted value locale-independent.
+     */
     (value) => ({ value, text: intl.get(`feedback.topics.${value}`) }),
   );
 
-  /** Keep all fields intact when the user needs to retry. */
+  /**
+   * Keep all fields intact when the user needs to retry.
+   */
   async function handleSubmit(
     { topic, message, rating }: FeedbackDraft,
     { setStatus }: FormikHelpers<FeedbackDraft>,
@@ -90,7 +98,9 @@ export function FeedbackForm({ onSubmit }: FeedbackFormProps) {
   );
 }
 
-/** Bind the feedback fields to Formik and update the topic prompt without clearing the draft. */
+/**
+ * Bind the feedback fields to Formik and update the topic prompt without clearing the draft.
+ */
 function FeedbackFormContent({ topics }: { topics: TopicOption[] }) {
   const { values, status, isSubmitting, isValid, dirty } =
     useFormikContext<FeedbackDraft>();
@@ -98,14 +108,18 @@ function FeedbackFormContent({ topics }: { topics: TopicOption[] }) {
   const topicLabel = intl.get('feedback.topic');
   const topicPlaceholder = intl.get('feedback.select_topic');
   const selectedTopic = topics.find(
-    /** Use the displayed option text as the button's accessible description. */
+    /**
+     * Use the displayed option text as the button's accessible description.
+     */
     ({ value }) => value === values.topic,
   );
 
   // Disabling Send during submission moves focus outside the dialog on failure.
   const sendRef = useAutofocus<HTMLButtonElement>(!!status && !isSubmitting);
 
-  /** Keep the chosen topic marked while the keyboard highlight moves through the list. */
+  /**
+   * Keep the chosen topic marked while the keyboard highlight moves through the list.
+   */
   const topicOption: ItemRenderer<TopicOption> = (
     { value, text },
     { handleClick, handleFocus, id, modifiers, ref },

@@ -61,7 +61,9 @@ export type BudgetAccountsResponse = OpResponseBody<BudgetAccountsOperation>;
 export type BudgetAccountTreeRow = BudgetAccountsResponse["balanceSheet"][number];
 export type BudgetAccount = NonNullable<BudgetAccountTreeRow["account"]>;
 
-/** Fetches the account trees available for budget entries. */
+/**
+ * Fetches the account trees available for budget entries.
+ */
 export async function fetchBudgetAccounts(
   fetcher: ApiFetcher,
   query: GetBudgetAccountsQuery = {},
@@ -71,7 +73,9 @@ export async function fetchBudgetAccounts(
   return data;
 }
 
-/** Lists the budgets matching the supplied filters. */
+/**
+ * Lists the budgets matching the supplied filters.
+ */
 export async function fetchBudgets(
   fetcher: ApiFetcher,
   query?: GetBudgetsQuery,
@@ -83,7 +87,9 @@ export async function fetchBudgets(
   return data;
 }
 
-/** Fetches a budget and its entries by ID. */
+/**
+ * Fetches a budget and its entries by ID.
+ */
 export async function fetchBudget(
   fetcher: ApiFetcher,
   id: number,
@@ -93,7 +99,9 @@ export async function fetchBudget(
   return data;
 }
 
-/** Creates a budget with the supplied entries. */
+/**
+ * Creates a budget with the supplied entries.
+ */
 export async function createBudget(
   fetcher: ApiFetcher,
   values: CreateBudgetBody,
@@ -102,7 +110,9 @@ export async function createBudget(
   await post(values as never);
 }
 
-/** Updates a budget and its entries. */
+/**
+ * Updates a budget and its entries.
+ */
 export async function editBudget(
   fetcher: ApiFetcher,
   id: number,
@@ -112,7 +122,9 @@ export async function editBudget(
   await put({ id, ...(values as object) } as never);
 }
 
-/** Deletes a budget by ID. */
+/**
+ * Deletes a budget by ID.
+ */
 export async function deleteBudget(
   fetcher: ApiFetcher,
   id: number,
@@ -121,7 +133,9 @@ export async function deleteBudget(
   await (del as unknown as (params: { id: number }) => Promise<void>)({ id });
 }
 
-/** Deletes the selected budgets. */
+/**
+ * Deletes the selected budgets.
+ */
 export async function bulkDeleteBudgets(
   fetcher: ApiFetcher,
   body: BulkDeleteBudgetsBody,

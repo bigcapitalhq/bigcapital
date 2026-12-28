@@ -41,12 +41,16 @@ export class FeaturesManager {
     return (await this.getSnapshot()).features;
   }
 
-  /** Retrieves effective feature flags and license status for the dashboard. */
+  /**
+   * Retrieves effective feature flags and license status for the dashboard.
+   */
   public getSnapshot() {
     return this.drive.getSnapshot();
   }
 
-  /** Verifies that a feature switch can be changed through preferences. */
+  /**
+   * Verifies that a feature switch can be changed through preferences.
+   */
   public assertConfigurable(feature: string): void {
     this.drive.assertConfigurable(feature);
   }

@@ -1,6 +1,8 @@
 import type { SVGProps } from 'react';
 
-/** Renders the WooCommerce wordmark using the current text color. */
+/**
+ * Renders the WooCommerce wordmark using the current text color.
+ */
 export function WooCommerceLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg role="img" viewBox="0 0 95 26" fill="currentColor" {...props}>

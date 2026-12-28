@@ -1,8 +1,12 @@
-/** Keeps the Cloud allowance and its transaction identities in the billing database. */
+/**
+ * Keeps the Cloud allowance and its transaction identities in the billing database.
+ */
 exports.up = async function (knex) {
   await knex.schema.createTable(
     'tenant_transaction_usage',
-    /** Serializes competing saves on one counter per organization. */
+    /**
+     * Serializes competing saves on one counter per organization.
+     */
     (table) => {
       table
         .bigInteger('tenant_id')
@@ -16,7 +20,9 @@ exports.up = async function (knex) {
   );
   await knex.schema.createTable(
     'tenant_transaction_usage_records',
-    /** Tracks references and their refundable units, including zero-cost bank documents. */
+    /**
+     * Tracks references and their refundable units, including zero-cost bank documents.
+     */
     (table) => {
       table
         .bigInteger('tenant_id')
@@ -32,7 +38,9 @@ exports.up = async function (knex) {
   );
 };
 
-/** Removes only the system usage tables, leaving the accounting records intact. */
+/**
+ * Removes only the system usage tables, leaving the accounting records intact.
+ */
 exports.down = async function (knex) {
   await knex.schema.dropTableIfExists('tenant_transaction_usage_records');
   await knex.schema.dropTableIfExists('tenant_transaction_usage');

@@ -60,7 +60,9 @@ describe('Import failure events', () => {
     { resource: 'private spreadsheet title', expected: {} },
   ])(
     'counts a rejected upload for "$resource" once and only includes registered resource names',
-    /** Invalid MIME types are rejected before the controller can call the upload service. */
+    /**
+     * Invalid MIME types are rejected before the controller can call the upload service.
+     */
     async ({ resource, expected }) => {
       const response = await request(app.getHttpServer())
         .post('/import/file')
@@ -94,7 +96,9 @@ describe('Import failure events', () => {
     { stage: 'commit', endpoint: 'import', action: imports.process },
   ])(
     'preserves the $stage error response and only publishes safe fields',
-    /** Check both the original HTTP error and the complete event payload. */
+    /**
+     * Check both the original HTTP error and the complete event payload.
+     */
     async ({ stage, endpoint, action }) => {
       const message = 'Private value from the spreadsheet';
       action.mockRejectedValueOnce(new BadRequestException(message));

@@ -17,10 +17,14 @@ const ROUTE_CONTEXT = 'woocommerce:webhook-route';
 
 @Injectable()
 export class WooCommerceCredentialsService {
-  /** Reads the deployment key used to protect store credentials. */
+  /**
+   * Reads the deployment key used to protect store credentials.
+   */
   constructor(private readonly config: ConfigService) {}
 
-  /** Derives an isolated key from the existing app secret only for loopback development without a dedicated key. */
+  /**
+   * Derives an isolated key from the existing app secret only for loopback development without a dedicated key.
+   */
   private configuredKey(): Buffer | undefined {
     const value = this.config.get<string>('SALES_CHANNELS_ENCRYPTION_KEY');
     if (value) {
@@ -44,12 +48,16 @@ export class WooCommerceCredentialsService {
     }
   }
 
-  /** Reports whether this installation can encrypt and reopen credentials. */
+  /**
+   * Reports whether this installation can encrypt and reopen credentials.
+   */
   isConfigured(): boolean {
     return !!this.configuredKey();
   }
 
-  /** Rejects unconfigured installations and invalid explicit keys. */
+  /**
+   * Rejects unconfigured installations and invalid explicit keys.
+   */
   private key(): Buffer {
     const key = this.configuredKey();
     if (!key) {
@@ -60,12 +68,16 @@ export class WooCommerceCredentialsService {
     return key;
   }
 
-  /** Authenticates the tenant and store identity together with the encrypted keys. */
+  /**
+   * Authenticates the tenant and store identity together with the encrypted keys.
+   */
   storeContext(organizationId: string, url: string) {
     return JSON.stringify([organizationId, 'woocommerce', url]);
   }
 
-  /** Opens only the credential envelope issued to this organization and store. */
+  /**
+   * Opens only the credential envelope issued to this organization and store.
+   */
   decryptStore(store: SalesChannel, organizationId: string) {
     return this.decrypt(
       store.credentials,
@@ -73,12 +85,16 @@ export class WooCommerceCredentialsService {
     );
   }
 
-  /** Issues a randomized, authenticated workspace reference without exposing its identifier. */
+  /**
+   * Issues a randomized, authenticated workspace reference without exposing its identifier.
+   */
   webhookRoute(organizationId: string): string {
     return this.seal(organizationId, ROUTE_CONTEXT).slice(VERSION.length + 1);
   }
 
-  /** Accepts only opaque callback references issued for webhook routing. */
+  /**
+   * Accepts only opaque callback references issued for webhook routing.
+   */
   webhookOrganization(route: string): string | undefined {
     if (!/^[A-Za-z0-9_-]{38,256}$/.test(route)) return;
     try {
@@ -88,7 +104,9 @@ export class WooCommerceCredentialsService {
     }
   }
 
-  /** Seals the consumer pair with its signing mode and hooks under the workspace and store identity. */
+  /**
+   * Seals the consumer pair with its signing mode and hooks under the workspace and store identity.
+   */
   encrypt(
     { consumerKey, consumerSecret, signed, webhooks }: WooCommerceCredentials,
     context: string,
@@ -99,7 +117,9 @@ export class WooCommerceCredentialsService {
     );
   }
 
-  /** Encrypts one value for its authenticated purpose using a fresh IV. */
+  /**
+   * Encrypts one value for its authenticated purpose using a fresh IV.
+   */
   private seal(value: string, context: string): string {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv('aes-256-gcm', this.key(), iv);
@@ -112,12 +132,16 @@ export class WooCommerceCredentialsService {
     return VERSION + ':' + envelope.toString('base64url');
   }
 
-  /** Opens a versioned envelope exclusively in its original workspace and store. */
+  /**
+   * Opens a versioned envelope exclusively in its original workspace and store.
+   */
   decrypt(value: string, context: string): WooCommerceCredentials {
     return JSON.parse(this.open(value, context));
   }
 
-  /** Authenticates the envelope and associated context before releasing plaintext. */
+  /**
+   * Authenticates the envelope and associated context before releasing plaintext.
+   */
   private open(value: string, context: string): string {
     const key = this.key();
     try {

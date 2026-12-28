@@ -8,17 +8,23 @@ export class DatabaseColumn extends BaseModel {
   columnName: string;
   numericScale: number | null;
 
-  /** Identifies the MariaDB catalog of columns across schemas. */
+  /**
+   * Identifies the MariaDB catalog of columns across schemas.
+   */
   static get tableName() {
     return 'information_schema.columns';
   }
 
-  /** Identifies one column without assuming that metadata rows have numeric IDs. */
+  /**
+   * Identifies one column without assuming that metadata rows have numeric IDs.
+   */
   static get idColumn() {
     return ['tableSchema', 'tableName', 'columnName'];
   }
 
-  /** Looks up a mapped property in the current connection's database, including inside a transaction. */
+  /**
+   * Looks up a mapped property in the current connection's database, including inside a transaction.
+   */
   static findColumn(db: Knex, model: typeof BaseModel, column: string) {
     return this.query(db)
       .select('columnName', 'numericScale')

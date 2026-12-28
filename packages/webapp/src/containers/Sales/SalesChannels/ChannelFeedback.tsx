@@ -5,7 +5,9 @@ import type { ChannelAction } from '@/hooks/query/sales-channels/queries';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { authorizationErrorMessage } from '@/ee/sales-channels/woocommerce/authorization';
 
-/** Displays a safe server explanation or a localized fallback for network failures. */
+/**
+ * Displays a safe server explanation or a localized fallback for network failures.
+ */
 export function errorMessage(error: unknown, action: ChannelAction) {
   const authorizationError = authorizationErrorMessage(error);
   if (authorizationError) return authorizationError;
@@ -21,13 +23,17 @@ export function errorMessage(error: unknown, action: ChannelAction) {
   return intl.get('sales_channels.error');
 }
 
-/** Keeps both the connection directory and register retryable after network errors. */
+/**
+ * Keeps both the connection directory and register retryable after network errors.
+ */
 export function ChannelLoading({
   query,
 }: {
   query: { isFetching: boolean; refetch: () => Promise<unknown> };
 }) {
-  /** Retry only the failed query. */
+  /**
+   * Retry only the failed query.
+   */
   function retry() {
     void query.refetch();
   }

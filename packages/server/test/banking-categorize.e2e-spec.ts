@@ -55,7 +55,9 @@ describe('Banking Categorize (e2e)', () => {
     let withdrawal: UncategorizedBankTransaction;
     let referenceNo: string;
 
-    /** Seeds a withdrawal and counts it as an imported bank feed row. */
+    /**
+     * Seeds a withdrawal and counts it as an imported bank feed row.
+     */
     const createWithdrawal = async (amount: number) => {
       const row = await UncategorizedBankTransaction.query(db).insertAndFetch({
         date: '2024-01-01',
@@ -70,7 +72,9 @@ describe('Banking Categorize (e2e)', () => {
       return row;
     };
 
-    /** Reads the bank balance and feed counter independently of the API. */
+    /**
+     * Reads the bank balance and feed counter independently of the API.
+     */
     const getBankState = async () => {
       const account = await db('accounts')
         .where({ id: withdrawal.accountId })
@@ -81,24 +85,34 @@ describe('Banking Categorize (e2e)', () => {
       };
     };
 
-    /** Reloads a feed row to check its committed categorization. */
+    /**
+     * Reloads a feed row to check its committed categorization.
+     */
     const getFeedRow = (id = withdrawal.id) =>
       UncategorizedBankTransaction.query(db).findById(id);
 
-    /** Finds all cashflows for the request, including any orphaned postings. */
+    /**
+     * Finds all cashflows for the request, including any orphaned postings.
+     */
     const getCashflows = () => BankTransaction.query(db).where({ referenceNo });
 
-    /** Finds every ledger entry created with the test reference. */
+    /**
+     * Finds every ledger entry created with the test reference.
+     */
     const getEntries = () =>
       AccountTransaction.query(db).where({ referenceNumber: referenceNo });
 
-    /** Undoes one categorization using a source feed ID. */
+    /**
+     * Undoes one categorization using a source feed ID.
+     */
     const uncategorize = (feedId: number) =>
       request(app.getHttpServer())
         .delete(`/banking/categorize/${feedId}`)
         .set(authHeaders());
 
-    /** Marks the bank entry as reconciled until the test removes the reconciliation. */
+    /**
+     * Marks the bank entry as reconciled until the test removes the reconciliation.
+     */
     const reconcile = async (referenceId: number) => {
       const bankEntry = await getEntries()
         .findOne({ accountId: withdrawal.accountId, referenceId })
@@ -151,7 +165,9 @@ describe('Banking Categorize (e2e)', () => {
         .decrement('uncategorizedTransactions', removed);
     });
 
-    /** Submits the selected withdrawals as a single expense. */
+    /**
+     * Submits the selected withdrawals as a single expense.
+     */
     const categorize = (ids: number[]) =>
       request(app.getHttpServer())
         .post('/banking/categorize')
@@ -165,7 +181,9 @@ describe('Banking Categorize (e2e)', () => {
           referenceNo,
         });
 
-    /** Verifies that competing requests produce one cashflow and one bank credit. */
+    /**
+     * Verifies that competing requests produce one cashflow and one bank credit.
+     */
     const expectSinglePosting = async (ids: number[], amount: number) => {
       const responses = await Promise.all([
         categorize(ids),
@@ -207,7 +225,9 @@ describe('Banking Categorize (e2e)', () => {
 
     it.each([1, 2])(
       'blocks direct deletion and restores the feed on uncategorize (group size %i)',
-      /** Exercises both a single withdrawal and a group submitted in reverse order. */
+      /**
+       * Exercises both a single withdrawal and a group submitted in reverse order.
+       */
       async (size) => {
         const ids = [withdrawal.id];
         if (size === 2) ids.unshift((await createWithdrawal(-28)).id);
@@ -348,13 +368,19 @@ describe('Banking Categorize (e2e)', () => {
         .expect(201);
       const id = created.body.id;
       const path = `/banking/transactions/${id}`;
-      /** Reads the same detail the drawer uses to choose its action. */
+      /**
+       * Reads the same detail the drawer uses to choose its action.
+       */
       const detail = () =>
         request(app.getHttpServer()).get(path).set(authHeaders()).expect(200);
-      /** Deletes the accounting record by its own ID. */
+      /**
+       * Deletes the accounting record by its own ID.
+       */
       const remove = () =>
         request(app.getHttpServer()).delete(path).set(authHeaders());
-      /** Unlinks the statement entry while keeping the posted withdrawal. */
+      /**
+       * Unlinks the statement entry while keeping the posted withdrawal.
+       */
       const unmatch = () =>
         request(app.getHttpServer())
           .patch(`/banking/matching/unmatch/${withdrawal.id}`)
@@ -413,7 +439,9 @@ describe('Banking Categorize (e2e)', () => {
     });
 
     it('rolls back the posting if a feed row can no longer be claimed', async () => {
-      /** Reads the stored cashflow number to verify that rollback preserves it. */
+      /**
+       * Reads the stored cashflow number to verify that rollback preserves it.
+       */
       const nextNumber = () =>
         db('settings')
           .where({ group: 'cashflow', key: 'next_number' })

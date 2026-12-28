@@ -17,7 +17,9 @@ import { TenancyContext } from '../Tenancy/TenancyContext.service';
 
 @Injectable()
 export class ImportFileProcess {
-  /** Provides the import context and publishes events around the complete group of rows. */
+  /**
+   * Provides the import context and publishes events around the complete group of rows.
+   */
   constructor(
     private readonly resource: ResourceService,
     private readonly importCommon: ImportFileCommon,
@@ -31,7 +33,9 @@ export class ImportFileProcess {
     private readonly importModel: typeof ImportModel,
   ) {}
 
-  /** Processes the tenant's file and keeps its stored parameters separate from the public summary. */
+  /**
+   * Processes the tenant's file and keeps its stored parameters separate from the public summary.
+   */
   public async import(
     importId: string,
     trx?: Knex.Transaction,
@@ -60,7 +64,9 @@ export class ImportFileProcess {
     // Runs the importing operation with ability to return errors that will happen.
     const [successedImport, failedImport, allData] =
       await this.uow.withTransaction(
-        /** Keep group-level validation outside individual row error handling. */
+        /**
+         * Keep group-level validation outside individual row error handling.
+         */
         async (trx: Knex.Transaction) => {
           const batch = {
             trx,

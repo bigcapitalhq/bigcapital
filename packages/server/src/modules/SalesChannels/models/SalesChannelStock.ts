@@ -10,12 +10,16 @@ export class SalesChannelStock extends BaseModel {
   quantity: number;
   retryAt: Date | null;
 
-  /** Identifies the tenant's outbound stock checkpoints. */
+  /**
+   * Identifies the tenant's outbound stock checkpoints.
+   */
   static get tableName() {
     return 'sales_channel_stock';
   }
 
-  /** A store has one checkpoint per inventory item, including across subsequent opt-ins. */
+  /**
+   * A store has one checkpoint per inventory item, including across subsequent opt-ins.
+   */
   static get idColumn() {
     return ['channelId', 'itemId'];
   }

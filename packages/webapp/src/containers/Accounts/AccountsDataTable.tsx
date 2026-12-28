@@ -42,7 +42,9 @@ interface AccountsDataTableProps
 type AccountsTableProps = BP_TableProps<AccountTableRow>;
 
 const EMPTY_ACCOUNTS: AccountTableRow[] = [];
-/** Supplies the children returned for each branch of the chart. */
+/**
+ * Supplies the children returned for each branch of the chart.
+ */
 const getSubRows = (account: AccountTableRow) => account.children;
 const rowExpanderButtonProps = { onClick: stopExpanderPropagation };
 
@@ -89,22 +91,30 @@ function AccountsDataTableInner({
     setAccountsSelectedRows,
   );
 
-  /** Opens the deletion confirmation for the selected account. */
+  /**
+   * Opens the deletion confirmation for the selected account.
+   */
   const handleDeleteAccount = (account: AccountTableRow) => {
     openAlert('account-delete', { accountId: account.id });
   };
 
-  /** Opens the activation confirmation for an inactive account. */
+  /**
+   * Opens the activation confirmation for an inactive account.
+   */
   const handleActivateAccount = (account: AccountTableRow) => {
     openAlert('account-activate', { accountId: account.id });
   };
 
-  /** Opens the deactivation confirmation for an active account. */
+  /**
+   * Opens the deactivation confirmation for an active account.
+   */
   const handleInactivateAccount = (account: AccountTableRow) => {
     openAlert('account-inactivate', { accountId: account.id });
   };
 
-  /** Opens the account form with the selected account's details. */
+  /**
+   * Opens the account form with the selected account's details.
+   */
   const handleEditAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.Edit,
@@ -112,12 +122,16 @@ function AccountsDataTableInner({
     });
   };
 
-  /** Opens the details drawer for the clicked account. */
+  /**
+   * Opens the details drawer for the clicked account.
+   */
   const handleViewDetailAccount = ({ id }: AccountTableRow) => {
     openDrawer(DRAWERS.ACCOUNT_DETAILS, { accountId: id });
   };
 
-  /** Prefills a new sub-account with its parent's ID and account type. */
+  /**
+   * Prefills a new sub-account with its parent's ID and account type.
+   */
   const handleNewChildAccount = (account: AccountTableRow) => {
     openDialog(DialogsName.AccountForm, {
       action: AccountDialogAction.NewChild,
@@ -134,7 +148,9 @@ function AccountsDataTableInner({
     onViewDetails: handleViewDetailAccount,
   };
 
-  /** Identifies account cells and opens the correct row at any depth. */
+  /**
+   * Identifies account cells and opens the correct row at any depth.
+   */
   const getCellProps: AccountsTableProps['getCellProps'] = ({
     row,
     column,
@@ -145,7 +161,9 @@ function AccountsDataTableInner({
     onClick: onCellDetailClick(() => handleViewDetailAccount(row.original)),
   });
 
-  /** Builds the context menu for the account under the pointer. */
+  /**
+   * Builds the context menu for the account under the pointer.
+   */
   const bodyContextMenuRenderer: AccountsTableProps['bodyContextMenuRenderer'] =
     (context) => {
       const row = context.getTargetRow();

@@ -25,7 +25,9 @@ interface AccountTransactionsDataTableProps
     Pick<WithBankingProps, 'categorizedTransactionsSelected'>,
     Pick<WithBankingActionsProps, 'setCategorizedTransactionsSelected'> {}
 
-/** Renders the account register with transaction details and bank feed actions. */
+/**
+ * Renders the account register with transaction details and bank feed actions.
+ */
 function AccountTransactionsDataTableInner({
   // #withDrawerActions
   openDrawer,
@@ -54,18 +56,24 @@ function AccountTransactionsDataTableInner({
     setCategorizedTransactionsSelected,
   );
 
-  /** Opens the selected transaction's details from the clicked cell. */
+  /**
+   * Opens the selected transaction's details from the clicked cell.
+   */
   const handleCellClick = (transaction: AccountTransactionRow) => {
     handleCashFlowTransactionType(transaction, openDrawer);
   };
 
-  /** Removes the match for the selected feed entry. */
+  /**
+   * Removes the match for the selected feed entry.
+   */
   const handleUnmatchTransaction = (transaction: AccountTransactionRow) => {
     if (transaction.uncategorizedTransactionId == null) return;
     unmatch(transaction.uncategorizedTransactionId);
   };
 
-  /** Restores the linked feed entries or reports why the posting is locked. */
+  /**
+   * Restores the linked feed entries or reports why the posting is locked.
+   */
   const handleUncategorizeTransaction = async (
     transaction: AccountTransactionRow,
   ) => {
@@ -81,7 +89,9 @@ function AccountTransactionsDataTableInner({
     }
   };
 
-  /** Shows a row menu only when a feed action is available. */
+  /**
+   * Shows a row menu only when a feed action is available.
+   */
   const renderMenu = (row: { original: AccountTransactionRow }) => {
     const { status, uncategorizedTransactionId } = row.original;
     if (
@@ -119,7 +129,9 @@ function AccountTransactionsDataTableInner({
 export const AccountTransactionsDataTable = FF.pipe(
   AccountTransactionsDataTableInner,
   withBanking(
-    /** Reads the source IDs selected for bulk uncategorization. */
+    /**
+     * Reads the source IDs selected for bulk uncategorization.
+     */
     ({ categorizedTransactionsSelected }) => ({
       categorizedTransactionsSelected,
     }),

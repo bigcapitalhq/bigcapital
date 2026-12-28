@@ -15,7 +15,9 @@ type DateValueProps = Omit<DateInputProps, 'value' | 'onChange'> & {
   onChange: (date: Date | null, isUserChange: boolean) => void;
 };
 
-/** Bridge controls which edit Date objects to Blueprint's ISO value API. */
+/**
+ * Bridge controls which edit Date objects to Blueprint's ISO value API.
+ */
 export function DateInput({ value, onChange, ...props }: DateValueProps) {
   return (
     <BlueprintDateInput

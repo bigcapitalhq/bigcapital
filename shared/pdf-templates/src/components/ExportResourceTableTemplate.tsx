@@ -30,7 +30,9 @@ export interface ExportResourceTableTemplateProps {
   customCSS?: string;
 }
 
-/** Render resource records as text so field values cannot create HTML elements. */
+/**
+ * Render resource records as text so field values cannot create HTML elements.
+ */
 export function ExportResourceTableTemplate({
   sheetTitle,
   sheetDescription,

@@ -5,7 +5,9 @@ import type { SubscriptionsListResponse } from '@bigcapital/sdk-ts';
 export type SubscriptionDetails =
   SubscriptionsListResponse['subscriptions'][number];
 
-/** Offer Go checkout when there is no active plan or overdue payment to manage. */
+/**
+ * Offer Go checkout when there is no active plan or overdue payment to manage.
+ */
 export function shouldOfferGoCheckout(subscription?: SubscriptionDetails) {
   return !subscription?.active && subscription?.status !== 'past_due';
 }
@@ -26,7 +28,9 @@ export function openBillingUrl(url: string): void {
   }
 }
 
-/** Display the actual billing currency using the active application's locale. */
+/**
+ * Display the actual billing currency using the active application's locale.
+ */
 function formatPrice(amount: number, currency: string) {
   return new Intl.NumberFormat(intl.getInitOptions().currentLocale, {
     style: 'currency',
@@ -36,26 +40,34 @@ function formatPrice(amount: number, currency: string) {
   }).format(amount);
 }
 
-/** Format Go prices and savings in the Cloud catalog's billing currency. */
+/**
+ * Format Go prices and savings in the Cloud catalog's billing currency.
+ */
 export function formatGoPrice(amount: number) {
   return formatPrice(amount, 'USD');
 }
 
-/** Keep legacy subscribers' own currency and fall back to the provider's display price. */
+/**
+ * Keep legacy subscribers' own currency and fall back to the provider's display price.
+ */
 export function formatSubscriptionPrice(subscription: SubscriptionDetails) {
   const { planPrice, planPriceCurrency, planPriceFormatted } = subscription;
   if (planPrice == null || !planPriceCurrency) return planPriceFormatted;
   return formatPrice(planPrice, planPriceCurrency);
 }
 
-/** Localize the entire recurring price so each language controls the unit and order. */
+/**
+ * Localize the entire recurring price so each language controls the unit and order.
+ */
 export function formatRecurringPrice(amount: string, period: string) {
   if (period === 'year') return intl.get('billing.price_year', { amount });
   if (period === 'month') return intl.get('billing.price_month', { amount });
   return amount;
 }
 
-/** Format the billing date without shifting midnight timestamps to the previous day. */
+/**
+ * Format the billing date without shifting midnight timestamps to the previous day.
+ */
 export function formatSubscriptionEndDate(subscription: SubscriptionDetails) {
   const { endsAt, endsAtFormatted } = subscription;
   if (!endsAt) return endsAtFormatted;
@@ -69,7 +81,9 @@ export function formatSubscriptionEndDate(subscription: SubscriptionDetails) {
   }).format(date);
 }
 
-/** Compare annual billing with twelve payments at the applicable monthly rate. */
+/**
+ * Compare annual billing with twelve payments at the applicable monthly rate.
+ */
 export function getAnnualSavings(
   monthlyAmount: number | undefined,
   annualPrice: SubscriptionPlanPrice | undefined,
@@ -85,7 +99,9 @@ export function getAnnualSavings(
   };
 }
 
-/** Describes the next renewal, cancellation, or payment action. */
+/**
+ * Describes the next renewal, cancellation, or payment action.
+ */
 export function getSubscriptionStatusText(
   subscription: SubscriptionDetails,
 ): string {

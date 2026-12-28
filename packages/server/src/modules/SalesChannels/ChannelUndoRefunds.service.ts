@@ -29,14 +29,18 @@ interface ReviewedRefund {
 
 @Injectable()
 export class ChannelUndoRefundsService {
-  /** Reuses the original posting checks and the native deletion commands. */
+  /**
+   * Reuses the original posting checks and the native deletion commands.
+   */
   constructor(
     private readonly refunds: ChannelRefundService,
     private readonly payments: DeleteRefundCreditNoteService,
     private readonly credits: DeleteCreditNoteService,
   ) {}
 
-  /** Undo only the locked refund claims for this order, leaving unposted store refunds untouched. */
+  /**
+   * Undo only the locked refund claims for this order, leaving unposted store refunds untouched.
+   */
   async undo(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -149,7 +153,9 @@ export class ChannelUndoRefundsService {
       );
   }
 
-  /** Match the imported financial lines to the original invoice accounts and taxes. */
+  /**
+   * Match the imported financial lines to the original invoice accounts and taxes.
+   */
   private checkCredit(
     { order, original, claim, refund, reference }: ReviewedRefund,
     credit: CreditNote | undefined,
@@ -194,7 +200,9 @@ export class ChannelUndoRefundsService {
     }
   }
 
-  /** Check both gateway returns and manually confirmed payments against the saved return date. */
+  /**
+   * Check both gateway returns and manually confirmed payments against the saved return date.
+   */
   private checkPayment(
     { order, original, claim, refund, reference }: ReviewedRefund,
     payments: RefundCreditNote[],

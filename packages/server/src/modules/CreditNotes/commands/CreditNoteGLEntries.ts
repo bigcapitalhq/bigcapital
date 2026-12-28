@@ -62,7 +62,9 @@ export class CreditNoteGLEntries {
       .setAdjustmentAccountId(adjustmentAccount.id);
     if (
       creditNoteWithItems.entries.some(
-        /** Only taxable credits need a tax payable account. */
+        /**
+         * Only taxable credits need a tax payable account.
+         */
         (entry) => entry.taxRate > 0,
       )
     ) {

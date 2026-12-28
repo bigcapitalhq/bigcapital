@@ -10,7 +10,9 @@ type Line<T extends WooOrder | WooRefund> =
   | T['shipping_lines'][number]
   | T['fee_lines'][number];
 
-/** Preserves the exact product, shipping and fee order used for the invoice. */
+/**
+ * Preserves the exact product, shipping and fee order used for the invoice.
+ */
 function items<T extends WooOrder | WooRefund>(source: T): Line<T>[] {
   return [
     ...source.line_items,
@@ -19,7 +21,9 @@ function items<T extends WooOrder | WooRefund>(source: T): Line<T>[] {
   ];
 }
 
-/** Identifies a product variant, shipping method or fee independently of the copied item ID. */
+/**
+ * Identifies a product variant, shipping method or fee independently of the copied item ID.
+ */
 function itemKey(item: Line<WooOrder>) {
   if ('product_id' in item)
     return 'product/' + item.product_id + '/' + item.variation_id;
@@ -27,7 +31,9 @@ function itemKey(item: Line<WooOrder>) {
   if ('name' in item) return 'fee/' + item.name;
 }
 
-/** Matches copied refund items by their original Woo item ID or a unique product, shipping method or fee. */
+/**
+ * Matches copied refund items by their original Woo item ID or a unique product, shipping method or fee.
+ */
 function originalIndex(line: Line<WooRefund>, originals: Line<WooOrder>[]) {
   const metadata = line.meta_data ?? [];
   if (metadata.length > 1) return -1;
@@ -43,7 +49,9 @@ function originalIndex(line: Line<WooRefund>, originals: Line<WooOrder>[]) {
   return match;
 }
 
-/** Cross-checks the provider's tax summary whenever it supplies one. */
+/**
+ * Cross-checks the provider's tax summary whenever it supplies one.
+ */
 function taxesMatch(
   entry: WooRefund,
   refund: ChannelRefund,
@@ -65,7 +73,9 @@ function taxesMatch(
   return !totals.size;
 }
 
-/** Reconciles the refund summary, item credits and independent evidence of a cash return. */
+/**
+ * Reconciles the refund summary, item credits and independent evidence of a cash return.
+ */
 export function orderRefunds(
   order: WooOrder,
   details: WooRefund[],
@@ -110,14 +120,18 @@ export function orderRefunds(
     );
 
   const evidence = [...records.values()].sort(
-    /** Apply older credits first even if the store returns the most recent refund first. */
+    /**
+     * Apply older credits first even if the store returns the most recent refund first.
+     */
     (a, b) =>
       a.date_created_gmt.localeCompare(b.date_created_gmt) || a.id - b.id,
   );
   if (!evidence.length) return { refundTotal, refunds, evidence };
   const originals = items(order);
   const remaining = lines.map(
-    /** Track net, tax and quantities independently for successive partial credits. */
+    /**
+     * Track net, tax and quantities independently for successive partial credits.
+     */
     (line) => ({
       net: bignumber(line.amount),
       tax: bignumber(line.tax),
@@ -152,7 +166,9 @@ export function orderRefunds(
     refunds.push(refund);
     let allocated = bignumber(0);
 
-    /** Deduct a credit once from its original line without changing the gross invoice. */
+    /**
+     * Deduct a credit once from its original line without changing the gross invoice.
+     */
     function credit(
       index: number,
       net: BigNumber,
@@ -226,7 +242,9 @@ export function orderRefunds(
       const rate = part.taxes[0];
       const original = lines[index];
       const percent = order.tax_lines.find(
-        /** Require the same rate as the corresponding invoice line. */
+        /**
+         * Require the same rate as the corresponding invoice line.
+         */
         (row) => String(row.rate_id) === original.rateId,
       )?.rate_percent;
       if (

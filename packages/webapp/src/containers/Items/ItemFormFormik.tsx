@@ -62,7 +62,9 @@ export function ItemFormFormik({
   // Initial values in create and edit mode.
   const initialValues = useItemFormInitialValues(item, initialValuesComponent);
 
-  /** Save the item and its pending picture links in one request. */
+  /**
+   * Save the item and its pending picture links in one request.
+   */
   const handleFormSubmit = async (
     values: ItemFormValues,
     form: FormikHelpers<ItemFormValues>,
@@ -76,7 +78,9 @@ export function ItemFormFormik({
       savedImages: isNewMode ? [] : item?.images,
     });
 
-    /** Reset the form and notify the caller after a successful save. */
+    /**
+     * Reset the form and notify the caller after a successful save.
+     */
     const onSuccess = () => {
       AppToaster.show({
         message: intl.get(
@@ -94,7 +98,9 @@ export function ItemFormFormik({
 
       safeInvoke(onSubmitSuccess, values, form, submitPayload, undefined);
     };
-    /** Surface image and field errors without discarding the pending selection. */
+    /**
+     * Surface image and field errors without discarding the pending selection.
+     */
     const onError = (errors: unknown) => {
       setSubmitting(false);
 

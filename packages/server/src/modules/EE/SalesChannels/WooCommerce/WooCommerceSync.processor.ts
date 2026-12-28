@@ -23,7 +23,9 @@ const batchSize = 200;
 export class WooCommerceSyncProcessor extends WorkerHost {
   private readonly logger = new Logger(WooCommerceSyncProcessor.name);
 
-  /** Resolves each job against the current installation, organization and connector state. */
+  /**
+   * Resolves each job against the current installation, organization and connector state.
+   */
   constructor(
     @Inject(TenantModel.name) private readonly tenants: typeof TenantModel,
     private readonly license: EnterpriseLicenseService,
@@ -35,7 +37,9 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     super();
   }
 
-  /** Sends safe failures to BullMQ so a retry never stores a database query or provider response. */
+  /**
+   * Sends safe failures to BullMQ so a retry never stores a database query or provider response.
+   */
   async process(job: Job<WooCommerceSyncJob>): Promise<void> {
     try {
       if (job.name === SCAN_JOB && this.license.hasAccess()) await this.scan();
@@ -65,7 +69,9 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     }
   }
 
-  /** Pages through initialized workspaces and gives each active tenant an independent retry budget. */
+  /**
+   * Pages through initialized workspaces and gives each active tenant an independent retry budget.
+   */
   private async scan(): Promise<void> {
     let cursor = 0;
     while (true) {
@@ -86,12 +92,16 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     }
   }
 
-  /** Dispatch order and stock work only inside the job's authorized workspace. */
+  /**
+   * Dispatch order and stock work only inside the job's authorized workspace.
+   */
   private async syncTenant(job: Job<WooCommerceSyncJob>) {
     const { organizationId, channelId, change } = job.data;
     return this.context.run(
       organizationId,
-      /** Resolve the active store before running a sync. */
+      /**
+       * Resolve the active store before running a sync.
+       */
       async () => {
         if (job.name === DISPATCH_JOB) {
           await this.syncService.dispatch();

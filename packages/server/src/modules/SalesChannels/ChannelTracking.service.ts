@@ -12,13 +12,17 @@ import { TenantUser } from '../Tenancy/TenancyModels/models/TenantUser.model';
 
 @Injectable()
 export class ChannelTrackingService {
-  /** Bind native creation commands to the user who enabled the relevant preference. */
+  /**
+   * Bind native creation commands to the user who enabled the relevant preference.
+   */
   constructor(
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
   ) {}
 
-  /** Recheck the original user's access for both manual and background order imports. */
+  /**
+   * Recheck the original user's access for both manual and background order imports.
+   */
   async run(
     trx: Knex.Transaction,
     actor: number | null,
@@ -32,9 +36,13 @@ export class ChannelTrackingService {
     await this.runAs(
       trx,
       actor,
-      /** Authorize the selected type of tracking independently. */
+      /**
+       * Authorize the selected type of tracking independently.
+       */
       (ability) => ability.can(action, subject),
-      /** Resolve the currency inside the authorized import context. */
+      /**
+       * Resolve the currency inside the authorized import context.
+       */
       async () => {
         const { baseCurrency } = await this.tenancy.getTenantMetadata();
         await save(baseCurrency);
@@ -42,7 +50,9 @@ export class ChannelTrackingService {
     );
   }
 
-  /** Run an automated command only while its authorizing user still has access. */
+  /**
+   * Run an automated command only while its authorizing user still has access.
+   */
   async runAs(
     db: Knex,
     actor: number | null,
@@ -62,7 +72,9 @@ export class ChannelTrackingService {
       return;
 
     await this.cls.run(
-      /** Attribute native creation events to the user who authorized the import, including in worker jobs. */
+      /**
+       * Attribute native creation events to the user who authorized the import, including in worker jobs.
+       */
       async () => {
         this.cls.set('userId', actor);
         if (!(await this.tenancy.getSystemUser())?.active) return;

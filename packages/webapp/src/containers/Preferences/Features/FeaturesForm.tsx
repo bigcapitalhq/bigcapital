@@ -14,7 +14,9 @@ import {
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-/** Shows locked features as off without changing the stored Formik value. */
+/**
+ * Shows locked features as off without changing the stored Formik value.
+ */
 function FeatureSwitch({
   name,
 }: {
@@ -56,7 +58,9 @@ export function FeaturesForm() {
   const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
   const ability = useAbilityContext();
 
-  /** Returns to the previous page without saving edits. */
+  /**
+   * Returns to the previous page without saving edits.
+   */
   const handleCloseClick = () => {
     history.go(-1);
   };

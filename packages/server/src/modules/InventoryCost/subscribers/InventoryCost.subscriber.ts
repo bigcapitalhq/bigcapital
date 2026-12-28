@@ -53,7 +53,9 @@ export class InventoryCostSubscriber {
 
     runAfterTransaction(
       trx,
-      /** A rolled-back invoice must not enqueue work or replace another sale's pending cost job. */
+      /**
+       * A rolled-back invoice must not enqueue work or replace another sale's pending cost job.
+       */
       async () => {
         try {
           await this.saleInvoicesCost.computeItemsCostByInventoryTransactions(

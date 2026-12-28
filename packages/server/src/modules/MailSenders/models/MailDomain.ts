@@ -10,17 +10,23 @@ export class MailDomain extends BaseModel {
   records!: MailDnsRecordDto[] | null;
   senders?: MailSender[];
 
-  /** Stores the active organization's sending domains. */
+  /**
+   * Stores the active organization's sending domains.
+   */
   static get tableName() {
     return 'mail_domains';
   }
 
-  /** Serializes DNS records when writing and restores the array when reading. */
+  /**
+   * Serializes DNS records when writing and restores the array when reading.
+   */
   static get jsonAttributes() {
     return ['records'];
   }
 
-  /** Groups the organization's mailboxes under their exact domain. */
+  /**
+   * Groups the organization's mailboxes under their exact domain.
+   */
   static get relationMappings() {
     const { MailSender } = require('./MailSender');
     return {
@@ -35,14 +41,20 @@ export class MailDomain extends BaseModel {
     };
   }
 
-  /** Defines domain registration and display queries. */
+  /**
+   * Defines domain registration and display queries.
+   */
   static get modifiers() {
     return {
-      /** Limits cleanup to existing provider registrations. */
+      /**
+       * Limits cleanup to existing provider registrations.
+       */
       connected(query: QueryBuilder<MailDomain>) {
         query.whereNotNull('resendId');
       },
-      /** Loads public DNS settings and their senders in creation order. */
+      /**
+       * Loads public DNS settings and their senders in creation order.
+       */
       forSettings(query: QueryBuilder<MailDomain>) {
         query
           .select('id', 'name', 'status', 'records')

@@ -6,7 +6,9 @@ import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.con
 import { app, orgainzationId } from '../init-app-test';
 import { authHeaders } from './gl';
 
-/** Resolves the same tenant connection used by authenticated requests. */
+/**
+ * Resolves the same tenant connection used by authenticated requests.
+ */
 export async function getTenantDb(): Promise<Knex> {
   const cls = app.get(ClsService);
   const tenantKnex = app.get<() => Knex>(TENANCY_DB_CONNECTION);
@@ -17,11 +19,15 @@ export async function getTenantDb(): Promise<Knex> {
   });
 }
 
-/** Sends an authenticated POST to the test tenant. */
+/**
+ * Sends an authenticated POST to the test tenant.
+ */
 export const post = (path: string, body: object) =>
   request(app.getHttpServer()).post(path).set(authHeaders()).send(body);
 
-/** Creates an isolated base-currency bank with no opening balance. */
+/**
+ * Creates an isolated base-currency bank with no opening balance.
+ */
 export async function createBankAccount(): Promise<number> {
   const account = await post('/accounts', {
     accountType: 'bank',
@@ -31,7 +37,9 @@ export async function createBankAccount(): Promise<number> {
   return account.body.id;
 }
 
-/** Completes a one-day statement clearing exactly one GL row. */
+/**
+ * Completes a one-day statement clearing exactly one GL row.
+ */
 export async function reconcileEntry(
   accountId: number,
   date: string,
@@ -52,7 +60,9 @@ export async function reconcileEntry(
   return draft.body.id;
 }
 
-/** Checks that a rejected change identifies the statement that must be undone. */
+/**
+ * Checks that a rejected change identifies the statement that must be undone.
+ */
 export async function expectLocked(
   attempt: request.Test,
   reconciliationId: number,
@@ -64,7 +74,9 @@ export async function expectLocked(
   });
 }
 
-/** Releases the statement links through the public undo command. */
+/**
+ * Releases the statement links through the public undo command.
+ */
 export async function undoReconciliation(
   reconciliationId: number,
 ): Promise<void> {

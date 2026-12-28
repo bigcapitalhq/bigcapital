@@ -67,7 +67,9 @@ export class LedgerStorageService {
     this.notifyLedgerChanged(trx);
   };
 
-  /** Locks the current postings before reading the links that protect them. */
+  /**
+   * Locks the current postings before reading the links that protect them.
+   */
   public async getReconciledReferenceEntries(
     referenceId: number,
     referenceType: string,
@@ -87,7 +89,9 @@ export class LedgerStorageService {
     );
   }
 
-  /** Rejects a full rewrite or deletion when any existing posting is reconciled. */
+  /**
+   * Rejects a full rewrite or deletion when any existing posting is reconciled.
+   */
   public async validateReferenceNotReconciled(
     referenceId: number,
     referenceType: string,
@@ -101,7 +105,9 @@ export class LedgerStorageService {
     if (link) throw reconciliationLockedError(link.reconciliationId);
   }
 
-  /** Reads current reconciliation links using the same lock order as posting deletion. */
+  /**
+   * Reads current reconciliation links using the same lock order as posting deletion.
+   */
   private reconciliationLinks(entryIds: number[], trx?: Knex.Transaction) {
     return this.reconciliationTransactionModel()
       .query(trx)
@@ -115,7 +121,9 @@ export class LedgerStorageService {
       .forUpdate();
   }
 
-  /** Rejects changes to ledger entries linked to a completed reconciliation. */
+  /**
+   * Rejects changes to ledger entries linked to a completed reconciliation.
+   */
   private async validateEntriesNotReconciled(
     entryIds: number[],
     trx?: Knex.Transaction,
@@ -125,7 +133,9 @@ export class LedgerStorageService {
     if (link) throw reconciliationLockedError(link.reconciliationId);
   }
 
-  /** Deletes the ledger entries and reverses their balances. */
+  /**
+   * Deletes the ledger entries and reverses their balances.
+   */
   public delete = async (ledger: ILedger, trx?: Knex.Transaction) => {
     // Retrieves the deleted rows before the deletion to sync them to
     // the ClickHouse analytics store.

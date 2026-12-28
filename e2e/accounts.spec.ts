@@ -227,7 +227,9 @@ test.describe('accounts chart', () => {
     await assets.hover({ position: { x: 120, y: 10 } });
     await expect
       .poll(
-        /** Read the tooltip position after Blueprint updates its placement. */
+        /**
+         * Read the tooltip position after Blueprint updates its placement.
+         */
         async () => (await tooltip.boundingBox())?.x,
       )
       .toBeGreaterThan(start!.x + 50);
@@ -258,7 +260,9 @@ test.describe('accounts chart', () => {
     const activeRow = '[aria-current="true"]';
     const title = guide.getByRole('heading', { level: 3 });
 
-    /** Measure spacing relative to the title so the dialog can recenter. */
+    /**
+     * Measure spacing relative to the title so the dialog can recenter.
+     */
     const sheetGap = async () => {
       const [heading, sheet] = await Promise.all([
         title.boundingBox(),
@@ -312,7 +316,9 @@ test.describe('accounts chart', () => {
     request,
   }) => {
     const auth = readApiAuth();
-    /** Creates a chart entry with an optional parent for this hierarchy. */
+    /**
+     * Creates a chart entry with an optional parent for this hierarchy.
+     */
     const addAccount = async (name: string, parentAccountId?: number) => {
       const code = accountCode();
       const response = await request.post('/api/accounts', {

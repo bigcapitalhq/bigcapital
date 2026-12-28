@@ -25,7 +25,9 @@ export class GetCurrentOrganizationService {
       .withGraphFetched('subscriptions')
       .modifyGraph(
         'subscriptions',
-        /** Use the same public billing data as the subscription endpoint. */
+        /**
+         * Use the same public billing data as the subscription endpoint.
+         */
         (query) => query.modify('publicSubscriptions'),
       )
       .withGraphFetched('metadata');

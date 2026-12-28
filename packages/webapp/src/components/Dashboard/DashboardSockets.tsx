@@ -11,7 +11,9 @@ import { notificationsKeys } from '@/hooks/query/notifications';
 import { usersKeys } from '@/hooks/query/users/query-keys';
 import { useAuthOrganizationId, useAuthToken } from '@/hooks/state';
 
-/** Keeps dashboard notifications connected to the active workspace. */
+/**
+ * Keeps dashboard notifications connected to the active workspace.
+ */
 export function DashboardSockets() {
   const client = useQueryClient();
   const token = useAuthToken();
@@ -47,7 +49,9 @@ export function DashboardSockets() {
       invalidateBankRecognitionQueries(client);
     });
 
-    /** Reloads the effective feature flags after the server revalidates a license. */
+    /**
+     * Reloads the effective feature flags after the server revalidates a license.
+     */
     socket.on('ENTERPRISE_LICENSE_CHANGED', () => {
       client.invalidateQueries({ queryKey: usersKeys.dashboardMeta() });
     });

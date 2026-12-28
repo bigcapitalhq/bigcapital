@@ -14,7 +14,9 @@ const Box = styled.div`
 interface AllTransactionsUncategorizedProps
   extends Pick<WithBankingActionsProps, 'closeMatchingTransactionAside'> {}
 
-/** Keeps the filter buttons and the displayed bank feed in sync with navigation. */
+/**
+ * Keeps the filter buttons and the displayed bank feed in sync with navigation.
+ */
 function AllTransactionsUncategorizedRoot({
   // #withBankingActions
   closeMatchingTransactionAside,

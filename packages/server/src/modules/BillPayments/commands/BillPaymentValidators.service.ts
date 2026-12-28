@@ -17,7 +17,9 @@ import {
 
 @Injectable()
 export class BillPaymentValidators {
-  /** Provides tenant models and ledger checks for bill payments. */
+  /**
+   * Provides tenant models and ledger checks for bill payments.
+   */
   constructor(
     private readonly ledgerStorage: LedgerStorageService,
 
@@ -36,7 +38,9 @@ export class BillPaymentValidators {
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Rejects changes that would replace a reconciled bill payment. */
+  /**
+   * Rejects changes that would replace a reconciled bill payment.
+   */
   public validatePaymentNotReconciled(
     billPaymentId: number,
     trx: Knex.Transaction,

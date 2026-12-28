@@ -146,7 +146,9 @@ function ReceiptActionsBarInner({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleReceipt' });
   };
 
-  /** Opens receipt preferences from the list toolbar. */
+  /**
+   * Opens receipt preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/receipts');
   };

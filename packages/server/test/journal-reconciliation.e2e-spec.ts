@@ -27,7 +27,9 @@ describe('Partially reconciled manual journals (e2e)', () => {
   let journalId: number;
   let reconciliationId: number;
 
-  /** Keeps the cleared credit fixed while changing the remaining allocation. */
+  /**
+   * Keeps the cleared credit fixed while changing the remaining allocation.
+   */
   const journal = (extra = 28) => ({
     date,
     publish: true,
@@ -39,7 +41,9 @@ describe('Partially reconciled manual journals (e2e)', () => {
     ],
   });
 
-  /** Posts a new balanced journal to the same bank. */
+  /**
+   * Posts a new balanced journal to the same bank.
+   */
   const create = async () => {
     const result = await post(path, {
       ...journal(),
@@ -48,18 +52,24 @@ describe('Partially reconciled manual journals (e2e)', () => {
     return result.body.id;
   };
 
-  /** Sends a complete journal replacement as the editor does. */
+  /**
+   * Sends a complete journal replacement as the editor does.
+   */
   const edit = (body: object) =>
     request(app.getHttpServer())
       .put(`${path}/${journalId}`)
       .set(authHeaders())
       .send(body);
 
-  /** Deletes a journal through the normal command. */
+  /**
+   * Deletes a journal through the normal command.
+   */
   const remove = (id: number) =>
     request(app.getHttpServer()).delete(`${path}/${id}`).set(authHeaders());
 
-  /** Reads both sides of the original reconciliation link and the account balance. */
+  /**
+   * Reads both sides of the original reconciliation link and the account balance.
+   */
   const state = async () => ({
     journal: await ManualJournal.query(db)
       .findById(journalId)
@@ -116,7 +126,9 @@ describe('Partially reconciled manual journals (e2e)', () => {
 
   /** Checks that the bank register tracks each line independently, including after undo. */
   it('marks only the reconciled line of a split journal in All Transactions', async () => {
-    /** Reads the bank register for the isolated journal. */
+    /**
+     * Reads the bank register for the isolated journal.
+     */
     const getRegister = async () => {
       const response = await request(app.getHttpServer())
         .get('/banking/transactions')

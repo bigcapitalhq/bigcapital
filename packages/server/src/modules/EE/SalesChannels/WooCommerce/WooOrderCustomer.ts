@@ -2,13 +2,17 @@ import { isEmail } from 'class-validator';
 import type { ChannelCustomer } from '@/modules/SalesChannels/ChannelOrderPreview';
 import type { WooOrder } from './WooCommerce.types';
 
-/** Use the same email validation as the native customer form. */
+/**
+ * Use the same email validation as the native customer form.
+ */
 function contactEmail(value?: string): string | undefined {
   const email = value?.trim();
   return email && isEmail(email) ? email : undefined;
 }
 
-/** Identify the buyer from billing details without treating a shipping recipient as the customer. */
+/**
+ * Identify the buyer from billing details without treating a shipping recipient as the customer.
+ */
 export function wooOrderCustomer({
   customer_id,
   billing,

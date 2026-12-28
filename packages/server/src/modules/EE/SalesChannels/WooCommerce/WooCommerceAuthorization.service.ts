@@ -50,19 +50,25 @@ const transition = `
   return 1
 `;
 
-/** Keeps browser verifiers and opaque callback IDs out of Redis keys and values. */
+/**
+ * Keeps browser verifiers and opaque callback IDs out of Redis keys and values.
+ */
 function digest(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-/** Avoids disclosing whether a callback, verifier or workspace matched a pending flow. */
+/**
+ * Avoids disclosing whether a callback, verifier or workspace matched a pending flow.
+ */
 function invalidApproval() {
   return new BadRequestException(
     'WooCommerce authorization is invalid or expired. Start again from Sales Channels.',
   );
 }
 
-/** Restricts the integration to fixed deployment URLs without credentials or tracking parameters. */
+/**
+ * Restricts the integration to fixed deployment URLs without credentials or tracking parameters.
+ */
 function configuredUrl(value: string | undefined) {
   if (!value || /[?#\\\s]/.test(value) || !URL.canParse(value)) return;
   const url = new URL(value);
@@ -71,14 +77,18 @@ function configuredUrl(value: string | undefined) {
 
 @Injectable()
 export class WooCommerceAuthorizationService {
-  /** Uses shared, expiring state so the callback can arrive on any API replica. */
+  /**
+   * Uses shared, expiring state so the callback can arrive on any API replica.
+   */
   constructor(
     private readonly config: ConfigService,
     private readonly redis: RedisService,
     private readonly secrets: WooCommerceCredentialsService,
   ) {}
 
-  /** Uses server-controlled delivery endpoints and permits a same-port loopback alias only for the development browser return. */
+  /**
+   * Uses server-controlled delivery endpoints and permits a same-port loopback alias only for the development browser return.
+   */
   private destinations(origin?: string) {
     const local = localWebapp(this.config);
     const base = local
@@ -109,7 +119,9 @@ export class WooCommerceAuthorizationService {
     };
   }
 
-  /** Uses the configured API address for deliveries even when the webapp is hosted separately. */
+  /**
+   * Uses the configured API address for deliveries even when the webapp is hosted separately.
+   */
   webhookUrl() {
     const destinations = this.destinations();
     if (!destinations)
@@ -119,12 +131,16 @@ export class WooCommerceAuthorizationService {
     return destinations.webhookUrl;
   }
 
-  /** Offers approval only when both the browser and server callbacks are configured. */
+  /**
+   * Offers approval only when both the browser and server callbacks are configured.
+   */
   available() {
     return !!this.destinations();
   }
 
-  /** Requests order reads and webhook management with a store approval and a separate proof held only by the initiating tab. */
+  /**
+   * Requests order reads and webhook management with a store approval and a separate proof held only by the initiating tab.
+   */
   async start(
     store: AuthorizeWooCommerceDto,
     owner: string,
@@ -165,12 +181,16 @@ export class WooCommerceAuthorizationService {
     return { authorizationUrl: url.href, flowId, verifier };
   }
 
-  /** Namespaces the opaque reference WooCommerce echoes in user_id. */
+  /**
+   * Namespaces the opaque reference WooCommerce echoes in user_id.
+   */
   private key(flowId: string) {
     return 'sales-channels:woocommerce:approval:' + digest(flowId);
   }
 
-  /** Reads a pending approval without relying on tenant headers in the public callback. */
+  /**
+   * Reads a pending approval without relying on tenant headers in the public callback.
+   */
   private async read(flowId: string) {
     const key = this.key(flowId);
     const raw = await this.redis.getOrThrow().get(key);
@@ -185,7 +205,9 @@ export class WooCommerceAuthorizationService {
     return { key, raw, approval, context };
   }
 
-  /** Stages one encrypted key pair or removes one flow without extending its lifetime. */
+  /**
+   * Stages one encrypted key pair or removes one flow without extending its lifetime.
+   */
   private async advance(key: string, raw: string, next?: Approval) {
     const args = next ? [raw, JSON.stringify(next)] : [raw];
     const changed = await this.redis
@@ -194,7 +216,9 @@ export class WooCommerceAuthorizationService {
     if (changed !== 1) throw invalidApproval();
   }
 
-  /** Accepts the server-to-server WooCommerce payload without authorizing a tenant write. */
+  /**
+   * Accepts the server-to-server WooCommerce payload without authorizing a tenant write.
+   */
   async receive(body: unknown) {
     const parsed = callbackSchema.safeParse(body);
     if (!parsed.success) throw invalidApproval();
@@ -212,7 +236,9 @@ export class WooCommerceAuthorizationService {
     await this.advance(key, raw, { ...approval, credentials });
   }
 
-  /** Consumes a matching user, workspace and tab once, including an explicit denial. */
+  /**
+   * Consumes a matching user, workspace and tab once, including an explicit denial.
+   */
   async finish(
     { flowId, verifier, approved }: FinishWooCommerceDto,
     owner: string,

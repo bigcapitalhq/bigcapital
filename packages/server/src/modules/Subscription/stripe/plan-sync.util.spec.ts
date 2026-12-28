@@ -1,6 +1,8 @@
 import { ensureStripeProductAndPrice } from './plan-sync.util';
 
-/** Mocks the Stripe catalog operations used during checkout. */
+/**
+ * Mocks the Stripe catalog operations used during checkout.
+ */
 const buildStripe = () => ({
   products: {
     create: jest.fn(),
@@ -12,7 +14,9 @@ const buildStripe = () => ({
   },
 });
 
-/** Builds a plan with optional billing terms and local Stripe identifiers. */
+/**
+ * Builds a plan with optional billing terms and local Stripe identifiers.
+ */
 const buildPlan = (overrides: Record<string, unknown> = {}) => ({
   slug: 'capital-basic-monthly',
   name: 'Capital Basic',
@@ -87,7 +91,9 @@ describe('ensureStripeProductAndPrice', () => {
     },
   ])(
     'creates the current $slug price on the existing Go product',
-    /** Verifies that a stored legacy price cannot override the current offer. */
+    /**
+     * Verifies that a stored legacy price cannot override the current offer.
+     */
     async ({ slug, interval, oldCents, price, cents }) => {
       const stripe = buildStripe();
       const recurring = { interval, interval_count: 1 };

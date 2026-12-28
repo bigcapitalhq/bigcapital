@@ -51,7 +51,9 @@ export const tenancyDatabaseConnectionFactory =
       },
       pool: { min: 0, max: 7 },
       ...mappers,
-      /** Preserve the configured database name's case when qualifying a system model. */
+      /**
+       * Preserve the configured database name's case when qualifying a system model.
+       */
       wrapIdentifier(identifier, wrap) {
         return identifier === SYSTEM_DATABASE_SCHEMA
           ? wrap(systemDatabase)

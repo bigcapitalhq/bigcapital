@@ -16,7 +16,9 @@ import { ServiceError } from './ServiceError';
 
 @Injectable()
 export class LinkItemImagesService {
-  /** Use the active tenant's tables and event emitter for gallery changes. */
+  /**
+   * Use the active tenant's tables and event emitter for gallery changes.
+   */
   constructor(
     private readonly eventEmitter: EventEmitter2,
     @Inject(Item.name)
@@ -25,7 +27,9 @@ export class LinkItemImagesService {
     private readonly itemImageModel: TenantModelProxy<typeof ItemImage>,
   ) {}
 
-  /** Reject ambiguous selections and group the uploads for one update per role. */
+  /**
+   * Reject ambiguous selections and group the uploads for one update per role.
+   */
   private groupLinks(links: ItemImageLinkDto[]) {
     const roles = new Map<ItemImageType, number[]>();
     const seen = new Set<number>();
@@ -73,7 +77,9 @@ export class LinkItemImagesService {
     return images;
   }
 
-  /** Apply the requested additions, removals and positions inside the item save transaction. */
+  /**
+   * Apply the requested additions, removals and positions inside the item save transaction.
+   */
   public async apply(
     item: Item,
     links: ItemImageLinkDto[],
@@ -130,7 +136,9 @@ export class LinkItemImagesService {
       if (
         imageOrder.length !== finalIds.size ||
         !imageOrder.every(
-          /** Consume each final ID once to reject stale, foreign or duplicate positions. */
+          /**
+           * Consume each final ID once to reject stale, foreign or duplicate positions.
+           */
           (id) => finalIds.delete(id),
         )
       ) {
@@ -146,7 +154,9 @@ export class LinkItemImagesService {
       item,
       oldImages: current,
       links: links.map(
-        /** Keep the validated link commands independent of subscriber changes. */
+        /**
+         * Keep the validated link commands independent of subscriber changes.
+         */
         ({ id, type }) => ({ id, type }),
       ),
       removedImageIds: [...release],

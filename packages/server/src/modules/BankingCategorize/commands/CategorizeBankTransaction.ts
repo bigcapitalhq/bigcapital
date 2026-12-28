@@ -34,7 +34,9 @@ export class CategorizeBankTransaction {
     >,
   ) {}
 
-  /** Posts one cashflow only if every selected feed row can be claimed. */
+  /**
+   * Posts one cashflow only if every selected feed row can be claimed.
+   */
   public async categorize(
     uncategorizedTransactionId: number | Array<number>,
     categorizeDTO: CategorizeBankTransactionDto,

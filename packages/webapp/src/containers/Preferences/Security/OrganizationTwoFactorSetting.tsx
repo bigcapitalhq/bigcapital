@@ -26,7 +26,9 @@ export function OrganizationTwoFactorSetting() {
   }
   const required = !!data?.required;
 
-  /** Saves the organization's two-factor requirement immediately. */
+  /**
+   * Saves the organization's two-factor requirement immediately.
+   */
   const handleChange = () => {
     update({ required: !required })
       .then(() =>

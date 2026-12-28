@@ -21,12 +21,16 @@ const AccountTransactionsAllBootContext =
     {} as AccountTransactionsAllContextValue,
   );
 
-/** Reads the register's transactions array, which the SDK exposes as unknown rows. */
+/**
+ * Reads the register's transactions array, which the SDK exposes as unknown rows.
+ */
 function getAccountTransactions(page: BankingTransactionsListResponse) {
   return (page.transactions ?? []) as AccountTransactionRow[];
 }
 
-/** Supplies all transactions for the current bank account. */
+/**
+ * Supplies all transactions for the current bank account.
+ */
 function AccountTransactionsAllProvider({
   children,
 }: AccountTransactionsAllProviderProps) {
@@ -49,7 +53,9 @@ function AccountTransactionsAllProvider({
     isCashflowTransactionsSuccess ? cashflowTransactionsPages : undefined,
     getAccountTransactions,
   );
-  /** Fetches another page when the end of the register enters the viewport. */
+  /**
+   * Fetches another page when the end of the register enters the viewport.
+   */
   const handleObserverInteract = React.useCallback(() => {
     if (!isCashFlowTransactionsFetching && hasCashflowTransactionsNextPage) {
       fetchNextTransactionsPage();
@@ -76,7 +82,9 @@ function AccountTransactionsAllProvider({
   );
 }
 
-/** Reads the current account's register and loading state. */
+/**
+ * Reads the current account's register and loading state.
+ */
 const useAccountTransactionsAllContext = () =>
   React.useContext(AccountTransactionsAllBootContext);
 

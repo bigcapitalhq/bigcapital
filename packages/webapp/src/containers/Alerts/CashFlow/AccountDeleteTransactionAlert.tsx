@@ -38,12 +38,16 @@ function AccountDeleteTransactionAlertInner({
   const { mutateAsync: deleteTransactionMutate, isPending: isLoading } =
     useDeleteCashflowTransaction();
 
-  /** Dismisses the confirmation without changing the transaction. */
+  /**
+   * Dismisses the confirmation without changing the transaction.
+   */
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
 
-  /** Closes the drawer only when the server confirms the deletion. */
+  /**
+   * Closes the drawer only when the server confirms the deletion.
+   */
   const handleConfirmDelete = async () => {
     try {
       await deleteTransactionMutate(referenceId);

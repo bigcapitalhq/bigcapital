@@ -69,7 +69,9 @@ export class PublishExpense {
     });
   }
 
-  /** Checks that publishing the draft can safely replace any existing postings. */
+  /**
+   * Checks that publishing the draft can safely replace any existing postings.
+   */
   async validate(expenseId: number, trx: Knex.Transaction): Promise<Expense> {
     // Re-read the expense with a row lock to validate against current state.
     const oldExpense = await this.expenseModel()

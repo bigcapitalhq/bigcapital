@@ -21,7 +21,9 @@ interface IDashboardBootMeta {
 }
 
 export class DashboardService {
-  /** Resolve workspace permissions, licensed features and feedback availability. */
+  /**
+   * Resolve workspace permissions, licensed features and feedback availability.
+   */
   constructor(
     private readonly featuresManager: FeaturesManager,
     private readonly feedback: FeedbackService,

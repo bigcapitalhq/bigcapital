@@ -45,7 +45,9 @@ export interface ChannelSale {
 
 const importedSale = { suppressCustomerNotifications: true };
 
-/** Requires an amount that fits both the currency and the native balance column. */
+/**
+ * Requires an amount that fits both the currency and the native balance column.
+ */
 function validAmount(value: number, precision: number): boolean {
   return (
     Number.isFinite(value) &&
@@ -56,12 +58,16 @@ function validAmount(value: number, precision: number): boolean {
   );
 }
 
-/** Calculates a net unit price at the precision supported by items_entries.rate. */
+/**
+ * Calculates a net unit price at the precision supported by items_entries.rate.
+ */
 function unitPrice(line: ChannelSale['lines'][number]) {
   return bignumber(line.amount).div(line.quantity).toDecimalPlaces(5);
 }
 
-/** Verifies that native unit prices and taxes reproduce the source line at ledger precision. */
+/**
+ * Verifies that native unit prices and taxes reproduce the source line at ledger precision.
+ */
 export function canPostChannelLine(
   line: ChannelSale['lines'][number],
   precision: number,
@@ -91,7 +97,9 @@ export function canPostChannelLine(
 
 @Injectable()
 export class ChannelPostingService {
-  /** Uses the native sales commands in the approving user's tenant context. */
+  /**
+   * Uses the native sales commands in the approving user's tenant context.
+   */
   constructor(
     private readonly invoices: CreateSaleInvoice,
     private readonly payments: CreatePaymentReceivedService,
@@ -100,7 +108,9 @@ export class ChannelPostingService {
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
   ) {}
 
-  /** Finds existing native references for a whole preview page or one approval. */
+  /**
+   * Finds existing native references for a whole preview page or one approval.
+   */
   async findDuplicateReferences(
     references: string[],
     trx?: Knex.Transaction,
@@ -109,7 +119,9 @@ export class ChannelPostingService {
     const duplicates = new Set<string>();
     if (!references.length) return duplicates;
 
-    /** Add matching references without loading the complete document or payment. */
+    /**
+     * Add matching references without loading the complete document or payment.
+     */
     async function collect<
       T extends SaleInvoice | SaleReceipt | PaymentReceived,
     >(query: QueryBuilder<T>) {
@@ -124,7 +136,9 @@ export class ChannelPostingService {
     return duplicates;
   }
 
-  /** Issues and settles one approved sale in the transaction holding its import claim. */
+  /**
+   * Issues and settles one approved sale in the transaction holding its import claim.
+   */
   async post(
     sale: ChannelSale,
     trx: Knex.Transaction,
@@ -132,7 +146,9 @@ export class ChannelPostingService {
     const { net, tax } = await this.validateSale(sale, trx);
     const date = moment(sale.date, 'YYYY-MM-DD', true).toDate();
     const hasItems = sale.lines.some(
-      /** Account-only invoices do not move stock. */
+      /**
+       * Account-only invoices do not move stock.
+       */
       (line) => !!line.itemId,
     );
     let warehouseId: number | undefined;
@@ -160,7 +176,9 @@ export class ChannelPostingService {
         discount: 0,
         adjustment: 0,
         entries: sale.lines.map(
-          /** Import post-coupon amounts once and let native invoicing move stock for linked items. */
+          /**
+           * Import post-coupon amounts once and let native invoicing move stock for linked items.
+           */
           (line, index) => ({
             index: index + 1,
             itemId: line.itemId,
@@ -214,7 +232,9 @@ export class ChannelPostingService {
     return { invoiceId: invoice.id, paymentId: payment.id };
   }
 
-  /** Locks the current mappings and rechecks the approved total before issuing anything. */
+  /**
+   * Locks the current mappings and rechecks the approved total before issuing anything.
+   */
   private async validateSale(sale: ChannelSale, trx: Knex.Transaction) {
     const metadata = await this.tenancy.getTenantMetadata();
     const precision = currencyDecimals(sale.currency);
@@ -313,7 +333,9 @@ export class ChannelPostingService {
     return { net: net.toNumber(), tax: tax.toNumber() };
   }
 
-  /** Rejects missing or unbalanced subscriber writes before the caller commits the claim. */
+  /**
+   * Rejects missing or unbalanced subscriber writes before the caller commits the claim.
+   */
   private async verifyPosting(
     sale: ChannelSale,
     invoiceId: number,

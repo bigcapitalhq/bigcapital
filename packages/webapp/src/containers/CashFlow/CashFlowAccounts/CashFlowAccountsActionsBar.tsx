@@ -95,7 +95,9 @@ function CashFlowAccountsActionsBarInner({
     const checked = event.target.checked;
     setCashflowAccountsTableState({ inactiveMode: checked });
   };
-  /** Handles the connect button click by routing unpaid Cloud users to Billing. */
+  /**
+   * Handles the connect button click by routing unpaid Cloud users to Billing.
+   */
   const handleConnectToBank = () => {
     if (requiresSubscription) {
       history.push('/preferences/billing');

@@ -48,7 +48,9 @@ export class LedgerContactsBalanceStorage {
 
     await Promise.all(
       effectedContactsIds.map(
-        /** Fails the posting when a contact balance cannot be updated. */
+        /**
+         * Fails the posting when a contact balance cannot be updated.
+         */
         (contactId) =>
           saveContactsBalanceQueue.pushAsync({
             contactId,

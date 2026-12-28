@@ -27,7 +27,9 @@ const neither = {
   canCreateCustomers: false,
 };
 
-/** Isolates the selected store's settings writes and independent sync and posting queues. */
+/**
+ * Isolates the selected store's settings writes and independent sync and posting queues.
+ */
 function fixture() {
   const db = {};
   const cls = { get: jest.fn().mockReturnValue(42) };

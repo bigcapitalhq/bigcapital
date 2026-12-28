@@ -10,7 +10,9 @@ interface DashboardSearchButtonProps {
   isLoading?: boolean;
 }
 
-/** Opens the list search field and lets the user clear its current value. */
+/**
+ * Opens the list search field and lets the user clear its current value.
+ */
 export function DashboardSearchButton({
   value,
   onChange,

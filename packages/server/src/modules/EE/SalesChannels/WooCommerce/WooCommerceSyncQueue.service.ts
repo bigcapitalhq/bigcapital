@@ -32,12 +32,16 @@ export const retryOptions = {
 export class WooCommerceSyncQueue implements OnApplicationBootstrap {
   private readonly logger = new Logger(WooCommerceSyncQueue.name);
 
-  /** Shares a single BullMQ queue across order reads and optional stock updates. */
+  /**
+   * Shares a single BullMQ queue across order reads and optional stock updates.
+   */
   constructor(
     @InjectQueue(WOOCOMMERCE_SYNC_QUEUE) private readonly queue: Queue,
   ) {}
 
-  /** Keeps test applications isolated from the installation's live scheduler. */
+  /**
+   * Keeps test applications isolated from the installation's live scheduler.
+   */
   async onApplicationBootstrap(): Promise<void> {
     if (!runSyncWorker) return;
     try {
@@ -47,7 +51,9 @@ export class WooCommerceSyncQueue implements OnApplicationBootstrap {
     }
   }
 
-  /** Upserts one quarter-hour schedule across server replicas and development restarts. */
+  /**
+   * Upserts one quarter-hour schedule across server replicas and development restarts.
+   */
   async registerScan(): Promise<void> {
     await this.queue.upsertJobScheduler(
       SCAN_JOB,
@@ -56,7 +62,9 @@ export class WooCommerceSyncQueue implements OnApplicationBootstrap {
     );
   }
 
-  /** Discovers connected stores inside a licensed tenant worker. */
+  /**
+   * Discovers connected stores inside a licensed tenant worker.
+   */
   async enqueueTenant(organizationId: string): Promise<void> {
     await this.queue.add(
       DISPATCH_JOB,
@@ -68,7 +76,9 @@ export class WooCommerceSyncQueue implements OnApplicationBootstrap {
     );
   }
 
-  /** Coalesces pending scans or identical deliveries while preserving distinct changes to one order. */
+  /**
+   * Coalesces pending scans or identical deliveries while preserving distinct changes to one order.
+   */
   async enqueueStore(
     organizationId: string,
     channelId: number,
@@ -85,7 +95,9 @@ export class WooCommerceSyncQueue implements OnApplicationBootstrap {
     });
   }
 
-  /** Coalesces stock events into one writer per connection, even across server replicas. */
+  /**
+   * Coalesces stock events into one writer per connection, even across server replicas.
+   */
   async enqueueStock(organizationId: string, channelId: number): Promise<void> {
     try {
       await this.queue.add(

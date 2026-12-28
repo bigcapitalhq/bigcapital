@@ -27,7 +27,9 @@ type WorkspaceInactivateDialogPayload = {
   isActive?: boolean;
 };
 
-/** Confirm the requested change to workspace access. */
+/**
+ * Confirm the requested change to workspace access.
+ */
 function WorkspaceInactivateDialog({
   dialogName,
   isOpen,

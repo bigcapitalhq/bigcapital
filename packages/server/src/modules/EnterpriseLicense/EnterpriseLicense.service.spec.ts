@@ -30,19 +30,27 @@ beforeEach(() => {
 });
 afterEach(jest.restoreAllMocks);
 
-/** Simulates one shared credential with atomic updates across requests. */
+/**
+ * Simulates one shared credential with atomic updates across requests.
+ */
 function keyStore() {
   let saved: string | null = null;
   return {
-    /** Reads only the shared encrypted credential. */
+    /**
+     * Reads only the shared encrypted credential.
+     */
     read: jest.fn(async () => saved),
-    /** Removes only the matching encrypted credential. */
+    /**
+     * Removes only the matching encrypted credential.
+     */
     remove: jest.fn(async (expected: string) => {
       if (saved !== expected) return false;
       saved = null;
       return true;
     }),
-    /** Accepts a write only if no competing activation has changed the key. */
+    /**
+     * Accepts a write only if no competing activation has changed the key.
+     */
     replace: jest.fn(async (previous: string | null, encrypted: string) => {
       if (saved !== previous) return false;
       saved = encrypted;
@@ -51,7 +59,9 @@ function keyStore() {
   };
 }
 
-/** Builds an installation whose organizations share one license and separate settings. */
+/**
+ * Builds an installation whose organizations share one license and separate settings.
+ */
 function featureContext(keys = keyStore()) {
   const config = new ConfigService({
     jwt: { secret: 'test-only-jwt-secret' },
@@ -60,7 +70,9 @@ function featureContext(keys = keyStore()) {
   const notify = jest.spyOn(emitter, 'emit');
   const client = new EnterpriseLicenseClient();
   jest.spyOn(client, 'validate').mockImplementation(
-    /** Only the test installation accepts this key without an HTTP request. */
+    /**
+     * Only the test installation accepts this key without an HTTP request.
+     */
     async (key) => key === mockKey,
   );
   const status = new EnterpriseLicenseStatus(emitter);
@@ -71,7 +83,9 @@ function featureContext(keys = keyStore()) {
     status,
   );
 
-  /** Opens a new tenant's settings and feature services on this server. */
+  /**
+   * Opens a new tenant's settings and feature services on this server.
+   */
   function organization() {
     const store = new SettingsStore(new EntityRepository());
     const save = jest.spyOn(store, 'save').mockResolvedValue(undefined);
@@ -391,7 +405,9 @@ describe('Enterprise license revalidation', () => {
     const { license, client } = featureContext();
     await license.validateAndActivate(mockKey);
     jest.spyOn(client, 'validate').mockImplementationOnce(
-      /** Revoke the key while validation is in flight. */
+      /**
+       * Revoke the key while validation is in flight.
+       */
       async () => license.revoke(mockKey),
     );
     await expect(license.validateAndActivate(mockKey)).rejects.toThrow(
@@ -419,7 +435,9 @@ describe('Enterprise license revalidation', () => {
     await license.validateAndActivate(mockKey);
     const encryptedKey = await keys.read();
     jest.spyOn(client, 'validate').mockImplementationOnce(
-      /** Simulates a replacement completing while the old key is being checked. */
+      /**
+       * Simulates a replacement completing while the old key is being checked.
+       */
       async () => {
         await keys.replace(encryptedKey, 'replacement');
         return false;

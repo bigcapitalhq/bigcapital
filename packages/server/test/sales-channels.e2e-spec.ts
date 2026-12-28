@@ -116,7 +116,9 @@ beforeEach(function enableConnectorLicense() {
     .mockResolvedValue(undefined);
 });
 
-/** Runs the tenant job on demand so no test relies on the wall clock or a shared worker. */
+/**
+ * Runs the tenant job on demand so no test relies on the wall clock or a shared worker.
+ */
 async function runSync(
   change?: WooCommerceSyncChange,
   name = SYNC_JOB,
@@ -134,13 +136,17 @@ async function runSync(
     data: { organizationId: orgainzationId, channelId, change },
     attemptsMade: 0,
     opts: { attempts: 3 },
-    /** Let the test run the next batch without scheduling a real Redis job. */
+    /**
+     * Let the test run the next batch without scheduling a real Redis job.
+     */
     moveToDelayed: () => Promise.resolve(),
   };
   return processor.process(job as Job<WooCommerceSyncJob>);
 }
 
-/** Run a captured job in the posting worker's own tenant and user context. */
+/**
+ * Run a captured job in the posting worker's own tenant and user context.
+ */
 async function runAutoPost(name: string, data: WooCommerceAutoPostJob) {
   const processor = await app.resolve(WooCommerceAutoPostProcessor);
   const job: Partial<Job<WooCommerceAutoPostJob>> = {
@@ -171,12 +177,16 @@ process.env.WOOCOMMERCE_AUTH_CALLBACK_URL = callbackUrl;
 process.env.WOOCOMMERCE_WEBHOOK_URL = '';
 const webhookBase = 'https://api.example.test/api' + route + '/webhooks/';
 
-/** Simulates WooCommerce calling back synchronously on each webhook creation. */
+/**
+ * Simulates WooCommerce calling back synchronously on each webhook creation.
+ */
 function mockWebhooks() {
   const client = app.get(WooCommerceClient);
   let nextId = 20;
   const create = jest.spyOn(client, 'createWebhook').mockImplementation(
-    /** Deliver the initial form ping through the public API before returning an ID. */
+    /**
+     * Deliver the initial form ping through the public API before returning an ID.
+     */
     async (_store, _credentials, _topic, url) => {
       expect(url.startsWith(webhookBase)).toBe(true);
       const id = ++nextId;
@@ -194,7 +204,9 @@ function mockWebhooks() {
   return { create, remove };
 }
 
-/** Restores the process environment even if application startup or the fixture fails. */
+/**
+ * Restores the process environment even if application startup or the fixture fails.
+ */
 function restoreFixture() {
   for (const [key, value] of Object.entries(previousEnv)) {
     if (value === undefined) delete process.env[key];
@@ -202,17 +214,23 @@ function restoreFixture() {
   }
 }
 
-/** Starts each Jest retry with a clean WooCommerce client. */
+/**
+ * Starts each Jest retry with a clean WooCommerce client.
+ */
 function restoreClient() {
   jest.restoreAllMocks();
 }
 afterEach(restoreClient);
 afterAll(restoreFixture);
 
-/** Exercise the real driver and ORM errors without changing the tenant schema. */
+/**
+ * Exercise the real driver and ORM errors without changing the tenant schema.
+ */
 async function pendingChannelMigration() {
   class UnmigratedChannel extends SalesChannel {
-    /** Simulate a workspace that does not have the channel table yet. */
+    /**
+     * Simulate a workspace that does not have the channel table yet.
+     */
     static get tableName() {
       return 'unmigrated_sales_channels';
     }
@@ -221,7 +239,9 @@ async function pendingChannelMigration() {
   const missingTable = await UnmigratedChannel.query(db)
     .first()
     .catch(
-      /** Retain the wrapped MariaDB error for the same checks made by invoice reads. */
+      /**
+       * Retain the wrapped MariaDB error for the same checks made by invoice reads.
+       */
       (error: unknown) => error,
     );
   expect(isMissingChannelSchema(missingTable)).toBe(true);
@@ -230,7 +250,9 @@ async function pendingChannelMigration() {
     .select('stockSyncVersion', 'unmigrated.syncCursor')
     .first()
     .catch(
-      /** The selected stock column appears in the SQL but is not the missing field. */
+      /**
+       * The selected stock column appears in the SQL but is not the missing field.
+       */
       (error: unknown) => error,
     );
   expect(isMissingChannelSchema(missingColumn, 'syncCursor')).toBe(true);
@@ -242,14 +264,20 @@ it(
   pendingChannelMigration,
 );
 
-/** Overrides only the metadata returned to this test without changing the organization. */
+/**
+ * Overrides only the metadata returned to this test without changing the organization.
+ */
 function useBaseCurrency(currency: string) {
   const getTenant = TenancyContext.prototype.getTenant;
   jest.spyOn(TenancyContext.prototype, 'getTenant').mockImplementation(
-    /** Keep the normal request-scoped tenant lookup and its Objection query builder. */
+    /**
+     * Keep the normal request-scoped tenant lookup and its Objection query builder.
+     */
     function (this: TenancyContext, withMetadata) {
       return getTenant.call(this, withMetadata).runAfter(
-        /** Set the base currency on this query's in-memory metadata. */
+        /**
+         * Set the base currency on this query's in-memory metadata.
+         */
         (tenant) => {
           if (tenant?.metadata) tenant.metadata.baseCurrency = currency;
           return tenant;
@@ -259,7 +287,9 @@ function useBaseCurrency(currency: string) {
   );
 }
 
-/** Builds a paid order with a coupon, two units of merchandise and taxable shipping. */
+/**
+ * Builds a paid order with a coupon, two units of merchandise and taxable shipping.
+ */
 function paidOrder(currency: string, date: string): WooOrder {
   const id = randomInt(100000000, 1000000000);
   const timestamp = date + 'T12:00:00';
@@ -327,7 +357,9 @@ function paidOrder(currency: string, date: string): WooOrder {
   };
 }
 
-/** Reads the channel through the public API and normalizes the response keys. */
+/**
+ * Reads the channel through the public API and normalizes the response keys.
+ */
 async function state(channelId?: number): Promise<SalesChannelDto> {
   const response = await request(app.getHttpServer())
     .get(route)
@@ -337,7 +369,9 @@ async function state(channelId?: number): Promise<SalesChannelDto> {
   return snakeToCamel(response.body);
 }
 
-/** Removes only this fixture's credentials while preserving the store's order history. */
+/**
+ * Removes only this fixture's credentials while preserving the store's order history.
+ */
 async function disconnectTestStore() {
   const current = await state();
   if (current.storeUrl === storeUrl && current.status !== 'disconnected') {
@@ -348,7 +382,9 @@ async function disconnectTestStore() {
   }
 }
 
-/** Verifies the native approval link and prepares separate store and browser requests. */
+/**
+ * Verifies the native approval link and prepares separate store and browser requests.
+ */
 async function beginAuthorization(
   version: number,
   urlString = storeUrl,
@@ -383,14 +419,18 @@ async function beginAuthorization(
   };
 }
 
-/** Simulates WooCommerce sending keys without a session or organization header. */
+/**
+ * Simulates WooCommerce sending keys without a session or organization header.
+ */
 function deliverKeys(body: object) {
   return request(app.getHttpServer())
     .post(authorize + '/callback')
     .send(body);
 }
 
-/** Connect two stores concurrently without duplicating the workspace's default accounting records. */
+/**
+ * Connect two stores concurrently without duplicating the workspace's default accounting records.
+ */
 async function defaultMappings() {
   mockWebhooks();
   jest.spyOn(app.get(WooCommerceClient), 'probe').mockResolvedValue(undefined);
@@ -436,7 +476,9 @@ async function defaultMappings() {
     const ids = new Map<string, number>();
     for (const account of accounts) {
       const prior = existing.find(
-        /** Preserve any code the workspace already assigned to this account. */
+        /**
+         * Preserve any code the workspace already assigned to this account.
+         */
         (row) => row.id === account.id,
       );
       expect(account.code).toBe(prior?.code ?? null);
@@ -467,7 +509,9 @@ it(
   defaultMappings,
 );
 
-/** Requires both a valid store callback and the authenticated browser's one-time verifier. */
+/**
+ * Requires both a valid store callback and the authenticated browser's one-time verifier.
+ */
 async function authorizeStore() {
   const { create, remove } = mockWebhooks();
   await post(route + '/connect', {}).expect(404);
@@ -563,7 +607,9 @@ it(
   authorizeStore,
 );
 
-/** Verifies raw signatures, tenant isolation, idempotence and notification lifetime. */
+/**
+ * Verifies raw signatures, tenant isolation, idempotence and notification lifetime.
+ */
 async function orderNotifications() {
   const { create, remove } = mockWebhooks();
   const client = app.get(WooCommerceClient);
@@ -581,7 +627,9 @@ async function orderNotifications() {
   const date = new Date().toISOString().slice(0, 10);
   const window = { from_date: date, to_date: date };
 
-  /** Signs the exact wire bytes and supplies an unrelated tenant header to exercise routing. */
+  /**
+   * Signs the exact wire bytes and supplies an unrelated tenant header to exercise routing.
+   */
   function notify(body = payload, signed = body) {
     return request(app.getHttpServer())
       .post(path)
@@ -641,7 +689,9 @@ async function orderNotifications() {
     expect((await state()).records).toEqual(updated.records);
     expect(orders).not.toHaveBeenCalled();
     orders.mockImplementationOnce(
-      /** An event received during a scan still needs a later refresh. */
+      /**
+       * An event received during a scan still needs a later refresh.
+       */
       async () => {
         await notify(JSON.stringify({ id: 92, meta_data: 'x'.repeat(150_000) }))
           .set('X-WC-Webhook-ID', '22')
@@ -682,7 +732,9 @@ it(
   orderNotifications,
 );
 
-/** Proves a store without reachable webhooks still reads orders and late refunds without posting. */
+/**
+ * Proves a store without reachable webhooks still reads orders and late refunds without posting.
+ */
 async function scheduledSync() {
   const { create, remove } = mockWebhooks();
   create.mockResolvedValueOnce(25);
@@ -700,7 +752,9 @@ async function scheduledSync() {
   await deliverKeys(callback).expect(200);
   const connection = await post(finish, approval).expect(200);
   const binding = { provider: 'woocommerce' };
-  /** Reads the persisted polling boundary independently of the last preview time. */
+  /**
+   * Reads the persisted polling boundary independently of the last preview time.
+   */
   async function cursor() {
     const row = await SalesChannel.query(db)
       .select('syncCursor')
@@ -826,12 +880,16 @@ it(
   scheduledSync,
 );
 
-/** Limit each bulk decision to the local order and revision the user reviewed. */
+/**
+ * Limit each bulk decision to the local order and revision the user reviewed.
+ */
 function selectedOrder({ id, revision }: SalesChannelDto['records'][number]) {
   return { id, revision };
 }
 
-/** Exercise reversible bulk decisions without posting or contacting the store again. */
+/**
+ * Exercise reversible bulk decisions without posting or contacting the store again.
+ */
 async function bulkOrderDecisions() {
   const initial = await state();
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
@@ -869,7 +927,9 @@ async function bulkOrderDecisions() {
       action: 'exclude',
       records: Array.from(
         { length: 101 },
-        /** Distinct IDs isolate the batch size limit from duplicate validation. */
+        /**
+         * Distinct IDs isolate the batch size limit from duplicate validation.
+         */
         (_, index) => ({ id: index + 1, revision: records[0].revision }),
       ),
     }).expect(400);
@@ -917,12 +977,16 @@ it(
   bulkOrderDecisions,
 );
 
-/** Verifies the same organization-local lower bound across manual, scheduled and webhook reads. */
+/**
+ * Verifies the same organization-local lower bound across manual, scheduled and webhook reads.
+ */
 async function transactionStartDate() {
   const zone = 'America/New_York';
   const getMetadata = TenancyContext.prototype.getTenantMetadata;
   jest.spyOn(TenancyContext.prototype, 'getTenantMetadata').mockImplementation(
-    /** Make the test independent of the fixture's timezone and the server's local clock. */
+    /**
+     * Make the test independent of the fixture's timezone and the server's local clock.
+     */
     async function (this: TenancyContext) {
       const metadata = await getMetadata.call(this);
       metadata.timezone = zone;
@@ -953,7 +1017,9 @@ async function transactionStartDate() {
   await deliverKeys(callback).expect(200);
   const connected = await post(finish, approval).expect(200);
 
-  /** Saves a date alongside a previously enabled stock preference. */
+  /**
+   * Saves a date alongside a previously enabled stock preference.
+   */
   function saveDate(version: number, date: unknown) {
     return request(app.getHttpServer())
       .put(route + '/preferences')
@@ -965,7 +1031,9 @@ async function transactionStartDate() {
       });
   }
 
-  /** Reads the independent order and inventory checkpoints. */
+  /**
+   * Reads the independent order and inventory checkpoints.
+   */
   function progress() {
     return SalesChannel.query(db)
       .select('syncCursor', 'stockSyncVersion')
@@ -1080,7 +1148,9 @@ it(
   transactionStartDate,
 );
 
-/** Tracks only eligible order products and reuses each store's matches across manual and webhook syncs. */
+/**
+ * Tracks only eligible order products and reuses each store's matches across manual and webhook syncs.
+ */
 async function productTracking() {
   mockWebhooks();
   const db = await getTenantDb();
@@ -1091,7 +1161,9 @@ async function productTracking() {
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
   jest.spyOn(client, 'refunds').mockResolvedValue([]);
 
-  /** Keep each discounted sale balanced while varying the ordered product. */
+  /**
+   * Keep each discounted sale balanced while varying the ordered product.
+   */
   function sale(id: number, name: string, sku: string, variation = 0) {
     const order = paidOrder(currency, date);
     Object.assign(order.line_items[0], {
@@ -1113,7 +1185,9 @@ async function productTracking() {
     parent_id: 0,
   };
   const catalog = jest.spyOn(client, 'productsById').mockImplementation(
-    /** The store only has catalog details for the new simple product. */
+    /**
+     * The store only has catalog details for the new simple product.
+     */
     async (_url, _keys, ids) =>
       new Map<number, WooProduct>(
         ids.includes(product.id) ? [[product.id, product]] : [],
@@ -1143,7 +1217,9 @@ async function productTracking() {
   const items = Item.query(db).where('name', 'like', prefix + '%');
   const links = SalesChannelProduct.query(db).where({ channelId });
 
-  /** Change just product tracking on the isolated store. */
+  /**
+   * Change just product tracking on the isolated store.
+   */
   function track(version: number, enabled: boolean) {
     return request(app.getHttpServer())
       .put(route + '/preferences')
@@ -1288,7 +1364,9 @@ it(
   productTracking,
 );
 
-/** Change only customer tracking on the selected connection. */
+/**
+ * Change only customer tracking on the selected connection.
+ */
 function trackCustomers(channelId: number, version: number, enabled: boolean) {
   return request(app.getHttpServer())
     .put(route + '/preferences')
@@ -1302,7 +1380,9 @@ function trackCustomers(channelId: number, version: number, enabled: boolean) {
     .expect(200);
 }
 
-/** Exercise opt-in, matching, de-duplication and background imports with the tenant's real contacts. */
+/**
+ * Exercise opt-in, matching, de-duplication and background imports with the tenant's real contacts.
+ */
 async function customerTracking() {
   mockWebhooks();
   const db = await getTenantDb();
@@ -1313,7 +1393,9 @@ async function customerTracking() {
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
   jest.spyOn(client, 'refunds').mockResolvedValue([]);
 
-  /** Build separate orders without using the buyer's name as an identity. */
+  /**
+   * Build separate orders without using the buyer's name as an identity.
+   */
   function sale(customerId: number, email: string): WooOrder {
     return {
       ...paidOrder(currency, date),
@@ -1524,7 +1606,9 @@ it(
   customerTracking,
 );
 
-/** Exercise opt-in, background posting and retries against real invoices and payments. */
+/**
+ * Exercise opt-in, background posting and retries against real invoices and payments.
+ */
 async function automaticPosting() {
   mockWebhooks();
   const queue = app.get(WooCommerceAutoPostQueue);
@@ -1543,10 +1627,14 @@ async function automaticPosting() {
   jest.spyOn(client, 'refunds').mockResolvedValue([]);
   jest.spyOn(client, 'orders').mockResolvedValue(orders);
   jest.spyOn(client, 'order').mockImplementation(
-    /** Revalidate each order against the store's latest status. */
+    /**
+     * Revalidate each order against the store's latest status.
+     */
     async (_url, _keys, id) =>
       orders.find(
-        /** Resolve the exact order requested by the worker or posting command. */
+        /**
+         * Resolve the exact order requested by the worker or posting command.
+         */
         (order) => String(order.id) === id,
       ),
   );
@@ -1557,7 +1645,9 @@ async function automaticPosting() {
   const channelId = connected.body.id;
   const target = { channel_id: channelId };
 
-  /** Verify the requested scope and return only the jobs the readiness worker selected. */
+  /**
+   * Verify the requested scope and return only the jobs the readiness worker selected.
+   */
   async function findReady(selection?: ChannelAutoPostSelection) {
     expect(check).toHaveBeenCalledTimes(1);
     const [[organizationId, storeId, scope]] = check.mock.calls;
@@ -1580,7 +1670,9 @@ async function automaticPosting() {
     return jobs;
   }
 
-  /** Deliver one queued revision independently so failures and replays are deterministic. */
+  /**
+   * Deliver one queued revision independently so failures and replays are deterministic.
+   */
   function postOrder({ id, revision }: ReturnType<typeof selectedOrder>) {
     return runAutoPost(POST_ORDER_JOB, {
       organizationId: orgainzationId,
@@ -1590,7 +1682,9 @@ async function automaticPosting() {
     });
   }
 
-  /** Change just the automatic posting preference on this connection. */
+  /**
+   * Change just the automatic posting preference on this connection.
+   */
   function autoPost(version: number, enabled?: boolean) {
     return request(app.getHttpServer())
       .put(route + '/preferences')
@@ -1603,10 +1697,14 @@ async function automaticPosting() {
       });
   }
 
-  /** Simulate a preferences administrator without permission to record payments. */
+  /**
+   * Simulate a preferences administrator without permission to record payments.
+   */
   function denyPayments() {
     return jest.spyOn(Ability.prototype, 'can').mockImplementation(
-      /** Keep the other permissions of the test administrator. */
+      /**
+       * Keep the other permissions of the test administrator.
+       */
       (_action, subject) => subject !== AbilitySubject.PaymentReceive,
     );
   }
@@ -1784,7 +1882,9 @@ async function automaticPosting() {
 
     // Restoring an eligible order also uses the store's posting preference.
     const selection = (await state(channelId)).records.find(
-      /** Select the original excluded row despite newer orders. */
+      /**
+       * Select the original excluded row despite newer orders.
+       */
       (row) => row.orderId === String(excluded.id),
     );
     await post(bulkAction, {
@@ -1835,7 +1935,9 @@ async function automaticPosting() {
     const refundJobs = await findReady({ orderId: refundChange.orderId });
     expect(refundJobs).toHaveLength(1);
     const denyCredits = jest.spyOn(Ability.prototype, 'can').mockImplementation(
-      /** Keep permission to create invoices and payments while denying credits. */
+      /**
+       * Keep permission to create invoices and payments while denying credits.
+       */
       (_action, subject) => subject !== AbilitySubject.CreditNote,
     );
     await postOrder(refundJobs[0]);
@@ -1871,14 +1973,18 @@ it(
   automaticPosting,
 );
 
-/** Reverse two partial refunds, one paid and one still open, with their original taxable sale. */
+/**
+ * Reverse two partial refunds, one paid and one still open, with their original taxable sale.
+ */
 async function undoRefundedOrder() {
   mockWebhooks();
   const db = await getTenantDb();
   const date = moment.utc().subtract(1, 'day').format('YYYY-MM-DD');
   const sale = paidOrder(await getBaseCurrency(), date);
   const refunds: WooRefund[] = [71, 72].map(
-    /** Each refund credits one unit and its tax, with only the first payment confirmed. */
+    /**
+     * Each refund credits one unit and its tax, with only the first payment confirmed.
+     */
     (id) => ({
       id,
       parent_id: sale.id,
@@ -1898,7 +2004,9 @@ async function undoRefundedOrder() {
     }),
   );
   sale.refunds = refunds.map(
-    /** Keep the order summary in agreement with the individual credits. */
+    /**
+     * Keep the order summary in agreement with the individual credits.
+     */
     ({ id, amount }) => ({ id, total: '-' + amount }),
   );
   const client = app.get(WooCommerceClient);
@@ -1973,7 +2081,9 @@ async function undoRefundedOrder() {
       ['Refund', AbilitySubject.CreditNote],
     ]) {
       const denied = jest.spyOn(Ability.prototype, 'can').mockImplementation(
-        /** Remove only one native permission and retain access to the connector. */
+        /**
+         * Remove only one native permission and retain access to the connector.
+         */
         (action, subject) => action !== permission || subject !== resource,
       );
       try {
@@ -2021,7 +2131,9 @@ async function undoRefundedOrder() {
     }
 
     const credits = [paid.creditNoteId, open.creditNoteId];
-    /** Capture the exact native rows to check both rollback and cleanup of every posting. */
+    /**
+     * Capture the exact native rows to check both rollback and cleanup of every posting.
+     */
     async function documents() {
       return {
         invoice: await SaleInvoice.query(db).findById(posted.invoiceId),
@@ -2064,7 +2176,9 @@ async function undoRefundedOrder() {
     const failure = jest
       .spyOn(DeleteSaleInvoice.prototype, 'deleteSaleInvoice')
       .mockImplementationOnce(
-        /** Fail after the native invoice, payment, credit and refund deletes have run. */
+        /**
+         * Fail after the native invoice, payment, credit and refund deletes have run.
+         */
         async function (this: DeleteSaleInvoice, id, trx) {
           await remove.call(this, id, trx);
           deleted = true;
@@ -2151,7 +2265,9 @@ it(
   undoRefundedOrder,
 );
 
-/** Sends the preference as the webapp would, including the reviewed store version. */
+/**
+ * Sends the preference as the webapp would, including the reviewed store version.
+ */
 function setStockSync(version: number, enabled: unknown) {
   return request(app.getHttpServer())
     .put(route + '/preferences')
@@ -2159,12 +2275,16 @@ function setStockSync(version: number, enabled: unknown) {
     .send({ version, stock_sync_enabled: enabled });
 }
 
-/** Insert each inventory fixture separately because MariaDB returns only one generated ID per insert. */
+/**
+ * Insert each inventory fixture separately because MariaDB returns only one generated ID per insert.
+ */
 async function insertStockItems(db: Knex, items: PartialModelObject<Item>[]) {
   for (const item of items) await Item.query(db).insert(item);
 }
 
-/** Exercises opt-in, committed movements, retry and opt-out using a real tenant and a simulated store. */
+/**
+ * Exercises opt-in, committed movements, retry and opt-out using a real tenant and a simulated store.
+ */
 async function stockPreferences() {
   mockWebhooks();
   // Keep the delayed cost worker from outliving the temporary item and its adjustment.
@@ -2185,7 +2305,9 @@ async function stockPreferences() {
   const sku = 'BC-' + randomUUID();
   const writes: number[] = [];
   const sync = jest.spyOn(client, 'syncStock').mockImplementation(
-    /** Record only writes that pass the final preflight in the actual worker context. */
+    /**
+     * Record only writes that pass the final preflight in the actual worker context.
+     */
     async (url, _keys, item, quantity, canWrite) => {
       if (url !== storeUrl || item.sku !== sku) return 'unmatched';
       const allowed = await canWrite({ matchedBy: 'sku', sku });
@@ -2268,7 +2390,9 @@ async function stockPreferences() {
     // Await the subscriber's post-commit query independently of the HTTP response.
     for (let i = 0; i < 50 && !enqueue.mock.calls.length; i++)
       await new Promise(
-        /** Allow the after-commit hook to finish on a separate connection. */
+        /**
+         * Allow the after-commit hook to finish on a separate connection.
+         */
         (resolve) => setTimeout(resolve, 10),
       );
     expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
@@ -2313,7 +2437,9 @@ it(
   stockPreferences,
 );
 
-/** Verifies that a full batch of deferred failures leaves later products eligible. */
+/**
+ * Verifies that a full batch of deferred failures leaves later products eligible.
+ */
 async function stockBatchRetries() {
   mockWebhooks();
   const db = await getTenantDb();
@@ -2328,7 +2454,9 @@ async function stockBatchRetries() {
   const prefix = 'Retry-' + randomUUID();
   const items = Array.from(
     { length: 26 },
-    /** Give each product a distinct code so it qualifies for stock sync. */
+    /**
+     * Give each product a distinct code so it qualifies for stock sync.
+     */
     (_, index) => ({
       code: prefix + index,
       name: prefix + index,
@@ -2371,7 +2499,9 @@ async function stockBatchRetries() {
 }
 it('continues past a full batch of failed stock updates', stockBatchRetries);
 
-/** Exercises stock selection, local conflicts and rename checkpoints through the real client. */
+/**
+ * Exercises stock selection, local conflicts and rename checkpoints through the real client.
+ */
 async function stockNameMatching() {
   mockWebhooks();
   const db = await getTenantDb();
@@ -2386,7 +2516,9 @@ async function stockNameMatching() {
     { id: 24, sku: '', name: prefix + ' Duplicate' },
   ];
   const get = jest.spyOn(axios, 'get').mockImplementation(
-    /** Return only the requested store candidates, keeping all network traffic simulated. */
+    /**
+     * Return only the requested store candidates, keeping all network traffic simulated.
+     */
     async (_url, config) => {
       const { sku, search } = config.params;
       const data = [];
@@ -2414,11 +2546,15 @@ async function stockNameMatching() {
   );
   const writes: [number, number][] = [];
   jest.spyOn(axios, 'put').mockImplementation(
-    /** Record which store product would receive each local quantity. */
+    /**
+     * Record which store product would receive each local quantity.
+     */
     async (url, body: { stock_quantity: number }) => {
       const id = Number(url.split('/').pop());
       const product = products.find(
-        /** Match the requested WooCommerce product ID. */
+        /**
+         * Match the requested WooCommerce product ID.
+         */
         (entry) => entry.id === id,
       );
       writes.push([id, body.stock_quantity]);
@@ -2484,7 +2620,9 @@ it(
   stockNameMatching,
 );
 
-/** Rolls back both hooks when the store reports success without reaching the delivery endpoint. */
+/**
+ * Rolls back both hooks when the store reports success without reaching the delivery endpoint.
+ */
 async function failedRegistration() {
   const { create, remove } = mockWebhooks();
   const client = app.get(WooCommerceClient);
@@ -2516,7 +2654,9 @@ it(
   failedRegistration,
 );
 
-/** Cancels an authorization without connecting the store or accepting a delayed delivery. */
+/**
+ * Cancels an authorization without connecting the store or accepting a delayed delivery.
+ */
 async function cancelAuthorization() {
   const initial = await state();
   const probe = jest
@@ -2534,7 +2674,9 @@ it(
   cancelAuthorization,
 );
 
-/** Exercises the real Redis transitions across competing requests and an expired grant. */
+/**
+ * Exercises the real Redis transitions across competing requests and an expired grant.
+ */
 async function isolateAuthorization() {
   const initial = await state();
   expect(initial.authorizationAvailable).toBe(true);
@@ -2574,7 +2716,9 @@ it(
   isolateAuthorization,
 );
 
-/** Checks posting, rollback and replay using native tenant records and a simulated store. */
+/**
+ * Checks posting, rollback and replay using native tenant records and a simulated store.
+ */
 async function approveSale(currency = '', cashOnDelivery = false) {
   if (currency) useBaseCurrency(currency);
   const initial = await state();
@@ -2676,7 +2820,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         .expect(200);
     }
 
-    /** Fetches the single order in the current preview, including its latest revision. */
+    /**
+     * Fetches the single order in the current preview, including its latest revision.
+     */
     async function previewOrder() {
       const response = await post(route + '/preview', window).expect(200);
       const channel = snakeToCamel<SalesChannelDto>(response.body);
@@ -3324,11 +3470,15 @@ it(
 
 it.each(['LYD', 'JPY'])(
   'preserves %s precision across preview, invoice, payment, ledgers and refunds',
-  /** Retains the default WooPayments flow for both currency fixtures. */
+  /**
+   * Retains the default WooPayments flow for both currency fixtures.
+   */
   (currency) => approveSale(currency),
 );
 
-/** Exercises a paid Woo order without a processor reference, depositing into cash. */
+/**
+ * Exercises a paid Woo order without a processor reference, depositing into cash.
+ */
 async function approveCollectedCash() {
   await approveSale('LYD', true);
 }
@@ -3337,14 +3487,18 @@ it(
   approveCollectedCash,
 );
 
-/** Upgrade a populated copy of the old schema in private tables, never the tenant's live register. */
+/**
+ * Upgrade a populated copy of the old schema in private tables, never the tenant's live register.
+ */
 async function migrateSingleStore() {
   const tenant = await getTenantDb();
   const config = tenant.client.config;
   const prefix = 'test_' + randomBytes(5).toString('hex') + '_';
   const db = knex({
     ...config,
-    /** Keep both the original migrations and Objection models on the fixture tables. */
+    /**
+     * Keep both the original migrations and Objection models on the fixture tables.
+     */
     wrapIdentifier(name, wrap, context) {
       const isolated =
         name === 'sales_channels' ||
@@ -3413,7 +3567,9 @@ it(
   migrateSingleStore,
 );
 
-/** Exercise two real connection rows and accounting histories against independently simulated stores. */
+/**
+ * Exercise two real connection rows and accounting histories against independently simulated stores.
+ */
 async function multipleStores() {
   const db = await getTenantDb();
   const client = app.get(WooCommerceClient);
@@ -3426,7 +3582,9 @@ async function multipleStores() {
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
   const sku = 'multi-' + randomUUID();
 
-  /** Connect or rotate exactly the store approved by the authenticated operator. */
+  /**
+   * Connect or rotate exactly the store approved by the authenticated operator.
+   */
   async function connect(
     url: string,
     version: number,
@@ -3451,7 +3609,9 @@ async function multipleStores() {
     expect(list.body.authorization_available).toBe(true);
     expect(list.body.connections).toEqual(
       [first, second].map(
-        /** Require a minimal projection without registers, credentials or mappings. */
+        /**
+         * Require a minimal projection without registers, credentials or mappings.
+         */
         ({ id, name, status, version, storeUrl, lastSyncAt }) => ({
           id,
           name,
@@ -3507,7 +3667,9 @@ async function multipleStores() {
       transaction_id: 'ch_' + randomUUID(),
     };
     const orders = jest.spyOn(client, 'orders').mockImplementation(
-      /** Simulate one unavailable store during the first concurrent scan. */
+      /**
+       * Simulate one unavailable store during the first concurrent scan.
+       */
       async (url) => {
         if (url === storeUrl) throw new Error('Unavailable');
         return [other];
@@ -3515,7 +3677,9 @@ async function multipleStores() {
     );
     jest.spyOn(client, 'refunds').mockResolvedValue([]);
     jest.spyOn(client, 'order').mockImplementation(
-      /** Validate posting against the connection's own source. */
+      /**
+       * Validate posting against the connection's own source.
+       */
       async (url) => (url === storeUrl ? sale : other),
     );
     await Promise.all([
@@ -3532,7 +3696,9 @@ async function multipleStores() {
       trackCustomers(b, second.version, true),
     ]);
     orders.mockImplementation(
-      /** Simulate recovery with an identical WooCommerce order number. */
+      /**
+       * Simulate recovery with an identical WooCommerce order number.
+       */
       async (url) => [url === storeUrl ? sale : other],
     );
     const window = { from_date: date, to_date: date };
@@ -3721,7 +3887,9 @@ async function multipleStores() {
     );
     expect(
       stock.mock.calls.every(
-        /** The other store has not opted into publishing. */
+        /**
+         * The other store has not opted into publishing.
+         */
         ([address]) => address === otherUrl,
       ),
     ).toBe(true);

@@ -52,20 +52,28 @@ describe('Organization mail senders', () => {
   const mailer = { send: jest.fn() };
   const provider = jest.fn();
 
-  /** Bind domain operations to the tenant selected by the current scenario. */
+  /**
+   * Bind domain operations to the tenant selected by the current scenario.
+   */
   const domainModel = () => MailDomain.bindKnex(current);
 
-  /** Bind sender operations to the tenant selected by the current scenario. */
+  /**
+   * Bind sender operations to the tenant selected by the current scenario.
+   */
   const senderModel = () => MailSender.bindKnex(current);
 
-  /** Reads the code from the intercepted platform message, just as the mailbox owner would. */
+  /**
+   * Reads the code from the intercepted platform message, just as the mailbox owner would.
+   */
   function lastCode(): string {
     const mail: Mail = mailer.send.mock.calls.at(-1)[0];
     expect(mail.html).toContain(mail.data.code);
     return String(mail.data.code);
   }
 
-  /** Responds to one API request without using a real Resend account. */
+  /**
+   * Responds to one API request without using a real Resend account.
+   */
   function reply(body: unknown, status = 200) {
     provider.mockResolvedValueOnce(Response.json(body, { status }));
   }
@@ -80,7 +88,9 @@ describe('Organization mail senders', () => {
           envFilePath: ENV_FILE_PATHS,
           load: [
             tenantDatabase,
-            /** Keep all credentials and identities independent of the developer's mail configuration. */
+            /**
+             * Keep all credentials and identities independent of the developer's mail configuration.
+             */
             () => ({
               mail: {
                 from: { address: 'no-reply@platform.test' },
@@ -100,10 +110,14 @@ describe('Organization mail senders', () => {
       .useValue(mailer)
       .overrideGuard(AuthorizationGuard)
       .useValue({
-        /** Supply an ability while retaining the real permission guard. */
+        /**
+         * Supply an ability while retaining the real permission guard.
+         */
         canActivate(context: ExecutionContext) {
           context.switchToHttp().getRequest().ability = {
-            /** Gate all endpoints on the same preference permission. */
+            /**
+             * Gate all endpoints on the same preference permission.
+             */
             can: (action: string, subject: string) =>
               canEdit && action === 'Mutate' && subject === 'Preferences',
           };
@@ -375,7 +389,9 @@ describe('Organization mail senders', () => {
     reply(verified);
     await service.connect(entry.id);
     provider.mockImplementationOnce(
-      /** Disconnect while the worker waits for a successful provider response. */
+      /**
+       * Disconnect while the worker waits for a successful provider response.
+       */
       async () => {
         reply({ id: domain.id, deleted: true });
         await service.disconnect(entry.id);

@@ -10,7 +10,9 @@ interface FormattedHTMLMessageProps extends FormattedMessageProps {
   defaultMessage?: string;
 }
 
-/** Renders a translated text message with its interpolation values. */
+/**
+ * Renders a translated text message with its interpolation values.
+ */
 export function FormattedMessage({
   id,
   values,
@@ -18,7 +20,9 @@ export function FormattedMessage({
   return <>{intl.get(id, values)}</>;
 }
 
-/** Renders a translated HTML message with an optional fallback. */
+/**
+ * Renders a translated HTML message with an optional fallback.
+ */
 export function FormattedHTMLMessage({
   values,
   ...descriptor

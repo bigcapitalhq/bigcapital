@@ -22,7 +22,9 @@ export interface WooOrderSnapshot extends OrderSnapshot {
   [wooProductLines]: WooOrder['line_items'];
 }
 
-/** Reduces the provider order to accounting facts and conditions that require review. */
+/**
+ * Reduces the provider order to accounting facts and conditions that require review.
+ */
 export function snapshotOrder(
   order: WooOrder,
   refunds: WooRefund[],
@@ -52,7 +54,9 @@ export function snapshotOrder(
   let shippingTax = bignumber(0);
   let discount = bignumber(0);
 
-  /** Checks the original decimal string before any conversion to native numbers. */
+  /**
+   * Checks the original decimal string before any conversion to native numbers.
+   */
   function amount(value: string): BigNumber {
     const numeric = bignumber(value);
     if (!Number.isFinite(numeric.toNumber()))
@@ -68,7 +72,9 @@ export function snapshotOrder(
     return numeric;
   }
 
-  /** Maps Woo's post-discount amounts and separately checks each line's tax identity. */
+  /**
+   * Maps Woo's post-discount amounts and separately checks each line's tax identity.
+   */
   function addLine(
     source:
       | WooOrder['line_items'][number]
@@ -197,7 +203,9 @@ export function snapshotOrder(
         : undefined,
     [wooProductLines]: order.line_items,
     productIds: order.line_items.map(
-      /** Merchandise comes first in the snapshot, including custom lines with no catalog identity. */
+      /**
+       * Merchandise comes first in the snapshot, including custom lines with no catalog identity.
+       */
       (line) =>
         line.product_id ? String(line.variation_id || line.product_id) : null,
     ),

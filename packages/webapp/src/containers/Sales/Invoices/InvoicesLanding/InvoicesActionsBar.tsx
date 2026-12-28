@@ -124,7 +124,9 @@ function InvoiceActionsBar({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleInvoice' });
   };
 
-  /** Opens invoice preferences from the list toolbar. */
+  /**
+   * Opens invoice preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/invoices');
   };

@@ -27,7 +27,9 @@ export class WooCommerceStockSubscriber {
   private readonly logger = new Logger(WooCommerceStockSubscriber.name);
   private readonly scheduled = new WeakSet<Knex.Transaction>();
 
-  /** Schedules committed stock changes without delaying or rolling back accounting operations. */
+  /**
+   * Schedules committed stock changes without delaying or rolling back accounting operations.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly tenancy: TenancyContext,
@@ -35,7 +37,9 @@ export class WooCommerceStockSubscriber {
     private readonly queue: WooCommerceSyncQueue,
   ) {}
 
-  /** Includes receipts, sales, adjustments and reversals while skipping zero-net transfers. */
+  /**
+   * Includes receipts, sales, adjustments and reversals while skipping zero-net transfers.
+   */
   @OnEvent(events.inventory.onInventoryTransactionsCreated)
   @OnEvent(events.inventory.onInventoryTransactionsDeleted)
   onMovement(
@@ -50,7 +54,9 @@ export class WooCommerceStockSubscriber {
     if (getChangedInventoryItemIds(changes).length) this.afterCommit(event.trx);
   }
 
-  /** Checks new or reactivated items and edits to either stock matching field. */
+  /**
+   * Checks new or reactivated items and edits to either stock matching field.
+   */
   @OnEvent(events.item.onCreated)
   @OnEvent(events.item.onEdited)
   @OnEvent(events.item.onActivated)
@@ -74,7 +80,9 @@ export class WooCommerceStockSubscriber {
     this.afterCommit(trx);
   }
 
-  /** Coalesces the delete and create events of an edit into one post-commit check. */
+  /**
+   * Coalesces the delete and create events of an edit into one post-commit check.
+   */
   private afterCommit(trx: Knex.Transaction) {
     if (this.imports.isImportPreview || this.scheduled.has(trx)) return;
     if (trx) this.scheduled.add(trx);
@@ -82,7 +90,9 @@ export class WooCommerceStockSubscriber {
     const db = this.tenantDb();
     runAfterTransaction(
       trx,
-      /** Skip disconnected, paused, disabled and not-yet-migrated workspaces. */
+      /**
+       * Skip disconnected, paused, disabled and not-yet-migrated workspaces.
+       */
       async () => {
         try {
           const stores = await SalesChannel.query(db)
@@ -92,7 +102,9 @@ export class WooCommerceStockSubscriber {
             .whereNotNull('stockSyncVersion');
           await Promise.all(
             stores.map(
-              /** Publish the same inventory balance independently to each opted-in store. */
+              /**
+               * Publish the same inventory balance independently to each opted-in store.
+               */
               (store) => this.queue.enqueueStock(organizationId, store.id),
             ),
           );

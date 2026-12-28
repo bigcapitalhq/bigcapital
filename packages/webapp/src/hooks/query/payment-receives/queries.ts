@@ -145,7 +145,9 @@ export function useDeletePaymentReceive(
   return useMutation({
     ...props,
     mutationFn: (id: number) => deletePaymentReceived(fetcher, id),
-    /** Refresh the order register and other records linked to the deleted payment. */
+    /**
+     * Refresh the order register and other records linked to the deleted payment.
+     */
     onSuccess: (data, id) => {
       client.invalidateQueries({ queryKey: salesChannelRegistersKey });
       client.invalidateQueries({ queryKey: paymentReceivesKeys.detail(id) });
@@ -165,7 +167,9 @@ export function useBulkDeletePaymentReceives(
     ...props,
     mutationFn: (body: BulkDeletePaymentsReceivedBody) =>
       bulkDeletePaymentsReceived(fetcher, body),
-    /** Refresh order links and accounting data after the batch completes. */
+    /**
+     * Refresh order links and accounting data after the batch completes.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
       commonInvalidateQueries(queryClient);
@@ -289,7 +293,9 @@ export function useSendPaymentReceiveMail(
   });
 }
 
-/** Loads sender options and defaults for each new payment email draft. */
+/**
+ * Loads sender options and defaults for each new payment email draft.
+ */
 export function usePaymentReceivedMailState(
   paymentReceiveId: number,
   props?: UseQueryOptions<PaymentReceiveMailStateResponse, Error>,

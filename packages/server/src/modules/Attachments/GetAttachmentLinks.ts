@@ -18,7 +18,9 @@ export class GetAttachmentLinks {
     private readonly documentModel: TenantModelProxy<typeof DocumentModel>,
   ) {}
 
-  /** Resolve a document's visible transactions with one tenant query per linked type. */
+  /**
+   * Resolve a document's visible transactions with one tenant query per linked type.
+   */
   async get(
     documentKey: string,
     ability: Ability,
@@ -30,7 +32,9 @@ export class GetAttachmentLinks {
       .withGraphFetched('links')
       .modifyGraph(
         'links',
-        /** Read each transaction once even if the document has duplicate links. */
+        /**
+         * Read each transaction once even if the document has duplicate links.
+         */
         (query) => query.distinct('documentId', 'modelRef', 'modelId'),
       )
       .throwIfNotFound();
@@ -38,7 +42,9 @@ export class GetAttachmentLinks {
     const grouped = groupBy(links, 'modelRef');
     const transactions = await Promise.all(
       ATTACHMENT_TARGETS.map(
-        /** Resolve only known model tokens that the caller is permitted to view. */
+        /**
+         * Resolve only known model tokens that the caller is permitted to view.
+         */
         async ([modelRef, subject, column]) => {
           const group = grouped[modelRef];
           if (!group?.length || !ability.can('View', subject)) return [];
@@ -47,7 +53,9 @@ export class GetAttachmentLinks {
             TenantModelProxy<typeof TenantBaseModel>
           >(modelRef, { strict: false });
           const ids = group.map(
-            /** Restrict the lookup to records attached to this document. */
+            /**
+             * Restrict the lookup to records attached to this document.
+             */
             (link) => link.modelId,
           );
           const records = await model()
@@ -57,7 +65,9 @@ export class GetAttachmentLinks {
             .orderBy('id')
             .castTo<{ id: number; reference: string | null }[]>();
           return records.map(
-            /** Use the stable record ID for transactions without a display number. */
+            /**
+             * Use the stable record ID for transactions without a display number.
+             */
             ({ id, reference }) => ({
               modelRef,
               modelId: id,

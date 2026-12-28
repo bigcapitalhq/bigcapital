@@ -15,7 +15,9 @@ export function DashboardTopbarSubscriptionMessage() {
   );
 }
 
-/** Renders the sidebar toggle with a localized accessible name. */
+/**
+ * Renders the sidebar toggle with a localized accessible name.
+ */
 export function DashboardHamburgerButton({
   expanded,
   ...props

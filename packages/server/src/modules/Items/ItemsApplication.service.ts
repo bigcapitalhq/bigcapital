@@ -169,21 +169,27 @@ export class ItemsApplicationService {
     return this.bulkDeleteItemsService.bulkDeleteItems(itemIds, options);
   }
 
-  /** Return only public image metadata and tenant-authorized preview URLs. */
+  /**
+   * Return only public image metadata and tenant-authorized preview URLs.
+   */
   private async imageResponse(images: ItemImage[]) {
     const imagesWithUrls =
       await this.addItemImagesService.withPresignedUrls(images);
     return { images: imagesWithUrls.map(toItemImageResponse) };
   }
 
-  /** Retrieve the unlinked pictures available for selection. */
+  /**
+   * Retrieve the unlinked pictures available for selection.
+   */
   async getUnlinkedItemImages() {
     return this.imageResponse(
       await this.addItemImagesService.getUnlinkedItemImages(),
     );
   }
 
-  /** Upload pictures without linking them until the item is saved. */
+  /**
+   * Upload pictures without linking them until the item is saved.
+   */
   async uploadUnlinkedItemImages(files: Express.Multer.File[]) {
     const images = await this.addItemImagesService.addItemImages(
       null,

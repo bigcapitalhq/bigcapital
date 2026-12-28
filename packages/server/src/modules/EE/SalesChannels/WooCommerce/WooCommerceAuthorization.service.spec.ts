@@ -11,7 +11,9 @@ const store = {
 const base = 'https://books.example';
 const path = '/api/sales-channels/woocommerce/authorize/callback';
 
-/** Creates a deployment with a private configuration and captures only the initial Redis write. */
+/**
+ * Creates a deployment with a private configuration and captures only the initial Redis write.
+ */
 function deployment(overrides: Record<string, string> = {}) {
   const settings: Record<string, string> = {
     BASE_URL: base + '/',
@@ -24,7 +26,9 @@ function deployment(overrides: Record<string, string> = {}) {
   };
   const config = new ConfigService();
   jest.spyOn(config, 'get').mockImplementation(
-    /** Keep environment variables in the current process out of this deployment. */
+    /**
+     * Keep environment variables in the current process out of this deployment.
+     */
     (name: string) => settings[name],
   );
   const set = jest.fn().mockResolvedValue('OK');

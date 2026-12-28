@@ -90,10 +90,14 @@ function GlobalErrorsInner({
       intent: Intent.WARNING,
       action: {
         text: intl.get('billing'),
-        /** Opens the Cloud billing page for subscription management. */
+        /**
+         * Opens the Cloud billing page for subscription management.
+         */
         onClick: () => window.location.assign('/preferences/billing'),
       },
-      /** Clears the inactive subscription warning when dismissed. */
+      /**
+       * Clears the inactive subscription warning when dismissed.
+       */
       onDismiss: () => {
         globalErrorsSet({ subscriptionInactive: undefined });
       },

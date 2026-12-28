@@ -25,7 +25,9 @@ import { IBankAccountDisconnectedEventPayload } from '@/modules/BankingAccounts/
 export class BankTransactionEventsTracker {
   constructor(public readonly posthog: EventTrackerService) {}
 
-  /** Count a saved bank match only after the entire matching operation commits. */
+  /**
+   * Count a saved bank match only after the entire matching operation commits.
+   */
   @OnEvent(events.bankMatch.onMatched)
   public handleTrackBankTransactionMatchedEvent({
     trx,
@@ -35,7 +37,9 @@ export class BankTransactionEventsTracker {
     });
   }
 
-  /** Distinguish a removed match from the original matching operation. */
+  /**
+   * Distinguish a removed match from the original matching operation.
+   */
   @OnEvent(events.bankMatch.onUnmatched)
   public handleTrackBankTransactionUnmatchedEvent({
     trx,

@@ -16,7 +16,9 @@ import { StripePlanSyncService } from './StripePlanSyncService';
 
 @Injectable()
 export class CreateStripeCheckoutSessionService {
-  /** Resolve the billing workspace and publish successful checkout creation. */
+  /**
+   * Resolve the billing workspace and publish successful checkout creation.
+   */
   constructor(
     private readonly stripeBilling: StripeBillingService,
     private readonly stripePlanSync: StripePlanSyncService,

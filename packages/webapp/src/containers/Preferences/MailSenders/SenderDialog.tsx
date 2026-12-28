@@ -22,7 +22,9 @@ interface SenderProps {
 
 type SenderFormValues = Pick<MailSender, 'name' | 'email'>;
 
-/** Adds a sender or updates its display name while keeping the address fixed. */
+/**
+ * Adds a sender or updates its display name while keeping the address fixed.
+ */
 export function SenderDialog({ actions, sender }: SenderProps) {
   const nameLabel = intl.get('mail_senders.name');
   const emailLabel = intl.get('email');
@@ -37,7 +39,9 @@ export function SenderDialog({ actions, sender }: SenderProps) {
     }),
   });
 
-  /** Dispatches the allowed fields and leaves the pending state to the settings mutation. */
+  /**
+   * Dispatches the allowed fields and leaves the pending state to the settings mutation.
+   */
   function save(
     values: SenderFormValues,
     { setSubmitting }: FormikHelpers<SenderFormValues>,
@@ -51,7 +55,9 @@ export function SenderDialog({ actions, sender }: SenderProps) {
     setSubmitting(false);
   }
 
-  /** Replaces the verification hint with the email error when validation fails. */
+  /**
+   * Replaces the verification hint with the email error when validation fails.
+   */
   function renderForm({ errors, touched }: FormikProps<SenderFormValues>) {
     const emailError = touched.email && errors.email;
     return (
@@ -141,7 +147,9 @@ interface VerifyEmailFormValues {
   code: string;
 }
 
-/** Confirms inbox ownership and lets users request a fresh six-digit code. */
+/**
+ * Confirms inbox ownership and lets users request a fresh six-digit code.
+ */
 export function VerifyEmailDialog({
   actions,
   sender,
@@ -155,7 +163,9 @@ export function VerifyEmailDialog({
       .label(codeLabel),
   });
 
-  /** Submits the code as a string to preserve leading zeros. */
+  /**
+   * Submits the code as a string to preserve leading zeros.
+   */
   function confirm(
     { code }: VerifyEmailFormValues,
     { setSubmitting }: FormikHelpers<VerifyEmailFormValues>,
@@ -233,29 +243,39 @@ export function VerifyEmailDialog({
   );
 }
 
-/** Updates the resend countdown without re-rendering the verification form. */
+/**
+ * Updates the resend countdown without re-rendering the verification form.
+ */
 function ResendCodeButton({ actions, sender, sentAt }: VerifyEmailProps) {
   const [now, setNow] = useState(Date.now);
   const seconds = sentAt
     ? Math.max(0, Math.ceil((sentAt + 60000 - now) / 1000))
     : 0;
 
-  /** Counts down from the last successful code request while the dialog is open. */
+  /**
+   * Counts down from the last successful code request while the dialog is open.
+   */
   function scheduleTick() {
     if (!seconds) return;
-    /** Recomputes the remaining time using wall clock time after an inactive tab resumes. */
+    /**
+     * Recomputes the remaining time using wall clock time after an inactive tab resumes.
+     */
     function tick() {
       setNow(Date.now());
     }
     const timeout = window.setTimeout(tick, 1000);
-    /** Cancels the pending timer on close or when a new code arrives. */
+    /**
+     * Cancels the pending timer on close or when a new code arrives.
+     */
     return function cancelTick() {
       window.clearTimeout(timeout);
     };
   }
   useEffect(scheduleTick, [seconds]);
 
-  /** Asks the server to send a replacement code to the saved address. */
+  /**
+   * Asks the server to send a replacement code to the saved address.
+   */
   function resend() {
     actions.submit({ type: 'resend', id: sender.id });
   }

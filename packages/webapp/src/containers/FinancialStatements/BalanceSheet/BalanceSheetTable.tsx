@@ -8,7 +8,9 @@ interface BalanceSheetTableProps {
   companyName: string;
 }
 
-/** Renders the shared table with Balance Sheet columns and filters. */
+/**
+ * Renders the shared table with Balance Sheet columns and filters.
+ */
 export function BalanceSheetTable({ companyName }: BalanceSheetTableProps) {
   const { balanceSheet, pageQuery, setPageQuery } = useBalanceSheetContext();
   const columns = useStatementColumns(balanceSheet?.table, balanceSheetColumns);

@@ -14,7 +14,9 @@ import styles from './SalesChannels.module.scss';
 import type { SalesChannel } from '@/hooks/query/sales-channels/queries';
 import { useDateInputFormatter } from '@/hooks/useDateInputFormatter';
 
-/** Opens the store's status details when an action is available. */
+/**
+ * Opens the store's status details when an action is available.
+ */
 export function ConnectionStatusTag({
   status,
   onClick,
@@ -36,7 +38,9 @@ export function ConnectionStatusTag({
   );
 }
 
-/** Shows the same local sync timestamp in the register, directory and status dialog. */
+/**
+ * Shows the same local sync timestamp in the register, directory and status dialog.
+ */
 export function LastSyncTime({
   date,
   withLabel,
@@ -57,7 +61,9 @@ export function LastSyncTime({
   );
 }
 
-/** Reports a saved setting independently of whether the store is currently syncing. */
+/**
+ * Reports a saved setting independently of whether the store is currently syncing.
+ */
 function FeatureStatus({
   label,
   enabled,
@@ -85,7 +91,9 @@ function FeatureStatus({
   );
 }
 
-/** Shows the selected store's sync activity and saved connector settings. */
+/**
+ * Shows the selected store's sync activity and saved connector settings.
+ */
 export function ConnectionStatusDialog({
   channel,
   close,

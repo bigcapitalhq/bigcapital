@@ -4,7 +4,9 @@ import { FormattedMessage as T } from '@/components/FormattedMessage';
 import { shouldOfferGoCheckout } from '@/containers/Subscriptions/_utils';
 import { useDashboardMeta, useSubscription } from '@/hooks/query';
 
-/** Highlight the Go plan for Cloud organizations eligible for checkout. */
+/**
+ * Highlight the Go plan for Cloud organizations eligible for checkout.
+ */
 export function UpgradeToGoMenuItem() {
   const history = useHistory();
   const { data: dashboard } = useDashboardMeta();
@@ -18,7 +20,9 @@ export function UpgradeToGoMenuItem() {
     return null;
   }
 
-  /** Open billing so the user can choose a monthly or annual plan. */
+  /**
+   * Open billing so the user can choose a monthly or annual plan.
+   */
   function openBilling() {
     history.push('/preferences/billing');
   }

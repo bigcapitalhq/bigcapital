@@ -9,7 +9,9 @@ type BillingDialogProps = Pick<
   'children' | 'className' | 'isOpen' | 'onClose' | 'title'
 >;
 
-/** Keep Blueprint's dialog layout while translating its built-in close button label. */
+/**
+ * Keep Blueprint's dialog layout while translating its built-in close button label.
+ */
 export function BillingDialog({
   children,
   title,

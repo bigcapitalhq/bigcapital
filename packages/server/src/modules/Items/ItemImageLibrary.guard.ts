@@ -6,7 +6,9 @@ import { AbilitySubject } from '@/modules/Roles/Roles.types';
 /** Share the image picker between the create and edit item forms. */
 @Injectable()
 export class ItemImageLibraryGuard implements CanActivate {
-  /** Check the tenant's item permissions before accepting any uploaded bytes. */
+  /**
+   * Check the tenant's item permissions before accepting any uploaded bytes.
+   */
   canActivate(context: ExecutionContext): boolean {
     const { ability } = context
       .switchToHttp()

@@ -1,7 +1,9 @@
 import * as moment from 'moment';
 import { PlanSubscription } from './PlanSubscription';
 
-/** Builds a subscription with an open-ended local billing period by default. */
+/**
+ * Builds a subscription with an open-ended local billing period by default.
+ */
 const buildSubscription = (
   overrides: Record<string, unknown> = {},
 ): PlanSubscription =>
@@ -47,7 +49,9 @@ describe('PlanSubscription', () => {
     ['unknown', false, 'inactive'],
   ])(
     'uses the Stripe status %s to determine access',
-    /** Only active subscriptions and payment retries grant access. */
+    /**
+     * Only active subscriptions and payment retries grant access.
+     */
     (stripeStatus, active, status) => {
       const subscription = buildSubscription({
         stripeSubscriptionId: 'sub_123',

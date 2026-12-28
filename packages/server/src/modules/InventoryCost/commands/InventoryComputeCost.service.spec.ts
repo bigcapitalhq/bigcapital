@@ -6,7 +6,9 @@ import { ComputeItemCostQueueJob } from '../types/InventoryCost.types';
 import type { InventoryAverageCostMethodService } from './InventoryAverageCostMethod.service';
 import { InventoryComputeCostService } from './InventoryComputeCost.service';
 
-/** Shares the same debounce store and queue across isolated organization contexts. */
+/**
+ * Shares the same debounce store and queue across isolated organization contexts.
+ */
 function createScheduler() {
   const cls = ClsServiceManager.getClsService();
   const redis = new Map<string, string>();
@@ -28,7 +30,9 @@ function createScheduler() {
     jest.fn(),
   );
 
-  /** Schedules a recalculation in a separate request context for each call. */
+  /**
+   * Schedules a recalculation in a separate request context for each call.
+   */
   function schedule(
     organizationId: string | undefined,
     itemId: number,

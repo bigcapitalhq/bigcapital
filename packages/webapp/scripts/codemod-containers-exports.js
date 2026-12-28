@@ -33,7 +33,9 @@ function findFiles(dir) {
   return results;
 }
 
-/** Replace all occurrences of `oldName` identifier-only in source text using AST positions. */
+/**
+ * Replace all occurrences of `oldName` identifier-only in source text using AST positions.
+ */
 function renameInFile(sourceFile, oldName, newName) {
   const identifiers = sourceFile
     .getDescendantsOfKind(SyntaxKind.Identifier)

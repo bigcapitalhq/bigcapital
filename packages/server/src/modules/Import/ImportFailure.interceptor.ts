@@ -27,7 +27,9 @@ const importErrors = new Set([
   'RESOURCE_MODEL_NOT_FOUND',
 ]);
 
-/** Reduce exceptions to bounded codes without forwarding their messages, values or payloads. */
+/**
+ * Reduce exceptions to bounded codes without forwarding their messages, values or payloads.
+ */
 function importErrorCode(error: unknown): string {
   if (error instanceof ServiceError && importErrors.has(error.errorType)) {
     return error.errorType;
@@ -49,13 +51,17 @@ function importErrorCode(error: unknown): string {
 /** Observe failed import requests, including multipart rejections before the upload action. */
 @Injectable()
 export class ImportFailureInterceptor implements NestInterceptor {
-  /** Identify the import step and notify subscribers through the application event bus. */
+  /**
+   * Identify the import step and notify subscribers through the application event bus.
+   */
   constructor(
     private readonly reflector: Reflector,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  /** Report the failure once while preserving the original exception for the HTTP filters. */
+  /**
+   * Report the failure once while preserving the original exception for the HTTP filters.
+   */
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const stage = this.reflector.get(ImportStage, context.getHandler());
     if (!stage) return next.handle();
@@ -66,7 +72,9 @@ export class ImportFailureInterceptor implements NestInterceptor {
     }>();
     return next.handle().pipe(
       tap({
-        /** Only recognize registered resources and server-generated import IDs. */
+        /**
+         * Only recognize registered resources and server-generated import IDs.
+         */
         error: (error: unknown) => {
           const payload: ImportFailedPayload = {
             stage,

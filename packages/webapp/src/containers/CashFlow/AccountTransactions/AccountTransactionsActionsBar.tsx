@@ -73,7 +73,9 @@ interface AccountTransactionsActionsBarInnerProps
     Pick<WithBankingActionsProps, 'enableMultipleCategorization'>,
     Pick<WithAlertActionsProps, 'openAlert'> {}
 
-/** Renders the account actions and a slot for the active feed's bulk action. */
+/**
+ * Renders the account actions and a slot for the active feed's bulk action.
+ */
 function AccountTransactionsActionsBarInner({
   // #withDialogActions
   openDialog,
@@ -420,7 +422,9 @@ export const AccountTransactionsActionsBar = FF.pipe(
   AccountTransactionsActionsBarInner,
   withBankingActions,
   withBanking(
-    /** Tracks the separate multi-select categorization panel. */
+    /**
+     * Tracks the separate multi-select categorization panel.
+     */
     ({ openMatchingTransactionAside }) => ({ openMatchingTransactionAside }),
   ),
   withAlertActions,

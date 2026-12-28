@@ -149,7 +149,9 @@ export function usePaymentMadeEditPage(
   });
 }
 
-/** New page entries – uses vendorId param via SDK. */
+/**
+ * New page entries – uses vendorId param via SDK.
+ */
 export function usePaymentMadeNewPageEntries(
   vendorId: number | null | undefined,
   props?: Omit<

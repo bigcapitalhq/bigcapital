@@ -82,7 +82,9 @@ export class BudgetVsActual extends BudgetVsActualBase(
     );
   };
 
-  /** Hides accounts after their amounts have been included in the report totals. */
+  /**
+   * Hides accounts after their amounts have been included in the report totals.
+   */
   private filterReportData = (
     data: IBudgetVsActualReportData,
     transactionAccountIds?: ReadonlySet<number>,

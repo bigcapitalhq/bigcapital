@@ -2,7 +2,9 @@ import { Classes } from '@blueprintjs/core';
 import classNames from 'classnames';
 import type { SVGProps } from 'react';
 
-/** Displays the monochrome Bigcapital wordmark in the current text color. */
+/**
+ * Displays the monochrome Bigcapital wordmark in the current text color.
+ */
 export function BigcapitalAlt(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -84,7 +86,9 @@ export function BigcapitalAlt(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** Displays the two-tone Bigcapital wordmark with the brand palette. */
+/**
+ * Displays the two-tone Bigcapital wordmark with the brand palette.
+ */
 export function BigcapitalLogo({
   className,
   ...props
@@ -102,7 +106,9 @@ export function BigcapitalLogo({
   );
 }
 
-/** Displays the compact Bigcapital mark in the collapsed sidebar. */
+/**
+ * Displays the compact Bigcapital mark in the collapsed sidebar.
+ */
 export function MiniBigcapitalLogo({
   className,
   ...props

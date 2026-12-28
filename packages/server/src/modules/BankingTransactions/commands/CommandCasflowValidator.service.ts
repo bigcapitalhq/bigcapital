@@ -13,7 +13,9 @@ import { UncategorizedBankTransaction } from '../models/UncategorizedBankTransac
 
 @Injectable()
 export class CommandBankTransactionValidator {
-  /** Checks that the cashflow type allows the selected credit account. */
+  /**
+   * Checks that the cashflow type allows the selected credit account.
+   */
   public validateCreditAccountWithCashflowType = (
     creditAccount: Account,
     cashflowTransactionType: CASHFLOW_TRANSACTION_TYPE,
@@ -30,7 +32,9 @@ export class CommandBankTransactionValidator {
     }
   };
 
-  /** Returns the normalized cashflow type or rejects an unknown type. */
+  /**
+   * Returns the normalized cashflow type or rejects an unknown type.
+   */
   public validateCashflowTransactionType = (transactionType: string) => {
     const transformedType = upperFirst(
       camelCase(transactionType),
@@ -46,7 +50,9 @@ export class CommandBankTransactionValidator {
     return transformedType;
   };
 
-  /** Rejects a cashflow unless it is marked as uncategorized. */
+  /**
+   * Rejects a cashflow unless it is marked as uncategorized.
+   */
   public validateTransactionShouldCategorized(
     cashflowTransaction: BankTransaction,
   ) {
@@ -55,7 +61,9 @@ export class CommandBankTransactionValidator {
     }
   }
 
-  /** Rejects a batch if any feed row is flagged as categorized or has a reference. */
+  /**
+   * Rejects a batch if any feed row is flagged as categorized or has a reference.
+   */
   public validateTransactionsShouldNotCategorized(
     cashflowTransactions: Array<UncategorizedBankTransaction>,
   ) {
@@ -73,7 +81,9 @@ export class CommandBankTransactionValidator {
     }
   }
 
-  /** Checks that the cashflow direction matches the net amount of the feed rows. */
+  /**
+   * Checks that the cashflow direction matches the net amount of the feed rows.
+   */
   public validateUncategorizeTransactionType(
     uncategorizeTransactions: Array<UncategorizedBankTransaction>,
     transactionType: string,

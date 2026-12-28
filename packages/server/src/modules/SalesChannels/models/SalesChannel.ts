@@ -4,7 +4,9 @@ import { BaseModel } from '@/models/Model';
 
 export type SalesChannelProvider = 'woocommerce';
 
-/** Recognizes missing channel tables or a specified pending column without hiding other query failures. */
+/**
+ * Recognizes missing channel tables or a specified pending column without hiding other query failures.
+ */
 export function isMissingChannelSchema(
   error: unknown,
   column?: keyof SalesChannel,
@@ -49,7 +51,9 @@ export class SalesChannel extends BaseModel {
   customerTrackingEnabled: boolean;
   customerTrackingBy: number | null;
 
-  /** Identifies the tenant's channel configuration table. */
+  /**
+   * Identifies the tenant's channel configuration table.
+   */
   static get tableName() {
     return 'sales_channels';
   }

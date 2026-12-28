@@ -25,7 +25,9 @@ const ExcludedTransactionsContext =
     {} as ExcludedBankTransactionsContextValue,
   );
 
-/** Selects the excluded transactions with stable row identities between page updates. */
+/**
+ * Selects the excluded transactions with stable row identities between page updates.
+ */
 function getExcludedRows(page: ExcludedBankTransactionsListPage) {
   return (page.data ?? []) as ExcludedTransactionRow[];
 }

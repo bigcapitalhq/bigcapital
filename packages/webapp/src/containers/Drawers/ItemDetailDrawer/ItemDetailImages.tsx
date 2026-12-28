@@ -18,7 +18,9 @@ export function ItemDetailImages() {
       aria-label={intl.get('item_images')}
     >
       {images.map(
-        /** Use the file name or a localized image name for each thumbnail. */
+        /**
+         * Use the file name or a localized image name for each thumbnail.
+         */
         (image) => {
           const name =
             image.originName ||

@@ -11,7 +11,9 @@ import { useAuthOrganizationId } from '@/hooks/state/authentication';
 
 const MAX_DOCUMENT_MB = 25;
 
-/** Upload each dropped file independently and refresh the list once per batch. */
+/**
+ * Upload each dropped file independently and refresh the list once per batch.
+ */
 export function useDocumentUploads(enabled: boolean, onUploaded: () => void) {
   const client = useQueryClient();
   const queryKey = attachmentsKeys.lists(useAuthOrganizationId());
@@ -30,7 +32,9 @@ export function useDocumentUploads(enabled: boolean, onUploaded: () => void) {
     useFsAccessApi: false,
     minSize: 1,
     maxSize: MAX_DOCUMENT_MB * 1024 ** 2,
-    /** Name rejected files so a mixed drop can still upload its valid files. */
+    /**
+     * Name rejected files so a mixed drop can still upload its valid files.
+     */
     onDropRejected(rejections) {
       for (const { file, errors } of rejections) {
         const key =
@@ -43,11 +47,15 @@ export function useDocumentUploads(enabled: boolean, onUploaded: () => void) {
         });
       }
     },
-    /** Submit directly from either the table or the file picker. */
+    /**
+     * Submit directly from either the table or the file picker.
+     */
     async onDropAccepted(files) {
       const results = await Promise.allSettled(
         files.map(
-          /** Use the same multipart field as transaction attachments. */
+          /**
+           * Use the same multipart field as transaction attachments.
+           */
           (file) => upload({ file }),
         ),
       );

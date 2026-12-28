@@ -26,7 +26,9 @@ export class ImportFileProcessCommit {
     private readonly uow: UnitOfWork,
   ) {}
 
-  /** Publishes the import parameters only after a new import has committed. */
+  /**
+   * Publishes the import parameters only after a new import has committed.
+   */
   public commit(importId: string): Promise<ImportFilePreviewPOJO> {
     return this.importAls.runCommit(async () => {
       const { meta, event } = await this.uow.withTransaction((trx) =>
@@ -43,7 +45,9 @@ export class ImportFileProcessCommit {
     });
   }
 
-  /** Stores the summary once and skips downstream work when replaying it. */
+  /**
+   * Stores the summary once and skips downstream work when replaying it.
+   */
   private async commitOnce(
     importId: string,
     trx: Knex.Transaction,

@@ -6,7 +6,9 @@ interface SendMailViewPreviewPdfIframeProps {
   className?: string;
 }
 
-/** Isolates document previews from the app and disables scripts in the frame. */
+/**
+ * Isolates document previews from the app and disables scripts in the frame.
+ */
 export const SendMailViewPreviewPdfIframe = ({
   srcDoc,
   className,

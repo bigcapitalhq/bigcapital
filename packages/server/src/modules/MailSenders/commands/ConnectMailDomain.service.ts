@@ -10,18 +10,24 @@ import { ResendDomains } from '../ResendDomains.service';
 
 @Injectable()
 export class ConnectMailDomainService {
-  /** Connects the tenant domain registry to Resend. */
+  /**
+   * Connects the tenant domain registry to Resend.
+   */
   constructor(
     @Inject(MailDomain.name)
     private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly provider: ResendDomains,
   ) {}
 
-  /** Registers only domains for which this organization has proved mailbox access. */
+  /**
+   * Registers only domains for which this organization has proved mailbox access.
+   */
   async connect(id: number): Promise<void> {
     const mailDomainModel = this.mailDomainModel();
     await mailDomainModel.transaction(
-      /** Serialize connect and disconnect calls for one local domain. */
+      /**
+       * Serialize connect and disconnect calls for one local domain.
+       */
       async (trx) => {
         const domain = await mailDomainModel
           .query(trx)

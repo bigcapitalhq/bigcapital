@@ -27,7 +27,9 @@ afterAll(async () => {
   await db.destroy();
 });
 
-/** A manual return was recorded on the day after the store issued the credit. */
+/**
+ * A manual return was recorded on the day after the store issued the credit.
+ */
 function setup() {
   const source = {
     id: '41',
@@ -110,7 +112,9 @@ function setup() {
   };
   const queries: Knex.Sql[] = [];
   jest.spyOn(BaseQueryBuilder.prototype, 'execute').mockImplementation(
-    /** Compile actual Objection queries and emulate their locked results in this transaction. */
+    /**
+     * Compile actual Objection queries and emulate their locked results in this transaction.
+     */
     async function (this: BaseQueryBuilder<Model>) {
       expect(this.knex()).toBe(trx);
       queries.push(this.toKnexQuery().toSQL());
@@ -124,7 +128,9 @@ function setup() {
     payments as never,
     credits as never,
   );
-  /** Execute exactly the claims held by the parent order command. */
+  /**
+   * Execute exactly the claims held by the parent order command.
+   */
   function undo(claims = [claim]) {
     return service.undo(trx, row, order, reference, original, claims);
   }
@@ -189,7 +195,9 @@ it.each([
   'match',
 ])(
   'blocks a changed refund or dependency (%s)',
-  /** Alter one piece of the posting while keeping the source amount intact. */
+  /**
+   * Alter one piece of the posting while keeping the source amount intact.
+   */
   async (change) => {
     const { undo, claim, line, credit, payment, rows, payments, credits } =
       setup();

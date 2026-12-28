@@ -8,10 +8,14 @@ import { MailSendersService } from './MailSenders.service';
 
 @Injectable()
 export class MailSenderConfigurationGuard implements CanActivate {
-  /** Uses the same configuration check as the preferences response. */
+  /**
+   * Uses the same configuration check as the preferences response.
+   */
   constructor(private readonly senders: MailSendersService) {}
 
-  /** Allows viewing the setup hint even when the provider is disabled. */
+  /**
+   * Allows viewing the setup hint even when the provider is disabled.
+   */
   canActivate(context: ExecutionContext): boolean {
     if (
       !this.senders.enabled &&

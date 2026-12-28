@@ -109,7 +109,9 @@ const refund = {
   line_items: [],
 };
 
-/** Simulates WooCommerce collection headers without disclosing credentials to a server. */
+/**
+ * Simulates WooCommerce collection headers without disclosing credentials to a server.
+ */
 function page(data: unknown[], total = data.length, pageSize = 50) {
   return {
     data,
@@ -121,11 +123,15 @@ function page(data: unknown[], total = data.length, pageSize = 50) {
 }
 
 afterEach(
-  /** Restores network and resolver mocks. */
+  /**
+   * Restores network and resolver mocks.
+   */
   () => jest.restoreAllMocks(),
 );
 
-/** Isolates a self-hosted developer's local store list from the actual environment. */
+/**
+ * Isolates a self-hosted developer's local store list from the actual environment.
+ */
 function configureLocalStores(overrides: NodeJS.ProcessEnv = {}) {
   jest.replaceProperty(process, 'env', {
     ...process.env,
@@ -175,14 +181,18 @@ it('enables the local Docker store in the server dev script and honors narrower 
     'http://other',
   ]) {
     expect(
-      /** Reject other hostnames and ports before any network request. */
+      /**
+       * Reject other hostnames and ports before any network request.
+       */
       () => canonicalStoreUrl(value),
     ).toThrow('public HTTPS');
   }
   process.env.WOOCOMMERCE_LOCAL_STORE_URLS = 'http://other';
   expect(canonicalStoreUrl('http://other')).toBe('http://other');
   expect(
-    /** A custom list replaces the defaults. */
+    /**
+     * A custom list replaces the defaults.
+     */
     () => canonicalStoreUrl('http://wordpress'),
   ).toThrow('public HTTPS');
 });
@@ -220,7 +230,9 @@ it('accepts only exact, local origins and blocks other destinations', async () =
   expect(get).not.toHaveBeenCalled();
 });
 
-/** Fixes the nonce and timestamp for independent OAuth test vectors. */
+/**
+ * Fixes the nonce and timestamp for independent OAuth test vectors.
+ */
 function fixSignatureInputs() {
   jest.spyOn(Date, 'now').mockReturnValue(1700000000000);
   jest
@@ -304,7 +316,9 @@ it('rejects untrusted URL forms and normalizes HTTPS subdirectories', () => {
     'invalid',
   ]) {
     expect(
-      /** Checks that a rejected URL never reaches the network. */
+      /**
+       * Checks that a rejected URL never reaches the network.
+       */
       () => canonicalStoreUrl(value),
     ).toThrow('public HTTPS');
   }
@@ -337,7 +351,9 @@ it('probes both read endpoints with disabled redirects and proxies', async () =>
 it('batches unique catalog IDs and returns only available product details', async () => {
   const ids = Array.from(
     { length: 50 },
-    /** Fill one complete request before a repeated ID and one variation. */
+    /**
+     * Fill one complete request before a repeated ID and one variation.
+     */
     (_, index) => index + 1,
   );
   const variant = { ...catalogProduct, id: 51, parent_id: 17, price: '' };
@@ -395,7 +411,9 @@ it('skips empty product reads and bounds catalog requests before sending', async
   );
   const ids = Array.from(
     { length: 501 },
-    /** Supply one product more than a bounded order window permits. */
+    /**
+     * Supply one product more than a bounded order window permits.
+     */
     (_, index) => index + 1,
   );
   await expect(client.productsById(store, credentials, ids)).rejects.toThrow(
@@ -414,7 +432,9 @@ it.each([
   },
 ])(
   'publishes only the absolute quantity to $route on $site',
-  /** Confirms signed, bounded lookups and writes for both supported stock owners. */
+  /**
+   * Confirms signed, bounded lookups and writes for both supported stock owners.
+   */
   async ({ site, item, route, quantity }) => {
     configureLocalStores();
     const get = jest.spyOn(axios, 'get').mockResolvedValue(page([item]));
@@ -479,11 +499,15 @@ it('skips missing, ambiguous, non-exact and shared stock without changing produc
   expect(put).not.toHaveBeenCalled();
 });
 
-/** Simulates a full page of partial product-name matches preceding an exact result. */
+/**
+ * Simulates a full page of partial product-name matches preceding an exact result.
+ */
 function fuzzyProducts() {
   return Array.from(
     { length: 50 },
-    /** Preserve the requested ascending ID order while varying each partial title. */
+    /**
+     * Preserve the requested ascending ID order while varying each partial title.
+     */
     (_, index) => ({
       ...product,
       id: index + 1,
@@ -769,7 +793,9 @@ it('validates every DNS answer in the TLS socket lookup on each request', async 
     if (address)
       answer.push({ address, family: address.includes(':') ? 6 : 4 });
     dnsLookup.mockImplementationOnce(
-      /** Returns the selected DNS records without using the network. */
+      /**
+       * Returns the selected DNS records without using the network.
+       */
       (_host, _options, callback) => callback(null, answer),
     );
     lookup('store.example', { all: true }, resolved);
@@ -879,7 +905,9 @@ it('fails closed on missing pagination, duplicate records, volume limits and mal
   }
 });
 
-/** Checks that old refund lookups include only the requested IDs and strip copied private metadata. */
+/**
+ * Checks that old refund lookups include only the requested IDs and strip copied private metadata.
+ */
 async function readEarlierRefunds() {
   const original = { key: '_refunded_item_id', value: '10' };
   const item = {
@@ -955,7 +983,9 @@ it.each([
   },
 ])(
   'signs order webhook creation and removal for $site',
-  /** Checks both request paths without contacting WooCommerce. */
+  /**
+   * Checks both request paths without contacting WooCommerce.
+   */
   async ({ site, postSignature, deleteSignature }) => {
     configureLocalStores();
     fixSignatureInputs();

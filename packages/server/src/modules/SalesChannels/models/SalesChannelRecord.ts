@@ -21,12 +21,16 @@ export class SalesChannelRecord extends BaseModel {
   actionBy: number | null;
   actionAt: Date | null;
 
-  /** Identifies the tenant's order register table. */
+  /**
+   * Identifies the tenant's order register table.
+   */
   static get tableName() {
     return 'sales_channel_records';
   }
 
-  /** Links a store order to the exact documents and allocation created during approval. */
+  /**
+   * Links a store order to the exact documents and allocation created during approval.
+   */
   static get relationMappings() {
     return {
       channel: {
@@ -68,7 +72,9 @@ export class SalesChannelRecord extends BaseModel {
     };
   }
 
-  /** Keeps provider payment references case-sensitive under the tenant's database collation. */
+  /**
+   * Keeps provider payment references case-sensitive under the tenant's database collation.
+   */
   static transactionIdExpression() {
     const id = fn('JSON_EXTRACT', ref('snapshot'), '$.transactionId');
     return fn('BINARY', fn('JSON_UNQUOTE', id));

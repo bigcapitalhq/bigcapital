@@ -48,7 +48,9 @@ const DocumentsTable = createDashboardListTable<
   identifierColumn: 'originName',
 });
 
-/** Use the workspace date format and keep filenames keyboard accessible. */
+/**
+ * Use the workspace date format and keep filenames keyboard accessible.
+ */
 function useDocumentColumns(width: number) {
   const { formatDate } = useDateInputFormatter();
   const dateWidth = Math.max(150, Math.floor(width * 0.2));
@@ -58,7 +60,9 @@ function useDocumentColumns(width: number) {
     Math.floor(width) - dateWidth - categoryWidth,
   );
   return useMemo(
-    /** Keep columns stable while uploads and preview requests are in flight. */
+    /**
+     * Keep columns stable while uploads and preview requests are in flight.
+     */
     () =>
       column.columns([
         column.accessor('createdAt', {
@@ -66,14 +70,18 @@ function useDocumentColumns(width: number) {
           size: dateWidth,
           enableSorting: false,
           meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
-          /** Show the upload day in the local date format. */
+          /**
+           * Show the upload day in the local date format.
+           */
           cell: ({ getValue }) => formatDate(getValue()),
         }),
         column.accessor('originName', {
           header: intl.get('name'),
           size: nameWidth,
           enableSorting: false,
-          /** Delegate mouse and keyboard activation to the table's cell handler. */
+          /**
+           * Delegate mouse and keyboard activation to the table's cell handler.
+           */
           cell: ({ getValue, row }) => (
             <button
               type="button"
@@ -102,12 +110,16 @@ function useDocumentColumns(width: number) {
   );
 }
 
-/** Keep file selections and previews local to the active workspace. */
+/**
+ * Keep file selections and previews local to the active workspace.
+ */
 export default function DocumentsPage() {
   return <DocumentsList key={useAuthOrganizationId()} />;
 }
 
-/** Show the workspace's uploads and open a file from any data cell. */
+/**
+ * Show the workspace's uploads and open a file from any data cell.
+ */
 function DocumentsList() {
   const ability = useAbilityContext();
   const canUpload = ability.can(
@@ -135,7 +147,9 @@ function DocumentsList() {
     if (checked.has(file.id)) selectedIds.push(file.id);
   }
 
-  /** Toggle only this page's checkboxes and retain the original keys for other pages. */
+  /**
+   * Toggle only this page's checkboxes and retain the original keys for other pages.
+   */
   function setSelectedIds(ids: number[]) {
     const next = new Map(checked);
     const selected = new Set(ids);
@@ -146,12 +160,16 @@ function DocumentsList() {
     setChecked(next);
   }
 
-  /** Deselect all documents, including any checked on other pages. */
+  /**
+   * Deselect all documents, including any checked on other pages.
+   */
   function clearSelection() {
     setChecked(new Map());
   }
 
-  /** Leave failed files checked for retry and return to a populated page when needed. */
+  /**
+   * Leave failed files checked for retry and return to a populated page when needed.
+   */
   function handleDeleted(deleted: Set<string>) {
     const remaining = new Map(checked);
     for (const [id, file] of checked) {
@@ -167,10 +185,14 @@ function DocumentsList() {
     }
   }
 
-  /** Show new documents at the top without changing the preferred page size. */
+  /**
+   * Show new documents at the top without changing the preferred page size.
+   */
   function showNewest() {
     setQuery(
-      /** Retain the current pagination settings. */
+      /**
+       * Retain the current pagination settings.
+       */
       (current) => ({ ...current, pageIndex: 0 }),
     );
   }
@@ -178,12 +200,16 @@ function DocumentsList() {
   const { getRootProps, getInputProps, isDragActive, open, uploading } =
     useDocumentUploads(canUpload, showNewest);
 
-  /** Release the selected document and its preview. */
+  /**
+   * Release the selected document and its preview.
+   */
   function closePreview() {
     setSelected(undefined);
   }
 
-  /** Retry the document list without navigating away. */
+  /**
+   * Retry the document list without navigating away.
+   */
   function retry() {
     void refetch();
   }

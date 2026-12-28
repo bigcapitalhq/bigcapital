@@ -8,7 +8,9 @@ interface ProfitLossSheetTableProps {
   companyName: string;
 }
 
-/** Renders the shared table with Profit & Loss columns and filters. */
+/**
+ * Renders the shared table with Profit & Loss columns and filters.
+ */
 export function ProfitLossSheetTable({
   companyName,
 }: ProfitLossSheetTableProps) {

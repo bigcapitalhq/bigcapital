@@ -50,7 +50,9 @@ export type ChannelAction =
       revision: string;
     } & RecordCommand);
 
-/** Sends a single versioned command to the authenticated workspace. */
+/**
+ * Sends a single versioned command to the authenticated workspace.
+ */
 function sendAction(
   api: ApiFetcher,
   action: ChannelAction,
@@ -119,7 +121,9 @@ function sendAction(
   }
 }
 
-/** Detect sales posted, undone or reposted between register reads, including from another tab. */
+/**
+ * Detect sales posted, undone or reposted between register reads, including from another tab.
+ */
 function postingChanges(data: SalesChannel, previous?: SalesChannel) {
   const prior = new Map<number, ChannelRecord>();
   for (const record of previous?.records ?? []) {
@@ -143,7 +147,9 @@ function postingChanges(data: SalesChannel, previous?: SalesChannel) {
   return { posted, reversed };
 }
 
-/** Detects newly linked credits and payments without refreshing ledgers on every poll. */
+/**
+ * Detects newly linked credits and payments without refreshing ledgers on every poll.
+ */
 function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
   const links = new Map<number, number | undefined>();
   for (const record of previous?.records ?? []) {
@@ -165,25 +171,33 @@ function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
   return false;
 }
 
-/** Scopes the directory and its registers to the current organization and provider. */
+/**
+ * Scopes the directory and its registers to the current organization and provider.
+ */
 function useChannelKeys() {
   const scope = [useAuthOrganizationId(), 'woocommerce'] as const;
   return {
     connections: ['sales-channels', ...scope, 'connections'] as const,
-    /** Keeps every register independent, including paused and disconnected stores. */
+    /**
+     * Keeps every register independent, including paused and disconnected stores.
+     */
     register: (channelId: number) =>
       [...salesChannelRegistersKey, ...scope, channelId] as const,
   };
 }
 
-/** Loads only public connection summaries and approval readiness. */
+/**
+ * Loads only public connection summaries and approval readiness.
+ */
 export function useConnections() {
   const api = useApiFetcher({ enableCamelCaseTransform: true });
   const keys = useChannelKeys();
   return useQuery({
     queryKey: keys.connections,
     retry: false,
-    /** Read the directory without fetching any order data. */
+    /**
+     * Read the directory without fetching any order data.
+     */
     async queryFn({ signal }): Promise<Connections> {
       const { data } = await api
         .path('/api/sales-channels/woocommerce/connections')
@@ -194,7 +208,9 @@ export function useConnections() {
   });
 }
 
-/** Refresh sales, returns and stock after posting changes even if tracking was disabled later. */
+/**
+ * Refresh sales, returns and stock after posting changes even if tracking was disabled later.
+ */
 function refreshDocuments(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
@@ -252,7 +268,9 @@ function refreshDocuments(
   }
 }
 
-/** Caches the organization’s register and pauses background reads during review. */
+/**
+ * Caches the organization’s register and pauses background reads during review.
+ */
 export function useSalesChannel(
   channelId: number | undefined,
   canRefresh: boolean,
@@ -267,12 +285,16 @@ export function useSalesChannel(
     retry: false,
     refetchOnWindowFocus: canRefresh,
     refetchIntervalInBackground: false,
-    /** Pick up server-side syncs from Bigcapital without triggering another store sync. */
+    /**
+     * Pick up server-side syncs from Bigcapital without triggering another store sync.
+     */
     refetchInterval: ({ state }) =>
       canRefresh && state.data?.status === 'connected' && state.data.configured
         ? 30_000
         : false,
-    /** Loads the latest visible register without contacting WooCommerce. */
+    /**
+     * Loads the latest visible register without contacting WooCommerce.
+     */
     async queryFn({ signal }): Promise<SalesChannel> {
       const get = api
         .path('/api/sales-channels/woocommerce')
@@ -287,7 +309,9 @@ export function useSalesChannel(
   });
 }
 
-/** Keeps secrets out of the mutation cache and writes responses to the exact affected register. */
+/**
+ * Keeps secrets out of the mutation cache and writes responses to the exact affected register.
+ */
 export function useChannelCommands() {
   const api = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
@@ -296,7 +320,9 @@ export function useChannelCommands() {
     ChannelAction['type'] | null
   >(null);
   const pending = useRef(false);
-  /** Serializes actions and refreshes the affected records after connection or posting. */
+  /**
+   * Serializes actions and refreshes the affected records after connection or posting.
+   */
   async function update(
     action: ChannelAction,
     channelId?: number,

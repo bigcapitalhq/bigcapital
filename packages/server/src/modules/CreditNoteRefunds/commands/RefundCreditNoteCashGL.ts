@@ -41,7 +41,9 @@ export class RefundCreditNoteCashGL {
     return this;
   }
 
-  /** Sets the account that received the original payment's sales tax. */
+  /**
+   * Sets the account that received the original payment's sales tax.
+   */
   setTaxPayableAccountId(taxPayableAccountId: number) {
     this.taxPayableAccountId = taxPayableAccountId;
     return this;

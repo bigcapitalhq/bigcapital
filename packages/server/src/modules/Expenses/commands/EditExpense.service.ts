@@ -36,7 +36,9 @@ export class EditExpense {
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Checks the current postings and the proposed expense before any writes. */
+  /**
+   * Checks the current postings and the proposed expense before any writes.
+   */
   public authorize = async (
     oldExpense: Expense,
     expenseDTO: EditExpenseDto,
@@ -83,7 +85,9 @@ export class EditExpense {
     // );
   };
 
-  /** Validates and updates the expense, its categories and its postings atomically. */
+  /**
+   * Validates and updates the expense, its categories and its postings atomically.
+   */
   public async editExpense(
     expenseId: number,
     expenseDTO: EditExpenseDto,

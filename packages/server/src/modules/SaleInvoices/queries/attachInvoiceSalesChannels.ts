@@ -8,7 +8,9 @@ import type { SaleInvoiceResponseDto } from '../dtos/SaleInvoiceResponse.dto';
 
 type Invoice = Pick<SaleInvoiceResponseDto, 'id' | 'salesChannelProvider'>;
 
-/** Adds the original posting channel to an invoice or page, even after a store disconnects. */
+/**
+ * Adds the original posting channel to an invoice or page, even after a store disconnects.
+ */
 export async function attachInvoiceSalesChannels(
   db: Knex,
   invoices: Invoice[],
@@ -16,7 +18,9 @@ export async function attachInvoiceSalesChannels(
   if (!invoices.length) return;
 
   const ids = invoices.map(
-    /** Limit the lookup to the invoices already visible to this user. */
+    /**
+     * Limit the lookup to the invoices already visible to this user.
+     */
     (invoice) => invoice.id,
   );
   const providers = new Map<number, string>();

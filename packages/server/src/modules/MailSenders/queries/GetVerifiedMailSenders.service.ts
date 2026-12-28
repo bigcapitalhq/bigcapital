@@ -6,14 +6,18 @@ import { MailSender } from '../models/MailSender';
 
 @Injectable()
 export class GetVerifiedMailSendersService {
-  /** Reads available delivery identities from the active tenant. */
+  /**
+   * Reads available delivery identities from the active tenant.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly config: MailSenderConfig,
   ) {}
 
-  /** Supplies verified choices to customer mail composers without exposing DNS settings. */
+  /**
+   * Supplies verified choices to customer mail composers without exposing DNS settings.
+   */
   async getVerifiedSenders(): Promise<AddressItem[]> {
     if (!this.config.enabled) return [];
     const senders = await this.mailSenderModel()
@@ -21,7 +25,9 @@ export class GetVerifiedMailSendersService {
       .modify('deliverable')
       .modify('inCreationOrder');
     return senders.map(
-      /** Use the saved display name and normalize the database boolean. */
+      /**
+       * Use the saved display name and normalize the database boolean.
+       */
       (sender) => ({
         mail: sender.email,
         label: sender.name,

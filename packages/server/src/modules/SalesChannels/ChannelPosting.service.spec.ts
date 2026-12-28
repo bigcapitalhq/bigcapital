@@ -58,7 +58,9 @@ afterAll(async () => {
   await db.destroy();
 });
 
-/** Builds an isolated tenant transaction with the expected result of each native subscriber. */
+/**
+ * Builds an isolated tenant transaction with the expected result of each native subscriber.
+ */
 function setup() {
   const invoices = {
     createSaleInvoice: jest.fn().mockResolvedValue({ id: 12 }),
@@ -117,7 +119,9 @@ function setup() {
   const trx = db as Knex.Transaction;
   const queries: Knex.Sql[] = [];
   jest.spyOn(BaseQueryBuilder.prototype, 'execute').mockImplementation(
-    /** Compile the real tenant queries and supply the expected subscriber results in memory. */
+    /**
+     * Compile the real tenant queries and supply the expected subscriber results in memory.
+     */
     async function (this: BaseQueryBuilder<Model>) {
       expect(this.knex()).toBe(trx);
       queries.push(this.toKnexQuery().toSQL());
@@ -150,7 +154,9 @@ function setup() {
     payments as never,
     tenancy as never,
     features as never,
-    /** Supplies the fixture connection for the preview duplicate check. */
+    /**
+     * Supplies the fixture connection for the preview duplicate check.
+     */
     () => trx,
   );
   return {
@@ -167,12 +173,16 @@ function setup() {
 }
 
 afterEach(
-  /** Prevents the test query builder from leaking into later tests. */
+  /**
+   * Prevents the test query builder from leaking into later tests.
+   */
   () => {
     jest.restoreAllMocks();
   },
 );
-/** Verifies that both native commands use the same identity and suppress buyer messages. */
+/**
+ * Verifies that both native commands use the same identity and suppress buyer messages.
+ */
 async function postApprovedSale() {
   const { service, invoices, payments, trx, queries } = setup();
   await expect(service.post(sale, trx)).resolves.toEqual({
@@ -237,7 +247,9 @@ async function postApprovedSale() {
   );
 }
 
-/** A manual entry recorded between preview and approval cannot be posted again. */
+/**
+ * A manual entry recorded between preview and approval cannot be posted again.
+ */
 async function rejectDuplicateReferences() {
   const { service, rows, trx, invoices } = setup();
   rows.payments.push({ referenceNo: sale.transactionId });
@@ -260,7 +272,9 @@ it('passes the tracked item to the invoice without assigning it to shipping', as
   expect(shipping.itemId).toBeUndefined();
 });
 
-/** Rejects an invoice where opposing rounding changes would leave the gross amount unchanged. */
+/**
+ * Rejects an invoice where opposing rounding changes would leave the gross amount unchanged.
+ */
 async function detectOffsettingRounding() {
   const { service, issued, payments, trx } = setup();
   issued.balance = 100.001;
@@ -275,7 +289,9 @@ it(
   detectOffsettingRounding,
 );
 
-/** Allows cash drawer deposits only for cash on delivery after locking the account. */
+/**
+ * Allows cash drawer deposits only for cash on delivery after locking the account.
+ */
 async function checkCashAccount() {
   const { service, rows, trx, invoices, payments } = setup();
   rows.accounts[0].accountType = 'cash';
@@ -298,7 +314,9 @@ async function checkCashAccount() {
 }
 it('keeps cash accounts exclusive to cash on delivery', checkCashAccount);
 
-/** Changing a mapping or payment amount must stop the native invoice command. */
+/**
+ * Changing a mapping or payment amount must stop the native invoice command.
+ */
 async function revalidateMappings() {
   const { service, rows, trx, invoices, features } = setup();
   await expect(service.post({ ...sale, total: 109.99 }, trx)).rejects.toThrow(
@@ -313,7 +331,9 @@ async function revalidateMappings() {
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
 }
 
-/** The caller can roll back its claim along with the failed invoice and payment. */
+/**
+ * The caller can roll back its claim along with the failed invoice and payment.
+ */
 async function detectIncompletePostings() {
   const { service, invoices, payments, rows, paid, trx } = setup();
   invoices.createSaleInvoice.mockRejectedValueOnce(new Error('Period locked'));
@@ -328,7 +348,9 @@ async function detectIncompletePostings() {
   await expect(service.post(sale, trx)).rejects.toThrow(/missing tax/);
 }
 
-/** Checks rate precision, integer quantities and missing tax mappings. */
+/**
+ * Checks rate precision, integer quantities and missing tax mappings.
+ */
 function checkMonetaryPrecision() {
   const line = sale.lines[0];
   expect(canPostChannelLine(line, 2, 10)).toBe(true);
@@ -359,7 +381,9 @@ function checkMonetaryPrecision() {
   expect(canPostChannelLine({ ...line, amount: 90.001 }, 0, 10)).toBe(false);
 }
 
-/** Regular invoice and payment creation must continue sending their configured messages. */
+/**
+ * Regular invoice and payment creation must continue sending their configured messages.
+ */
 async function suppressBuyerNotifications() {
   const notifications = { notifyDetailsBySmsAfterCreation: jest.fn() };
   const invoices = new SaleInvoiceSmsNotificationSubscriber(

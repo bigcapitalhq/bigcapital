@@ -33,18 +33,24 @@ describe('Reconciled sales receipts and refunds (e2e)', () => {
   let vendorId: number;
   let itemId: number;
 
-  /** Deletes the requested document through its public API. */
+  /**
+   * Deletes the requested document through its public API.
+   */
   const remove = (path: string) =>
     request(app.getHttpServer()).delete(path).set(authHeaders());
 
-  /** Builds a single service line for a receipt or credit. */
+  /**
+   * Builds a single service line for a receipt or credit.
+   */
   const items = (rate: number) => ({
     branchId: 1,
     warehouseId: 1,
     entries: [{ index: 1, itemId, quantity: 1, rate, description: 'Service' }],
   });
 
-  /** Reads the original GL IDs and amounts together with their reconciliation links. */
+  /**
+   * Reads the original GL IDs and amounts together with their reconciliation links.
+   */
   const postings = async (referenceType: string, referenceId: number) => ({
     entries: await AccountTransaction.query(db)
       .where({ referenceType, referenceId })
@@ -104,14 +110,18 @@ describe('Reconciled sales receipts and refunds (e2e)', () => {
       id,
       1,
     );
-    /** Reads both the receipt graph and its bank postings after each request. */
+    /**
+     * Reads both the receipt graph and its bank postings after each request.
+     */
     const state = async () => ({
       receipt: await SaleReceipt.query(db)
         .findById(id)
         .withGraphFetched('entries'),
       ...(await postings('SaleReceipt', id)),
     });
-    /** Replays the same edit after the statement is reopened. */
+    /**
+     * Replays the same edit after the statement is reopened.
+     */
     const edit = () =>
       request(app.getHttpServer())
         .put(path)
@@ -173,7 +183,9 @@ describe('Reconciled sales receipts and refunds (e2e)', () => {
 
   it.each(['RefundCreditNote', 'RefundVendorCredit'])(
     'locks only the cleared %s and preserves the parent refunded amount',
-    /** Deletes an independent refund while the original remains locked. */
+    /**
+     * Deletes an independent refund while the original remains locked.
+     */
     async (type) => {
       const customer = type === 'RefundCreditNote';
       const path = customer ? '/credit-notes' : '/vendor-credits';
@@ -190,7 +202,9 @@ describe('Reconciled sales receipts and refunds (e2e)', () => {
             }),
       }).expect(201);
       const parentId = parent.body.id;
-      /** Creates one refund on the shared credit and bank account. */
+      /**
+       * Creates one refund on the shared credit and bank account.
+       */
       const refund = (amount: number) =>
         post(`${path}/${parentId}/${customer ? 'refunds' : 'refund'}`, {
           ...(customer
@@ -213,7 +227,9 @@ describe('Reconciled sales receipts and refunds (e2e)', () => {
         id,
         2,
       );
-      /** Checks the refund, credit total, account balance, ledger and statement together. */
+      /**
+       * Checks the refund, credit total, account balance, ledger and statement together.
+       */
       const state = async () => ({
         refund: await db(
           customer

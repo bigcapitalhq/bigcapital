@@ -24,7 +24,9 @@ export interface EventMessage extends IdentifyMessage {
 export class EventTrackerService {
   private readonly logger = new Logger(EventTrackerService.name);
 
-  /** Resolve event ownership and import scope independently of the PostHog client. */
+  /**
+   * Resolve event ownership and import scope independently of the PostHog client.
+   */
   constructor(
     private readonly tenancyContext: TenancyContext,
     private readonly cls: ClsService,
@@ -32,7 +34,9 @@ export class EventTrackerService {
     @Inject(POSTHOG_PROVIDER) private readonly posthog: any,
   ) {}
 
-  /** Skip all tracking for disabled installations and trial imports that roll back. */
+  /**
+   * Skip all tracking for disabled installations and trial imports that roll back.
+   */
   private get canTrack(): boolean {
     return !!this.posthog && !this.imports.isImportPreview;
   }
@@ -67,7 +71,9 @@ export class EventTrackerService {
     }
   }
 
-  /** Attribute verified system work to its workspace without creating a user profile. */
+  /**
+   * Attribute verified system work to its workspace without creating a user profile.
+   */
   public trackEventForTenant(
     tenantId: number,
     event: Omit<EventMessage, 'distinctId'>,
@@ -122,7 +128,9 @@ export class EventTrackerService {
     }
   }
 
-  /** Defer capture until the write succeeds without blocking the transaction's event listeners. */
+  /**
+   * Defer capture until the write succeeds without blocking the transaction's event listeners.
+   */
   public trackEventAfterCommit(
     trx: Knex.Transaction | undefined,
     event: Omit<EventMessage, 'distinctId'>,
@@ -130,7 +138,9 @@ export class EventTrackerService {
     if (!this.canTrack) return;
     runAfterTransaction(
       trx,
-      /** Resolve the actor in the originating async context after commit. */
+      /**
+       * Resolve the actor in the originating async context after commit.
+       */
       () => this.trackEvent(event),
     );
   }

@@ -10,7 +10,9 @@ import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
-/** Renders the invoice email fields with the organization's available senders. */
+/**
+ * Renders the invoice email fields with the organization's available senders.
+ */
 export function InvoiceSendMailFields() {
   const { invoiceMailState } = useInvoiceSendMailBoot();
   const items = useInvoiceMailItems();

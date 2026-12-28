@@ -6,7 +6,9 @@ import type { WooOrder, WooProduct } from './WooCommerce.types';
 
 type ProductLine = WooOrder['line_items'][number];
 
-/** Convert the WooCommerce description to plain text that fits a native item. */
+/**
+ * Convert the WooCommerce description to plain text that fits a native item.
+ */
 function salesDescription(product?: WooProduct) {
   const html = product?.short_description.trim() || product?.description.trim();
   if (!html) return;
@@ -23,7 +25,9 @@ function salesDescription(product?: WooProduct) {
   );
 }
 
-/** Use the catalog price or the pre-coupon, tax-exclusive unit price in the order. */
+/**
+ * Use the catalog price or the pre-coupon, tax-exclusive unit price in the order.
+ */
 function salesPrice(line: ProductLine, product?: WooProduct) {
   const price = product?.price
     ? bignumber(product.price)
@@ -34,7 +38,9 @@ function salesPrice(line: ProductLine, product?: WooProduct) {
   if (rounded?.gte(0) && rounded.lt(1e10)) return rounded.toNumber();
 }
 
-/** Preserve the purchased variation instead of borrowing details from its parent product. */
+/**
+ * Preserve the purchased variation instead of borrowing details from its parent product.
+ */
 export function orderProduct(
   orderId: string,
   line: ProductLine,

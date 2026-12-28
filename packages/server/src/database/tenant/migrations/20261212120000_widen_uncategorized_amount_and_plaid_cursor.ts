@@ -1,6 +1,8 @@
 import type { Knex } from 'knex';
 
-/** Match cashflow amount precision and store full-length Plaid sync cursors. */
+/**
+ * Match cashflow amount precision and store full-length Plaid sync cursors.
+ */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.alterTable(
     'uncategorized_cashflow_transactions',
@@ -13,7 +15,9 @@ export async function up(knex: Knex): Promise<void> {
   });
 }
 
-/** Restore the original limits when all stored amounts and cursors fit. */
+/**
+ * Restore the original limits when all stored amounts and cursors fit.
+ */
 export async function down(knex: Knex): Promise<void> {
   // MariaDB commits each ALTER TABLE independently, so check both columns first.
   const incompatibleAmount = await knex('uncategorized_cashflow_transactions')

@@ -67,7 +67,9 @@ export const validateUncategorizedTransactionsExcluded = (
   }
 };
 
-/** Rejects the entire match if any feed row is still awaiting posting. */
+/**
+ * Rejects the entire match if any feed row is still awaiting posting.
+ */
 export const validateUncategorizedTransactionsNotPending = (
   transactions: UncategorizedBankTransaction[],
 ) => {

@@ -137,7 +137,9 @@ export const transformLoginErrorsToToasts = (
   return toastBuilders;
 };
 
-/** Maps signup errors to the fields that need correction. */
+/**
+ * Maps signup errors to the fields that need correction.
+ */
 export const transformRegisterErrorsToForm = (
   errors: Array<{ type?: string }>,
 ): Record<string, string> => {

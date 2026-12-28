@@ -14,7 +14,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeleteManualJournalService {
-  /** Provides the journal and ledger services for atomic deletion. */
+  /**
+   * Provides the journal and ledger services for atomic deletion.
+   */
   constructor(
     private readonly eventPublisher: EventEmitter2,
     private readonly uow: UnitOfWork,

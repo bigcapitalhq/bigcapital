@@ -116,7 +116,9 @@ function EstimateActionsBar({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleEstimate' });
   };
 
-  /** Opens estimate preferences from the list toolbar. */
+  /**
+   * Opens estimate preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/estimates');
   };

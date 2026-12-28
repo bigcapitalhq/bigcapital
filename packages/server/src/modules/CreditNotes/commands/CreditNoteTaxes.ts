@@ -5,7 +5,9 @@ import type { ILedgerEntry } from '@/modules/Ledger/types/Ledger.types';
 import type { ItemEntry } from '@/modules/TransactionItemEntry/models/ItemEntry';
 import type { CreditNote } from '../models/CreditNote';
 
-/** Rounds each tax-exclusive line to the precision of the native ledger. */
+/**
+ * Rounds each tax-exclusive line to the precision of the native ledger.
+ */
 function creditLineTax(entry: ItemEntry) {
   return bignumber(entry.rate)
     .times(entry.quantity)
@@ -14,7 +16,9 @@ function creditLineTax(entry: ItemEntry) {
     .toDecimalPlaces(3);
 }
 
-/** Stores the original percentages and includes the reversed tax in the available credit. */
+/**
+ * Stores the original percentages and includes the reversed tax in the available credit.
+ */
 export function applyCreditNoteTaxes(
   creditNote: CreditNote,
   taxRates: ReadonlyMap<number, number>,
@@ -33,7 +37,9 @@ export function applyCreditNoteTaxes(
   creditNote.amount = total.toDecimalPlaces(3).toNumber();
 }
 
-/** Reverses the same tax by rate on accrual and, when money is returned, on cash. */
+/**
+ * Reverses the same tax by rate on accrual and, when money is returned, on cash.
+ */
 export function creditNoteTaxEntries(
   creditNote: CreditNote,
   common: Omit<ILedgerEntry, 'index' | 'accountNormal'>,

@@ -20,17 +20,23 @@ import type {
   ITenantUserInactivatedPayload,
 } from '../UsersModule/Users.types';
 
-/** Names the room shared by dashboards viewing the same workspace. */
+/**
+ * Names the room shared by dashboards viewing the same workspace.
+ */
 function tenantRoom(tenantId: number): string {
   return `tenant:${tenantId}`;
 }
 
-/** Groups all sessions for a user so access can be revoked across workspaces. */
+/**
+ * Groups all sessions for a user so access can be revoked across workspaces.
+ */
 function userRoom(userId: number): string {
   return `user:${userId}`;
 }
 
-/** Groups a user's tabs that are viewing the same workspace. */
+/**
+ * Groups a user's tabs that are viewing the same workspace.
+ */
 function tenantUserRoom(tenantId: number, userId: number): string {
   return `${tenantRoom(tenantId)}:${userRoom(userId)}`;
 }
@@ -56,13 +62,17 @@ export class SocketGateway
     private readonly tenancyContext: TenancyContext,
   ) {}
 
-  /** Registers the dashboard authorization middleware. */
+  /**
+   * Registers the dashboard authorization middleware.
+   */
   afterInit(server: Namespace) {
     server.use(this.authorizeConnection.bind(this));
     this.logger.log('Socket.IO Gateway initialized');
   }
 
-  /** Assigns rooms from verified membership on each connection and reconnect. */
+  /**
+   * Assigns rooms from verified membership on each connection and reconnect.
+   */
   private async authorizeConnection(
     client: Socket,
     next: (error?: ExtendedError) => void,
@@ -97,7 +107,9 @@ export class SocketGateway
     next();
   }
 
-  /** Reconnects at session expiry so a socket cannot outlive its authorization. */
+  /**
+   * Reconnects at session expiry so a socket cannot outlive its authorization.
+   */
   handleConnection(client: Socket) {
     // Remember-me sessions can outlast Node's maximum timeout.
     const delay = Math.min(client.data.expiresAt - Date.now(), 2 ** 31 - 1);
@@ -106,12 +118,16 @@ export class SocketGateway
     this.logger.log(`Client connected: ${client.id}`);
   }
 
-  /** Logs when Socket.IO removes a disconnected dashboard from its rooms. */
+  /**
+   * Logs when Socket.IO removes a disconnected dashboard from its rooms.
+   */
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  /** Stops delivery to all sessions when a system user loses access. */
+  /**
+   * Stops delivery to all sessions when a system user loses access.
+   */
   @OnEvent(events.tenantUser.onInactivated)
   @OnEvent(events.tenantUser.onDeleted)
   disconnectUser({
@@ -122,12 +138,16 @@ export class SocketGateway
     }
   }
 
-  /** Signals a successful Plaid sync without sending transaction data. */
+  /**
+   * Signals a successful Plaid sync without sending transaction data.
+   */
   emitNewTransactionsData(tenantId: number) {
     this.server.to(tenantRoom(tenantId)).emit('NEW_TRANSACTIONS_DATA');
   }
 
-  /** Tells dashboards in the current workspace when bank rule matches are visible. */
+  /**
+   * Tells dashboards in the current workspace when bank rule matches are visible.
+   */
   @OnEvent(events.bankRecognize.onRecognized)
   async onBankTransactionsRecognized({
     trx,
@@ -142,7 +162,9 @@ export class SocketGateway
     }
   }
 
-  /** Refreshes all connected organizations when the server license changes. */
+  /**
+   * Refreshes all connected organizations when the server license changes.
+   */
   @OnEvent(events.settings.enterpriseLicenseChanged)
   emitEnterpriseLicenseChanged() {
     this.server.emit('ENTERPRISE_LICENSE_CHANGED');
@@ -154,7 +176,9 @@ export class SocketGateway
     this.logger.log('Emitted SUBSCRIPTION_CHANGED event');
   }
 
-  /** Delivers a saved notice to its recipient or, for automated jobs, the workspace. */
+  /**
+   * Delivers a saved notice to its recipient or, for automated jobs, the workspace.
+   */
   emitNotification(tenantId: number, notification: Notification) {
     const room =
       notification.userId === null

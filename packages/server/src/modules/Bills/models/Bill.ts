@@ -416,7 +416,9 @@ export class Bill extends TenantBaseModel {
        */
       notOverdue(query, asDate = moment().format('YYYY-MM-DD')) {
         query.where(
-          /** Keep both date cases subject to the other bill filters. */
+          /**
+           * Keep both date cases subject to the other bill filters.
+           */
           (builder) => {
             builder.where('due_date', '>=', asDate).orWhereNull('due_date');
           },

@@ -19,7 +19,9 @@ import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { isCloudDeployment } from '@/utils/deployment';
 import { FreeTransactionUsageService } from '../access/FreeTransactionUsage.service';
 
-/** Identifies each source feed row once when posting or undoing a grouped cashflow. */
+/**
+ * Identifies each source feed row once when posting or undoing a grouped cashflow.
+ */
 function feedIds(rows: { id: number }[]): number[] {
   const ids = new Set<number>();
   for (const row of rows) ids.add(row.id);
@@ -28,7 +30,9 @@ function feedIds(rows: { id: number }[]): number[] {
 
 @Injectable()
 export class BankTransactionUsageSubscriber {
-  /** Registers posted bank activity with the organization's transaction counter. */
+  /**
+   * Registers posted bank activity with the organization's transaction counter.
+   */
   constructor(
     private readonly usage: FreeTransactionUsageService,
     @Inject(UncategorizedBankTransaction.name)
@@ -37,7 +41,9 @@ export class BankTransactionUsageSubscriber {
     >,
   ) {}
 
-  /** Releases each row only when it no longer has a categorization or any matches. */
+  /**
+   * Releases each row only when it no longer has a categorization or any matches.
+   */
   private async releaseUnpostedFeeds(
     trx: Knex.Transaction | undefined,
     ids: number[],
@@ -59,14 +65,18 @@ export class BankTransactionUsageSubscriber {
     }
   }
 
-  /** Marks generated cashflows and payments before the bank operation creates them. */
+  /**
+   * Marks generated cashflows and payments before the bank operation creates them.
+   */
   @OnEvent(events.cashflow.onTransactionCategorizing, { suppressErrors: false })
   @OnEvent(events.bankMatch.onMatching, { suppressErrors: false })
   public onBankOperationStarted({ trx }: { trx?: Knex.Transaction }): void {
     this.usage.beginBatch(trx);
   }
 
-  /** Tracks manual cashflows while keeping generated cashflows covered by their feed rows. */
+  /**
+   * Tracks manual cashflows while keeping generated cashflows covered by their feed rows.
+   */
   @OnEvent(events.cashflow.onTransactionCreated, { suppressErrors: false })
   public onCashflowCreated({
     trx,
@@ -75,7 +85,9 @@ export class BankTransactionUsageSubscriber {
     return this.usage.track(trx, 'CashflowTransaction', cashflowTransaction.id);
   }
 
-  /** Releases the recorded units for a deleted cashflow, including zero for generated postings. */
+  /**
+   * Releases the recorded units for a deleted cashflow, including zero for generated postings.
+   */
   @OnEvent(events.cashflow.onTransactionDeleted, { suppressErrors: false })
   public onCashflowDeleted({
     trx,
@@ -88,7 +100,9 @@ export class BankTransactionUsageSubscriber {
     );
   }
 
-  /** Counts each categorized feed row once, even when several rows create one cashflow. */
+  /**
+   * Counts each categorized feed row once, even when several rows create one cashflow.
+   */
   @OnEvent(events.cashflow.onTransactionCategorized, { suppressErrors: false })
   public onCategorized({
     trx,
@@ -97,7 +111,9 @@ export class BankTransactionUsageSubscriber {
     return this.usage.trackBankFeeds(trx, feedIds(uncategorizedTransactions));
   }
 
-  /** Releases every feed row restored by undoing the categorization. */
+  /**
+   * Releases every feed row restored by undoing the categorization.
+   */
   @OnEvent(events.cashflow.onTransactionUncategorized, {
     suppressErrors: false,
   })
@@ -108,7 +124,9 @@ export class BankTransactionUsageSubscriber {
     return this.releaseUnpostedFeeds(trx, feedIds(uncategorizedTransactions));
   }
 
-  /** Counts matched feed rows independently of the number of linked documents or generated payments. */
+  /**
+   * Counts matched feed rows independently of the number of linked documents or generated payments.
+   */
   @OnEvent(events.bankMatch.onMatched, { suppressErrors: false })
   public onMatched({
     trx,
@@ -119,7 +137,9 @@ export class BankTransactionUsageSubscriber {
     ]);
   }
 
-  /** Releases the unmatched feed row independently of the linked documents. */
+  /**
+   * Releases the unmatched feed row independently of the linked documents.
+   */
   @OnEvent(events.bankMatch.onUnmatched, { suppressErrors: false })
   public onUnmatched({
     trx,

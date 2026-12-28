@@ -9,7 +9,9 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class ImportResourceApplication {
-  /** Delegate each import operation to the service responsible for its lifecycle. */
+  /**
+   * Delegate each import operation to the service responsible for its lifecycle.
+   */
   constructor(
     private readonly importFileService: ImportFileUploadService,
     private readonly importMappingService: ImportFileMapping,

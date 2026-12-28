@@ -63,7 +63,9 @@ for (const [list, resource] of lists) {
   test(`${list} hides preferences for view-only users`, async ({ page }) => {
     await page.route(
       '**/api/dashboard/boot',
-      /** Limit the session to viewing this list without changing the user's role. */
+      /**
+       * Limit the session to viewing this list without changing the user's role.
+       */
       async (route) => {
         const response = await route.fetch();
         const boot = await response.json();

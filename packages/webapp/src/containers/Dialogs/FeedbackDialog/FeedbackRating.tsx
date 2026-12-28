@@ -32,16 +32,22 @@ interface FeedbackRatingProps {
   disabled: boolean;
 }
 
-/** Show compact, keyboard-accessible faces without adding visible text to the footer. */
+/**
+ * Show compact, keyboard-accessible faces without adding visible text to the footer.
+ */
 export function FeedbackRating({ name, disabled }: FeedbackRatingProps) {
   const [{ value }, , { setValue }] =
     useField<SubmitFeedbackRequest['rating']>(name);
 
-  /** Label the button and its tooltip with the same localized sentiment. */
+  /**
+   * Label the button and its tooltip with the same localized sentiment.
+   */
   function renderFace({ rating, label, path }: (typeof FACES)[number]) {
     const description = intl.get(`feedback.ratings.${label}`);
 
-    /** Select this face without submitting the form, or clear it by choosing it twice. */
+    /**
+     * Select this face without submitting the form, or clear it by choosing it twice.
+     */
     function selectFace() {
       setValue(value === rating ? undefined : rating);
     }

@@ -3,7 +3,9 @@ import type { ModuleRef } from '@nestjs/core';
 import { AbilitySubject } from '../Roles/Roles.types';
 import { GetAttachmentLinks } from './GetAttachmentLinks';
 
-/** Provide a tenant document and track all lookups of its transaction models. */
+/**
+ * Provide a tenant document and track all lookups of its transaction models.
+ */
 function setup(links: { modelRef: string; modelId: number }[]) {
   const document = {
     select: jest.fn().mockReturnThis(),
@@ -67,7 +69,9 @@ it.each([
   ['BillPayment', AbilitySubject.PaymentMade, 'paymentNumber'],
 ])(
   'uses the transaction permission and number field for %s',
-  /** Payment models have different names from their authorization subjects. */
+  /**
+   * Payment models have different names from their authorization subjects.
+   */
   async (modelRef, subject, column) => {
     const { service, transaction } = setup([{ modelRef, modelId: 2 }]);
     const ability = new Ability([{ action: 'View', subject }]);

@@ -21,11 +21,15 @@ import type { MailDomain } from '@/hooks/query/mail-senders/queries';
 import { Group, Stack } from '@/components';
 import { useClipboard } from '@/hooks/utils/useClipboard';
 
-/** Displays a DNS entry exactly as issued and copies the full untruncated value. */
+/**
+ * Displays a DNS entry exactly as issued and copies the full untruncated value.
+ */
 function DnsField({ label, value }: { label: string; value: string }) {
   const clipboard = useClipboard();
 
-  /** Copies the DNS entry and keeps manual selection available on failure. */
+  /**
+   * Copies the DNS entry and keeps manual selection available on failure.
+   */
   function copy() {
     clipboard.reset();
     clipboard.copy(value);
@@ -58,7 +62,9 @@ function DnsField({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Renders one record with the provider's type, priority, TTL and verification status. */
+/**
+ * Renders one record with the provider's type, priority, TTL and verification status.
+ */
 function renderRecord(record: MailDomain['records'][number], index: number) {
   return (
     <Stack key={index} spacing={10} className={styles.record}>
@@ -84,24 +90,32 @@ function renderRecord(record: MailDomain['records'][number], index: number) {
   );
 }
 
-/** Lets the organization publish DNS records, request verification and check progress. */
+/**
+ * Lets the organization publish DNS records, request verification and check progress.
+ */
 export function DomainDialog({ domain, actions }: DomainProps) {
   const verified = domain.status === 'verified';
   const pending = domain.status === 'pending';
   const missing = domain.status === 'missing';
   const disabled = domain.status === 'sending_disabled';
 
-  /** Queues a DNS verification after the records have been published. */
+  /**
+   * Queues a DNS verification after the records have been published.
+   */
   function verify() {
     actions.submit({ type: 'verify', id: domain.id });
   }
 
-  /** Reads the current provider result without restarting verification. */
+  /**
+   * Reads the current provider result without restarting verification.
+   */
   function refresh() {
     actions.submit({ type: 'refresh', id: domain.id });
   }
 
-  /** Explains the impact of disconnecting the whole domain before removal. */
+  /**
+   * Explains the impact of disconnecting the whole domain before removal.
+   */
   function disconnect() {
     actions.open({
       type: 'disconnect',

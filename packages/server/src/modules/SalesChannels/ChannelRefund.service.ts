@@ -59,7 +59,9 @@ interface RefundConfirmation {
 
 @Injectable()
 export class ChannelRefundService {
-  /** Uses the same credit and cash commands as a user, inside the order's transaction. */
+  /**
+   * Uses the same credit and cash commands as a user, inside the order's transaction.
+   */
   constructor(
     private readonly credits: CreateCreditNoteService,
     private readonly payments: CreateRefundCreditNoteService,
@@ -69,7 +71,9 @@ export class ChannelRefundService {
     private readonly tracking: ChannelTrackingService,
   ) {}
 
-  /** Prevents native edits from replacing imported refund lines and their original taxes. */
+  /**
+   * Prevents native edits from replacing imported refund lines and their original taxes.
+   */
   @OnEvent(events.creditNote.onEditing, { suppressErrors: false })
   async protectImportedCredit({
     oldCreditNote,
@@ -89,7 +93,9 @@ export class ChannelRefundService {
     }
   }
 
-  /** Continues an approved import only while the original approver is still authorized. */
+  /**
+   * Continues an approved import only while the original approver is still authorized.
+   */
   async automatic(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -106,12 +112,16 @@ export class ChannelRefundService {
       trx,
       row.actionBy,
       canRefund,
-      /** Restrict the posting identity and native model bindings to this order. */
+      /**
+       * Restrict the posting identity and native model bindings to this order.
+       */
       () => this.apply(trx, row, snapshot, reference),
     );
   }
 
-  /** Reuses existing credits, creating only the missing legs of a verified refund. */
+  /**
+   * Reuses existing credits, creating only the missing legs of a verified refund.
+   */
   async apply(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -145,7 +155,9 @@ export class ChannelRefundService {
     const today = moment.tz(timezone).format('YYYY-MM-DD');
     if (confirmation) {
       const refund = order.refunds.find(
-        /** Match only the manual refund selected by the operator. */
+        /**
+         * Match only the manual refund selected by the operator.
+         */
         (item) => item.id === confirmation.refundId,
       );
       if (
@@ -169,7 +181,9 @@ export class ChannelRefundService {
         throw new ConflictException('Check the refund date.');
       const refundReference = reference + ' refund #' + refund.id;
       let claim = claims.find(
-        /** Match each credit by provider ID, independently of payment confirmation. */
+        /**
+         * Match each credit by provider ID, independently of payment confirmation.
+         */
         (item) => item.refundId === refund.id,
       );
       if (!claim) {
@@ -275,7 +289,9 @@ export class ChannelRefundService {
     }
   }
 
-  /** Reverse the original document accounts even after a change to the store mappings. */
+  /**
+   * Reverse the original document accounts even after a change to the store mappings.
+   */
   async originalSale(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -385,7 +401,9 @@ export class ChannelRefundService {
     };
   }
 
-  /** Credit only the original net amounts and reproducible tax, without returning inventory. */
+  /**
+   * Credit only the original net amounts and reproducible tax, without returning inventory.
+   */
   private async issueCredit(
     trx: Knex.Transaction,
     refund: ChannelRefund,
@@ -400,7 +418,9 @@ export class ChannelRefundService {
         'A credit note already uses this refund reference.',
       );
     const entries = refund.lines.map(
-      /** Post each allocated amount as one financial line, independently of stock quantities. */
+      /**
+       * Post each allocated amount as one financial line, independently of stock quantities.
+       */
       ({ lineIndex, amount, tax }, index) => {
         const { sellAccountId, taxRateId } = original.entries[lineIndex];
         const description = order.lines[lineIndex].description;
@@ -451,7 +471,9 @@ export class ChannelRefundService {
     return credit.id;
   }
 
-  /** Reject any incomplete native ledger write before the order's transaction can commit. */
+  /**
+   * Reject any incomplete native ledger write before the order's transaction can commit.
+   */
   async verifyLedger(
     trx: Knex.Transaction,
     type: 'CreditNote' | 'RefundCreditNote',

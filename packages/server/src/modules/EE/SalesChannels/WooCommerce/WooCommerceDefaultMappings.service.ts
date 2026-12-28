@@ -30,7 +30,9 @@ interface CreationContext {
 
 @Injectable()
 export class WooCommerceDefaultMappings {
-  /** Uses the native creation commands so defaults follow workspace settings and events. */
+  /**
+   * Uses the native creation commands so defaults follow workspace settings and events.
+   */
   constructor(
     private readonly customers: CreateCustomer,
     private readonly accounts: CreateAccountService,
@@ -45,7 +47,9 @@ export class WooCommerceDefaultMappings {
     private readonly settingModel: TenantModelProxy<typeof Setting>,
   ) {}
 
-  /** Shares compatible defaults across stores and leaves unsafe or unauthorized matches for manual setup. */
+  /**
+   * Shares compatible defaults across stores and leaves unsafe or unauthorized matches for manual setup.
+   */
   async create(
     trx: Knex.Transaction,
     currencyCode: string,
@@ -69,7 +73,9 @@ export class WooCommerceDefaultMappings {
     };
   }
 
-  /** Locks the workspace's settings row for the duration of the connection transaction. */
+  /**
+   * Locks the workspace's settings row for the duration of the connection transaction.
+   */
   private async lockWorkspace(trx: Knex.Transaction) {
     // Names are not unique in the database. Serialize first connections before reading either list.
     const lock = await this.settingModel()
@@ -80,7 +86,9 @@ export class WooCommerceDefaultMappings {
     return Boolean(lock);
   }
 
-  /** Checks every match and creation permission before creating any records. */
+  /**
+   * Checks every match and creation permission before creating any records.
+   */
   private async prepareDefaults(
     trx: Knex.Transaction,
     currencyCode: string,
@@ -103,7 +111,9 @@ export class WooCommerceDefaultMappings {
     return { customer, income };
   }
 
-  /** Checks creation permissions only for records missing from the workspace. */
+  /**
+   * Checks creation permissions only for records missing from the workspace.
+   */
   private canCreateMissingDefaults(
     ability: Ability,
     customer: Customer | undefined,
@@ -121,7 +131,9 @@ export class WooCommerceDefaultMappings {
     );
   }
 
-  /** Fetches up to two matches so duplicate customer names can be detected. */
+  /**
+   * Fetches up to two matches so duplicate customer names can be detected.
+   */
   private findStoreCustomers(trx: Knex.Transaction) {
     return this.customerModel()
       .query(trx)
@@ -130,7 +142,9 @@ export class WooCommerceDefaultMappings {
       .limit(2);
   }
 
-  /** Rejects ambiguous or incompatible store customer matches. */
+  /**
+   * Rejects ambiguous or incompatible store customer matches.
+   */
   private isValidCustomerMatch(
     [customer, duplicate]: readonly Customer[],
     currencyCode: string,
@@ -141,7 +155,9 @@ export class WooCommerceDefaultMappings {
     );
   }
 
-  /** Returns the existing store customer ID or creates the default customer. */
+  /**
+   * Returns the existing store customer ID or creates the default customer.
+   */
   private async resolveCustomerId(
     customer: Customer | undefined,
     { trx, currencyCode }: CreationContext,
@@ -154,7 +170,9 @@ export class WooCommerceDefaultMappings {
     return buyer.id;
   }
 
-  /** Loads the three income defaults in one chart query. */
+  /**
+   * Loads the three income defaults in one chart query.
+   */
   private loadIncomeAccounts(trx: Knex.Transaction) {
     return this.accountModel()
       .query(trx)
@@ -162,13 +180,17 @@ export class WooCommerceDefaultMappings {
       .whereIn('name', [salesIncomeName, shippingIncomeName, feeIncomeName]);
   }
 
-  /** Checks whether the matching accounts are eligible for income mappings. */
+  /**
+   * Checks whether the matching accounts are eligible for income mappings.
+   */
   private areCompatibleIncomeAccounts(
     accounts: readonly Account[],
     currencyCode: string,
   ) {
     return accounts.every(
-      /** Match the income types accepted by the channel mapping form. */
+      /**
+       * Match the income types accepted by the channel mapping form.
+       */
       (account) =>
         account.active &&
         account.currencyCode === currencyCode &&
@@ -178,14 +200,18 @@ export class WooCommerceDefaultMappings {
     );
   }
 
-  /** Matches each income account by name and rejects ambiguous rows. */
+  /**
+   * Matches each income account by name and rejects ambiguous rows.
+   */
   private findIncomeAccounts(accounts: readonly Account[]) {
     const sales = this.findSalesIncomeAccount(accounts);
     const shipping = this.findShippingIncomeAccount(accounts);
     const fee = this.findFeeIncomeAccount(accounts);
     const defaults = [sales, shipping, fee];
     const missing = defaults.filter(
-      /** Check creation permissions only for missing accounts. */
+      /**
+       * Check creation permissions only for missing accounts.
+       */
       (account) => account.id === undefined,
     );
     // Count each configured name once so duplicate rows cannot be silently selected.
@@ -194,34 +220,46 @@ export class WooCommerceDefaultMappings {
     return { sales, shipping, fee, missing };
   }
 
-  /** Finds the account for merchandise sales. */
+  /**
+   * Finds the account for merchandise sales.
+   */
   private findSalesIncomeAccount(accounts: readonly Account[]) {
     return this.findIncomeAccount(accounts, salesIncomeName);
   }
 
-  /** Finds the account for shipping charges. */
+  /**
+   * Finds the account for shipping charges.
+   */
   private findShippingIncomeAccount(accounts: readonly Account[]) {
     return this.findIncomeAccount(accounts, shippingIncomeName);
   }
 
-  /** Finds the account for fees charged to customers. */
+  /**
+   * Finds the account for fees charged to customers.
+   */
   private findFeeIncomeAccount(accounts: readonly Account[]) {
     return this.findIncomeAccount(accounts, feeIncomeName);
   }
 
-  /** Matches chart names case-insensitively and keeps the default name for creation. */
+  /**
+   * Matches chart names case-insensitively and keeps the default name for creation.
+   */
   private findIncomeAccount(
     accounts: readonly Account[],
     name: string,
   ): IncomeAccount {
     const match = accounts.find(
-      /** Match the case-insensitive names used by the chart. */
+      /**
+       * Match the case-insensitive names used by the chart.
+       */
       (account) => account.name.trim().toLowerCase() === name.toLowerCase(),
     );
     return { name, id: match?.id };
   }
 
-  /** Creates missing defaults without codes even when manual account entry requires one. */
+  /**
+   * Creates missing defaults without codes even when manual account entry requires one.
+   */
   private async resolveIncomeId(
     { name, id }: IncomeAccount,
     { trx, currencyCode }: CreationContext,
