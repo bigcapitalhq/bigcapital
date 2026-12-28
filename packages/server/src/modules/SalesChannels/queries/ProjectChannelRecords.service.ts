@@ -12,25 +12,12 @@ import {
 import { paymentReference } from '../ChannelPayments';
 import { ChannelPostingService } from '../ChannelPosting.service';
 import { ChannelProductService } from '../ChannelProduct.service';
-import {
-  isPosted,
-  reviewedOrder,
-  revision,
-} from '../utils/ChannelRecordReview.utils';
-import { presentRefunds, type RefundLink } from '../ChannelRefunds';
-import { undoAvailability } from '../utils/ChannelUndo.utils';
+import { isPosted, reviewedOrder } from '../utils/ChannelRecordReview.utils';
 import type { SalesChannel } from '../models/SalesChannel';
 import { SalesChannelRecord } from '../models/SalesChannelRecord';
+import type { SalesChannelRefund } from '../models/SalesChannelRefund';
 import type { ChannelRecordDto } from '../SalesChannel.dto';
-
-export interface RegisterRow extends SalesChannelRecord {
-  invoiceReference?: string | null;
-  paymentReference?: string | null;
-  paidAmount?: number | null;
-  paymentAmount?: number | null;
-  allocatedAmount?: number | null;
-  deliveredAt?: Date | null;
-}
+import { SalesChannelTransformer } from './SalesChannel.transformer';
 
 @Injectable()
 export class ProjectChannelRecordsService {
@@ -55,9 +42,10 @@ export class ProjectChannelRecordsService {
     store: SalesChannel,
     connector: ChannelConnector,
     context: ChannelContext,
-    rows: RegisterRow[],
-    refundClaims = new Map<number, RefundLink[]>(),
+    rows: SalesChannelRecord[],
+    refundClaims = new Map<number, SalesChannelRefund[]>(),
     undoAbility?: Ability,
+    duplicates = new Set<string>(),
   ): Promise<ChannelRecordDto[]> {
     const records: ChannelRecordDto[] = [];
     const references: string[] = [];
@@ -65,7 +53,6 @@ export class ProjectChannelRecordsService {
     const snapshots: OrderSnapshot[] = [];
     // A matching payment may have arrived in a different sync batch.
     const transactions = new Set<string>();
-    const duplicates = new Set<string>();
     for (const row of rows) {
       const snapshot = reviewedOrder(store, row);
       snapshots.push(snapshot);
@@ -131,12 +118,12 @@ export class ProjectChannelRecordsService {
    */
   private present(
     store: SalesChannel,
-    row: RegisterRow,
+    row: SalesChannelRecord,
     snapshot: OrderSnapshot,
     context: ChannelContext,
     duplicate: boolean,
     connector: ChannelConnector,
-    claims: RefundLink[],
+    claims: SalesChannelRefund[],
     undoAbility?: Ability,
   ): ChannelRecordDto {
     let issues = [...snapshot.issues];
@@ -149,12 +136,13 @@ export class ProjectChannelRecordsService {
           'The source has changed since posting. Review the linked invoice and payment.',
         );
       else if (
-        !row.deliveredAt ||
-        row.invoiceReference !== reference ||
-        row.paymentReference !== paymentReference(snapshot, reference) ||
-        row.paidAmount !== snapshot.total ||
-        row.paymentAmount !== snapshot.total ||
-        row.allocatedAmount !== snapshot.total
+        !row.invoice?.deliveredAt ||
+        row.invoice.referenceNo !== reference ||
+        !row.payment ||
+        row.payment.referenceNo !== paymentReference(snapshot, reference) ||
+        row.invoice.paymentAmount !== snapshot.total ||
+        row.payment.amount !== snapshot.total ||
+        row.allocation?.paymentAmount !== snapshot.total
       )
         issues.push(
           'The linked invoice or payment has changed or is missing. Check the original posting before making adjustments.',
@@ -170,51 +158,15 @@ export class ProjectChannelRecordsService {
       const waiting = connector.isWaiting(snapshot.sourceStatus);
       status = waiting ? 'waiting' : issues.length ? 'review' : 'ready';
     }
-    const refunds = presentRefunds(
+    return SalesChannelTransformer.transformRecord({
+      store,
+      row,
       snapshot,
-      claims,
-      issues,
-      status === 'posted',
-    );
-    // A pending store refund has no local documents to undo. Only integrity issues block Undo.
-    const blockedReason = issues[0];
-    if (
-      status === 'posted' &&
-      !blockedReason &&
-      refunds?.some(
-        /**
-         * A manual credit may legitimately have no payment yet.
-         */
-        (entry) =>
-          !entry.creditNoteId || (entry.paid && !entry.refundPaymentId),
-      )
-    )
-      issues.push(
-        'Refund sync is pending. Check the original documents and retry.',
-      );
-    return {
-      id: row.id,
-      customerId: snapshot.customerId,
-      orderId: snapshot.orderId,
-      number: snapshot.number,
-      sourceStatus: snapshot.sourceStatus,
-      date: snapshot.date,
-      currency: snapshot.currency,
-      total: snapshot.total,
-      tax: snapshot.tax,
-      refundTotal: snapshot.refundTotal,
-      refunds,
-      method: snapshot.method,
-      transactionId: snapshot.transactionId,
-      lines: snapshot.lines,
+      context,
       status,
       issues,
-      revision: revision(store, row, context, claims),
-      ...(status === 'posted' &&
-        undoAbility &&
-        undoAvailability(undoAbility, store, row, claims, blockedReason)),
-      invoiceId: row.invoiceId ?? undefined,
-      paymentId: row.paymentId ?? undefined,
-    };
+      claims,
+      undoAbility,
+    });
   }
 }

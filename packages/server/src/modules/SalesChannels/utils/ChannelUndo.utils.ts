@@ -3,7 +3,6 @@ import { CreditNoteAction } from '../../CreditNotes/types/CreditNotes.types';
 import { PaymentReceiveAction } from '../../PaymentReceived/types/PaymentReceived.types';
 import { AbilitySubject } from '../../Roles/Roles.types';
 import { SaleInvoiceAction } from '../../SaleInvoices/SaleInvoice.types';
-import type { RefundLink } from '../ChannelRefunds';
 import type { SalesChannel } from '../models/SalesChannel';
 import type { SalesChannelRecord } from '../models/SalesChannelRecord';
 import type { SalesChannelRefund } from '../models/SalesChannelRefund';
@@ -39,7 +38,7 @@ export function undoAvailability(
   ability: Ability,
   store: SalesChannel,
   row: SalesChannelRecord,
-  claims: RefundLink[],
+  claims: Pick<SalesChannelRefund, 'refundPaymentId'>[],
   blockedReason?: string,
 ) {
   if (!canUndoPosting(ability, claims)) return {};

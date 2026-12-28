@@ -13,6 +13,7 @@ import { GetChannelConnectionsService } from './queries/GetChannelConnections.se
 import { GetChannelStoreService } from './queries/GetChannelStore.service';
 import { GetActiveChannelStoreService } from './queries/GetActiveChannelStore.service';
 import { GetSalesChannelService } from './queries/GetSalesChannel.service';
+import { GetSalesChannelRecordsService } from './queries/GetSalesChannelRecords.service';
 import { ProjectChannelRecordsService } from './queries/ProjectChannelRecords.service';
 import { GetAutoPostStoreService } from './queries/GetAutoPostStore.service';
 import { FindReadyChannelOrdersService } from './queries/FindReadyChannelOrders.service';
@@ -65,6 +66,7 @@ const models = [
     GetChannelStoreService,
     GetActiveChannelStoreService,
     GetSalesChannelService,
+    GetSalesChannelRecordsService,
     ProjectChannelRecordsService,
     GetAutoPostStoreService,
     FindReadyChannelOrdersService,

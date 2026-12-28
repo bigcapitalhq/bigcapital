@@ -50,6 +50,38 @@ export function isPosted(row: SalesChannelRecord): boolean {
 }
 
 /**
+ * Identifies the posted sales whose refund claims must be checked.
+ */
+export function postedRecordIds(rows: readonly SalesChannelRecord[]): number[] {
+  return rows
+    .filter(
+      /** Only a posted sale can have a credit in this workspace. */
+      isPosted,
+    )
+    .map(
+      /**
+       * Include claims even if the store no longer returns a refund.
+       */
+      (row) => row.id,
+    );
+}
+
+/**
+ * Groups claims by order while preserving the order used to calculate each revision.
+ */
+export function groupRefundClaims(
+  claims: readonly SalesChannelRefund[],
+): Map<number, SalesChannelRefund[]> {
+  const grouped = new Map<number, SalesChannelRefund[]>();
+  for (const claim of claims) {
+    const recordClaims = grouped.get(claim.recordId);
+    if (recordClaims) recordClaims.push(claim);
+    else grouped.set(claim.recordId, [claim]);
+  }
+  return grouped;
+}
+
+/**
  * Only unposted orders on an opted-in store can override the shared mapping.
  */
 export function reviewedOrder(

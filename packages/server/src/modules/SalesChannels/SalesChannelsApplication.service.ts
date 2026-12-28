@@ -12,12 +12,14 @@ import type {
   ChannelBulkActionDto,
   ChannelMappingsDto,
   ChannelPreviewDto,
+  ChannelRecordsQueryDto,
   ChannelStatusDto,
 } from './SalesChannel.dto';
 import { GetChannelConnectionsService } from './queries/GetChannelConnections.service';
 import { GetChannelStoreService } from './queries/GetChannelStore.service';
 import { GetActiveChannelStoreService } from './queries/GetActiveChannelStore.service';
 import { GetSalesChannelService } from './queries/GetSalesChannel.service';
+import { GetSalesChannelRecordsService } from './queries/GetSalesChannelRecords.service';
 import { FindReadyChannelOrdersService } from './queries/FindReadyChannelOrders.service';
 import { UpdateChannelVersionService } from './commands/UpdateChannelVersion.service';
 import { ChangeChannelStatusService } from './commands/ChangeChannelStatus.service';
@@ -41,6 +43,7 @@ export class SalesChannelsApplication {
     private readonly storeQuery: GetChannelStoreService,
     private readonly activeStoreQuery: GetActiveChannelStoreService,
     private readonly channelQuery: GetSalesChannelService,
+    private readonly recordsQuery: GetSalesChannelRecordsService,
     private readonly readyOrders: FindReadyChannelOrdersService,
     private readonly versions: UpdateChannelVersionService,
     private readonly statusChanges: ChangeChannelStatusService,
@@ -82,7 +85,7 @@ export class SalesChannelsApplication {
   }
 
   /**
-   * Returns the selected store's settings and order register for the current user.
+   * Returns the selected store's settings and permissions for the current user.
    */
   getChannel(
     ability: Ability,
@@ -90,6 +93,24 @@ export class SalesChannelsApplication {
     channelId?: number | null,
   ) {
     return this.channelQuery.getChannel(ability, connector, channelId);
+  }
+
+  /**
+   * Returns one page of the selected store's current order register.
+   */
+  getRecords(
+    ability: Ability,
+    connector: ChannelConnector,
+    query: ChannelRecordsQueryDto,
+  ) {
+    return this.recordsQuery.getRecords(ability, connector, query);
+  }
+
+  /**
+   * Discovers mapping options from the whole register when opening the mappings dialog.
+   */
+  getMappingOptions(connector: ChannelConnector, channelId?: number) {
+    return this.recordsQuery.getMappingOptions(connector, channelId);
   }
 
   /**

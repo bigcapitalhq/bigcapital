@@ -6397,6 +6397,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SalesChannelsController_getRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/mapping-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SalesChannelsController_getMappingOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-channels/woocommerce/status": {
         parameters: {
             query?: never;
@@ -21591,50 +21623,6 @@ export interface components {
             taxes: components["schemas"]["ChannelTaxDto"][];
             confirmNonInventory: boolean;
         };
-        ChannelRefundDto: {
-            id: string;
-            /** Format: date */
-            date: string;
-            amount: number;
-            /** @description The provider confirms a return of funds. */
-            paid: boolean;
-            creditNoteId?: number;
-            refundPaymentId?: number;
-        };
-        ChannelLineDto: {
-            kind: string;
-            description: string;
-            quantity: number;
-            amount: number;
-            tax: number;
-            rateId?: string;
-        };
-        ChannelRecordDto: {
-            id: number;
-            /** @description Customer matched for this order instead of the shared mapping. */
-            customerId?: number;
-            orderId: string;
-            number: string;
-            sourceStatus: string;
-            status: string;
-            date: string;
-            currency: string;
-            total: number;
-            tax: number;
-            refundTotal: number;
-            refunds?: components["schemas"]["ChannelRefundDto"][];
-            method: string;
-            transactionId: string;
-            revision: string;
-            issues: string[];
-            lines: components["schemas"]["ChannelLineDto"][];
-            invoiceId?: number;
-            paymentId?: number;
-            /** @description The operator may undo this posting after confirmation. */
-            canUndo?: boolean;
-            /** @description A known reason this posting cannot be undone. */
-            undoBlockedReason?: string;
-        };
         SalesChannelDto: {
             configured: boolean;
             authorizationAvailable: boolean;
@@ -21667,7 +21655,6 @@ export interface components {
             version: number;
             lastSyncAt?: string;
             mappings?: components["schemas"]["ChannelMappingsDto"];
-            records: components["schemas"]["ChannelRecordDto"][];
         };
         WooCommercePreferencesDto: {
             /** @description Required when more than one store exists. */
@@ -21696,6 +21683,60 @@ export interface components {
             flowId: string;
             verifier: string;
             approved: boolean;
+        };
+        ChannelRefundDto: {
+            id: string;
+            /** Format: date */
+            date: string;
+            amount: number;
+            /** @description The provider confirms a return of funds. */
+            paid: boolean;
+            creditNoteId?: number;
+            refundPaymentId?: number;
+        };
+        ChannelLineDto: {
+            kind: string;
+            description: string;
+            quantity: number;
+            amount: number;
+            tax: number;
+            rateId?: string;
+        };
+        ChannelRecordDto: {
+            id: number;
+            /** @description Customer matched for this order instead of the shared mapping. */
+            customerId?: number;
+            orderId: string;
+            number: string;
+            sourceStatus: string;
+            /** @enum {string} */
+            status: "ready" | "waiting" | "review" | "posted" | "excluded";
+            date: string;
+            currency: string;
+            total: number;
+            tax: number;
+            refundTotal: number;
+            refunds?: components["schemas"]["ChannelRefundDto"][];
+            method: string;
+            transactionId: string;
+            revision: string;
+            issues: string[];
+            lines: components["schemas"]["ChannelLineDto"][];
+            invoiceId?: number;
+            paymentId?: number;
+            /** @description The operator may undo this posting after confirmation. */
+            canUndo?: boolean;
+            /** @description A known reason this posting cannot be undone. */
+            undoBlockedReason?: string;
+        };
+        SalesChannelRecordsDto: {
+            /** @description Pagination metadata */
+            pagination: components["schemas"]["Pagination"];
+            data: components["schemas"]["ChannelRecordDto"][];
+        };
+        ChannelMappingOptionsDto: {
+            methods: string[];
+            rateIds: string[];
         };
         ChannelStatusDto: {
             /** @description Required when more than one store exists. */
@@ -41004,6 +41045,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_getRecords: {
+        parameters: {
+            query?: {
+                /** @description Required when more than one store exists. */
+                channelId?: number;
+                page?: number;
+                pageSize?: number;
+                status?: "all" | "ready" | "waiting" | "review" | "posted" | "excluded";
+                search?: string;
+                sortBy?: "number" | "date" | "method" | "total" | "refundTotal" | "status";
+                sortOrder?: "asc" | "desc";
+                /** @description Limit bulk selection to unposted orders. */
+                selectableOnly?: boolean;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelRecordsDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_getMappingOptions: {
+        parameters: {
+            query?: {
+                /** @description Required when more than one store exists. */
+                channelId?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMappingOptionsDto"];
                 };
             };
         };
