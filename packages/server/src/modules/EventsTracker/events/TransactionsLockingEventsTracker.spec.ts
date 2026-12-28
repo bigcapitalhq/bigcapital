@@ -1,9 +1,7 @@
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuditLogService } from '@/modules/AuditLogs/AuditLog.service';
-import { FinancialAuditLogSubscriber } from '@/modules/AuditLogs/subscribers/FinancialAuditLog.subscriber';
-import { AuditLogService as EnterpriseAuditLogService } from '@/modules/EE/AuditLogs/AuditLog.service';
-import { FinancialAuditLogSubscriber as EnterpriseFinancialAuditLogSubscriber } from '@/modules/EE/AuditLogs/subscribers/FinancialAuditLog.subscriber';
+import { AuditLogService } from '@/modules/EE/AuditLogs/AuditLog.service';
+import { FinancialAuditLogSubscriber } from '@/modules/EE/AuditLogs/subscribers/FinancialAuditLog.subscriber';
 import { TransactionsLockingService } from '@/modules/TransactionsLocking/commands/CommandTransactionsLockingService';
 import { TransactionsLockingRepository } from '@/modules/TransactionsLocking/TransactionsLockingRepository';
 import {
@@ -19,7 +17,6 @@ describe('Transaction locking events', () => {
   let commands: TransactionsLockingService;
   const trackEvent = jest.fn();
   const record = jest.fn();
-  const enterpriseRecord = jest.fn();
   const repository = {
     saveTransactionsLocking: jest.fn(),
     flagTransactionsLockingType: jest.fn(),
@@ -32,7 +29,7 @@ describe('Transaction locking events', () => {
   const lockToDate = new Date('2025-06-30');
   const lock = { module, lockToDate, reason: 'Private closing note' };
 
-  /** Register both editions of the audit subscriber against the same domain events. */
+  /** Register the analytics tracker and EE audit subscriber for transaction locking events. */
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot()],
@@ -40,14 +37,9 @@ describe('Transaction locking events', () => {
         TransactionsLockingService,
         TransactionsLockingEventsTracker,
         FinancialAuditLogSubscriber,
-        EnterpriseFinancialAuditLogSubscriber,
         { provide: TransactionsLockingRepository, useValue: repository },
         { provide: EventTrackerService, useValue: { trackEvent } },
         { provide: AuditLogService, useValue: { record } },
-        {
-          provide: EnterpriseAuditLogService,
-          useValue: { record: enterpriseRecord },
-        },
       ],
     }).compile();
     await moduleRef.init();
@@ -99,14 +91,12 @@ describe('Transaction locking events', () => {
       subject: 'TransactionsLocking',
       subjectId: null,
     };
-    for (const write of [record, enterpriseRecord]) {
-      expect(write.mock.calls).toEqual([
-        [{ ...audit, metadata: { module, lockToDate } }],
-        [{ ...audit, metadata: { module, unlockFromDate, unlockToDate } }],
-        [{ ...audit, metadata: { module, partialUnlockCanceled: true } }],
-        [{ ...audit, metadata: { module, cancelReason } }],
-      ]);
-    }
+    expect(record.mock.calls).toEqual([
+      [{ ...audit, metadata: { module, lockToDate } }],
+      [{ ...audit, metadata: { module, unlockFromDate, unlockToDate } }],
+      [{ ...audit, metadata: { module, partialUnlockCanceled: true } }],
+      [{ ...audit, metadata: { module, cancelReason } }],
+    ]);
   });
 
   /** Failed writes must never count as successful locking changes. */
@@ -119,6 +109,5 @@ describe('Transaction locking events', () => {
     ).rejects.toThrow('save failed');
     expect(trackEvent).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
-    expect(enterpriseRecord).not.toHaveBeenCalled();
   });
 });
