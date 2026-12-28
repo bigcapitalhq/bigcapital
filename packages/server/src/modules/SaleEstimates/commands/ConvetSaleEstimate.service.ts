@@ -40,7 +40,7 @@ export class ConvertSaleEstimate {
     // Triggers `onSaleEstimateConvertedToInvoice` event.
     await this.eventPublisher.emitAsync(
       events.saleEstimate.onConvertedToInvoice,
-      {},
+      { trx },
     );
   }
 }

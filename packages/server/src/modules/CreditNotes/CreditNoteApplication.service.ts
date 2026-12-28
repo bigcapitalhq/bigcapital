@@ -78,7 +78,7 @@ export class CreditNoteApplication {
    * @returns {Promise<string>}
    */
   getCreditNotePdf(creditNoteId: number) {
-    return this.getCreditNotePdfService.getCreditNotePdf(creditNoteId);
+    return this.getCreditNotePdfService.downloadCreditNotePdf(creditNoteId);
   }
 
   /**

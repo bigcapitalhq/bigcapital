@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import type { Knex } from 'knex';
 import {
   Idempotent,
@@ -56,6 +58,7 @@ import { BillPaymentEditPageResponseDto } from './dtos/BillPaymentEditPageRespon
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class BillPaymentsController {
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private billPaymentsApplication: BillPaymentsApplication,
     private billPaymentsPagesService: BillPaymentsPages,
   ) {}
@@ -223,8 +226,12 @@ export class BillPaymentsController {
     type: Number,
     description: 'The bill payment id',
   })
-  public getBillPayment(@Param('billPaymentId') billPaymentId: string) {
-    return this.billPaymentsApplication.getBillPayment(Number(billPaymentId));
+  public async getBillPayment(@Param('billPaymentId') billPaymentId: string) {
+    const result = await this.billPaymentsApplication.getBillPayment(
+      Number(billPaymentId),
+    );
+    await this.eventPublisher.emitAsync(events.billPayment.onViewed, {});
+    return result;
   }
 
   @Get()

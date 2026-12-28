@@ -49,7 +49,7 @@ export class CreatePaymentReceivedService {
     // Creates a payment receive transaction under UOW envirment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the payment receive operation against the locked invoice rows.
-      const { paymentReceiveObj } = await this.validate(
+      const { paymentReceiveObj, settledCount } = await this.validate(
         paymentReceiveDTO,
         tenant?.metadata.baseCurrency,
         trx,
@@ -68,6 +68,7 @@ export class CreatePaymentReceivedService {
         });
       // Triggers `onPaymentReceiveCreated` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onCreated, {
+        settledCount,
         suppressCustomerNotifications: options?.suppressCustomerNotifications,
         paymentReceive,
         paymentReceiveId: paymentReceive.id,
@@ -86,13 +87,13 @@ export class CreatePaymentReceivedService {
    * @param {CreatePaymentReceivedDto} paymentReceiveDTO - Payment receive create DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the invoice rows (FOR UPDATE).
-   * @returns {Promise<{ paymentReceiveObj: PaymentReceived }>}
+   * @returns The validated payment data and number of newly settled documents.
    */
   async validate(
     paymentReceiveDTO: CreatePaymentReceivedDto,
     baseCurrency: string,
     trx: Knex.Transaction,
-  ): Promise<{ paymentReceiveObj: PaymentReceived }> {
+  ): Promise<{ settledCount: number; paymentReceiveObj: PaymentReceived }> {
     // Validate customer existance.
     const paymentCustomer = await this.customer()
       .query(trx)
@@ -129,12 +130,12 @@ export class CreatePaymentReceivedService {
       trx,
     );
     // Validate invoice payment amount against the locked rows.
-    await this.validators.validateInvoicesPaymentsAmount(
+    const settledCount = await this.validators.validateInvoicesPaymentsAmount(
       paymentReceiveDTO.entries,
       [],
       trx,
     );
-    return { paymentReceiveObj };
+    return { paymentReceiveObj, settledCount };
   }
 
   /**

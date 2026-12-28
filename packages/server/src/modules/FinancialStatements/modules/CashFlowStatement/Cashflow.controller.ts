@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Response } from 'express';
 import {
   Controller,
@@ -42,7 +44,10 @@ import { ReportsAction } from '../../types/Report.types';
   NumberFormatQueryDto,
 )
 export class CashflowController {
-  constructor(private readonly cashflowSheetApp: CashflowSheetApplication) {}
+  constructor(
+    private readonly eventPublisher: EventEmitter2,
+    private readonly cashflowSheetApp: CashflowSheetApplication,
+  ) {}
 
   @Get()
   @RequirePermission(ReportsAction.READ_CASHFLOW, AbilitySubject.Report)
@@ -82,7 +87,12 @@ export class CashflowController {
     const accept = acceptHeader || '';
     // Retrieves the json table format.
     if (accept.includes(AcceptType.ApplicationJsonTable)) {
-      return this.cashflowSheetApp.table(query);
+      const result = await this.cashflowSheetApp.table(query);
+      await this.eventPublisher.emitAsync(
+        events.reports.onCashflowStatementViewed,
+        {},
+      );
+      return result;
       // Retrieves the csv format.
     } else if (accept.includes(AcceptType.ApplicationCsv)) {
       const buffer = await this.cashflowSheetApp.csv(query);
@@ -112,7 +122,12 @@ export class CashflowController {
       res.send(pdfContent);
       // Retrieves the json format.
     } else {
-      return this.cashflowSheetApp.sheet(query);
+      const result = await this.cashflowSheetApp.sheet(query);
+      await this.eventPublisher.emitAsync(
+        events.reports.onCashflowStatementViewed,
+        {},
+      );
+      return result;
     }
   }
 }

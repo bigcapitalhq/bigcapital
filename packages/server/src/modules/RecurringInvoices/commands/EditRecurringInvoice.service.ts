@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Inject, Injectable } from '@nestjs/common';
 import { Knex } from 'knex';
 import { omit } from 'lodash';
@@ -23,6 +25,7 @@ import {
 @Injectable()
 export class EditRecurringInvoice {
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly itemsEntriesService: ItemsEntriesService,
     private readonly validators: RecurringInvoiceValidators,
     private readonly transformerDTO: RecurringInvoiceDTOTransformer,
@@ -165,6 +168,14 @@ export class EditRecurringInvoice {
 
       if (entries.length) {
         await oldRecurringInvoice.$relatedQuery('entries', trx).insert(entries);
+      }
+
+      if (status !== previousStatus) {
+        const event =
+          status === RecurringInvoiceStatus.Completed
+            ? events.recurringInvoice.onCompleted
+            : events.recurringInvoice.onResumed;
+        this.eventPublisher.emit(event, { trx });
       }
 
       // Re-read inside the same transaction to avoid racing the (unawaited)

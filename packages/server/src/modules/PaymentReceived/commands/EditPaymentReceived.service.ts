@@ -57,12 +57,13 @@ export class EditPaymentReceivedService {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the edit operation against the locked payment receive
       // and invoices rows.
-      const { oldPaymentReceive, paymentReceiveObj } = await this.validate(
-        paymentReceiveId,
-        paymentReceiveDTO,
-        tenant?.metadata.baseCurrency,
-        trx,
-      );
+      const { oldPaymentReceive, paymentReceiveObj, settledCount } =
+        await this.validate(
+          paymentReceiveId,
+          paymentReceiveDTO,
+          tenant?.metadata.baseCurrency,
+          trx,
+        );
       // Triggers `onPaymentReceiveEditing` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onEditing, {
         trx,
@@ -79,6 +80,7 @@ export class EditPaymentReceivedService {
         });
       // Triggers `onPaymentReceiveEdited` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onEdited, {
+        settledCount,
         paymentReceiveId,
         paymentReceive,
         oldPaymentReceive,
@@ -96,7 +98,7 @@ export class EditPaymentReceivedService {
    * @param {EditPaymentReceivedDto} paymentReceiveDTO - Payment receive edit DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the payment receive and invoice rows (FOR UPDATE).
-   * @returns {Promise<{ oldPaymentReceive: PaymentReceived, paymentReceiveObj: PaymentReceived }>}
+   * @returns The validated payment data and number of newly settled documents.
    */
   async validate(
     paymentReceiveId: number,
@@ -104,6 +106,7 @@ export class EditPaymentReceivedService {
     baseCurrency: string,
     trx: Knex.Transaction,
   ): Promise<{
+    settledCount: number;
     oldPaymentReceive: PaymentReceived;
     paymentReceiveObj: PaymentReceived;
   }> {
@@ -166,12 +169,12 @@ export class EditPaymentReceivedService {
       trx,
     );
     // Validate invoice payment amount against the locked rows.
-    await this.validators.validateInvoicesPaymentsAmount(
+    const settledCount = await this.validators.validateInvoicesPaymentsAmount(
       paymentReceiveDTO.entries,
       oldPaymentReceive.entries,
       trx,
     );
-    return { oldPaymentReceive, paymentReceiveObj };
+    return { oldPaymentReceive, paymentReceiveObj, settledCount };
   }
 
   /**
