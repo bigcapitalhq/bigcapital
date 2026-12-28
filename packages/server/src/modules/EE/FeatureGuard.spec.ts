@@ -103,10 +103,16 @@ describe('Enterprise controller feature checks', () => {
 
   it.each([
     ['get', Features.WOOCOMMERCE, ''],
+    ['get', Features.WOOCOMMERCE, '/connections'],
+    ['get', Features.WOOCOMMERCE, '/records'],
+    ['get', Features.WOOCOMMERCE, '/mapping-options'],
     ['post', Features.WOOCOMMERCE, '/status'],
     ['put', Features.WOOCOMMERCE, '/mappings'],
+    ['put', Features.WOOCOMMERCE, '/preferences'],
+    ['post', Features.WOOCOMMERCE, '/sync'],
     ['post', Features.WOOCOMMERCE, '/preview'],
     ['post', Features.WOOCOMMERCE, '/records/1/action'],
+    ['post', Features.WOOCOMMERCE, '/records/bulk-action'],
     ['post', Features.WOOCOMMERCE, '/authorize'],
     ['post', Features.WOOCOMMERCE, '/authorize/finish'],
   ] as const)(

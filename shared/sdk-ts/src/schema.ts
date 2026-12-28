@@ -6301,6 +6301,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sales-channels/woocommerce/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_authorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-channels/woocommerce/authorize/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SalesChannelsController_finishAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-channels/woocommerce/connections": {
         parameters: {
             query?: never;
@@ -6343,38 +6375,6 @@ export interface paths {
         get?: never;
         put: operations["SalesChannelsController_savePreferences"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sales-channels/woocommerce/authorize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SalesChannelsController_authorize"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sales-channels/woocommerce/authorize/finish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SalesChannelsController_finishAuthorization"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21582,25 +21582,22 @@ export interface components {
             /** @example true */
             deleted: boolean;
         };
-        SalesChannelSummaryDto: {
-            id: number;
-            name: string;
-            storeUrl: string;
-            /** @enum {string} */
-            status: "disconnected" | "connected" | "paused";
-            version: number;
-            lastSyncAt?: string;
-        };
-        SalesChannelConnectionsDto: {
-            configured: boolean;
-            authorizationAvailable: boolean;
-            /** @description Editable store address for a local development connection. */
-            suggestedStoreUrl?: string;
-            connections: components["schemas"]["SalesChannelSummaryDto"][];
-        };
-        ChannelTargetDto: {
+        AuthorizeWooCommerceDto: {
             /** @description Required when more than one store exists. */
             channelId?: number;
+            version: number;
+            storeUrl: string;
+            name: string;
+        };
+        WooCommerceAuthorizationDto: {
+            authorizationUrl: string;
+            flowId: string;
+            verifier: string;
+        };
+        FinishWooCommerceDto: {
+            flowId: string;
+            verifier: string;
+            approved: boolean;
         };
         ChannelGatewayDto: {
             method: string;
@@ -21656,6 +21653,26 @@ export interface components {
             lastSyncAt?: string;
             mappings?: components["schemas"]["ChannelMappingsDto"];
         };
+        SalesChannelSummaryDto: {
+            id: number;
+            name: string;
+            storeUrl: string;
+            /** @enum {string} */
+            status: "disconnected" | "connected" | "paused";
+            version: number;
+            lastSyncAt?: string;
+        };
+        SalesChannelConnectionsDto: {
+            configured: boolean;
+            authorizationAvailable: boolean;
+            /** @description Editable store address for a local development connection. */
+            suggestedStoreUrl?: string;
+            connections: components["schemas"]["SalesChannelSummaryDto"][];
+        };
+        ChannelTargetDto: {
+            /** @description Required when more than one store exists. */
+            channelId?: number;
+        };
         WooCommercePreferencesDto: {
             /** @description Required when more than one store exists. */
             channelId?: number;
@@ -21666,23 +21683,6 @@ export interface components {
             customerTrackingEnabled?: boolean;
             /** Format: date */
             transactionStartDate?: string;
-        };
-        AuthorizeWooCommerceDto: {
-            /** @description Required when more than one store exists. */
-            channelId?: number;
-            version: number;
-            storeUrl: string;
-            name: string;
-        };
-        WooCommerceAuthorizationDto: {
-            authorizationUrl: string;
-            flowId: string;
-            verifier: string;
-        };
-        FinishWooCommerceDto: {
-            flowId: string;
-            verifier: string;
-            approved: boolean;
         };
         ChannelRefundDto: {
             id: string;
@@ -40886,6 +40886,62 @@ export interface operations {
             };
         };
     };
+    SalesChannelsController_authorize: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizeWooCommerceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WooCommerceAuthorizationDto"];
+                };
+            };
+        };
+    };
+    SalesChannelsController_finishAuthorization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishWooCommerceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesChannelDto"];
+                };
+            };
+        };
+    };
     SalesChannelsController_connections: {
         parameters: {
             query?: never;
@@ -40953,62 +41009,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WooCommercePreferencesDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SalesChannelDto"];
-                };
-            };
-        };
-    };
-    SalesChannelsController_authorize: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AuthorizeWooCommerceDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WooCommerceAuthorizationDto"];
-                };
-            };
-        };
-    };
-    SalesChannelsController_finishAuthorization: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FinishWooCommerceDto"];
             };
         };
         responses: {

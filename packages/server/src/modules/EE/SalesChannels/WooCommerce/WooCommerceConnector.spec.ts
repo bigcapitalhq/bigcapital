@@ -76,16 +76,16 @@ function fixture() {
     null,
     new ChannelConnectionService(jest.fn(), application, tenancy, null),
     new ChannelConnectionValidator(jest.fn(), application),
-    new ChannelPreferencesService(
-      application,
-      tenancy,
-      cls as unknown as ClsService,
-    ),
     { retire: jest.fn() } as unknown as WooCommerceWebhooksService,
     queue as unknown as WooCommerceSyncQueue,
     autoPostQueue as unknown as WooCommerceAutoPostQueue,
   );
-  return { connector, store, channels, queue, autoPostQueue, cls };
+  const service = new ChannelPreferencesService(
+    application,
+    tenancy,
+    cls as unknown as ClsService,
+  );
+  return { connector, service, store, channels, queue, autoPostQueue, cls };
 }
 
 /** Reconnecting a store must preserve existing payment claims for both types of receipt. */
@@ -130,7 +130,7 @@ it.each([
   'rejects the %s opt-in before saving or scheduling work',
   /** Apply the same checks for fully authorized users and allow explicit opt-outs. */
   async (capability, setting) => {
-    const { connector, channels, queue, autoPostQueue } = fixture();
+    const { connector, service, channels, queue, autoPostQueue } = fixture();
     jest.replaceProperty(connector, 'capabilities', {
       ...connector.capabilities,
       [capability]: false,
@@ -141,10 +141,18 @@ it.each([
       canCreateCustomers: true,
     };
     await expect(
-      connector.savePreferences({ ...preferences, [setting]: true }, allowed),
+      service.savePreferences(
+        connector,
+        { ...preferences, [setting]: true },
+        allowed,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      connector.savePreferences({ ...preferences, [setting]: false }, allowed),
+      service.savePreferences(
+        connector,
+        { ...preferences, [setting]: false },
+        allowed,
+      ),
     ).resolves.toBe(preferences.channelId);
     expect(channels.updateVersion).not.toHaveBeenCalled();
     expect(queue.enqueueStock).not.toHaveBeenCalled();
@@ -173,20 +181,21 @@ it('rejects non-boolean posting and tracking preferences', () => {
 
 /** Only a posting user can opt in, and changing other preferences cannot transfer authorization. */
 it('preserves the posting actor until explicit opt-out', async () => {
-  const { connector, store, channels, queue, autoPostQueue, cls } = fixture();
+  const { connector, service, store, channels, queue, autoPostQueue, cls } =
+    fixture();
   const allowed = { ...neither, canPost: true };
   const enabled = { ...preferences, autoPostEnabled: true };
   await expect(
-    connector.savePreferences(enabled, neither),
+    service.savePreferences(connector, enabled, neither),
   ).rejects.toBeInstanceOf(ForbiddenException);
   cls.get.mockReturnValue(undefined);
   await expect(
-    connector.savePreferences(enabled, allowed),
+    service.savePreferences(connector, enabled, allowed),
   ).rejects.toBeInstanceOf(ForbiddenException);
   expect(channels.updateVersion).not.toHaveBeenCalled();
 
   cls.get.mockReturnValue(42);
-  await connector.savePreferences(enabled, allowed);
+  await service.savePreferences(connector, enabled, allowed);
   expect(channels.updateVersion).toHaveBeenCalledWith(store, {
     autoPostBy: 42,
   });
@@ -197,10 +206,11 @@ it('preserves the posting actor until explicit opt-out', async () => {
   );
   store.autoPostBy = 42;
   cls.get.mockReturnValue(58);
-  await connector.savePreferences(enabled, neither);
-  await connector.savePreferences(preferences, neither);
+  await service.savePreferences(connector, enabled, neither);
+  await service.savePreferences(connector, preferences, neither);
   expect(channels.updateVersion).toHaveBeenCalledTimes(1);
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, autoPostEnabled: false },
     neither,
   );
@@ -214,13 +224,14 @@ it('preserves the posting actor until explicit opt-out', async () => {
 
 /** A settings change supersedes queued revisions and survives a temporary queue outage. */
 it('requests fresh posting checks without undoing committed preferences when Redis fails', async () => {
-  const { connector, store, channels, autoPostQueue } = fixture();
+  const { connector, service, store, channels, autoPostQueue } = fixture();
   store.autoPostBy = 42;
   autoPostQueue.enqueueCheck.mockRejectedValueOnce(
     new Error('Queue unavailable'),
   );
   await expect(
-    connector.savePreferences(
+    service.savePreferences(
+      connector,
       { ...preferences, customerTrackingEnabled: true },
       customersOnly,
     ),
@@ -238,21 +249,22 @@ it('requests fresh posting checks without undoing committed preferences when Red
 
 /** Paused stores can opt in without issuing any documents until they resume. */
 it('requires the migration to opt in and defers posting while paused', async () => {
-  const { connector, store, channels, autoPostQueue } = fixture();
+  const { connector, service, store, channels, autoPostQueue } = fixture();
   const allowed = { ...neither, canPost: true };
   const enabled = { ...preferences, autoPostEnabled: true };
   delete store.autoPostBy;
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, autoPostEnabled: false },
     neither,
   );
-  await expect(connector.savePreferences(enabled, allowed)).rejects.toThrow(
-    'automatic posting migration',
-  );
+  await expect(
+    service.savePreferences(connector, enabled, allowed),
+  ).rejects.toThrow('automatic posting migration');
   expect(channels.updateVersion).not.toHaveBeenCalled();
   store.autoPostBy = null;
   store.status = 'paused';
-  await connector.savePreferences(enabled, allowed);
+  await service.savePreferences(connector, enabled, allowed);
   expect(channels.updateVersion).toHaveBeenCalledWith(store, {
     autoPostBy: 42,
   });
@@ -261,11 +273,11 @@ it('requires the migration to opt in and defers posting while paused', async () 
 
 /** A tracking change must neither restart order history nor publish stock. */
 it('saves product tracking independently for the selected store', async () => {
-  const { connector, store, channels, queue, cls } = fixture();
+  const { connector, service, store, channels, queue, cls } = fixture();
   const enabled = { ...preferences, productTrackingEnabled: true };
-  await expect(connector.savePreferences(enabled, itemsOnly)).resolves.toBe(
-    store.id,
-  );
+  await expect(
+    service.savePreferences(connector, enabled, itemsOnly),
+  ).resolves.toBe(store.id);
   expect(channels.store).toHaveBeenCalledWith('woocommerce', store.id);
   expect(cls.get).toHaveBeenCalledWith('userId');
   expect(channels.updateVersion).toHaveBeenCalledWith(store, {
@@ -275,10 +287,11 @@ it('saves product tracking independently for the selected store', async () => {
   store.productTrackingEnabled = true;
   store.productTrackingBy = 42;
   cls.get.mockReturnValue(58);
-  await connector.savePreferences(enabled, neither);
+  await service.savePreferences(connector, enabled, neither);
   expect(channels.updateVersion).toHaveBeenCalledTimes(1);
   store.status = 'paused';
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, productTrackingEnabled: false },
     neither,
   );
@@ -292,25 +305,25 @@ it('saves product tracking independently for the selected store', async () => {
 
 /** Only an identified user with item creation permission can authorize future imports. */
 it('refuses to enable tracking without an authorized user', async () => {
-  const { connector, cls, channels } = fixture();
+  const { connector, service, cls, channels } = fixture();
   const enabled = { ...preferences, productTrackingEnabled: true };
   await expect(
-    connector.savePreferences(enabled, customersOnly),
+    service.savePreferences(connector, enabled, customersOnly),
   ).rejects.toBeInstanceOf(ForbiddenException);
   cls.get.mockReturnValue(undefined);
   await expect(
-    connector.savePreferences(enabled, itemsOnly),
+    service.savePreferences(connector, enabled, itemsOnly),
   ).rejects.toBeInstanceOf(ForbiddenException);
   expect(channels.updateVersion).not.toHaveBeenCalled();
 });
 
 /** Changing customer tracking preserves product consent and leaves the sync queues alone. */
 it('records the customer tracking actor only on opt-in and clears it on opt-out', async () => {
-  const { connector, store, channels, queue, cls } = fixture();
+  const { connector, service, store, channels, queue, cls } = fixture();
   store.productTrackingEnabled = true;
   store.productTrackingBy = 12;
   const enabled = { ...preferences, customerTrackingEnabled: true };
-  await connector.savePreferences(enabled, customersOnly);
+  await service.savePreferences(connector, enabled, customersOnly);
   expect(channels.updateVersion).toHaveBeenCalledWith(store, {
     customerTrackingEnabled: true,
     customerTrackingBy: 42,
@@ -318,9 +331,10 @@ it('records the customer tracking actor only on opt-in and clears it on opt-out'
   store.customerTrackingEnabled = true;
   store.customerTrackingBy = 42;
   cls.get.mockReturnValue(58);
-  await connector.savePreferences(enabled, neither);
+  await service.savePreferences(connector, enabled, neither);
   expect(channels.updateVersion).toHaveBeenCalledTimes(1);
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, customerTrackingEnabled: false },
     neither,
   );
@@ -334,30 +348,31 @@ it('records the customer tracking actor only on opt-in and clears it on opt-out'
 
 /** Customer creation requires its own permission and an authenticated actor. */
 it('refuses unauthorized customer tracking without saving any other changes', async () => {
-  const { connector, cls, channels } = fixture();
+  const { connector, service, cls, channels } = fixture();
   const enabled = {
     ...preferences,
     stockSyncEnabled: true,
     customerTrackingEnabled: true,
   };
   await expect(
-    connector.savePreferences(enabled, itemsOnly),
+    service.savePreferences(connector, enabled, itemsOnly),
   ).rejects.toBeInstanceOf(ForbiddenException);
   cls.get.mockReturnValue(undefined);
   await expect(
-    connector.savePreferences(enabled, customersOnly),
+    service.savePreferences(connector, enabled, customersOnly),
   ).rejects.toBeInstanceOf(ForbiddenException);
   expect(channels.updateVersion).not.toHaveBeenCalled();
 });
 
 /** A stock-only request from an older client must retain the saved tracking choice. */
 it('preserves both tracking settings when changing stock sync alone', async () => {
-  const { connector, store, channels, queue } = fixture();
+  const { connector, service, store, channels, queue } = fixture();
   store.productTrackingEnabled = true;
   store.productTrackingBy = 42;
   store.customerTrackingEnabled = true;
   store.customerTrackingBy = 12;
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, stockSyncEnabled: true },
     neither,
   );
@@ -369,10 +384,11 @@ it('preserves both tracking settings when changing stock sync alone', async () =
 
 /** A tenant without the new column must never report a successful opt-in. */
 it('requires the product tracking migration before enabling tracking', async () => {
-  const { connector, store, channels } = fixture();
+  const { connector, service, store, channels } = fixture();
   delete store.productTrackingEnabled;
   await expect(
-    connector.savePreferences(
+    service.savePreferences(
+      connector,
       { ...preferences, productTrackingEnabled: true },
       itemsOnly,
     ),
@@ -382,14 +398,16 @@ it('requires the product tracking migration before enabling tracking', async () 
 
 /** Existing clients can still save preferences while the tenant migration is pending. */
 it('requires the customer tracking migration only when enabling tracking', async () => {
-  const { connector, store, channels } = fixture();
+  const { connector, service, store, channels } = fixture();
   delete store.customerTrackingEnabled;
-  await connector.savePreferences(
+  await service.savePreferences(
+    connector,
     { ...preferences, customerTrackingEnabled: false },
     neither,
   );
   await expect(
-    connector.savePreferences(
+    service.savePreferences(
+      connector,
       { ...preferences, customerTrackingEnabled: true },
       customersOnly,
     ),

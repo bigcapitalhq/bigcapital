@@ -17,15 +17,10 @@ import type { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { fingerprint } from '@/modules/SalesChannels/ChannelOrderPreview';
 import { ChannelConnectionService } from '../shared/connections/ChannelConnection.service';
 import { ChannelConnectionValidator } from '../shared/connections/ChannelConnectionValidator';
-import {
-  ChannelPreferencesService,
-  type ChannelPreferencePermissions,
-} from '../shared/preferences/ChannelPreferences.service';
 import { WooCommerceClient } from './client/WooCommerce.client';
 import {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
-  WooCommercePreferencesDto,
 } from './dtos/WooCommerce.dto';
 import { WooCommerceOrderSource } from './orders/WooCommerceOrderSource';
 import { WooCommerceProductSource } from './orders/WooCommerceProductSource';
@@ -70,7 +65,6 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly authorization: WooCommerceAuthorizationService,
     private readonly connections: ChannelConnectionService,
     private readonly validator: ChannelConnectionValidator,
-    private readonly preferences: ChannelPreferencesService,
     private readonly hooks: WooCommerceWebhooksService,
     private readonly syncQueue: WooCommerceSyncQueue,
     private readonly autoPostQueue: WooCommerceAutoPostQueue,
@@ -217,14 +211,6 @@ export class WooCommerceConnector implements ChannelConnector {
     organizationId = this.tenancy.getOrganizationId(),
   ) {
     await this.syncQueue.enqueueStock(organizationId, channelId);
-  }
-
-  /** Apply the shared consent and scheduling rules to this WooCommerce connection. */
-  savePreferences(
-    body: WooCommercePreferencesDto,
-    permissions: ChannelPreferencePermissions,
-  ) {
-    return this.preferences.savePreferences(this, body, permissions);
   }
 
   /**
