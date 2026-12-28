@@ -15,7 +15,9 @@ import { ChannelTrackingService } from './ChannelTracking.service';
 import type { SalesChannel } from './models/SalesChannel';
 import { SalesChannelCustomer } from './models/SalesChannelCustomer';
 
-/** Compare complete email addresses without changing the spelling saved on the contact. */
+/**
+ * Compare complete email addresses without changing the spelling saved on the contact.
+ */
 function emailKey(email?: string) {
   return email?.trim().toLowerCase();
 }
@@ -25,7 +27,9 @@ interface Buyer extends ChannelCustomer {
   orders: OrderSnapshot[];
 }
 
-/** Consider all orders for a store account before creating a customer from a sparse order. */
+/**
+ * Consider all orders for a store account before creating a customer from a sparse order.
+ */
 function groupBuyers(orders: OrderSnapshot[]): Buyer[] {
   const buyers = new Map<string, Buyer>();
   for (const order of orders) {
@@ -49,7 +53,9 @@ function groupBuyers(orders: OrderSnapshot[]): Buyer[] {
   return [...buyers.values()];
 }
 
-/** Reject ambiguous addresses and conflicting contacts for the same unlinked store account. */
+/**
+ * Reject ambiguous addresses and conflicting contacts for the same unlinked store account.
+ */
 function emailMatch(buyer: Buyer, byEmail: Map<string, Customer | null>) {
   let match: Customer | undefined;
   for (const email of buyer.emails) {
@@ -63,13 +69,17 @@ function emailMatch(buyer: Buyer, byEmail: Map<string, Customer | null>) {
 
 @Injectable()
 export class ChannelCustomerService {
-  /** Resolve the native customer command within the authorized import context. */
+  /**
+   * Resolve the native customer command within the authorized import context.
+   */
   constructor(
     private readonly tracking: ChannelTrackingService,
     private readonly modules: ModuleRef,
   ) {}
 
-  /** Serialize first-time matches across stores before the transaction's first consistent read. */
+  /**
+   * Serialize first-time matches across stores before the transaction's first consistent read.
+   */
   async lockCustomerImports(trx: Knex.Transaction) {
     await Setting.query(trx)
       .select('id')
@@ -77,7 +87,9 @@ export class ChannelCustomerService {
       .forUpdate();
   }
 
-  /** Flag unposted matches that can no longer pass the locked customer check during approval. */
+  /**
+   * Flag unposted matches that can no longer pass the locked customer check during approval.
+   */
   async checkAvailability(
     db: Knex,
     orders: OrderSnapshot[],
@@ -101,7 +113,9 @@ export class ChannelCustomerService {
     }
   }
 
-  /** Attach only local customer IDs to the eligible orders being saved in this transaction. */
+  /**
+   * Attach only local customer IDs to the eligible orders being saved in this transaction.
+   */
   async save(
     trx: Knex.Transaction,
     store: SalesChannel,
@@ -113,12 +127,16 @@ export class ChannelCustomerService {
       trx,
       store.customerTrackingBy,
       AbilitySubject.Customer,
-      /** Use the tenant's currency even when the source order requires currency review. */
+      /**
+       * Use the tenant's currency even when the source order requires currency review.
+       */
       (currency) => this.linkCustomers(trx, store.id, buyers, currency),
     );
   }
 
-  /** Fetch only linked customers and email candidates, including inactive and ambiguous matches. */
+  /**
+   * Fetch only linked customers and email candidates, including inactive and ambiguous matches.
+   */
   private async candidates(
     trx: Knex.Transaction,
     ids: number[],
@@ -148,7 +166,9 @@ export class ChannelCustomerService {
       .from(normalized)
       .select(fields)
       .where(
-        /** Keep all alternatives under the model's customer-only filter. */
+        /**
+         * Keep all alternatives under the model's customer-only filter.
+         */
         (query) =>
           query
             .whereIn('id', ids)
@@ -157,7 +177,9 @@ export class ChannelCustomerService {
       );
   }
 
-  /** Prefer the store's durable link, then a unique email, and never overwrite an existing contact. */
+  /**
+   * Prefer the store's durable link, then a unique email, and never overwrite an existing contact.
+   */
   private async linkCustomers(
     trx: Knex.Transaction,
     channelId: number,

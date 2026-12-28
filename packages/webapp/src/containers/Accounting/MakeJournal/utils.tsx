@@ -116,7 +116,9 @@ export const defaultManualJournal: MakeJournalFormValues = {
   attachments: [],
 };
 
-/** Keeps each posted line's ledger index and dimensions when loading the editor. */
+/**
+ * Keeps each posted line's ledger index and dimensions when loading the editor.
+ */
 export function transformToEditForm(
   manualJournal: ManualJournal,
 ): MakeJournalFormValues {
@@ -190,7 +192,9 @@ export function transformTemplateToForm(
   };
 }
 
-/** Preserves existing ledger indices and assigns fresh indices to new journal lines. */
+/**
+ * Preserves existing ledger indices and assigns fresh indices to new journal lines.
+ */
 export function transformFormValuesToRequest(
   values: MakeJournalFormValues,
   publish: boolean,
@@ -281,7 +285,9 @@ export const updateAdjustEntries =
     return newRows;
   };
 
-/** Maps validation errors to the submitted line positions and shows journal messages. */
+/**
+ * Maps validation errors to the submitted line positions and shows journal messages.
+ */
 export const transformErrors = (
   resErrors: MakeJournalErrorResponse[],
   {
@@ -303,7 +309,9 @@ export const transformErrors = (
     entries: [],
   };
 
-  /** Matches persisted indices to form positions after line removals. */
+  /**
+   * Matches persisted indices to form positions after line removals.
+   */
   const setEntriesErrors = (indexes: number[], prop: string, message: string) =>
     indexes.forEach((i) => {
       const index = entries.findIndex((entry) => entry.index === i);

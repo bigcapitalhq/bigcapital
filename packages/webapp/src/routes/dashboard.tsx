@@ -371,7 +371,9 @@ const buildDashboardRoutes = () => [
   {
     path: '/documents',
     component: lazy(
-      /** Load the document library only when it is opened. */
+      /**
+       * Load the document library only when it is opened.
+       */
       () => import('@/containers/Documents/DocumentsPage'),
     ),
     breadcrumb: intl.get('documents.title'),
@@ -909,7 +911,9 @@ const buildDashboardRoutes = () => [
   {
     path: '/sales-channels/connectors',
     component: lazy(
-      /** Loads the store integration only when the connection list is opened. */
+      /**
+       * Loads the store integration only when the connection list is opened.
+       */
       () => import('@/containers/Sales/SalesChannels/ConnectorsPage'),
     ),
     name: 'sales-channel-connectors',
@@ -926,7 +930,9 @@ const buildDashboardRoutes = () => [
   {
     path: '/sales-channels',
     component: lazy(
-      /** Loads the store integration only when its register is opened. */
+      /**
+       * Loads the store integration only when its register is opened.
+       */
       () => import('@/containers/Sales/SalesChannels/SalesChannelsPage'),
     ),
     name: 'sales-channels',

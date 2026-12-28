@@ -6,12 +6,16 @@ export class SalesChannelCustomer extends BaseModel {
   externalId: string;
   customerId: number;
 
-  /** Identifies the tenant's store customer links. */
+  /**
+   * Identifies the tenant's store customer links.
+   */
   static get tableName() {
     return 'sales_channel_customers';
   }
 
-  /** Scope the provider's customer ID to its connection. */
+  /**
+   * Scope the provider's customer ID to its connection.
+   */
   static get idColumn() {
     return ['channelId', 'externalId'];
   }

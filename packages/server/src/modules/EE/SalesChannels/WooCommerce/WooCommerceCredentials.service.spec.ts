@@ -5,7 +5,9 @@ const credentials = { consumerKey: 'ck_private', consumerSecret: 'cs_private' };
 const key = Buffer.alloc(32, 17).toString('base64');
 const context = 'workspace1:https://store.example';
 
-/** Creates a service with an isolated key for a single test. */
+/**
+ * Creates a service with an isolated key for a single test.
+ */
 function service(value: string) {
   const config = new ConfigService();
   jest.spyOn(config, 'get').mockReturnValue(value);
@@ -35,7 +37,9 @@ it('rejects altered ciphertext and cross-workspace or cross-store use', () => {
     [sealed + ':tampered', context],
   ]) {
     expect(
-      /** Attempts to open invalid or misdirected credentials. */
+      /**
+       * Attempts to open invalid or misdirected credentials.
+       */
       () => vault.decrypt(value, identity),
     ).toThrow('could not be read');
   }
@@ -52,7 +56,9 @@ it('requires canonical base64 for a dedicated 32-byte key', () => {
     const vault = service(invalid);
     expect(vault.isConfigured()).toBe(false);
     expect(
-      /** Tries sealing with an invalid deployment configuration. */
+      /**
+       * Tries sealing with an invalid deployment configuration.
+       */
       () => vault.encrypt(credentials, context),
     ).toThrow('SALES_CHANNELS_ENCRYPTION_KEY');
   }
@@ -83,7 +89,9 @@ it('uses the existing application secret only for local development', () => {
     SALES_CHANNELS_ENCRYPTION_KEY: '',
   };
   jest.spyOn(config, 'get').mockImplementation(
-    /** Keep production and development settings isolated from the host process. */
+    /**
+     * Keep production and development settings isolated from the host process.
+     */
     (name: string) => settings[name],
   );
   const vault = new WooCommerceCredentialsService(config);

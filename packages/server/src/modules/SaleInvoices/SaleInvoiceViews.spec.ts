@@ -20,12 +20,16 @@ import { SaleInvoiceApplication } from './SaleInvoices.application';
 jest.mock('./queries/attachInvoiceSalesChannels');
 jest.mock(
   '@bigcapital/email-components',
-  /** Mail content is supplied directly in the attachment test. */
+  /**
+   * Mail content is supplied directly in the attachment test.
+   */
   () => ({}),
 );
 jest.mock(
   '@bigcapital/pdf-templates',
-  /** Keep the real invoice lookup and PDF pipeline without loading the renderer. */
+  /**
+   * Keep the real invoice lookup and PDF pipeline without loading the renderer.
+   */
   () => ({
     renderInvoicePaperTemplateHtml: jest.fn().mockReturnValue('<html/>'),
   }),
@@ -111,7 +115,9 @@ describe('Sale invoice view events', () => {
       ],
     })
       .useMocker(
-        /** Ignore dependencies used only by unrelated invoice commands. */
+        /**
+         * Ignore dependencies used only by unrelated invoice commands.
+         */
         () => ({}),
       )
       .compile();
@@ -131,7 +137,9 @@ describe('Sale invoice view events', () => {
 
   it.each(['getSaleInvoice', 'saleInvoiceHtml'] as const)(
     'counts one invoice view for %s',
-    /** Both invoice formats count only once per explicit request. */
+    /**
+     * Both invoice formats count only once per explicit request.
+     */
     async (method) => {
       await app[method](invoice.id);
       expect(emitAsync).toHaveBeenCalledTimes(1);

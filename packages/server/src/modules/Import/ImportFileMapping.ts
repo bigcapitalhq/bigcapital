@@ -15,7 +15,9 @@ import { ImportModel } from './models/Import';
 
 @Injectable()
 export class ImportFileMapping {
-  /** Connect column validation and persistence to the import event bus. */
+  /**
+   * Connect column validation and persistence to the import event bus.
+   */
   constructor(
     private readonly resource: ResourceService,
     private readonly eventEmitter: EventEmitter2,

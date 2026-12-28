@@ -38,7 +38,9 @@ import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @ApiExtraModels(ExpenseDetailsResponseDto, ExpenseDetailsTableResponseDto)
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class ExpenseDetailsController {
-  /** Connect the report, table and export services to the endpoint. */
+  /**
+   * Connect the report, table and export services to the endpoint.
+   */
   constructor(
     private readonly report: ExpenseDetailsService,
     private readonly tableFormat: ExpenseDetailsTableInjectable,
@@ -48,7 +50,9 @@ export class ExpenseDetailsController {
     private readonly i18n: I18nService,
   ) {}
 
-  /** Return expense details in the format requested by the Accept header. */
+  /**
+   * Return expense details in the format requested by the Accept header.
+   */
   @Get()
   @RequirePermission(ReportsAction.READ_EXPENSE_DETAILS, AbilitySubject.Report)
   @ApiOperation({ summary: 'Get the expense details report' })
@@ -109,7 +113,9 @@ export class ExpenseDetailsController {
     }
   }
 
-  /** Build the localized download name for the selected file format. */
+  /**
+   * Build the localized download name for the selected file format.
+   */
   private exportFilename(format: 'csv' | 'xlsx' | 'pdf'): string {
     return `${this.i18n.t('expense_details.filename')}.${format}`;
   }

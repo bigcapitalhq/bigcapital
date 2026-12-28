@@ -23,7 +23,9 @@ const maxWindowsPerJob = 8;
 
 @Injectable()
 export class WooCommerceSyncService {
-  /** Shares the current workspace's connector and register between manual and worker reads. */
+  /**
+   * Shares the current workspace's connector and register between manual and worker reads.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly woo: WooCommerceConnector,
@@ -32,7 +34,9 @@ export class WooCommerceSyncService {
     private readonly tenancy: TenancyContext,
   ) {}
 
-  /** Converts the inclusive organization date to the UTC second used by WooCommerce. */
+  /**
+   * Converts the inclusive organization date to the UTC second used by WooCommerce.
+   */
   private async startSecond(store: SalesChannel) {
     if (!store.transactionStartDate) return;
     const { timezone } = await this.tenancy.getTenantMetadata();
@@ -47,7 +51,9 @@ export class WooCommerceSyncService {
     return start.unix();
   }
 
-  /** Gives each active connection an independent retry budget and cursor. */
+  /**
+   * Gives each active connection an independent retry budget and cursor.
+   */
   async dispatch(): Promise<void> {
     const organizationId = this.tenancy.getOrganizationId();
     const stores = await SalesChannel.query(this.tenantDb())
@@ -55,7 +61,9 @@ export class WooCommerceSyncService {
       .where({ provider: 'woocommerce', status: 'connected' })
       .whereNotNull('credentials')
       .catch(
-        /** A new workspace might still be waiting for the connector migration. */
+        /**
+         * A new workspace might still be waiting for the connector migration.
+         */
         (error: unknown) => {
           if (isMissingChannelSchema(error)) return [];
           throw error;
@@ -63,13 +71,17 @@ export class WooCommerceSyncService {
       );
     await Promise.all(
       stores.map(
-        /** A slow store must not delay scheduling another. */
+        /**
+         * A slow store must not delay scheduling another.
+         */
         (store) => this.queue.enqueueStore(organizationId, store.id),
       ),
     );
   }
 
-  /** Refreshes the saved period immediately and hands oversized imports to the worker. */
+  /**
+   * Refreshes the saved period immediately and hands oversized imports to the worker.
+   */
   async syncNow(channelId?: number): Promise<number> {
     const store = await this.channels.activeStore(
       this.tenantDb(),
@@ -89,7 +101,9 @@ export class WooCommerceSyncService {
     return store.id;
   }
 
-  /** Refreshes one notification or returns whether another batch of history remains. */
+  /**
+   * Refreshes one notification or returns whether another batch of history remains.
+   */
   async sync(
     channelId: number,
     change?: WooCommerceSyncChange,
@@ -156,7 +170,9 @@ export class WooCommerceSyncService {
     return true;
   }
 
-  /** Advances the cursor only after both streams and any linked refund parents are saved. */
+  /**
+   * Advances the cursor only after both streams and any linked refund parents are saved.
+   */
   private async scanAndSave(
     store: SalesChannel,
     cursor: number,
@@ -177,7 +193,9 @@ export class WooCommerceSyncService {
     return end < until;
   }
 
-  /** Shrinks oversized windows without skipping an order or advancing past a failed refund read. */
+  /**
+   * Shrinks oversized windows without skipping an order or advancing past a failed refund read.
+   */
   private async readWindow(
     store: SalesChannel,
     cursor: number,

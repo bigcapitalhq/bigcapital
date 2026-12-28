@@ -16,7 +16,9 @@ interface BillingPageRootProps
   extends WithDashboardActionsProps,
     WithAlertActionsProps {}
 
-/** Show the Cloud billing preferences with the localized page title. */
+/**
+ * Show the Cloud billing preferences with the localized page title.
+ */
 function BillingPageRoot({
   // #withAlertActions
   openAlert: _openAlert,
@@ -30,7 +32,9 @@ function BillingPageRoot({
 
   const title = intl.get('billing');
   useEffect(
-    /** Keep the preferences heading in sync with the active language. */
+    /**
+     * Keep the preferences heading in sync with the active language.
+     */
     () => {
       changePreferencesPageTitle(title);
     },

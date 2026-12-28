@@ -6,7 +6,9 @@ import { getDisposableEmailError } from '@/utils/account-email-errors';
 
 jest.mock('react-intl-universal');
 jest.mocked(intl.get).mockImplementation(
-  /** Returns translation keys so the checks are independent of the active locale. */
+  /**
+   * Returns translation keys so the checks are independent of the active locale.
+   */
   (key) => key,
 );
 

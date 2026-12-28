@@ -18,7 +18,9 @@ export type StoreCommand =
   | 'mappings'
   | 'togglePause';
 
-/** Uses the same settings and connection rules in the register and directory. */
+/**
+ * Uses the same settings and connection rules in the register and directory.
+ */
 export function StoreMenu({
   status,
   disabled,

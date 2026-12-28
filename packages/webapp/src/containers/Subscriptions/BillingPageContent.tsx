@@ -13,7 +13,9 @@ import {
   useSyncStripeCheckoutSession,
 } from '@/hooks/query/subscription';
 
-/** Shows the organization's current subscription or the option to subscribe. */
+/**
+ * Shows the organization's current subscription or the option to subscribe.
+ */
 export function BillingPageContent() {
   const { isLoading } = useBillingPageBoot();
   const location = useLocation();
@@ -22,9 +24,13 @@ export function BillingPageContent() {
   const { mutateAsync: syncCheckoutSession, isPending } =
     useSyncStripeCheckoutSession();
 
-  /** Process Stripe's return parameters on the first visit only. */
+  /**
+   * Process Stripe's return parameters on the first visit only.
+   */
   function handleCheckoutReturn() {
-    /** Refresh billing after returning from Stripe and verify activation before announcing it. */
+    /**
+     * Refresh billing after returning from Stripe and verify activation before announcing it.
+     */
     async function confirmCheckout(sessionId: string | null) {
       try {
         if (sessionId) {
@@ -38,7 +44,9 @@ export function BillingPageContent() {
           subscriptionKeys.list(),
         );
         const active = data?.subscriptions.some(
-          /** Require an active main subscription before reporting success. */
+          /**
+           * Require an active main subscription before reporting success.
+           */
           (subscription) =>
             subscription.slug === 'main' && subscription.status === 'active',
         );

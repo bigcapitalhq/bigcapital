@@ -9,7 +9,9 @@ import { PasswordReset } from '@/modules/Auth/models/PasswordReset';
 import { SystemUser } from '@/modules/System/models/SystemUser';
 import { app } from './init-app-test';
 
-/** Submits a reset request and checks the public response for every outcome. */
+/**
+ * Submits a reset request and checks the public response for every outcome.
+ */
 function requestReset(email: string) {
   return request(app.getHttpServer())
     .post('/auth/send_reset_password')
@@ -23,7 +25,9 @@ describe('Password reset requests', () => {
   const otherEmail = `reset-${randomUUID()}@example.com`;
   let enqueue: jest.SpyInstance;
 
-  /** Locates the expiring history without storing an address in a Redis key. */
+  /**
+   * Locates the expiring history without storing an address in a Redis key.
+   */
   function historyKey(address: string): string {
     return (
       'auth:password-reset:' +

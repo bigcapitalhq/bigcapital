@@ -34,7 +34,9 @@ const createSummary = ({
 };
 
 describe('SalesTaxLiabilitySummary', () => {
-  /** Keeps gross collections separate from the tax reversed by a credit or refund. */
+  /**
+   * Keeps gross collections separate from the tax reversed by a credit or refund.
+   */
   function verifyRefundedTax() {
     const summary = createSummary({
       payable: { 1: { taxRateId: 1, credit: 100, debit: 25 } },

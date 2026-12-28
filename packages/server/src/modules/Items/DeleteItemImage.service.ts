@@ -18,7 +18,9 @@ import { ERRORS } from './Items.constants';
 
 @Injectable()
 export class DeleteItemImageService {
-  /** Set up tenant image deletion, storage cleanup and transactional events. */
+  /**
+   * Set up tenant image deletion, storage cleanup and transactional events.
+   */
   constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
@@ -43,7 +45,9 @@ export class DeleteItemImageService {
     trx?: Knex.Transaction,
   ): Promise<void> {
     const deletedKeys = await this.uow.withTransaction(
-      /** Delete the picture and refresh the cover in the same transaction as both events. */
+      /**
+       * Delete the picture and refresh the cover in the same transaction as both events.
+       */
       async (trx: Knex.Transaction) => {
         // Serializes image mutations for the same item.
         const item = await this.itemModel()
@@ -88,7 +92,9 @@ export class DeleteItemImageService {
     if (trx) {
       runAfterTransaction(
         trx,
-        /** Keep the objects if another subscriber rolls back the enclosing transaction. */
+        /**
+         * Keep the objects if another subscriber rolls back the enclosing transaction.
+         */
         () => this.uploader.deleteObjects(deletedKeys),
       );
       return;

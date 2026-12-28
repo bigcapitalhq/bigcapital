@@ -17,11 +17,15 @@ describe.each([
   { form: 'user editing', schema: UserFormSchema },
 ])(
   '$form',
-  /** Checks the required name fields on each form. */
+  /**
+   * Checks the required name fields on each form.
+   */
   ({ schema }) => {
     it.each(['firstName', 'lastName'])(
       'treats whitespace-only %s as missing',
-      /** Verifies that whitespace triggers the existing required error. */
+      /**
+       * Verifies that whitespace triggers the existing required error.
+       */
       async (field) => {
         await expect(
           schema.validate({ ...user, [field]: ' \t\u00a0' }),

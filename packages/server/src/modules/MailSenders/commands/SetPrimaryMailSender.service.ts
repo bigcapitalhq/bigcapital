@@ -4,17 +4,23 @@ import { MailSender } from '../models/MailSender';
 
 @Injectable()
 export class SetPrimaryMailSenderService {
-  /** Uses the active tenant connection for primary sender changes. */
+  /**
+   * Uses the active tenant connection for primary sender changes.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
   ) {}
 
-  /** Switches the organization's primary address in one transaction. */
+  /**
+   * Switches the organization's primary address in one transaction.
+   */
   async setPrimary(id: number): Promise<void> {
     const senders = this.mailSenderModel();
     await senders.transaction(
-      /** Serialize primary changes and reject unverified choices. */
+      /**
+       * Serialize primary changes and reject unverified choices.
+       */
       async (trx) => {
         await senders.query(trx).modify('primary').patch({ isPrimary: null });
         const sender = await senders

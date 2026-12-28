@@ -30,7 +30,9 @@ const sync = {
   opts: { attempts: 3 },
 } as Job<WooCommerceSyncJob>;
 
-/** Uses the real CLS store and job builder without contacting a live queue or database. */
+/**
+ * Uses the real CLS store and job builder without contacting a live queue or database.
+ */
 function fixture() {
   const bull = { upsertJobScheduler: jest.fn(), add: jest.fn() };
   const queue = new WooCommerceSyncQueue(bull as unknown as Queue);
@@ -169,7 +171,9 @@ it('deduplicates by tenant and delivery while retaining distinct updates to an o
   expect(
     new Set(
       jobs.map(
-        /** Count distinct job identities, including the independent scheduled job. */
+        /**
+         * Count distinct job identities, including the independent scheduled job.
+         */
         ([, , options]) => options.jobId,
       ),
     ).size,
@@ -222,7 +226,9 @@ it('skips inactive, incomplete or disabled workspaces after dispatch', async () 
 it('scopes the tenant connection and settings to the job with no user identity', async () => {
   const { processor, cls, query, syncStore, db, createTenantKnex } = fixture();
   syncStore.mockImplementation(
-    /** Inspect the application context used by both remote reads and database writes. */
+    /**
+     * Inspect the application context used by both remote reads and database writes.
+     */
     async () => {
       expect(cls.get('userId')).toBeUndefined();
       expect(cls.get('tenantId')).toBe(22);
@@ -235,7 +241,9 @@ it('scopes the tenant connection and settings to the job with no user identity',
   );
   await cls.runWith(
     {},
-    /** Simulate an outer request for a different organization. */
+    /**
+     * Simulate an outer request for a different organization.
+     */
     async () => {
       cls.set('organizationId', 'unrelated');
       cls.set('userId', 42);

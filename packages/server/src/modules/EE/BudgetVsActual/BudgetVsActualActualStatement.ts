@@ -17,7 +17,9 @@ export class BudgetVsActualActualStatement {
     private readonly profitLoss: ProfitLossSheetService,
   ) {}
 
-  /** Loads the full source statement and its activity when requested. */
+  /**
+   * Loads the full source statement and its activity when requested.
+   */
   public getStatement = async (
     budgetType: BudgetType,
     query: IBudgetVsActualQuery,
@@ -38,7 +40,9 @@ export class BudgetVsActualActualStatement {
     };
   };
 
-  /** Uses the statement builder that matches the selected budget type. */
+  /**
+   * Uses the statement builder that matches the selected budget type.
+   */
   private buildStatement = async (
     budgetType: BudgetType,
     filter: ReturnType<BudgetVsActualActualStatement['getStatementFilter']>,
@@ -58,7 +62,9 @@ export class BudgetVsActualActualStatement {
     return this.profitLoss.buildStatement(sheetQuery, meta);
   };
 
-  /** Sets the source periods and branch scope before comparison filtering. */
+  /**
+   * Sets the source periods and branch scope before comparison filtering.
+   */
   private getStatementFilter = (query: IBudgetVsActualQuery) => ({
     fromDate: moment(query.fromDate).format('YYYY-MM-DD'),
     toDate: moment(query.toDate).format('YYYY-MM-DD'),

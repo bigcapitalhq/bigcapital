@@ -1,10 +1,14 @@
 import type { Knex } from 'knex';
 
-/** Keep product tracking off for every store until the merchant opts in. */
+/**
+ * Keep product tracking off for every store until the merchant opts in.
+ */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable(
     'sales_channel_products',
-    /** Retain product and variation matches across renames, retries and reconnections. */
+    /**
+     * Retain product and variation matches across renames, retries and reconnections.
+     */
     (table) => {
       table
         .integer('channel_id')
@@ -26,7 +30,9 @@ export async function up(knex: Knex): Promise<void> {
   );
   await knex.schema.alterTable(
     'sales_channels',
-    /** Save the opt-in and the user authorizing future item creation. */
+    /**
+     * Save the opt-in and the user authorizing future item creation.
+     */
     (table) => {
       table.boolean('product_tracking_enabled').notNullable().defaultTo(false);
       table.integer('product_tracking_by').unsigned().nullable();
@@ -34,11 +40,15 @@ export async function up(knex: Knex): Promise<void> {
   );
 }
 
-/** Remove the tracking preference without deleting previously saved items. */
+/**
+ * Remove the tracking preference without deleting previously saved items.
+ */
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.alterTable(
     'sales_channels',
-    /** Preserve the other connector preferences. */
+    /**
+     * Preserve the other connector preferences.
+     */
     (table) =>
       table.dropColumns('product_tracking_enabled', 'product_tracking_by'),
   );

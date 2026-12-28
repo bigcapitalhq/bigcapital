@@ -126,7 +126,9 @@ type UnmatchUncategorizedTransactionValues = {
   id: UnmatchMatchedTransactionParams['uncategorizedTransactionId'];
 };
 
-/** Unlinks a feed transaction and refreshes the register and open cashflow details. */
+/**
+ * Unlinks a feed transaction and refreshes the register and open cashflow details.
+ */
 export function useUnmatchMatchedUncategorizedTransaction(
   props?: UseMutationOptions<
     void,
@@ -139,10 +141,14 @@ export function useUnmatchMatchedUncategorizedTransaction(
 
   return useMutation({
     ...props,
-    /** Sends the source feed ID to the unmatch endpoint. */
+    /**
+     * Sends the source feed ID to the unmatch endpoint.
+     */
     mutationFn: ({ id }: UnmatchUncategorizedTransactionValues) =>
       unmatchMatchedTransaction(fetcher, id),
-    /** Refreshes the drawer because the matched cashflow remains open after unlinking. */
+    /**
+     * Refreshes the drawer because the matched cashflow remains open after unlinking.
+     */
     onSuccess: () => {
       invalidateBankingQueries(queryClient);
       queryClient.invalidateQueries({

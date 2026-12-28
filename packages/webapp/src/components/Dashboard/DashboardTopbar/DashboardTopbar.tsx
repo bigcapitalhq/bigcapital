@@ -82,7 +82,9 @@ function DashboardTopbar({
   const { data: unreadCount = 0 } = useNotificationsUnreadCount();
   const { data: dashboard } = useDashboardMeta();
 
-  /** Open the feedback form from the Help menu. */
+  /**
+   * Open the feedback form from the Help menu.
+   */
   function handleShareFeedback() {
     openDialog(DialogsName.Feedback);
   }

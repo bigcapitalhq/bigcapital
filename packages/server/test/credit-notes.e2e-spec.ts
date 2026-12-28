@@ -24,7 +24,9 @@ const requestCreditNote = () => ({
   discountType: 'amount',
 });
 
-/** Creates an unpublished credit note for the full line amount. */
+/**
+ * Creates an unpublished credit note for the full line amount.
+ */
 async function createDraftCreditNote(): Promise<number> {
   const res = await request(app.getHttpServer())
     .post('/credit-notes')
@@ -177,14 +179,18 @@ describe('Credit Notes (e2e)', () => {
       .expect(201);
     const invoiceId = invoice.body.id;
 
-    /** Applies a partial credit to the delivered invoice. */
+    /**
+     * Applies a partial credit to the delivered invoice.
+     */
     const applyCredit = () =>
       api
         .post(`${creditPath}/apply-invoices`)
         .set(authHeaders())
         .send({ entries: [{ invoiceId, amount: 400 }] });
 
-    /** Reads the saved invoice totals after each application attempt. */
+    /**
+     * Reads the saved invoice totals after each application attempt.
+     */
     const getInvoice = () =>
       api.get(`/sale-invoices/${invoiceId}`).set(authHeaders()).expect(200);
 

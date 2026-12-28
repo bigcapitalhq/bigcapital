@@ -7,10 +7,14 @@ import { ERRORS } from './Auth.constants';
 
 @Injectable()
 export class AccountEmailPolicy {
-  /** Uses the server's authentication settings for signups and invitations. */
+  /**
+   * Uses the server's authentication settings for signups and invitations.
+   */
   constructor(private readonly config: ConfigService) {}
 
-  /** Checks the normalized domain only when disposable inbox blocking is enabled. */
+  /**
+   * Checks the normalized domain only when disposable inbox blocking is enabled.
+   */
   isBlocked(email: string): boolean {
     if (!this.config.get<boolean>('auth.blockDisposableEmails')) {
       return false;
@@ -20,7 +24,9 @@ export class AccountEmailPolicy {
     return isDisposableEmailDomain(domainToASCII(domain).replace(/\.$/, ''));
   }
 
-  /** Rejects blocked inboxes before creating an account or invitation. */
+  /**
+   * Rejects blocked inboxes before creating an account or invitation.
+   */
   assertAllowed(email: string): void {
     if (this.isBlocked(email)) {
       throw new ServiceError(

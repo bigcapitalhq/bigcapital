@@ -10,14 +10,18 @@ import { useSubmitFeedback } from '@/hooks/query/feedback';
 import { useDialogActions } from '@/hooks/state/dashboard';
 
 const FeedbackForm = lazy(
-  /** Load the feedback controls when the user first opens the dialog. */
+  /**
+   * Load the feedback controls when the user first opens the dialog.
+   */
   async () => {
     const form = await import('./FeedbackForm');
     return { default: form.FeedbackForm };
   },
 );
 
-/** Keep the dialog open until the server acknowledges the feedback. */
+/**
+ * Keep the dialog open until the server acknowledges the feedback.
+ */
 function FeedbackDialogRoot({
   dialogName,
   isOpen,
@@ -25,12 +29,16 @@ function FeedbackDialogRoot({
   const { closeDialog } = useDialogActions();
   const { mutateAsync, isPending, reset } = useSubmitFeedback();
 
-  /** Dismiss the current draft without navigating away from the page. */
+  /**
+   * Dismiss the current draft without navigating away from the page.
+   */
   function close() {
     closeDialog(dialogName);
   }
 
-  /** Let the form handle errors without clearing the user's draft. */
+  /**
+   * Let the form handle errors without clearing the user's draft.
+   */
   async function submit(feedback: SubmitFeedbackRequest) {
     await mutateAsync(feedback);
     close();

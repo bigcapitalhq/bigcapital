@@ -38,7 +38,9 @@ const ITEM_IMAGES_ACCEPT = {
   [MIME_TYPES.webp]: [],
 };
 
-/** Report the reason a selected image could not be added. */
+/**
+ * Report the reason a selected image could not be added.
+ */
 function reportRejectedImage([rejection]: FileRejection[]) {
   const code = rejection.errors[0].code;
   const message =
@@ -71,7 +73,9 @@ interface ItemImagePickerDialogProps {
   onConfirm: () => void;
 }
 
-/** Show unlinked item pictures and let the user confirm a selection for the form. */
+/**
+ * Show unlinked item pictures and let the user confirm a selection for the form.
+ */
 export function ItemImagePickerDialog({
   excluded,
   selection,
@@ -96,7 +100,9 @@ export function ItemImagePickerDialog({
   const excludedIds = new Set<number>();
   for (const image of excluded) excludedIds.add(image.id);
   const visible = images.filter(
-    /** Keep matching images that have not already been added to this form. */
+    /**
+     * Keep matching images that have not already been added to this form.
+     */
     (image) =>
       !excludedIds.has(image.id) &&
       (!query || image.originName?.toLocaleLowerCase().includes(query)),
@@ -109,53 +115,73 @@ export function ItemImagePickerDialog({
   );
   const viewLabel = intl.get(list ? 'item_images_grid' : 'item_images_list');
 
-  /** Open the native file chooser from the library upload area. */
+  /**
+   * Open the native file chooser from the library upload area.
+   */
   function openFiles() {
     openRef.current?.();
   }
 
-  /** Show new uploads at the start of the gallery even after a search. */
+  /**
+   * Show new uploads at the start of the gallery even after a search.
+   */
   function handleUpload(files: File[]) {
     setSearch('');
     setOldestFirst(false);
     onUpload(files);
   }
 
-  /** Filter the gallery without changing which pictures are selected. */
+  /**
+   * Filter the gallery without changing which pictures are selected.
+   */
   function changeSearch(event: ChangeEvent<HTMLInputElement>) {
     setSearch(event.currentTarget.value);
   }
 
-  /** Reverse the library's chronological order. */
+  /**
+   * Reverse the library's chronological order.
+   */
   function changeOrder() {
     setOldestFirst(!oldestFirst);
   }
 
-  /** Switch between thumbnails and full filenames. */
+  /**
+   * Switch between thumbnails and full filenames.
+   */
   function changeView() {
     setList(!list);
   }
 
-  /** Retry loading pictures without closing the picker. */
+  /**
+   * Retry loading pictures without closing the picker.
+   */
   function retry() {
     void refetch();
   }
 
-  /** Render a keyboard-accessible image choice in either display mode. */
+  /**
+   * Render a keyboard-accessible image choice in either display mode.
+   */
   function renderChoice(image: ItemImage) {
     const name =
       image.originName || intl.get('item_image_unnamed', { id: image.id });
     const selected = selection.some(
-      /** Match by ID even when the server refreshes signed image URLs. */
+      /**
+       * Match by ID even when the server refreshes signed image URLs.
+       */
       (entry) => entry.id === image.id,
     );
 
-    /** Preserve selection order when appending pictures to the item. */
+    /**
+     * Preserve selection order when appending pictures to the item.
+     */
     function toggle() {
       if (selected) {
         onChange(
           selection.filter(
-            /** Remove only the clicked image. */
+            /**
+             * Remove only the clicked image.
+             */
             (entry) => entry.id !== image.id,
           ),
         );

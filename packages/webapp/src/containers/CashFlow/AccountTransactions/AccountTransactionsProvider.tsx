@@ -54,7 +54,9 @@ const AccountTransactionsContext =
     {} as AccountTransactionsContextValue,
   );
 
-/** Keeps both levels of bank account tabs synchronized with browser navigation. */
+/**
+ * Keeps both levels of bank account tabs synchronized with browser navigation.
+ */
 export function useAccountTransactionTab(
   key: 'filter' | 'uncategorizedFilter',
 ) {
@@ -62,7 +64,9 @@ export function useAccountTransactionTab(
   const { search } = useLocation();
   const activeTab = new URLSearchParams(search).get(key) || 'all';
 
-  /** Changes the active tab without losing the account's other query parameters. */
+  /**
+   * Changes the active tab without losing the account's other query parameters.
+   */
   function setActiveTab(value: string) {
     if (value === activeTab) return;
     const params = new URLSearchParams(search);
@@ -73,7 +77,9 @@ export function useAccountTransactionTab(
   return [activeTab, setActiveTab] as const;
 }
 
-/** Provides the current bank account and the selected transactions tab. */
+/**
+ * Provides the current bank account and the selected transactions tab.
+ */
 function AccountTransactionsProvider({
   query,
   children,

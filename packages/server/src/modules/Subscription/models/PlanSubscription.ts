@@ -53,7 +53,9 @@ export class PlanSubscription extends mixin(SystemModel) {
    */
   static get modifiers() {
     return {
-      /** Returns current billing fields and hides local plans on Cloud deployments. */
+      /**
+       * Returns current billing fields and hides local plans on Cloud deployments.
+       */
       publicSubscriptions(builder) {
         builder.select(
           'slug',
@@ -68,7 +70,9 @@ export class PlanSubscription extends mixin(SystemModel) {
         );
         if (isCloudDeployment()) {
           builder.where(
-            /** Keeps both Stripe subscriptions and existing Lemon Squeezy plans. */
+            /**
+             * Keeps both Stripe subscriptions and existing Lemon Squeezy plans.
+             */
             (query) =>
               query
                 .whereNotNull('stripeSubscriptionId')
@@ -77,26 +81,36 @@ export class PlanSubscription extends mixin(SystemModel) {
         }
       },
 
-      /** Restricts the query to subscriptions with an open period. */
+      /**
+       * Restricts the query to subscriptions with an open period.
+       */
       activeSubscriptions(builder) {
         builder.where(
-          /** Open-ended subscriptions have no final billing date. */
+          /**
+           * Open-ended subscriptions have no final billing date.
+           */
           (query) =>
             query.whereNull('ends_at').orWhere('ends_at', '>', new Date()),
         );
       },
 
-      /** Restricts the query to subscriptions whose period has ended. */
+      /**
+       * Restricts the query to subscriptions whose period has ended.
+       */
       inactiveSubscriptions(builder) {
         builder.modify('endedPeriod');
       },
 
-      /** Finds the requested subscription in the current organization. */
+      /**
+       * Finds the requested subscription in the current organization.
+       */
       subscriptionBySlug(builder, subscriptionSlug) {
         builder.where('slug', subscriptionSlug);
       },
 
-      /** Filters subscriptions by the end of their paid period. */
+      /**
+       * Filters subscriptions by the end of their paid period.
+       */
       endedPeriod(builder) {
         builder.where('ends_at', '<=', new Date());
       },
@@ -153,12 +167,16 @@ export class PlanSubscription extends mixin(SystemModel) {
     };
   }
 
-  /** Stripe allows access during payment retries as well as active billing periods. */
+  /**
+   * Stripe allows access during payment retries as well as active billing periods.
+   */
   static isStripeActive(status: string): boolean {
     return status === 'active' || status === 'past_due';
   }
 
-  /** Checks Stripe's status or the billing period for other subscriptions. */
+  /**
+   * Checks Stripe's status or the billing period for other subscriptions.
+   */
   public active(): boolean {
     // Stripe is the source of truth for Cloud subscriptions. `past_due` is
     // intentionally treated as active to allow Stripe's dunning retries.

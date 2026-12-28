@@ -88,7 +88,9 @@ export class LedegrAccountsStorage {
     );
     await Promise.all(
       dependAccountsIds.map(
-        /** Propagates balance errors so a rolled-back posting cannot consume an allowance slot. */
+        /**
+         * Propagates balance errors so a rolled-back posting cannot consume an allowance slot.
+         */
         (accountId) =>
           saveAccountsBalanceQueue.pushAsync({
             ledger: balanceLedger,

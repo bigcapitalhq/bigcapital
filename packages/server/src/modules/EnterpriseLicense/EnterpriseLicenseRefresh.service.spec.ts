@@ -4,7 +4,9 @@ import { DeploymentMode } from '@/utils/deployment';
 import type { EnterpriseLicenseService } from './EnterpriseLicense.service';
 import { EnterpriseLicenseRefreshService } from './EnterpriseLicenseRefresh.service';
 
-/** Provides an installation-wide check without any tenant or request context. */
+/**
+ * Provides an installation-wide check without any tenant or request context.
+ */
 function refreshContext() {
   const licenses = {
     revalidate: jest.fn().mockResolvedValue(undefined),

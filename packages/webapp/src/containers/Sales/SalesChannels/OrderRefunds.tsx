@@ -40,7 +40,9 @@ interface ReturnProps
   cancel: () => void;
 }
 
-/** Records a verified return on its actual payment date without moving money. */
+/**
+ * Records a verified return on its actual payment date without moving money.
+ */
 function RecordReturn({
   refund,
   record,
@@ -56,18 +58,24 @@ function RecordReturn({
   const [confirmed, setConfirmed] = useState(false);
   const valid = date >= refund.date && date <= today;
 
-  /** Require a new confirmation when the payment date changes. */
+  /**
+   * Require a new confirmation when the payment date changes.
+   */
   function changeDate(event: ChangeEvent<HTMLInputElement>) {
     setDate(event.currentTarget.value);
     setConfirmed(false);
   }
 
-  /** Bind the confirmation to the currently displayed amount and date. */
+  /**
+   * Bind the confirmation to the currently displayed amount and date.
+   */
   function checkReturn(event: ChangeEvent<HTMLInputElement>) {
     setConfirmed(event.currentTarget.checked);
   }
 
-  /** Confirm only the selected refund against the reviewed order revision. */
+  /**
+   * Confirm only the selected refund against the reviewed order revision.
+   */
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !valid || !confirmed) return;
@@ -125,7 +133,9 @@ function RecordReturn({
   );
 }
 
-/** Distinguishes an open credit from a refund payment already recorded in the books. */
+/**
+ * Distinguishes an open credit from a refund payment already recorded in the books.
+ */
 function refundStatus(refund: ChannelRefund, posted: boolean) {
   if (refund.refundPaymentId) return intl.get('sales_channels.return_recorded');
   if (refund.creditNoteId)
@@ -140,7 +150,9 @@ function refundStatus(refund: ChannelRefund, posted: boolean) {
   );
 }
 
-/** Displays one entry per store refund and the native documents linked to it. */
+/**
+ * Displays one entry per store refund and the native documents linked to it.
+ */
 export function OrderRefunds({
   record,
   active,
@@ -162,14 +174,18 @@ export function OrderRefunds({
 
   const posted = record.status === 'posted';
   const pending = refunds.some(
-    /** Only retry missing documents that have enough payment evidence. */
+    /**
+     * Only retry missing documents that have enough payment evidence.
+     */
     (refund) =>
       !refund.creditNoteId || (refund.paid && !refund.refundPaymentId),
   );
   const canRecord =
     active && canRefund && posted && !!record.invoiceId && !!record.paymentId;
 
-  /** Retries missing credits and verified payments without reposting the original sale. */
+  /**
+   * Retries missing credits and verified payments without reposting the original sale.
+   */
   function syncRefunds() {
     submit({
       type: 'record',
@@ -179,14 +195,20 @@ export function OrderRefunds({
     });
   }
 
-  /** Discards the manual payment date and its confirmation. */
+  /**
+   * Discards the manual payment date and its confirmation.
+   */
   function cancel() {
     setConfirming(null);
   }
 
-  /** Keeps actions attached to their specific refund even when several share a date. */
+  /**
+   * Keeps actions attached to their specific refund even when several share a date.
+   */
   function renderRefund(refund: ChannelRefund) {
-    /** Opens the native credit for this refund. */
+    /**
+     * Opens the native credit for this refund.
+     */
     function viewCredit() {
       close();
       openDrawer(DRAWERS.CREDIT_NOTE_DETAILS, {
@@ -194,7 +216,9 @@ export function OrderRefunds({
       });
     }
 
-    /** Opens the recorded return from the original payment account. */
+    /**
+     * Opens the recorded return from the original payment account.
+     */
     function viewReturn() {
       close();
       openDrawer(DRAWERS.REFUND_CREDIT_NOTE_DETAILS, {
@@ -202,7 +226,9 @@ export function OrderRefunds({
       });
     }
 
-    /** Requests the actual date of the previously returned payment. */
+    /**
+     * Requests the actual date of the previously returned payment.
+     */
     function beginConfirmation() {
       setConfirming(refund.id);
     }
@@ -293,7 +319,9 @@ export function OrderRefunds({
         (record.status === 'ready' ||
           (posted &&
             refunds.some(
-              /** Completed refunds require no additional privileges. */
+              /**
+               * Completed refunds require no additional privileges.
+               */
               (refund) => !refund.refundPaymentId,
             ))) && <p>{intl.get('sales_channels.refund_permission')}</p>}
     </section>

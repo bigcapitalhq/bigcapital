@@ -149,7 +149,9 @@ function ItemsActionsBarInner({
     downloadExportPdf({ resource: 'Item' });
   };
 
-  /** Opens item preferences from the list toolbar. */
+  /**
+   * Opens item preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/items');
   };

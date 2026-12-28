@@ -36,14 +36,18 @@ function RecognizedTransactionsTableRoot({
   // Retrieve table columns.
   const columns = useRecognizedTransactionsColumns();
 
-  /** Handles a cell click or the Categorize menu action using the source transaction. */
+  /**
+   * Handles a cell click or the Categorize menu action using the source transaction.
+   */
   const handleCategorizeClick = (transaction: RecognizedTransactionRow) => {
     setTransactionsToCategorizeSelected([
       transaction.uncategorizedTransactionId,
     ]);
   };
 
-  /** Excludes the recognized transaction and reports the outcome. */
+  /**
+   * Excludes the recognized transaction and reports the outcome.
+   */
   const handleExcludeClick = async (transaction: RecognizedTransactionRow) => {
     try {
       await excludeBankTransaction(transaction.uncategorizedTransactionId);
@@ -59,7 +63,9 @@ function RecognizedTransactionsTableRoot({
     }
   };
 
-  /** Offers categorization and exclusion for the targeted rule match. */
+  /**
+   * Offers categorization and exclusion for the targeted rule match.
+   */
   const renderMenu = (row: { original: RecognizedTransactionRow }) => (
     <ActionsMenu
       row={row}
@@ -85,7 +91,9 @@ function RecognizedTransactionsTableRoot({
   );
 }
 
-/** Keys each recognition by its source bank transaction, independently of the rule. */
+/**
+ * Keys each recognition by its source bank transaction, independently of the rule.
+ */
 function getRecognizedRowId(transaction: RecognizedTransactionRow) {
   return String(transaction.uncategorizedTransactionId);
 }
@@ -95,7 +103,9 @@ export const RecognizedTransactionsTable = FF.pipe(
   withBankingActions,
 );
 
-/** Explains how bank rules determine which transactions appear here. */
+/**
+ * Explains how bank rules determine which transactions appear here.
+ */
 function RecognizedTransactionsTableNoResults() {
   return (
     <Stack spacing={12} className={styles.emptyState}>

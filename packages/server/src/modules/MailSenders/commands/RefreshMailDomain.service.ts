@@ -10,14 +10,18 @@ import { SyncMailDomainService } from './SyncMailDomain.service';
 
 @Injectable()
 export class RefreshMailDomainService {
-  /** Resolves tenant domain IDs before requesting a provider update. */
+  /**
+   * Resolves tenant domain IDs before requesting a provider update.
+   */
   constructor(
     @Inject(MailDomain.name)
     private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly domainSync: SyncMailDomainService,
   ) {}
 
-  /** Syncs the provider response, optionally triggering a new verification first. */
+  /**
+   * Syncs the provider response, optionally triggering a new verification first.
+   */
   async refresh(id: number, verify = false): Promise<void> {
     const domain = await this.mailDomainModel().query().findById(id);
 

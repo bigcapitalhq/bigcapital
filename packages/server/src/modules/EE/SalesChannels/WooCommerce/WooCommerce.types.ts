@@ -136,10 +136,14 @@ const refundItem = {
   meta_data: z
     .array(z.object({ key: z.string(), value: z.unknown() }))
     .transform(
-      /** Discard copied product metadata, including any personal information. */
+      /**
+       * Discard copied product metadata, including any personal information.
+       */
       (metadata) =>
         metadata.filter(
-          /** Keep only the link to the original order item. */
+          /**
+           * Keep only the link to the original order item.
+           */
           (entry) => entry.key === '_refunded_item_id',
         ),
     )

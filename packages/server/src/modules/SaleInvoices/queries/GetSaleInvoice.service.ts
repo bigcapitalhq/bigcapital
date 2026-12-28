@@ -65,7 +65,9 @@ export class GetSaleInvoice {
     return transformed;
   }
 
-  /** Counts a successful request for the invoice details once. */
+  /**
+   * Counts a successful request for the invoice details once.
+   */
   public async viewSaleInvoice(saleInvoiceId: number) {
     const invoice = await this.getSaleInvoice(saleInvoiceId);
     // Triggers the `onSaleInvoiceItemViewed` event.

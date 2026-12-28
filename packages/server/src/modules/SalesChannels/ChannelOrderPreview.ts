@@ -68,17 +68,23 @@ export interface OrderSnapshot
   taxRates: Record<string, number>;
 }
 
-/** Fingerprints selected source fields and settings without retaining the provider response. */
+/**
+ * Fingerprints selected source fields and settings without retaining the provider response.
+ */
 export function fingerprint(...values: unknown[]): string {
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
-/** Bind a tracked posting to the exact products sold, independently of later store preferences. */
+/**
+ * Bind a tracked posting to the exact products sold, independently of later store preferences.
+ */
 export function trackedSaleHash(order: OrderSnapshot): string {
   return fingerprint(order.financialHash, order.productIds);
 }
 
-/** Preserve the original fingerprint for invoices posted without product tracking. */
+/**
+ * Preserve the original fingerprint for invoices posted without product tracking.
+ */
 export function matchesPostedSale(
   order: OrderSnapshot,
   postedHash: string,
@@ -88,7 +94,9 @@ export function matchesPostedSale(
   );
 }
 
-/** Converts an inclusive UTC calendar selection to a bounded, half-open scan. */
+/**
+ * Converts an inclusive UTC calendar selection to a bounded, half-open scan.
+ */
 export function previewWindow({ fromDate, toDate }: ChannelPreviewDto) {
   const from = new Date(fromDate + 'T00:00:00Z');
   const to = new Date(toDate + 'T00:00:00Z');
@@ -100,7 +108,9 @@ export function previewWindow({ fromDate, toDate }: ChannelPreviewDto) {
   return { from, to };
 }
 
-/** Builds the same proposal for the register and the final locked approval. */
+/**
+ * Builds the same proposal for the register and the final locked approval.
+ */
 export function planOrder(
   order: OrderSnapshot,
   context: ChannelContext,
@@ -129,7 +139,9 @@ export function planOrder(
   if (!context.productItems && !mappings?.confirmNonInventory)
     issues.add('Confirm non-inventory sales in the channel mappings.');
   const gateway = mappings?.gateways.find(
-    /** Select the account assigned to this exact payment method. */
+    /**
+     * Select the account assigned to this exact payment method.
+     */
     (entry) => entry.method === order.method,
   );
   if (!gateway)
@@ -150,7 +162,9 @@ export function planOrder(
     if (item?.inventoryTracking === 'batches')
       issues.add('Record this sale manually to assign inventory batches.');
     const mapping = mappings?.taxes.find(
-      /** Match the store rate ID independently of the rate name. */
+      /**
+       * Match the store rate ID independently of the rate name.
+       */
       (entry) => entry.rateId === line.rateId,
     );
     const taxRateId = mapping?.taxRateId;

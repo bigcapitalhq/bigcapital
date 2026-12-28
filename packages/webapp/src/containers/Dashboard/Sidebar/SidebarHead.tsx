@@ -172,7 +172,9 @@ function SidebarHeadJSX({
     switchOrganization(organizationId);
   };
 
-  /** Opens the license form for users who can manage preferences. */
+  /**
+   * Opens the license form for users who can manage preferences.
+   */
   function openEnterprisePreferences() {
     history.push('/preferences/enterprise');
   }

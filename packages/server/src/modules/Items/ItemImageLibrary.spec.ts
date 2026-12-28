@@ -17,7 +17,9 @@ import { LinkItemImagesService } from './LinkItemImages.service';
 import { Item } from './models/Item';
 import { ItemImage } from './models/ItemImage';
 
-/** Build tenant-scoped model doubles shared by the upload and item command tests. */
+/**
+ * Build tenant-scoped model doubles shared by the upload and item command tests.
+ */
 function imageLibrary() {
   const emitter = new EventEmitter2();
   const emit = jest.spyOn(emitter, 'emitAsync');
@@ -58,7 +60,9 @@ function imageLibrary() {
     }),
   };
   const transactions = {
-    /** Run a batch against the same transaction passed to the item commands. */
+    /**
+     * Run a batch against the same transaction passed to the item commands.
+     */
     withTransaction(
       work: (transaction: Knex.Transaction) => Promise<unknown>,
       transaction = trx,
@@ -215,7 +219,9 @@ it('distinguishes the uploaded batch from the resulting gallery', async () => {
 
 it.each([events.itemImage.onAdding, events.itemImage.onAdded])(
   'cleans up both uploaded objects if a subscriber rejects %s',
-  /** Propagate listener errors through the unit of work and the storage cleanup path. */
+  /**
+   * Propagate listener errors through the unit of work and the storage cleanup path.
+   */
   async (event) => {
     const { uploads, images, storage, emitter } = imageLibrary();
     emitter.on(
@@ -451,7 +457,9 @@ it('defers object cleanup until the enclosing transaction commits', async () => 
   });
   let commit: () => void;
   const executionPromise = new Promise<void>(
-    /** Let the test control when Knex signals a successful commit. */
+    /**
+     * Let the test control when Knex signals a successful commit.
+     */
     (resolve) => {
       commit = resolve;
     },

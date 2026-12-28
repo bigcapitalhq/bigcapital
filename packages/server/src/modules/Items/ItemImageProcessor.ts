@@ -23,7 +23,9 @@ export interface ProcessedItemImage {
  */
 @Injectable()
 export class ItemImageProcessor {
-  /** Convert format detection and thumbnail decoding failures into a validation error. */
+  /**
+   * Convert format detection and thumbnail decoding failures into a validation error.
+   */
   private static invalidImage(): never {
     throw new ServiceError(
       ERRORS.ITEM_IMAGE_INVALID_FORMAT,

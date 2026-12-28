@@ -12,7 +12,9 @@ import type { FormEvent } from 'react';
 import { ChannelFooter } from '@/containers/Sales/SalesChannels/ConnectionDialogs';
 import styles from '@/containers/Sales/SalesChannels/SalesChannels.module.scss';
 
-/** Starts approval for order reads, webhook management and optional stock updates. */
+/**
+ * Starts approval for order reads, webhook management and optional stock updates.
+ */
 export function WooCommerceConnectionDialog({
   channel,
   submit,
@@ -28,7 +30,9 @@ export function WooCommerceConnectionDialog({
   const [version] = useState(channel.version);
   const defaultName = channel.name || 'WooCommerce';
 
-  /** Sends only the store identity to Bigcapital before redirecting to WooCommerce. */
+  /**
+   * Sends only the store identity to Bigcapital before redirecting to WooCommerce.
+   */
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!channel.authorizationAvailable) return;

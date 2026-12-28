@@ -63,7 +63,9 @@ type Panel =
       store: Connection;
     };
 
-/** Keeps connector management behind the same license and workspace feature as transactions. */
+/**
+ * Keeps connector management behind the same license and workspace feature as transactions.
+ */
 export default function ConnectorsPage() {
   const organizationId = useAuthOrganizationId();
   return (
@@ -75,7 +77,9 @@ export default function ConnectorsPage() {
   );
 }
 
-/** Links directly to the selected connection, including historical registers. */
+/**
+ * Links directly to the selected connection, including historical registers.
+ */
 function transactionsPath(store: Connection) {
   return '/sales-channels?channelId=' + store.id;
 }
@@ -88,7 +92,9 @@ interface RowActions {
   toggle: (store: Connection) => void;
 }
 
-/** Keeps each menu bound to the ID and version displayed in its row. */
+/**
+ * Keeps each menu bound to the ID and version displayed in its row.
+ */
 function ConnectionMenu({
   store,
   actions,
@@ -98,7 +104,9 @@ function ConnectionMenu({
 }) {
   const history = useHistory();
 
-  /** Opens the selected store's transaction register. */
+  /**
+   * Opens the selected store's transaction register.
+   */
   function view() {
     history.push(transactionsPath(store));
   }
@@ -114,15 +122,25 @@ function ConnectionMenu({
           disabled={actions.disabled}
           cannotAuthorize={actions.cannotAuthorize}
           actions={{
-            /** Rotate credentials for this URL. */
+            /**
+             * Rotate credentials for this URL.
+             */
             connect: () => actions.open({ kind: 'connect', store }),
-            /** Confirm revocation of this store's credentials. */
+            /**
+             * Confirm revocation of this store's credentials.
+             */
             disconnect: () => actions.open({ kind: 'disconnect', store }),
-            /** Load the selected connection's mappings. */
+            /**
+             * Load the selected connection's mappings.
+             */
             mappings: () => actions.open({ kind: 'mappings', store }),
-            /** Load this store's independent sync preferences. */
+            /**
+             * Load this store's independent sync preferences.
+             */
             preferences: () => actions.open({ kind: 'preferences', store }),
-            /** Submit the status change with the displayed version. */
+            /**
+             * Submit the status change with the displayed version.
+             */
             togglePause: () => actions.toggle(store),
           }}
         />
@@ -143,13 +161,17 @@ function ConnectionMenu({
   );
 }
 
-/** Shows identity and recent sync information without querying order or credential data. */
+/**
+ * Shows identity and recent sync information without querying order or credential data.
+ */
 function connectionColumns(actions: RowActions) {
   return column.columns([
     column.accessor('name', {
       header: intl.get('sales_channels.name'),
       size: 240,
-      /** Keep the provider logo beside the store name. */
+      /**
+       * Keep the provider logo beside the store name.
+       */
       cell: ({ row, getValue }) => (
         <div className={styles.connectorName}>
           <WooCommerceLogo width={44} height={16} />
@@ -165,7 +187,9 @@ function connectionColumns(actions: RowActions) {
     column.accessor('storeUrl', {
       header: intl.get('sales_channels.url'),
       size: 290,
-      /** Preserve URL direction in Arabic. */
+      /**
+       * Preserve URL direction in Arabic.
+       */
       cell: ({ getValue }) => (
         <bdi dir="ltr" title={getValue()}>
           {getValue()}
@@ -175,9 +199,13 @@ function connectionColumns(actions: RowActions) {
     column.accessor('status', {
       header: intl.get('sales_channels.status'),
       size: 150,
-      /** Localize each connection state without relying on color alone. */
+      /**
+       * Localize each connection state without relying on color alone.
+       */
       cell: ({ row, getValue }) => {
-        /** Load details for this row only when its status is opened. */
+        /**
+         * Load details for this row only when its status is opened.
+         */
         function showStatus() {
           actions.open({ kind: 'status', store: row.original });
         }
@@ -192,7 +220,9 @@ function connectionColumns(actions: RowActions) {
     column.accessor('lastSyncAt', {
       header: intl.get('sales_channels.last_sync_column'),
       size: 210,
-      /** Sort using the original timestamp and display the localized date and time. */
+      /**
+       * Sort using the original timestamp and display the localized date and time.
+       */
       cell: ({ getValue }) => {
         const date = getValue();
         return date ? <LastSyncTime date={date} /> : '—';
@@ -203,7 +233,9 @@ function connectionColumns(actions: RowActions) {
       size: 52,
       enableResizing: false,
       meta: { textAlign: 'center' },
-      /** Offer only the operations available to this store. */
+      /**
+       * Offer only the operations available to this store.
+       */
       cell: ({ row }) => (
         <ConnectionMenu store={row.original} actions={actions} />
       ),
@@ -211,7 +243,9 @@ function connectionColumns(actions: RowActions) {
   ]);
 }
 
-/** Loads a full register only for status, accounting and preference dialogs. */
+/**
+ * Loads a full register only for status, accounting and preference dialogs.
+ */
 function Directory() {
   const directory = useConnections();
   const data = directory.data;
@@ -227,22 +261,30 @@ function Directory() {
   const disabled = busy || !data?.configured;
   const cannotAuthorize = disabled || !data?.authorizationAvailable;
 
-  /** Refresh the list and its connection versions. */
+  /**
+   * Refresh the list and its connection versions.
+   */
   function refresh() {
     void directory.refetch();
   }
 
-  /** Add a new store without reusing another row's URL, name or version. */
+  /**
+   * Add a new store without reusing another row's URL, name or version.
+   */
   function add() {
     setPanel({ kind: 'connect' });
   }
 
-  /** Keep pending changes bound to their dialog until the server replies. */
+  /**
+   * Keep pending changes bound to their dialog until the server replies.
+   */
   function close() {
     if (!busy) setPanel(undefined);
   }
 
-  /** Apply one versioned change and discard stale forms on conflict. */
+  /**
+   * Apply one versioned change and discard stale forms on conflict.
+   */
   async function submit(action: ChannelAction, store = panel?.store) {
     try {
       if (!(await update(action, store?.id))) return;
@@ -265,7 +307,9 @@ function Directory() {
     }
   }
 
-  /** Change the status of the row whose menu was opened. */
+  /**
+   * Change the status of the row whose menu was opened.
+   */
   function toggle(store: Connection) {
     void submit(
       {

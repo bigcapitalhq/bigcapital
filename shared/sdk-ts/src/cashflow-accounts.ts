@@ -159,7 +159,9 @@ export async function getUncategorizedTransaction(
   return data;
 }
 
-/** Categorize multiple transactions at once (bulk operation). */
+/**
+ * Categorize multiple transactions at once (bulk operation).
+ */
 export async function categorizeTransactionsBulk(
   fetcher: ApiFetcher,
   body: CategorizeTransactionBody
@@ -185,7 +187,9 @@ export type CreateCashflowTransactionBody = CreateBankingTransactionBody;
 export type CashflowAccountTransactionsQuery = GetBankingTransactionsQuery;
 export type CashflowAccountUncategorizedTransactionsQuery = GetUncategorizedTransactionsQuery;
 
-/** Fetch cashflow accounts (alias for fetchBankingAccounts). */
+/**
+ * Fetch cashflow accounts (alias for fetchBankingAccounts).
+ */
 export async function fetchCashflowAccounts(
   fetcher: ApiFetcher,
   query?: GetBankingAccountsQuery,
@@ -193,16 +197,24 @@ export async function fetchCashflowAccounts(
   return fetchBankingAccounts(fetcher, query);
 }
 
-/** Create a cashflow transaction (alias for createBankingTransaction). */
+/**
+ * Create a cashflow transaction (alias for createBankingTransaction).
+ */
 export const createCashflowTransaction = createBankingTransaction;
 
-/** Fetch a single cashflow transaction (alias for getBankingTransaction). */
+/**
+ * Fetch a single cashflow transaction (alias for getBankingTransaction).
+ */
 export const fetchCashflowTransaction = getBankingTransaction;
 
-/** Delete a cashflow transaction (alias for deleteBankingTransaction). */
+/**
+ * Delete a cashflow transaction (alias for deleteBankingTransaction).
+ */
 export const deleteCashflowTransaction = deleteBankingTransaction;
 
-/** Fetch account transactions with accountId included in query (wrapper for fetchBankingTransactions). */
+/**
+ * Fetch account transactions with accountId included in query (wrapper for fetchBankingTransactions).
+ */
 export async function fetchAccountTransactionsInfinity(
   fetcher: ApiFetcher,
   accountId: number,
@@ -211,13 +223,19 @@ export async function fetchAccountTransactionsInfinity(
   return fetchBankingTransactions(fetcher, { ...query, accountId });
 }
 
-/** Fetch uncategorized transactions for an account (alias for fetchUncategorizedTransactions). */
+/**
+ * Fetch uncategorized transactions for an account (alias for fetchUncategorizedTransactions).
+ */
 export const fetchAccountUncategorizedTransactions = fetchUncategorizedTransactions;
 
-/** Fetch a single uncategorized transaction (alias for getUncategorizedTransaction). */
+/**
+ * Fetch a single uncategorized transaction (alias for getUncategorizedTransaction).
+ */
 export const fetchUncategorizedTransaction = getUncategorizedTransaction;
 
-/** Categorize a single transaction by ID. */
+/**
+ * Categorize a single transaction by ID.
+ */
 export async function categorizeTransaction(
   fetcher: ApiFetcher,
   id: number,

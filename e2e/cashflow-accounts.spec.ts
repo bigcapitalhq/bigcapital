@@ -5,7 +5,9 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
   test(`bank connections on ${deployment}`, async ({ page }) => {
     await page.route(
       "**/api/dashboard/boot",
-      /** Enable bank syncing without configuring a live Plaid account. */
+      /**
+       * Enable bank syncing without configuring a live Plaid account.
+       */
       async (route) => {
         const response = await route.fetch();
         const boot = await response.json();
@@ -24,7 +26,9 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
     );
     await page.route(
       "**/api/subscription",
-      /** Supply the organization's current subscription status. */
+      /**
+       * Supply the organization's current subscription status.
+       */
       (route) =>
         route.fulfill({
           json: {
@@ -38,7 +42,9 @@ for (const deployment of ["free Cloud", "paid Cloud", "self-hosted"]) {
     let linkRequests = 0;
     await page.route(
       "**/api/banking/plaid/link-token",
-      /** Record requests without obtaining a real link token. */
+      /**
+       * Record requests without obtaining a real link token.
+       */
       (route) => {
         linkRequests++;
         return route.abort();

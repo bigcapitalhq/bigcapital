@@ -14,12 +14,16 @@ const categoryLabels: Record<string, string> = {
   VendorCredit: 'resource_vendor_credit_singular',
 };
 
-/** Use the original reference for a newly supported type. */
+/**
+ * Use the original reference for a newly supported type.
+ */
 export function transactionLabel(ref: string): string {
   return categoryLabels[ref] ? intl.get(categoryLabels[ref]) : ref;
 }
 
-/** Describe each linked transaction type once, even when several records share a file. */
+/**
+ * Describe each linked transaction type once, even when several records share a file.
+ */
 export function documentCategory({ modelRefs }: AttachmentDocument): string {
   return (
     modelRefs.map(transactionLabel).join(', ') ||

@@ -1,4 +1,6 @@
-/** Changes one Go offer while keeping existing subscriptions linked to their original price. */
+/**
+ * Changes one Go offer while keeping existing subscriptions linked to their original price.
+ */
 module.exports = async function changeGoPlanPrice(knex, slug, from, to) {
   const current = await knex('subscription_plans')
     .where({ slug, active: true, currency: 'USD', price: from })

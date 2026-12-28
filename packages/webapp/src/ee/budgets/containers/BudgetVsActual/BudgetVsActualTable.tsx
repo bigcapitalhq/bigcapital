@@ -4,7 +4,9 @@ import { FinancialStatementTable } from '@/containers/FinancialStatements/Financ
 import { useStatementColumns } from '@/containers/FinancialStatements/statementColumns';
 import { useCurrentOrganizationName } from '@/hooks/query';
 
-/** Renders the shared statement table with the budget comparison columns. */
+/**
+ * Renders the shared statement table with the budget comparison columns.
+ */
 export function BudgetVsActualTable() {
   const organizationName = useCurrentOrganizationName();
   const { budgetVsActual } = useBudgetVsActualContext();

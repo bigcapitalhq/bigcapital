@@ -40,7 +40,9 @@ describe('Plaid sync workspace resolution', () => {
   const clients: Socket[] = [];
   const isRequiredForTenant = jest.fn().mockResolvedValue(false);
 
-  /** Connects a dashboard and records any Plaid notifications it receives. */
+  /**
+   * Connects a dashboard and records any Plaid notifications it receives.
+   */
   async function connectDashboard(organizationId: string, token: string) {
     const socket = io(await app.getUrl(), {
       path: '/socket',
@@ -62,7 +64,9 @@ describe('Plaid sync workspace resolution', () => {
     return { socket, notified };
   }
 
-  /** Signs a session for a verified user with the specified workspace memberships. */
+  /**
+   * Signs a session for a verified user with the specified workspace memberships.
+   */
   async function createUser(tenantIds: number[]) {
     const [userId] = await trx('users').insert({
       active: true,

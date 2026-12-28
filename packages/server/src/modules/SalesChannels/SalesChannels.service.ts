@@ -65,7 +65,9 @@ interface RegisterRow extends SalesChannelRecord {
   deliveredAt?: Date | null;
 }
 
-/** Bind the review to the store, settings and exact generation of sale and refund documents. */
+/**
+ * Bind the review to the store, settings and exact generation of sale and refund documents.
+ */
 function revision(
   store: SalesChannel,
   record: SalesChannelRecord,
@@ -88,7 +90,9 @@ function revision(
     record.paymentClaim,
     record.postedHash,
     claims.map(
-      /** Both register and command queries return claims in primary-key order. */
+      /**
+       * Both register and command queries return claims in primary-key order.
+       */
       (claim) => [claim.refundId, claim.creditNoteId, claim.refundPaymentId],
     ),
     context.currency,
@@ -96,7 +100,9 @@ function revision(
   );
 }
 
-/** Disallows stale settings writes from other tabs or in-flight requests. */
+/**
+ * Disallows stale settings writes from other tabs or in-flight requests.
+ */
 export function checkVersion(
   store: SalesChannel | undefined,
   expected: number,
@@ -107,18 +113,24 @@ export function checkVersion(
     );
 }
 
-/** Returns a typed mapping version without exposing the stored credential envelope. */
+/**
+ * Returns a typed mapping version without exposing the stored credential envelope.
+ */
 function savedMappings(store?: SalesChannel): ChannelMappingsDto | undefined {
   if (store?.mappings)
     return { ...JSON.parse(store.mappings), version: store.version };
 }
 
-/** The original payment claim still prevents duplicate imports after either document is deleted. */
+/**
+ * The original payment claim still prevents duplicate imports after either document is deleted.
+ */
 function isPosted(row: SalesChannelRecord): boolean {
   return !!(row.paymentClaim || row.invoiceId || row.paymentId);
 }
 
-/** Only unposted orders on an opted-in store can override the shared mapping. */
+/**
+ * Only unposted orders on an opted-in store can override the shared mapping.
+ */
 function reviewedOrder(
   store: SalesChannel,
   row: SalesChannelRecord,
@@ -132,7 +144,9 @@ function reviewedOrder(
 export class SalesChannelsService {
   private readonly logger = new Logger(SalesChannelsService.name);
 
-  /** Keeps all configuration and posting identities in the active workspace database. */
+  /**
+   * Keeps all configuration and posting identities in the active workspace database.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly cls: ClsService,
@@ -145,7 +159,9 @@ export class SalesChannelsService {
     private readonly tracking: ChannelTrackingService,
   ) {}
 
-  /** Lists public connection details without loading secrets, mappings or the register. */
+  /**
+   * Lists public connection details without loading secrets, mappings or the register.
+   */
   async connections(
     connector: ChannelConnector,
   ): Promise<SalesChannelConnectionsDto> {
@@ -156,7 +172,9 @@ export class SalesChannelsService {
     return {
       ...connector.settings(),
       connections: stores.map(
-        /** Keep the response independent of the model's credential envelope. */
+        /**
+         * Keep the response independent of the model's credential envelope.
+         */
         ({ id, name, storeUrl, status, version, lastSyncAt }) => ({
           id,
           name,
@@ -169,7 +187,9 @@ export class SalesChannelsService {
     };
   }
 
-  /** Resolves the store in a consistent lock order and rejects ambiguous legacy calls. */
+  /**
+   * Resolves the store in a consistent lock order and rejects ambiguous legacy calls.
+   */
   async store(
     db: Knex,
     provider: SalesChannelProvider,
@@ -188,7 +208,9 @@ export class SalesChannelsService {
     return store;
   }
 
-  /** Prevents a paused, disconnected or replaced store from accepting pending work. */
+  /**
+   * Prevents a paused, disconnected or replaced store from accepting pending work.
+   */
   async activeStore(
     db: Knex,
     provider: SalesChannelProvider,
@@ -201,7 +223,9 @@ export class SalesChannelsService {
     return store;
   }
 
-  /** Returns a fresh projection of the latest preview against the current mappings. */
+  /**
+   * Returns a fresh projection of the latest preview against the current mappings.
+   */
   async getChannel(
     ability: Ability,
     connector: ChannelConnector,
@@ -260,7 +284,9 @@ export class SalesChannelsService {
         isPosted,
       )
       .map(
-        /** Include claims even if the store no longer returns a refund. */
+        /**
+         * Include claims even if the store no longer returns a refund.
+         */
         (row) => row.id,
       );
     let undoAbility: Ability | undefined = ability;
@@ -308,7 +334,9 @@ export class SalesChannelsService {
     return result;
   }
 
-  /** Use the register's readiness checks for both manual and automatic posting. */
+  /**
+   * Use the register's readiness checks for both manual and automatic posting.
+   */
   private async projectRecords(
     store: SalesChannel,
     connector: ChannelConnector,
@@ -385,7 +413,9 @@ export class SalesChannelsService {
     return records;
   }
 
-  /** Keeps later refunds and financial edits visible without making the sale importable again. */
+  /**
+   * Keeps later refunds and financial edits visible without making the sale importable again.
+   */
   private present(
     store: SalesChannel,
     row: RegisterRow,
@@ -439,7 +469,9 @@ export class SalesChannelsService {
       status === 'posted' &&
       !blockedReason &&
       refunds?.some(
-        /** A manual credit may legitimately have no payment yet. */
+        /**
+         * A manual credit may legitimately have no payment yet.
+         */
         (entry) =>
           !entry.creditNoteId || (entry.paid && !entry.refundPaymentId),
       )
@@ -473,7 +505,9 @@ export class SalesChannelsService {
     };
   }
 
-  /** Applies a configuration change once, invalidating all pending approvals. */
+  /**
+   * Applies a configuration change once, invalidating all pending approvals.
+   */
   async updateVersion(
     { id, provider, version }: SalesChannel,
     changes: Partial<SalesChannel>,
@@ -488,7 +522,9 @@ export class SalesChannelsService {
       );
   }
 
-  /** Removes credentials on disconnect while retaining the permanent duplicate checks. */
+  /**
+   * Removes credentials on disconnect while retaining the permanent duplicate checks.
+   */
   async changeStatus(
     { channelId, version, status }: ChannelStatusDto,
     connector: ChannelConnector,
@@ -510,7 +546,9 @@ export class SalesChannelsService {
     return store.id;
   }
 
-  /** Accepts only existing, compatible accounting targets in this tenant. */
+  /**
+   * Accepts only existing, compatible accounting targets in this tenant.
+   */
   async saveMappings(body: ChannelMappingsDto, connector: ChannelConnector) {
     const { provider } = connector;
     const db = this.tenantDb();
@@ -530,7 +568,9 @@ export class SalesChannelsService {
     return store.id;
   }
 
-  /** Replaces the visible preview atomically and retains claims from every earlier run. */
+  /**
+   * Replaces the visible preview atomically and retains claims from every earlier run.
+   */
   async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
     const store = await this.activeStore(
       this.tenantDb(),
@@ -542,7 +582,9 @@ export class SalesChannelsService {
     return store.id;
   }
 
-  /** Rejects newly discovered older sales while still following refunds on existing orders. */
+  /**
+   * Rejects newly discovered older sales while still following refunds on existing orders.
+   */
   private async eligibleOrders(
     trx: Knex.Transaction,
     store: SalesChannel,
@@ -565,12 +607,16 @@ export class SalesChannelsService {
     const known = new Set<string>();
     for (const row of rows) known.add(row.orderId);
     return snapshots.filter(
-      /** A later start date leaves existing sales and their refund history intact. */
+      /**
+       * A later start date leaves existing sales and their refund history intact.
+       */
       (order) => order.date >= start || known.has(order.orderId),
     );
   }
 
-  /** Commits a complete manual preview or an incremental sync together with its progress. */
+  /**
+   * Commits a complete manual preview or an incremental sync together with its progress.
+   */
   async savePreview(
     store: SalesChannel,
     incoming: OrderSnapshot[],
@@ -584,7 +630,9 @@ export class SalesChannelsService {
         ? await connector.products?.(store, incoming)
         : undefined;
     await this.tenantDb().transaction(
-      /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
+      /**
+       * Serialize snapshot replacement and late refunds with approvals, disconnects and other scans.
+       */
       async (trx) => {
         // Reconnecting an unmapped store also locks the workspace before updating the store.
         if (store.customerTrackingEnabled && incoming.length)
@@ -636,7 +684,9 @@ export class SalesChannelsService {
             .merge(['snapshot', 'previewId']);
         }
         const refunded = snapshots.filter(
-          /** Revisit unchanged evidence as well so a previously blocked credit can recover. */
+          /**
+           * Revisit unchanged evidence as well so a previously blocked credit can recover.
+           */
           (order) => order.refunds?.length && !order.issues.length,
         );
         if (refunded.length)
@@ -663,7 +713,9 @@ export class SalesChannelsService {
     }
   }
 
-  /** Ignore queued work for removed, paused, unmapped or opted-out stores. */
+  /**
+   * Ignore queued work for removed, paused, unmapped or opted-out stores.
+   */
   private async autoPostStore(channelId: number, connector: ChannelConnector) {
     const store = await SalesChannel.query(this.tenantDb()).findOne({
       id: channelId,
@@ -679,7 +731,9 @@ export class SalesChannelsService {
       return store;
   }
 
-  /** Select ready revisions in the background without putting order details in the queue. */
+  /**
+   * Select ready revisions in the background without putting order details in the queue.
+   */
   async findReady(
     channelId: number,
     connector: ChannelConnector,
@@ -716,7 +770,9 @@ export class SalesChannelsService {
     return ready;
   }
 
-  /** Reauthorize one queued order and let the worker retry failures independently. */
+  /**
+   * Reauthorize one queued order and let the worker retry failures independently.
+   */
   async postAutomatically(
     channelId: number,
     connector: ChannelConnector,
@@ -739,7 +795,9 @@ export class SalesChannelsService {
       db,
       store.autoPostBy,
       canPost,
-      /** Reuse the source re-read, revision, locked posting and payment claim of a manual approval. */
+      /**
+       * Reuse the source re-read, revision, locked posting and payment claim of a manual approval.
+       */
       async (ability) => {
         const refundsAllowed = canRefund(ability);
         if (!refundsAllowed && reviewedOrder(store, row).refunds?.length)
@@ -759,7 +817,9 @@ export class SalesChannelsService {
     );
   }
 
-  /** A failed refund rolls back to its savepoint and remains visible for review and retry. */
+  /**
+   * A failed refund rolls back to its savepoint and remains visible for review and retry.
+   */
   private async syncRefunds(
     trx: Knex.Transaction,
     store: SalesChannel,
@@ -780,7 +840,9 @@ export class SalesChannelsService {
       try {
         const reference = connector.invoiceReference(store.id, row.orderId);
         await trx.transaction(
-          /** Keep the credit and payment atomic without rejecting unrelated orders. */
+          /**
+           * Keep the credit and payment atomic without rejecting unrelated orders.
+           */
           (nested) => this.refunds.automatic(nested, row, saved, reference),
         );
       } catch (error) {
@@ -796,7 +858,9 @@ export class SalesChannelsService {
     }
   }
 
-  /** Avoids disturbing reviewed rows when overlapping reads return the same order and refund evidence. */
+  /**
+   * Avoids disturbing reviewed rows when overlapping reads return the same order and refund evidence.
+   */
   private async changedSnapshots(
     trx: Knex,
     store: SalesChannel,
@@ -809,7 +873,9 @@ export class SalesChannelsService {
       .whereIn(
         'orderId',
         snapshots.map(
-          /** Restrict the read to the incoming order IDs. */
+          /**
+           * Restrict the read to the incoming order IDs.
+           */
           (order) => order.orderId,
         ),
       );
@@ -817,7 +883,9 @@ export class SalesChannelsService {
     for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
 
     return snapshots.flatMap(
-      /** Clear obsolete manual period warnings and preserve independently discovered refunds. */
+      /**
+       * Clear obsolete manual period warnings and preserve independently discovered refunds.
+       */
       (order) => {
         const prior = previous.get(order.orderId);
         if (!prior || prior.timezone !== order.timezone) return [order];
@@ -851,7 +919,9 @@ export class SalesChannelsService {
     );
   }
 
-  /** Finds an order in the current preview only, optionally locking its posting claim. */
+  /**
+   * Finds an order in the current preview only, optionally locking its posting claim.
+   */
   private async record(
     db: Knex,
     store: SalesChannel,
@@ -872,7 +942,9 @@ export class SalesChannelsService {
     return row;
   }
 
-  /** Records the operator and database time for a posting or exclusion decision. */
+  /**
+   * Records the operator and database time for a posting or exclusion decision.
+   */
   private actionAudit() {
     return {
       actionBy: this.cls.get<number>('userId'),
@@ -880,13 +952,17 @@ export class SalesChannelsService {
     };
   }
 
-  /** Validates the entire selection under lock before changing any order's exclusion state. */
+  /**
+   * Validates the entire selection under lock before changing any order's exclusion state.
+   */
   async bulkAction(body: ChannelBulkActionDto, connector: ChannelConnector) {
     const revisions = new Map<number, string>();
     for (const { id, revision } of body.records) revisions.set(id, revision);
     const excluded = body.action === 'exclude';
     const store = await this.tenantDb().transaction(
-      /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
+      /**
+       * Lock the store first, as with syncing and posting, then update all reviewed rows together.
+       */
       async (trx) => {
         const store = await this.activeStore(
           trx,
@@ -939,7 +1015,9 @@ export class SalesChannelsService {
     return store.id;
   }
 
-  /** Applies a reviewed order decision while protecting the provider's source and payment identities. */
+  /**
+   * Applies a reviewed order decision while protecting the provider's source and payment identities.
+   */
   async act(
     id: number,
     body: ChannelActionDto,
@@ -989,7 +1067,9 @@ export class SalesChannelsService {
       );
     const fresh = await connector.changedOrder(store, prior.orderId);
     await db.transaction(
-      /** Persist the approval, sale, payment and durable import claim together. */
+      /**
+       * Persist the approval, sale, payment and durable import claim together.
+       */
       async (trx) => {
         const current = await this.activeStore(trx, provider, store.id, true);
         checkVersion(current, store.version);
@@ -1011,7 +1091,9 @@ export class SalesChannelsService {
           const previousClaims =
             body.action === 'confirmRefund' &&
             claims.map(
-              /** Reconstruct this claim as it appeared before payment confirmation. */
+              /**
+               * Reconstruct this claim as it appeared before payment confirmation.
+               */
               (claim) =>
                 claim.refundId === body.refundId &&
                 claim.paymentDate === body.refundDate

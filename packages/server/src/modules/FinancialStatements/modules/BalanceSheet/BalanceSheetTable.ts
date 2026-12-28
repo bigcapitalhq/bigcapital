@@ -147,7 +147,9 @@ export class BalanceSheetTable extends BalanceSheetTablePreviousPeriod(
     )([]);
   };
 
-  /** Maps the account, section or net income node to its table row. */
+  /**
+   * Maps the account, section or net income node to its table row.
+   */
   public nodeToTableRowsMapper = (node: IBalanceSheetDataNode): ITableRow =>
     statementNodeRowMapper(
       node,

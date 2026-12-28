@@ -223,7 +223,9 @@ export function useInvoicesTableColumns() {
           id: 'customer',
           header: intl.get('customer_name'),
           size: 225,
-          /** Preserve the text accessor for sorting and leave room for the channel logo. */
+          /**
+           * Preserve the text accessor for sorting and leave room for the channel logo.
+           */
           cell: ({ getValue, row }) => (
             <InvoiceCustomerName provider={row.original.salesChannelProvider}>
               <span className={Classes.TEXT_OVERFLOW_ELLIPSIS}>

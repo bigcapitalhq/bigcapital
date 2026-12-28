@@ -21,7 +21,9 @@ export class GetAttachment {
     private readonly documentModel: TenantModelProxy<typeof DocumentModel>,
   ) {}
 
-  /** Pages documents before fetching their distinct categories so links never duplicate rows. */
+  /**
+   * Pages documents before fetching their distinct categories so links never duplicate rows.
+   */
   async getAttachments(
     query: GetAttachmentsQueryDto,
   ): Promise<AttachmentsListDto> {
@@ -35,13 +37,17 @@ export class GetAttachment {
       .withGraphFetched('links')
       .modifyGraph(
         'links',
-        /** Retrieve only the record types needed to categorize each document. */
+        /**
+         * Retrieve only the record types needed to categorize each document.
+         */
         (links) => links.distinct('documentId', 'modelRef').orderBy('modelRef'),
       )
       .page((query.page ?? 1) - 1, query.pageSize ?? 20);
 
     const documents = results.map(
-      /** Expose file metadata and record types without disclosing linked record IDs. */
+      /**
+       * Expose file metadata and record types without disclosing linked record IDs.
+       */
       ({ id, key, originName, mimeType, size, createdAt, links }) => ({
         id,
         key,
@@ -50,7 +56,9 @@ export class GetAttachment {
         size,
         createdAt,
         modelRefs: links.map(
-          /** Extract the category for this link. */
+          /**
+           * Extract the category for this link.
+           */
           (link) => link.modelRef,
         ),
       }),

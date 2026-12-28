@@ -31,7 +31,9 @@ type StoreRequest =
 // WooCommerce applies one precision to a whole page, even when currencies differ.
 const sourceDecimals = Math.max(
   ...Object.values(Currencies).map(
-    /** Include every currency Bigcapital can display in a single scan. */
+    /**
+     * Include every currency Bigcapital can display in a single scan.
+     */
     (currency) => currency.decimal_digits,
   ),
 );
@@ -69,7 +71,9 @@ reserved.addSubnet('2002::', 16, 'ipv6');
 reserved.addSubnet('2620:4f:8000::', 48, 'ipv6');
 reserved.addSubnet('3fff::', 20, 'ipv6');
 
-/** Allows public IPv4 and globally routable IPv6 addresses only. */
+/**
+ * Allows public IPv4 and globally routable IPv6 addresses only.
+ */
 function publicAddress({ address, family }: LookupAddress): boolean {
   if (isIP(address) !== family) return false;
   if (family === 4) return !reserved.check(address);
@@ -80,12 +84,16 @@ function publicAddress({ address, family }: LookupAddress): boolean {
   );
 }
 
-/** Supplies validated addresses directly to the TLS socket, preventing a second DNS lookup. */
+/**
+ * Supplies validated addresses directly to the TLS socket, preventing a second DNS lookup.
+ */
 const lookupPublicStore: LookupFunction = (hostname, options, callback) => {
   lookup(
     hostname,
     { all: true },
-    /** Rejects the whole DNS response when any address is unsafe. */
+    /**
+     * Rejects the whole DNS response when any address is unsafe.
+     */
     (error, addresses) => {
       if (
         error ||
@@ -101,7 +109,9 @@ const lookupPublicStore: LookupFunction = (hostname, options, callback) => {
   );
 };
 
-/** Accepts an exact local development origin or a public HTTPS store with its subdirectory. */
+/**
+ * Accepts an exact local development origin or a public HTTPS store with its subdirectory.
+ */
 export function canonicalStoreUrl(input: string): string {
   const value = input.trim();
   const localOrigins = localStoreOrigins();
@@ -139,7 +149,9 @@ export function canonicalStoreUrl(input: string): string {
   return url.origin + url.pathname.replace(/\/+$/, '');
 }
 
-/** Pins public HTTPS requests to validated addresses and signs native credentials. */
+/**
+ * Pins public HTTPS requests to validated addresses and signs native credentials.
+ */
 function publicStoreRequest(
   origin: string,
   resource: string,
@@ -178,7 +190,9 @@ function publicStoreRequest(
   };
 }
 
-/** Requests full monetary precision for order and refund reads. */
+/**
+ * Requests full monetary precision for order and refund reads.
+ */
 export function readWooCommerce(
   storeUrl: string,
   credentials: WooCommerceCredentials,
@@ -192,7 +206,9 @@ export function readWooCommerce(
   });
 }
 
-/** Reads a single bounded REST response with no redirects, proxy overrides or credential-bearing errors. */
+/**
+ * Reads a single bounded REST response with no redirects, proxy overrides or credential-bearing errors.
+ */
 export async function requestWooCommerce(
   storeUrl: string,
   credentials: WooCommerceCredentials,

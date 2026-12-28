@@ -131,7 +131,9 @@ export function useDeleteInvoice(
   return useMutation({
     ...props,
     mutationFn: (id: number) => deleteSaleInvoice(fetcher, id),
-    /** Refresh the order register and other records linked to the deleted invoice. */
+    /**
+     * Refresh the order register and other records linked to the deleted invoice.
+     */
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
       queryClient.invalidateQueries({ queryKey: invoicesKeys.detail(id) });
@@ -160,7 +162,9 @@ export function useBulkDeleteInvoices(
       ids: number[];
       skipUndeletable?: boolean;
     }) => bulkDeleteSaleInvoices(fetcher, { ids, skipUndeletable }),
-    /** Refresh order links and accounting data after the batch completes. */
+    /**
+     * Refresh order links and accounting data after the batch completes.
+     */
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
       commonInvalidateQueries(queryClient);
@@ -441,7 +445,9 @@ export interface GetSaleInvoiceDefaultOptionsResponse {
   primaryColor: string;
 }
 
-/** Loads sender options and defaults for each new invoice email draft. */
+/**
+ * Loads sender options and defaults for each new invoice email draft.
+ */
 export function useSaleInvoiceMailState(
   invoiceId: number,
   options?: UseQueryOptions<GetSaleInvoiceDefaultOptionsResponse, Error>,

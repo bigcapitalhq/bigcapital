@@ -31,7 +31,9 @@ interface PickerState {
   preserveUntouchedName: boolean;
 }
 
-/** Keep the active form field focused when opening the picker with the mouse. */
+/**
+ * Keep the active form field focused when opening the picker with the mouse.
+ */
 function keepFieldFocus(event: MouseEvent<HTMLButtonElement>) {
   event.preventDefault();
 }
@@ -46,7 +48,9 @@ function ReplaceImage({
   label: string;
   onOpen: (files?: File[]) => void;
 }) {
-  /** Open the library for replacement without uploading a file. */
+  /**
+   * Open the library for replacement without uploading a file.
+   */
   function openPicker() {
     onOpen();
   }
@@ -87,9 +91,13 @@ export function ItemImagesSection() {
   const rowRef = useRef<HTMLElement>(null);
   const sortable = thumbnails.length > 1 && !isSubmitting;
 
-  /** Move a saved or pending image to change its position in the items gallery. */
+  /**
+   * Move a saved or pending image to change its position in the items gallery.
+   */
   const moveImage = useCallback(
-    /** Insert the moved thumbnail at the requested position in the form draft. */
+    /**
+     * Insert the moved thumbnail at the requested position in the form draft.
+     */
     (from: number, to: number) => {
       if (from === to || to < 0 || to >= thumbnails.length) return;
       const next = [...thumbnails];
@@ -101,7 +109,9 @@ export function ItemImagesSection() {
   );
 
   useEffect(
-    /** Keep local sorting separate from the dropzones that accept external files. */
+    /**
+     * Keep local sorting separate from the dropzones that accept external files.
+     */
     () => {
       const row = rowRef.current;
       if (!row || !sortable) return;
@@ -115,7 +125,9 @@ export function ItemImagesSection() {
         delayOnTouchOnly: true,
         delay: 150,
         animation: 150,
-        /** Restore the DOM before React reconciles the new order by image ID. */
+        /**
+         * Restore the DOM before React reconciles the new order by image ID.
+         */
         onEnd({ item, oldDraggableIndex: from, newDraggableIndex: to }) {
           if (from == null || to == null) return;
           item.remove();
@@ -123,13 +135,17 @@ export function ItemImagesSection() {
           moveImage(from, to);
         },
       });
-      /** Detach pointer listeners when the gallery changes or unmounts. */
+      /**
+       * Detach pointer listeners when the gallery changes or unmounts.
+       */
       return () => sorter.destroy();
     },
     [sortable, moveImage],
   );
 
-  /** Stage dropped or chosen files and preselect the newly uploaded pictures. */
+  /**
+   * Stage dropped or chosen files and preselect the newly uploaded pictures.
+   */
   function uploadImages(files: File[], state = picker) {
     if (!state || upload.isPending) return;
     const single = state.replaceId != null || remaining === 1;
@@ -142,14 +158,18 @@ export function ItemImagesSection() {
     }
     if (slots <= 0) return;
     upload.mutate(files.slice(0, slots), {
-      /** Keep the existing selection unless replacing a single thumbnail. */
+      /**
+       * Keep the existing selection unless replacing a single thumbnail.
+       */
       onSuccess(images) {
         setPicker({
           ...state,
           selection: single ? images : [...state.selection, ...images],
         });
       },
-      /** Keep the library open so a failed upload can be retried. */
+      /**
+       * Keep the library open so a failed upload can be retried.
+       */
       onError() {
         AppToaster.show({
           message: intl.get('item_images_upload_failed'),
@@ -159,7 +179,9 @@ export function ItemImagesSection() {
     });
   }
 
-  /** Open the library to add images or replace a specific thumbnail. */
+  /**
+   * Open the library to add images or replace a specific thumbnail.
+   */
   function openPicker(replaceId?: number, files?: File[]) {
     const state = {
       replaceId,
@@ -170,33 +192,43 @@ export function ItemImagesSection() {
     if (files) uploadImages(files, state);
   }
 
-  /** Discard the dialog selection while retaining uploaded pictures in the library. */
+  /**
+   * Discard the dialog selection while retaining uploaded pictures in the library.
+   */
   function closePicker() {
     // Opening the dialog blurs the automatically focused name before the user types.
     if (picker?.preserveUntouchedName) setFieldTouched('name', false, false);
     setPicker(null);
   }
 
-  /** Change only the tentative selection until the user confirms. */
+  /**
+   * Change only the tentative selection until the user confirms.
+   */
   function selectImages(selection: ItemImage[]) {
     if (picker) setPicker({ ...picker, selection });
   }
 
-  /** Append images in selection order or keep the position of a replaced photo. */
+  /**
+   * Append images in selection order or keep the position of a replaced photo.
+   */
   function confirmImages() {
     if (!picker) return;
     const { replaceId, selection } = picker;
     const next = [...thumbnails];
     if (replaceId != null) {
       const index = next.findIndex(
-        /** Replace the photo in its current position, including after a drag. */
+        /**
+         * Replace the photo in its current position, including after a drag.
+         */
         (image) => image.id === replaceId,
       );
       if (index < 0) return closePicker();
       const replaces =
         next[index].replaces ??
         saved.find(
-          /** Keep the original saved photo through repeated replacements. */
+          /**
+           * Keep the original saved photo through repeated replacements.
+           */
           (image) => image.id === replaceId,
         );
       next[index] = { ...selection[0], replaces };
@@ -207,32 +239,42 @@ export function ItemImagesSection() {
     closePicker();
   }
 
-  /** Open the library to select additional item images. */
+  /**
+   * Open the library to select additional item images.
+   */
   function addImages() {
     openPicker();
   }
 
   const { getRootProps, isDragAccept, isDragReject } = useDropzone({
     ...imageDropOptions,
-    /** Let a drop onto the plus tile start an upload in the same picker. */
+    /**
+     * Let a drop onto the plus tile start an upload in the same picker.
+     */
     onDropAccepted: (files) => openPicker(undefined, files),
     disabled: remaining <= 0,
   });
 
-  /** Render image controls over the thumbnail on hover and keyboard focus. */
+  /**
+   * Render image controls over the thumbnail on hover and keyboard focus.
+   */
   function renderThumbnail(image: ItemImageDraft, index: number) {
     const { id, originName, replaces } = image;
     const name = originName || intl.get('item_image_unnamed', { id });
     const removeLabel = intl.get('item_image_remove', { name });
 
-    /** Restore the original after a replacement or remove the selected thumbnail. */
+    /**
+     * Restore the original after a replacement or remove the selected thumbnail.
+     */
     function removeImage() {
       const next = [...thumbnails];
       if (replaces) next[index] = replaces;
       else next.splice(index, 1);
       setFieldValue('imageDraft', next, false);
       const isSaved = saved.some(
-        /** Only saved pictures need to be unlinked on submit. */
+        /**
+         * Only saved pictures need to be unlinked on submit.
+         */
         (entry) => entry.id === id,
       );
       if (isSaved) {
@@ -240,12 +282,16 @@ export function ItemImagesSection() {
       }
     }
 
-    /** Replace any thumbnail without changing the order of its neighbors. */
+    /**
+     * Replace any thumbnail without changing the order of its neighbors.
+     */
     function replaceImage(files?: File[]) {
       openPicker(id, files);
     }
 
-    /** Move a focused thumbnail with the arrow keys without intercepting its controls. */
+    /**
+     * Move a focused thumbnail with the arrow keys without intercepting its controls.
+     */
     function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
       if (!sortable || event.target !== event.currentTarget) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

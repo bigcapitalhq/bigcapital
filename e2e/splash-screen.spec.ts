@@ -19,7 +19,9 @@ test("keeps the splash visible until the dashboard is ready", async ({
 
   // Catch even a single frame of blank content or the router's text fallback.
   await page.addInitScript(() => {
-    /** Records any gap between the initial HTML and the dashboard. */
+    /**
+     * Records any gap between the initial HTML and the dashboard.
+     */
     function checkFrame() {
       if (document.querySelector(".dashboard-layout")) return;
       const root = document.getElementById("root");
@@ -47,7 +49,9 @@ test("keeps the splash visible until the dashboard is ready", async ({
   const dashboardRequest = await dashboard.promise;
   await expect(splash).toBeVisible();
   await splash.evaluate((element) => {
-    /** Count completed fades so the test doesn't depend on sampling a short animation. */
+    /**
+     * Count completed fades so the test doesn't depend on sampling a short animation.
+     */
     element.addEventListener("transitionend", (event) => {
       if (event.propertyName === "opacity") performance.mark("splash-faded");
     });

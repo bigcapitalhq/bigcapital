@@ -59,7 +59,9 @@ export class AttachmentsController {
     private readonly configService: ConfigService,
   ) {}
 
-  /** Lists uploaded documents and their linked record types for the active tenant. */
+  /**
+   * Lists uploaded documents and their linked record types for the active tenant.
+   */
   @Get()
   @RequirePermission(AttachmentAction.View, AbilitySubject.Attachment)
   @ApiOperation({ summary: 'List uploaded documents, newest first' })
@@ -70,7 +72,9 @@ export class AttachmentsController {
     return this.attachmentsApplication.list(query);
   }
 
-  /** List the transactions the caller may open from the document preview. */
+  /**
+   * List the transactions the caller may open from the document preview.
+   */
   @Get('/:id/links')
   @RequirePermission(AttachmentAction.View, AbilitySubject.Attachment)
   @ApiOperation({

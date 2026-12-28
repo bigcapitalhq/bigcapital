@@ -51,7 +51,9 @@ import { WooCommerceSyncService } from './WooCommerceSync.service';
 )
 @RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
 export class SalesChannelsController extends ChannelOperations {
-  /** Binds channel management to the authenticated workspace. */
+  /**
+   * Binds channel management to the authenticated workspace.
+   */
   constructor(
     channels: SalesChannelsService,
     private readonly woo: WooCommerceConnector,
@@ -60,14 +62,18 @@ export class SalesChannelsController extends ChannelOperations {
     super(channels, woo);
   }
 
-  /** Lists available stores and approval readiness without opening any register. */
+  /**
+   * Lists available stores and approval readiness without opening any register.
+   */
   @ApiOkResponse({ type: SalesChannelConnectionsDto })
   @Get('connections')
   connections() {
     return this.channels.connections(this.woo);
   }
 
-  /** Starts an order and refund sync using the current store's saved start date. */
+  /**
+   * Starts an order and refund sync using the current store's saved start date.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('sync')
   @HttpCode(200)
@@ -79,7 +85,9 @@ export class SalesChannelsController extends ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Saves the store's history, automatic posting, tracking and stock preferences together. */
+  /**
+   * Saves the store's history, automatic posting, tracking and stock preferences together.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Put('preferences')
   async savePreferences(
@@ -100,7 +108,9 @@ export class SalesChannelsController extends ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Creates a short-lived WooCommerce approval for order reads, webhooks and optional stock updates. */
+  /**
+   * Creates a short-lived WooCommerce approval for order reads, webhooks and optional stock updates.
+   */
   @ApiOkResponse({ type: WooCommerceAuthorizationDto })
   @Post('authorize')
   @AuthThrottle()
@@ -113,7 +123,9 @@ export class SalesChannelsController extends ChannelOperations {
     return this.woo.authorize(body, request.get('origin'));
   }
 
-  /** Finalizes a browser return under the original workspace permissions and verifies the store credentials. */
+  /**
+   * Finalizes a browser return under the original workspace permissions and verifies the store credentials.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('authorize/finish')
   @AuthThrottle()

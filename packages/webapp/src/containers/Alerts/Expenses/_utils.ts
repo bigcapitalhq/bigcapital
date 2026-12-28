@@ -6,7 +6,9 @@ interface ExpenseError {
   type: string;
 }
 
-/** Shows the reason an expense could not be deleted. */
+/**
+ * Shows the reason an expense could not be deleted.
+ */
 export const handleDeleteErrors = (errors: ExpenseError[]): void => {
   if (errors.find((e) => e.type === 'EXPENSE_HAS_ASSOCIATED_LANDED_COST')) {
     AppToaster.show({

@@ -121,7 +121,9 @@ function CreditNotesActionsBarInner({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'CreditNote' });
   };
 
-  /** Opens credit note preferences from the list toolbar. */
+  /**
+   * Opens credit note preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/credit-notes');
   };

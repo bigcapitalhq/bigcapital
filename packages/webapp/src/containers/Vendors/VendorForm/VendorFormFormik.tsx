@@ -80,7 +80,9 @@ function VendorFormFormikBase({
     return merged;
   }, [vendor, contactDuplicate, baseCurrency, initialValues]);
 
-  /** Submits the vendor form for creation or editing. */
+  /**
+   * Submits the vendor form for creation or editing.
+   */
   const handleFormSubmit = (
     values: VendorFormValues,
     form: FormikHelpers<VendorFormValues>,
@@ -89,7 +91,9 @@ function VendorFormFormikBase({
 
     setSubmitting(true);
 
-    /** Reports the created vendor to the parent when the save completes. */
+    /**
+     * Reports the created vendor to the parent when the save completes.
+     */
     const onSuccess = (createdVendor: Vendor | void) => {
       AppToaster.show({
         message: intl.get(

@@ -7,7 +7,9 @@ test.use({ timezoneId: "America/Los_Angeles" });
 test.beforeEach(async ({ page }) => {
   await page.route(
     "**/api/sales-channels/woocommerce/connections",
-    /** Supply a lightweight directory for the single-store register fixtures. */
+    /**
+     * Supply a lightweight directory for the single-store register fixtures.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -27,7 +29,9 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route(
     "**/api/dashboard/boot",
-    /** Exercises both optional accounting settings with an administrator role. */
+    /**
+     * Exercises both optional accounting settings with an administrator role.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -50,7 +54,9 @@ test("WooCommerce requires Enterprise before loading or accepting an approval", 
   const flowId = "a".repeat(64);
   await page.route(
     "**/api/dashboard/boot",
-    /** Simulate an unlicensed self-hosted administrator. */
+    /**
+     * Simulate an unlicensed self-hosted administrator.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -64,14 +70,18 @@ test("WooCommerce requires Enterprise before loading or accepting an approval", 
   );
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/|$)/,
-    /** Record unexpected reads and approval attempts without contacting a real store. */
+    /**
+     * Record unexpected reads and approval attempts without contacting a real store.
+     */
     async (route) => {
       requests.push(route.request().url());
       await route.abort();
     },
   );
   await page.addInitScript(
-    /** Seed a valid same-tab verifier from an earlier approval. */
+    /**
+     * Seed a valid same-tab verifier from an earlier approval.
+     */
     (id) => {
       sessionStorage.setItem(
         "bigcapital.woocommerce.authorization." + id,
@@ -124,7 +134,9 @@ test("WooCommerce marks only imported invoices beside the customer", async ({
   };
   await page.route(
     /\/api\/sale-invoices(?:\?.*)?$/,
-    /** Supply two invoices for the same customer with different origins. */
+    /**
+     * Supply two invoices for the same customer with different origins.
+     */
     (route) =>
       route.fulfill({
         json: { data: [imported, manual], pagination: { total: 2 } },
@@ -132,7 +144,9 @@ test("WooCommerce marks only imported invoices beside the customer", async ({
   );
   await page.route(
     "**/api/sale-invoices/101",
-    /** Keep the detail response consistent with the list. */
+    /**
+     * Keep the detail response consistent with the list.
+     */
     (route) => route.fulfill({ json: imported }),
   );
   await page.goto("/invoices");
@@ -162,7 +176,9 @@ test("WooCommerce explains why approval is unavailable without asking for keys",
 }) => {
   await page.route(
     "**/api/sales-channels/woocommerce/connections",
-    /** Simulate an installation without a reachable approval callback. */
+    /**
+     * Simulate an installation without a reachable approval callback.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -189,7 +205,9 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   const flowId = "c".repeat(64);
   await page.route(
     "**/api/sales-channels/woocommerce/connections",
-    /** Provide the local API defaults for a new workspace. */
+    /**
+     * Provide the local API defaults for a new workspace.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -214,7 +232,9 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   }).toString();
   await page.route(
     "**/api/sales-channels/woocommerce/authorize",
-    /** Verify that the user's tab sends only the store identity. */
+    /**
+     * Verify that the user's tab sends only the store identity.
+     */
     (route) => {
       expect(route.request().postDataJSON()).toEqual({
         store_url: storeUrl,
@@ -232,7 +252,9 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   );
   await page.route(
     storeUrl + "/**",
-    /** Stop at a simulated store without requesting a real grant. */
+    /**
+     * Stop at a simulated store without requesting a real grant.
+     */
     (route) => route.fulfill({ contentType: "text/html", body: "Approve" }),
   );
   await page.getByTestId("channel-add").click();
@@ -255,13 +277,17 @@ test("WooCommerce suggests the local URL without preselecting a store", async ({
   await expect(page).toHaveURL(grant.href);
 });
 
-/** Opens the connection badge and scopes each detail to its label. */
+/**
+ * Opens the connection badge and scopes each detail to its label.
+ */
 async function openConnectionStatus(page: Page, state = "Connected") {
   await page.getByRole("button", { name: state, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Connection status" });
   await expect(dialog).toContainText(state);
 
-  /** Finds the value paired with a single status label. */
+  /**
+   * Finds the value paired with a single status label.
+   */
   function value(label: string) {
     return dialog
       .locator("dl > div")
@@ -269,7 +295,9 @@ async function openConnectionStatus(page: Page, state = "Connected") {
       .locator("dd");
   }
 
-  /** Dismisses the details before another dialog opens. */
+  /**
+   * Dismisses the details before another dialog opens.
+   */
   async function close() {
     await dialog.getByText("Close", { exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -285,7 +313,9 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
   const storeUrl = "https://shop.example.com";
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Load a legacy connection after a successful scheduled sync. */
+    /**
+     * Load a legacy connection after a successful scheduled sync.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -370,7 +400,9 @@ test("WooCommerce automatically posts ready transactions only after opting in", 
   const changes: boolean[] = [];
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
-    /** Save the preference and leave the order ready until the worker finishes. */
+    /**
+     * Save the preference and leave the order ready until the worker finishes.
+     */
     (route) => {
       const request = route.request();
       if (request.method() !== "GET") {
@@ -399,7 +431,9 @@ test("WooCommerce automatically posts ready transactions only after opting in", 
   const toggle = dialog.getByRole("switch", { name: label });
   const save = dialog.getByRole("button", { name: "Save" });
 
-  /** Reopen the store's current preferences after each decision. */
+  /**
+   * Reopen the store's current preferences after each decision.
+   */
   async function openPreferences() {
     await page.getByTestId("channel-settings").click();
     await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
@@ -473,12 +507,16 @@ test("WooCommerce Product Tracking and Customer Tracking are opt-in per connecti
   };
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Restore the saved preferences each time the dialog opens. */
+    /**
+     * Restore the saved preferences each time the dialog opens.
+     */
     (route) => route.fulfill({ json: store }),
   );
   await page.route(
     "**/api/sales-channels/woocommerce/preferences",
-    /** Require the reviewed version and keep unrelated settings unchanged. */
+    /**
+     * Require the reviewed version and keep unrelated settings unchanged.
+     */
     (route) => {
       const body = route.request().postDataJSON();
       expect(body).toEqual({
@@ -533,7 +571,9 @@ test("WooCommerce tracking and automatic posting require creation permissions", 
 }) => {
   await page.route(
     "**/api/dashboard/boot",
-    /** Allow connector settings without granting permission to create items or customers. */
+    /**
+     * Allow connector settings without granting permission to create items or customers.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -544,7 +584,9 @@ test("WooCommerce tracking and automatic posting require creation permissions", 
   );
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Return a connected store with all preferences disabled. */
+    /**
+     * Return a connected store with all preferences disabled.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -603,7 +645,9 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
   const changes: boolean[] = [];
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
-    /** Respond with each new connection version and verify the wire format. */
+    /**
+     * Respond with each new connection version and verify the wire format.
+     */
     async (route) => {
       const request = route.request();
       if (request.method() === "PUT") {
@@ -640,7 +684,9 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
   const save = dialog.getByRole("button", { name: "Save" });
   const register = page.getByTestId("sales-channels");
 
-  /** Opens the same connector preferences menu for active and paused stores. */
+  /**
+   * Opens the same connector preferences menu for active and paused stores.
+   */
   async function openPreferences() {
     await menu.click();
     await page.getByRole("menuitem", { name: "Connector Preferences" }).click();
@@ -711,7 +757,9 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
   };
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
-    /** Check that the calendar day is preserved even for browsers west of UTC. */
+    /**
+     * Check that the calendar day is preserved even for browsers west of UTC.
+     */
     async (route) => {
       const request = route.request();
       if (request.method() !== "GET") {
@@ -804,7 +852,9 @@ for (const scenario of [
     let finishes = 0;
     await page.route(
       "**/api/sales-channels/woocommerce/connections",
-      /** Keep the original store first to verify that approval selects the new ID. */
+      /**
+       * Keep the original store first to verify that approval selects the new ID.
+       */
       (route) =>
         route.fulfill({
           json: {
@@ -825,7 +875,9 @@ for (const scenario of [
     );
     await page.route(
       "**/api/sales-channels/woocommerce?channel_id=1",
-      /** Keep the old connection available after cancellation. */
+      /**
+       * Keep the old connection available after cancellation.
+       */
       (route) =>
         route.fulfill({
           json: {
@@ -840,12 +892,16 @@ for (const scenario of [
     );
     await page.route(
       "**/api/sales-channels/woocommerce?channel_id=2",
-      /** Supplies the current connection on both visits to the app. */
+      /**
+       * Supplies the current connection on both visits to the app.
+       */
       (route) => route.fulfill({ json: state }),
     );
     await page.route(
       "**/api/sales-channels/woocommerce/authorize",
-      /** Starts approval for order reads and webhooks using only the store identity. */
+      /**
+       * Starts approval for order reads and webhooks using only the store identity.
+       */
       async (route) => {
         expect(route.request().method()).toBe("POST");
         expect(route.request().postDataJSON()).toEqual({
@@ -864,7 +920,9 @@ for (const scenario of [
     );
     await page.route(
       "**/api/sales-channels/woocommerce/authorize/finish",
-      /** Verifies the same-tab secret and publishes the updated connection. */
+      /**
+       * Verifies the same-tab secret and publishes the updated connection.
+       */
       async (route) => {
         finishes++;
         expect(route.request().method()).toBe("POST");
@@ -894,7 +952,9 @@ for (const scenario of [
     const authorizationUrl = `${storeUrl}/wc-auth/v1/authorize?scope=read_write&user_id=${flowId}&return_url=${returnUrl}`;
     await page.route(
       `${storeUrl}/**`,
-      /** Keeps the browser on the mocked store until it returns to Bigcapital. */
+      /**
+       * Keeps the browser on the mocked store until it returns to Bigcapital.
+       */
       (route) =>
         route.fulfill({
           contentType: "text/html",
@@ -972,7 +1032,9 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
 }) => {
   const flowId = "a".repeat(64);
   await page.addInitScript(
-    /** Supply the verifier that the initiating tab kept before approval. */
+    /**
+     * Supply the verifier that the initiating tab kept before approval.
+     */
     (id) => {
       sessionStorage.setItem(
         "bigcapital.woocommerce.authorization." + id,
@@ -983,7 +1045,9 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
   );
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Supply the unchanged store state while the webhook registration is pending. */
+    /**
+     * Supply the unchanged store state while the webhook registration is pending.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -1001,7 +1065,9 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
   );
   await page.route(
     "**/api/sales-channels/woocommerce/authorize/finish",
-    /** Wait for user feedback before simulating an unavailable webhook endpoint. */
+    /**
+     * Wait for user feedback before simulating an unavailable webhook endpoint.
+     */
     async (route) => {
       await expect(
         page.getByText("Checking WooCommerce approval…"),
@@ -1020,11 +1086,15 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
   await expect(status.value("Order webhooks")).toHaveText("Enabled");
 });
 
-/** Create multiple pages of orders for register filtering and selection. */
+/**
+ * Create multiple pages of orders for register filtering and selection.
+ */
 function registerOrders(length = 26) {
   return Array.from(
     { length },
-    /** Fill the register with enough orders to reach the next page. */
+    /**
+     * Fill the register with enough orders to reach the next page.
+     */
     (_, index) => ({
       id: index + 1,
       order_id: String(index + 1),
@@ -1085,12 +1155,16 @@ test("undo a WooCommerce posting with credit notes and refund payments", async (
   let current: typeof posted | typeof excluded = posted;
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Preserve the WooCommerce refunds when only their Bigcapital documents are removed. */
+    /**
+     * Preserve the WooCommerce refunds when only their Bigcapital documents are removed.
+     */
     (route) => route.fulfill({ json: { ...store, records: [current] } }),
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/1/action",
-    /** Return a fresh revision for each confirmed change. */
+    /**
+     * Return a fresh revision for each confirmed change.
+     */
     (route) => {
       const body = route.request().postDataJSON();
       requests.push(body);
@@ -1178,7 +1252,9 @@ test("WooCommerce undo respects access and refreshes a changed posting", async (
   let attempts = 0;
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** The refresh reports the new dependency from another operator. */
+    /**
+     * The refresh reports the new dependency from another operator.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -1199,7 +1275,9 @@ test("WooCommerce undo respects access and refreshes a changed posting", async (
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/2/action",
-    /** Reject the request without changing the sale or retrying the command. */
+    /**
+     * Reject the request without changing the sale or retrying the command.
+     */
     (route) => {
       attempts++;
       return route.fulfill({
@@ -1257,12 +1335,16 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   const requests: unknown[] = [];
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Return a register with both active and excluded orders. */
+    /**
+     * Return a register with both active and excluded orders.
+     */
     (route) => route.fulfill({ json: store }),
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/bulk-action",
-    /** Apply each batch and issue a new revision for the next decision. */
+    /**
+     * Apply each batch and issue a new revision for the next decision.
+     */
     (route) => {
       const body = route.request().postDataJSON();
       requests.push(body);
@@ -1278,7 +1360,9 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   const bar = page.locator(".dashboard__actions-bar--sales-channels");
   const register = page.getByTestId("sales-channels");
   const selectAll = register.getByLabel("Select all rows");
-  /** The built-in checkboxes use the row's position on the visible page. */
+  /**
+   * The built-in checkboxes use the row's position on the visible page.
+   */
   function checkbox(position: number) {
     return register.getByLabel("Select row " + position, { exact: true });
   }
@@ -1315,7 +1399,9 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   await checkbox(1).press("Space");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const selected = [1, 26].map(
-    /** Expect the exact pair of identifiers and revisions from the register. */
+    /**
+     * Expect the exact pair of identifiers and revisions from the register.
+     */
     (id) => ({ id, revision: records[id - 1].revision }),
   );
   await bar.getByRole("button", { name: "Exclude (2)", exact: true }).click();
@@ -1353,7 +1439,9 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
   await checkbox(3).press("Space");
   await page.route(
     "**/api/sales-channels/woocommerce/records/bulk-action",
-    /** Another user posts the selected order before the bulk request arrives. */
+    /**
+     * Another user posts the selected order before the bulk request arrives.
+     */
     (route) => {
       expect(route.request().postDataJSON()).toEqual({
         channel_id: 1,
@@ -1388,7 +1476,9 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   });
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /** Return the saved orders without contacting WooCommerce. */
+    /**
+     * Return the saved orders without contacting WooCommerce.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -1505,7 +1595,9 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
 }) => {
   await page.route(
     "**/api/organization/current",
-    /** Choose a day-first organization format without changing the test workspace. */
+    /**
+     * Choose a day-first organization format without changing the test workspace.
+     */
     async (route) => {
       const response = await route.fetch();
       const organization = await response.json();
@@ -1520,12 +1612,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   );
   await page.route(
     "**/api/branches",
-    /** Supplies the branch for the imported sale. */
+    /**
+     * Supplies the branch for the imported sale.
+     */
     (route) => route.fulfill({ json: [{ id: 11, name: "Main" }] }),
   );
   await page.route(
     "**/api/tax-rates",
-    /** Supplies one active non-compound tax rate. */
+    /**
+     * Supplies one active non-compound tax rate.
+     */
     (route) =>
       route.fulfill({
         json: [{ id: 12, name: "VAT", active: true, rate: 20 }],
@@ -1563,22 +1659,30 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   };
   await page.route(
     /\/api\/customers(?:\?|$)/,
-    /** Supplies a custom customer alongside the one created during connection. */
+    /**
+     * Supplies a custom customer alongside the one created during connection.
+     */
     (route) => route.fulfill({ json: { data: [customer, defaultCustomer] } }),
   );
   await page.route(
     /\/api\/customers\/24$/,
-    /** Loads the customer on the approval dialog. */
+    /**
+     * Loads the customer on the approval dialog.
+     */
     (route) => route.fulfill({ json: customer }),
   );
   await page.route(
     /\/api\/customers\/25$/,
-    /** Loads the tracked customer for the delivery order. */
+    /**
+     * Loads the tracked customer for the delivery order.
+     */
     (route) => route.fulfill({ json: { id: 25, display_name: "Maya Saleh" } }),
   );
   await page.route(
     /\/api\/accounts(?:\?|$)/,
-    /** Separates income, cash and bank accounts by type. */
+    /**
+     * Separates income, cash and bank accounts by type.
+     */
     (route) => route.fulfill({ json: [sales, bank, cash, ...defaults] }),
   );
   const order = {
@@ -1636,7 +1740,9 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     { currency: "CLF", total: 120.0001 },
     { currency: "JPY", total: 0.00000001 },
   ].map(
-    /** Keeps foreign orders visible for review in their own currency. */
+    /**
+     * Keeps foreign orders visible for review in their own currency.
+     */
     (amounts, index) => ({
       ...order,
       ...amounts,
@@ -1679,7 +1785,9 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   let posts = 0;
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
-    /** Returns a new register for each supported action and validates every request body. */
+    /**
+     * Returns a new register for each supported action and validates every request body.
+     */
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname.replace(
@@ -1826,12 +1934,16 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   const mappings = page.getByRole("menuitem", { name: "Account mappings" });
   await mappings.click();
 
-  /** Finds the labelled trigger even when its selected value changes. */
+  /**
+   * Finds the labelled trigger even when its selected value changes.
+   */
   function mappingField(label: string) {
     return dialog.getByRole("button", { name: label, exact: true });
   }
 
-  /** Chooses a mapping from the open list and checks its displayed value. */
+  /**
+   * Chooses a mapping from the open list and checks its displayed value.
+   */
   async function selectMapping(label: string, value: string) {
     const field = mappingField(label);
     await field.click();
@@ -1970,7 +2082,9 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
 }) => {
   await page.route(
     "**/api/organization/current",
-    /** Exercise display and submission with different browser and organization time zones. */
+    /**
+     * Exercise display and submission with different browser and organization time zones.
+     */
     async (route) => {
       const response = await route.fetch();
       const organization = await response.json();
@@ -1989,12 +2103,16 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
   );
   await page.route(
     /\/api\/customers\/24$/,
-    /** Show the mapped customer on the original sale approval. */
+    /**
+     * Show the mapped customer on the original sale approval.
+     */
     (route) => route.fulfill({ json: { id: 24, display_name: "Store sales" } }),
   );
   await page.route(
     /\/api\/accounts(?:\?|$)/,
-    /** Return the original cash account without touching any ledger. */
+    /**
+     * Return the original cash account without touching any ledger.
+     */
     (route) => route.fulfill({ json: [{ id: 33, name: "Delivery till" }] }),
   );
 
@@ -2048,7 +2166,9 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
   const actions: string[] = [];
   await page.route(
     /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
-    /** Model a credit first, a separately verified return, then a final provider-confirmed refund. */
+    /**
+     * Model a credit first, a separately verified return, then a final provider-confirmed refund.
+     */
     async (route) => {
       const request = route.request();
       if (request.method() === "POST") {
@@ -2180,7 +2300,9 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
   await expect(record).toHaveCount(0);
   await page.route(
     "**/api/credit-notes/refunds/82",
-    /** Check the second refund link opens its own payment in the native drawer. */
+    /**
+     * Check the second refund link opens its own payment in the native drawer.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -2204,7 +2326,9 @@ test("empty Transactions links to Connectors and a blank new store", async ({
 }) => {
   await page.route(
     "**/api/sales-channels/woocommerce/connections",
-    /** Return an organization that has never connected a store. */
+    /**
+     * Return an organization that has never connected a store.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -2259,7 +2383,9 @@ test("manages multiple connectors and remembers the selected transaction registe
   const reads: number[] = [];
   await page.route(
     /\/api\/sales-channels\/woocommerce/,
-    /** Keep identical order IDs in every register and reject missing or incorrect connection IDs. */
+    /**
+     * Keep identical order IDs in every register and reject missing or incorrect connection IDs.
+     */
     async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -2269,7 +2395,9 @@ test("manages multiple connectors and remembers the selected transaction registe
       const body = request.postDataJSON();
       const id = body?.channel_id ?? Number(url.searchParams.get("channel_id"));
       const store = stores.find(
-        /** Resolve the exact store requested by the app. */
+        /**
+         * Resolve the exact store requested by the app.
+         */
         (candidate) => candidate.id === id,
       );
       if (!store) throw new Error("Unknown channel");
@@ -2349,7 +2477,9 @@ test("manages multiple connectors and remembers the selected transaction registe
   await expect(southLogo).toHaveCSS("fill", "rgb(115, 128, 145)");
   await search.press("ArrowUp");
   const activeColor = await south.getByText("South", { exact: true }).evaluate(
-    /** Read the active text color from the current theme. */
+    /**
+     * Read the active text color from the current theme.
+     */
     (label) => getComputedStyle(label).color,
   );
   await expect(southLogo).toHaveCSS("fill", activeColor);
@@ -2368,7 +2498,9 @@ test("manages multiple connectors and remembers the selected transaction registe
     page.getByRole("button", { name: "Clear selection" }),
   ).toHaveCount(0);
 
-  /** Check the Transactions menu against the current store, including archived registers. */
+  /**
+   * Check the Transactions menu against the current store, including archived registers.
+   */
   async function checkStatusMenu(store: (typeof stores)[number]) {
     await page.getByTestId("channel-settings").click();
     await page
@@ -2416,7 +2548,9 @@ test("switches away from a failed register and closes a dialog on history naviga
   ];
   await page.route(
     /\/api\/sales-channels\/woocommerce/,
-    /** Simulate a missing register, leaving the other disconnected store available for reconnection. */
+    /**
+     * Simulate a missing register, leaving the other disconnected store available for reconnection.
+     */
     (route) => {
       const url = new URL(route.request().url());
       const settings = { configured: true, authorization_available: true };

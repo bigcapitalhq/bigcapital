@@ -43,13 +43,17 @@ function CustomerSelectRoot({
   const { setFieldValue } = useFormikContext();
 
   const autofillRef = useCreateAutofillListener(
-    /** Apply the same field and currency changes as a manual customer selection. */
+    /**
+     * Apply the same field and currency changes as a manual customer selection.
+     */
     (customer: CustomerOption) => {
       setFieldValue(name, customer.id);
       props.onItemChange?.(customer);
     },
   );
-  /** Opens the customer drawer with the current search text. */
+  /**
+   * Opens the customer drawer with the current search text.
+   */
   const handleCreateItemClick = (item: CreatedItem) => {
     const displayName = item.name;
     openDrawer(DRAWERS.QUICK_CREATE_CUSTOMER, { autofillRef, displayName });

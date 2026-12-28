@@ -17,15 +17,21 @@ import { firstMatch, when } from '@/utils/fp';
 
 type BudgetRow = BudgetVsActualTableResponse['table']['rows'][number];
 
-/** Matches budget, actual and difference values in period and total groups. */
+/**
+ * Matches budget, actual and difference values in period and total groups.
+ */
 const isMoneyColumn = ({ key }: ReportColumn) =>
   /^(total_)?(budget|actual|difference|difference_percentage)(_|$)/.test(key);
 
-/** Includes child rows when measuring column widths. */
+/**
+ * Includes child rows when measuring column widths.
+ */
 const flattenRows = (rows: BudgetRow[]): BudgetRow[] =>
   rows.flatMap((row) => [row, ...flattenRows(row.children ?? [])]);
 
-/** Builds Budget vs Actual columns from the shared header and cell mappers. */
+/**
+ * Builds Budget vs Actual columns from the shared header and cell mappers.
+ */
 export const budgetVsActualDynamicColumns = (
   columns: ReportColumn[],
   rows: BudgetRow[],
@@ -33,7 +39,9 @@ export const budgetVsActualDynamicColumns = (
   const allRows = flattenRows(rows);
   const magicSpacing = 10;
 
-  /** Matches period headers, the sticky account label and comparison values. */
+  /**
+   * Matches period headers, the sticky account label and comparison values.
+   */
   const mapColumn = (column: ReportColumn): StatementColumn =>
     pipe(
       column,

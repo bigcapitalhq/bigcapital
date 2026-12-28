@@ -45,7 +45,9 @@ describe('Enterprise controller feature checks', () => {
       .overrideGuard(PermissionGuard)
       .useValue(authorized)
       .useMocker(
-        /** Supplies the current user and empty lists for the allowed routes. */
+        /**
+         * Supplies the current user and empty lists for the allowed routes.
+         */
         () => ({
           get: jest.fn().mockReturnValue(7),
           getWorkspaces: jest.fn().mockResolvedValue([]),
@@ -68,7 +70,9 @@ describe('Enterprise controller feature checks', () => {
     ['/workspaces', Features.WORKSPACES],
   ])(
     'requires the current tenant to have access to %s',
-    /** Verifies that the same route follows the feature manager on each request. */
+    /**
+     * Verifies that the same route follows the feature manager on each request.
+     */
     async (path, feature) => {
       accessible.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
       await request(app.getHttpServer()).get(path).expect(403);
@@ -87,7 +91,9 @@ describe('Enterprise controller feature checks', () => {
     ['/recurring-journals', Features.RECURRING_JOURNALS],
   ])(
     'preserves the feature-specific rejection for %s',
-    /** Verifies the existing domain guards use the matching organization feature. */
+    /**
+     * Verifies the existing domain guards use the matching organization feature.
+     */
     async (path, feature) => {
       accessible.mockResolvedValueOnce(false);
       await request(app.getHttpServer()).get(path).expect(400);
@@ -105,10 +111,14 @@ describe('Enterprise controller feature checks', () => {
     ['post', Features.WOOCOMMERCE, '/authorize/finish'],
   ] as const)(
     'requires connector access for %s /sales-channels/%s%s',
-    /** Deny the requested connector even when the user can access the others. */
+    /**
+     * Deny the requested connector even when the user can access the others.
+     */
     async (method, feature, suffix) => {
       accessible.mockClear().mockImplementationOnce(
-        /** Allow only unrelated features for this request. */
+        /**
+         * Allow only unrelated features for this request.
+         */
         async (requested: Features) => requested !== feature,
       );
       await request(app.getHttpServer())
@@ -127,7 +137,9 @@ describe('Enterprise controller feature checks', () => {
     ['get', '/workspaces/build/123'],
   ] as const)(
     'requires workspace access for %s %s',
-    /** A disabled workspace cannot be managed through a secondary endpoint. */
+    /**
+     * A disabled workspace cannot be managed through a secondary endpoint.
+     */
     async (method, path) => {
       accessible.mockResolvedValueOnce(false);
       await request(app.getHttpServer())[method](path).expect(403);

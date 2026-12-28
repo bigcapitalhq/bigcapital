@@ -4,7 +4,9 @@ import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { useDashboardBreadcrumbs } from './useDashboardBreadcrumbs';
 
-/** Shows the current route's breadcrumbs in the dashboard topbar menu. */
+/**
+ * Shows the current route's breadcrumbs in the dashboard topbar menu.
+ */
 function DashboardBreadcrumbs() {
   const history = useHistory();
   const breadcrumbs = useDashboardBreadcrumbs();

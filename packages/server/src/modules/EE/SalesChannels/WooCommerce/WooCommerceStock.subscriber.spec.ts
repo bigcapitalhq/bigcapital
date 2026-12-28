@@ -12,7 +12,9 @@ afterEach(function restoreSalesChannel() {
   jest.restoreAllMocks();
 });
 
-/** Simulates the commit boundary without starting a worker or connecting to Redis. */
+/**
+ * Simulates the commit boundary without starting a worker or connecting to Redis.
+ */
 function fixture() {
   const enqueueStock = jest.fn();
   const eligible = jest.fn().mockResolvedValue([{ id: 1 }]);
@@ -20,7 +22,9 @@ function fixture() {
     select: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     whereNotNull: jest.fn().mockImplementation(
-      /** Resolve the selected connections after checking for credentials. */
+      /**
+       * Resolve the selected connections after checking for credentials.
+       */
       (column: string) => (column === 'credentials' ? query : eligible()),
     ),
   };
@@ -45,10 +49,14 @@ function fixture() {
   return { subscriber, imports, enqueueStock, eligible, movement, db };
 }
 
-/** Waits for the transaction hook to finish its asynchronous work. */
+/**
+ * Waits for the transaction hook to finish its asynchronous work.
+ */
 function flush() {
   return new Promise<void>(
-    /** Let all already scheduled promise callbacks finish. */
+    /**
+     * Let all already scheduled promise callbacks finish.
+     */
     (resolve) => setImmediate(resolve),
   );
 }
@@ -88,7 +96,9 @@ it('ignores rollbacks, previews and zero-net inventory events', async () => {
   } as unknown as Knex.Transaction;
   subscriber.onMovement({ inventoryTransactions: [movement], trx });
   imports.runPreview(
-    /** Preview imports intentionally roll back with no error. */
+    /**
+     * Preview imports intentionally roll back with no error.
+     */
     () =>
       subscriber.onMovement({
         inventoryTransactions: [movement],

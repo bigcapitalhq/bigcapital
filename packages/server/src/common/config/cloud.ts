@@ -7,7 +7,9 @@ import {
 
 export { DeploymentMode };
 
-/** Exposes the deployment mode and its flags through the Nest configuration registry. */
+/**
+ * Exposes the deployment mode and its flags through the Nest configuration registry.
+ */
 function cloudConfig() {
   const isCloud = isCloudDeployment();
 

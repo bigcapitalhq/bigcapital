@@ -13,7 +13,9 @@ const sales = {
 const shipping = { ...sales, id: 44, name: 'WooCommerce Shipping Income' };
 const accountOptions = { ignoreUniqueName: false, ignoreAccountCode: true };
 
-/** Isolates each scenario with a fresh tenant model proxy and query builder. */
+/**
+ * Isolates each scenario with a fresh tenant model proxy and query builder.
+ */
 function tenantModel(methods: object) {
   const query = jest.fn().mockReturnValue({
     select: jest.fn().mockReturnThis(),
@@ -22,7 +24,9 @@ function tenantModel(methods: object) {
   return jest.fn().mockReturnValue({ query });
 }
 
-/** Supplies the tenant's existing chart and captures every native creation command. */
+/**
+ * Supplies the tenant's existing chart and captures every native creation command.
+ */
 function fixture() {
   const trx = {} as Knex.Transaction;
   const customers = { createCustomer: jest.fn().mockResolvedValue({ id: 1 }) };

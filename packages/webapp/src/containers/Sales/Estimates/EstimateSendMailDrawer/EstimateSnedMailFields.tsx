@@ -11,7 +11,9 @@ import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
-/** Renders the estimate email fields with the organization's available senders. */
+/**
+ * Renders the estimate email fields with the organization's available senders.
+ */
 export function EstimateSendMailFields() {
   const { estimateMailState } = useEstimateSendMailBoot();
   const argOptions = useSendEstimateFormatArgsOptions();

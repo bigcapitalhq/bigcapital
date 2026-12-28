@@ -68,13 +68,17 @@ const featureKeys = new Map([
   ['Multiple Warehouses', 'billing.features.multiple_warehouses'],
 ]);
 
-/** Translate a known Go feature in the current locale, preserving custom labels. */
+/**
+ * Translate a known Go feature in the current locale, preserving custom labels.
+ */
 function getFeatureLabel(text: string) {
   const key = featureKeys.get(text);
   return key ? intl.get(key) : text;
 }
 
-/** Highlight what is included in both Go billing cycles. */
+/**
+ * Highlight what is included in both Go billing cycles.
+ */
 export function GoBenefits() {
   const hintId = useId();
 
@@ -84,7 +88,9 @@ export function GoBenefits() {
       aria-label={intl.get('billing.benefits.included')}
     >
       {benefits.map(
-        /** Pair an included capability with a short explanation and its limit. */
+        /**
+         * Pair an included capability with a short explanation and its limit.
+         */
         ({ label, value, icon, hint, description }) => (
           <div className={styles.row} key={label}>
             <dt>
@@ -116,7 +122,9 @@ export function GoBenefits() {
   );
 }
 
-/** Show the features published with the Go plan or link to the full comparison. */
+/**
+ * Show the features published with the Go plan or link to the full comparison.
+ */
 export function PlanDetails({
   plan,
   label,
@@ -126,12 +134,16 @@ export function PlanDetails({
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  /** Open the catalog details without leaving the billing page. */
+  /**
+   * Open the catalog details without leaving the billing page.
+   */
   function open() {
     setIsOpen(true);
   }
 
-  /** Return to the current plan and billing interval. */
+  /**
+   * Return to the current plan and billing interval.
+   */
   function close() {
     setIsOpen(false);
   }
@@ -163,7 +175,9 @@ export function PlanDetails({
         <DialogBody>
           <ul className={styles.features}>
             {plan.features.map(
-              /** Use the same catalog list for both billing cycles. */
+              /**
+               * Use the same catalog list for both billing cycles.
+               */
               (feature) => (
                 <li key={feature.text}>
                   <CheckIcon className={Classes.INTENT_SUCCESS} size={15} />
@@ -186,7 +200,9 @@ export function PlanDetails({
   );
 }
 
-/** Offer both payment and invoice management through the hosted Stripe portal. */
+/**
+ * Offer both payment and invoice management through the hosted Stripe portal.
+ */
 export function BillingPortalLinks({
   onOpen,
   pending,

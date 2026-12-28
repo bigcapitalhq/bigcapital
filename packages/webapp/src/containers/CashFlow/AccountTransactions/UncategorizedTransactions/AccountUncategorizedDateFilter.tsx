@@ -18,7 +18,9 @@ import { useAppIntlContext } from '@/components/AppIntlProvider';
 interface AccountUncategorizedDateFilterRootProps
   extends Pick<WithBankingProps, 'uncategorizedTransactionsFilter'> {}
 
-/** Opens the date filter and displays the selected transaction date range. */
+/**
+ * Opens the date filter and displays the selected transaction date range.
+ */
 function AccountUncategorizedDateFilterRoot({
   uncategorizedTransactionsFilter,
 }: AccountUncategorizedDateFilterRootProps) {
@@ -27,7 +29,9 @@ function AccountUncategorizedDateFilterRoot({
   const toDate = uncategorizedTransactionsFilter?.toDate;
   const hasDateRange = !!fromDate && !!toDate;
 
-  /** Formats a filter date in the active locale, omitting the current year. */
+  /**
+   * Formats a filter date in the active locale, omitting the current year.
+   */
   function formatDate(value: string) {
     const date = moment(value);
     return date.toDate().toLocaleDateString(currentLocale, {

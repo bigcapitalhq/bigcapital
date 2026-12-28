@@ -5,7 +5,9 @@ const {
 } = require("../packages/server/dist/modules/EnterpriseLicense/EnterpriseLicense.constants");
 const originalFetch = globalThis.fetch;
 
-/** Simulates Bigcapital Licensing for the test installation and forwards other requests. */
+/**
+ * Simulates Bigcapital Licensing for the test installation and forwards other requests.
+ */
 globalThis.fetch = async function fetchWithLicensingFixture(url, init) {
   if (url !== LICENSE_VALIDATION_URL) return originalFetch(url, init);
 

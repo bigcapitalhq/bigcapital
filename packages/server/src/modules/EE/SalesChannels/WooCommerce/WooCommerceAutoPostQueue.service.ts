@@ -19,13 +19,17 @@ export type WooCommerceAutoPostJob = {
 
 @Injectable()
 export class WooCommerceAutoPostQueue {
-  /** Keep automatic posting independent of the store's order and stock sync workers. */
+  /**
+   * Keep automatic posting independent of the store's order and stock sync workers.
+   */
   constructor(
     @InjectQueue(WOOCOMMERCE_AUTO_POST_QUEUE)
     private readonly queue: Queue<WooCommerceAutoPostJob>,
   ) {}
 
-  /** Schedule every check so an active scan cannot hide a newly eligible order. */
+  /**
+   * Schedule every check so an active scan cannot hide a newly eligible order.
+   */
   async enqueueCheck(
     organizationId: string,
     channelId: number,
@@ -40,7 +44,9 @@ export class WooCommerceAutoPostQueue {
     await this.queue.add(FIND_READY_JOB, data, retryOptions);
   }
 
-  /** Give each order revision its own retry budget and bound the size of each Redis write. */
+  /**
+   * Give each order revision its own retry budget and bound the size of each Redis write.
+   */
   async enqueueOrders(
     organizationId: string,
     channelId: number,
@@ -49,7 +55,9 @@ export class WooCommerceAutoPostQueue {
     for (let start = 0; start < records.length; start += batchSize) {
       await this.queue.addBulk(
         records.slice(start, start + batchSize).map(
-          /** Carry only the identifiers needed to revalidate this order in its workspace. */
+          /**
+           * Carry only the identifiers needed to revalidate this order in its workspace.
+           */
           ({ id, revision }) => ({
             name: POST_ORDER_JOB,
             data: { organizationId, channelId, recordId: id, revision },

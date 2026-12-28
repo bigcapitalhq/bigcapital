@@ -171,7 +171,9 @@ export class FinancialAuditLogSubscriber {
     await this.auditLog.record({ trx, action, subject, subjectId, metadata });
   }
 
-  /** Keep the order and all former document identities together after a posting is undone. */
+  /**
+   * Keep the order and all former document identities together after a posting is undone.
+   */
   @OnEvent(events.salesChannel.onPostingUndone, { suppressErrors: false })
   async onChannelPostingUndone({
     trx,
@@ -945,7 +947,9 @@ export class FinancialAuditLogSubscriber {
   }
 
   // --- Transactions locking (settings change; no trx on payload) ---
-  /** Record each saved change to a transaction lock or its temporary unlock window. */
+  /**
+   * Record each saved change to a transaction lock or its temporary unlock window.
+   */
   @OnEvent(events.transactionsLocking.locked)
   @OnEvent(events.transactionsLocking.lockCanceled)
   @OnEvent(events.transactionsLocking.partialUnlocked)

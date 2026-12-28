@@ -8,10 +8,14 @@ const HOUR_MS = 60 * 60_000;
 
 @Injectable()
 export class PasswordResetRateLimiter {
-  /** Shares reset request history across all API instances. */
+  /**
+   * Shares reset request history across all API instances.
+   */
   constructor(private readonly redis: RedisService) {}
 
-  /** Counts an allowed request and returns false if the cooldown or hourly limit blocks it. */
+  /**
+   * Counts an allowed request and returns false if the cooldown or hourly limit blocks it.
+   */
   async recordRequestIfAllowed(email: string): Promise<boolean> {
     const recorded = await this.redis
       .getOrThrow()
@@ -19,7 +23,9 @@ export class PasswordResetRateLimiter {
     return recorded === 1;
   }
 
-  /** Groups requests by normalized address without exposing the email in Redis keys. */
+  /**
+   * Groups requests by normalized address without exposing the email in Redis keys.
+   */
   private historyKey(email: string): string {
     const digest = createHash('sha256')
       .update(email.trim().toLowerCase())

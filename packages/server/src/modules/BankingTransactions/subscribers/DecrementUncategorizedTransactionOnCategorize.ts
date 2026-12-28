@@ -12,13 +12,17 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DecrementUncategorizedTransactionOnCategorizeSubscriber {
-  /** Provides the tenant accounts whose feed counts change. */
+  /**
+   * Provides the tenant accounts whose feed counts change.
+   */
   constructor(
     @Inject(Account.name)
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Updates each account once and lets any failed update abort the posting. */
+  /**
+   * Updates each account once and lets any failed update abort the posting.
+   */
   private async adjustCounts(
     rows: UncategorizedBankTransaction[],
     change: 1 | -1,
@@ -37,7 +41,9 @@ export class DecrementUncategorizedTransactionOnCategorizeSubscriber {
     }
   }
 
-  /** Removes categorized rows from the outstanding feed count. */
+  /**
+   * Removes categorized rows from the outstanding feed count.
+   */
   @OnEvent(events.cashflow.onTransactionCategorized, { suppressErrors: false })
   public async decrementUnCategorizedTransactionsOnCategorized({
     uncategorizedTransactions,
@@ -46,7 +52,9 @@ export class DecrementUncategorizedTransactionOnCategorizeSubscriber {
     await this.adjustCounts(uncategorizedTransactions, -1, trx);
   }
 
-  /** Counts every feed row restored by reversing the posting. */
+  /**
+   * Counts every feed row restored by reversing the posting.
+   */
   @OnEvent(events.cashflow.onTransactionUncategorized, {
     suppressErrors: false,
   })

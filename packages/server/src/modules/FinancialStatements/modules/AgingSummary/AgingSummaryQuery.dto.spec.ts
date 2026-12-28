@@ -7,7 +7,9 @@ describe.each([
   ['ARAgingSummaryQueryDto', ARAgingSummaryQueryDto],
   ['APAgingSummaryQueryDto', APAgingSummaryQueryDto],
 ])('%s', (_name, QueryDto) => {
-  /** Returns the names of the query parameters that fail validation. */
+  /**
+   * Returns the names of the query parameters that fail validation.
+   */
   const invalidParams = async (query: Record<string, string>) => {
     const dto = plainToInstance<object, object>(QueryDto, query);
     const errors = await validate(dto);

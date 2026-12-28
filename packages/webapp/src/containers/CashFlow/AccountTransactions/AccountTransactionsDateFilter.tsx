@@ -30,7 +30,9 @@ const defaultValues: AccountTransactionsDateFilterFormValues = {
   toDate: '',
 };
 
-/** Resolves validation messages after the active locale has loaded. */
+/**
+ * Resolves validation messages after the active locale has loaded.
+ */
 function getValidationSchema() {
   const date = Yup.date()
     .nullable()
@@ -54,7 +56,9 @@ interface DatePeriodOption {
   value: string;
 }
 
-/** Renders the localized transaction date range form. */
+/**
+ * Renders the localized transaction date range form.
+ */
 export function AccountTransactionsDateFilterForm({
   initialValues = {},
   onSubmit,
@@ -131,7 +135,9 @@ export function AccountTransactionsDateFilterForm({
   );
 }
 
-/** Renders the actions for applying and clearing the date filter. */
+/**
+ * Renders the actions for applying and clearing the date filter.
+ */
 function AccountTransactionsDateFilterFooter() {
   const { submitForm, setValues } =
     useFormikContext<AccountTransactionsDateFilterFormValues>();
@@ -169,12 +175,16 @@ function AccountTransactionsDateFilterFooter() {
   );
 }
 
-/** Memoizes the translated date presets until the active locale changes. */
+/**
+ * Memoizes the translated date presets until the active locale changes.
+ */
 function useDatePeriodOptions() {
   const { currentLocale } = useAppIntlContext();
 
   return useMemo<DatePeriodOption[]>(
-    /** Builds the options in display order. */
+    /**
+     * Builds the options in display order.
+     */
     () => [
       { text: intl.get('report.all_dates'), value: 'all_dates' },
       { text: intl.get('cash_flow.filters.custom'), value: 'custom' },
@@ -193,7 +203,9 @@ function useDatePeriodOptions() {
   );
 }
 
-/** Lists predefined date ranges in the active language. */
+/**
+ * Lists predefined date ranges in the active language.
+ */
 function AccountTransactionDatePeriodField() {
   const { setFieldValue } =
     useFormikContext<AccountTransactionsDateFilterFormValues>();
@@ -223,7 +235,9 @@ function AccountTransactionDatePeriodField() {
   );
 }
 
-/** Calculates the dates for the selected preset. */
+/**
+ * Calculates the dates for the selected preset.
+ */
 const getDateRangePeriod = (
   period: string,
 ): { fromDate: Date | null; toDate: Date | null } => {

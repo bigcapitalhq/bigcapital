@@ -58,7 +58,9 @@ type StockMatch = {
 
 type StoreResponse = Awaited<ReturnType<typeof readWooCommerce>>;
 
-/** Restricts stock writes to simple products and variations with their own managed stock. */
+/**
+ * Restricts stock writes to simple products and variations with their own managed stock.
+ */
 function stockResource(product: z.infer<typeof stockProduct>) {
   const { id, type, parent_id: parentId } = product;
   if (product.manage_stock !== true) return;
@@ -67,7 +69,9 @@ function stockResource(product: z.infer<typeof stockProduct>) {
     return `products/${parentId}/variations/${id}` as const;
 }
 
-/** Requires the advertised page count and actual page size to describe the same collection. */
+/**
+ * Requires the advertised page count and actual page size to describe the same collection.
+ */
 function countRecords(
   response: StoreResponse,
   page: number,
@@ -91,7 +95,9 @@ function countRecords(
   return total;
 }
 
-/** Rejects unexpected payloads without exposing customer data or validation errors. */
+/**
+ * Rejects unexpected payloads without exposing customer data or validation errors.
+ */
 function parseRecord<T>(
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   value: unknown,
@@ -105,7 +111,9 @@ function parseRecord<T>(
   return parsed.data;
 }
 
-/** Reads the UTC timestamps WooCommerce returns without an explicit zone. */
+/**
+ * Reads the UTC timestamps WooCommerce returns without an explicit zone.
+ */
 function gmtDate(value: string): number {
   const timestamp = Date.parse(value.endsWith('Z') ? value : value + 'Z');
   if (!Number.isFinite(timestamp)) {
@@ -118,7 +126,9 @@ function gmtDate(value: string): number {
 
 @Injectable()
 export class WooCommerceClient {
-  /** Checks read access and pagination on both collections without downloading order details. */
+  /**
+   * Checks read access and pagination on both collections without downloading order details.
+   */
   async probe(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -132,7 +142,9 @@ export class WooCommerceClient {
     }
   }
 
-  /** Fetches only ordered products, leaving unavailable catalog entries out of the result. */
+  /**
+   * Fetches only ordered products, leaving unavailable catalog entries out of the result.
+   */
   async productsById(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -174,7 +186,9 @@ export class WooCommerceClient {
     return products;
   }
 
-  /** Requires one exact full name across the entire bounded WooCommerce search, including variations. */
+  /**
+   * Requires one exact full name across the entire bounded WooCommerce search, including variations.
+   */
   private async productByName(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -221,7 +235,9 @@ export class WooCommerceClient {
     }
   }
 
-  /** Falls back to a name only if the SKU is absent or the exact SKU lookup returned no results. */
+  /**
+   * Falls back to a name only if the SKU is absent or the exact SKU lookup returned no results.
+   */
   private async stockMatch(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -262,7 +278,9 @@ export class WooCommerceClient {
     return { product, matchedBy: 'name' };
   }
 
-  /** Publishes a current quantity to a unique independently managed SKU or name match. */
+  /**
+   * Publishes a current quantity to a unique independently managed SKU or name match.
+   */
   async syncStock(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -313,7 +331,9 @@ export class WooCommerceClient {
     return matchedBy;
   }
 
-  /** Creates an active order subscription and checks the destination returned by WooCommerce. */
+  /**
+   * Creates an active order subscription and checks the destination returned by WooCommerce.
+   */
   async createWebhook(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -352,7 +372,9 @@ export class WooCommerceClient {
     );
   }
 
-  /** Removes only the saved subscription that still targets this connection's delivery URL. */
+  /**
+   * Removes only the saved subscription that still targets this connection's delivery URL.
+   */
   async deleteWebhook(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -385,7 +407,9 @@ export class WooCommerceClient {
     });
   }
 
-  /** Retrieves modified orders, including older orders that were paid in this window. */
+  /**
+   * Retrieves modified orders, including older orders that were paid in this window.
+   */
   orders(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -403,7 +427,9 @@ export class WooCommerceClient {
     );
   }
 
-  /** Retrieves refunds independently of the original order's date and status. */
+  /**
+   * Retrieves refunds independently of the original order's date and status.
+   */
   refunds(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -420,7 +446,9 @@ export class WooCommerceClient {
     );
   }
 
-  /** Loads older refunds referenced by orders, one bounded batch of exact IDs at a time. */
+  /**
+   * Loads older refunds referenced by orders, one bounded batch of exact IDs at a time.
+   */
   async refundsById(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -454,7 +482,9 @@ export class WooCommerceClient {
     return results;
   }
 
-  /** Re-reads the exact order before approving a preview or investigating a late refund. */
+  /**
+   * Re-reads the exact order before approving a preview or investigating a late refund.
+   */
   async order(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -479,7 +509,9 @@ export class WooCommerceClient {
     return order;
   }
 
-  /** Reads every page in a bounded half-open UTC window or rejects the entire scan. */
+  /**
+   * Reads every page in a bounded half-open UTC window or rejects the entire scan.
+   */
   private async scan<T extends WooOrder | WooRefund>(
     storeUrl: string,
     credentials: WooCommerceCredentials,

@@ -314,36 +314,48 @@ export function useUnlinkedItemImages() {
 
   return useQuery({
     queryKey: itemsKeys.unlinkedImages(organizationId),
-    /** Refresh available pictures whenever the picker opens. */
+    /**
+     * Refresh available pictures whenever the picker opens.
+     */
     queryFn: () => fetchUnlinkedItemImages(fetcher),
     gcTime: 0,
     retry: false,
   });
 }
 
-/** Stage pictures in this organization's library, ready for selection. */
+/**
+ * Stage pictures in this organization's library, ready for selection.
+ */
 export function useUploadUnlinkedItemImages() {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   const queryKey = itemsKeys.unlinkedImages(useAuthOrganizationId());
 
   return useMutation({
-    /** Send originals once and use the server's generated thumbnails for previews. */
+    /**
+     * Send originals once and use the server's generated thumbnails for previews.
+     */
     mutationFn: (files: File[]) => uploadUnlinkedItemImages(fetcher, files),
-    /** Merge uploaded pictures into the library without duplicating a concurrent fetch. */
+    /**
+     * Merge uploaded pictures into the library without duplicating a concurrent fetch.
+     */
     async onSuccess(images) {
       await queryClient.cancelQueries({ queryKey });
       const needsLibrary = !queryClient.getQueryData(queryKey);
       queryClient.setQueryData<ItemImage[]>(
         queryKey,
-        /** Keep newly uploaded files at the front of the gallery. */
+        /**
+         * Keep newly uploaded files at the front of the gallery.
+         */
         (current = []) => {
           const ids = new Set<number>();
           for (const image of images) ids.add(image.id);
           return [
             ...images,
             ...current.filter(
-              /** Keep only existing rows outside this upload. */
+              /**
+               * Keep only existing rows outside this upload.
+               */
               (image) => !ids.has(image.id),
             ),
           ];

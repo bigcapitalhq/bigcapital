@@ -243,7 +243,9 @@ const imageColumn = column.display({
   header: '',
   size: 52,
   meta: { bodyCellClassName: 'item-thumbnail-cell' },
-  /** Show the item's thumbnail or a placeholder when no image is available. */
+  /**
+   * Show the item's thumbnail or a placeholder when no image is available.
+   */
   cell: ({ row }) => <ItemImageCell pictureUri={row.original.pictureUri} />,
   enableSorting: false,
   enableResizing: false,

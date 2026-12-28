@@ -7,7 +7,9 @@ interface DashboardPreferencesButtonProps {
   children: ReactNode;
 }
 
-/** Opens the menu supplied by the page from a gear button in the toolbar. */
+/**
+ * Opens the menu supplied by the page from a gear button in the toolbar.
+ */
 export function DashboardPreferencesButton({
   'aria-label': ariaLabel,
   children,

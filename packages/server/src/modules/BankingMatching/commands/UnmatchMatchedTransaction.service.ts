@@ -11,7 +11,9 @@ import { ServiceError } from '@/modules/Items/ServiceError';
 
 @Injectable()
 export class UnmatchMatchedBankTransaction {
-  /** Provides tenant matches and the reconciliation links that protect them. */
+  /**
+   * Provides tenant matches and the reconciliation links that protect them.
+   */
   constructor(
     private readonly uow: UnitOfWork,
     private readonly eventPublisher: EventEmitter2,
@@ -26,7 +28,9 @@ export class UnmatchMatchedBankTransaction {
     >,
   ) {}
 
-  /** Restores a feed entry once, provided none of its matches have been reconciled. */
+  /**
+   * Restores a feed entry once, provided none of its matches have been reconciled.
+   */
   public unmatchMatchedTransaction(
     uncategorizedTransactionId: number,
   ): Promise<void> {

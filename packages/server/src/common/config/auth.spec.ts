@@ -9,7 +9,9 @@ it.each([
   { env: { AUTH_BLOCK_DISPOSABLE_EMAILS: 'true' }, enabled: true },
 ])(
   'sets auth.blockDisposableEmails to $enabled for $env',
-  /** Verifies that only an explicit opt-in activates the domain check. */
+  /**
+   * Verifies that only an explicit opt-in activates the domain check.
+   */
   ({ env, enabled }) => {
     jest.replaceProperty(process, 'env', env);
     expect(authConfig().blockDisposableEmails).toBe(enabled);

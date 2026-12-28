@@ -6,13 +6,17 @@ import { useSetBankingPlaidToken } from '../state/banking';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster } from '@/components';
 
-/** Leaves subscription warnings to the global handler when access changes during linking. */
+/**
+ * Leaves subscription warnings to the global handler when access changes during linking.
+ */
 export function showPlaidConnectionError(error: unknown) {
   const errors = (error as ApiError | undefined)?.data?.errors;
   if (
     Array.isArray(errors) &&
     errors.some(
-      /** Both paid-only and inactive responses already link to Billing. */
+      /**
+       * Both paid-only and inactive responses already link to Billing.
+       */
       (entry) =>
         entry.type === 'ORGANIZATION.SUBSCRIPTION.PAID_REQUIRED' ||
         entry.type === 'ORGANIZATION.SUBSCRIPTION.INACTIVE',
@@ -26,13 +30,17 @@ export function showPlaidConnectionError(error: unknown) {
   });
 }
 
-/** Requests a link token to open the bank connection dialog. */
+/**
+ * Requests a link token to open the bank connection dialog.
+ */
 export const useOpenPlaidConnect = () => {
   const { mutateAsync: getPlaidLinkToken, isPending: isLoading } =
     useGetPlaidLinkToken();
   const setPlaidId = useSetBankingPlaidToken();
 
-  /** Starts Plaid Link only after the server authorizes this organization. */
+  /**
+   * Starts Plaid Link only after the server authorizes this organization.
+   */
   const openPlaidAsync = useCallback(async () => {
     try {
       const res = await getPlaidLinkToken();

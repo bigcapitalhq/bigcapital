@@ -31,7 +31,9 @@ export class EditSaleReceipt {
     private readonly customerModel: TenantModelProxy<typeof Customer>,
   ) {}
 
-  /** Locks the receipt and validates its existing postings before preparing the edit. */
+  /**
+   * Locks the receipt and validates its existing postings before preparing the edit.
+   */
   private async validate(
     saleReceiptId: number,
     saleReceiptDTO: EditSaleReceiptDto,
@@ -85,7 +87,9 @@ export class EditSaleReceipt {
     return { oldSaleReceipt, saleReceiptObj };
   }
 
-  /** Updates the receipt and its ledger entries in the same transaction. */
+  /**
+   * Updates the receipt and its ledger entries in the same transaction.
+   */
   public async editSaleReceipt(
     saleReceiptId: number,
     saleReceiptDTO: EditSaleReceiptDto,

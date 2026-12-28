@@ -22,7 +22,9 @@ export class DecrementUncategorizedTransactionOnMatchingSubscriber {
     >,
   ) {}
 
-  /** Commits the feed count and the matching links together. */
+  /**
+   * Commits the feed count and the matching links together.
+   */
   @OnEvent(events.bankMatch.onMatched, { suppressErrors: false })
   public async decrementUnCategorizedTransactionsOnMatching({
     uncategorizedTransactionIds,
@@ -48,7 +50,9 @@ export class DecrementUncategorizedTransactionOnMatchingSubscriber {
     }
   }
 
-  /** Restores the feed count in the transaction removing the match. */
+  /**
+   * Restores the feed count in the transaction removing the match.
+   */
   @OnEvent(events.bankMatch.onUnmatched, { suppressErrors: false })
   public async incrementUnCategorizedTransactionsOnUnmatching({
     uncategorizedTransactionId,

@@ -16,7 +16,9 @@ export type AttachmentDocument = AttachmentsResponse['documents'][number];
 type LinksOp = OpForPath<typeof ATTACHMENTS_ROUTES.LINKS, 'get'>;
 export type AttachmentLink = OpResponseBody<LinksOp>[number];
 
-/** Lists the tenant's uploaded documents in descending upload order. */
+/**
+ * Lists the tenant's uploaded documents in descending upload order.
+ */
 export async function fetchAttachments(
   fetcher: ApiFetcher,
   query: AttachmentsQuery = {}
@@ -26,7 +28,9 @@ export async function fetchAttachments(
   return data;
 }
 
-/** Lists the transactions the current user can open from an attachment. */
+/**
+ * Lists the transactions the current user can open from an attachment.
+ */
 export async function fetchAttachmentLinks(
   fetcher: ApiFetcher,
   key: string,
@@ -37,7 +41,9 @@ export async function fetchAttachmentLinks(
   return data;
 }
 
-/** Fetches the original bytes through the authenticated attachment endpoint. */
+/**
+ * Fetches the original bytes through the authenticated attachment endpoint.
+ */
 export async function fetchAttachmentBlob(
   fetcher: ApiFetcher,
   key: string,

@@ -1,10 +1,14 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
-/** Keep the authenticated dashboard boot intact except for feedback availability. */
+/**
+ * Keep the authenticated dashboard boot intact except for feedback availability.
+ */
 async function loadDashboard(page: Page, enabled: boolean) {
   await page.route(
     '**/api/dashboard/boot',
-    /** Exercise both deployments without connecting to a PostHog project. */
+    /**
+     * Exercise both deployments without connecting to a PostHog project.
+     */
     async (route) => {
       const response = await route.fetch();
       const boot = await response.json();
@@ -20,12 +24,16 @@ async function loadDashboard(page: Page, enabled: boolean) {
     .getByRole('button', { name: 'Help' });
 }
 
-/** Open the form through Help and hold each submission until the test responds. */
+/**
+ * Open the form through Help and hold each submission until the test responds.
+ */
 async function openFeedback(page: Page) {
   const submissions: Route[] = [];
   await page.route(
     '**/api/feedback',
-    /** Keep the request pending so tests can inspect it before resolving it. */
+    /**
+     * Keep the request pending so tests can inspect it before resolving it.
+     */
     (route) => {
       submissions.push(route);
     },
@@ -35,27 +43,35 @@ async function openFeedback(page: Page) {
   const send = dialog.locator('button[type="submit"]');
   const topic = dialog.getByRole('combobox', { name: 'Topic' });
 
-  /** Choose a topic from the list rendered in Blueprint's popover. */
+  /**
+   * Choose a topic from the list rendered in Blueprint's popover.
+   */
   async function chooseTopic(name: string) {
     await topic.click();
     await page.getByRole('option', { name, exact: true }).click();
     await expect(topic).toHaveText(name);
   }
 
-  /** Open a new draft from the dashboard menu. */
+  /**
+   * Open a new draft from the dashboard menu.
+   */
   async function open() {
     await help.click();
     await page.getByTestId('share-feedback').click();
     await expect(dialog).toBeVisible();
   }
 
-  /** Wait for one additional request and reject any duplicate submissions. */
+  /**
+   * Wait for one additional request and reject any duplicate submissions.
+   */
   async function submit() {
     const count = submissions.length;
     await send.click();
     await expect
       .poll(
-        /** Count the requests intercepted for this dialog. */
+        /**
+         * Count the requests intercepted for this dialog.
+         */
         () => submissions.length,
       )
       .toBe(count + 1);
@@ -238,7 +254,9 @@ test('lets the user edit or close an offline draft on a narrow screen', async ({
   await expect(dialog.getByRole('button', { name: 'Great' })).toBeInViewport();
   await page.route(
     '**/api/feedback',
-    /** Keep the test isolated from the configured receiver even when the connection resumes. */
+    /**
+     * Keep the test isolated from the configured receiver even when the connection resumes.
+     */
     (route) => route.abort('internetdisconnected'),
   );
   await page.context().setOffline(true);

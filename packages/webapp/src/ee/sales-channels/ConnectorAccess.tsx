@@ -12,13 +12,17 @@ interface ConnectorAccessProps {
   children: ReactNode;
 }
 
-/** Mounts the register and approval handlers only for an accessible connector. */
+/**
+ * Mounts the register and approval handlers only for an accessible connector.
+ */
 export function ConnectorAccess({ name, children }: ConnectorAccessProps) {
   const { data, isPending } = useDashboardMeta();
   if (isPending) return <Spinner size={30} className={styles.loading} />;
 
   const feature = data?.features?.find(
-    /** Check only the connector the administrator selected. */
+    /**
+     * Check only the connector the administrator selected.
+     */
     (entry) => entry.name === Features[name],
   );
   if (!feature) {

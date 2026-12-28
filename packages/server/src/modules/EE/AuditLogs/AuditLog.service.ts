@@ -73,7 +73,9 @@ export class AuditLogService {
     return Number.isInteger(value) ? value : null;
   }
 
-  /** Limits the stored metadata to a serializable audit summary. */
+  /**
+   * Limits the stored metadata to a serializable audit summary.
+   */
   private normalizeMetadata(
     metadata: Record<string, unknown> | null | undefined,
   ): Record<string, unknown> | null {

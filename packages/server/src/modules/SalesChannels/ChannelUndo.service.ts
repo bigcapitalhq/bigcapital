@@ -37,7 +37,9 @@ import type { SalesChannelRefund } from './models/SalesChannelRefund';
 
 type Posting = Pick<SalesChannelRecord, 'invoiceId' | 'paymentId'>;
 
-/** Require native deletion permissions only for the documents this order created. */
+/**
+ * Require native deletion permissions only for the documents this order created.
+ */
 export function canUndoPosting(
   ability: Ability,
   claims: Pick<SalesChannelRefund, 'refundPaymentId'>[],
@@ -59,7 +61,9 @@ export function canUndoPosting(
   return true;
 }
 
-/** Explain known blockers without running native deletion queries for each register row. */
+/**
+ * Explain known blockers without running native deletion queries for each register row.
+ */
 export function undoAvailability(
   ability: Ability,
   store: SalesChannel,
@@ -98,7 +102,9 @@ export interface ChannelPostingUndone {
 
 @Injectable()
 export class ChannelUndoService {
-  /** Reverse native documents inside the transaction holding the order lock. */
+  /**
+   * Reverse native documents inside the transaction holding the order lock.
+   */
   constructor(
     private readonly refunds: ChannelRefundService,
     private readonly undoRefunds: ChannelUndoRefundsService,
@@ -107,7 +113,9 @@ export class ChannelUndoService {
     private readonly publisher: EventEmitter2,
   ) {}
 
-  /** Capture persisted financial fields so later mapping changes do not mask local edits. */
+  /**
+   * Capture persisted financial fields so later mapping changes do not mask local edits.
+   */
   async documentHash(trx: Knex.Transaction, { invoiceId, paymentId }: Posting) {
     const payment = await PaymentReceived.query(trx)
       .select(
@@ -188,13 +196,17 @@ export class ChannelUndoService {
       payment.$toDatabaseJson(),
       invoice.$toDatabaseJson(),
       entries.map(
-        /** Exclude virtual totals and unrelated timestamps. */
+        /**
+         * Exclude virtual totals and unrelated timestamps.
+         */
         (line) => line.$toDatabaseJson(),
       ),
     );
   }
 
-  /** Validate the source, exclusive ownership and native documents before releasing any claims. */
+  /**
+   * Validate the source, exclusive ownership and native documents before releasing any claims.
+   */
   async undo(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -225,7 +237,9 @@ export class ChannelUndoService {
       .select('id')
       .whereNot('id', row.id)
       .where(
-        /** Check all channels, including records outside the current preview. */
+        /**
+         * Check all channels, including records outside the current preview.
+         */
         (query) => query.where({ invoiceId }).orWhere({ paymentId }),
       )
       .forUpdate()
@@ -263,7 +277,9 @@ export class ChannelUndoService {
         invoiceId,
         paymentId,
         refunds: claims.map(
-          /** Retain only the original references, without storing buyer information. */
+          /**
+           * Retain only the original references, without storing buyer information.
+           */
           ({ refundId, creditNoteId, refundPaymentId }) => ({
             refundId,
             creditNoteId,
@@ -274,7 +290,9 @@ export class ChannelUndoService {
     } satisfies ChannelPostingUndone);
   }
 
-  /** Verify pre-migration documents only when the original mappings still explain them. */
+  /**
+   * Verify pre-migration documents only when the original mappings still explain them.
+   */
   private async checkLegacyPosting(
     trx: Knex.Transaction,
     row: SalesChannelRecord,
@@ -284,7 +302,9 @@ export class ChannelUndoService {
   ) {
     const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
     const gateway = mappings?.gateways.find(
-      /** Resolve the exact payment method used by this order. */
+      /**
+       * Resolve the exact payment method used by this order.
+       */
       (entry) => entry.method === order.method,
     );
     const invoice = await SaleInvoice.query(trx)
@@ -319,7 +339,9 @@ export class ChannelUndoService {
             ? mappings.shippingAccountId
             : mappings.feeAccountId;
       const tax = mappings.taxes.find(
-        /** Compare the mapped tax identity as well as the original percentage. */
+        /**
+         * Compare the mapped tax identity as well as the original percentage.
+         */
         (entry) => entry.rateId === line.rateId,
       );
       const entry = original.entries[index];
@@ -333,7 +355,9 @@ export class ChannelUndoService {
     }
   }
 
-  /** Abort the whole reversal if a native subscriber left financial or stock records behind. */
+  /**
+   * Abort the whole reversal if a native subscriber left financial or stock records behind.
+   */
   private async verifyRemoval(
     trx: Knex.Transaction,
     invoiceId: number,

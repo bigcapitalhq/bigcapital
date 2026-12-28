@@ -19,10 +19,14 @@ import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
 @Controller('sales-channels/woocommerce/webhooks')
 @UseGuards(ConnectorLicenseGuard)
 export class WooCommerceWebhookController {
-  /** Receives store requests without a browser session. */
+  /**
+   * Receives store requests without a browser session.
+   */
   constructor(private readonly webhooks: WooCommerceWebhooksService) {}
 
-  /** Separates the initial form ping from signed JSON order notifications. */
+  /**
+   * Separates the initial form ping from signed JSON order notifications.
+   */
   @Post(':route')
   @PublicRoute()
   @SkipSerialize()

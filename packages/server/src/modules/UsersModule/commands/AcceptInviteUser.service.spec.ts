@@ -19,7 +19,9 @@ describe('AcceptInviteUserService', () => {
     metadata: { name: 'Acme' },
   } as any;
 
-  /** Builds the acceptance service with the chosen email policy and stored invite. */
+  /**
+   * Builds the acceptance service with the chosen email policy and stored invite.
+   */
   const buildService = ({
     blockDisposableEmails = false,
     foundInvite = invite,
@@ -154,7 +156,9 @@ describe('AcceptInviteUserService', () => {
       'invitee@mailinator.com,other@example.org',
     ])(
       'rejects a legacy invitation to %s at both check and acceptance',
-      /** Prevents previously issued public-inbox tokens from granting membership. */
+      /**
+       * Prevents previously issued public-inbox tokens from granting membership.
+       */
       async (email) => {
         const { service, userTenantQuery, eventEmitter } = buildService({
           blockDisposableEmails: true,

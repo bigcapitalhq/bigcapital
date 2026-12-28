@@ -38,7 +38,9 @@ export function useApiFetcherOnError(suppressServerErrorToast = false) {
   const { setLogout } = useAuthActions();
 
   return useCallback(
-    /** Report API failures and refresh organization usage when a posting exceeds the limit. */
+    /**
+     * Report API failures and refresh organization usage when a posting exceeds the limit.
+     */
     (error: unknown) => {
       const { status, data } = (error as ApiError) ?? {};
       if (typeof status !== 'number') return;
@@ -103,7 +105,9 @@ export function useApiFetcherOnError(suppressServerErrorToast = false) {
           setGlobalErrors({ subscriptionInactive: true });
         }
         const billingError = errors.find(
-          /** Distinguish exhausted transaction allowances from paid-only bank connections. */
+          /**
+           * Distinguish exhausted transaction allowances from paid-only bank connections.
+           */
           (entry) =>
             entry.type ===
               'ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED' ||

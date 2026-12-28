@@ -6,7 +6,9 @@ import { DeploymentMode } from '@/utils/deployment';
 import { FreeTransactionUsageService } from './FreeTransactionUsage.service';
 import { ERRORS } from '../types';
 
-/** Uses the real tenant unit of work with observable system totals and reference writes. */
+/**
+ * Uses the real tenant unit of work with observable system totals and reference writes.
+ */
 function setup(used = 0, existing: string[] = [], free = true) {
   const connection = { host: 'db', port: 3306, user: 'app' };
   const totals = {
@@ -30,7 +32,9 @@ function setup(used = 0, existing: string[] = [], free = true) {
     forUpdate: jest.fn().mockReturnThis(),
     select: jest.fn().mockResolvedValue(
       existing.map(
-        /** Returns each previously saved identity for this organization. */
+        /**
+         * Returns each previously saved identity for this organization.
+         */
         (usageKey) => ({ usageKey, units: 1 }),
       ),
     ),
@@ -40,7 +44,9 @@ function setup(used = 0, existing: string[] = [], free = true) {
   let finish: () => void;
   let fail: (error: Error) => void;
   const executionPromise = new Promise<void>(
-    /** Mirrors the completion signal on a Knex transaction. */
+    /**
+     * Mirrors the completion signal on a Knex transaction.
+     */
     (resolve, reject) => {
       finish = resolve;
       fail = reject;
@@ -52,14 +58,18 @@ function setup(used = 0, existing: string[] = [], free = true) {
     client: { config: { connection } },
     executionPromise,
     commit: jest.fn(
-      /** A successful commit resolves the tenant transaction. */
+      /**
+       * A successful commit resolves the tenant transaction.
+       */
       async () => {
         transaction.emit('query', { sql: 'COMMIT;' });
         finish();
       },
     ),
     rollback: jest.fn(
-      /** A preview's rollback without an error resolves the same promise. */
+      /**
+       * A preview's rollback without an error resolves the same promise.
+       */
       async (error?: Error) => {
         transaction.emit('query', { sql: 'ROLLBACK' });
         if (error) fail(error);
@@ -83,7 +93,9 @@ function setup(used = 0, existing: string[] = [], free = true) {
       .mockReturnValue({ client: { config: { connection: system } } }),
     startTransaction: jest.fn().mockResolvedValue(systemTrx),
     transaction: jest.fn(
-      /** Run the billing read on the system connection. */
+      /**
+       * Run the billing read on the system connection.
+       */
       async (work) => work(systemTrx),
     ),
   };
@@ -135,7 +147,9 @@ describe('FreeTransactionUsageService', () => {
 
   it.each([0, 3])(
     'rejects the next posting at the configured limit of %i',
-    /** Billing and the limit error must both reflect the configured allowance. */
+    /**
+     * Billing and the limit error must both reflect the configured allowance.
+     */
     async (limit) => {
       process.env.SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT = String(limit);
       const { service, transaction, totals } = setup(limit);
@@ -180,7 +194,9 @@ describe('FreeTransactionUsageService', () => {
       recordModel,
     } = setup(13, ['Expense:1']);
     await uow.withTransaction(
-      /** Emulates import rows that reuse an outer database transaction. */
+      /**
+       * Emulates import rows that reuse an outer database transaction.
+       */
       async (trx) => {
         service.beginBatch(trx);
         await service.track(trx, 'SaleInvoice', 1);
@@ -188,7 +204,9 @@ describe('FreeTransactionUsageService', () => {
         await service.track(trx, 'Expense', 1);
         await service.trackEdit(trx);
         await uow.withTransaction(
-          /** A bill and an invoice may have the same numeric ID. */
+          /**
+           * A bill and an invoice may have the same numeric ID.
+           */
           (inner) => service.track(inner, 'Bill', 1),
           trx,
         );
@@ -219,11 +237,15 @@ describe('FreeTransactionUsageService', () => {
 
   it.each(['CashflowTransaction', 'BillPayment', 'PaymentReceive'])(
     'counts the feed once and remembers the generated %s for future edits',
-    /** Matching and categorization generate documents before the final feed event. */
+    /**
+     * Matching and categorization generate documents before the final feed event.
+     */
     async (type) => {
       const { service, uow, totals, query } = setup(14, ['BankFeed:3']);
       await uow.withTransaction(
-        /** Includes a previously matched row and a duplicate input. */
+        /**
+         * Includes a previously matched row and a duplicate input.
+         */
         async (trx) => {
           service.beginBatch(trx);
           await service.track(trx, type, 42);
@@ -247,7 +269,9 @@ describe('FreeTransactionUsageService', () => {
       { usageKey: 'CashflowTransaction:42', units: 0 },
     ]);
     await uow.withTransaction(
-      /** One grouped undo deletes a generated cashflow and restores both feeds. */
+      /**
+       * One grouped undo deletes a generated cashflow and restores both feeds.
+       */
       async (trx) => {
         service.beginBatch(trx);
         await service.trackDelete(trx, 'BankFeed', 7);
@@ -275,7 +299,9 @@ describe('FreeTransactionUsageService', () => {
   it('cannot restore a slot without a recorded charge', async () => {
     const { service, uow, totals, query } = setup(8);
     await uow.withTransaction(
-      /** No new reference survives this transaction. */
+      /**
+       * No new reference survives this transaction.
+       */
       async (trx) => {
         service.beginBatch(trx);
         await service.trackDelete(trx, 'Expense', 1);
@@ -296,7 +322,9 @@ describe('FreeTransactionUsageService', () => {
       'BankFeed:8',
     ]);
     await uow.withTransaction(
-      /** Undo two matches and post one of them again with a new feed row. */
+      /**
+       * Undo two matches and post one of them again with a new feed row.
+       */
       async (trx) => {
         service.beginBatch(trx);
         await service.trackDelete(trx, 'BankFeed', 7);
@@ -346,7 +374,9 @@ describe('FreeTransactionUsageService', () => {
     totals.patch.mockRejectedValueOnce(error);
     await expect(
       uow.withTransaction(
-        /** Attempts to delete the last counted bill. */
+        /**
+         * Attempts to delete the last counted bill.
+         */
         (trx) => service.trackDelete(trx, 'Bill', 2),
       ),
     ).rejects.toBe(error);
@@ -360,7 +390,9 @@ describe('FreeTransactionUsageService', () => {
     const { service, uow, transaction, query, totals } = setup(14);
     await expect(
       uow.withTransaction(
-        /** Two distinct feed rows require two remaining slots. */
+        /**
+         * Two distinct feed rows require two remaining slots.
+         */
         (trx) => service.trackBankFeeds(trx, [7, 8]),
       ),
     ).rejects.toMatchObject({
@@ -383,7 +415,9 @@ describe('FreeTransactionUsageService', () => {
   it('allows a previously counted reference at the cap', async () => {
     const { service, uow, totals, query } = setup(15, ['BankFeed:7']);
     await uow.withTransaction(
-      /** Recategorization generates a different cashflow for the same feed. */
+      /**
+       * Recategorization generates a different cashflow for the same feed.
+       */
       async (trx) => {
         service.beginBatch(trx);
         await service.track(trx, 'CashflowTransaction', 19);
@@ -404,7 +438,9 @@ describe('FreeTransactionUsageService', () => {
     totals.select.mockResolvedValue(undefined);
     await expect(service.getUsage(9)).resolves.toEqual({ used: 0, limit: 15 });
     await uow.withTransaction(
-      /** Emulates an organization whose first action after rollout is an edit. */
+      /**
+       * Emulates an organization whose first action after rollout is an edit.
+       */
       (trx) => service.trackEdit(trx),
     );
     expect(access.requiresTransactionLimit).toHaveBeenCalledWith(9);
@@ -421,7 +457,9 @@ describe('FreeTransactionUsageService', () => {
     access.requiresTransactionLimit.mockRejectedValueOnce(error);
     await expect(
       uow.withTransaction(
-        /** Represents a background edit that runs without an HTTP guard. */
+        /**
+         * Represents a background edit that runs without an HTTP guard.
+         */
         (trx) => service.trackEdit(trx),
       ),
     ).rejects.toBe(error);
@@ -464,7 +502,9 @@ describe('FreeTransactionUsageService', () => {
     transaction.commit.mockRejectedValueOnce(error);
     await expect(
       uow.withTransaction(
-        /** Saves a new invoice within the tenant transaction. */
+        /**
+         * Saves a new invoice within the tenant transaction.
+         */
         (trx) => service.track(trx, 'SaleInvoice', 5),
       ),
     ).rejects.toBe(error);
@@ -479,7 +519,9 @@ describe('FreeTransactionUsageService', () => {
   /** A separate transaction follows only a real commit, including previews that resolve successfully. */
   it.each([true, false])(
     'settles the separate transaction when preview is %s',
-    /** Both outcomes resolve Knex executionPromise but have different effects on usage. */
+    /**
+     * Both outcomes resolve Knex executionPromise but have different effects on usage.
+     */
     async (preview) => {
       const { service, systemTrx, system, transaction, usageModel } = setup(1, [
         'Bill:1',
@@ -505,7 +547,9 @@ describe('FreeTransactionUsageService', () => {
     system.host = 'billing-host';
     await expect(
       uow.withTransaction(
-        /** Attempts a new posting with an exhausted allowance. */
+        /**
+         * Attempts a new posting with an exhausted allowance.
+         */
         (trx) => service.track(trx, 'Bill', 1),
       ),
     ).rejects.toMatchObject({
@@ -524,7 +568,9 @@ describe('FreeTransactionUsageService', () => {
       false,
     );
     await uow.withTransaction(
-      /** A paid organization can create another financial transaction. */
+      /**
+       * A paid organization can create another financial transaction.
+       */
       async (trx) => {
         await service.track(trx, 'Expense', 20);
         await service.trackDelete(trx, 'Expense', 1);

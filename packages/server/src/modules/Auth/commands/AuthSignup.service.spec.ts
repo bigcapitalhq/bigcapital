@@ -6,7 +6,9 @@ import type { TenantsManagerService } from '@/modules/TenantDBManager/TenantsMan
 import { AccountEmailPolicy } from '../email.policy';
 import { AuthSignupService } from './AuthSignup.service';
 
-/** Builds a signup service with observable user and tenant storage. */
+/**
+ * Builds a signup service with observable user and tenant storage.
+ */
 function createService({
   blockDisposableEmails = true,
   signupDisabled = false,
@@ -67,7 +69,9 @@ describe('AuthSignupService email policy', () => {
     'user@maildrop.cc',
   ])(
     'rejects %s before checking for existing users or creating a tenant',
-    /** Verifies that the restriction runs even when signup is open. */
+    /**
+     * Verifies that the restriction runs even when signup is open.
+     */
     async (email) => {
       const { service, query, createTenant } = createService();
       await expect(
@@ -101,7 +105,9 @@ describe('AuthSignupService email policy', () => {
     'user+alias@team.example.org',
   ])(
     'allows %s',
-    /** Checks that only complete domain labels match. */
+    /**
+     * Checks that only complete domain labels match.
+     */
     async (email) => {
       const { service } = createService();
       await expect(

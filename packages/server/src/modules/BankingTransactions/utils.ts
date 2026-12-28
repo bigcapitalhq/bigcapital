@@ -77,7 +77,9 @@ export const validateUncategorizedTransactionsNotExcluded = (
   }
 };
 
-/** Rejects missing or incomplete links before reversing a categorization. */
+/**
+ * Rejects missing or incomplete links before reversing a categorization.
+ */
 export const validateTransactionShouldBeCategorized = (
   transaction: UncategorizedBankTransaction | undefined,
 ) => {

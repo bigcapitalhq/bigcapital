@@ -12,7 +12,9 @@ export class GetSettingsService {
     private readonly configService: ConfigService,
   ) {}
 
-  /** Returns public preferences without the internal license record. */
+  /**
+   * Returns public preferences without the internal license record.
+   */
   public async execute() {
     const settings = (await this.settingsStore()).all();
     const smsConfig = this.configService.get('sms', {
@@ -26,7 +28,9 @@ export class GetSettingsService {
 
     return [
       ...settings.filter(
-        /** Hide legacy organization credentials from ordinary settings. */
+        /**
+         * Hide legacy organization credentials from ordinary settings.
+         */
         (setting) => setting.group !== 'enterprise',
       ),
       {

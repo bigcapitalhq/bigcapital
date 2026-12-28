@@ -4,7 +4,9 @@ import type { OpForPath, OpRequestBody, OpResponseBody } from "./utils";
 const validatePath = "/api/enterprise-license/validate";
 type ValidateLicense = OpForPath<typeof validatePath, "post">;
 
-/** Activates a self-hosted license for all organizations on the server. */
+/**
+ * Activates a self-hosted license for all organizations on the server.
+ */
 export async function validateEnterpriseLicense(
   fetcher: ApiFetcher,
   body: OpRequestBody<ValidateLicense>,
@@ -17,7 +19,9 @@ export async function validateEnterpriseLicense(
 const revokePath = "/api/enterprise-license/revoke";
 type RevokeLicense = OpForPath<typeof revokePath, "post">;
 
-/** Removes the matching Enterprise key from the self-hosted installation. */
+/**
+ * Removes the matching Enterprise key from the self-hosted installation.
+ */
 export async function revokeEnterpriseLicense(
   fetcher: ApiFetcher,
   body: OpRequestBody<RevokeLicense>,

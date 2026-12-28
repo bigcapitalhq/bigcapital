@@ -121,7 +121,9 @@ describe('Import tracking', () => {
       .overrideProvider(POSTHOG_PROVIDER)
       .useValue({ capture })
       .useMocker(
-        /** File parsing, sample downloads and metadata lookups are outside this flow. */
+        /**
+         * File parsing, sample downloads and metadata lookups are outside this flow.
+         */
         () => ({}),
       )
       .compile();
@@ -144,11 +146,15 @@ describe('Import tracking', () => {
     await moduleRef.close();
   });
 
-  /** Run the workflow in an authenticated workspace and flush asynchronous captures. */
+  /**
+   * Run the workflow in an authenticated workspace and flush asynchronous captures.
+   */
   async function run(work: () => Promise<void>) {
     const cls = moduleRef.get(ClsService);
     await cls.run(
-      /** Bind the authenticated actor for the import. */
+      /**
+       * Bind the authenticated actor for the import.
+       */
       async () => {
         cls.set('userId', 11);
         await work();
@@ -160,7 +166,9 @@ describe('Import tracking', () => {
   /** Only a fresh commit publishes the existing domain event, even when the response is replayed. */
   it('tracks the file through preview and one commit without sending file or row data', async () => {
     processFile.mockImplementationOnce(
-      /** Real previews run resource creation handlers inside a rolled-back transaction. */
+      /**
+       * Real previews run resource creation handlers inside a rolled-back transaction.
+       */
       async () => {
         await emitter.emitAsync(events.customers.onCreated, {});
         return { meta, params };
@@ -171,7 +179,9 @@ describe('Import tracking', () => {
       .mockResolvedValueOnce({ meta });
 
     await run(
-      /** Exercise all successful stages, including the cached result on retry. */
+      /**
+       * Exercise all successful stages, including the cached result on retry.
+       */
       async () => {
         await expect(
           app.import('customers', importId, params, 'csv'),
@@ -231,7 +241,9 @@ describe('Import tracking', () => {
   it('tracks upload, mapping and preview directly from their services', async () => {
     processFile.mockResolvedValueOnce({ meta, params });
     await run(
-      /** Call the services as an internal import workflow would. */
+      /**
+       * Call the services as an internal import workflow would.
+       */
       async () => {
         await moduleRef
           .get(ImportFileUploadService)
@@ -258,7 +270,9 @@ describe('Import tracking', () => {
     processFile.mockResolvedValueOnce({ meta, params });
     rollback.mockRejectedValueOnce(new Error('rollback failed'));
     await run(
-      /** Preserve the original errors for the request failure interceptor. */
+      /**
+       * Preserve the original errors for the request failure interceptor.
+       */
       async () => {
         await expect(app.mapping(importId, mapping)).rejects.toThrow(
           'mapping failed',
@@ -272,7 +286,9 @@ describe('Import tracking', () => {
   /** Link a failed request to the file without sending exception details or the import ID. */
   it('identifies failed stages without capturing private data', async () => {
     await run(
-      /** Simulate a failed mapping and an early upload rejection. */
+      /**
+       * Simulate a failed mapping and an early upload rejection.
+       */
       async () => {
         await emitter.emitAsync(events.import.onFailed, {
           importId,
@@ -330,7 +346,9 @@ describe('Import tracking', () => {
       .mockResolvedValueOnce({ meta: blocked })
       .mockResolvedValueOnce({ meta });
     await run(
-      /** Simulate a refetch and a correction to the mapping. */
+      /**
+       * Simulate a refetch and a correction to the mapping.
+       */
       async () => {
         await app.preview(importId);
         await app.preview(importId);

@@ -74,7 +74,9 @@ const context: ChannelContext = {
   },
 };
 
-/** Produces a discounted order near midnight with taxable goods and a buyer surcharge. */
+/**
+ * Produces a discounted order near midnight with taxable goods and a buyer surcharge.
+ */
 function order(): WooOrder {
   return {
     id: 123,
@@ -129,7 +131,9 @@ function order(): WooOrder {
   };
 }
 
-/** Tests the exact evaluation shared by preview and posting. */
+/**
+ * Tests the exact evaluation shared by preview and posting.
+ */
 function plan(input: WooOrder, settings = context) {
   return planOrder(
     snapshotOrder(input, [], context.timezone, range),
@@ -138,7 +142,9 @@ function plan(input: WooOrder, settings = context) {
   );
 }
 
-/** Covers recognition dates, line amounts, and rate identity. */
+/**
+ * Covers recognition dates, line amounts, and rate identity.
+ */
 function approvedSale() {
   const { sale, issues } = plan(order());
   expect(issues).toEqual([]);
@@ -185,7 +191,9 @@ it('uses only the store item links when tracking products', () => {
   expect(issues).toEqual([]);
   expect(
     sale.lines.map(
-      /** Include the trailing fee in the check for unlinked lines. */
+      /**
+       * Include the trailing fee in the check for unlinked lines.
+       */
       (entry) => entry.itemId,
     ),
   ).toEqual([73, undefined, 75, 73, undefined]);
@@ -217,7 +225,9 @@ it('checks product identity only for tracked postings', () => {
   expect(matchesPostedSale(original, trackedSaleHash(original))).toBe(true);
 });
 
-/** Checks the collection evidence and payment identity required for cash on delivery. */
+/**
+ * Checks the collection evidence and payment identity required for cash on delivery.
+ */
 function cashOnDelivery() {
   const input = {
     ...order(),
@@ -263,7 +273,9 @@ it(
   cashOnDelivery,
 );
 
-/** A mapping alone cannot turn an unknown payment into a confirmed collection. */
+/**
+ * A mapping alone cannot turn an unknown payment into a confirmed collection.
+ */
 function unverifiedGateway() {
   const input = { ...order(), payment_method: 'unknown_method' };
   const mapped = {
@@ -279,7 +291,9 @@ function unverifiedGateway() {
 }
 it('retains the payment evidence rules for non-cash orders', unverifiedGateway);
 
-/** Accepts a whole-unit order in every currency, including zero-decimal codes. */
+/**
+ * Accepts a whole-unit order in every currency, including zero-decimal codes.
+ */
 function catalogCurrencies() {
   const input = order();
   for (const [currency, metadata] of Object.entries(Currencies)) {
@@ -293,7 +307,9 @@ it(
   catalogCurrencies,
 );
 
-/** Checks that significant fractional units survive all source totals and tax checks. */
+/**
+ * Checks that significant fractional units survive all source totals and tax checks.
+ */
 function dinarOrder(currency: string): WooOrder {
   const input = order();
   input.currency = currency;
@@ -323,7 +339,9 @@ function dinarOrder(currency: string): WooOrder {
   return input;
 }
 
-/** Uses the currency precision for all amounts and checks native tax storage separately. */
+/**
+ * Uses the currency precision for all amounts and checks native tax storage separately.
+ */
 function threeDecimalOrders(currency: string) {
   const settings = { ...context, currency };
   const input = dinarOrder(currency);
@@ -363,7 +381,9 @@ it.each(['LYD', 'KWD', 'IQD'])(
   threeDecimalOrders,
 );
 
-/** Keeps over-precision source amounts visible and blocks any rounding into a valid sale. */
+/**
+ * Keeps over-precision source amounts visible and blocks any rounding into a valid sale.
+ */
 function excessPrecision(currency: string, fee: string, total: string) {
   const input = order();
   input.currency = currency;
@@ -380,7 +400,9 @@ it.each([
   ['BTC', '1.00000001', '100.00000001'],
 ])('holds amounts that cannot be represented exactly for %s', excessPrecision);
 
-/** Verifies that discovery cannot bypass source or mapping holds. */
+/**
+ * Verifies that discovery cannot bypass source or mapping holds.
+ */
 function blockedOrders() {
   const input = order();
   const changes: Partial<WooOrder>[] = [
@@ -416,7 +438,9 @@ it(
   blockedOrders,
 );
 
-/** Counts duplicate provider refund summaries once and retains late refunds. */
+/**
+ * Counts duplicate provider refund summaries once and retains late refunds.
+ */
 function refundDiscovery() {
   const input = dinarOrder('LYD');
   input.refunds = [{ id: 13, total: '-10.00100000' }];
@@ -442,7 +466,9 @@ it(
   refundDiscovery,
 );
 
-/** Supplies a dated credit with no gateway payout unless WooCommerce confirms it. */
+/**
+ * Supplies a dated credit with no gateway payout unless WooCommerce confirms it.
+ */
 function refund(id: number, amount: string): WooRefund {
   return {
     id,
@@ -454,7 +480,9 @@ function refund(id: number, amount: string): WooRefund {
   };
 }
 
-/** Covers the local paid cash order, a manual partial credit and a later confirmed balance. */
+/**
+ * Covers the local paid cash order, a manual partial credit and a later confirmed balance.
+ */
 function cashRefunds() {
   const input = order();
   input.currency = 'LYD';
@@ -519,7 +547,9 @@ it(
   cashRefunds,
 );
 
-/** Preserves discounted merchandise, shipping and customer fee tax allocations down to the minor unit. */
+/**
+ * Preserves discounted merchandise, shipping and customer fee tax allocations down to the minor unit.
+ */
 function itemizedRefunds() {
   const input = dinarOrder('LYD');
   const credit = refund(40, '50.514');
@@ -576,7 +606,9 @@ it(
   itemizedRefunds,
 );
 
-/** Rejects missing, inconsistent and excessive amounts without rounding or inventing an allocation. */
+/**
+ * Rejects missing, inconsistent and excessive amounts without rounding or inventing an allocation.
+ */
 function invalidRefunds() {
   const input = order();
   const full = refund(42, '100');
@@ -625,19 +657,25 @@ function invalidRefunds() {
 }
 it('blocks conflicting, ambiguous or excessive refunds', invalidRefunds);
 
-/** Rejects reversed and oversized windows while including the end of the final day. */
+/**
+ * Rejects reversed and oversized windows while including the end of the final day.
+ */
 function dateBounds() {
   expect(range.to.toISOString()).toBe('2026-04-01T00:00:00.000Z');
   for (const toDate of ['2026-04-01', '2026-02-28']) {
     expect(
-      /** Try to extend or reverse the date range. */
+      /**
+       * Try to extend or reverse the date range.
+       */
       () => previewWindow({ fromDate: '2026-03-01', toDate }),
     ).toThrow(BadRequestException);
   }
 }
 it('limits scans to 31 complete UTC dates', dateBounds);
 
-/** Checks the actual application pipe for leaks from any invalid connection field. */
+/**
+ * Checks the actual application pipe for leaks from any invalid connection field.
+ */
 async function validationPrivacy() {
   const key = 'ck_' + '1'.repeat(40);
   const secret = 'cs_' + '2'.repeat(40);
@@ -648,7 +686,9 @@ async function validationPrivacy() {
       { type: 'body', metatype: AuthorizeWooCommerceDto },
     )
     .catch(
-      /** Inspect the same serialized response sent by the API. */
+      /**
+       * Inspect the same serialized response sent by the API.
+       */
       (error: BadRequestException) => JSON.stringify(error.getResponse()),
     );
   expect(result).toContain('name');

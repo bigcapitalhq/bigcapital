@@ -29,7 +29,9 @@ interface StockBalance {
 export class WooCommerceStockService {
   private readonly logger = new Logger(WooCommerceStockService.name);
 
-  /** Resolves credentials and current balances in the worker's tenant context. */
+  /**
+   * Resolves credentials and current balances in the worker's tenant context.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly tenancy: TenancyContext,
@@ -37,7 +39,9 @@ export class WooCommerceStockService {
     private readonly client: WooCommerceClient,
   ) {}
 
-  /** Selects changed inventory by unique SKU, or by unique name for items without a code. */
+  /**
+   * Selects changed inventory by unique SKU, or by unique name for items without a code.
+   */
   private pending(store: SalesChannel) {
     const db = this.tenantDb();
     const uniqueCodes = Item.query(db)
@@ -61,10 +65,14 @@ export class WooCommerceStockService {
       .alias('i')
       .leftJoin(checkpoints, 's.itemId', 'i.id')
       .where(
-        /** Duplicate item codes must never be resolved by picking one of their names. */
+        /**
+         * Duplicate item codes must never be resolved by picking one of their names.
+         */
         (eligible) =>
           eligible.whereIn('i.id', uniqueCodes).orWhere(
-            /** Only uncoded items can qualify on their name alone. */
+            /**
+             * Only uncoded items can qualify on their name alone.
+             */
             (uncoded) =>
               uncoded
                 .where(fn.coalesce(ref('i.code'), ''), 'not regexp', nonSpace)
@@ -73,7 +81,9 @@ export class WooCommerceStockService {
       )
       .whereNotNull('i.quantityOnHand')
       .where(
-        /** A scheduled scan never corrects WooCommerce-only changes to an already published balance. */
+        /**
+         * A scheduled scan never corrects WooCommerce-only changes to an already published balance.
+         */
         (changes) =>
           changes
             .whereNull('s.itemId')
@@ -100,7 +110,9 @@ export class WooCommerceStockService {
       .limit(batchSize);
   }
 
-  /** Stops an in-flight batch when the connection or its settings change. */
+  /**
+   * Stops an in-flight batch when the connection or its settings change.
+   */
   private async current(store: SalesChannel): Promise<boolean> {
     const match = await SalesChannel.query(this.tenantDb())
       .select('id')
@@ -115,7 +127,9 @@ export class WooCommerceStockService {
     return !!match;
   }
 
-  /** Rechecks the balance and prevents a name match from claiming another item's SKU. */
+  /**
+   * Rechecks the balance and prevents a name match from claiming another item's SKU.
+   */
   private async canWrite(
     store: SalesChannel,
     balance: StockBalance,
@@ -124,7 +138,9 @@ export class WooCommerceStockService {
     const items = await Item.query(this.tenantDb())
       .where(inventory)
       .where(
-        /** Include other eligible items that could claim the same store product. */
+        /**
+         * Include other eligible items that could claim the same store product.
+         */
         (candidates) => {
           candidates.where('id', balance.itemId);
           if (balance.sku.trim()) candidates.orWhere('code', balance.sku);
@@ -148,7 +164,9 @@ export class WooCommerceStockService {
     );
   }
 
-  /** Sends one bounded batch and signals when the queue should continue with another. */
+  /**
+   * Sends one bounded batch and signals when the queue should continue with another.
+   */
   async sync(channelId: number): Promise<boolean> {
     const db = this.tenantDb();
     const store = await SalesChannel.query(db).findOne({
@@ -180,7 +198,9 @@ export class WooCommerceStockService {
           credentials,
           { sku: balance.sku, name: balance.name },
           balance.quantity,
-          /** Ignore superseded balances or an opt-out during the store lookup. */
+          /**
+           * Ignore superseded balances or an opt-out during the store lookup.
+           */
           (target) => this.canWrite(store, balance, target),
         );
         if (result === 'stale') continue;

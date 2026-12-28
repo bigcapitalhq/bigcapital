@@ -11,7 +11,9 @@ interface StatementTransactionFilters {
   branchesIds?: number[];
 }
 
-/** Retrieves account debit and credit totals within the statement's ledger scope. */
+/**
+ * Retrieves account debit and credit totals within the statement's ledger scope.
+ */
 export const statementTransactionsQuery = (
   accountTransactionModel: TenantModelProxy<typeof AccountTransaction>,
   filters: StatementTransactionFilters,

@@ -7,7 +7,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class GetBankTransactionService {
-  /** Provides the tenant cashflows and detail formatter. */
+  /**
+   * Provides the tenant cashflows and detail formatter.
+   */
   constructor(
     @Inject(BankTransaction.name)
     private readonly bankTransactionModel: TenantModelProxy<
@@ -17,7 +19,9 @@ export class GetBankTransactionService {
     private readonly transformer: TransformerInjectable,
   ) {}
 
-  /** Returns the cashflow and the live feed and reconciliation links controlling its actions. */
+  /**
+   * Returns the cashflow and the live feed and reconciliation links controlling its actions.
+   */
   public async getBankTransaction(cashflowTransactionId: number) {
     const cashflow = this.bankTransactionModel();
     const transaction = await cashflow

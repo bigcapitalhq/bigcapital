@@ -24,7 +24,9 @@ describe('Mail platform sender', () => {
 
   it.each(['mail@platform.com', '<mail@platform.com>'])(
     'emits a single named From mailbox for %s',
-    /** Ensure commas and quotes in a display name survive MIME generation. */
+    /**
+     * Ensure commas and quotes in a display name survive MIME generation.
+     */
     async (address) => {
       process.env.MAIL_FROM_ADDRESS = address;
       process.env.MAIL_FROM_NAME = 'Acme, "Billing"';

@@ -23,7 +23,9 @@ import { TenancyContext } from '../Tenancy/TenancyContext.service';
 
 @Injectable()
 export class ImportFileUploadService {
-  /** Connect upload validation and storage to the import event bus. */
+  /**
+   * Connect upload validation and storage to the import event bus.
+   */
   constructor(
     private resourceService: ResourceService,
     private importFileCommon: ImportFileCommon,

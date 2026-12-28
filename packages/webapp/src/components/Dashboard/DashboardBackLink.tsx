@@ -10,7 +10,9 @@ interface DashboardBackLinkProps {
   dashboardBackLink: boolean | string;
 }
 
-/** Links the topbar back to the configured list or parent breadcrumb. */
+/**
+ * Links the topbar back to the configured list or parent breadcrumb.
+ */
 function DashboardBackLink({ dashboardBackLink }: DashboardBackLinkProps) {
   const history = useHistory();
   const breadcrumbs = useDashboardBreadcrumbs();

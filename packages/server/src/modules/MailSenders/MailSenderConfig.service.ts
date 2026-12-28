@@ -6,7 +6,9 @@ import { ResendDomains } from './ResendDomains.service';
 export class MailSenderConfig {
   readonly fallbackEmail: string;
 
-  /** Reads the platform address used when custom delivery is unavailable. */
+  /**
+   * Reads the platform address used when custom delivery is unavailable.
+   */
   constructor(
     private readonly provider: ResendDomains,
     config: ConfigService,
@@ -16,7 +18,9 @@ export class MailSenderConfig {
       (typeof from === 'string' ? from : from?.address) || '';
   }
 
-  /** Both transports are needed to verify a mailbox and deliver custom email. */
+  /**
+   * Both transports are needed to verify a mailbox and deliver custom email.
+   */
   get enabled(): boolean {
     return this.provider.enabled && Boolean(this.fallbackEmail);
   }

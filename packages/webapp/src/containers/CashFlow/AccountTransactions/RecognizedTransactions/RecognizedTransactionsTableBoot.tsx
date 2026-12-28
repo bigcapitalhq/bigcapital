@@ -25,7 +25,9 @@ const RecognizedTransactionsContext =
     {} as RecognizedTransactionsContextValue,
   );
 
-/** Selects the recognized transactions with stable row identities between page updates. */
+/**
+ * Selects the recognized transactions with stable row identities between page updates.
+ */
 function getRecognizedRows(page: BankTransactionsListPage) {
   return page.data ?? [];
 }

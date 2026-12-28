@@ -66,7 +66,9 @@ export class WooCommerceConnector implements ChannelConnector {
   readonly rules = wooCommerceRules;
   private readonly logger = new Logger(WooCommerceConnector.name);
 
-  /** Binds credentials and pending approvals to the administrative session. */
+  /**
+   * Binds credentials and pending approvals to the administrative session.
+   */
   constructor(
     @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
     private readonly tenancy: TenancyContext,
@@ -81,7 +83,9 @@ export class WooCommerceConnector implements ChannelConnector {
     private readonly modules: ModuleRef,
   ) {}
 
-  /** Reports approval readiness and suggests the first allowed store for local development. */
+  /**
+   * Reports approval readiness and suggests the first allowed store for local development.
+   */
   settings() {
     return {
       configured: this.secrets.isConfigured(),
@@ -90,29 +94,39 @@ export class WooCommerceConnector implements ChannelConnector {
     };
   }
 
-  /** Keeps unpaid WooCommerce states out of the ready queue. */
+  /**
+   * Keeps unpaid WooCommerce states out of the ready queue.
+   */
   isWaiting(status: string) {
     return ['pending', 'on-hold', 'checkout-draft'].includes(status);
   }
 
-  /** Names the invoice by immutable Woo ID, independent of the store's current label. */
+  /**
+   * Names the invoice by immutable Woo ID, independent of the store's current label.
+   */
   invoiceReference(channelId: number, orderId: string) {
     return 'WooCommerce ' + channelId + ' #' + orderId;
   }
 
-  /** Preserves all existing WooCommerce transaction claims across reconnections. */
+  /**
+   * Preserves all existing WooCommerce transaction claims across reconnections.
+   */
   transactionClaim(transactionId: string) {
     return fingerprint(this.provider, transactionId);
   }
 
-  /** Identifies the administrator and organization behind a protected approval request. */
+  /**
+   * Identifies the administrator and organization behind a protected approval request.
+   */
   private approvalOwner() {
     const userId = this.cls.get<number>('userId');
     if (!userId) throw new ForbiddenException();
     return JSON.stringify([this.tenancy.getOrganizationId(), userId]);
   }
 
-  /** Validates the intended store before redirecting the administrator to WooCommerce. */
+  /**
+   * Validates the intended store before redirecting the administrator to WooCommerce.
+   */
   async authorize(body: AuthorizeWooCommerceDto, origin?: string) {
     const { storeUrl, name, current } = await this.connectionSettings(body);
     return this.authorization.start(
@@ -122,7 +136,9 @@ export class WooCommerceConnector implements ChannelConnector {
     );
   }
 
-  /** Reuses the normal connection checks only after both parties have completed the flow. */
+  /**
+   * Reuses the normal connection checks only after both parties have completed the flow.
+   */
   async finishAuthorization(body: FinishWooCommerceDto, ability: Ability) {
     const { store, credentials } = await this.authorization.finish(
       body,
@@ -132,7 +148,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return this.connect({ ...store, ...credentials }, ability);
   }
 
-  /** Locks reconnections to the original store and the latest channel settings. */
+  /**
+   * Locks reconnections to the original store and the latest channel settings.
+   */
   private async connectionSettings(body: AuthorizeWooCommerceDto) {
     const storeUrl = canonicalStoreUrl(body.storeUrl);
     const name = body.name.trim();
@@ -164,7 +182,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return { storeUrl, name, current };
   }
 
-  /** Allows polling when WooCommerce cannot deliver hooks without replacing an existing live subscription. */
+  /**
+   * Allows polling when WooCommerce cannot deliver hooks without replacing an existing live subscription.
+   */
   private async registerHooks(
     storeUrl: string,
     credentials: WooCommerceCredentials,
@@ -188,7 +208,9 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Starts a catch-up read after connecting or resuming, leaving the periodic scan as a fallback. */
+  /**
+   * Starts a catch-up read after connecting or resuming, leaving the periodic scan as a fallback.
+   */
   async requestSync(channelId: number) {
     try {
       await this.syncQueue.enqueueStore(
@@ -202,7 +224,9 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Leave committed orders available for the next scheduled scan if Redis is unavailable. */
+  /**
+   * Leave committed orders available for the next scheduled scan if Redis is unavailable.
+   */
   async requestAutoPost(
     channelId: number,
     selection?: ChannelAutoPostSelection,
@@ -220,7 +244,9 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Checks the migration and native create permission before recording a tracking opt-in. */
+  /**
+   * Checks the migration and native create permission before recording a tracking opt-in.
+   */
   private trackingChange(
     type: 'product' | 'customer',
     current: boolean,
@@ -244,7 +270,9 @@ export class WooCommerceConnector implements ChannelConnector {
       : { customerTrackingEnabled: enabled, customerTrackingBy: actor };
   }
 
-  /** Keep the original posting authorization until the store explicitly opts out. */
+  /**
+   * Keep the original posting authorization until the store explicitly opts out.
+   */
   private postingChange(
     store: SalesChannel,
     enabled: boolean | undefined,
@@ -263,7 +291,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return { autoPostBy: actor };
   }
 
-  /** Records who enabled posting or tracking, restarting order history only on date changes and stock publishing only on explicit opt-in. */
+  /**
+   * Records who enabled posting or tracking, restarting order history only on date changes and stock publishing only on explicit opt-in.
+   */
   async savePreferences(
     {
       channelId,
@@ -350,7 +380,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return store.id;
   }
 
-  /** Applies the initial sync window and reports concurrent approvals of the same store. */
+  /**
+   * Applies the initial sync window and reports concurrent approvals of the same store.
+   */
   private async insertStore(
     trx: Knex.Transaction,
     settings: Partial<SalesChannel>,
@@ -375,7 +407,9 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Tests credentials and hooks before committing the connection and its accounting defaults together. */
+  /**
+   * Tests credentials and hooks before committing the connection and its accounting defaults together.
+   */
   private async connect(
     body: AuthorizeWooCommerceDto & WooCommerceCredentials,
     ability: Ability,
@@ -404,7 +438,9 @@ export class WooCommerceConnector implements ChannelConnector {
       };
       const { baseCurrency, timezone } = await this.tenancy.getTenantMetadata();
       channelId = await this.tenantDb().transaction(
-        /** Preserve reviewed mappings on rotation and seed previously unmapped stores once. */
+        /**
+         * Preserve reviewed mappings on rotation and seed previously unmapped stores once.
+         */
         async (trx) => {
           if (!current?.mappings) {
             // Keep request-scoped account commands out of the background sync worker.
@@ -438,7 +474,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return channelId;
   }
 
-  /** Invalidates routing and credentials before attempting remote cleanup. */
+  /**
+   * Invalidates routing and credentials before attempting remote cleanup.
+   */
   async disconnect(store: SalesChannel) {
     await this.channels.updateVersion(store, {
       status: 'disconnected',
@@ -459,12 +497,16 @@ export class WooCommerceConnector implements ChannelConnector {
     await this.hooks.retire(store);
   }
 
-  /** Keeps the user's manual accounting window distinct from automatic change detection. */
+  /**
+   * Keeps the user's manual accounting window distinct from automatic change detection.
+   */
   scan(store: SalesChannel, body: ChannelPreviewDto) {
     return this.scanWindow(store, previewWindow(body), true);
   }
 
-  /** Combines newly discovered refunds with older details needed to reconcile each order. */
+  /**
+   * Combines newly discovered refunds with older details needed to reconcile each order.
+   */
   private async refundsForOrders(
     store: SalesChannel,
     keys: WooCommerceCredentials,
@@ -478,7 +520,9 @@ export class WooCommerceConnector implements ChannelConnector {
       for (const summary of order.refunds) parents.set(summary.id, order.id);
     }
 
-    /** Refuse to attach a refund from another order to the current sale. */
+    /**
+     * Refuse to attach a refund from another order to the current sale.
+     */
     function add(refund: WooRefund) {
       const parent = parents.get(refund.id);
       if (
@@ -502,7 +546,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return byOrder;
   }
 
-  /** Re-read a notification's order or revalidate the sale and refund evidence before taking accounting locks. */
+  /**
+   * Re-read a notification's order or revalidate the sale and refund evidence before taking accounting locks.
+   */
   async changedOrder(store: SalesChannel, orderId: string) {
     const keys = this.secrets.decryptStore(
       store,
@@ -519,7 +565,9 @@ export class WooCommerceConnector implements ChannelConnector {
     return snapshotOrder(order, refunds.get(order.id), timezone || 'UTC');
   }
 
-  /** Scans both WooCommerce streams and fetches parents of refunds on older orders. */
+  /**
+   * Scans both WooCommerce streams and fetches parents of refunds on older orders.
+   */
   async scanWindow(
     store: SalesChannel,
     window: ReturnType<typeof previewWindow>,
@@ -559,7 +607,9 @@ export class WooCommerceConnector implements ChannelConnector {
       );
     const byOrder = await this.refundsForOrders(store, keys, orders, refunds);
     return orders.map(
-      /** Preserve refund evidence even if the parent order reports an older state. */
+      /**
+       * Preserve refund evidence even if the parent order reports an older state.
+       */
       (order) =>
         snapshotOrder(
           order,
@@ -570,7 +620,9 @@ export class WooCommerceConnector implements ChannelConnector {
     );
   }
 
-  /** Loads current catalog details once per unlinked product, retaining the order as a fallback. */
+  /**
+   * Loads current catalog details once per unlinked product, retaining the order as a fallback.
+   */
   async products(store: SalesChannel, orders: WooOrderSnapshot[]) {
     const ids = new Set<number>();
     for (const order of orders) {

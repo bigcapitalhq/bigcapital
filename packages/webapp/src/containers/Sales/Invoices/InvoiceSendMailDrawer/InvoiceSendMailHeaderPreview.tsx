@@ -4,7 +4,9 @@ import { useInvoiceSendMailBoot } from './InvoiceSendMailContentBoot';
 import type { ReactNode } from 'react';
 import { Box } from '@/components';
 
-/** Shows the invoice subject and the draft's current sender and recipients. */
+/**
+ * Shows the invoice subject and the draft's current sender and recipients.
+ */
 export function InvoiceSendMailHeaderPreview() {
   const subject = useSendInvoiceMailSubject();
   const { invoiceMailState } = useInvoiceSendMailBoot();
@@ -14,7 +16,9 @@ export function InvoiceSendMailHeaderPreview() {
   );
 }
 
-/** Keeps the email header visible for both invoice preview tabs. */
+/**
+ * Keeps the email header visible for both invoice preview tabs.
+ */
 export function InvoiceSendMailPreviewWithHeader({
   children,
 }: {

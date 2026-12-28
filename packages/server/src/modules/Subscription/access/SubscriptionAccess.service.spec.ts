@@ -8,7 +8,9 @@ interface ServiceOptions {
   subscription?: Record<string, unknown> | null;
 }
 
-/** Builds the subscription access service with a tenant and a mock subscription lookup. */
+/**
+ * Builds the subscription access service with a tenant and a mock subscription lookup.
+ */
 function createService({
   tenant = { id: 1 },
   subscription = null,
@@ -32,9 +34,13 @@ function createService({
   return { service, planSubscriptionQuery };
 }
 
-/** Builds a provider-backed Go subscription with optional overrides. */
+/**
+ * Builds a provider-backed Go subscription with optional overrides.
+ */
 const buildSubscription = (overrides: Record<string, unknown> = {}) => ({
-  /** Defaults to a currently active subscription. */
+  /**
+   * Defaults to a currently active subscription.
+   */
   active: () => true,
   stripeSubscriptionId: 'sub_123',
   lemonSubscriptionId: null,
@@ -46,7 +52,9 @@ const buildSubscription = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Builds a subscription whose feature access follows a legacy plan family. */
+/**
+ * Builds a subscription whose feature access follows a legacy plan family.
+ */
 const buildLegacySubscription = (
   familySlug: string,
   overrides: Record<string, unknown> = {},
@@ -107,7 +115,9 @@ describe('SubscriptionAccessService', () => {
       { stripeSubscriptionId: null, lemonSubscriptionId: 'legacy-1' },
     ])(
       'exempts paid plans and blocks lapsed plans before commit %o',
-      /** A lapsed paid plan stays read-only instead of restarting the allowance. */
+      /**
+       * A lapsed paid plan stays read-only instead of restarting the allowance.
+       */
       async (provider) => {
         for (const active of [true, false]) {
           const { service } = createService({

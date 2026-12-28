@@ -56,7 +56,9 @@ export const defaultExpense: ExpenseFormValues = {
   attachments: [],
 };
 
-/** Shows the errors returned when an expense cannot be saved. */
+/**
+ * Shows the errors returned when an expense cannot be saved.
+ */
 export const transformErrors = (
   errors: ExpenseErrorResponse[],
   { setErrors }: { setErrors: (errors: any) => void },

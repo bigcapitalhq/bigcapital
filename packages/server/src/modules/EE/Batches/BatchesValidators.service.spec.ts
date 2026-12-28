@@ -63,7 +63,9 @@ describe('required item batches', () => {
     ['onInventoryAdjustmentPublishing', 'oldInventoryAdjustment'],
   ] as const)(
     'checks current access to saved batch allocations on %s',
-    /** Prevents posting a draft whose allocations were saved before revocation. */
+    /**
+     * Prevents posting a draft whose allocations were saved before revocation.
+     */
     async (action, document) => {
       accessible.mockResolvedValueOnce(false);
       const entries = [{ itemId: 1, batchId: 5 }];

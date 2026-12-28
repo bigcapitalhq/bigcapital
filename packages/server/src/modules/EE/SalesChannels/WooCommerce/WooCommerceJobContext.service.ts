@@ -10,7 +10,9 @@ import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.con
 
 @Injectable()
 export class WooCommerceJobContext {
-  /** Share the same installation and tenant access checks across both WooCommerce queues. */
+  /**
+   * Share the same installation and tenant access checks across both WooCommerce queues.
+   */
   constructor(
     @Inject(TenantModel.name) private readonly tenants: typeof TenantModel,
     private readonly license: EnterpriseLicenseService,
@@ -19,7 +21,9 @@ export class WooCommerceJobContext {
     private readonly features: FeaturesManager,
   ) {}
 
-  /** Bind settings and worker operations to one job-local database without retaining an idle pool for every workspace. */
+  /**
+   * Bind settings and worker operations to one job-local database without retaining an idle pool for every workspace.
+   */
   async run<T>(
     organizationId: string,
     execute: () => Promise<T>,
@@ -30,7 +34,9 @@ export class WooCommerceJobContext {
 
     return this.cls.runWith(
       {},
-      /** Start without a browser user and release the tenant connection on all exit paths. */
+      /**
+       * Start without a browser user and release the tenant connection on all exit paths.
+       */
       async () => {
         this.cls.set('organizationId', organizationId);
         this.cls.set('tenantId', tenant.id);
@@ -38,7 +44,9 @@ export class WooCommerceJobContext {
         try {
           this.cls.setProxy(
             TENANCY_DB_CONNECTION,
-            /** Return only the pool owned by this job. */
+            /**
+             * Return only the pool owned by this job.
+             */
             () => db,
           );
           await this.cls.resolveProxyProviders([SETTINGS_PROVIDER]);

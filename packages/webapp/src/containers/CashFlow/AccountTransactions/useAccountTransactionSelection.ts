@@ -8,19 +8,25 @@ import type {
 
 type RegisterProps = BP_TableProps<AccountTransactionRow>;
 
-/** Distinguishes multiple ledger entries for the same posting by their original positions. */
+/**
+ * Distinguishes multiple ledger entries for the same posting by their original positions.
+ */
 function getRowId(transaction: AccountTransactionRow, index: number) {
   return `${transaction.referenceType}:${transaction.referenceId}:${index}`;
 }
 
-/** Keeps the selection keyed by source transaction even when a posting spans several rows. */
+/**
+ * Keeps the selection keyed by source transaction even when a posting spans several rows.
+ */
 export function useAccountTransactionSelection(
   transactions: AccountTransactionRow[],
   selectedIds: readonly (number | string)[],
   setSelectedIds: (ids: number[]) => void,
 ) {
   const links = useMemo(
-    /** Maps each selectable ledger row to the source ID used by the bulk action. */
+    /**
+     * Maps each selectable ledger row to the source ID used by the bulk action.
+     */
     () => {
       const ids = new Map<string, number>();
       for (const [index, transaction] of transactions.entries()) {
@@ -41,7 +47,9 @@ export function useAccountTransactionSelection(
   );
 
   const { rowSelection, selectedTransactionIds } = useMemo(
-    /** Selects all rows for each linked transaction still present in this account. */
+    /**
+     * Selects all rows for each linked transaction still present in this account.
+     */
     () => {
       const selected = new Set<number>();
       const rowSelection: BP_RowSelectionState = {};
@@ -58,7 +66,9 @@ export function useAccountTransactionSelection(
     [links, selectedIds],
   );
 
-  /** Applies only changed checkboxes so either row can deselect a shared posting. */
+  /**
+   * Applies only changed checkboxes so either row can deselect a shared posting.
+   */
   const onRowSelectionChange: RegisterProps['onRowSelectionChange'] = (
     update,
   ) => {
@@ -72,7 +82,9 @@ export function useAccountTransactionSelection(
     setSelectedIds([...ids]);
   };
 
-  /** Disables checkboxes for manual entries and matches. */
+  /**
+   * Disables checkboxes for manual entries and matches.
+   */
   const enableRowSelection: RegisterProps['enableRowSelection'] = (row) =>
     links.has(row.id);
 

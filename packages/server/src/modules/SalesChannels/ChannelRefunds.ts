@@ -25,7 +25,9 @@ export interface RefundLink
   returnedCreditId: number | null;
 }
 
-/** Requires the same permissions as creating the native credit and its payment. */
+/**
+ * Requires the same permissions as creating the native credit and its payment.
+ */
 export function canRefund(ability: Ability): boolean {
   return (
     ability.can(CreditNoteAction.Create, AbilitySubject.CreditNote) &&
@@ -33,18 +35,24 @@ export function canRefund(ability: Ability): boolean {
   );
 }
 
-/** A later confirmation of payment must not change the identity of the credit. */
+/**
+ * A later confirmation of payment must not change the identity of the credit.
+ */
 export function creditHash(refund: ChannelRefund) {
   return fingerprint(refund.id, refund.date, refund.amount, refund.lines);
 }
 
-/** Checks the complete refund history before creating any new financial document. */
+/**
+ * Checks the complete refund history before creating any new financial document.
+ */
 export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
   const refunds = order.refunds ?? [];
   const ids = new Set<string>();
   const precision = Math.min(currencyDecimals(order.currency), ledgerDecimals);
   const remaining = order.lines.map(
-    /** Cap each net and tax allocation independently at the original sale. */
+    /**
+     * Cap each net and tax allocation independently at the original sale.
+     */
     (line) => ({ amount: bignumber(line.amount), tax: bignumber(line.tax) }),
   );
   let total = bignumber(0);
@@ -90,7 +98,9 @@ export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
   }
   for (const claim of claims) {
     const refund = refunds.find(
-      /** Require the original credit to remain present in the provider history. */
+      /**
+       * Require the original credit to remain present in the provider history.
+       */
       (entry) => entry.id === claim.refundId,
     );
     if (!refund || creditHash(refund) !== claim.creditHash)
@@ -100,7 +110,9 @@ export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
   }
 }
 
-/** Projects only source amounts and verified document links into the order dialog. */
+/**
+ * Projects only source amounts and verified document links into the order dialog.
+ */
 export function presentRefunds(
   order: OrderSnapshot,
   claims: RefundLink[],
@@ -109,10 +121,14 @@ export function presentRefunds(
 ): ChannelRefundDto[] | undefined {
   if (!order.refunds?.length && !claims.length) return;
   const refunds = (order.refunds ?? []).map(
-    /** Hide private allocations and the user who approved each claim. */
+    /**
+     * Hide private allocations and the user who approved each claim.
+     */
     ({ id, date, amount, paid }) => {
       const claim = claims.find(
-        /** Match the store refund across all scan windows. */
+        /**
+         * Match the store refund across all scan windows.
+         */
         (entry) => entry.refundId === id,
       );
       if (

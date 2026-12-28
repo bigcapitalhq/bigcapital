@@ -8,7 +8,9 @@ it.each([
   ['receipt.png', 'receipt.png'],
 ])(
   'preserves the original upload name for %s',
-  /** Check multipart filenames as well as names already decoded by the client. */
+  /**
+   * Check multipart filenames as well as names already decoded by the client.
+   */
   async (originalname, expected) => {
     const insert = jest.fn();
     const model = jest

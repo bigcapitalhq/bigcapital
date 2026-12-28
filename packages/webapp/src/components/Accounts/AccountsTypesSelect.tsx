@@ -41,7 +41,9 @@ function AccountTypeItemRenderer(
       }}
       portalClassName={styles.helpTooltip}
       renderTarget={
-        /** Keep the menu item as a direct child of the list for keyboard navigation. */
+        /**
+         * Keep the menu item as a direct child of the list for keyboard navigation.
+         */
         ({ isOpen, ref: tooltipRef, ...targetProps }) => (
           <MenuItem
             {...targetProps}
@@ -62,7 +64,9 @@ function AccountTypeItemRenderer(
   );
 }
 
-/** Renders the account type picker with the caller's button attributes. */
+/**
+ * Renders the account type picker with the caller's button attributes.
+ */
 export function AccountsTypesSelect({
   buttonProps,
   popoverProps,
@@ -80,7 +84,9 @@ export function AccountsTypesSelect({
       resetOnClose
       popoverProps={{
         ...popoverProps,
-        /** Start each search at the selected account type. */
+        /**
+         * Start each search at the selected account type.
+         */
         onOpening: (node: HTMLElement) => {
           setActiveItem(undefined);
           popoverProps?.onOpening?.(node);

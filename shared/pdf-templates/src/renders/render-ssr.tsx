@@ -4,7 +4,9 @@ import { extractCritical } from '@emotion/server';
 import { OpenSansFontLink } from '../constants';
 import { PaperTemplateLayout } from '../components/PaperTemplateLayout';
 
-/** Render a static PDF document with scripts blocked before any template content. */
+/**
+ * Render a static PDF document with scripts blocked before any template content.
+ */
 export const renderSSR = (children: React.ReactNode) => {
   const key = 'invoice-paper-template';
   const cache = createCache({ key });

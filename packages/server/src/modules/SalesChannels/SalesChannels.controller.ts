@@ -27,25 +27,33 @@ import type { ChannelConnector } from './ChannelConnector';
 export type ChannelRequest = Request & { ability: Ability };
 
 export abstract class ChannelOperations {
-  /** Binds every inherited route to the provider selected by its controller. */
+  /**
+   * Binds every inherited route to the provider selected by its controller.
+   */
   protected constructor(
     protected readonly channels: SalesChannelsService,
     private readonly connector: ChannelConnector,
   ) {}
 
-  /** Returns the latest store preview without contacting the provider. */
+  /**
+   * Returns the latest store preview without contacting the provider.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Get()
   getChannel(@Req() request: ChannelRequest, @Query() query: ChannelQueryDto) {
     return this.register(request, query.channelId);
   }
 
-  /** Returns the exact store that handled a command, even if another connection was just added. */
+  /**
+   * Returns the exact store that handled a command, even if another connection was just added.
+   */
   protected register(request: ChannelRequest, channelId?: number | null) {
     return this.channels.getChannel(request.ability, this.connector, channelId);
   }
 
-  /** Pauses, resumes or disconnects the store without deleting import history. */
+  /**
+   * Pauses, resumes or disconnects the store without deleting import history.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('status')
   @HttpCode(200)
@@ -57,7 +65,9 @@ export abstract class ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Saves verified account, customer and tax mappings. */
+  /**
+   * Saves verified account, customer and tax mappings.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Put('mappings')
   async saveMappings(
@@ -68,7 +78,9 @@ export abstract class ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Syncs a bounded window and applies refunds to previously approved sales. */
+  /**
+   * Syncs a bounded window and applies refunds to previously approved sales.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('preview')
   @HttpCode(200)
@@ -80,7 +92,9 @@ export abstract class ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Excludes or restores a selection of unposted orders in one transaction. */
+  /**
+   * Excludes or restores a selection of unposted orders in one transaction.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('records/bulk-action')
   @HttpCode(200)
@@ -92,7 +106,9 @@ export abstract class ChannelOperations {
     return this.register(request, channelId);
   }
 
-  /** Applies a reviewed order action or confirms an actual manual return of funds. */
+  /**
+   * Applies a reviewed order action or confirms an actual manual return of funds.
+   */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('records/:id/action')
   @HttpCode(200)

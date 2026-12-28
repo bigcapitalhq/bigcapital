@@ -16,7 +16,9 @@ const accounts = [
   { id: 5, name: 'Fees', parentAccountId: 2 },
 ];
 
-/** Uses the real account filters and graph with a fixed set of query results. */
+/**
+ * Uses the real account filters and graph with a fixed set of query results.
+ */
 function createService(matchingIds: number[]) {
   const matches = accounts.filter(({ id }) => matchingIds.includes(id));
   class TestAccount extends Account {

@@ -6,13 +6,17 @@ import { UncategorizeBankTransactionService } from './UncategorizeBankTransactio
 
 @Injectable()
 export class UncategorizeBankTransactionsBulk {
-  /** Shares a transaction across the selected postings. */
+  /**
+   * Shares a transaction across the selected postings.
+   */
   constructor(
     private readonly uow: UnitOfWork,
     private readonly uncategorizeTransactionService: UncategorizeBankTransactionService,
   ) {}
 
-  /** Reverses each posting once and rolls back the batch if any posting is locked. */
+  /**
+   * Reverses each posting once and rolls back the batch if any posting is locked.
+   */
   public async uncategorizeBulk(uncategorizedTransactionId: number | number[]) {
     const ids = new Set<number>(castArray(uncategorizedTransactionId));
     return this.uow.withTransaction(

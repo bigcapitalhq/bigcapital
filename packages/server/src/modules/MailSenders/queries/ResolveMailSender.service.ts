@@ -8,7 +8,9 @@ import { MailSender } from '../models/MailSender';
 export class ResolveMailSenderService {
   private readonly logger = new Logger(ResolveMailSenderService.name);
 
-  /** Checks the tenant and provider before allowing custom delivery. */
+  /**
+   * Checks the tenant and provider before allowing custom delivery.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
@@ -16,7 +18,9 @@ export class ResolveMailSenderService {
     private readonly domainSync: SyncMailDomainService,
   ) {}
 
-  /** Confirms the queued selection and live domain status before allowing a custom From header. */
+  /**
+   * Confirms the queued selection and live domain status before allowing a custom From header.
+   */
   async resolveSender(
     email: string,
   ): Promise<{ address: string; name: string } | null> {

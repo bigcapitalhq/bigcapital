@@ -50,12 +50,16 @@ export interface BudgetVsActualFormValues {
   [key: string]: unknown;
 }
 
-/** Resolves a saved selection to an available report filter. */
+/**
+ * Resolves a saved selection to an available report filter.
+ */
 const getAccountFilterOption = (key: unknown) =>
   accountFilterOptions.find((option) => option.key === key) ??
   defaultAccountFilterOption;
 
-/** Builds the dropdown items using the current report language. */
+/**
+ * Builds the dropdown items using the current report language.
+ */
 export const getBudgetVsActualAccountFilterItems = () =>
   accountFilterOptions.map(({ key, label, hint }) => ({
     key,
@@ -63,7 +67,9 @@ export const getBudgetVsActualAccountFilterItems = () =>
     description: intl.get(hint),
   }));
 
-/** Converts the selected account mode to the report query flags. */
+/**
+ * Converts the selected account mode to the report query flags.
+ */
 export const getBudgetVsActualAccountFilter = (key: unknown) => {
   const { budgetAccounts, noneTransactions } = getAccountFilterOption(key);
   return { budgetAccounts, noneTransactions };

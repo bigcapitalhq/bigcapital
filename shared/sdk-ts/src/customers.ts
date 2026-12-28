@@ -37,7 +37,9 @@ export async function fetchCustomer(fetcher: ApiFetcher, id: number): Promise<Cu
   return data;
 }
 
-/** Creates a customer and returns the saved record with its assigned ID. */
+/**
+ * Creates a customer and returns the saved record with its assigned ID.
+ */
 export async function createCustomer(
   fetcher: ApiFetcher,
   values: CreateCustomerBody

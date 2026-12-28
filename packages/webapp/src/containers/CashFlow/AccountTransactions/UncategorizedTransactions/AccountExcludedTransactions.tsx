@@ -8,13 +8,17 @@ import type { WithBankingActionsProps } from '../../withBankingActions';
 interface AccountExcludedTransactionsProps
   extends Pick<WithBankingActionsProps, 'resetExcludedTransactionsSelected'> {}
 
-/** Supplies the excluded feed and clears its selection on leaving the tab. */
+/**
+ * Supplies the excluded feed and clears its selection on leaving the tab.
+ */
 function AccountExcludedTransactionsRoot({
   // #withBankingActions
   resetExcludedTransactionsSelected,
 }: AccountExcludedTransactionsProps) {
   useEffect(
-    /** Clears pending bulk restores when leaving this feed. */
+    /**
+     * Clears pending bulk restores when leaving this feed.
+     */
     () => () => {
       resetExcludedTransactionsSelected();
     },

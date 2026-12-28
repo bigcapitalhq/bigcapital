@@ -40,7 +40,9 @@ describe('Aging summary query modifiers', () => {
       ['overdueBillsFromDate', '`due_date` < ?'],
     ])(
       'filters opened bills as of the report date in %s',
-      /** Keeps the undated fallback inside the other report filters. */
+      /**
+       * Keeps the undated fallback inside the other report filters.
+       */
       (modifier, dueDateFilter) => {
         const { sql, bindings } = Bill.query(db)
           .modify(modifier, asDate)

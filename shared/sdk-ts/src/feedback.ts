@@ -7,7 +7,9 @@ export type SubmitFeedbackRequest = OpRequestBody<
   OpForPath<typeof FEEDBACK_PATH, 'post'>
 >;
 
-/** Submit one product feedback message with an optional face rating. */
+/**
+ * Submit one product feedback message with an optional face rating.
+ */
 export async function submitFeedback(
   fetcher: ApiFetcher,
   feedback: SubmitFeedbackRequest,

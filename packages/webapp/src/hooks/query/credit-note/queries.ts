@@ -440,7 +440,9 @@ export function useSendCreditNoteMail(
   });
 }
 
-/** Loads sender options and defaults for each new credit note email draft. */
+/**
+ * Loads sender options and defaults for each new credit note email draft.
+ */
 export function useCreditNoteMailState(
   creditNoteId: number,
   props?: UseQueryOptions<CreditNoteMailStateResponse, Error>,

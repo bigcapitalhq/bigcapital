@@ -82,7 +82,9 @@ export interface ChannelDialogProps<
   submit: (action: ChannelAction) => void;
 }
 
-/** Isolates open forms and credentials when the user switches workspaces. */
+/**
+ * Isolates open forms and credentials when the user switches workspaces.
+ */
 export default function SalesChannelsPage() {
   const organizationId = useAuthOrganizationId();
   const userId = useAuthUserId();
@@ -96,7 +98,9 @@ export default function SalesChannelsPage() {
   );
 }
 
-/** Handles the browser return before choosing a register, including the first store in an organization. */
+/**
+ * Handles the browser return before choosing a register, including the first store in an organization.
+ */
 function Transactions({ storageKey }: { storageKey: string }) {
   const directory = useConnections();
   const { update, finishingAuthorization } = useChannelCommands();
@@ -112,21 +116,29 @@ function Transactions({ storageKey }: { storageKey: string }) {
   );
   const selected =
     stores.find(
-      /** A direct link can select even a disconnected store. */
+      /**
+       * A direct link can select even a disconnected store.
+       */
       (store) => store.id === requested,
     ) ??
     stores.find(
-      /** Restore the last store only if it still belongs to this organization. */
+      /**
+       * Restore the last store only if it still belongs to this organization.
+       */
       (store) => store.id === remembered,
     ) ??
     stores.find(
-      /** Prefer an active register for the first visit. */
+      /**
+       * Prefer an active register for the first visit.
+       */
       (store) => store.status === 'connected',
     ) ??
     stores[0];
 
   useEffect(
-    /** Remember direct links as well as manual choices. */
+    /**
+     * Remember direct links as well as manual choices.
+     */
     () => {
       if (selected && remembered !== selected.id && !finishingAuthorization)
         remember(selected.id);
@@ -134,7 +146,9 @@ function Transactions({ storageKey }: { storageKey: string }) {
     [selected, remembered, remember, finishingAuthorization],
   );
 
-  /** Preserve unrelated query parameters and the fragment when switching stores. */
+  /**
+   * Preserve unrelated query parameters and the fragment when switching stores.
+   */
   function selectStore(id: number, replace = false) {
     const current = history.location;
     const params = new URLSearchParams(current.search);
@@ -144,7 +158,9 @@ function Transactions({ storageKey }: { storageKey: string }) {
     else history.push(next);
   }
 
-  /** Select only the ID confirmed by the authenticated approval response. */
+  /**
+   * Select only the ID confirmed by the authenticated approval response.
+   */
   async function finish(action: ChannelAction) {
     if (action.type !== 'finish') return;
     try {
@@ -197,7 +213,9 @@ function Transactions({ storageKey }: { storageKey: string }) {
   );
 }
 
-/** Shows the current store, setup controls and previously scanned orders. */
+/**
+ * Shows the current store, setup controls and previously scanned orders.
+ */
 function StorePanel({
   connection,
   stores,
@@ -210,9 +228,13 @@ function StorePanel({
   const channelId = connection.id;
   const dismissDrawer = useDispatchAction(closeDrawer);
   useEffect(
-    /** Native document drawers live in Redux and otherwise survive a register change. */
+    /**
+     * Native document drawers live in Redux and otherwise survive a register change.
+     */
     () => {
-      /** Close documents from the previous store when leaving this register. */
+      /**
+       * Close documents from the previous store when leaving this register.
+       */
       return () => {
         for (const drawer of [
           DRAWERS.INVOICE_DETAILS,
@@ -240,68 +262,94 @@ function StorePanel({
     DEFAULT_TABLE_SIZE,
   );
 
-  /** Refreshes the saved register without reading from WooCommerce. */
+  /**
+   * Refreshes the saved register without reading from WooCommerce.
+   */
   function retry() {
     void channel.refetch();
   }
 
-  /** Deselect orders before a filter change can hide them. */
+  /**
+   * Deselect orders before a filter change can hide them.
+   */
   function changeFilters(next: OrderFilters) {
     clearSelection();
     setFilters(next);
   }
 
-  /** Remove all checked orders, including selections on other pages. */
+  /**
+   * Remove all checked orders, including selections on other pages.
+   */
   function clearSelection() {
     setSelection(undefined);
   }
 
-  /** Opens the connection form for first-time approval or reconnection. */
+  /**
+   * Opens the connection form for first-time approval or reconnection.
+   */
   function connect() {
     setPanel('connect');
   }
 
-  /** Confirms removal of the local credentials. */
+  /**
+   * Confirms removal of the local credentials.
+   */
   function disconnect() {
     setPanel('disconnect');
   }
 
-  /** Syncs orders and refunds immediately using the store's saved start date. */
+  /**
+   * Syncs orders and refunds immediately using the store's saved start date.
+   */
   function syncOrders() {
     void submit({ type: 'sync' });
   }
 
-  /** Opens the accounting choices for discovered gateways and rates. */
+  /**
+   * Opens the accounting choices for discovered gateways and rates.
+   */
   function mappings() {
     setPanel('mappings');
   }
 
-  /** Opens the current store's sync preferences, including while paused. */
+  /**
+   * Opens the current store's sync preferences, including while paused.
+   */
   function preferences() {
     setPanel('preferences');
   }
 
-  /** Shows the selected store's connection and sync details. */
+  /**
+   * Shows the selected store's connection and sync details.
+   */
   function showStatus() {
     setPanel('status');
   }
 
-  /** Keeps the active dialog mounted until the request finishes. */
+  /**
+   * Keeps the active dialog mounted until the request finishes.
+   */
   function close() {
     if (!busy) setPanel(null);
   }
 
-  /** Cancel just the warning when it was opened from order details. */
+  /**
+   * Cancel just the warning when it was opened from order details.
+   */
   function cancelUndo() {
     if (!busy) setUndoOrder(null);
   }
 
-  /** Reveal excluded orders only when the operator follows the success message. */
+  /**
+   * Reveal excluded orders only when the operator follows the success message.
+   */
   function showExcluded() {
     changeFilters({ status: 'excluded', search: '' });
   }
 
-  /** Applies one change and refreshes the register on a conflict. */
+  /**
+   * Applies one change and refreshes the register on a conflict.
+   */
   async function submit(action: ChannelAction) {
     try {
       if (!(await update(action, channelId))) return;
@@ -344,7 +392,9 @@ function StorePanel({
         action.type === 'record' &&
         action.action === 'post' &&
         channel.data?.records.some(
-          /** A refunded sale issues credit notes alongside the invoice and payment. */
+          /**
+           * A refunded sale issues credit notes alongside the invoice and payment.
+           */
           (order) => order.id === action.id && !!order.refunds?.length,
         );
       AppToaster.show({
@@ -401,17 +451,23 @@ function StorePanel({
   const selected =
     syncing && selection?.source === store.records ? selection.orders : [];
 
-  /** Bind the selected orders to the register in which they were checked. */
+  /**
+   * Bind the selected orders to the register in which they were checked.
+   */
   function selectOrders(orders: ChannelRecord[]) {
     setSelection(orders.length ? { source: store.records, orders } : undefined);
   }
 
-  /** Submit the reviewed revisions for one bulk decision. */
+  /**
+   * Submit the reviewed revisions for one bulk decision.
+   */
   function bulkAction(command: ChannelBulkAction) {
     void submit({ type: 'bulk', ...command });
   }
 
-  /** Changes the connection state without removing the stored credentials. */
+  /**
+   * Changes the connection state without removing the stored credentials.
+   */
   function togglePause() {
     void submit({
       type: 'status',

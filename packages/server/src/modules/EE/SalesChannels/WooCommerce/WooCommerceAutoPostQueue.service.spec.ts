@@ -13,7 +13,9 @@ const expectedRetries = {
   removeOnFail: true,
 };
 
-/** Capture the actual BullMQ payloads without starting a worker or connecting to Redis. */
+/**
+ * Capture the actual BullMQ payloads without starting a worker or connecting to Redis.
+ */
 function fixture() {
   const bull = { add: jest.fn(), addBulk: jest.fn() };
   const queue = new WooCommerceAutoPostQueue(bull as unknown as Queue);
@@ -63,7 +65,9 @@ it('isolates posting jobs and never forwards the record contents', async () => {
   });
   expect(jobs[5]).toEqual(jobs[0]);
   const ids = jobs.map(
-    /** Check each dimension of the posting job identity. */
+    /**
+     * Check each dimension of the posting job identity.
+     */
     (job) => job.opts.jobId,
   );
   expect(new Set(ids).size).toBe(5);
@@ -75,7 +79,9 @@ it('sends ready records in bounded batches', async () => {
   const { bull, queue } = fixture();
   const records = Array.from(
     { length: 201 },
-    /** Assign each order its own local register ID. */
+    /**
+     * Assign each order its own local register ID.
+     */
     (_, index) => ({ id: index + 1, revision }),
   );
   await queue.enqueueOrders('shop', 2, []);

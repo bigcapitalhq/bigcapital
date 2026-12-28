@@ -18,10 +18,14 @@ import { SubmitFeedbackDto } from './SubmitFeedback.dto';
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard)
 export class FeedbackController {
-  /** Bind the feedback submitter for the signed-in workspace. */
+  /**
+   * Bind the feedback submitter for the signed-in workspace.
+   */
   constructor(private readonly feedback: FeedbackService) {}
 
-  /** Accept one piece of product feedback from a workspace member. */
+  /**
+   * Accept one piece of product feedback from a workspace member.
+   */
   @Post()
   @AuthThrottle()
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -20,19 +20,25 @@ const SENTIMENTS = {
 
 @Injectable()
 export class FeedbackService {
-  /** Reuse the configured PostHog project and the workspace's analytics identity. */
+  /**
+   * Reuse the configured PostHog project and the workspace's analytics identity.
+   */
   constructor(
     private readonly config: ConfigService,
     private readonly tenancy: TenancyContext,
     private readonly tracker: EventTrackerService,
   ) {}
 
-  /** Expose availability to the dashboard without exposing the project token. */
+  /**
+   * Expose availability to the dashboard without exposing the project token.
+   */
   isEnabled(): boolean {
     return Boolean(this.config.get<string>('posthog.apiKey')?.trim());
   }
 
-  /** Attach only the authenticated identity and the fields explicitly shared by the user. */
+  /**
+   * Attach only the authenticated identity and the fields explicitly shared by the user.
+   */
   async submit({ topic, message, rating }: SubmitFeedbackDto): Promise<void> {
     if (!this.isEnabled()) {
       throw new ServiceUnavailableException('Feedback is not configured.');
@@ -54,7 +60,9 @@ export class FeedbackService {
     });
   }
 
-  /** Wait for a per-event result because the shared analytics queue cannot confirm delivery. */
+  /**
+   * Wait for a per-event result because the shared analytics queue cannot confirm delivery.
+   */
   private async send(
     distinctId: string,
     properties: Record<string, string | number>,

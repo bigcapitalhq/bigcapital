@@ -20,7 +20,9 @@ import { retainReconciledJournalEntries } from './retainReconciledJournalEntries
 
 @Injectable()
 export class EditManualJournal {
-  /** Provides the journal, its posting locks and the validators used during edits. */
+  /**
+   * Provides the journal, its posting locks and the validators used during edits.
+   */
   constructor(
     private eventPublisher: EventEmitter2,
     private uow: UnitOfWork,
@@ -72,7 +74,9 @@ export class EditManualJournal {
     );
   };
 
-  /** Validates cleared lines before updating the journal and its remaining postings atomically. */
+  /**
+   * Validates cleared lines before updating the journal and its remaining postings atomically.
+   */
   public async editJournalEntries(
     manualJournalId: number,
     manualJournalDTO: EditManualJournalDto,

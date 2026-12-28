@@ -43,7 +43,9 @@ export type UncategorizedTransactionRow = UncategorizedTransactionResponse & {
   payee?: string;
 };
 
-/** Shows a recognized transaction's category and account in a tooltip. */
+/**
+ * Shows a recognized transaction's category and account in a tooltip.
+ */
 function statusAccessor(transaction: UncategorizedTransactionRow) {
   return transaction.isRecognized ? (
     <Tooltip
@@ -74,7 +76,9 @@ interface TransactionSelectCheckboxProps {
   transactionId: number;
 }
 
-/** Toggles one transaction in the multi-categorization panel. */
+/**
+ * Toggles one transaction in the multi-categorization panel.
+ */
 function TransactionSelectCheckbox({
   transactionId,
 }: TransactionSelectCheckboxProps) {
@@ -87,7 +91,9 @@ function TransactionSelectCheckbox({
   const isTransactionSelected =
     useIsTransactionToCategorizeSelected(transactionId);
 
-  /** Adds or removes this transaction without changing the bulk exclusion selection. */
+  /**
+   * Adds or removes this transaction without changing the bulk exclusion selection.
+   */
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     event.target.checked
       ? addTransactionsToCategorizeSelected(transactionId)
@@ -105,10 +111,14 @@ function TransactionSelectCheckbox({
   );
 }
 
-/** Retrieves the account's uncategorized transaction columns. */
+/**
+ * Retrieves the account's uncategorized transaction columns.
+ */
 export function useAccountUncategorizedTransactionsColumns() {
   return React.useMemo<BP_TableProps<UncategorizedTransactionRow>['columns']>(
-    /** Adds the reference, recognition status and optional categorization checkbox. */
+    /**
+     * Adds the reference, recognition status and optional categorization checkbox.
+     */
     () => [
       ...createBankFeedColumns<UncategorizedTransactionRow>([
         bankFeedReferenceColumn,
@@ -117,7 +127,9 @@ export function useAccountUncategorizedTransactionsColumns() {
           id: 'status',
           header: intl.get('status'),
           size: 120,
-          /** Shows the category hint for a recognized transaction. */
+          /**
+           * Shows the category hint for a recognized transaction.
+           */
           cell: ({ row }) => statusAccessor(row.original),
         },
       ]),
@@ -126,7 +138,9 @@ export function useAccountUncategorizedTransactionsColumns() {
         size: 40,
         enableResizing: false,
         meta: { textAlign: 'center' },
-        /** Selects a transaction for the open categorization panel. */
+        /**
+         * Selects a transaction for the open categorization panel.
+         */
         cell: ({ row }) => (
           <TransactionSelectCheckbox transactionId={row.original.id} />
         ),

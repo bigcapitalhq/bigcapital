@@ -1,7 +1,9 @@
 import { BadGatewayException } from '@nestjs/common';
 import type { MailDnsRecordDto } from './MailSenders.dto';
 
-/** Reject malformed records and keep only public DNS fields. */
+/**
+ * Reject malformed records and keep only public DNS fields.
+ */
 export function publicRecord(entry: MailDnsRecordDto): MailDnsRecordDto {
   if (
     !entry ||

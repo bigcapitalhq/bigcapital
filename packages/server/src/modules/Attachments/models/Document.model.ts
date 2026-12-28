@@ -24,7 +24,9 @@ export class DocumentModel extends TenantBaseModel {
     return ['createdAt', 'updatedAt'];
   }
 
-  /** Connects a document to its linked accounting records. */
+  /**
+   * Connects a document to its linked accounting records.
+   */
   static get relationMappings() {
     return {
       links: {

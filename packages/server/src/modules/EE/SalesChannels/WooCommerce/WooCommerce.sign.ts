@@ -4,16 +4,22 @@ import type { WooCommerceCredentials } from './WooCommerce.types';
 type Parameters = Record<string, string | number>;
 export type WooCommerceMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-/** Applies OAuth's RFC 3986 encoding to each parameter and the full signature base string. */
+/**
+ * Applies OAuth's RFC 3986 encoding to each parameter and the full signature base string.
+ */
 function encode(value: string | number): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
-    /** Escape the remaining reserved characters left by encodeURIComponent. */
+    /**
+     * Escape the remaining reserved characters left by encodeURIComponent.
+     */
     (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase(),
   );
 }
 
-/** Signs the verb and query using WooCommerce OAuth 1.0a, which excludes JSON request bodies. */
+/**
+ * Signs the verb and query using WooCommerce OAuth 1.0a, which excludes JSON request bodies.
+ */
 export function signWooCommerceRequest(
   endpoint: string,
   params: Parameters,

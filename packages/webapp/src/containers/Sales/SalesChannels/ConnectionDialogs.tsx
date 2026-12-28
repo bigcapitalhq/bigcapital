@@ -29,7 +29,9 @@ interface FooterProps extends Pick<ChannelDialogProps, 'busy' | 'close'> {
   disabled?: boolean;
 }
 
-/** Keeps cancellation and save buttons consistent across channel forms. */
+/**
+ * Keeps cancellation and save buttons consistent across channel forms.
+ */
 export function ChannelFooter({ busy, close, label, disabled }: FooterProps) {
   return (
     <DialogFooter
@@ -74,7 +76,9 @@ interface PreferenceSwitchProps {
   restricted?: boolean;
 }
 
-/** Connects a preference with its description and any missing permission. */
+/**
+ * Connects a preference with its description and any missing permission.
+ */
 function PreferenceSwitch({
   name,
   setting,
@@ -104,7 +108,9 @@ function PreferenceSwitch({
   );
 }
 
-/** Sets the inclusive transaction start date, automatic posting, tracking and stock sync independently. */
+/**
+ * Sets the inclusive transaction start date, automatic posting, tracking and stock sync independently.
+ */
 export function PreferencesDialog({
   channel,
   submit,
@@ -124,7 +130,9 @@ export function PreferencesDialog({
     stockSyncEnabled: initial.stockSyncEnabled ?? false,
   };
 
-  /** Saves all preferences against the connection version the user reviewed. */
+  /**
+   * Saves all preferences against the connection version the user reviewed.
+   */
   function save(values: PreferenceValues) {
     if (busy) return;
     submit({
@@ -149,7 +157,9 @@ export function PreferencesDialog({
   );
 }
 
-/** Keeps opt-outs available when the current user lacks permission to enable a setting. */
+/**
+ * Keeps opt-outs available when the current user lacks permission to enable a setting.
+ */
 function PreferenceFields({
   channel,
   busy,
@@ -244,7 +254,9 @@ function PreferenceFields({
   );
 }
 
-/** Explains what happens to keys and posted transactions before disconnecting. */
+/**
+ * Explains what happens to keys and posted transactions before disconnecting.
+ */
 export function DisconnectDialog({
   channel,
   submit,
@@ -252,7 +264,9 @@ export function DisconnectDialog({
   busy,
 }: ChannelDialogProps<'name' | 'version'>) {
   const [version] = useState(channel.version);
-  /** Removes local credentials for the reviewed connection version. */
+  /**
+   * Removes local credentials for the reviewed connection version.
+   */
   function disconnect() {
     submit({
       type: 'status',

@@ -22,7 +22,9 @@ test("drops a document onto the empty table and previews it from the category ce
   const uploads: string[] = [];
   await page.route(
     "**/api/attachments*",
-    /** Make the uploaded file visible to the next list request. */
+    /**
+     * Make the uploaded file visible to the next list request.
+     */
     (route) => {
       const request = route.request();
       if (request.method() === "POST") {
@@ -43,13 +45,17 @@ test("drops a document onto the empty table and previews it from the category ce
   );
   await page.route(
     "**/api/attachments/org%2Fscan",
-    /** Return the original PNG only for the encoded storage key. */
+    /**
+     * Return the original PNG only for the encoded storage key.
+     */
     (route) => route.fulfill({ contentType: scan.mime_type, body: png }),
   );
   let linkRequests = 0;
   await page.route(
     "**/api/attachments/*/links",
-    /** Track unexpected lookups for a standalone upload. */
+    /**
+     * Track unexpected lookups for a standalone upload.
+     */
     (route) => {
       linkRequests++;
       return route.fulfill({ json: [] });
@@ -72,7 +78,9 @@ test("drops a document onto the empty table and previews it from the category ce
   await expect(table.getByText("Name", { exact: true })).toBeVisible();
   await expect(table.getByText(/^Document category$/i)).toBeVisible();
   await table.evaluate(
-    /** Deliver actual file bytes through the browser's drag-and-drop API. */
+    /**
+     * Deliver actual file bytes through the browser's drag-and-drop API.
+     */
     (target, bytes) => {
       const dataTransfer = new DataTransfer();
       for (const name of ["receipt.png", "rejected.png"]) {
@@ -123,7 +131,9 @@ test("opens a linked bill by name and retries its PDF preview", async ({
   page,
 }) => {
   await page.addInitScript(
-    /** Exercise the browser PDF path in Chromium's plugin-free headless shell. */
+    /**
+     * Exercise the browser PDF path in Chromium's plugin-free headless shell.
+     */
     () => Object.defineProperty(navigator, "pdfViewerEnabled", { value: true }),
   );
   const pdf = await page.pdf();
@@ -137,13 +147,17 @@ test("opens a linked bill by name and retries its PDF preview", async ({
   };
   await page.route(
     "**/api/attachments*",
-    /** Seed one document linked to an existing bill. */
+    /**
+     * Seed one document linked to an existing bill.
+     */
     (route) => route.fulfill({ json: { documents: [bill], total: 1 } }),
   );
   let attempts = 0;
   await page.route(
     "**/api/attachments/org%2Fbill",
-    /** Simulate a temporary file retrieval failure. */
+    /**
+     * Simulate a temporary file retrieval failure.
+     */
     (route) =>
       ++attempts === 1
         ? route.fulfill({ status: 404 })
@@ -151,7 +165,9 @@ test("opens a linked bill by name and retries its PDF preview", async ({
   );
   await page.route(
     "**/api/attachments/org%2Fbill/links",
-    /** Keep the linked bill available even when the PDF cannot be fetched. */
+    /**
+     * Keep the linked bill available even when the PDF cannot be fetched.
+     */
     (route) =>
       route.fulfill({
         json: [{ model_ref: "Bill", model_id: 12, reference: "B-12" }],
@@ -185,12 +201,16 @@ test("opens the invoice linked to a document shared by multiple transactions", a
   let downloads = 0;
   await page.route(
     "**/api/attachments*",
-    /** Return distinct categories for a document attached to three records. */
+    /**
+     * Return distinct categories for a document attached to three records.
+     */
     (route) => route.fulfill({ json: { documents: [file], total: 1 } }),
   );
   await page.route(
     "**/api/attachments/org%2Fscan",
-    /** Keep the original preview independent of the record lookup. */
+    /**
+     * Keep the original preview independent of the record lookup.
+     */
     (route) => {
       downloads++;
       return route.fulfill({ contentType: scan.mime_type, body: png });
@@ -199,7 +219,9 @@ test("opens the invoice linked to a document shared by multiple transactions", a
   let linkRequests = 0;
   await page.route(
     "**/api/attachments/org%2Fscan/links",
-    /** Include two invoices to ensure the category does not collapse distinct records. */
+    /**
+     * Include two invoices to ensure the category does not collapse distinct records.
+     */
     (route) => {
       linkRequests++;
       if (linkRequests === 1) return route.fulfill({ status: 404 });
@@ -214,7 +236,9 @@ test("opens the invoice linked to a document shared by multiple transactions", a
   );
   await page.route(
     "**/api/sale-invoices/42",
-    /** Provide a complete invoice header for the real transaction drawer. */
+    /**
+     * Provide a complete invoice header for the real transaction drawer.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -268,16 +292,22 @@ test("opens the invoice linked to a document shared by multiple transactions", a
   ).toBeVisible();
 });
 
-/** Restrict the test user to the specified attachment permissions. */
+/**
+ * Restrict the test user to the specified attachment permissions.
+ */
 async function mockAttachmentPermissions(page: Page, actions: string[]) {
   await page.route(
     "**/api/dashboard/boot",
-    /** Keep the workspace features and replace attachment access for this role. */
+    /**
+     * Keep the workspace features and replace attachment access for this role.
+     */
     async (route) => {
       const response = await route.fetch();
       const meta = await response.json();
       const abilities = actions.map(
-        /** Grant each action independently of upload access. */
+        /**
+         * Grant each action independently of upload access.
+         */
         (action) => ({ action, subject: "Attachment" }),
       );
       await route.fulfill({ response, json: { ...meta, abilities } });
@@ -293,17 +323,23 @@ test("allows preview and single-file download with view-only permission", async 
   const file = { ...scan, model_refs: ["Bill"] };
   await page.route(
     "**/api/attachments*",
-    /** Return one visible document for the restricted role. */
+    /**
+     * Return one visible document for the restricted role.
+     */
     (route) => route.fulfill({ json: { documents: [file], total: 1 } }),
   );
   await page.route(
     "**/api/attachments/org%2Fscan/links",
-    /** The user can view this attachment but cannot open the linked bill. */
+    /**
+     * The user can view this attachment but cannot open the linked bill.
+     */
     (route) => route.fulfill({ json: [] }),
   );
   await page.route(
     "**/api/attachments/org%2Fscan",
-    /** Serve an unsupported type to verify the download-only fallback. */
+    /**
+     * Serve an unsupported type to verify the download-only fallback.
+     */
     (route) =>
       route.fulfill({ contentType: "application/octet-stream", body: png }),
   );
@@ -344,7 +380,9 @@ test("downloads same-named documents across pages in one ZIP", async ({
   );
   const files = Array.from(
     { length: 21 },
-    /** Keep distinct document keys even when the original name is the same. */
+    /**
+     * Keep distinct document keys even when the original name is the same.
+     */
     (_, index) => ({
       ...scan,
       id: index + 1,
@@ -354,7 +392,9 @@ test("downloads same-named documents across pages in one ZIP", async ({
   );
   await page.route(
     "**/api/attachments*",
-    /** Serve the requested page so only one selected row is visible at a time. */
+    /**
+     * Serve the requested page so only one selected row is visible at a time.
+     */
     (route) => {
       const params = new URL(route.request().url()).searchParams;
       const size = Number(params.get("page_size"));
@@ -370,7 +410,9 @@ test("downloads same-named documents across pages in one ZIP", async ({
   const requests: string[] = [];
   await page.route(
     "**/api/attachments/org%2Ffile-*",
-    /** Record each requested key and return distinct original bytes for the two pages. */
+    /**
+     * Record each requested key and return distinct original bytes for the two pages.
+     */
     (route) => {
       const key = decodeURIComponent(
         new URL(route.request().url()).pathname.slice(
@@ -405,7 +447,9 @@ test("downloads same-named documents across pages in one ZIP", async ({
   expect(archive.includes(secondPng)).toBe(true);
 });
 
-/** Serve a paginated library and record deletes without contacting storage. */
+/**
+ * Serve a paginated library and record deletes without contacting storage.
+ */
 async function mockDocumentDeletes(
   page: Page,
   count: number,
@@ -413,7 +457,9 @@ async function mockDocumentDeletes(
 ) {
   let documents = Array.from(
     { length: count },
-    /** Include one document linked to a transaction. */
+    /**
+     * Include one document linked to a transaction.
+     */
     (_, index) => ({
       ...scan,
       id: index + 1,
@@ -425,7 +471,9 @@ async function mockDocumentDeletes(
   const deletes: string[] = [];
   await page.route(
     /\/api\/attachments(?:[/?]|$)/,
-    /** Remove successful deletes from the next list response and fail one key once. */
+    /**
+     * Remove successful deletes from the next list response and fail one key once.
+     */
     (route) => {
       const request = route.request();
       const { pathname, searchParams } = new URL(request.url());
@@ -437,7 +485,9 @@ async function mockDocumentDeletes(
           return route.fulfill({ status: 500, json: { message: "Try again" } });
         }
         documents = documents.filter(
-          /** Match only a single encoded tenant storage key. */
+          /**
+           * Match only a single encoded tenant storage key.
+           */
           (file) => encodeURIComponent(file.key) !== key,
         );
         return route.fulfill({ json: { status: 200 } });
@@ -559,12 +609,16 @@ test("previews long text safely and downloads the complete file", async ({
   };
   await page.route(
     "**/api/attachments*",
-    /** Return metadata for a file larger than the preview limit. */
+    /**
+     * Return metadata for a file larger than the preview limit.
+     */
     (route) => route.fulfill({ json: { documents: [file], total: 1 } }),
   );
   await page.route(
     "**/api/attachments/org%2Fscan",
-    /** Simulate storage that identifies text as binary data. */
+    /**
+     * Simulate storage that identifies text as binary data.
+     */
     (route) => route.fulfill({ contentType: "application/octet-stream", body }),
   );
   await page.goto("/documents");

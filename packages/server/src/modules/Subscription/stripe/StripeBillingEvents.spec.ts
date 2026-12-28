@@ -21,7 +21,9 @@ import { StripeBillingWebhooksService } from './StripeBillingWebhooks.service';
 import { StripePlanSyncService } from './StripePlanSyncService';
 import { SyncStripeSubscriptionService } from './SyncStripeSubscription.service';
 
-/** Provide an isolated Objection query for each mocked system model. */
+/**
+ * Provide an isolated Objection query for each mocked system model.
+ */
 function modelWithQuery(query: object) {
   return { query: jest.fn().mockReturnValue(query) } as never;
 }
@@ -114,7 +116,9 @@ describe('Stripe subscription tracking', () => {
       $query: jest.fn(),
     };
     previous.$query.mockReturnValue({
-      /** Match the in-place update performed by an Objection instance query. */
+      /**
+       * Match the in-place update performed by an Objection instance query.
+       */
       patchAndFetch: (patch: object) => Object.assign(previous, patch),
     });
     const plan = { id: 1, slug: 'basic' };
@@ -132,7 +136,9 @@ describe('Stripe subscription tracking', () => {
       status: 'active',
       metadata: { planSlug: 'basic' },
     };
-    /** Deliver the current Stripe state to the billing service. */
+    /**
+     * Deliver the current Stripe state to the billing service.
+     */
     const syncCurrent = () =>
       sync.syncFromStripeSubscription(42, subscription as Stripe.Subscription);
     await syncCurrent();
@@ -168,7 +174,9 @@ describe('Stripe subscription tracking', () => {
     ]);
   });
 
-  /** Simulate verified Stripe events through the real webhook dispatch and event listeners. */
+  /**
+   * Simulate verified Stripe events through the real webhook dispatch and event listeners.
+   */
   function billingWebhooks() {
     const record = { $query: jest.fn().mockReturnValue({ patch: jest.fn() }) };
     const constructEvent = jest.fn();
@@ -196,7 +204,9 @@ describe('Stripe subscription tracking', () => {
         insert: jest.fn().mockResolvedValue(record),
       }),
     );
-    /** Reuse the Stripe event ID when retrying the same checkout or invoice event. */
+    /**
+     * Reuse the Stripe event ID when retrying the same checkout or invoice event.
+     */
     async function deliver(
       type: Stripe.Event.Type,
       object: Partial<Stripe.Checkout.Session> | Partial<Stripe.Invoice>,
@@ -340,7 +350,9 @@ describe('Stripe subscription tracking', () => {
   /** Both successful webhook types can refer to a single invoice payment. */
   it('uses one PostHog ID per paid invoice without forwarding provider data', async () => {
     const { deliver } = billingWebhooks();
-    /** Deliver a distinct provider event for the selected invoice. */
+    /**
+     * Deliver a distinct provider event for the selected invoice.
+     */
     function deliverInvoice(type: Stripe.Event.Type, invoiceId: string) {
       return deliver(type, {
         id: invoiceId,

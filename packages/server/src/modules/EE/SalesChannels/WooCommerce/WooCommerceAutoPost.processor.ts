@@ -20,7 +20,9 @@ import { runSyncWorker } from './WooCommerceSyncQueue.service';
 export class WooCommerceAutoPostProcessor extends WorkerHost {
   private readonly logger = new Logger(WooCommerceAutoPostProcessor.name);
 
-  /** Keep order discovery and individual posting attempts independent of sync workers. */
+  /**
+   * Keep order discovery and individual posting attempts independent of sync workers.
+   */
   constructor(
     private readonly context: WooCommerceJobContext,
     private readonly queue: WooCommerceAutoPostQueue,
@@ -30,7 +32,9 @@ export class WooCommerceAutoPostProcessor extends WorkerHost {
     super();
   }
 
-  /** Dispatch only ready revisions and let BullMQ retry a failed order without replaying its peers. */
+  /**
+   * Dispatch only ready revisions and let BullMQ retry a failed order without replaying its peers.
+   */
   async process(job: Job<WooCommerceAutoPostJob>): Promise<void> {
     const { data, name } = job;
     const { organizationId, channelId } = data;
@@ -38,7 +42,9 @@ export class WooCommerceAutoPostProcessor extends WorkerHost {
     try {
       await this.context.run(
         organizationId,
-        /** Recheck the current workspace, store and order on every delivery. */
+        /**
+         * Recheck the current workspace, store and order on every delivery.
+         */
         async () => {
           if (name === FIND_READY_JOB && !('recordId' in data)) {
             const ready = await this.channels.findReady(

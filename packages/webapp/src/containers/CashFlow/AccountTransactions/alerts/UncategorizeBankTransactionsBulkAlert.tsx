@@ -19,7 +19,9 @@ interface UncategorizeBankTransactionsBulkAlertProps
   name: string;
 }
 
-/** Confirms undoing the selected bank transaction categorizations. */
+/**
+ * Confirms undoing the selected bank transaction categorizations.
+ */
 function UncategorizeBankTransactionsBulkAlertInner({
   name,
 
@@ -39,12 +41,16 @@ function UncategorizeBankTransactionsBulkAlertInner({
   const uncategorizeTransactionsIds = (payload?.uncategorizeTransactionsIds ??
     []) as number[];
 
-  /** Dismisses the confirmation and preserves the current selection. */
+  /**
+   * Dismisses the confirmation and preserves the current selection.
+   */
   const handleCancel = () => {
     closeAlert(name);
   };
 
-  /** Clears the selected transactions only after the entire request succeeds. */
+  /**
+   * Clears the selected transactions only after the entire request succeeds.
+   */
   const handleConfirm = async () => {
     try {
       await uncategorizeTransactions({ ids: uncategorizeTransactionsIds });

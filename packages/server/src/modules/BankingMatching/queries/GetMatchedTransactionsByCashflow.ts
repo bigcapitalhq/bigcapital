@@ -20,7 +20,9 @@ export class GetMatchedTransactionsByCashflow extends GetMatchedTransactionsByTy
     super();
   }
 
-  /** Only posted manual cashflows without a reconciliation can be matched. */
+  /**
+   * Only posted manual cashflows without a reconciliation can be matched.
+   */
   private availableCashflows(trx?: Knex.Transaction) {
     const cashflows = this.bankTransactionModel();
     return cashflows
@@ -31,7 +33,9 @@ export class GetMatchedTransactionsByCashflow extends GetMatchedTransactionsByTy
       .whereNotExists(cashflows.relatedQuery('reconciliationTransactions'));
   }
 
-  /** Lists cashflows eligible for a bank feed match in the requested period. */
+  /**
+   * Lists cashflows eligible for a bank feed match in the requested period.
+   */
   async getMatchedTransactions(
     filter: Omit<GetMatchedTransactionsFilter, 'transactionType'>,
   ) {
@@ -45,7 +49,9 @@ export class GetMatchedTransactionsByCashflow extends GetMatchedTransactionsByTy
     );
   }
 
-  /** Locks the selected cashflow so a concurrent delete cannot orphan the match. */
+  /**
+   * Locks the selected cashflow so a concurrent delete cannot orphan the match.
+   */
   async getMatchedTransaction(transactionId: number, trx?: Knex.Transaction) {
     const query = this.availableCashflows(trx).findById(transactionId);
     if (trx) query.forUpdate();

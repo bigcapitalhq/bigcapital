@@ -4,7 +4,9 @@ import { PaymentReceiveAction } from '../PaymentReceived/types/PaymentReceived.t
 import { AbilitySubject } from '../Roles/Roles.types';
 import { SaleInvoiceAction } from '../SaleInvoices/SaleInvoice.types';
 
-/** Requires the same native creation permissions as an interactive invoice and payment. */
+/**
+ * Requires the same native creation permissions as an interactive invoice and payment.
+ */
 export function canPost(ability: Ability): boolean {
   return (
     ability.can(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice) &&
@@ -12,7 +14,9 @@ export function canPost(ability: Ability): boolean {
   );
 }
 
-/** Restricts cash accounts to cash on delivery at both setup and approval. */
+/**
+ * Restricts cash accounts to cash on delivery at both setup and approval.
+ */
 export function acceptsPaymentAccount(
   method: string,
   accountType: string,
@@ -23,7 +27,9 @@ export function acceptsPaymentAccount(
   );
 }
 
-/** Uses the immutable channel and order reference when a cash sale has no receipt ID. */
+/**
+ * Uses the immutable channel and order reference when a cash sale has no receipt ID.
+ */
 export function paymentReference(
   order: { method: string; transactionId: string },
   invoiceReference: string,

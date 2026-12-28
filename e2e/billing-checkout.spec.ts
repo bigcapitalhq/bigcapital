@@ -16,7 +16,9 @@ const annual = {
   amount_formatted: "$180",
 };
 
-/** Builds the current plan as returned by the subscriptions API. */
+/**
+ * Builds the current plan as returned by the subscriptions API.
+ */
 function activeGo(price: typeof monthly) {
   return {
     slug: "main",
@@ -47,7 +49,9 @@ interface BillingOptions {
   freeTransactions?: { used: number; limit: number };
 }
 
-/** Mocks Cloud billing on any deployment and blocks unexpected provider calls. */
+/**
+ * Mocks Cloud billing on any deployment and blocks unexpected provider calls.
+ */
 async function mockBilling(
   page: Page,
   {
@@ -59,7 +63,9 @@ async function mockBilling(
 ) {
   await page.route(
     "**/api/dashboard/boot",
-    /** Enables the Cloud billing page on either deployment. */
+    /**
+     * Enables the Cloud billing page on either deployment.
+     */
     async (route) => {
       const response = await route.fetch();
       await route.fulfill({
@@ -70,12 +76,16 @@ async function mockBilling(
   );
   await page.route(
     "**/api/subscription/**",
-    /** Prevents any unmocked action from reaching Stripe. */
+    /**
+     * Prevents any unmocked action from reaching Stripe.
+     */
     (route) => route.abort(),
   );
   await page.route(
     "**/api/subscription",
-    /** Simulates an organization with or without a subscription on each refetch. */
+    /**
+     * Simulates an organization with or without a subscription on each refetch.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -86,7 +96,9 @@ async function mockBilling(
   );
   await page.route(
     "**/api/subscription/plans",
-    /** Offers the specified Go prices without a Stripe account. */
+    /**
+     * Offers the specified Go prices without a Stripe account.
+     */
     (route) =>
       route.fulfill({
         json: { plans: [{ slug: "go", name: "Go", features, prices }] },
@@ -94,7 +106,9 @@ async function mockBilling(
   );
 }
 
-/** Open billing with a mocked subscription and plan catalog. */
+/**
+ * Open billing with a mocked subscription and plan catalog.
+ */
 async function openBilling(page: Page, options?: BillingOptions) {
   await mockBilling(page, options);
   await Promise.all([
@@ -103,12 +117,16 @@ async function openBilling(page: Page, options?: BillingOptions) {
   ]);
 }
 
-/** Locate the allowance bar independently of any checkout loading indicators. */
+/**
+ * Locate the allowance bar independently of any checkout loading indicators.
+ */
 function transactionUsageBar(page: Page) {
   return page.getByRole("progressbar", { name: "Free transactions" });
 }
 
-/** Check that the visible transaction counts agree with the accessible progress bar. */
+/**
+ * Check that the visible transaction counts agree with the accessible progress bar.
+ */
 async function expectTransactionUsage(
   page: Page,
   { used, limit }: NonNullable<BillingOptions["freeTransactions"]>,
@@ -185,7 +203,9 @@ test("an expense over the transaction limit keeps the unsaved form open", async 
   });
   await page.route(
     "**/api/expenses",
-    /** Simulate another user using the final slot just before this transaction posts. */
+    /**
+     * Simulate another user using the final slot just before this transaction posts.
+     */
     (route) => {
       if (route.request().method() !== "POST") return route.fallback();
       freeTransactions.used = 15;
@@ -257,7 +277,9 @@ test("active Go subscribers have no upgrade item in their profile", async ({
   ).toHaveCount(0);
 });
 
-/** Locate the billing cycle radio group and its options, including the annual discount. */
+/**
+ * Locate the billing cycle radio group and its options, including the annual discount.
+ */
 function billingCycleControls(page: Page) {
   const group = page.getByRole("radiogroup", { name: "Billing cycle" });
   return {
@@ -285,7 +307,9 @@ for (const [cycle, price] of Object.entries({ annual, monthly })) {
     const url = "https://checkout.example.test/session";
     await context.route(
       url,
-      /** Serves the checkout destination locally. */
+      /**
+       * Serves the checkout destination locally.
+       */
       (route) => route.fulfill({ body: "Checkout" }),
     );
 
@@ -423,7 +447,9 @@ test("active Go subscribers can review and switch to annual billing", async ({
   await openBilling(page, { subscription });
   await page.route(
     "**/api/subscription/change",
-    /** Reflects the confirmed plan on the next subscription fetch. */
+    /**
+     * Reflects the confirmed plan on the next subscription fetch.
+     */
     async (route) => {
       changes.push(route.request().postDataJSON());
       Object.assign(subscription, activeGo(annual));
@@ -471,7 +497,9 @@ test("a scheduled cancellation offers resume instead of another subscription", a
   await openBilling(page, { subscription });
   await page.route(
     "**/api/subscription/resume",
-    /** Keep the annual price when restoring renewal. */
+    /**
+     * Keep the annual price when restoring renewal.
+     */
     (route) => {
       subscription.cancel_at_period_end = 0;
       return route.fulfill({ json: {} });
@@ -479,7 +507,9 @@ test("a scheduled cancellation offers resume instead of another subscription", a
   );
   await page.route(
     "**/api/subscription/cancel",
-    /** Leave access active until the end of the period. */
+    /**
+     * Leave access active until the end of the period.
+     */
     (route) => {
       subscription.cancel_at_period_end = 1;
       return route.fulfill({ json: {} });
@@ -520,7 +550,9 @@ test("unpaid accounts use the Stripe billing portal", async ({
   const url = "https://billing.example.test/customer";
   await context.route(
     url,
-    /** Serve the mock portal without external traffic. */
+    /**
+     * Serve the mock portal without external traffic.
+     */
     (route) => route.fulfill({ body: "Billing portal" }),
   );
   const portal = Promise.withResolvers<Route>();

@@ -7,7 +7,9 @@ import {
   ITableRow,
 } from '../types/Table.types';
 
-/** Transform display values for a flat report without modifying its source rows. */
+/**
+ * Transform display values for a flat report without modifying its source rows.
+ */
 export const mapFlatTableCells = (
   table: ITableData,
   transform: (cell: ITableCell) => string,
@@ -19,7 +21,9 @@ export const mapFlatTableCells = (
   })),
 });
 
-/** Keep text fields literal when a spreadsheet opens the CSV. */
+/**
+ * Keep text fields literal when a spreadsheet opens the CSV.
+ */
 export const escapeCsvText = (value: string): string =>
   /^\s*[=+\-@]/.test(value) || /^[\t\r\n]/.test(value) ? `'${value}` : value;
 
@@ -55,7 +59,9 @@ export function tableRowMapper(
   };
 }
 
-/** Builds a statement row with its stable identifier and display type. */
+/**
+ * Builds a statement row with its stable identifier and display type.
+ */
 export function statementNodeRowMapper<Node extends { id: number | string }>(
   node: Node,
   columns: IColumnMapperMeta[],
