@@ -26,10 +26,8 @@ import { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction
 import { Customer } from '@/modules/Customers/models/Customer';
 import { Item } from '@/modules/Items/models/Item';
 import { SalesChannelCustomer } from '@/modules/SalesChannels/models/SalesChannelCustomer';
-import {
-  isMissingChannelSchema,
-  SalesChannel,
-} from '@/modules/SalesChannels/models/SalesChannel';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingChannelSchema';
 import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
 import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
 import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
@@ -47,15 +45,15 @@ import request = require('supertest');
 import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
 import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/commands/CreateRefundCreditNote.service';
-import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAuthorization.service';
-import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPost.processor';
+import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/services/WooCommerceAuthorization.service';
+import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/processors/WooCommerceAutoPost.processor';
 import {
   FIND_READY_JOB,
   POST_ORDER_JOB,
   WooCommerceAutoPostQueue,
   type WooCommerceAutoPostJob,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceAutoPostQueue.service';
-import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSync.processor';
+} from '@/modules/EE/SalesChannels/WooCommerce/queues/WooCommerceAutoPostQueue.service';
+import { WooCommerceSyncProcessor } from '@/modules/EE/SalesChannels/WooCommerce/processors/WooCommerceSync.processor';
 import {
   DISPATCH_JOB,
   STOCK_JOB,
@@ -63,20 +61,24 @@ import {
   WooCommerceSyncQueue,
   type WooCommerceSyncChange,
   type WooCommerceSyncJob,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceSyncQueue.service';
+} from '@/modules/EE/SalesChannels/WooCommerce/queues/WooCommerceSyncQueue.service';
 import {
   WooCommerceClient,
   WooCommerceScanLimit,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.client';
+} from '@/modules/EE/SalesChannels/WooCommerce/client/WooCommerce.client';
 import { InventoryComputeCostService } from '@/modules/InventoryCost/commands/InventoryComputeCost.service';
 import { InventoryTransaction } from '@/modules/InventoryCost/models/InventoryTransaction';
 import type { ChannelAutoPostSelection } from '@/modules/SalesChannels/ChannelConnector';
-import type { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
+import type {
+  ChannelRecordDto,
+  SalesChannelDto,
+  SalesChannelRecordsDto,
+} from '@/modules/SalesChannels/SalesChannel.dto';
 import type {
   WooOrder,
   WooProduct,
   WooRefund,
-} from '@/modules/EE/SalesChannels/WooCommerce/WooCommerce.types';
+} from '@/modules/EE/SalesChannels/WooCommerce/types/WooCommerce.types';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { app, authenticatedUserId, orgainzationId } from './init-app-test';
 import {
@@ -159,7 +161,8 @@ async function runAutoPost(name: string, data: WooCommerceAutoPostJob) {
 }
 
 const route = '/sales-channels/woocommerce';
-const bulkAction = route + '/records/bulk-action';
+const recordsRoute = route + '/records';
+const bulkAction = recordsRoute + '/bulk-action';
 const authorize = route + '/authorize';
 const finish = authorize + '/finish';
 const storeUrl = 'https://sales-channels-e2e.example.test';
@@ -358,7 +361,7 @@ function paidOrder(currency: string, date: string): WooOrder {
 }
 
 /**
- * Reads the channel through the public API and normalizes the response keys.
+ * Reads only connector settings and status through the public API.
  */
 async function state(channelId?: number): Promise<SalesChannelDto> {
   const response = await request(app.getHttpServer())
@@ -366,7 +369,40 @@ async function state(channelId?: number): Promise<SalesChannelDto> {
     .query(channelId ? { channel_id: channelId } : {})
     .set(authHeaders())
     .expect(200);
+  expect(response.body).not.toHaveProperty('records');
   return snakeToCamel(response.body);
+}
+
+/** Requests order data independently of the connector settings. */
+function getRecords(query: object = {}) {
+  return request(app.getHttpServer())
+    .get(recordsRoute)
+    .query(query)
+    .set(authHeaders());
+}
+
+/** Reads a page through the public API and normalizes the response keys. */
+async function recordPage(query: object = {}): Promise<SalesChannelRecordsDto> {
+  const response = await getRecords(query).expect(200);
+  expect(response.body).not.toHaveProperty('status');
+  expect(response.body).not.toHaveProperty('mappings');
+  return snakeToCamel(response.body);
+}
+
+/** Loads a small register and checks that all expected orders fit on the first page. */
+async function channelRecords(channelId?: number): Promise<ChannelRecordDto[]> {
+  const { data, pagination } = await recordPage(
+    channelId ? { channel_id: channelId } : {},
+  );
+  expect(data).toHaveLength(pagination.total);
+  return data;
+}
+
+/** Verifies a command returns only the connector and reads its updated orders separately. */
+function recordsAfter({ body }: request.Response) {
+  expect(body).not.toHaveProperty('records');
+  expect(body.id).toEqual(expect.any(Number));
+  return channelRecords(body.id);
 }
 
 /**
@@ -674,9 +710,9 @@ async function orderNotifications() {
     const order = { ...paidOrder('USD', date), id: 91, number: '91' };
     const fetchOrder = jest.spyOn(client, 'order').mockResolvedValue(order);
     await runSync(change);
-    const updated = await state();
-    expect(updated.ordersChanged).toBe(false);
-    expect(updated.records).toContainEqual(
+    const updated = await channelRecords();
+    expect((await state()).ordersChanged).toBe(false);
+    expect(updated).toContainEqual(
       expect.objectContaining({ number: '91', total: 110 }),
     );
     expect(fetchOrder).toHaveBeenCalledWith(
@@ -686,7 +722,7 @@ async function orderNotifications() {
       false,
     );
     await runSync(change);
-    expect((await state()).records).toEqual(updated.records);
+    expect(await channelRecords()).toEqual(updated);
     expect(orders).not.toHaveBeenCalled();
     orders.mockImplementationOnce(
       /**
@@ -781,12 +817,12 @@ async function scheduledSync() {
       200,
     );
     expect(await cursor()).toBeNull();
-    const [record] = (await state()).records;
+    const [record] = await channelRecords();
     await post(route + '/records/' + record.id + '/action', {
       action: 'exclude',
       revision: record.revision,
     }).expect(200);
-    const [excluded] = (await state()).records;
+    const [excluded] = await channelRecords();
     orders.mockClear();
     refunds.mockClear();
     orders.mockResolvedValueOnce([incoming]);
@@ -796,23 +832,23 @@ async function scheduledSync() {
     const [, , from, to] = orders.mock.calls[0];
     expect(to.getTime() - from.getTime()).toBe(86400000);
     expect(await cursor()).toBe(to.getTime() / 1000);
-    const after = await state();
-    expect(after.lastSyncAt).toBeTruthy();
-    expect(after.records).toHaveLength(2);
-    expect(after.records).toContainEqual(excluded);
-    expect(after.records[0].orderId).toBe(String(incoming.id));
-    expect(after.records[0].issues.join(' ')).not.toContain(
+    const after = await channelRecords();
+    expect((await state()).lastSyncAt).toBeTruthy();
+    expect(after).toHaveLength(2);
+    expect(after).toContainEqual(excluded);
+    expect(after[0].orderId).toBe(String(incoming.id));
+    expect(after[0].issues.join(' ')).not.toContain(
       'outside the selected date range',
     );
-    expect(after.records[0].invoiceId).toBeUndefined();
-    expect(after.records[0].paymentId).toBeUndefined();
+    expect(after[0].invoiceId).toBeUndefined();
+    expect(after[0].paymentId).toBeUndefined();
 
     const position = Math.floor(Date.now() / 1000) - 900;
     await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
     refunds.mockRejectedValueOnce(new Error('Store unavailable'));
     await expect(runSync()).rejects.toThrow('WooCommerce order sync failed.');
     expect(await cursor()).toBe(position);
-    expect((await state()).records).toEqual(after.records);
+    expect(await channelRecords()).toEqual(after);
     refunds.mockResolvedValueOnce([
       {
         id: 57,
@@ -831,15 +867,15 @@ async function scheduledSync() {
       String(original.id),
       false,
     );
-    const completed = await state();
-    expect(completed.records).toContainEqual(
+    const completed = await channelRecords();
+    expect(completed).toContainEqual(
       expect.objectContaining({
         id: excluded.id,
         status: 'excluded',
         refundTotal: 12,
       }),
     );
-    expect(completed.records).toContainEqual(after.records[0]);
+    expect(completed).toContainEqual(after[0]);
     await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
     orders
       .mockRejectedValueOnce(new WooCommerceScanLimit())
@@ -851,10 +887,10 @@ async function scheduledSync() {
     expect(chunks[0][2].getTime()).toBe(position * 1000);
     expect(chunks[0][3]).toEqual(chunks[1][2]);
     expect(await cursor()).toBe(chunks[1][3].getTime() / 1000);
-    expect((await state()).records).toEqual(completed.records);
+    expect(await channelRecords()).toEqual(completed);
 
     const paused = await post(route + '/status', {
-      version: completed.version,
+      version: (await state()).version,
       status: 'paused',
     }).expect(200);
     await SalesChannel.query(db).where(binding).patch({ syncCursor: position });
@@ -883,8 +919,52 @@ it(
 /**
  * Limit each bulk decision to the local order and revision the user reviewed.
  */
-function selectedOrder({ id, revision }: SalesChannelDto['records'][number]) {
+function selectedOrder({ id, revision }: ChannelRecordDto) {
   return { id, revision };
+}
+
+/** Checks page boundaries and whole-register ordering before any decisions are applied. */
+async function checkOrderPages(
+  channelId: number,
+  original: ChannelRecordDto[],
+) {
+  const first = await getRecords({ page_size: 2 }).expect(200);
+  expect(first.body.pagination).toEqual({ page: 1, page_size: 2, total: 3 });
+  expect(first.body.data[0].order_id).toBe(original[0].orderId);
+  expect(snakeToCamel(first.body.data)).toEqual(original.slice(0, 2));
+  const last = await recordPage({ page: 2, page_size: 2 });
+  expect(last.pagination).toEqual({ page: 2, pageSize: 2, total: 3 });
+  expect(last.data).toEqual(original.slice(2));
+  const beyond = await recordPage({ page: 3, page_size: 2 });
+  expect(beyond.pagination.total).toBe(3);
+  expect(beyond.data).toEqual([]);
+  const sorted = await recordPage({
+    sort_by: 'number',
+    sort_order: 'asc',
+    page_size: 1,
+  });
+  expect(sorted.data).toEqual([original[2]]);
+  const searched = await recordPage({ search: original[2].transactionId });
+  expect(searched.pagination.total).toBe(1);
+  expect(searched.data).toEqual([original[2]]);
+  const options = await request(app.getHttpServer())
+    .get(route + '/mapping-options')
+    .query({ channel_id: channelId })
+    .set(authHeaders())
+    .expect(200);
+  expect(options.body.methods.sort()).toEqual(['cod', 'woocommerce_payments']);
+  expect(options.body.rate_ids.sort()).toEqual(['7', '9']);
+  for (const invalid of [
+    { page: 0 },
+    { page: 1.5 },
+    { page_size: 0 },
+    { page_size: 101 },
+    { sort_by: 'snapshot' },
+    { sort_order: 'invalid' },
+    { status: 'invalid' },
+    { selectable_only: 'invalid' },
+  ])
+    await getRecords(invalid).expect(400);
 }
 
 /**
@@ -894,11 +974,15 @@ async function bulkOrderDecisions() {
   const initial = await state();
   if (initial.storeUrl) expect(initial.storeUrl).toBe(storeUrl);
   const date = new Date().toISOString().slice(0, 10);
-  const orders = [
-    paidOrder('USD', date),
-    paidOrder('USD', date),
-    paidOrder('USD', date),
-  ];
+  const orders = ['101', '102', '103'].map(
+    /** Keep the order numbers in the opposite order to the default newest-first view. */
+    (number) => ({ ...paidOrder('USD', date), number }),
+  );
+  // Only the last page exposes this gateway and tax rate to the mappings dialog.
+  orders[0].payment_method = 'cod';
+  orders[0].line_items[0].taxes[0].id = 9;
+  orders[0].shipping_lines[0].taxes[0].id = 9;
+  orders[0].tax_lines[0].rate_id = 9;
   mockWebhooks();
   const client = app.get(WooCommerceClient);
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
@@ -913,8 +997,9 @@ async function bulkOrderDecisions() {
       from_date: date,
       to_date: date,
     }).expect(200);
-    const original = snakeToCamel<SalesChannelDto>(preview.body).records;
+    const original = await recordsAfter(preview);
     expect(original).toHaveLength(3);
+    await checkOrderPages(preview.body.id, original);
     const records = original.slice(0, 2).map(selectedOrder);
     await post(bulkAction, { action: 'post', records }).expect(400);
     await post(bulkAction, { action: 'undo', records }).expect(400);
@@ -938,12 +1023,19 @@ async function bulkOrderDecisions() {
       action: 'exclude',
       records,
     }).expect(200);
-    const result = snakeToCamel<SalesChannelDto>(excluded.body).records;
+    const result = await recordsAfter(excluded);
     expect(result).toMatchObject([
       { id: records[0].id, status: 'excluded' },
       { id: records[1].id, status: 'excluded' },
       original[2],
     ]);
+    const filtered = await recordPage({
+      status: 'excluded',
+      page_size: 1,
+      page: 2,
+    });
+    expect(filtered.pagination.total).toBe(2);
+    expect(filtered.data).toEqual([result[1]]);
     const [first, second, untouched] = result.map(selectedOrder);
     // A stale decision or an ineligible order must leave the entire selection untouched.
     for (const invalid of [records[1], untouched]) {
@@ -951,13 +1043,13 @@ async function bulkOrderDecisions() {
         action: 'restore',
         records: [first, invalid],
       }).expect(409);
-      expect((await state()).records).toEqual(result);
+      expect(await channelRecords()).toEqual(result);
     }
     const restored = await post(bulkAction, {
       action: 'restore',
       records: [first, second],
     }).expect(200);
-    const restoredOrders = snakeToCamel<SalesChannelDto>(restored.body).records;
+    const restoredOrders = await recordsAfter(restored);
     expect(restoredOrders).toHaveLength(original.length);
     for (const [index, order] of original.entries()) {
       const revision = restoredOrders[index].revision;
@@ -973,7 +1065,7 @@ async function bulkOrderDecisions() {
   }
 }
 it(
-  'excludes and restores only selected orders and rejects stale batches atomically',
+  'pages, filters and sorts orders, then excludes and restores only reviewed revisions atomically',
   bulkOrderDecisions,
 );
 
@@ -1067,14 +1159,15 @@ async function transactionStartDate() {
       Date.now() - 60_000,
     );
     expect(refunds.mock.calls[0][2]).toEqual(start.toDate());
-    expect(synced.body.records).toContainEqual(
+    const syncedOrders = await recordsAfter(synced);
+    expect(syncedOrders).toContainEqual(
       expect.objectContaining({
-        order_id: String(included.id),
+        orderId: String(included.id),
         date: day,
       }),
     );
-    expect(synced.body.records).not.toContainEqual(
-      expect.objectContaining({ order_id: String(old.id) }),
+    expect(syncedOrders).not.toContainEqual(
+      expect.objectContaining({ orderId: String(old.id) }),
     );
     expect(enqueue).toHaveBeenCalledWith(orgainzationId, connected.body.id);
     expect((await progress()).syncCursor).toBe(
@@ -1123,11 +1216,11 @@ async function transactionStartDate() {
     ]);
     await runSync();
     expect(orders.mock.calls[3][2]).toEqual(moment.tz(later, zone).toDate());
-    const refreshed = await state();
-    expect(refreshed.records).not.toContainEqual(
+    const refreshed = await channelRecords();
+    expect(refreshed).not.toContainEqual(
       expect.objectContaining({ orderId: String(old.id) }),
     );
-    expect(refreshed.records).toContainEqual(
+    expect(refreshed).toContainEqual(
       expect.objectContaining({
         orderId: String(included.id),
         refundTotal: 15,
@@ -1252,8 +1345,8 @@ async function productTracking() {
     });
     expect(connected.body.product_tracking_enabled).toBe(false);
     const first = await post(route + '/sync', target).expect(200);
-    expect(first.body.records).toContainEqual(
-      expect.objectContaining({ order_id: String(original.id) }),
+    expect(await recordsAfter(first)).toContainEqual(
+      expect.objectContaining({ orderId: String(original.id) }),
     );
     expect(catalog).not.toHaveBeenCalled();
     expect(await items.clone()).toHaveLength(2);
@@ -1317,8 +1410,8 @@ async function productTracking() {
     const other = sale(18, ' Catalog name', '-second');
     orders.mockResolvedValue([collision, other]);
     const synced = await post(route + '/sync', target).expect(200);
-    expect(synced.body.records).toContainEqual(
-      expect.objectContaining({ order_id: String(collision.id) }),
+    expect(await recordsAfter(synced)).toContainEqual(
+      expect.objectContaining({ orderId: String(collision.id) }),
     );
     expect(await links.clone().findOne({ productId: '20' })).toBeUndefined();
     const second = await Item.query(db).findOne({ code: prefix + '-second' });
@@ -1332,8 +1425,8 @@ async function productTracking() {
     const unauthorized = sale(19, ' No approver', '-unauthorized');
     orders.mockResolvedValue([unauthorized]);
     const refreshed = await post(route + '/sync', target).expect(200);
-    expect(refreshed.body.records).toContainEqual(
-      expect.objectContaining({ order_id: String(unauthorized.id) }),
+    expect(await recordsAfter(refreshed)).toContainEqual(
+      expect.objectContaining({ orderId: String(unauthorized.id) }),
     );
     expect(await items.clone()).toHaveLength(5);
 
@@ -1342,8 +1435,8 @@ async function productTracking() {
     const ignored = sale(17, ' After opt-out', '-disabled');
     orders.mockResolvedValue([ignored]);
     const disabled = await post(route + '/sync', target).expect(200);
-    expect(disabled.body.records).toContainEqual(
-      expect.objectContaining({ order_id: String(ignored.id) }),
+    expect(await recordsAfter(disabled)).toContainEqual(
+      expect.objectContaining({ orderId: String(ignored.id) }),
     );
     expect(catalog).not.toHaveBeenCalled();
     expect(await items.clone()).toHaveLength(5);
@@ -1516,7 +1609,8 @@ async function customerTracking() {
       { externalId: '12', customerId: existing.id },
       { externalId: '13', customerId: created.id },
     ]);
-    const records = snakeToCamel<SalesChannelDto>(response.body).records;
+    const records = await recordsAfter(response);
+    expect(JSON.stringify(records)).not.toContain(buyer.billing.email);
     const matched = new Map<string, number>();
     for (const record of records)
       matched.set(record.orderId, record.customerId);
@@ -1544,7 +1638,7 @@ async function customerTracking() {
       channelId,
     );
     expect(single.mock.calls[0][3]).toBe(true);
-    expect((await state(channelId)).records).toContainEqual(
+    expect(await channelRecords(channelId)).toContainEqual(
       expect.objectContaining({
         orderId: String(changed.id),
         customerId: created.id,
@@ -1554,7 +1648,7 @@ async function customerTracking() {
       email: buyer.billing.email,
     });
     await Customer.query(db).findById(existing.id).patch({ active: false });
-    expect((await state(channelId)).records).toContainEqual(
+    expect(await channelRecords(channelId)).toContainEqual(
       expect.objectContaining({
         orderId: String(known.id),
         status: 'review',
@@ -1577,8 +1671,8 @@ async function customerTracking() {
     const ignored = sale(16, prefix + '-ignored@example.com');
     orders.mockResolvedValue([ignored]);
     const unauthorized = await post(route + '/sync', target).expect(200);
-    expect(unauthorized.body.records).toContainEqual(
-      expect.objectContaining({ order_id: String(ignored.id) }),
+    expect(await recordsAfter(unauthorized)).toContainEqual(
+      expect.objectContaining({ orderId: String(ignored.id) }),
     );
     expect(await customers.clone()).toHaveLength(5);
     const disabled = await trackCustomers(
@@ -1586,8 +1680,8 @@ async function customerTracking() {
       enabled.body.version,
       false,
     );
-    for (const record of disabled.body.records)
-      expect(record.customer_id).toBeUndefined();
+    for (const record of await recordsAfter(disabled))
+      expect(record.customerId).toBeUndefined();
     await post(route + '/sync', target).expect(200);
     expect(await customers.clone()).toHaveLength(5);
   } finally {
@@ -1732,7 +1826,8 @@ async function automaticPosting() {
       })
       .expect(200);
     const synced = await post(route + '/sync', target).expect(200);
-    const { records, version } = snakeToCamel<SalesChannelDto>(synced.body);
+    const { version } = synced.body;
+    const records = await recordsAfter(synced);
     expect(records).toMatchObject([
       { orderId: String(excluded.id), status: 'ready' },
       { status: 'review' },
@@ -1752,14 +1847,15 @@ async function automaticPosting() {
 
     const enabled = await autoPost(version, true).expect(200);
     expect(enabled.body.auto_post_enabled).toBe(true);
-    expect(enabled.body.records).toMatchObject([
+    const enabledOrders = await recordsAfter(enabled);
+    expect(enabledOrders).toMatchObject([
       { status: 'excluded' },
       { status: 'review' },
       { status: 'waiting' },
-      { order_id: String(ready.id), status: 'ready' },
+      { orderId: String(ready.id), status: 'ready' },
     ]);
     const initial = await findReady();
-    expect(initial).toEqual([selectedOrder(enabled.body.records[3])]);
+    expect(initial).toEqual([selectedOrder(enabledOrders[3])]);
     expect(await invoices.clone()).toHaveLength(0);
     await autoPost(version, false).expect(409);
     const unchanged = await autoPost(enabled.body.version).expect(200);
@@ -1773,8 +1869,9 @@ async function automaticPosting() {
     expect(check).not.toHaveBeenCalled();
     expect(await invoices.clone()).toHaveLength(0);
     const resumed = await autoPost(disabled.body.version, true).expect(200);
+    const resumedOrders = await recordsAfter(resumed);
     const current = await findReady();
-    expect(current).toEqual([selectedOrder(resumed.body.records[3])]);
+    expect(current).toEqual([selectedOrder(resumedOrders[3])]);
     expect(current[0].revision).not.toBe(initial[0].revision);
     await postOrder(initial[0]);
     expect(await invoices.clone()).toHaveLength(0);
@@ -1783,17 +1880,19 @@ async function automaticPosting() {
     const restored = await post(bulkAction, {
       ...target,
       action: 'restore',
-      records: [selectedOrder(resumed.body.records[0])],
+      records: [selectedOrder(resumedOrders[0])],
     }).expect(200);
     const restoredJobs = await findReady({ recordIds: [records[0].id] });
-    expect(restoredJobs).toEqual([selectedOrder(restored.body.records[0])]);
+    expect(restoredJobs).toEqual([
+      selectedOrder((await recordsAfter(restored))[0]),
+    ]);
     await post(bulkAction, {
       ...target,
       action: 'exclude',
       records: restoredJobs,
     }).expect(200);
     await postOrder(restoredJobs[0]);
-    expect((await state(channelId)).records[0].status).toBe('excluded');
+    expect((await channelRecords(channelId))[0].status).toBe('excluded');
     expect(await invoices.clone()).toHaveLength(0);
 
     // A worker starts without a browser user and must recheck the original approver.
@@ -1802,18 +1901,22 @@ async function automaticPosting() {
     await runSync(change, SYNC_JOB, channelId);
     const webhook = await findReady({ orderId: change.orderId });
     expect(webhook).toEqual([
-      selectedOrder((await state(channelId)).records[2]),
+      selectedOrder((await channelRecords(channelId))[2]),
     ]);
     const revoked = denyPayments();
     await postOrder(webhook[0]);
     revoked.mockRestore();
-    expect((await state(channelId)).records[2].status).toBe('ready');
+    expect((await channelRecords(channelId))[2].status).toBe('ready');
     await postOrder(current[0]);
-    expect((await state(channelId)).records[3]).toMatchObject({
+    const refreshed = await channelRecords(channelId);
+    expect(refreshed[3]).toMatchObject({
       status: 'posted',
       invoiceId: expect.any(Number),
       paymentId: expect.any(Number),
     });
+    const selectable = await recordPage({ ...target, selectable_only: true });
+    expect(selectable.pagination.total).toBe(3);
+    expect(selectable.data).toEqual(refreshed.slice(0, 3));
     await runSync(change, SYNC_JOB, channelId);
     const retry = await findReady({ orderId: change.orderId });
     expect(retry).toEqual(webhook);
@@ -1832,7 +1935,7 @@ async function automaticPosting() {
     expect(await payments.clone()).toHaveLength(2);
 
     // Undo must survive a queued retry and the next sync even while automatic posting is enabled.
-    const automatic = (await state(channelId)).records[2];
+    const automatic = (await channelRecords(channelId))[2];
     const path = route + '/records/' + automatic.id + '/action';
     await post(path, {
       ...target,
@@ -1844,7 +1947,7 @@ async function automaticPosting() {
     await postOrder(retry[0]);
     await runSync(change, SYNC_JOB, channelId);
     expect(await findReady({ orderId: change.orderId })).toEqual([]);
-    const undone = (await state(channelId)).records[2];
+    const undone = (await channelRecords(channelId))[2];
     expect(undone.status).toBe('excluded');
     expect(await invoices.clone()).toHaveLength(1);
     expect(await payments.clone()).toHaveLength(1);
@@ -1881,7 +1984,7 @@ async function automaticPosting() {
     expect(await payments.clone()).toHaveLength(4);
 
     // Restoring an eligible order also uses the store's posting preference.
-    const selection = (await state(channelId)).records.find(
+    const selection = (await channelRecords(channelId)).find(
       /**
        * Select the original excluded row despite newer orders.
        */
@@ -1904,7 +2007,7 @@ async function automaticPosting() {
       transaction_id: ready.transaction_id,
     });
     const batch = await post(route + '/sync', target).expect(200);
-    expect(batch.body.records[0].status).toBe('review');
+    expect((await recordsAfter(batch))[0].status).toBe('review');
     const batchJobs = await findReady();
     expect(batchJobs).toHaveLength(6);
     expect(await invoices.clone()).toHaveLength(5);
@@ -1947,7 +2050,7 @@ async function automaticPosting() {
     const refundRetry = await findReady({ orderId: refundChange.orderId });
     expect(refundRetry).toEqual(refundJobs);
     await postOrder(refundRetry[0]);
-    expect((await state(channelId)).records[0]).toMatchObject({
+    expect((await channelRecords(channelId))[0]).toMatchObject({
       status: 'posted',
       refunds: [
         {
@@ -2037,14 +2140,14 @@ async function undoRefundedOrder() {
       })
       .expect(200);
     const synced = await post(route + '/sync', target).expect(200);
-    const [ready] = snakeToCamel<SalesChannelDto>(synced.body).records;
+    const [ready] = await recordsAfter(synced);
     const path = route + '/records/' + ready.id + '/action';
     const approve = { ...target, confirmed: true, action: 'post' };
     const response = await post(path, {
       ...approve,
       revision: ready.revision,
     }).expect(200);
-    const [posted] = snakeToCamel<SalesChannelDto>(response.body).records;
+    const [posted] = await recordsAfter(response);
     expect(posted).toMatchObject({
       status: 'posted',
       canUndo: true,
@@ -2087,7 +2190,7 @@ async function undoRefundedOrder() {
         (action, subject) => action !== permission || subject !== resource,
       );
       try {
-        expect((await state(channelId)).records[0].canUndo).toBeFalsy();
+        expect((await channelRecords(channelId))[0].canUndo).toBeFalsy();
         await post(path, undo).expect(403);
       } finally {
         denied.mockRestore();
@@ -2189,11 +2292,11 @@ async function undoRefundedOrder() {
     expect(deleted).toBe(true);
     failure.mockRestore();
     expect(await documents()).toEqual(before);
-    expect((await state(channelId)).records[0]).toEqual(posted);
+    expect((await channelRecords(channelId))[0]).toEqual(posted);
 
     const results = await Promise.all([post(path, undo), post(path, undo)]);
     expect([results[0].status, results[1].status].sort()).toEqual([200, 409]);
-    const [excluded] = (await state(channelId)).records;
+    const [excluded] = await channelRecords(channelId);
     expect(excluded.status).toBe('excluded');
     expect(excluded.refundTotal).toBe(44);
     expect(excluded.refunds).toHaveLength(2);
@@ -2230,15 +2333,15 @@ async function undoRefundedOrder() {
     }).expect(200);
     const repost = await post(path, {
       ...approve,
-      revision: restored.body.records[0].revision,
+      revision: (await recordsAfter(restored))[0].revision,
     }).expect(200);
-    const [reposted] = snakeToCamel<SalesChannelDto>(repost.body).records;
+    const [reposted] = await recordsAfter(repost);
     expect(reposted.invoiceId).not.toBe(posted.invoiceId);
     expect(reposted.paymentId).not.toBe(posted.paymentId);
     expect(reposted.refunds[0].refundPaymentId).toEqual(expect.any(Number));
     expect(reposted.refunds[1].refundPaymentId).toBeUndefined();
     await post(path, undo).expect(409);
-    expect((await state(channelId)).records[0]).toEqual(reposted);
+    expect((await channelRecords(channelId))[0]).toEqual(reposted);
     expect(
       await SalesChannelRefund.query(db).where({ recordId: posted.id }),
     ).toHaveLength(2);
@@ -2246,9 +2349,9 @@ async function undoRefundedOrder() {
     await SalesChannelRecord.query(db)
       .findById(posted.id)
       .patch({ postedDocumentHash: null });
-    const [legacy] = (await state(channelId)).records;
+    const [legacy] = await channelRecords(channelId);
     await post(path, { ...undo, revision: legacy.revision }).expect(200);
-    expect((await state(channelId)).records[0].status).toBe('excluded');
+    expect((await channelRecords(channelId))[0].status).toBe('excluded');
   } finally {
     await post(route + '/status', {
       ...target,
@@ -2825,9 +2928,9 @@ async function approveSale(currency = '', cashOnDelivery = false) {
      */
     async function previewOrder() {
       const response = await post(route + '/preview', window).expect(200);
-      const channel = snakeToCamel<SalesChannelDto>(response.body);
-      expect(channel.records).toHaveLength(1);
-      return channel.records[0];
+      const records = await recordsAfter(response);
+      expect(records).toHaveLength(1);
+      return records[0];
     }
 
     const record = await previewOrder();
@@ -2876,9 +2979,11 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       };
       reread.mockResolvedValueOnce(duplicate);
       await runSync({ orderId: String(duplicate.id), marker: 'd'.repeat(64) });
-      const register = await state();
-      expect(register.records).toHaveLength(2);
-      for (const order of register.records) {
+      const first = await recordPage({ page_size: 1 });
+      const second = await recordPage({ page: 2, page_size: 1 });
+      expect(first.pagination.total).toBe(2);
+      expect(first.data[0].id).not.toBe(second.data[0].id);
+      for (const order of [first.data[0], second.data[0]]) {
         expect(order.status).toBe('review');
         expect(order.issues).toContain(
           'Multiple orders share the same payment reference.',
@@ -2898,7 +3003,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       200,
     );
     await post(path, approval).expect(409);
-    const restored = (await state()).records[0];
+    const restored = (await channelRecords())[0];
     expect(restored.status).toBe('ready');
     reread.mockResolvedValueOnce({ ...sale, status: 'cancelled' });
     await post(path, { ...approval, revision: restored.revision }).expect(409);
@@ -2935,19 +3040,17 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       post(path, confirmed).expect(200),
       post(path, confirmed).expect(200),
     ]);
-    const [posted] = snakeToCamel<SalesChannelDto>(approved.body).records;
+    const [posted] = await recordsAfter(approved);
     expect(posted).toMatchObject({
       status: 'posted',
       issues: [],
       invoiceId: expect.any(Number),
       paymentId: expect.any(Number),
     });
-    expect(snakeToCamel<SalesChannelDto>(concurrent.body).records[0]).toEqual(
-      posted,
-    );
+    expect(concurrent.body).toEqual(approved.body);
     const retry = await post(path, confirmed).expect(200);
     expect(scheduleCost).toHaveBeenCalledTimes(tracking ? 1 : 0);
-    expect(snakeToCamel<SalesChannelDto>(retry.body).records[0]).toMatchObject({
+    expect((await recordsAfter(retry))[0]).toMatchObject({
       status: 'posted',
       invoiceId: posted.invoiceId,
       paymentId: posted.paymentId,
@@ -3030,7 +3133,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         action: 'exclude',
         records: [selectedOrder(posted)],
       }).expect(409);
-      expect((await state()).records[0]).toEqual(posted);
+      expect((await channelRecords())[0]).toEqual(posted);
 
       // Even unchanged document totals must not hide an edited payment allocation.
       const allocation = PaymentReceivedEntry.query(db).where({
@@ -3039,9 +3142,13 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       });
       try {
         await allocation.clone().patch({ paymentAmount: total - 1 });
-        expect((await state()).records[0].issues).toContainEqual(
+        expect((await channelRecords())[0].issues).toContainEqual(
           expect.stringMatching(/linked invoice or payment/i),
         );
+        const review = await recordPage({ status: 'review' });
+        expect(review.data).toMatchObject([
+          { id: posted.id, status: 'posted' },
+        ]);
       } finally {
         await allocation.clone().patch({ paymentAmount: total });
       }
@@ -3200,7 +3307,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       // The provider can confirm payment after the manual credit was already synced.
       details.mockResolvedValueOnce([{ ...partial, refunded_payment: false }]);
       await runSync(change);
-      const [open] = (await state()).records[0].refunds;
+      const [open] = (await channelRecords())[0].refunds;
       expect(open.creditNoteId).toEqual(expect.any(Number));
       expect(open.refundPaymentId).toBeUndefined();
       // The native credit form submits net amounts without the imported tax fields.
@@ -3229,7 +3336,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         refundedAmount: 0,
       });
       await runSync(change);
-      expect((await state()).records[0].refunds[0]).toMatchObject({
+      expect((await channelRecords())[0].refunds[0]).toMatchObject({
         creditNoteId: open.creditNoteId,
         refundPaymentId: expect.any(Number),
       });
@@ -3245,7 +3352,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       await runSync(change);
       expect(failedPayment).toHaveBeenCalledTimes(1);
       failedPayment.mockRestore();
-      const pending = (await state()).records[0];
+      const pending = (await channelRecords())[0];
       expect(pending.issues).toContainEqual(expect.stringMatching(/pending/i));
       expect(await CreditNote.query(db).where({ customerId })).toHaveLength(0);
       expect(
@@ -3258,7 +3365,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       }).expect(200);
     }
     await runSync(change);
-    const afterPartial = (await state()).records[0];
+    const afterPartial = (await channelRecords())[0];
     expect(afterPartial.issues).toEqual([]);
     expect(afterPartial.refunds).toEqual([
       expect.objectContaining({
@@ -3269,7 +3376,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       }),
     ]);
     await runSync(change);
-    expect((await state()).records[0].refunds).toEqual(afterPartial.refunds);
+    expect((await channelRecords())[0].refunds).toEqual(afterPartial.refunds);
     const outstanding = sale.currency === 'LYD' ? '88.011' : '88';
     const rest = {
       ...partial,
@@ -3291,7 +3398,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       .where({ id: channelId })
       .patch({ syncCursor: Math.floor(Date.now() / 1000) - 900 });
     await runSync();
-    const completed = (await state()).records[0];
+    const completed = (await channelRecords())[0];
     expect(completed.issues).toEqual([]);
     expect(completed.refundTotal).toBe(total);
     expect(completed.refunds).toHaveLength(2);
@@ -3342,7 +3449,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
       // The original invoice still controls stock reversal after tracking is disabled.
       reread.mockResolvedValue(fullyRefunded);
       details.mockResolvedValue([partial, rest]);
-      const [current] = (await state()).records;
+      const [current] = await channelRecords();
       const { itemId } = await SalesChannelProduct.query(db).findOne({
         channelId,
         productId: String(sale.line_items[0].variation_id),
@@ -3410,7 +3517,7 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         confirmed: true,
         revision: ready.revision,
       }).expect(200);
-      const credited = (await state()).records[0];
+      const credited = (await channelRecords())[0];
       const creditId = credited.refunds[0].creditNoteId;
       expect(creditId).toEqual(expect.any(Number));
       expect(credited.refunds[0].refundPaymentId).toBeUndefined();
@@ -3602,6 +3709,12 @@ async function multipleStores() {
     const a = first.id;
     const b = second.id;
     expect(b).not.toBe(a);
+    const empty = await recordPage({ channel_id: b });
+    expect(empty.data).toEqual([]);
+    expect(empty.pagination).toEqual({ page: 1, pageSize: 25, total: 0 });
+    await getRecords().expect(409);
+    await getRecords({ channel_id: 0 }).expect(400);
+    await getRecords({ channel_id: 4294967295 }).expect(404);
     const list = await request(app.getHttpServer())
       .get(route + '/connections')
       .set(authHeaders())
@@ -3688,7 +3801,7 @@ async function multipleStores() {
       ),
       runSync(undefined, SYNC_JOB, b),
     ]);
-    expect((await state(b)).records[0].orderId).toBe(String(sale.id));
+    expect((await channelRecords(b))[0].orderId).toBe(String(sale.id));
     expect((await state(a)).lastSyncAt).toBe(first.lastSyncAt);
     // Both stores encounter the same first-time buyer in concurrent previews.
     const tracking = await Promise.all([
@@ -3742,8 +3855,14 @@ async function multipleStores() {
     const north = await state(a);
     const south = await state(b);
     expect(north.mappings.customerId).not.toEqual(south.mappings.customerId);
-    const [one] = north.records;
-    const [two] = south.records;
+    const northOrders = await channelRecords(a);
+    const southOrders = await channelRecords(b);
+    expect(northOrders).toHaveLength(1);
+    expect(southOrders).toHaveLength(1);
+    const [one] = northOrders;
+    const [two] = southOrders;
+    expect(one.transactionId).toBe(sale.transaction_id);
+    expect(two.transactionId).toBe(other.transaction_id);
     expect(one.customerId).toBe(buyers[0].id);
     expect(two.customerId).toBe(buyers[0].id);
     expect(one.id).not.toBe(two.id);
@@ -3767,24 +3886,25 @@ async function multipleStores() {
       ...window,
       channel_id: b,
     }).expect(200);
-    expect(repeat.body.records[0].status).toBe('review');
+    expect((await recordsAfter(repeat))[0].status).toBe('review');
     other.transaction_id = transaction;
     const refreshed = await post(route + '/preview', {
       ...window,
       channel_id: b,
     }).expect(200);
+    const [reviewed] = await recordsAfter(refreshed);
     // Recheck the email for a guest even if WooCommerce reports the same modification time.
     other.billing = { email: randomUUID() + '@example.com' };
     await post(route + '/records/' + two.id + '/action', {
       ...approval,
       channel_id: b,
-      revision: refreshed.body.records[0].revision,
+      revision: reviewed.revision,
     }).expect(409);
     other.billing = sale.billing;
     await post(route + '/records/' + two.id + '/action', {
       ...approval,
       channel_id: b,
-      revision: refreshed.body.records[0].revision,
+      revision: reviewed.revision,
     }).expect(200);
 
     const refund: WooRefund = {
@@ -3827,10 +3947,10 @@ async function multipleStores() {
     );
     expect((await state(a)).ordersChanged).toBe(false);
     await runSync(enqueue.mock.calls[0][2], SYNC_JOB, b);
-    expect((await state(a)).records[0].refunds).toBeUndefined();
+    expect((await channelRecords(a))[0].refunds).toBeUndefined();
     await post(route + '/sync', { channel_id: a }).expect(200);
-    const posted = (await state(a)).records[0];
-    const alsoPosted = (await state(b)).records[0];
+    const posted = (await channelRecords(a))[0];
+    const alsoPosted = (await channelRecords(b))[0];
     for (const record of [posted, alsoPosted]) {
       expect(
         await SaleInvoice.query(db).findById(record.invoiceId),
@@ -3906,7 +4026,9 @@ async function multipleStores() {
       version: south.version + 2,
       status: 'disconnected',
     }).expect(200);
-    expect(disconnected.body.records[0].invoice_id).toBe(alsoPosted.invoiceId);
+    expect((await recordsAfter(disconnected))[0].invoiceId).toBe(
+      alsoPosted.invoiceId,
+    );
     expect((await state(a)).status).toBe('connected');
     await post(authorize, {
       version: 0,
@@ -3915,7 +4037,9 @@ async function multipleStores() {
     }).expect(409);
     const rotated = await connect(otherUrl, disconnected.body.version, b);
     expect(rotated.id).toBe(b);
-    expect(rotated.records[0].refunds).toEqual(alsoPosted.refunds);
+    expect((await channelRecords(rotated.id))[0].refunds).toEqual(
+      alsoPosted.refunds,
+    );
     expect(rotated.mappings).toEqual({
       ...south.mappings,
       version: rotated.version,
@@ -3926,13 +4050,13 @@ async function multipleStores() {
       ids: [alsoPosted.paymentId],
     }).expect(201);
     expect(validation.body.deletable_ids).toEqual([alsoPosted.paymentId]);
-    expect((await state(b)).records[0].paymentId).toBe(alsoPosted.paymentId);
+    expect((await channelRecords(b))[0].paymentId).toBe(alsoPosted.paymentId);
 
     await request(app.getHttpServer())
       .delete('/payments-received/' + alsoPosted.paymentId)
       .set(authHeaders())
       .expect(200);
-    const [unpaid] = (await state(b)).records;
+    const [unpaid] = await channelRecords(b);
     expect(unpaid.paymentId).toBeUndefined();
     expect(unpaid.invoiceId).toBe(alsoPosted.invoiceId);
 
@@ -3940,7 +4064,7 @@ async function multipleStores() {
       .delete('/sale-invoices/' + alsoPosted.invoiceId)
       .set(authHeaders())
       .expect(200);
-    const [unlinked] = (await state(b)).records;
+    const [unlinked] = await channelRecords(b);
     expect(unlinked.invoiceId).toBeUndefined();
     expect(unlinked.paymentId).toBeUndefined();
     expect(unlinked.status).toBe('posted');
@@ -3953,7 +4077,7 @@ async function multipleStores() {
       paymentId: null,
       paymentClaim: expect.any(String),
     });
-    expect((await state(a)).records[0]).toEqual(posted);
+    expect((await channelRecords(a))[0]).toEqual(posted);
   } finally {
     // Only the newly generated fixture is removed so legacy single-store tests stay repeatable.
     const created = await SalesChannel.query(db).findOne({

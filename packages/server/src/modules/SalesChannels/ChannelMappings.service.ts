@@ -1,6 +1,7 @@
 import type { ChannelRules } from './ChannelConnector';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { Features } from '@/common/types/Features';
 import { ACCOUNT_TYPE } from '@/constants/accounts';
 import { DatabaseColumn } from '@/models/DatabaseColumn';
@@ -24,6 +25,26 @@ export class ChannelMappingsService {
   constructor(
     private readonly tenancy: TenancyContext,
     private readonly features: FeaturesManager,
+
+    @Inject(Customer.name)
+    private readonly customerModel: TenantModelProxy<typeof Customer>,
+
+    @Inject(Branch.name)
+    private readonly branchModel: TenantModelProxy<typeof Branch>,
+
+    @Inject(Account.name)
+    private readonly accountModel: TenantModelProxy<typeof Account>,
+
+    @Inject(TaxRateModel.name)
+    private readonly taxRateModel: TenantModelProxy<typeof TaxRateModel>,
+
+    @Inject(SaleInvoice.name)
+    private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
+
+    @Inject(DatabaseColumn.name)
+    private readonly databaseColumnModel: TenantModelProxy<
+      typeof DatabaseColumn
+    >,
   ) {}
 
   /**
@@ -38,9 +59,9 @@ export class ChannelMappingsService {
    * Validates the selected native entities and returns the active tax rates for the preview.
    */
   async resolve(
-    db: Knex,
     mappings: ChannelMappingsDto | undefined,
     rules: ChannelRules,
+    trx?: Knex.Transaction,
   ): Promise<ChannelContext> {
     const { currency, timezone } = await this.organizationSettings();
     const rates = new Map<number, number>();
@@ -55,18 +76,24 @@ export class ChannelMappingsService {
     };
     if (!mappings) return context;
 
-    const customer = await Customer.query(db).select('id').findOne({
-      id: mappings.customerId,
-      active: true,
-      currencyCode: currency,
-    });
+    const customer = await this.customerModel()
+      .query(trx)
+      .select('id')
+      .findOne({
+        id: mappings.customerId,
+        active: true,
+        currencyCode: currency,
+      });
     if (!customer)
       mappingIssues.push('Select an active customer in the base currency.');
     const branches = await this.features.accessible(Features.BRANCHES);
     if (
       branches &&
       (!mappings.branchId ||
-        !(await Branch.query(db).select('id').findById(mappings.branchId)))
+        !(await this.branchModel()
+          .query(trx)
+          .select('id')
+          .findById(mappings.branchId)))
     ) {
       mappingIssues.push('Select the branch for this store.');
     }
@@ -94,7 +121,8 @@ export class ChannelMappingsService {
         'Select a distinct payment method and clearing account for each mapping.',
       );
     }
-    const accounts = await Account.query(db)
+    const accounts = await this.accountModel()
+      .query(trx)
       .findByIds([...incomeIds, ...clearingMethods.keys()])
       .where({ active: true, currencyCode: currency })
       .select('id', 'accountType');
@@ -127,14 +155,15 @@ export class ChannelMappingsService {
     if (taxIds.size) {
       // Older workspaces can still post sales whose tax fits their existing column.
       if (currencyDecimals(currency) > 2) {
-        const taxColumn = await DatabaseColumn.findColumn(
-          db,
-          SaleInvoice,
+        const taxColumn = await this.databaseColumnModel().findColumn(
+          this.saleInvoiceModel(),
           'taxAmountWithheld',
+          trx,
         );
         context.invoiceTaxDecimals = Number(taxColumn?.numericScale ?? 2);
       }
-      const taxes = await TaxRateModel.query(db)
+      const taxes = await this.taxRateModel()
+        .query(trx)
         .findByIds([...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')

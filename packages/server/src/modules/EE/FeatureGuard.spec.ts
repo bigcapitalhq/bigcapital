@@ -15,7 +15,7 @@ import { BudgetVsActualController } from './BudgetVsActual/BudgetVsActual.contro
 import { BudgetsController } from './Budgets/Budgets.controller';
 import { ManualJournalTemplatesController } from './ManualJournalTemplates/ManualJournalTemplates.controller';
 import { RecurringJournalsController } from './RecurringJournals/RecurringJournals.controller';
-import { SalesChannelsController } from './SalesChannels/WooCommerce/WooCommerceChannel.controller';
+import { SalesChannelsController } from './SalesChannels/WooCommerce/controllers/WooCommerceChannel.controller';
 
 /** Exercises every Enterprise controller with an otherwise authorized user. */
 describe('Enterprise controller feature checks', () => {

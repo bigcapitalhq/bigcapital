@@ -1,0 +1,94 @@
+import {
+  fingerprint,
+  type ChannelContext,
+  type OrderSnapshot,
+} from '../ChannelOrderPreview';
+import type { SalesChannel } from '../models/SalesChannel';
+import type { SalesChannelRecord } from '../models/SalesChannelRecord';
+import type { SalesChannelRefund } from '../models/SalesChannelRefund';
+
+/**
+ * Bind the review to the store, settings and exact generation of sale and refund documents.
+ */
+export function revision(
+  store: SalesChannel,
+  record: SalesChannelRecord,
+  context: Pick<ChannelContext, 'currency' | 'timezone'>,
+  claims: Pick<
+    SalesChannelRefund,
+    'refundId' | 'creditNoteId' | 'refundPaymentId'
+  >[] = [],
+): string {
+  return fingerprint(
+    store.id,
+    store.version,
+    store.previewId,
+    record.id,
+    record.snapshot,
+    !!record.excluded,
+    record.decisionVersion,
+    record.invoiceId,
+    record.paymentId,
+    record.paymentClaim,
+    record.postedHash,
+    claims.map(
+      /**
+       * Both register and command queries return claims in primary-key order.
+       */
+      (claim) => [claim.refundId, claim.creditNoteId, claim.refundPaymentId],
+    ),
+    context.currency,
+    context.timezone,
+  );
+}
+
+/**
+ * The original payment claim still prevents duplicate imports after either document is deleted.
+ */
+export function isPosted(row: SalesChannelRecord): boolean {
+  return !!(row.paymentClaim || row.invoiceId || row.paymentId);
+}
+
+/**
+ * Identifies the posted sales whose refund claims must be checked.
+ */
+export function postedRecordIds(rows: readonly SalesChannelRecord[]): number[] {
+  return rows
+    .filter(
+      /** Only a posted sale can have a credit in this workspace. */
+      isPosted,
+    )
+    .map(
+      /**
+       * Include claims even if the store no longer returns a refund.
+       */
+      (row) => row.id,
+    );
+}
+
+/**
+ * Groups claims by order while preserving the order used to calculate each revision.
+ */
+export function groupRefundClaims(
+  claims: readonly SalesChannelRefund[],
+): Map<number, SalesChannelRefund[]> {
+  const grouped = new Map<number, SalesChannelRefund[]>();
+  for (const claim of claims) {
+    const recordClaims = grouped.get(claim.recordId);
+    if (recordClaims) recordClaims.push(claim);
+    else grouped.set(claim.recordId, [claim]);
+  }
+  return grouped;
+}
+
+/**
+ * Only unposted orders on an opted-in store can override the shared mapping.
+ */
+export function reviewedOrder(
+  store: SalesChannel,
+  row: SalesChannelRecord,
+): OrderSnapshot {
+  const order: OrderSnapshot = JSON.parse(row.snapshot);
+  if (!store.customerTrackingEnabled || isPosted(row)) delete order.customerId;
+  return order;
+}

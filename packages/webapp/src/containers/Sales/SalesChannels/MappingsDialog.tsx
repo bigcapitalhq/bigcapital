@@ -27,6 +27,7 @@ import { Features } from '@/constants/features';
 import { useAccounts } from '@/hooks/query/accounts';
 import { useBranches } from '@/hooks/query/branches';
 import { useCustomers } from '@/hooks/query/customers';
+import { useChannelMappingOptions } from '@/hooks/query/sales-channels/queries';
 import { useTaxRates } from '@/hooks/query/tax-rates';
 import { useFeatureCan } from '@/hooks/state/feature';
 
@@ -139,7 +140,10 @@ function MappingField({
 /**
  * Combines saved mappings with identifiers observed in the current register.
  */
-function mappingKeys(channel: SalesChannel) {
+function mappingKeys(
+  channel: SalesChannel,
+  options: ReturnType<typeof useChannelMappingOptions>['data'],
+) {
   const gateways = new Map<string, number | undefined>([
     ['woocommerce_payments', undefined],
     ['cod', undefined],
@@ -149,14 +153,10 @@ function mappingKeys(channel: SalesChannel) {
     gateways.set(row.method, row.clearingAccountId);
   for (const row of channel.mappings?.taxes ?? [])
     taxes.set(row.rateId, row.taxRateId);
-  for (const order of channel.records) {
-    if (order.method && !gateways.has(order.method))
-      gateways.set(order.method, undefined);
-    for (const line of order.lines) {
-      if (line.rateId && !taxes.has(line.rateId))
-        taxes.set(line.rateId, undefined);
-    }
-  }
+  for (const method of options?.methods ?? [])
+    if (!gateways.has(method)) gateways.set(method, undefined);
+  for (const rateId of options?.rateIds ?? [])
+    if (!taxes.has(rateId)) taxes.set(rateId, undefined);
   return { gateways, taxes };
 }
 
@@ -178,12 +178,15 @@ export function MappingsDialog({
   const accounts = useAccounts();
   const branches = useBranches({}, { enabled: branchesEnabled });
   const rates = useTaxRates({ enabled: taxesEnabled });
+  const options = useChannelMappingOptions(channel.id);
   const loading =
+    options.isLoading ||
     accounts.isLoading ||
     customers.isLoading ||
     branches.isLoading ||
     rates.isLoading;
   const failed =
+    options.isError ||
     accounts.isError ||
     customers.isError ||
     (branchesEnabled && branches.isError) ||
@@ -193,8 +196,8 @@ export function MappingsDialog({
     /**
      * Read the payment methods and tax IDs once for the reviewed orders.
      */
-    () => mappingKeys(channel),
-    [channel],
+    () => mappingKeys(channel, options.data),
+    [channel, options.data],
   );
   const buyers = useMemo(
     /**

@@ -2,13 +2,13 @@ import { ForbiddenException } from '@nestjs/common';
 import { validateSync } from 'class-validator';
 import type { ClsService } from 'nestjs-cls';
 import type { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
-import type { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
+import type { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { WooCommercePreferencesDto } from './WooCommerce.dto';
+import { WooCommercePreferencesDto } from './dtos/WooCommerce.dto';
 import { WooCommerceConnector } from './WooCommerceConnector';
-import type { WooCommerceAutoPostQueue } from './WooCommerceAutoPostQueue.service';
-import type { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
-import type { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
+import type { WooCommerceAutoPostQueue } from './queues/WooCommerceAutoPostQueue.service';
+import type { WooCommerceSyncQueue } from './queues/WooCommerceSyncQueue.service';
+import type { WooCommerceWebhooksService } from './services/WooCommerceWebhooks.service';
 
 const preferences = { channelId: 7, version: 3, stockSyncEnabled: false };
 const itemsOnly = {
@@ -31,7 +31,6 @@ const neither = {
  * Isolates the selected store's settings writes and independent sync and posting queues.
  */
 function fixture() {
-  const db = {};
   const cls = { get: jest.fn().mockReturnValue(42) };
   const store = {
     id: preferences.channelId,
@@ -53,7 +52,8 @@ function fixture() {
   const queue = { enqueueStore: jest.fn(), enqueueStock: jest.fn() };
   const autoPostQueue = { enqueueCheck: jest.fn() };
   const connector = new WooCommerceConnector(
-    jest.fn().mockReturnValue(db),
+    jest.fn(),
+    jest.fn(),
     {
       getOrganizationId: jest.fn().mockReturnValue('shop'),
     } as unknown as TenancyContext,
@@ -61,13 +61,13 @@ function fixture() {
     null,
     null,
     null,
-    channels as unknown as SalesChannelsService,
+    channels as unknown as SalesChannelsApplication,
     { retire: jest.fn() } as unknown as WooCommerceWebhooksService,
     queue as unknown as WooCommerceSyncQueue,
     autoPostQueue as unknown as WooCommerceAutoPostQueue,
     null,
   );
-  return { connector, store, channels, queue, autoPostQueue, db, cls };
+  return { connector, store, channels, queue, autoPostQueue, cls };
 }
 
 /** Accepts legacy requests and requires an explicit boolean for each opt-in. */
@@ -178,12 +178,12 @@ it('requires the migration to opt in and defers posting while paused', async () 
 
 /** A tracking change must neither restart order history nor publish stock. */
 it('saves product tracking independently for the selected store', async () => {
-  const { connector, store, channels, queue, db, cls } = fixture();
+  const { connector, store, channels, queue, cls } = fixture();
   const enabled = { ...preferences, productTrackingEnabled: true };
   await expect(connector.savePreferences(enabled, itemsOnly)).resolves.toBe(
     store.id,
   );
-  expect(channels.store).toHaveBeenCalledWith(db, 'woocommerce', store.id);
+  expect(channels.store).toHaveBeenCalledWith('woocommerce', store.id);
   expect(cls.get).toHaveBeenCalledWith('userId');
   expect(channels.updateVersion).toHaveBeenCalledWith(store, {
     productTrackingEnabled: true,

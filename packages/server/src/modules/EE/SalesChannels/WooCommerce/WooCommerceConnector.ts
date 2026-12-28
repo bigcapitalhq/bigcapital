@@ -12,19 +12,17 @@ import { ModuleRef } from '@nestjs/core';
 import { ClsService } from 'nestjs-cls';
 import * as moment from 'moment-timezone';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { UniqueViolationError } from 'objection';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
-import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import type {
   ChannelAutoPostSelection,
   ChannelConnector,
   ChannelProduct,
 } from '@/modules/SalesChannels/ChannelConnector';
 import type { ChannelPreviewDto } from '@/modules/SalesChannels/SalesChannel.dto';
-import {
-  checkVersion,
-  SalesChannelsService,
-} from '@/modules/SalesChannels/SalesChannels.service';
+import { checkVersion } from '@/modules/SalesChannels/utils/ChannelSettings.utils';
+import { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
@@ -33,31 +31,32 @@ import {
   previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import {
+  WooCommerceClient,
+  WooCommerceScanLimit,
+} from './client/WooCommerce.client';
+import {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
   WooCommercePreferencesDto,
-} from './WooCommerce.dto';
-import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
-import { WooCommerceClient, WooCommerceScanLimit } from './WooCommerce.client';
-import { canonicalStoreUrl } from './WooCommerce.transport';
-import { localStoreOrigins } from './WooCommerce.local';
-import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
-import { WooCommerceDefaultMappings } from './WooCommerceDefaultMappings.service';
-import { WooCommerceAutoPostQueue } from './WooCommerceAutoPostQueue.service';
-import { WooCommerceSyncQueue } from './WooCommerceSyncQueue.service';
-import { WooCommerceWebhooksService } from './WooCommerceWebhooks.service';
+} from './dtos/WooCommerce.dto';
+import {
+  snapshotOrder,
+  wooProductLines,
+  type WooOrderSnapshot,
+} from './orders/WooOrderPreview';
+import { orderProduct } from './orders/WooOrderProduct';
+import { WooCommerceAutoPostQueue } from './queues/WooCommerceAutoPostQueue.service';
+import { WooCommerceSyncQueue } from './queues/WooCommerceSyncQueue.service';
+import { WooCommerceAuthorizationService } from './services/WooCommerceAuthorization.service';
+import { WooCommerceCredentialsService } from './services/WooCommerceCredentials.service';
+import { WooCommerceDefaultMappings } from './services/WooCommerceDefaultMappings.service';
+import { WooCommerceWebhooksService } from './services/WooCommerceWebhooks.service';
 import type {
   WooCommerceCredentials,
   WooOrder,
   WooProduct,
   WooRefund,
-} from './WooCommerce.types';
-import {
-  snapshotOrder,
-  wooProductLines,
-  type WooOrderSnapshot,
-} from './WooOrderPreview';
-import { orderProduct } from './WooOrderProduct';
+} from './types/WooCommerce.types';
 import { wooCommerceRules } from './WooCommerceRules';
 
 @Injectable()
@@ -70,13 +69,20 @@ export class WooCommerceConnector implements ChannelConnector {
    * Binds credentials and pending approvals to the administrative session.
    */
   constructor(
-    @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
+    @Inject(SalesChannel.name)
+    private readonly salesChannelModel: TenantModelProxy<typeof SalesChannel>,
+
+    @Inject(SalesChannelProduct.name)
+    private readonly salesChannelProductModel: TenantModelProxy<
+      typeof SalesChannelProduct
+    >,
+
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
     private readonly client: WooCommerceClient,
     private readonly secrets: WooCommerceCredentialsService,
     private readonly authorization: WooCommerceAuthorizationService,
-    private readonly channels: SalesChannelsService,
+    private readonly channels: SalesChannelsApplication,
     private readonly hooks: WooCommerceWebhooksService,
     private readonly syncQueue: WooCommerceSyncQueue,
     private readonly autoPostQueue: WooCommerceAutoPostQueue,
@@ -90,7 +96,7 @@ export class WooCommerceConnector implements ChannelConnector {
     return {
       configured: this.secrets.isConfigured(),
       authorizationAvailable: this.authorization.available(),
-      suggestedStoreUrl: localStoreOrigins()[0],
+      suggestedStoreUrl: this.client.suggestedStoreUrl,
     };
   }
 
@@ -152,12 +158,12 @@ export class WooCommerceConnector implements ChannelConnector {
    * Locks reconnections to the original store and the latest channel settings.
    */
   private async connectionSettings(body: AuthorizeWooCommerceDto) {
-    const storeUrl = canonicalStoreUrl(body.storeUrl);
+    const storeUrl = this.client.canonicalStoreUrl(body.storeUrl);
     const name = body.name.trim();
     if (!name) throw new BadRequestException('Enter a store name.');
-    const db = this.tenantDb();
     if (body.version === 0 && body.channelId === undefined) {
-      const duplicate = await SalesChannel.query(db)
+      const duplicate = await this.salesChannelModel()
+        .query()
         .select('id')
         .findOne({
           provider: this.provider,
@@ -169,11 +175,7 @@ export class WooCommerceConnector implements ChannelConnector {
         );
       return { storeUrl, name, current: undefined };
     }
-    const current = await this.channels.store(
-      db,
-      this.provider,
-      body.channelId,
-    );
+    const current = await this.channels.store(this.provider, body.channelId);
     checkVersion(current, body.version);
     if (current && current.storeUrl !== storeUrl)
       throw new ConflictException(
@@ -310,11 +312,7 @@ export class WooCommerceConnector implements ChannelConnector {
       canPost: boolean;
     },
   ) {
-    const store = await this.channels.store(
-      this.tenantDb(),
-      this.provider,
-      channelId,
-    );
+    const store = await this.channels.store(this.provider, channelId);
     checkVersion(store, version);
     if (!store?.credentials || store.status === 'disconnected')
       throw new ConflictException('Connect the store first.');
@@ -389,15 +387,17 @@ export class WooCommerceConnector implements ChannelConnector {
     timezone: string,
   ) {
     try {
-      return await SalesChannel.query(trx).insert({
-        ...settings,
-        storeUrlHash: storeUrlHash(settings.storeUrl),
-        provider: this.provider,
-        transactionStartDate: moment
-          .tz(timezone || 'UTC')
-          .subtract(1, 'day')
-          .format('YYYY-MM-DD'),
-      });
+      return await this.salesChannelModel()
+        .query(trx)
+        .insert({
+          ...settings,
+          storeUrlHash: storeUrlHash(settings.storeUrl),
+          provider: this.provider,
+          transactionStartDate: moment
+            .tz(timezone || 'UTC')
+            .subtract(1, 'day')
+            .format('YYYY-MM-DD'),
+        });
     } catch (error) {
       if (error instanceof UniqueViolationError)
         throw new ConflictException(
@@ -437,7 +437,7 @@ export class WooCommerceConnector implements ChannelConnector {
         version: body.version + 1,
       };
       const { baseCurrency, timezone } = await this.tenancy.getTenantMetadata();
-      channelId = await this.tenantDb().transaction(
+      channelId = await this.salesChannelModel().transaction(
         /**
          * Preserve reviewed mappings on rotation and seed previously unmapped stores once.
          */
@@ -631,7 +631,8 @@ export class WooCommerceConnector implements ChannelConnector {
       }
     }
     if (!ids.size) return [];
-    const linked = await SalesChannelProduct.query(this.tenantDb())
+    const linked = await this.salesChannelProductModel()
+      .query()
       .select('productId')
       .where({ channelId: store.id })
       .whereIn('productId', [...ids].map(String));

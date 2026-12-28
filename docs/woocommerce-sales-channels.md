@@ -37,7 +37,11 @@ Each connection has its own mappings, start date, sync progress, webhook subscri
 
 #### API clients
 
-Use `GET /api/sales-channels/woocommerce/connections` to read approval readiness and the `connections` list without loading orders. Each summary and saved register includes an `id`. Use that ID as `channel_id` in the register query or the body of store-specific commands, including sync, preview, preferences, mappings, status, order and refund actions. The TypeScript SDK accepts `channelId`. Requests that omit the ID still work with a single store. An ambiguous request returns HTTP 409.
+Use `GET /api/sales-channels/woocommerce/connections` to read approval readiness and the `connections` list. Pass a connection's `id` as `channel_id` in store queries and command bodies. The TypeScript SDK accepts `channelId`. Requests that omit the ID still work with a single store. An ambiguous request returns HTTP 409.
+
+- `GET /api/sales-channels/woocommerce?channel_id=123` returns connection status, permissions and saved settings. Commands that return the updated connection also omit orders.
+- `GET /api/sales-channels/woocommerce/records?channel_id=123&page=1&page_size=25` returns the saved orders in `data` and the matching `total`, `page` and `page_size` in `pagination`. Pages start at 1 and default to 25 orders, with a maximum of 100. The default order is newest first. Use `status`, `search`, `sort_by` and `sort_order` to filter or sort across pages. Set `selectable_only=true` to exclude posted orders from a bulk selection. Fetch the current page again after a sync or order action.
+- `GET /api/sales-channels/woocommerce/mapping-options?channel_id=123` returns the payment `methods` and tax `rate_ids` observed across all pages.
 
 Start a new approval with version zero and no ID. To reconnect, send the existing ID, URL and current version. The server checks the saved approval again on return and rejects a stale version. The finish request uses the original flow and browser verifier.
 

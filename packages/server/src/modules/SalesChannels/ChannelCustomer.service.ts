@@ -1,71 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ContextIdFactory, ModuleRef } from '@nestjs/core';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { fn, ref } from 'objection';
 import { CreateCustomer } from '../Customers/commands/CreateCustomer.service';
 import { Customer } from '../Customers/models/Customer';
 import { AbilitySubject } from '../Roles/Roles.types';
 import { Setting } from '../Settings/models/Setting';
-import {
-  orderCustomer,
-  type ChannelCustomer,
-  type OrderSnapshot,
-} from './ChannelOrderPreview';
+import type { OrderSnapshot } from './ChannelOrderPreview';
 import { ChannelTrackingService } from './ChannelTracking.service';
 import type { SalesChannel } from './models/SalesChannel';
 import { SalesChannelCustomer } from './models/SalesChannelCustomer';
-
-/**
- * Compare complete email addresses without changing the spelling saved on the contact.
- */
-function emailKey(email?: string) {
-  return email?.trim().toLowerCase();
-}
-
-interface Buyer extends ChannelCustomer {
-  emails: Set<string>;
-  orders: OrderSnapshot[];
-}
-
-/**
- * Consider all orders for a store account before creating a customer from a sparse order.
- */
-function groupBuyers(orders: OrderSnapshot[]): Buyer[] {
-  const buyers = new Map<string, Buyer>();
-  for (const order of orders) {
-    const customer = order[orderCustomer];
-    // Ignore orders with neither a store account nor a usable guest identity.
-    if (!customer) continue;
-    const { externalId, details } = customer;
-    const email = emailKey(details?.email);
-    if (!externalId && !email) continue;
-    const key = externalId ? 'account:' + externalId : 'guest:' + email;
-    let buyer = buyers.get(key);
-    if (!buyer) {
-      buyer = { externalId, emails: new Set(), orders: [] };
-      buyers.set(key, buyer);
-    }
-    buyer.orders.push(order);
-    if (email) buyer.emails.add(email);
-    if (!buyer.details || (email && !buyer.details.email))
-      buyer.details = details;
-  }
-  return [...buyers.values()];
-}
-
-/**
- * Reject ambiguous addresses and conflicting contacts for the same unlinked store account.
- */
-function emailMatch(buyer: Buyer, byEmail: Map<string, Customer | null>) {
-  let match: Customer | undefined;
-  for (const email of buyer.emails) {
-    const candidate = byEmail.get(email);
-    if (candidate === null || (candidate && match && candidate.id !== match.id))
-      return null;
-    if (candidate) match = candidate;
-  }
-  return match;
-}
+import {
+  emailKey,
+  emailMatch,
+  groupBuyers,
+  type Buyer,
+} from './utils/ChannelCustomer.utils';
 
 @Injectable()
 export class ChannelCustomerService {
@@ -75,13 +26,25 @@ export class ChannelCustomerService {
   constructor(
     private readonly tracking: ChannelTrackingService,
     private readonly modules: ModuleRef,
+
+    @Inject(Customer.name)
+    private readonly customerModel: TenantModelProxy<typeof Customer>,
+
+    @Inject(SalesChannelCustomer.name)
+    private readonly salesChannelCustomerModel: TenantModelProxy<
+      typeof SalesChannelCustomer
+    >,
+
+    @Inject(Setting.name)
+    private readonly settingModel: TenantModelProxy<typeof Setting>,
   ) {}
 
   /**
    * Serialize first-time matches across stores before the transaction's first consistent read.
    */
   async lockCustomerImports(trx: Knex.Transaction) {
-    await Setting.query(trx)
+    await this.settingModel()
+      .query(trx)
       .select('id')
       .findOne({ group: 'organization', key: 'accounting_basis' })
       .forUpdate();
@@ -90,17 +53,14 @@ export class ChannelCustomerService {
   /**
    * Flag unposted matches that can no longer pass the locked customer check during approval.
    */
-  async checkAvailability(
-    db: Knex,
-    orders: OrderSnapshot[],
-    currencyCode: string,
-  ) {
+  async checkAvailability(orders: OrderSnapshot[], currencyCode: string) {
     const ids = new Set<number>();
     for (const order of orders) {
       if (order.customerId) ids.add(order.customerId);
     }
     if (!ids.size) return;
-    const active = await Customer.query(db)
+    const active = await this.customerModel()
+      .query()
       .select('id')
       .findByIds([...ids])
       .where({ active: true, currencyCode });
@@ -150,7 +110,8 @@ export class ChannelCustomerService {
       'billingAddressEmail',
     ];
     const pattern = '^[[:space:]]+|[[:space:]]+$';
-    const normalized = Customer.query(trx)
+    const normalized = this.customerModel()
+      .query(trx)
       .select(
         ...fields,
         'contactService',
@@ -162,7 +123,8 @@ export class ChannelCustomerService {
           .as('billingEmail'),
       )
       .as('candidates');
-    return Customer.query(trx)
+    return this.customerModel()
+      .query(trx)
       .from(normalized)
       .select(fields)
       .where(
@@ -190,7 +152,8 @@ export class ChannelCustomerService {
     for (const buyer of buyers) {
       if (buyer.externalId) externalIds.add(buyer.externalId);
     }
-    const links = await SalesChannelCustomer.query(trx)
+    const links = await this.salesChannelCustomerModel()
+      .query(trx)
       .select('externalId', 'customerId')
       .where({ channelId })
       .whereIn('externalId', [...externalIds]);
@@ -237,7 +200,7 @@ export class ChannelCustomerService {
       }
       if (!customer.active || customer.currencyCode !== currencyCode) continue;
       if (externalId && !linkedId) {
-        await SalesChannelCustomer.query(trx).insert({
+        await this.salesChannelCustomerModel().query(trx).insert({
           channelId,
           externalId,
           customerId: customer.id,

@@ -25,7 +25,7 @@ import {
   SalesChannelsActionsBar,
   StoreSelector,
 } from './SalesChannelsActionsBar';
-import type { OrderFilters } from './OrderRegister';
+import { useOrderRegister } from './useOrderRegister';
 import type {
   ChannelAction,
   ChannelBulkAction,
@@ -250,13 +250,12 @@ function StorePanel({
   );
   const [panel, setPanel] = useState<Panel | null>(null);
   const [undoOrder, setUndoOrder] = useState<ChannelRecord | null>(null);
-  const { busy, syncingOrders, update } = useChannelCommands();
-  const channel = useSalesChannel(channelId, !panel && !undoOrder && !busy);
-  const [filters, setFilters] = useState({ search: '', status: 'all' });
-  const [selection, setSelection] = useState<{
-    source: ChannelRecord[];
-    orders: ChannelRecord[];
-  }>();
+  const { busy: updating, syncingOrders, update } = useChannelCommands();
+  const canRefresh = !panel && !undoOrder && !updating;
+  const channel = useSalesChannel(channelId, canRefresh);
+  const register = useOrderRegister(channelId, channel.data, canRefresh);
+  const { query: records, filters, changeFilters, clearSelection } = register;
+  const busy = updating || register.selecting;
   const [tableSize, setTableSize] = useLocalStorage<string>(
     TABLES.SALES_CHANNELS + '.table_size',
     DEFAULT_TABLE_SIZE,
@@ -266,22 +265,9 @@ function StorePanel({
    * Refreshes the saved register without reading from WooCommerce.
    */
   function retry() {
-    void channel.refetch();
-  }
-
-  /**
-   * Deselect orders before a filter change can hide them.
-   */
-  function changeFilters(next: OrderFilters) {
     clearSelection();
-    setFilters(next);
-  }
-
-  /**
-   * Remove all checked orders, including selections on other pages.
-   */
-  function clearSelection() {
-    setSelection(undefined);
+    void channel.refetch();
+    void records.refetch();
   }
 
   /**
@@ -355,6 +341,7 @@ function StorePanel({
       if (!(await update(action, channelId))) return;
       if (action.type !== 'sync') setPanel(null);
       if (action.type === 'authorize') return;
+      clearSelection();
       if (action.type === 'record' && action.action === 'undo' && undoOrder) {
         setUndoOrder(null);
         AppToaster.show({
@@ -373,7 +360,6 @@ function StorePanel({
         return;
       }
       if (action.type === 'bulk') {
-        clearSelection();
         AppToaster.show({
           intent: Intent.SUCCESS,
           message: intl.get('sales_channels.done.bulk_' + action.action, {
@@ -391,7 +377,7 @@ function StorePanel({
       const postedRefunds =
         action.type === 'record' &&
         action.action === 'post' &&
-        channel.data?.records.some(
+        records.data?.data.some(
           /**
            * A refunded sale issues credit notes alongside the invoice and payment.
            */
@@ -413,7 +399,6 @@ function StorePanel({
         action.type === 'record' ||
         action.type === 'bulk'
       ) {
-        if ((error as ApiError).status === 409) clearSelection();
         setUndoOrder(null);
         setPanel(null);
         retry();
@@ -447,16 +432,6 @@ function StorePanel({
     (!store.productTrackingEnabled && !store.mappings.confirmNonInventory);
   const disabled = busy || !store.configured;
   const dialog = { channel: store, busy, close, submit };
-  // A refreshed register must never silently replace the revisions the user selected.
-  const selected =
-    syncing && selection?.source === store.records ? selection.orders : [];
-
-  /**
-   * Bind the selected orders to the register in which they were checked.
-   */
-  function selectOrders(orders: ChannelRecord[]) {
-    setSelection(orders.length ? { source: store.records, orders } : undefined);
-  }
 
   /**
    * Submit the reviewed revisions for one bulk decision.
@@ -482,10 +457,13 @@ function StorePanel({
         stores={stores}
         selectStore={selectStore}
         channel={store}
+        hasOrders={register.hasOrders}
         busy={busy}
         syncingOrders={syncingOrders}
-        fetching={channel.isFetching}
-        selected={selected}
+        fetching={
+          channel.isFetching || records.isFetching || register.searching
+        }
+        selected={syncing ? register.selected : []}
         onBulkAction={bulkAction}
         onClearSelection={clearSelection}
         actions={{
@@ -505,7 +483,7 @@ function StorePanel({
       />
       <DashboardPageContent>
         <div className={styles.store}>
-          {channel.isRefetchError && (
+          {(channel.isRefetchError || records.isRefetchError) && (
             <Callout intent={Intent.DANGER}>
               {intl.get('sales_channels.load_error')}
             </Callout>
@@ -568,20 +546,21 @@ function StorePanel({
               )}
           </header>
           {paused && <Callout>{intl.get('sales_channels.pause_hint')}</Callout>}
-          {connected && needsMappings && store.records.length > 0 && (
+          {connected && needsMappings && records.data && register.hasOrders && (
             <Callout intent={Intent.PRIMARY}>
               {intl.get('sales_channels.mapping_hint')}
             </Callout>
           )}
         </div>
-        {store.records.length > 0 ? (
+        {register.searching ? (
+          <Spinner size={30} className={styles.loading} />
+        ) : !records.data ? (
+          <ChannelLoading query={records} />
+        ) : register.hasOrders ? (
           <OrderRegister
-            records={store.records}
+            table={register.table}
             active={syncing}
             busy={busy}
-            selected={selected}
-            onSelect={selectOrders}
-            filters={filters}
             compact={isSmallTableSize(tableSize)}
             open={setPanel}
             undo={setUndoOrder}

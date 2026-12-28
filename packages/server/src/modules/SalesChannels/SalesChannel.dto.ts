@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -11,11 +11,15 @@ import {
   IsInt,
   IsObject,
   IsOptional,
+  IsString,
   Matches,
+  Max,
+  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 
 export class ChannelTargetDto {
   @ApiPropertyOptional({
@@ -36,6 +40,77 @@ export class ChannelQueryDto extends ChannelTargetDto {
     () => Number,
   )
   declare channelId?: number;
+}
+
+const recordStatuses = [
+  'ready',
+  'waiting',
+  'review',
+  'posted',
+  'excluded',
+] as const;
+const recordColumns = [
+  'number',
+  'date',
+  'method',
+  'total',
+  'refundTotal',
+  'status',
+] as const;
+
+export class ChannelRecordsQueryDto extends ChannelQueryDto {
+  @ApiPropertyOptional({ type: Number, minimum: 1, default: 1 })
+  @Type(
+    /** Parse the one-based page number from the query string. */
+    () => Number,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  page = 1;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100, default: 25 })
+  @Type(
+    /** Parse the requested number of orders per page. */
+    () => Number,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize = 25;
+
+  @ApiPropertyOptional({ enum: ['all', ...recordStatuses] })
+  @IsOptional()
+  @IsIn(['all', ...recordStatuses])
+  status?: 'all' | (typeof recordStatuses)[number];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  search?: string;
+
+  @ApiPropertyOptional({ enum: [...recordColumns] })
+  @IsOptional()
+  @IsIn(recordColumns)
+  sortBy?: (typeof recordColumns)[number];
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'] })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc';
+
+  @ApiPropertyOptional({
+    description: 'Limit bulk selection to unposted orders.',
+  })
+  @IsOptional()
+  @Transform(
+    /** Preserve invalid values for validation instead of treating every string as true. */
+    ({ value }) =>
+      value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  selectableOnly?: boolean;
 }
 
 export class ChannelVersionDto extends ChannelTargetDto {
@@ -257,8 +332,8 @@ export class ChannelRecordDto {
   @ApiProperty()
   sourceStatus: string;
 
-  @ApiProperty()
-  status: 'ready' | 'waiting' | 'review' | 'posted' | 'excluded';
+  @ApiProperty({ enum: [...recordStatuses] })
+  status: (typeof recordStatuses)[number];
 
   @ApiProperty()
   date: string;
@@ -406,7 +481,17 @@ export class SalesChannelDto extends ChannelSettingsDto {
 
   @ApiPropertyOptional({ type: ChannelMappingsDto })
   mappings?: ChannelMappingsDto;
+}
 
+export class SalesChannelRecordsDto extends PaginatedResponseDto<ChannelRecordDto> {
   @ApiProperty({ type: [ChannelRecordDto] })
-  records: ChannelRecordDto[];
+  declare data: ChannelRecordDto[];
+}
+
+export class ChannelMappingOptionsDto {
+  @ApiProperty({ type: [String] })
+  methods: string[];
+
+  @ApiProperty({ type: [String] })
+  rateIds: string[];
 }

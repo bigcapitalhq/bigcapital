@@ -25,8 +25,12 @@ export class DatabaseColumn extends BaseModel {
   /**
    * Looks up a mapped property in the current connection's database, including inside a transaction.
    */
-  static findColumn(db: Knex, model: typeof BaseModel, column: string) {
-    return this.query(db)
+  static findColumn(
+    model: typeof BaseModel,
+    column: string,
+    trx?: Knex.Transaction,
+  ) {
+    return this.query(trx)
       .select('columnName', 'numericScale')
       .findOne({
         tableSchema: fn('DATABASE'),

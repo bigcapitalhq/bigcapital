@@ -29501,6 +29501,188 @@
         ]
       }
     },
+    "/api/sales-channels/woocommerce/records": {
+      "get": {
+        "operationId": "SalesChannelsController_getRecords",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "required": false,
+            "in": "query",
+            "description": "Required when more than one store exists.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "ready",
+                "waiting",
+                "review",
+                "posted",
+                "excluded"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "number",
+                "date",
+                "method",
+                "total",
+                "refundTotal",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "selectableOnly",
+            "required": false,
+            "in": "query",
+            "description": "Limit bulk selection to unposted orders.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelRecordsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/mapping-options": {
+      "get": {
+        "operationId": "SalesChannelsController_getMappingOptions",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "required": false,
+            "in": "query",
+            "description": "Required when more than one store exists.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelMappingOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
     "/api/sales-channels/woocommerce/status": {
       "post": {
         "operationId": "SalesChannelsController_changeStatus",
@@ -59195,164 +59377,6 @@
           "confirmNonInventory"
         ]
       },
-      "ChannelRefundDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "paid": {
-            "type": "boolean",
-            "description": "The provider confirms a return of funds."
-          },
-          "creditNoteId": {
-            "type": "number"
-          },
-          "refundPaymentId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "date",
-          "amount",
-          "paid"
-        ]
-      },
-      "ChannelLineDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "rateId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "description",
-          "quantity",
-          "amount",
-          "tax"
-        ]
-      },
-      "ChannelRecordDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "customerId": {
-            "type": "number",
-            "description": "Customer matched for this order instead of the shared mapping."
-          },
-          "orderId": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string"
-          },
-          "sourceStatus": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "total": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "refundTotal": {
-            "type": "number"
-          },
-          "refunds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRefundDto"
-            }
-          },
-          "method": {
-            "type": "string"
-          },
-          "transactionId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelLineDto"
-            }
-          },
-          "invoiceId": {
-            "type": "number"
-          },
-          "paymentId": {
-            "type": "number"
-          },
-          "canUndo": {
-            "type": "boolean",
-            "description": "The operator may undo this posting after confirmation."
-          },
-          "undoBlockedReason": {
-            "type": "string",
-            "description": "A known reason this posting cannot be undone."
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "number",
-          "sourceStatus",
-          "status",
-          "date",
-          "currency",
-          "total",
-          "tax",
-          "refundTotal",
-          "method",
-          "transactionId",
-          "revision",
-          "issues",
-          "lines"
-        ]
-      },
       "SalesChannelDto": {
         "type": "object",
         "properties": {
@@ -59428,12 +59452,6 @@
           },
           "mappings": {
             "$ref": "#/components/schemas/ChannelMappingsDto"
-          },
-          "records": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRecordDto"
-            }
           }
         },
         "required": [
@@ -59448,8 +59466,7 @@
           "name",
           "currency",
           "canPost",
-          "version",
-          "records"
+          "version"
         ]
       },
       "WooCommercePreferencesDto": {
@@ -59544,6 +59561,215 @@
           "flowId",
           "verifier",
           "approved"
+        ]
+      },
+      "ChannelRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "The provider confirms a return of funds."
+          },
+          "creditNoteId": {
+            "type": "number"
+          },
+          "refundPaymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "paid"
+        ]
+      },
+      "ChannelLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "rateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "amount",
+          "tax"
+        ]
+      },
+      "ChannelRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "customerId": {
+            "type": "number",
+            "description": "Customer matched for this order instead of the shared mapping."
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "waiting",
+              "review",
+              "posted",
+              "excluded"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "refundTotal": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRefundDto"
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelLineDto"
+            }
+          },
+          "invoiceId": {
+            "type": "number"
+          },
+          "paymentId": {
+            "type": "number"
+          },
+          "canUndo": {
+            "type": "boolean",
+            "description": "The operator may undo this posting after confirmation."
+          },
+          "undoBlockedReason": {
+            "type": "string",
+            "description": "A known reason this posting cannot be undone."
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "sourceStatus",
+          "status",
+          "date",
+          "currency",
+          "total",
+          "tax",
+          "refundTotal",
+          "method",
+          "transactionId",
+          "revision",
+          "issues",
+          "lines"
+        ]
+      },
+      "SalesChannelRecordsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "description": "Pagination metadata",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Pagination"
+              }
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRecordDto"
+            }
+          }
+        },
+        "required": [
+          "pagination",
+          "data"
+        ]
+      },
+      "ChannelMappingOptionsDto": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rateIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "methods",
+          "rateIds"
         ]
       },
       "ChannelStatusDto": {
