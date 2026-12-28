@@ -1,6 +1,18 @@
 import { ConflictException } from '@nestjs/common';
-import type { SalesChannel } from '../models/SalesChannel';
+import type {
+  SalesChannel,
+  SalesChannelProvider,
+} from '../models/SalesChannel';
 import type { ChannelMappingsDto } from '../SalesChannel.dto';
+
+/** Verifies the owner of a loaded store before any provider-specific work. */
+export function assertChannelProvider(
+  store: SalesChannel,
+  provider: SalesChannelProvider,
+) {
+  if (store.provider !== provider)
+    throw new ConflictException('The store belongs to another sales channel.');
+}
 
 /**
  * Disallows stale settings writes from other tabs or in-flight requests.

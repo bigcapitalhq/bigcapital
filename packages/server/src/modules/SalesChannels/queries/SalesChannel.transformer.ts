@@ -164,17 +164,23 @@ export class SalesChannelTransformer extends Transformer<SalesChannelInput> {
     ...connector.settings(),
     id: store?.id,
     canPost: canPost(ability),
-    canRefund: refundsAvailable && canRefund(ability),
+    canRefund:
+      connector.capabilities.refunds && refundsAvailable && canRefund(ability),
     currency,
     status: store?.status ?? 'disconnected',
     name: store?.name ?? '',
     storeUrl: store?.storeUrl ?? '',
     version: store?.version ?? 0,
-    webhooksEnabled: !!store?.webhookRoute,
-    stockSyncEnabled: store?.stockSyncVersion != null,
-    autoPostEnabled: !!store?.autoPostBy,
-    productTrackingEnabled: !!store?.productTrackingEnabled,
-    customerTrackingEnabled: !!store?.customerTrackingEnabled,
+    webhooksEnabled: connector.capabilities.webhooks && !!store?.webhookRoute,
+    stockSyncEnabled:
+      connector.capabilities.stockSync && store?.stockSyncVersion != null,
+    autoPostEnabled:
+      connector.capabilities.automaticPosting && !!store?.autoPostBy,
+    productTrackingEnabled:
+      connector.capabilities.productTracking && !!store?.productTrackingEnabled,
+    customerTrackingEnabled:
+      connector.capabilities.customerTracking &&
+      !!store?.customerTrackingEnabled,
     transactionStartDate: store?.transactionStartDate ?? undefined,
     ordersChanged: !!store?.pendingWebhook,
     lastSyncAt: store?.lastSyncAt?.toISOString(),

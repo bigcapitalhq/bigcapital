@@ -58,8 +58,12 @@ export class PostChannelOrderAutomaticallyService {
        * Reuse the source re-read, revision, locked posting and payment claim of a manual approval.
        */
       async (ability) => {
-        const refundsAllowed = canRefund(ability);
-        if (!refundsAllowed && reviewedOrder(store, row).refunds?.length)
+        const refundsAllowed =
+          connector.capabilities.refunds && canRefund(ability);
+        if (
+          !refundsAllowed &&
+          reviewedOrder(store, row, connector.capabilities).refunds?.length
+        )
           return;
         await this.actions.act(
           recordId,

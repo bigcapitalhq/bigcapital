@@ -1,3 +1,4 @@
+import type { ChannelCapabilities } from '../ChannelCapabilities';
 import {
   fingerprint,
   type ChannelContext,
@@ -82,13 +83,22 @@ export function groupRefundClaims(
 }
 
 /**
- * Only unposted orders on an opted-in store can override the shared mapping.
+ * Apply current connector support and store preferences without rewriting the saved evidence.
  */
 export function reviewedOrder(
   store: SalesChannel,
   row: SalesChannelRecord,
+  capabilities: ChannelCapabilities,
 ): OrderSnapshot {
   const order: OrderSnapshot = JSON.parse(row.snapshot);
-  if (!store.customerTrackingEnabled || isPosted(row)) delete order.customerId;
+  // Only unposted orders on an opted-in store can override the shared mapping.
+  if (
+    !capabilities.customerTracking ||
+    !store.customerTrackingEnabled ||
+    isPosted(row)
+  )
+    delete order.customerId;
+  if (!capabilities.refunds && (order.refundTotal || order.refunds?.length))
+    order.issues.push('This channel does not support refunds.');
   return order;
 }

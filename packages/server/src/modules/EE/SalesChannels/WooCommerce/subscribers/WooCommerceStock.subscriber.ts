@@ -19,6 +19,7 @@ import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingC
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import { WooCommerceSyncQueue } from '../queues/WooCommerceSyncQueue.service';
+import { wooCommerceProvider } from '../WooCommerceRules';
 
 @Injectable()
 export class WooCommerceStockSubscriber {
@@ -99,7 +100,7 @@ export class WooCommerceStockSubscriber {
           const stores = await salesChannel
             .query()
             .select('id')
-            .where({ provider: 'woocommerce', status: 'connected' })
+            .where({ provider: wooCommerceProvider.id, status: 'connected' })
             .whereNotNull('credentials')
             .whereNotNull('stockSyncVersion');
           await Promise.all(

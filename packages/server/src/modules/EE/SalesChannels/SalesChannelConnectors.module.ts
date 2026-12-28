@@ -8,11 +8,14 @@ import { FeaturesModule } from '@/modules/Features/Features.module';
 import { ImportModule } from '@/modules/Import/Import.module';
 import { SalesChannelsModule } from '@/modules/SalesChannels/SalesChannels.module';
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
+import { ChannelConnectorRegistry } from './ChannelConnectorRegistry';
 import { ConnectorLicenseGuard } from './ConnectorLicenseGuard';
 import { WooCommerceClient } from './WooCommerce/client/WooCommerce.client';
 import { WooCommerceCallbackController } from './WooCommerce/controllers/WooCommerceCallback.controller';
 import { SalesChannelsController } from './WooCommerce/controllers/WooCommerceChannel.controller';
 import { WooCommerceWebhookController } from './WooCommerce/controllers/WooCommerceWebhook.controller';
+import { WooCommerceOrderSource } from './WooCommerce/orders/WooCommerceOrderSource';
+import { WooCommerceProductSource } from './WooCommerce/orders/WooCommerceProductSource';
 import { WooCommerceAutoPostProcessor } from './WooCommerce/processors/WooCommerceAutoPost.processor';
 import { WooCommerceSyncProcessor } from './WooCommerce/processors/WooCommerceSync.processor';
 import {
@@ -32,6 +35,7 @@ import { WooCommerceSyncService } from './WooCommerce/services/WooCommerceSync.s
 import { WooCommerceWebhooksService } from './WooCommerce/services/WooCommerceWebhooks.service';
 import { WooCommerceStockSubscriber } from './WooCommerce/subscribers/WooCommerceStock.subscriber';
 import { WooCommerceConnector } from './WooCommerce/WooCommerceConnector';
+import { wooCommerceProvider } from './WooCommerce/WooCommerceRules';
 
 @Module({
   imports: [
@@ -56,6 +60,17 @@ import { WooCommerceConnector } from './WooCommerce/WooCommerceConnector';
     ConnectorLicenseGuard,
     TenantConnectionFactory,
     WooCommerceConnector,
+    WooCommerceOrderSource,
+    WooCommerceProductSource,
+    {
+      provide: ChannelConnectorRegistry,
+      inject: [WooCommerceConnector],
+      /** Associate installed providers with the same features as their guarded routes. */
+      useFactory: (woo: WooCommerceConnector) =>
+        new ChannelConnectorRegistry([
+          { connector: woo, feature: wooCommerceProvider.feature },
+        ]),
+    },
     WooCommerceDefaultMappings,
     WooCommerceJobContext,
     WooCommerceAutoPostQueue,

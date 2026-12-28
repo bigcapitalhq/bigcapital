@@ -2,12 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { assertChannelPreferences } from '../ChannelCapabilities';
 import type { ChannelConnector } from '../ChannelConnector';
 import { ChannelCustomerService } from '../ChannelCustomer.service';
 import type { OrderSnapshot } from '../ChannelOrderPreview';
 import { ChannelProductService } from '../ChannelProduct.service';
 import { ChannelRefundService } from '../ChannelRefund.service';
-import { checkVersion, savedMappings } from '../utils/ChannelSettings.utils';
+import {
+  assertChannelProvider,
+  checkVersion,
+  savedMappings,
+} from '../utils/ChannelSettings.utils';
 import { SalesChannel } from '../models/SalesChannel';
 import { SalesChannelRecord } from '../models/SalesChannelRecord';
 import { GetActiveChannelStoreService } from '../queries/GetActiveChannelStore.service';
@@ -50,11 +55,16 @@ export class SaveChannelPreviewService {
     connector: ChannelConnector,
     sync?: ChannelSyncProgress,
   ) {
+    assertChannelProvider(store, connector.provider);
+    assertChannelPreferences(connector.capabilities, {
+      productTrackingEnabled: store.productTrackingEnabled,
+      customerTrackingEnabled: store.customerTrackingEnabled,
+    });
     const previewId = (sync && store.previewId) || randomUUID();
     const marker = sync ? sync.marker : store.pendingWebhook;
     const products =
       store.productTrackingEnabled && incoming.length
-        ? await connector.products?.(store, incoming)
+        ? await connector.products?.load(store, incoming)
         : undefined;
     await this.salesChannelModel().transaction(
       /**
@@ -65,7 +75,7 @@ export class SaveChannelPreviewService {
         if (store.customerTrackingEnabled && incoming.length)
           await this.customers.lockCustomerImports(trx);
         const current = await this.stores.activeStore(
-          store.provider,
+          connector.provider,
           store.id,
           trx,
         );
@@ -116,7 +126,7 @@ export class SaveChannelPreviewService {
            */
           (order) => order.refunds?.length && !order.issues.length,
         );
-        if (refunded.length)
+        if (connector.capabilities.refunds && refunded.length)
           await this.syncRefunds(trx, store, refunded, connector);
         await this.salesChannelModel()
           .query(trx)
@@ -135,7 +145,7 @@ export class SaveChannelPreviewService {
       },
     );
     // Native invoice commands must be able to read newly committed items and customers.
-    if (store.autoPostBy) {
+    if (store.autoPostBy && connector.requestAutoPost) {
       const selection = sync?.orderId ? { orderId: sync.orderId } : undefined;
       await connector.requestAutoPost(store.id, selection);
     }

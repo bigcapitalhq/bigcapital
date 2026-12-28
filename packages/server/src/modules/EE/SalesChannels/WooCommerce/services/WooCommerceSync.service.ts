@@ -63,7 +63,7 @@ export class WooCommerceSyncService {
     const stores = await this.salesChannelModel()
       .query()
       .select('id')
-      .where({ provider: 'woocommerce', status: 'connected' })
+      .where({ provider: this.woo.provider, status: 'connected' })
       .whereNotNull('credentials')
       .catch(
         /**
@@ -120,13 +120,13 @@ export class WooCommerceSyncService {
     for (let index = 0; index < maxWindowsPerJob; index++) {
       const store = await this.salesChannelModel().query().findOne({
         id: channelId,
-        provider: 'woocommerce',
+        provider: this.woo.provider,
         status: 'connected',
       });
       if (!store?.credentials) return false;
       if (change) {
         if (!store.webhookRoute) return false;
-        const order = await this.woo.changedOrder(store, change.orderId);
+        const order = await this.woo.orders.changedOrder(store, change.orderId);
         await this.channels.savePreview(store, [order], this.woo, {
           marker: change.marker,
           orderId: change.orderId,
@@ -205,7 +205,7 @@ export class WooCommerceSyncService {
     let start = cursor - overlap;
     for (;;) {
       try {
-        const orders = await this.woo.scanWindow(store, {
+        const orders = await this.woo.orders.scanWindow(store, {
           from: new Date(start * 1000),
           to: new Date(end * 1000),
         });

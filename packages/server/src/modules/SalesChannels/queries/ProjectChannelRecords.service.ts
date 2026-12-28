@@ -54,7 +54,7 @@ export class ProjectChannelRecordsService {
     // A matching payment may have arrived in a different sync batch.
     const transactions = new Set<string>();
     for (const row of rows) {
-      const snapshot = reviewedOrder(store, row);
+      const snapshot = reviewedOrder(store, row, connector.capabilities);
       snapshots.push(snapshot);
       if (snapshot.transactionId && transactions.has(snapshot.transactionId))
         duplicates.add(snapshot.transactionId);

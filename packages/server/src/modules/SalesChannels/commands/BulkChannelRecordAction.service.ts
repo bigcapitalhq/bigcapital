@@ -82,7 +82,7 @@ export class BulkChannelRecordActionService {
       },
     );
     if (!excluded && store.autoPostBy)
-      await connector.requestAutoPost(store.id, {
+      await connector.requestAutoPost?.(store.id, {
         recordIds: [...revisions.keys()],
       });
     return store.id;
