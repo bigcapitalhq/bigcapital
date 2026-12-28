@@ -26,8 +26,8 @@ function createSubscriber() {
   };
   const subscriber = new SyncSystemSendInviteSubscriber(
     tenantUserModel,
-    { query: () => systemUsers } as any,
-    { query: () => invites } as any,
+    { query: jest.fn().mockReturnValue(systemUsers) } as any,
+    { query: jest.fn().mockReturnValue(invites) } as any,
     new EventEmitter2(),
     tenancy,
   );
