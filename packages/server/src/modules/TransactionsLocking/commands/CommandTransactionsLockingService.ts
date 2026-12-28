@@ -2,7 +2,9 @@ import { omit } from 'lodash';
 import {
   ITransactionLockingPartiallyDTO,
   ITransactionMeta,
+  ITransactionsLocked,
   ITransactionsLockingCanceled,
+  ITransactionsLockingPartialUnlockCanceled,
   ITransactionsLockingPartialUnlocked,
   TransactionsLockingGroup,
   TransactionsLockingType,
@@ -22,15 +24,16 @@ const Modules = ['all', 'sales', 'purchases', 'financial'];
 
 @Injectable()
 export class TransactionsLockingService {
+  /** Save locking changes before notifying subscribers. */
   constructor(
     private readonly transactionsLockingRepo: TransactionsLockingRepository,
     private readonly eventPublisher: EventEmitter2,
   ) {}
 
   /**
-   * Enable/disable all transacations locking.
+   * Lock transactions through the specified date for the selected module.
    * @param {TransactionsLockingGroup} module - The transaction locking module.
-   * @param {Partial<ITransactionsLockingAllDTO>} allLockingDTO
+   * @param {TransactionsLockingDto} transactionLockingDTO
    * @returns {Promise<ITransactionMeta>}
    */
   public commandTransactionsLocking = async (
@@ -52,15 +55,12 @@ export class TransactionsLockingService {
         ? TransactionsLockingType.All
         : TransactionsLockingType.Partial,
     );
-    // Triggers `onTransactionLockingPartialUnlocked` event.
-    await this.eventPublisher.emitAsync(
-      events.transactionsLocking.partialUnlocked,
-      {
-        module,
-        transactionLockingDTO,
-      } as ITransactionsLockingPartialUnlocked,
-    );
-    // Retrieve the transaction locking meta of the given
+    // Triggers the `onTransactionLockingLocked` event.
+    await this.eventPublisher.emitAsync(events.transactionsLocking.locked, {
+      module,
+      transactionLockingDTO,
+    } satisfies ITransactionsLocked);
+    // Retrieve the transaction locking meta of the given module.
     return this.transactionsLockingRepo.getTransactionsLocking(module);
   };
 
@@ -88,20 +88,20 @@ export class TransactionsLockingService {
     await this.transactionsLockingRepo.flagTransactionsLockingType(
       TransactionsLockingType.Partial,
     );
-    // Triggers `onTransactionLockingPartialUnlocked` event.
+    // Triggers the `onTransactionLockingLockCanceled` event.
     await this.eventPublisher.emitAsync(
-      events.transactionsLocking.partialUnlocked,
+      events.transactionsLocking.lockCanceled,
       {
         module,
         cancelLockingDTO,
-      } as ITransactionsLockingCanceled,
+      } satisfies ITransactionsLockingCanceled,
     );
     return this.transactionsLockingRepo.getTransactionsLocking(module);
   };
 
   /**
-   * Unlock tranactions locking partially.
-   * @param   {TransactionsLockingGroup} module - The transaction locking module.
+   * Reopen transactions in the specified date range.
+   * @param   {TransactionsLockingGroup} moduleGroup - The transaction locking module.
    * @param   {ITransactionLockingPartiallyDTO} partialTransactionLockingDTO
    * @returns {Promise<ITransactionMeta>}
    */
@@ -124,6 +124,13 @@ export class TransactionsLockingService {
       ...omit(partialTransactionLockingDTO, ['reason']),
       partialUnlockReason: partialTransactionLockingDTO.reason,
     });
+    await this.eventPublisher.emitAsync(
+      events.transactionsLocking.partialUnlocked,
+      {
+        module: moduleGroup,
+        partialTransactionLockingDTO,
+      } satisfies ITransactionsLockingPartialUnlocked,
+    );
     // Retrieve transaction locking meta of the given module.
     return this.transactionsLockingRepo.getTransactionsLocking(moduleGroup);
   };
@@ -144,6 +151,10 @@ export class TransactionsLockingService {
       unlockToDate: '',
       partialUnlockReason: '',
     });
+    await this.eventPublisher.emitAsync(
+      events.transactionsLocking.partialUnlockCanceled,
+      { module } satisfies ITransactionsLockingPartialUnlockCanceled,
+    );
   };
 
   /**

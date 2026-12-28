@@ -33,6 +33,7 @@ export class WooCommerceJobContext {
       /** Start without a browser user and release the tenant connection on all exit paths. */
       async () => {
         this.cls.set('organizationId', organizationId);
+        this.cls.set('tenantId', tenant.id);
         const db = this.connections.createTenantKnex(organizationId);
         try {
           this.cls.setProxy(

@@ -25,3 +25,24 @@ export interface IStripeCheckoutSession {
 export interface IStripePortalSession {
   url: string;
 }
+
+export interface SubscriptionEventPayload {
+  tenantId: number;
+  subscriptionSlug: string;
+}
+
+export interface SubscriptionCheckoutEventPayload
+  extends SubscriptionEventPayload {
+  stripeCheckoutSessionId: string;
+  planSlug?: string;
+}
+
+export interface SubscriptionPlanChangedPayload
+  extends SubscriptionEventPayload {
+  newPlanSlug: string;
+}
+
+export interface SubscriptionPaymentEventPayload
+  extends SubscriptionEventPayload {
+  stripeInvoiceId: string;
+}

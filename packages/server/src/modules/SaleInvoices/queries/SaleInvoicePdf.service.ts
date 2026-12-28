@@ -27,8 +27,8 @@ export class SaleInvoicePdf {
   ) {}
 
   /**
-   * Retrieve sale invoice html content.
-   * @param {ISaleInvoice} saleInvoice -
+   * Renders invoice HTML for previews and PDF generation without counting a view.
+   * @param invoiceId - The invoice to render.
    * @returns {Promise<string>}
    */
   public async getSaleInvoiceHtml(invoiceId: number): Promise<string> {
@@ -40,9 +40,18 @@ export class SaleInvoicePdf {
     });
   }
 
+  /** Counts a successful HTML preview independently of internal PDF rendering. */
+  public async viewSaleInvoiceHtml(saleInvoiceId: number) {
+    const html = await this.getSaleInvoiceHtml(saleInvoiceId);
+    await this.eventPublisher.emitAsync(events.saleInvoice.onViewed, {
+      saleInvoiceId,
+    });
+    return html;
+  }
+
   /**
-   * Retrieve sale invoice pdf content.
-   * @param {ISaleInvoice} saleInvoice -
+   * Renders a PDF for downloads and email attachments without counting a view.
+   * @param invoiceId - The invoice to render.
    * @returns {Promise<[Buffer, string]>}
    */
   public async getSaleInvoicePdf(invoiceId: number): Promise<[Buffer, string]> {
@@ -51,14 +60,17 @@ export class SaleInvoicePdf {
 
     // Converts the given html content to pdf document.
     const buffer = await this.chromiumlyTenancy.convertHtmlContent(htmlContent);
-    const eventPayload = { saleInvoiceId: invoiceId };
-
-    // Triggers the `onSaleInvoicePdfViewed` event.
-    await this.eventPublisher.emitAsync(
-      events.saleInvoice.onPdfViewed,
-      eventPayload,
-    );
     return [buffer, filename];
+  }
+
+  /** Counts a successful PDF download from the invoice or its payment link. */
+  public async downloadSaleInvoicePdf(saleInvoiceId: number) {
+    const pdf = await this.getSaleInvoicePdf(saleInvoiceId);
+    // Triggers the `onSaleInvoicePdfViewed` event.
+    await this.eventPublisher.emitAsync(events.saleInvoice.onPdfViewed, {
+      saleInvoiceId,
+    });
+    return pdf;
   }
 
   /**

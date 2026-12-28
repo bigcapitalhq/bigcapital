@@ -18,7 +18,7 @@ export enum TransactionsLockingType {
   All = 'all',
 }
 
-export interface ITransactionsLockingPartialUnlocked {
+export interface ITransactionsLocked {
   module: TransactionsLockingGroup;
   transactionLockingDTO: ITransactionsLockingAllDTO;
 }
@@ -27,6 +27,21 @@ export interface ITransactionsLockingCanceled {
   module: TransactionsLockingGroup;
   cancelLockingDTO: ICancelTransactionsLockingDTO;
 }
+
+export interface ITransactionsLockingPartialUnlocked {
+  module: TransactionsLockingGroup;
+  partialTransactionLockingDTO: ITransactionLockingPartiallyDTO;
+}
+
+export interface ITransactionsLockingPartialUnlockCanceled {
+  module: TransactionsLockingGroup;
+}
+
+export type TransactionsLockingChange =
+  | ITransactionsLocked
+  | ITransactionsLockingCanceled
+  | ITransactionsLockingPartialUnlocked
+  | ITransactionsLockingPartialUnlockCanceled;
 
 export interface ITransactionLockingPartiallyDTO {
   unlockFromDate: Date;
