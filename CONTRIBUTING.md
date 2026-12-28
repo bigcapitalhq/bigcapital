@@ -37,6 +37,17 @@ Contributions via pull requests are much appreciated. Once the approach is agree
 - **Node.js 22**. If you use nvm, run `nvm install` from the repository root.
 - **pnpm 9**. Install it with `npm install --global pnpm@9`.
 
+### Slow Git status
+
+If `git status` repeatedly reports `error: daemon terminated`, check whether
+`git config --show-origin --get core.fsmonitor` shows `true`. Compare
+`time git status --short` with `time git -c core.fsmonitor=false status --short`.
+If disabling the monitor clears the error and speeds up Git, run
+`git config --local core.fsmonitor false` in this repository.
+
+To undo the change, use `git config --local core.fsmonitor true` if the setting
+was local, or `git config --local --unset core.fsmonitor` if it was inherited.
+
 ## Contribute to Backend
 
 - Clone the `bigcapital` repository and `cd` into `bigcapital` directory.
