@@ -24,10 +24,14 @@ import { SubscriptionEventsTracker } from './events/SubscriptionEventsTracker';
 import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEventsTracker';
 import { ImportEventsTracker } from './events/ImportEventsTracker';
 import { DocumentEventsTracker } from './events/DocumentEventsTracker';
+import { BankReconciliationEventsTracker } from './events/BankReconciliationEventsTracker';
+import { RecurringInvoiceEventsTracker } from './events/RecurringInvoiceEventsTracker';
 
 @Module({
   imports: [PostHogModule],
   providers: [
+    RecurringInvoiceEventsTracker,
+    BankReconciliationEventsTracker,
     DocumentEventsTracker,
     SaleInvoiceEventsTracker,
     SaleEstimateEventsTracker,

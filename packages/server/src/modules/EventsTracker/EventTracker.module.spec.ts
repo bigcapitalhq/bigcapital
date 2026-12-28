@@ -129,6 +129,50 @@ describe('EventTrackerModule', () => {
 
   /** Check listener registration and distinguish opposite operations under the same identity. */
   it.each([
+    [events.bankReconciliation.onCreated, 'Bank reconciliation started'],
+    [events.bankReconciliation.onUpdated, 'Bank reconciliation saved'],
+    [events.bankReconciliation.onFinished, 'Bank reconciliation completed'],
+    [events.bankReconciliation.onUndone, 'Bank reconciliation undone'],
+    [events.bankReconciliation.onDeleted, 'Bank reconciliation deleted'],
+    [events.cashflow.onTransactionCreated, 'Bank transaction created'],
+    [events.cashflow.onTransactionDeleted, 'Bank transaction deleted'],
+    [events.bankTransactions.onUnexcluded, 'Bank transaction restored'],
+    [events.plaid.onItemCreated, 'Bank feed connected'],
+    [events.plaid.onConnectionFailed, 'Bank feed connection failed'],
+    [events.plaid.onSyncCompleted, 'Bank feed sync completed'],
+    [events.plaid.onSyncFailed, 'Bank feed sync failed'],
+    [events.bankRules.onReordered, 'Bank rules reordered'],
+    [events.bankRecognize.onRecognized, 'Bank rule applied'],
+    [events.bankRecognize.onReverted, 'Bank rule reverted'],
+    [events.creditNote.onCreated, 'Credit note created'],
+    [events.creditNote.onEdited, 'Credit note edited'],
+    [events.creditNote.onDeleted, 'Credit note deleted'],
+    [events.creditNote.onOpened, 'Credit note opened'],
+    [
+      events.creditNote.onApplyToInvoicesCreated,
+      'Credit note applied to invoice',
+    ],
+    [
+      events.creditNote.onApplyToInvoicesDeleted,
+      'Credit note application removed',
+    ],
+    [events.creditNote.onRefundCreated, 'Credit note refunded'],
+    [events.creditNote.onRefundDeleted, 'Credit note refund deleted'],
+    [events.saleReceipt.onCreated, 'Sale receipt created'],
+    [events.saleReceipt.onEdited, 'Sale receipt edited'],
+    [events.saleReceipt.onDeleted, 'Sale receipt deleted'],
+    [events.saleReceipt.onClosed, 'Sale receipt closed'],
+    [events.recurringInvoice.onCreated, 'Recurring invoice created'],
+    [events.recurringInvoice.onEdited, 'Recurring invoice edited'],
+    [events.recurringInvoice.onDeleted, 'Recurring invoice deleted'],
+    [events.recurringInvoice.onPaused, 'Recurring invoice paused'],
+    [events.recurringInvoice.onResumed, 'Recurring invoice resumed'],
+    [events.recurringInvoice.onGenerated, 'Recurring invoice generated'],
+    [
+      events.recurringInvoice.onGenerationFailed,
+      'Recurring invoice generation failed',
+    ],
+    [events.recurringInvoice.onCompleted, 'Recurring invoice completed'],
     [events.saleInvoice.onDelivered, 'Sale invoice delivered'],
     [events.saleInvoice.onWrittenoff, 'Sale invoice written off'],
     [
@@ -280,5 +324,63 @@ describe('EventTrackerModule', () => {
     ).toHaveLength(2);
     for (const [message] of capture.mock.calls)
       expect(message.properties).toEqual({ tenantId: 22, userId: 11 });
+  });
+
+  /** Never copy Plaid credentials or raw errors into analytics. */
+  it('limits bank feed events to the verified workspace identity', async () => {
+    await cls.run(
+      /** Exercise an automated feed update with a sensitive input payload. */
+      async () => {
+        cls.set('tenantId', 22);
+        await emit(events.plaid.onItemCreated, {
+          plaidAccessToken: 'secret',
+          plaidItemId: 'private',
+        });
+        await emit(events.plaid.onSyncCompleted, {
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        await emit(events.plaid.onSyncFailed, { error: 'private' });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(2);
+    for (const [message] of capture.mock.calls) {
+      expect(message.properties).toEqual({
+        tenantId: 22,
+        actorType: 'system',
+        $process_person_profile: false,
+      });
+    }
+    expect(capture).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: 'Bank feed sync failed' }),
+    );
+  });
+
+  /** Closed receipts and open credit notes should not transition on subsequent edits. */
+  it('distinguishes an initial publication from a routine edit', async () => {
+    await cls.run(
+      /** Create final documents and edit them without changing status. */
+      async () => {
+        cls.set('userId', 11);
+        const saleReceipt = { closedAt: new Date() };
+        const creditNote = { openedAt: new Date() };
+        await emit(events.saleReceipt.onCreated, { saleReceipt });
+        await emit(events.saleReceipt.onEdited, {
+          saleReceipt,
+          oldSaleReceipt: saleReceipt,
+        });
+        await emit(events.creditNote.onCreated, { creditNote });
+        await emit(events.creditNote.onEdited, {
+          creditNote,
+          oldCreditNote: creditNote,
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(6);
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Sale receipt closed' }),
+    );
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Credit note opened' }),
+    );
   });
 });

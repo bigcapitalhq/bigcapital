@@ -726,7 +726,21 @@ export const events = {
     onInactivated: 'onTaxRateInactivated',
   },
 
+  recurringInvoice: {
+    onCreated: 'onRecurringInvoiceCreated',
+    onEdited: 'onRecurringInvoiceEdited',
+    onDeleted: 'onRecurringInvoiceDeleted',
+    onPaused: 'onRecurringInvoicePaused',
+    onResumed: 'onRecurringInvoiceResumed',
+    onGenerated: 'onRecurringInvoiceGenerated',
+    onGenerationFailed: 'onRecurringInvoiceGenerationFailed',
+    onCompleted: 'onRecurringInvoiceCompleted',
+  },
+
   plaid: {
+    onConnectionFailed: 'onPlaidConnectionFailed',
+    onSyncCompleted: 'onPlaidSyncCompleted',
+    onSyncFailed: 'onPlaidSyncFailed',
     onItemCreated: 'onPlaidItemCreated',
     onTransactionsSynced: 'onPlaidTransactionsSynced',
     onWebhookReceived: 'onPlaidWebhookReceived',
