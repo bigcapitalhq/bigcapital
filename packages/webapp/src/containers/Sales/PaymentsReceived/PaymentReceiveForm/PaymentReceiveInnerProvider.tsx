@@ -5,22 +5,15 @@ import {
   transformInvoicesNewPageEntries,
   type PaymentReceiveFormValues,
 } from './utils';
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { ReceivableSaleInvoicesResponse } from '@bigcapital/sdk-ts';
 import { useDueInvoices } from '@/hooks/query';
+import { randomNumber } from '@/utils';
 
-type DueInvoice = {
-  id: string | number;
-  dueAmount: string | number;
-  invoiceDate: string;
-  balance: string | number;
-  currencyCode: string;
-  invoiceNo: string;
-  branchId: string | number;
-  paymentAmount?: string | number;
-};
+// Keep the disabled query key stable and separate from real customer IDs.
+const PLACEHOLDER_CUSTOMER_ID = randomNumber(Number.MIN_SAFE_INTEGER, -1);
 
 interface PaymentReceiveInnerContextValue {
-  dueInvoices: DueInvoice[] | undefined;
+  dueInvoices: ReceivableSaleInvoicesResponse | undefined;
   isDueInvoicesLoading: boolean;
   isDueInvoicesFetching: boolean;
 }
@@ -40,43 +33,33 @@ function PaymentReceiveInnerProvider({
   const { isNewMode } = usePaymentReceiveFormContext();
 
   const {
-    values: { customerId },
+    values: { customerId: selectedCustomerId },
     setFieldValue,
   } = useFormikContext<PaymentReceiveFormValues>();
 
-  // `useDueInvoices` types its options as a full UseQueryOptions (which requires queryKey/queryFn),
-  // but it supplies those internally — so we pass only the partial options.
-  const dueInvoicesQuery = {
-    enabled: !!customerId && isNewMode,
-  } as UseQueryOptions<unknown, Error>;
-
+  // Disable `useDueInvoices` until a customer is selected for a new payment.
+  const customerId = Number(selectedCustomerId) || PLACEHOLDER_CUSTOMER_ID;
+  const isEnabled =
+    isNewMode && Number.isSafeInteger(customerId) && customerId > 0;
   const {
     data: dueInvoices,
     isLoading: isDueInvoicesLoading,
     isFetching: isDueInvoicesFetching,
-  } = useDueInvoices(customerId as number | undefined, dueInvoicesQuery);
+  } = useDueInvoices(customerId, { enabled: isEnabled });
 
+  /** Replace rows when the customer or invoice data changes, preserving edits during refetches. */
   useEffect(() => {
-    if (!isDueInvoicesFetching && isNewMode) {
-      if (dueInvoices) {
-        const transformed = transformInvoicesNewPageEntries(
-          dueInvoices as DueInvoice[],
-        );
-        setFieldValue('entries', transformed);
-      } else if (!customerId) {
-        setFieldValue('entries', []);
-      }
-    }
-  }, [
-    isDueInvoicesFetching,
-    dueInvoices,
-    isNewMode,
-    customerId,
-    setFieldValue,
-  ]);
+    if (!isNewMode) return;
+
+    const entries =
+      isEnabled && dueInvoices
+        ? transformInvoicesNewPageEntries(dueInvoices)
+        : [];
+    setFieldValue('entries', entries);
+  }, [customerId, dueInvoices, isEnabled, isNewMode, setFieldValue]);
 
   const provider: PaymentReceiveInnerContextValue = {
-    dueInvoices: dueInvoices as DueInvoice[] | undefined,
+    dueInvoices,
     isDueInvoicesLoading,
     isDueInvoicesFetching,
   };

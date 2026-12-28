@@ -5,6 +5,10 @@ import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { usePaymentReceiveFormContext } from './PaymentReceiveFormProvider';
+import type {
+  PaymentReceiveEditPageResponse,
+  ReceivableSaleInvoicesResponse,
+} from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import {
   transformAttachmentsToForm,
@@ -74,10 +78,6 @@ export type PaymentReceiveErrorResponse = {
   meta?: unknown[];
 };
 
-type PaymentReceiveEditPage = NonNullable<
-  ReturnType<typeof usePaymentReceiveFormContext>['paymentReceiveEditPage']
->;
-
 // Default payment receive entry.
 export const defaultPaymentReceiveEntry: PaymentReceiveEntry = {
   index: '',
@@ -125,66 +125,43 @@ export const defaultRequestPayment: PaymentReceiveRequestBody = {
   attachments: [],
 };
 
-type InvoiceRow = {
-  id: string | number;
-  dueAmount: string | number;
-  invoiceDate: string;
-  balance: string | number;
-  currencyCode: string;
-  invoiceNo: string;
-  branchId: string | number;
-  paymentAmount?: string | number;
-};
-
-export type PaymentReceiveEditEntry = {
-  paymentAmount?: string | number;
-} & Partial<PaymentReceiveEntry>;
-
 /**
- * Transformes the edit payment receive to initial values of the form.
+ * Populates the form with the saved payment and its invoice allocations.
  */
 export const transformToEditForm = (
-  paymentReceive: PaymentReceiveEditPage | Record<string, unknown>,
-  paymentReceiveEntries: PaymentReceiveEditEntry[],
-): PaymentReceiveFormValues =>
-  ({
-    ...transformToForm(paymentReceive, defaultPaymentReceive),
-    entries: [
-      ...paymentReceiveEntries.map((paymentReceiveEntry) => ({
-        ...transformToForm(paymentReceiveEntry, defaultPaymentReceiveEntry),
-        paymentAmount: paymentReceiveEntry.paymentAmount || '',
-      })),
-    ],
-    attachments: transformAttachmentsToForm(paymentReceive),
-  }) as PaymentReceiveFormValues;
+  paymentReceive: PaymentReceiveEditPageResponse['data'],
+  paymentReceiveEntries: PaymentReceiveEditPageResponse['entries'],
+): PaymentReceiveFormValues => ({
+  ...defaultPaymentReceive,
+  ...transformToForm(paymentReceive, defaultPaymentReceive),
+  entries: paymentReceiveEntries.map((entry, index) => ({
+    ...defaultPaymentReceiveEntry,
+    index: index + 1,
+    ...entry,
+    paymentAmount: entry.paymentAmount || '',
+  })),
+  attachments: transformAttachmentsToForm(paymentReceive),
+});
 
 /**
- * Transformes the given invoices to the new page receivable entries.
+ * Maps receivable invoices to unallocated rows for a new payment.
  */
 export const transformInvoicesNewPageEntries = (
-  invoices: InvoiceRow[],
+  invoices: ReceivableSaleInvoicesResponse,
 ): PaymentReceiveEntry[] =>
-  [
-    ...invoices.map((invoice, index) => ({
-      index: index + 1,
-      invoiceId: invoice.id,
-      entryType: 'invoice',
-      dueAmount: invoice.dueAmount,
-      date: invoice.invoiceDate,
-      amount: invoice.balance,
-      currencyCode: invoice.currencyCode,
-      paymentAmount: '',
-      invoiceNo: invoice.invoiceNo,
-      branchId: invoice.branchId,
-      totalPaymentAmount: invoice.paymentAmount,
-    })),
-  ] as PaymentReceiveEntry[];
-
-export const transformEntriesToEditForm = (
-  receivableEntries: InvoiceRow[],
-): PaymentReceiveEntry[] => [
-  ...transformInvoicesNewPageEntries([...(receivableEntries || [])]),
-];
+  invoices.map((invoice, index) => ({
+    index: index + 1,
+    invoiceId: invoice.id,
+    entryType: 'invoice',
+    dueAmount: invoice.dueAmount,
+    date: invoice.invoiceDate,
+    amount: invoice.balance,
+    currencyCode: invoice.currencyCode,
+    paymentAmount: '',
+    invoiceNo: invoice.invoiceNo,
+    branchId: invoice.branchId ?? undefined,
+    totalPaymentAmount: invoice.paymentAmount,
+  }));
 
 export const clearAllPaymentEntries = (
   entries: PaymentReceiveEntry[],

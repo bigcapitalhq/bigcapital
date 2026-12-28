@@ -34,16 +34,11 @@ type PaymentReceiveSubmitPayload = {
 type PaymentReceiveEditPageData =
   | PaymentReceiveEditPageResponse['data']
   | undefined;
-type PaymentReceiveEditPageEntries =
-  | PaymentReceiveEditPageResponse['entries']
-  | undefined;
 
 interface PaymentReceiveFormContextValue {
   paymentReceiveId?: number;
   paymentReceiveEditPage: PaymentReceiveEditPageData;
-  paymentEntriesEditPage: PaymentReceiveEditPageEntries extends Array<infer T>
-    ? T[]
-    : PaymentReceiveEditPageEntries;
+  paymentEntriesEditPage: PaymentReceiveEditPageResponse['entries'];
   accounts: UseAccountsResult['data'];
   customers: NonNullable<UseCustomersResult['data']>['data'];
   branches: UseBranchesResult['data'];
