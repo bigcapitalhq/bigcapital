@@ -1,9 +1,9 @@
 import { Button } from '@blueprintjs/core';
+import { ArrowUpIcon, PauseIcon } from '@blueprintjs/icons/next';
 import classnames from 'classnames';
 import React, { useEffect, useRef } from 'react';
 import intl from 'react-intl-universal';
 import styles from './AiAssistantComposer.module.scss';
-import { Icon } from '@/components';
 
 interface AiAssistantComposerProps {
   value: string;
@@ -66,7 +66,7 @@ export function AiAssistantComposer({
             onClick={onStop}
             aria-label={intl.get('ai_assistant.stop')}
             title={intl.get('ai_assistant.stop')}
-            icon={<Icon icon="pause-16" iconSize={14} />}
+            icon={<PauseIcon size={14} />}
           />
         ) : (
           <Button
@@ -76,7 +76,7 @@ export function AiAssistantComposer({
             onClick={onSend}
             aria-label={intl.get('ai_assistant.send')}
             title={intl.get('ai_assistant.send')}
-            icon={<Icon icon="arrow-upward" iconSize={16} />}
+            icon={<ArrowUpIcon />}
           />
         )}
       </div>

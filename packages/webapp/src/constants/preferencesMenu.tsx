@@ -47,7 +47,7 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
   },
   {
     text: <T id="sales_channels.title" />,
-    href: '/sales-channels',
+    href: '/sales-channels/connectors',
     permission: {
       subject: AbilitySubject.Preferences,
       ability: PreferencesAbility.Mutate,

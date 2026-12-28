@@ -152,6 +152,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
   exports: [
     GetSaleInvoice,
     CreateSaleInvoice,
+    DeleteSaleInvoice,
     SendSaleInvoiceMail,
     SaleInvoicesCost,
     SaleInvoicePdf,

@@ -32,6 +32,7 @@ import { CustomerWriteGLOpeningBalanceSubscriber } from './subscribers/CustomerG
     AccountsModule,
   ],
   controllers: [CustomersController],
+  exports: [CreateCustomer],
   providers: [
     ActivateCustomer,
     CreateCustomer,

@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon, GearIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
@@ -15,7 +16,7 @@ import {
   FDateInput,
   FInputGroup,
 } from '@/components';
-import { FieldRequiredHint, Icon, InputPrependButton } from '@/components';
+import { FieldRequiredHint, InputPrependButton } from '@/components';
 import { CLASSES } from '@/constants/classes';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useDateInputFormatter } from '@/hooks';
@@ -112,7 +113,7 @@ function WarehouseTransferFormHeaderFieldsInner({
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField
@@ -136,7 +137,7 @@ function WarehouseTransferFormHeaderFieldsInner({
           <InputPrependButton
             buttonProps={{
               onClick: handleTransferNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

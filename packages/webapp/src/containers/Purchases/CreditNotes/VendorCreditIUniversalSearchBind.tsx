@@ -1,8 +1,9 @@
 import { MenuItem, Intent } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { VendorCredit } from '@bigcapital/sdk-ts';
-import { TextStatus, Icon, Choose, T } from '@/components';
+import { TextStatus, Choose, T } from '@/components';
 import { AbilitySubject, VendorCreditAction } from '@/constants/abilityOption';
 import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
@@ -104,8 +105,7 @@ export function VendorCreditUniversalSearchItem(
         <div>
           <div>{item.text}</div>
           <span className={`${NS}-text-muted`}>
-            {item.reference.vendorCreditNumber}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+            {item.reference.vendorCreditNumber} <CaretRightIcon />
             {item.reference.formattedVendorCreditDate}
           </span>
         </div>

@@ -146,6 +146,8 @@ export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
 export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
 export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';
 
+export const FEEDBACK_SUBMITTED = 'Feedback submitted';
+
 // # Imports
 export const IMPORT_FILE_UPLOADED = 'Import file uploaded';
 export const IMPORT_COLUMNS_MAPPED = 'Import columns mapped';

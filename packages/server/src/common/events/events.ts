@@ -1,4 +1,7 @@
 export const events = {
+  salesChannel: {
+    onPostingUndone: 'onSalesChannelPostingUndone',
+  },
   /**
    * Authentication service.
    */

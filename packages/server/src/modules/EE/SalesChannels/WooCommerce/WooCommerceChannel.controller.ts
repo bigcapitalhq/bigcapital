@@ -1,8 +1,11 @@
 import { Features } from '@/common/types/Features';
+import { ItemAction } from '@/interfaces/Item';
+import { CustomerAction } from '@/modules/Customers/types/Customers.types';
 import { FeatureGuard } from '@/modules/EE/FeatureGuard';
 import {
   Body,
   Controller,
+  Get,
   Header,
   HttpCode,
   Post,
@@ -23,7 +26,12 @@ import {
   type ChannelRequest,
 } from '@/modules/SalesChannels/SalesChannels.controller';
 import { SalesChannelsService } from '@/modules/SalesChannels/SalesChannels.service';
-import { SalesChannelDto } from '@/modules/SalesChannels/SalesChannel.dto';
+import { canPost } from '@/modules/SalesChannels/ChannelPayments';
+import {
+  SalesChannelDto,
+  ChannelTargetDto,
+  SalesChannelConnectionsDto,
+} from '@/modules/SalesChannels/SalesChannel.dto';
 import {
   AuthorizeWooCommerceDto,
   WooCommerceAuthorizationDto,
@@ -52,24 +60,44 @@ export class SalesChannelsController extends ChannelOperations {
     super(channels, woo);
   }
 
+  /** Lists available stores and approval readiness without opening any register. */
+  @ApiOkResponse({ type: SalesChannelConnectionsDto })
+  @Get('connections')
+  connections() {
+    return this.channels.connections(this.woo);
+  }
+
   /** Starts an order and refund sync using the current store's saved start date. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Post('sync')
   @HttpCode(200)
-  async syncOrders(@Req() request: ChannelRequest) {
-    await this.orderSync.syncNow();
-    return this.getChannel(request);
+  async syncOrders(
+    @Req() request: ChannelRequest,
+    @Body() body: ChannelTargetDto,
+  ) {
+    const channelId = await this.orderSync.syncNow(body?.channelId);
+    return this.register(request, channelId);
   }
 
-  /** Saves the workspace's order history and stock publishing preferences together. */
+  /** Saves the store's history, automatic posting, tracking and stock preferences together. */
   @ApiOkResponse({ type: SalesChannelDto })
   @Put('preferences')
   async savePreferences(
     @Body() body: WooCommercePreferencesDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.woo.savePreferences(body);
-    return this.getChannel(request);
+    const channelId = await this.woo.savePreferences(body, {
+      canPost: canPost(request.ability),
+      canCreateItems: request.ability.can(
+        ItemAction.CREATE,
+        AbilitySubject.Item,
+      ),
+      canCreateCustomers: request.ability.can(
+        CustomerAction.Create,
+        AbilitySubject.Customer,
+      ),
+    });
+    return this.register(request, channelId);
   }
 
   /** Creates a short-lived WooCommerce approval for order reads, webhooks and optional stock updates. */
@@ -94,7 +122,7 @@ export class SalesChannelsController extends ChannelOperations {
     @Body() body: FinishWooCommerceDto,
     @Req() request: ChannelRequest,
   ) {
-    await this.woo.finishAuthorization(body);
-    return this.getChannel(request);
+    const channelId = await this.woo.finishAuthorization(body, request.ability);
+    return this.register(request, channelId);
   }
 }

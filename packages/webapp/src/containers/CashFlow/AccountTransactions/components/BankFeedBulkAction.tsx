@@ -1,8 +1,9 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { CircleSlashIcon } from '@blueprintjs/icons/next';
 import { createContext, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
-import { AppToaster, Icon } from '@/components';
+import { AppToaster } from '@/components';
 import {
   useExcludeUncategorizedTransactions,
   useUnexcludeUncategorizedTransactions,
@@ -100,7 +101,7 @@ function BankFeedExclusionButton({
 
   return (
     <Button
-      icon={<Icon icon="disable" iconSize={16} />}
+      icon={<CircleSlashIcon />}
       text={restoring ? 'Unexclude' : 'Exclude'}
       onClick={handleExcludeChange}
       minimal

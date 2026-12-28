@@ -52,7 +52,7 @@ export class PaymentReceivedSyncInvoicesSubscriber {
   /**
    * Handle revert invoices payment amount once payment receive deleted.
    */
-  @OnEvent(events.paymentReceive.onDeleted)
+  @OnEvent(events.paymentReceive.onDeleted, { suppressErrors: false })
   private async handleInvoiceDecrementPaymentAmount({
     oldPaymentReceive,
     trx,

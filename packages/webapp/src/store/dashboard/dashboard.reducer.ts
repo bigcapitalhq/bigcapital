@@ -1,5 +1,5 @@
 import { createReducer } from '@reduxjs/toolkit';
-import { isUndefined, isNumber, omit } from 'lodash';
+import { isUndefined, omit } from 'lodash';
 import { persistReducer, purgeStoredState } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
 import {
@@ -23,8 +23,6 @@ import {
   SIDEBAR_EXPEND_TOGGLE,
   SIDEBAR_SUBMENU_CLOSE,
   SIDEBAR_SUBMENU_OPEN,
-  SPLASH_START_LOADING,
-  SPLASH_STOP_LOADING,
 } from '@/store/types';
 
 interface OverlayEntry {
@@ -44,7 +42,6 @@ export interface DashboardState {
   topbarEditViewId: unknown;
   requestsLoading: number;
   backLink: boolean;
-  splashScreenLoading: number | null;
   appIsLoading: boolean;
   appIntlIsLoading: boolean;
   sidebarSubmenu: { isOpen: boolean; submenuId: unknown };
@@ -63,7 +60,6 @@ const initialState: DashboardState = {
   topbarEditViewId: null,
   requestsLoading: 0,
   backLink: false,
-  splashScreenLoading: null,
   appIsLoading: true,
   appIntlIsLoading: true,
   sidebarSubmenu: { isOpen: false, submenuId: null },
@@ -156,19 +152,6 @@ const reducerInstance = createReducer(initialState, {
   ) => {
     const { backLink } = (action.payload || {}) as { backLink: boolean };
     state.backLink = backLink;
-  },
-  [SPLASH_START_LOADING]: (state: DashboardState) => {
-    if (isNumber(state.splashScreenLoading)) {
-      state.splashScreenLoading += 1;
-    } else {
-      state.splashScreenLoading = 1;
-    }
-  },
-  [SPLASH_STOP_LOADING]: (state: DashboardState) => {
-    state.splashScreenLoading = Math.max(
-      (state.splashScreenLoading ?? 0) - 1,
-      0,
-    );
   },
   [SIDEBAR_SUBMENU_OPEN]: (state: DashboardState, action: DashboardAction) => {
     state.sidebarSubmenu.isOpen = true;

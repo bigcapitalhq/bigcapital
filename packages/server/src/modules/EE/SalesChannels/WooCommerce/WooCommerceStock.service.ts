@@ -149,9 +149,10 @@ export class WooCommerceStockService {
   }
 
   /** Sends one bounded batch and signals when the queue should continue with another. */
-  async sync(): Promise<boolean> {
+  async sync(channelId: number): Promise<boolean> {
     const db = this.tenantDb();
     const store = await SalesChannel.query(db).findOne({
+      id: channelId,
       provider: 'woocommerce',
       status: 'connected',
     });

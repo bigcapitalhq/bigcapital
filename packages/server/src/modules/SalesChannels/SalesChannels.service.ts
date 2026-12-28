@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Ability } from '@casl/ability';
 import {
   BadRequestException,
   ConflictException,
@@ -20,15 +21,26 @@ import {
   ChannelRecordDto,
   ChannelStatusDto,
   SalesChannelDto,
+  SalesChannelConnectionsDto,
 } from './SalesChannel.dto';
 import { ChannelRefundService } from './ChannelRefund.service';
-import { presentRefunds, type RefundLink } from './ChannelRefunds';
+import { canRefund, presentRefunds, type RefundLink } from './ChannelRefunds';
 import { ChannelPostingService } from './ChannelPosting.service';
+import {
+  canUndoPosting,
+  ChannelUndoService,
+  undoAvailability,
+} from './ChannelUndo.service';
+import { ChannelProductService } from './ChannelProduct.service';
+import { ChannelCustomerService } from './ChannelCustomer.service';
 import { ChannelMappingsService } from './ChannelMappings.service';
-import { paymentReference } from './ChannelPayments';
+import { ChannelTrackingService } from './ChannelTracking.service';
+import { canPost, paymentReference } from './ChannelPayments';
 import {
   fingerprint,
+  matchesPostedSale,
   planOrder,
+  trackedSaleHash,
   ChannelContext,
   OrderSnapshot,
 } from './ChannelOrderPreview';
@@ -39,29 +51,46 @@ import {
 } from './models/SalesChannel';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
-import type { ChannelConnector } from './ChannelConnector';
+import type {
+  ChannelAutoPostSelection,
+  ChannelConnector,
+} from './ChannelConnector';
 
 interface RegisterRow extends SalesChannelRecord {
-  invoiceReference: string | null;
-  paymentReference: string | null;
-  paidAmount: number | null;
-  paymentAmount: number | null;
-  allocatedAmount: number | null;
-  deliveredAt: Date | null;
+  invoiceReference?: string | null;
+  paymentReference?: string | null;
+  paidAmount?: number | null;
+  paymentAmount?: number | null;
+  allocatedAmount?: number | null;
+  deliveredAt?: Date | null;
 }
 
-/** Binds a decision to the reviewed order, register, store settings, currency and timezone. */
+/** Bind the review to the store, settings and exact generation of sale and refund documents. */
 function revision(
   store: SalesChannel,
   record: SalesChannelRecord,
   context: Pick<ChannelContext, 'currency' | 'timezone'>,
+  claims: Pick<
+    SalesChannelRefund,
+    'refundId' | 'creditNoteId' | 'refundPaymentId'
+  >[] = [],
 ): string {
   return fingerprint(
+    store.id,
     store.version,
     store.previewId,
     record.id,
     record.snapshot,
     !!record.excluded,
+    record.decisionVersion,
+    record.invoiceId,
+    record.paymentId,
+    record.paymentClaim,
+    record.postedHash,
+    claims.map(
+      /** Both register and command queries return claims in primary-key order. */
+      (claim) => [claim.refundId, claim.creditNoteId, claim.refundPaymentId],
+    ),
     context.currency,
     context.timezone,
   );
@@ -84,6 +113,21 @@ function savedMappings(store?: SalesChannel): ChannelMappingsDto | undefined {
     return { ...JSON.parse(store.mappings), version: store.version };
 }
 
+/** The original payment claim still prevents duplicate imports after either document is deleted. */
+function isPosted(row: SalesChannelRecord): boolean {
+  return !!(row.paymentClaim || row.invoiceId || row.paymentId);
+}
+
+/** Only unposted orders on an opted-in store can override the shared mapping. */
+function reviewedOrder(
+  store: SalesChannel,
+  row: SalesChannelRecord,
+): OrderSnapshot {
+  const order: OrderSnapshot = JSON.parse(row.snapshot);
+  if (!store.customerTrackingEnabled || isPosted(row)) delete order.customerId;
+  return order;
+}
+
 @Injectable()
 export class SalesChannelsService {
   private readonly logger = new Logger(SalesChannelsService.name);
@@ -94,27 +138,64 @@ export class SalesChannelsService {
     private readonly cls: ClsService,
     private readonly mappings: ChannelMappingsService,
     private readonly posting: ChannelPostingService,
+    private readonly undo: ChannelUndoService,
     private readonly refunds: ChannelRefundService,
+    private readonly products: ChannelProductService,
+    private readonly customers: ChannelCustomerService,
+    private readonly tracking: ChannelTrackingService,
   ) {}
 
-  /** Resolves the store in a consistent lock order before any mutation. */
-  private async store(
+  /** Lists public connection details without loading secrets, mappings or the register. */
+  async connections(
+    connector: ChannelConnector,
+  ): Promise<SalesChannelConnectionsDto> {
+    const stores = await SalesChannel.query(this.tenantDb())
+      .select('id', 'name', 'storeUrl', 'status', 'version', 'lastSyncAt')
+      .where({ provider: connector.provider })
+      .orderBy('id');
+    return {
+      ...connector.settings(),
+      connections: stores.map(
+        /** Keep the response independent of the model's credential envelope. */
+        ({ id, name, storeUrl, status, version, lastSyncAt }) => ({
+          id,
+          name,
+          storeUrl,
+          status,
+          version,
+          lastSyncAt: lastSyncAt?.toISOString(),
+        }),
+      ),
+    };
+  }
+
+  /** Resolves the store in a consistent lock order and rejects ambiguous legacy calls. */
+  async store(
     db: Knex,
     provider: SalesChannelProvider,
+    channelId?: number,
     lock = false,
   ): Promise<SalesChannel | undefined> {
     const query = SalesChannel.query(db).where({ provider });
     if (lock) query.forUpdate();
-    return query.first();
+    if (channelId !== undefined) {
+      const store = await query.findById(channelId);
+      if (!store) throw new NotFoundException('Store connection not found.');
+      return store;
+    }
+    const [store, other] = await query.limit(2);
+    if (other) throw new ConflictException('Select a store connection first.');
+    return store;
   }
 
   /** Prevents a paused, disconnected or replaced store from accepting pending work. */
-  private async activeStore(
+  async activeStore(
     db: Knex,
     provider: SalesChannelProvider,
+    channelId?: number,
     lock = false,
   ): Promise<SalesChannel> {
-    const store = await this.store(db, provider, lock);
+    const store = await this.store(db, provider, channelId, lock);
     if (store?.status !== 'connected' || !store.credentials)
       throw new ConflictException('Connect or resume the store first.');
     return store;
@@ -122,19 +203,24 @@ export class SalesChannelsService {
 
   /** Returns a fresh projection of the latest preview against the current mappings. */
   async getChannel(
-    canPost: boolean,
+    ability: Ability,
     connector: ChannelConnector,
-    canRefund: boolean,
+    channelId?: number | null,
   ): Promise<SalesChannelDto> {
     const { provider } = connector;
     const db = this.tenantDb();
-    const store = await this.store(db, provider);
+    // A cancelled new-store approval has no register, even if other stores exist.
+    const store =
+      channelId === null
+        ? undefined
+        : await this.store(db, provider, channelId);
     const mappings = savedMappings(store);
     const context = await this.mappings.resolve(db, mappings, connector.rules);
     const result: SalesChannelDto = {
       ...connector.settings(),
-      canPost,
-      canRefund,
+      id: store?.id,
+      canPost: canPost(ability),
+      canRefund: canRefund(ability),
       currency: context.currency,
       status: store?.status ?? 'disconnected',
       name: store?.name ?? '',
@@ -142,6 +228,9 @@ export class SalesChannelsService {
       version: store?.version ?? 0,
       webhooksEnabled: !!store?.webhookRoute,
       stockSyncEnabled: store?.stockSyncVersion != null,
+      autoPostEnabled: !!store?.autoPostBy,
+      productTrackingEnabled: !!store?.productTrackingEnabled,
+      customerTrackingEnabled: !!store?.customerTrackingEnabled,
       transactionStartDate: store?.transactionStartDate ?? undefined,
       ordersChanged: !!store?.pendingWebhook,
       lastSyncAt: store?.lastSyncAt?.toISOString(),
@@ -168,18 +257,21 @@ export class SalesChannelsService {
     const postedIds = rows
       .filter(
         /** Only a posted sale can have a credit in this workspace. */
-        (row) => !!row.invoiceId,
+        isPosted,
       )
       .map(
         /** Include claims even if the store no longer returns a refund. */
         (row) => row.id,
       );
+    let undoAbility: Ability | undefined = ability;
     if (postedIds.length) {
       try {
         const claims = await SalesChannelRefund.query(db)
           .alias('r')
           .leftJoinRelated('[creditNote, refundPayment]')
+          .where('r.channelId', store.id)
           .whereIn('r.recordId', postedIds)
+          .orderBy('r.id')
           .select(
             'r.recordId',
             'r.refundId',
@@ -202,8 +294,31 @@ export class SalesChannelsService {
         // Tenants awaiting the refund migration can still view their invoices.
         if (!isMissingChannelSchema(error)) throw error;
         result.canRefund = false;
+        undoAbility = undefined;
       }
     }
+    result.records = await this.projectRecords(
+      store,
+      connector,
+      context,
+      rows,
+      refundClaims,
+      undoAbility,
+    );
+    return result;
+  }
+
+  /** Use the register's readiness checks for both manual and automatic posting. */
+  private async projectRecords(
+    store: SalesChannel,
+    connector: ChannelConnector,
+    context: ChannelContext,
+    rows: RegisterRow[],
+    refundClaims = new Map<number, RefundLink[]>(),
+    undoAbility?: Ability,
+  ): Promise<ChannelRecordDto[]> {
+    const db = this.tenantDb();
+    const records: ChannelRecordDto[] = [];
     const references: string[] = [];
     const claims: string[] = [];
     const snapshots: OrderSnapshot[] = [];
@@ -211,12 +326,12 @@ export class SalesChannelsService {
     const transactions = new Set<string>();
     const duplicates = new Set<string>();
     for (const row of rows) {
-      const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+      const snapshot = reviewedOrder(store, row);
       snapshots.push(snapshot);
       if (snapshot.transactionId && transactions.has(snapshot.transactionId))
         duplicates.add(snapshot.transactionId);
       transactions.add(snapshot.transactionId);
-      if (row.invoiceId) continue;
+      if (isPosted(row)) continue;
       const reference = connector.invoiceReference(store.id, row.orderId);
       const transaction = paymentReference(snapshot, reference);
       references.push(reference);
@@ -225,6 +340,15 @@ export class SalesChannelsService {
         claims.push(connector.transactionClaim(transaction));
       }
     }
+    if (store.customerTrackingEnabled)
+      await this.customers.checkAvailability(db, snapshots, context.currency);
+    if (store.productTrackingEnabled && references.length)
+      context.productItems = await this.products.linkedItems(
+        db,
+        store.id,
+        snapshots,
+        'preview',
+      );
     const existing = await this.posting.findDuplicateReferences(references);
     const claimed = new Set<string>();
     if (claims.length) {
@@ -245,7 +369,7 @@ export class SalesChannelsService {
         existing.has(reference) ||
         existing.has(transaction) ||
         claimed.has(connector.transactionClaim(transaction));
-      result.records.push(
+      records.push(
         this.present(
           store,
           row,
@@ -254,10 +378,11 @@ export class SalesChannelsService {
           duplicate,
           connector,
           refundClaims.get(row.id) ?? [],
+          undoAbility,
         ),
       );
     }
-    return result;
+    return records;
   }
 
   /** Keeps later refunds and financial edits visible without making the sale importable again. */
@@ -269,13 +394,14 @@ export class SalesChannelsService {
     duplicate: boolean,
     connector: ChannelConnector,
     claims: RefundLink[],
+    undoAbility?: Ability,
   ): ChannelRecordDto {
     let issues = [...snapshot.issues];
     let status: ChannelRecordDto['status'];
     const reference = connector.invoiceReference(store.id, row.orderId);
-    if (row.invoiceId) {
+    if (isPosted(row)) {
       status = 'posted';
-      if (row.postedHash !== snapshot.financialHash)
+      if (!matchesPostedSale(snapshot, row.postedHash))
         issues.push(
           'The source has changed since posting. Review the linked invoice and payment.',
         );
@@ -301,8 +427,29 @@ export class SalesChannelsService {
       const waiting = connector.isWaiting(snapshot.sourceStatus);
       status = waiting ? 'waiting' : issues.length ? 'review' : 'ready';
     }
+    const refunds = presentRefunds(
+      snapshot,
+      claims,
+      issues,
+      status === 'posted',
+    );
+    // A pending store refund has no local documents to undo. Only integrity issues block Undo.
+    const blockedReason = issues[0];
+    if (
+      status === 'posted' &&
+      !blockedReason &&
+      refunds?.some(
+        /** A manual credit may legitimately have no payment yet. */
+        (entry) =>
+          !entry.creditNoteId || (entry.paid && !entry.refundPaymentId),
+      )
+    )
+      issues.push(
+        'Refund sync is pending. Check the original documents and retry.',
+      );
     return {
       id: row.id,
+      customerId: snapshot.customerId,
       orderId: snapshot.orderId,
       number: snapshot.number,
       sourceStatus: snapshot.sourceStatus,
@@ -311,13 +458,16 @@ export class SalesChannelsService {
       total: snapshot.total,
       tax: snapshot.tax,
       refundTotal: snapshot.refundTotal,
-      refunds: presentRefunds(snapshot, claims, issues, !!row.invoiceId),
+      refunds,
       method: snapshot.method,
       transactionId: snapshot.transactionId,
       lines: snapshot.lines,
       status,
       issues,
-      revision: revision(store, row, context),
+      revision: revision(store, row, context, claims),
+      ...(status === 'posted' &&
+        undoAbility &&
+        undoAvailability(undoAbility, store, row, claims, blockedReason)),
       invoiceId: row.invoiceId ?? undefined,
       paymentId: row.paymentId ?? undefined,
     };
@@ -325,12 +475,12 @@ export class SalesChannelsService {
 
   /** Applies a configuration change once, invalidating all pending approvals. */
   async updateVersion(
-    provider: SalesChannelProvider,
-    version: number,
+    { id, provider, version }: SalesChannel,
     changes: Partial<SalesChannel>,
+    trx?: Knex.Transaction,
   ) {
-    const count = await SalesChannel.query(this.tenantDb())
-      .where({ provider, version })
+    const count = await SalesChannel.query(trx ?? this.tenantDb())
+      .where({ id, provider, version })
       .patch({ ...changes, version: version + 1 });
     if (!count)
       throw new ConflictException(
@@ -340,25 +490,32 @@ export class SalesChannelsService {
 
   /** Removes credentials on disconnect while retaining the permanent duplicate checks. */
   async changeStatus(
-    { version, status }: ChannelStatusDto,
+    { channelId, version, status }: ChannelStatusDto,
     connector: ChannelConnector,
   ) {
     const { provider } = connector;
-    if (status === 'disconnected') return connector.disconnect(version);
-    const store = await this.store(this.tenantDb(), provider);
+    const store = await this.store(this.tenantDb(), provider, channelId);
     checkVersion(store, version);
     if (!store?.credentials)
       throw new ConflictException('Reconnect the store with a valid key.');
-    await this.updateVersion(provider, version, { status });
-    if (status === 'connected' && store.status === 'paused')
-      await connector.requestSync();
+    if (status === 'disconnected') {
+      await connector.disconnect(store);
+      return store.id;
+    }
+    await this.updateVersion(store, { status });
+    if (status === 'connected' && store.status === 'paused') {
+      if (store.autoPostBy) await connector.requestAutoPost(store.id);
+      await connector.requestSync(store.id);
+    }
+    return store.id;
   }
 
   /** Accepts only existing, compatible accounting targets in this tenant. */
   async saveMappings(body: ChannelMappingsDto, connector: ChannelConnector) {
     const { provider } = connector;
     const db = this.tenantDb();
-    checkVersion(await this.activeStore(db, provider), body.version);
+    const store = await this.activeStore(db, provider, body.channelId);
+    checkVersion(store, body.version);
     const { mappingIssues } = await this.mappings.resolve(
       db,
       body,
@@ -366,16 +523,23 @@ export class SalesChannelsService {
     );
     if (mappingIssues.length)
       throw new BadRequestException(mappingIssues.join(' '));
-    await this.updateVersion(provider, body.version, {
-      mappings: JSON.stringify(body),
+    await this.updateVersion(store, {
+      mappings: JSON.stringify({ ...body, channelId: undefined }),
     });
+    if (store.autoPostBy) await connector.requestAutoPost(store.id);
+    return store.id;
   }
 
   /** Replaces the visible preview atomically and retains claims from every earlier run. */
   async preview(body: ChannelPreviewDto, connector: ChannelConnector) {
-    const store = await this.activeStore(this.tenantDb(), connector.provider);
+    const store = await this.activeStore(
+      this.tenantDb(),
+      connector.provider,
+      body.channelId,
+    );
     const snapshots = await connector.scan(store, body);
     await this.savePreview(store, snapshots, connector);
+    return store.id;
   }
 
   /** Rejects newly discovered older sales while still following refunds on existing orders. */
@@ -411,14 +575,26 @@ export class SalesChannelsService {
     store: SalesChannel,
     incoming: OrderSnapshot[],
     connector: ChannelConnector,
-    sync?: { cursor?: number; marker?: string },
+    sync?: { cursor?: number; marker?: string; orderId?: string },
   ) {
     const previewId = (sync && store.previewId) || randomUUID();
     const marker = sync ? sync.marker : store.pendingWebhook;
+    const products =
+      store.productTrackingEnabled && incoming.length
+        ? await connector.products?.(store, incoming)
+        : undefined;
     await this.tenantDb().transaction(
       /** Serialize snapshot replacement and late refunds with approvals, disconnects and other scans. */
       async (trx) => {
-        const current = await this.activeStore(trx, store.provider, true);
+        // Reconnecting an unmapped store also locks the workspace before updating the store.
+        if (store.customerTrackingEnabled && incoming.length)
+          await this.customers.lockCustomerImports(trx);
+        const current = await this.activeStore(
+          trx,
+          store.provider,
+          store.id,
+          true,
+        );
         checkVersion(current, store.version);
         if (
           current.id !== store.id ||
@@ -427,7 +603,24 @@ export class SalesChannelsService {
         )
           throw new ConflictException('A newer sync has already finished.');
 
+        // Serialize first-time matches across stores before taking the tenant's item snapshot.
+        const preferredAccounts = products?.length
+          ? await this.products.lockItemSettings(trx)
+          : undefined;
         const snapshots = await this.eligibleOrders(trx, current, incoming);
+        // A manual rescan after opting in must include previously synced, unchanged orders.
+        if (current.customerTrackingEnabled)
+          await this.customers.save(trx, current, snapshots);
+        if (products?.length && current.productTrackingEnabled) {
+          await this.products.save(
+            trx,
+            current,
+            snapshots,
+            products,
+            savedMappings(current)?.salesAccountId,
+            preferredAccounts,
+          );
+        }
         const updates = sync
           ? await this.changedSnapshots(trx, store, snapshots)
           : snapshots;
@@ -463,6 +656,107 @@ export class SalesChannelsService {
           });
       },
     );
+    // Native invoice commands must be able to read newly committed items and customers.
+    if (store.autoPostBy) {
+      const selection = sync?.orderId ? { orderId: sync.orderId } : undefined;
+      await connector.requestAutoPost(store.id, selection);
+    }
+  }
+
+  /** Ignore queued work for removed, paused, unmapped or opted-out stores. */
+  private async autoPostStore(channelId: number, connector: ChannelConnector) {
+    const store = await SalesChannel.query(this.tenantDb()).findOne({
+      id: channelId,
+      provider: connector.provider,
+      status: 'connected',
+    });
+    if (
+      store?.autoPostBy &&
+      store.credentials &&
+      store.previewId &&
+      store.mappings
+    )
+      return store;
+  }
+
+  /** Select ready revisions in the background without putting order details in the queue. */
+  async findReady(
+    channelId: number,
+    connector: ChannelConnector,
+    selection?: ChannelAutoPostSelection,
+  ): Promise<Pick<ChannelRecordDto, 'id' | 'revision'>[]> {
+    const store = await this.autoPostStore(channelId, connector);
+    if (!store) return [];
+
+    // Retain excluded orders for duplicate detection but skip historical documents and refunds.
+    const db = this.tenantDb();
+    const pending = SalesChannelRecord.query(db)
+      .where({ channelId, previewId: store.previewId })
+      .whereNull('paymentClaim')
+      .whereNull('invoiceId')
+      .whereNull('paymentId')
+      .orderBy('id');
+    // Webhooks and restores need only their affected orders. Approval still checks the entire register under lock.
+    if (selection) {
+      if ('orderId' in selection) pending.where('orderId', selection.orderId);
+      else pending.whereIn('id', selection.recordIds);
+    }
+    const rows = await pending;
+    if (!rows.length) return [];
+    const context = await this.mappings.resolve(
+      db,
+      savedMappings(store),
+      connector.rules,
+    );
+    const records = await this.projectRecords(store, connector, context, rows);
+    const ready: Pick<ChannelRecordDto, 'id' | 'revision'>[] = [];
+    for (const { id, revision, status } of records) {
+      if (status === 'ready') ready.push({ id, revision });
+    }
+    return ready;
+  }
+
+  /** Reauthorize one queued order and let the worker retry failures independently. */
+  async postAutomatically(
+    channelId: number,
+    connector: ChannelConnector,
+    recordId: number,
+    expectedRevision: string,
+  ): Promise<void> {
+    const store = await this.autoPostStore(channelId, connector);
+    if (!store) return;
+    const db = this.tenantDb();
+    const row = await SalesChannelRecord.query(db).findOne({
+      id: recordId,
+      channelId,
+      previewId: store.previewId,
+    });
+    if (!row || row.excluded || isPosted(row)) return;
+    const context = await this.mappings.organizationSettings();
+    if (revision(store, row, context) !== expectedRevision) return;
+
+    await this.tracking.runAs(
+      db,
+      store.autoPostBy,
+      canPost,
+      /** Reuse the source re-read, revision, locked posting and payment claim of a manual approval. */
+      async (ability) => {
+        const refundsAllowed = canRefund(ability);
+        if (!refundsAllowed && reviewedOrder(store, row).refunds?.length)
+          return;
+        await this.act(
+          recordId,
+          {
+            channelId,
+            action: 'post',
+            revision: expectedRevision,
+            confirmed: true,
+          },
+          connector,
+          ability,
+        );
+      },
+    );
   }
 
   /** A failed refund rolls back to its savepoint and remains visible for review and retry. */
@@ -477,6 +771,7 @@ export class SalesChannelsService {
     const posted = await SalesChannelRecord.query(trx)
       .where({ channelId: store.id, excluded: false })
       .whereNotNull('invoiceId')
+      .whereNotNull('paymentId')
       .whereIn('orderId', [...byOrder.keys()])
       .forUpdate();
     for (const row of posted) {
@@ -521,23 +816,37 @@ export class SalesChannelsService {
     const previous = new Map<string, OrderSnapshot>();
     for (const row of rows) previous.set(row.orderId, JSON.parse(row.snapshot));
 
-    return snapshots.filter(
+    return snapshots.flatMap(
       /** Clear obsolete manual period warnings and preserve independently discovered refunds. */
       (order) => {
         const prior = previous.get(order.orderId);
-        if (!prior || prior.timezone !== order.timezone) return true;
+        if (!prior || prior.timezone !== order.timezone) return [order];
+        const trackingChanged =
+          prior.customerId !== order.customerId ||
+          prior.guestHash !== order.guestHash ||
+          (!prior.productIds && !!order.productIds);
         // A later scan window can omit refunds discovered independently of an unchanged parent.
         if (
           prior.refundTotal > order.refundTotal &&
           (prior.orderHash ?? prior.sourceHash) ===
             (order.orderHash ?? order.sourceHash)
         )
-          return false;
-        return (
+          return trackingChanged
+            ? [
+                {
+                  ...prior,
+                  customerId: order.customerId,
+                  guestHash: order.guestHash,
+                  productIds: prior.productIds ?? order.productIds,
+                },
+              ]
+            : [];
+        return trackingChanged ||
           prior.outsideWindow !== order.outsideWindow ||
           prior.sourceHash !== order.sourceHash ||
           prior.refundTotal !== order.refundTotal
-        );
+          ? [order]
+          : [];
       },
     );
   }
@@ -576,16 +885,30 @@ export class SalesChannelsService {
     const revisions = new Map<number, string>();
     for (const { id, revision } of body.records) revisions.set(id, revision);
     const excluded = body.action === 'exclude';
-    await this.tenantDb().transaction(
+    const store = await this.tenantDb().transaction(
       /** Lock the store first, as with syncing and posting, then update all reviewed rows together. */
       async (trx) => {
-        const store = await this.activeStore(trx, connector.provider, true);
+        const store = await this.activeStore(
+          trx,
+          connector.provider,
+          body.channelId,
+          true,
+        );
         const selection = SalesChannelRecord.query(trx)
           .where({ channelId: store.id, previewId: store.previewId })
           .whereIn('id', [...revisions.keys()]);
         const rows = await selection
           .clone()
-          .select('id', 'snapshot', 'excluded', 'invoiceId', 'paymentId')
+          .select(
+            'id',
+            'snapshot',
+            'excluded',
+            'invoiceId',
+            'paymentId',
+            'paymentClaim',
+            'postedHash',
+            'decisionVersion',
+          )
           .orderBy('id')
           .forUpdate();
         if (rows.length !== body.records.length)
@@ -594,7 +917,7 @@ export class SalesChannelsService {
           );
         const context = await this.mappings.organizationSettings();
         for (const row of rows) {
-          if (row.invoiceId || row.paymentId)
+          if (isPosted(row))
             throw new ConflictException('Posted sales cannot be excluded.');
           if (
             !!row.excluded === excluded ||
@@ -604,9 +927,16 @@ export class SalesChannelsService {
               'The selected orders have changed. Review your selection and try again.',
             );
         }
-        await selection.patch({ ...this.actionAudit(), excluded });
+        await selection.clone().patch({ ...this.actionAudit(), excluded });
+        await selection.increment('decisionVersion', 1);
+        return store;
       },
     );
+    if (!excluded && store.autoPostBy)
+      await connector.requestAutoPost(store.id, {
+        recordIds: [...revisions.keys()],
+      });
+    return store.id;
   }
 
   /** Applies a reviewed order decision while protecting the provider's source and payment identities. */
@@ -614,21 +944,38 @@ export class SalesChannelsService {
     id: number,
     body: ChannelActionDto,
     connector: ChannelConnector,
-    canRefund: boolean,
+    ability: Ability,
   ) {
+    if (body.action === 'post' && !canPost(ability))
+      throw new ForbiddenException(
+        'Creating invoices and payments requires both permissions.',
+      );
+    if (body.action === 'undo') {
+      if (!canUndoPosting(ability, [])) throw new ForbiddenException();
+      if (!body.channelId || body.confirmed !== true)
+        throw new BadRequestException(
+          'Select the store and confirm undoing this posting.',
+        );
+    }
     if (body.action === 'exclude' || body.action === 'restore')
       return this.bulkAction(
-        { action: body.action, records: [{ id, revision: body.revision }] },
+        {
+          channelId: body.channelId,
+          action: body.action,
+          records: [{ id, revision: body.revision }],
+        },
         connector,
       );
     const { provider } = connector;
     const db = this.tenantDb();
-    const store = await this.activeStore(db, provider);
+    const store = await this.activeStore(db, provider, body.channelId);
     const prior = await this.record(db, store, id);
-    if (body.action === 'post' && prior.invoiceId) return;
+    if (body.action === 'post' && isPosted(prior)) return store.id;
+    if (body.action === 'undo' && !isPosted(prior))
+      throw new ConflictException('This order is no longer posted.');
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
-    if (refundAction && !canRefund)
+    if (refundAction && !canRefund(ability))
       throw new ForbiddenException(
         'Creating credits and recording refunds requires both permissions.',
       );
@@ -640,26 +987,69 @@ export class SalesChannelsService {
       throw new BadRequestException(
         'Confirm the sale or refund before posting.',
       );
-    const freshHash = await connector.currentSourceHash(store, prior.orderId);
+    const fresh = await connector.changedOrder(store, prior.orderId);
     await db.transaction(
       /** Persist the approval, sale, payment and durable import claim together. */
       async (trx) => {
-        const current = await this.activeStore(trx, provider, true);
+        const current = await this.activeStore(trx, provider, store.id, true);
         checkVersion(current, store.version);
         const row = await this.record(trx, current, id, true);
-        if (row.invoiceId && body.action === 'post') return;
+        if (body.action === 'post' && isPosted(row)) return;
         const context = await this.mappings.resolve(
           trx,
           savedMappings(current),
           connector.rules,
         );
-        if (revision(current, row, context) !== body.revision)
-          throw new ConflictException(
-            'This review is out of date. Sync orders again.',
-          );
-        const snapshot: OrderSnapshot = JSON.parse(row.snapshot);
+        const claims = isPosted(row)
+          ? await SalesChannelRefund.query(trx)
+              .where({ recordId: row.id })
+              .orderBy('id')
+              .forUpdate()
+          : [];
+        if (revision(current, row, context, claims) !== body.revision) {
+          // Accept an exact retry only when the selected payment was the sole change.
+          const previousClaims =
+            body.action === 'confirmRefund' &&
+            claims.map(
+              /** Reconstruct this claim as it appeared before payment confirmation. */
+              (claim) =>
+                claim.refundId === body.refundId &&
+                claim.paymentDate === body.refundDate
+                  ? { ...claim, refundPaymentId: null }
+                  : claim,
+            );
+          if (
+            !previousClaims ||
+            revision(current, row, context, previousClaims) !== body.revision
+          )
+            throw new ConflictException(
+              'This review is out of date. Sync orders again.',
+            );
+        }
+        const snapshot = reviewedOrder(current, row);
+        if (body.action === 'undo') {
+          if (!canUndoPosting(ability, claims)) throw new ForbiddenException();
+          if (snapshot.sourceHash !== fresh.sourceHash)
+            throw new ConflictException(
+              'The store order changed. Sync orders and review the posting again.',
+            );
+          await this.undo.undo(trx, row, snapshot, claims, connector, context);
+          await SalesChannelRecord.query(trx)
+            .where({ id, channelId: current.id })
+            .patch({
+              ...this.actionAudit(),
+              invoiceId: null,
+              paymentId: null,
+              paymentClaim: null,
+              postedHash: null,
+              postedDocumentHash: null,
+              decisionVersion: row.decisionVersion + 1,
+              excluded: true,
+            });
+          return;
+        }
         if (refundAction) {
-          if (!row.invoiceId || snapshot.sourceHash !== freshHash)
+          if (!row.invoiceId || snapshot.sourceHash !== fresh.sourceHash)
             throw new ConflictException(
               'Sync the order and check its original payment first.',
             );
@@ -674,11 +1064,15 @@ export class SalesChannelsService {
           );
           return;
         }
-        if (snapshot.refunds?.length && !canRefund)
+        if (snapshot.refunds?.length && !canRefund(ability))
           throw new ForbiddenException(
             'Creating credits and recording refunds requires both permissions.',
           );
-        if (row.excluded || snapshot.sourceHash !== freshHash)
+        if (
+          row.excluded ||
+          snapshot.sourceHash !== fresh.sourceHash ||
+          (snapshot.customerId && snapshot.guestHash !== fresh.guestHash)
+        )
           throw new ConflictException(
             'The order is excluded or has changed. Sync orders again and review the order.',
           );
@@ -698,6 +1092,13 @@ export class SalesChannelsService {
               'Multiple orders share the same payment reference.',
             );
         }
+        if (current.productTrackingEnabled)
+          context.productItems = await this.products.linkedItems(
+            trx,
+            current.id,
+            [snapshot],
+            'post',
+          );
         const { issues, sale } = planOrder(
           snapshot,
           context,
@@ -714,19 +1115,26 @@ export class SalesChannelsService {
             'This payment has already been imported.',
           );
         const links = await this.posting.post(sale, trx);
+        const postedDocumentHash = await this.undo.documentHash(trx, links);
+        const postedHash = current.productTrackingEnabled
+          ? trackedSaleHash(snapshot)
+          : snapshot.financialHash;
         if (snapshot.refunds?.length) {
-          Object.assign(row, links, { postedHash: snapshot.financialHash });
+          Object.assign(row, links, { postedHash });
           await this.refunds.apply(trx, row, snapshot, sale.reference);
         }
         await SalesChannelRecord.query(trx)
-          .where({ id })
+          .where({ id, channelId: current.id })
           .patch({
             ...this.actionAudit(),
             ...links,
             paymentClaim,
-            postedHash: snapshot.financialHash,
+            postedHash,
+            postedDocumentHash,
+            decisionVersion: row.decisionVersion + 1,
           });
       },
     );
+    return store.id;
   }
 }

@@ -1,4 +1,10 @@
-import { Dialog, DialogBody, FormGroup, InputGroup } from '@blueprintjs/core';
+import {
+  Classes,
+  Dialog,
+  DialogBody,
+  FormGroup,
+  InputGroup,
+} from '@blueprintjs/core';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import type { ChannelDialogProps } from '@/containers/Sales/SalesChannels/SalesChannelsPage';
@@ -11,7 +17,14 @@ export function WooCommerceConnectionDialog({
   channel,
   submit,
   ...footer
-}: ChannelDialogProps) {
+}: ChannelDialogProps<
+  | 'id'
+  | 'name'
+  | 'storeUrl'
+  | 'version'
+  | 'authorizationAvailable'
+  | 'suggestedStoreUrl'
+>) {
   const [version] = useState(channel.version);
   const defaultName = channel.name || 'WooCommerce';
 
@@ -22,6 +35,7 @@ export function WooCommerceConnectionDialog({
     const form = new FormData(event.currentTarget);
     submit({
       type: 'authorize',
+      channelId: channel.id,
       version,
       name: String(form.get('name')).trim() || defaultName,
       storeUrl: String(form.get('storeUrl')).trim(),
@@ -47,14 +61,17 @@ export function WooCommerceConnectionDialog({
             <InputGroup
               id="channel-url"
               name="storeUrl"
+              size="large"
               dir="ltr"
               type="url"
               maxLength={1024}
-              defaultValue={channel.storeUrl || channel.suggestedStoreUrl}
+              defaultValue={channel.storeUrl}
               required
               autoFocus={!channel.storeUrl}
               readOnly={!!channel.storeUrl}
-              placeholder="https://shop.example.com"
+              placeholder={
+                channel.suggestedStoreUrl || 'https://shop.example.com'
+              }
             />
           </FormGroup>
           <FormGroup
@@ -64,12 +81,15 @@ export function WooCommerceConnectionDialog({
             <InputGroup
               id="channel-name"
               name="name"
-              defaultValue={defaultName}
+              size="large"
+              defaultValue={channel.name}
               placeholder={defaultName}
               maxLength={100}
             />
           </FormGroup>
-          <p>{intl.get('sales_channels.authorization_hint')}</p>
+          <p className={Classes.TEXT_MUTED}>
+            {intl.get('sales_channels.authorization_hint')}
+          </p>
         </DialogBody>
         <ChannelFooter
           {...footer}

@@ -44,7 +44,7 @@ export * from './Accounts';
 export * from './DataTableCells';
 export * from './FlexGrid';
 export * from './Menu';
-export * from './Icon';
+export * from './Icons/BigcapitalAlt';
 export * from './Items';
 export * from './TrackingCategories';
 export * from './Select';

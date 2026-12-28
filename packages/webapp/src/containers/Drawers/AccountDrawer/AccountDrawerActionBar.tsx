@@ -10,15 +10,16 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import {
+  DotsThreeIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useAccountDrawerContext } from './AccountDrawerProvider';
-import {
-  Icon,
-  Can,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { CLASSES } from '@/constants';
 import { AccountAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -88,14 +89,14 @@ function AccountDrawerActionBarInner({
         <Can I={AccountAction.Edit} a={AbilitySubject.Account}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_account'} />}
             onClick={safeCallback(onEditAccount)}
           />
 
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'new_child_account'} />}
             onClick={safeCallback(onNewChildAccount)}
           />
@@ -104,7 +105,7 @@ function AccountDrawerActionBarInner({
         <Can I={AccountAction.Delete} a={AbilitySubject.Account}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={safeCallback(onDeleteAccount)}
@@ -141,7 +142,7 @@ function AccountDrawerActionBarInner({
               }
             >
               <Button
-                icon={<Icon icon="more-vert" iconSize={16} />}
+                icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
                 minimal={true}
               />
             </Popover>

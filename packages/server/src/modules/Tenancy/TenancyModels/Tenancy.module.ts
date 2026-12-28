@@ -16,6 +16,7 @@ import { ItemWarehouseQuantity } from '@/modules/Warehouses/models/ItemWarehouse
 import { Branch } from '@/modules/Branches/models/Branch.model';
 import { SaleEstimate } from '@/modules/SaleEstimates/models/SaleEstimate';
 import { Customer } from '@/modules/Customers/models/Customer';
+import { Setting } from '@/modules/Settings/models/Setting';
 import { Contact } from '@/modules/Contacts/models/Contact';
 import { Document } from '@/modules/ChromiumlyTenancy/models/Document';
 import { DocumentLink } from '@/modules/ChromiumlyTenancy/models/DocumentLink';
@@ -63,6 +64,7 @@ const models = [
   Branch,
   SaleEstimate,
   Customer,
+  Setting,
   Contact,
   Document,
   DocumentLink,

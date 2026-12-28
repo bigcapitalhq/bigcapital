@@ -1,6 +1,13 @@
 import { Intent, Menu, MenuDivider, MenuItem } from '@blueprintjs/core';
+import {
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import type { TaxRate } from '@bigcapital/sdk-ts';
-import { Can, Icon } from '@/components';
+import { Can } from '@/components';
 import { AbilitySubject, TaxRateAction } from '@/constants/abilityOption';
 import { safeCallback } from '@/utils';
 
@@ -28,14 +35,14 @@ export function TaxRatesTableActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={'View Details'}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={TaxRateAction.Edit} a={AbilitySubject.TaxRate}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={'Edit Tax Rate'}
           onClick={safeCallback(onEdit, original)}
         />
@@ -43,14 +50,14 @@ export function TaxRatesTableActionsMenu({
       <MenuDivider />
       {!original.active && (
         <MenuItem
-          icon={<Icon icon="play-16" iconSize={16} />}
+          icon={<PlayIcon />}
           text={'Activate Tax Rate'}
           onClick={safeCallback(onActivate, original)}
         />
       )}
       {!!original.active && (
         <MenuItem
-          icon={<Icon icon="pause-16" iconSize={16} />}
+          icon={<PauseIcon />}
           text={'Inactivate Tax Rate'}
           onClick={safeCallback(onInactivate, original)}
         />
@@ -61,7 +68,7 @@ export function TaxRatesTableActionsMenu({
           text={'Delete Tax Rate'}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>

@@ -1,15 +1,12 @@
 // @ts-nocheck
-import * as FF from 'fp-ts/function';
 import { find } from 'lodash';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import rtlDetect from 'rtl-detect';
 import { setLocale } from 'yup';
-import { useWatchImmediate } from '../hooks';
 import { AppIntlProvider } from './AppIntlProvider';
-import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
-import { useSplashLoading } from '@/hooks/state';
+import { AppBootError, SplashScreen } from './Dashboard/SplashScreen';
 
 const SUPPORTED_LOCALES = [
   { name: 'English', value: 'en' },
@@ -72,99 +69,67 @@ function useDocumentDirectionModifier(locale, isRTL) {
   }, [isRTL, locale]);
 }
 
+/** Maps the application's Arabic locale to Moment's Libyan Arabic bundle. */
 function transformMomentLocale(currentLocale) {
   return currentLocale === 'ar' ? 'ar-ly' : currentLocale;
 }
 
 /**
- * Loads application locales of the given current locale.
- * @param {string} currentLocale
- * @returns {{ isLoading: boolean }}
+ * Loads application and Yup locales together before showing the first route.
  */
-function useAppLoadLocales(currentLocale) {
-  const [startLoading, stopLoading] = useSplashLoading();
-  const [isLoading, setIsLoading] = React.useState(true);
-
-  React.useEffect(() => {
-    // Lodas the locales data file.
-    loadLocales(currentLocale)
-      .then((results) => {
-        return intl.init({
-          currentLocale,
-          locales: {
-            [currentLocale]: results,
-          },
-        });
-      })
-      .then(() => loadMomentLocale(currentLocale))
-      .then(() => {
-        moment.locale(transformMomentLocale(currentLocale));
-        setIsLoading(false);
-      });
-  }, [currentLocale, stopLoading]);
-
-  // Watches the value to start/stop splash screen.
-  useWatchImmediate(
-    (value) => (value ? startLoading() : stopLoading()),
-    isLoading,
-  );
-  return { isLoading };
-}
-
-/**
- * Loads application yup locales based on the given current locale.
- * @param {string} currentLocale
- * @returns {{ isLoading: boolean }}
- */
-function useAppYupLoadLocales(currentLocale) {
-  const [startLoading, stopLoading] = useSplashLoading();
-  const [isLoading, setIsLoading] = React.useState(true);
-
-  React.useEffect(() => {
-    loadYupLocales(currentLocale)
-      .then((results) => {
-        setLocale(results);
-        setIsLoading(false);
-      })
-      .then(() => {});
-  }, [currentLocale, stopLoading]);
-
-  // Watches the valiue to start/stop splash screen.
-  useWatchImmediate(
-    (value) => (value ? startLoading() : stopLoading()),
-    isLoading,
-  );
-  return { isLoading };
+async function initializeLocales(currentLocale) {
+  const [messages, validation] = await Promise.all([
+    // Loads the application's locale data file.
+    loadLocales(currentLocale),
+    // Loads Yup localization for the given locale.
+    loadYupLocales(currentLocale),
+    loadMomentLocale(currentLocale),
+  ]);
+  await intl.init({ currentLocale, locales: { [currentLocale]: messages } });
+  setLocale(validation);
+  moment.locale(transformMomentLocale(currentLocale));
 }
 
 /**
  * Application Intl loader.
  */
-function AppIntlLoader({ children }) {
+export function AppIntlLoader({ children }) {
   // Retrieve the current locale.
   const currentLocale = getCurrentLocal();
 
-  // Detarmines the document direction based on the given locale.
+  // Determines the document direction based on the given locale.
   const isRTL = rtlDetect.isRtlLang(currentLocale);
 
   // Modifies the html document direction
   useDocumentDirectionModifier(currentLocale, isRTL);
 
-  // Loads yup localization of the given locale.
-  const { isLoading: isAppYupLocalesLoading } =
-    useAppYupLoadLocales(currentLocale);
+  // Track both application and validation locales with a single splash screen.
+  const [status, setStatus] = React.useState('loading');
 
-  // Loads application locales of the given locale.
-  const { isLoading: isAppLocalesLoading } = useAppLoadLocales(currentLocale);
+  React.useEffect(() => {
+    let active = true;
+    /** Loads application locales and reports a failed download instead of waiting indefinitely. */
+    async function load() {
+      try {
+        await initializeLocales(currentLocale);
+        if (active) setStatus('ready');
+      } catch {
+        if (active) setStatus('error');
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [currentLocale]);
 
-  // Detarmines whether the app locales loading.
-  const isLoading = isAppYupLocalesLoading || isAppLocalesLoading;
+  // Show the splash until both sets of locales have loaded.
+  if (status === 'loading') return <SplashScreen />;
+  if (status === 'error') return <AppBootError />;
 
   return (
     <AppIntlProvider currentLocale={currentLocale} isRTL={isRTL}>
-      {isLoading ? null : children}
+      {children}
     </AppIntlProvider>
   );
 }
-
-export default FF.pipe(AppIntlLoader, withDashboardActions);

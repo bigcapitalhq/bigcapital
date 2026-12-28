@@ -1,4 +1,5 @@
-import { Icon, Intent } from '@blueprintjs/core';
+import { Intent } from '@blueprintjs/core';
+import { ArrowsLeftRightIcon, PlusIcon, XIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import {
   useCallback,
@@ -64,7 +65,7 @@ function ReplaceImage({
         aria-label={label}
         onClick={openPicker}
       >
-        <Icon icon="exchange" size={14} />
+        <ArrowsLeftRightIcon size={14} />
       </ActionButton>
     </ReplacementTarget>
   );
@@ -280,7 +281,7 @@ export function ItemImagesSection() {
           aria-label={removeLabel}
           onClick={removeImage}
         >
-          <Icon icon="cross" size={16} />
+          <XIcon />
         </RemoveButton>
       </ImageTile>
     );
@@ -307,7 +308,7 @@ export function ItemImagesSection() {
             onMouseDown={keepFieldFocus}
             onClick={addImages}
           >
-            <Icon icon="plus" size={16} />
+            <PlusIcon />
           </button>
         </AddTile>
       )}

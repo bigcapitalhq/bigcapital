@@ -8,10 +8,16 @@ import {
   NavbarGroup,
   Popover,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PrinterIcon,
+} from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import type { useReportExport } from '@/hooks/query/FinancialReports/use-report-export';
-import { FormattedMessage as T, Icon, PdfDocumentPreview } from '@/components';
+import { FormattedMessage as T, PdfDocumentPreview } from '@/components';
 import { CLASSES } from '@/constants/classes';
 import { usePdfDocument } from '@/hooks/useRequestPdf';
 
@@ -37,7 +43,7 @@ export function ReportActions({
       <Button
         className="button--gray-highlight"
         minimal
-        icon={<Icon icon="refresh-16" iconSize={16} />}
+        icon={<ArrowsCwIcon />}
         text={<T id="recalc_report" />}
         onClick={onRecalculate}
       />
@@ -45,7 +51,7 @@ export function ReportActions({
       <Button
         className="button--table-views"
         minimal
-        icon={<Icon icon="cog-16" iconSize={16} />}
+        icon={<GearIcon />}
         text={<T id={isFilterOpen ? 'hide_customizer' : 'customize_report'} />}
         active={isFilterOpen}
         aria-expanded={isFilterOpen}
@@ -55,7 +61,7 @@ export function ReportActions({
       <Button
         minimal
         disabled={disableExport}
-        icon={<Icon icon="print-16" iconSize={16} />}
+        icon={<PrinterIcon />}
         text={<T id="print" />}
         onClick={() => setIsPrinting(true)}
       />
@@ -77,7 +83,7 @@ export function ReportActions({
           minimal
           disabled={disableExport}
           loading={isPending}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id="export" />}
         />
       </Popover>

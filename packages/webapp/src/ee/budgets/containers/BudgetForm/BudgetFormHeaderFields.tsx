@@ -1,4 +1,5 @@
 import { FormGroup, Position, SegmentedControl } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { ErrorMessage, useField } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -12,7 +13,6 @@ import {
   FInputGroup,
   FTextArea,
   FieldRequiredHint,
-  Icon,
   Stack,
 } from '@/components';
 import {
@@ -108,7 +108,7 @@ export function BudgetFormHeaderFields() {
             minDate={DATE_INPUT_MIN_DATE}
             maxDate={DATE_INPUT_MAX_DATE}
             popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-            inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
+            inputProps={{ leftIcon: <CalendarIcon /> }}
           />
         </FFormGroup>
 
@@ -126,7 +126,7 @@ export function BudgetFormHeaderFields() {
             minDate={DATE_INPUT_MIN_DATE}
             maxDate={DATE_INPUT_MAX_DATE}
             popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-            inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
+            inputProps={{ leftIcon: <CalendarIcon /> }}
           />
         </FFormGroup>
       </div>

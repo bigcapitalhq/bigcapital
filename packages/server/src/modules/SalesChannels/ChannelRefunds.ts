@@ -143,16 +143,6 @@ export function presentRefunds(
   if (posted && !issues.length) {
     try {
       validateRefunds(order, claims);
-      if (
-        refunds.some(
-          /** A manual credit may legitimately have no payment yet. */
-          (entry) =>
-            !entry.creditNoteId || (entry.paid && !entry.refundPaymentId),
-        )
-      )
-        issues.push(
-          'Refund sync is pending. Check the original documents and retry.',
-        );
     } catch (error) {
       if (!(error instanceof ConflictException)) throw error;
       issues.push(error.message);

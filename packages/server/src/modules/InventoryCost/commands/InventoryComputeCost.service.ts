@@ -27,7 +27,7 @@ export class InventoryComputeCostService {
    * @param {ClsService} clsService - Cls service.
    * @param {Queue} computeItemCostProcessor - Compute item cost processor.
    * @param {TenantModelProxy<typeof Item>} itemModel - Item model.
-   * @param {() => SettingsStore} settingsStore - Settings store.
+   * @param settingsStore - Loads settings in the active inventory transaction when supplied.
    */
   constructor(
     private readonly uow: UnitOfWork,
@@ -42,7 +42,9 @@ export class InventoryComputeCostService {
     private readonly itemModel: TenantModelProxy<typeof Item>,
 
     @Inject(SETTINGS_PROVIDER)
-    private readonly settingsStore: () => SettingsStore,
+    private readonly settingsStore: (
+      trx?: Knex.Transaction,
+    ) => Promise<SettingsStore>,
   ) {
     this.redisClient = this.redisService.getOrThrow();
   }
@@ -137,17 +139,21 @@ export class InventoryComputeCostService {
 
   /**
    * Mark item cost computing is running.
-   * @param {boolean} isRunning -
+   * @param isRunning - Whether cost calculations are pending.
+   * @param trx - Share the invoice's settings locks when recording stock movements.
    */
-  async markItemsCostComputeRunning(isRunning: boolean = true) {
-    const settings = await this.settingsStore();
+  async markItemsCostComputeRunning(
+    isRunning: boolean = true,
+    trx?: Knex.Transaction,
+  ) {
+    const settings = await this.settingsStore(trx);
 
     settings.set({
       key: 'cost_compute_running',
       group: 'inventory',
       value: isRunning,
     });
-    await settings.save();
+    await settings.save(trx);
   }
 
   /**

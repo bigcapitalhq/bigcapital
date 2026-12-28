@@ -6,13 +6,56 @@ import { currencyDecimals } from '@/modules/SalesChannels/ChannelMoney';
 import { AuthorizeWooCommerceDto } from './WooCommerce.dto';
 import {
   ChannelContext,
+  type ChannelItem,
+  type OrderSnapshot,
+  matchesPostedSale,
+  orderCustomer,
   planOrder,
   previewWindow,
+  trackedSaleHash,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import { snapshotOrder } from './WooOrderPreview';
 import type { WooOrder, WooRefund } from './WooCommerce.types';
 
 const range = previewWindow({ fromDate: '2026-03-01', toDate: '2026-03-31' });
+
+/** Customer details are available for matching but never persisted as register data. */
+it('keeps customer data out of the register and the financial fingerprint', () => {
+  const input = order();
+  const billing = {
+    first_name: 'Alex',
+    last_name: 'Smith',
+    email: ' buyer@example.com ',
+    phone: '555-1234',
+  };
+  const snapshot = snapshotOrder({ ...input, billing }, [], 'UTC');
+  expect(snapshot[orderCustomer]).toMatchObject({
+    details: {
+      displayName: 'Alex Smith',
+      email: 'buyer@example.com',
+      workPhone: '555-1234',
+    },
+  });
+  expect(snapshot[orderCustomer].externalId).toBeUndefined();
+  expect(JSON.stringify(snapshot)).not.toMatch(/Alex|buyer@example|555-1234/);
+  const untracked = snapshotOrder(input, [], 'UTC');
+  expect(snapshot.financialHash).toBe(untracked.financialHash);
+  expect(snapshot.sourceHash).toBe(untracked.sourceHash);
+  const changed = snapshotOrder(
+    { ...input, billing: { ...billing, email: 'other@example.com' } },
+    [],
+    'UTC',
+  );
+  expect(changed.guestHash).not.toBe(snapshot.guestHash);
+});
+
+/** Guests need a usable email because they all share WooCommerce customer ID zero. */
+it('ignores unidentifiable guests and never merges them by name', () => {
+  const billing = { first_name: 'Alex', email: 'broken' };
+  const snapshot = snapshotOrder({ ...order(), billing }, [], 'UTC');
+  expect(snapshot[orderCustomer]).toBeUndefined();
+});
+
 const context: ChannelContext = {
   rules: wooCommerceRules,
   timezone: 'America/New_York',
@@ -110,6 +153,69 @@ it(
   'applies the coupon once and converts the payment to the tenant calendar',
   approvedSale,
 );
+
+/** Keep variations, repeated products and custom lines aligned after saving a preview. */
+it('uses only the store item links when tracking products', () => {
+  const input = order();
+  const line = input.line_items[0];
+  const extra = {
+    ...line,
+    total: '0',
+    subtotal: '0',
+    total_tax: '0',
+    taxes: [],
+  };
+  input.line_items.push(
+    { ...extra, id: 3, product_id: 0 },
+    { ...extra, id: 4, variation_id: 11 },
+    { ...extra, id: 5 },
+  );
+  const snapshot: OrderSnapshot = JSON.parse(
+    JSON.stringify(snapshotOrder(input, [], context.timezone)),
+  );
+  const tracked = {
+    ...context,
+    mappings: { ...context.mappings, confirmNonInventory: false },
+    productItems: new Map<string, ChannelItem>([
+      ['10', { id: 73, inventoryTracking: 'none' }],
+      ['11', { id: 75, inventoryTracking: 'none' }],
+    ]),
+  };
+  const { sale, issues } = planOrder(snapshot, tracked, 'Sale');
+  expect(issues).toEqual([]);
+  expect(
+    sale.lines.map(
+      /** Include the trailing fee in the check for unlinked lines. */
+      (entry) => entry.itemId,
+    ),
+  ).toEqual([73, undefined, 75, 73, undefined]);
+  expect(
+    planOrder(snapshot, context, 'Sale').sale.lines[0].itemId,
+  ).toBeUndefined();
+  tracked.productItems.set('11', { id: 75, inventoryTracking: 'batches' });
+  expect(planOrder(snapshot, tracked, 'Sale').issues).toContainEqual(
+    expect.stringMatching(/assign inventory batches/i),
+  );
+  tracked.productItems.delete('11');
+  expect(planOrder(snapshot, tracked, 'Sale').issues).toContainEqual(
+    expect.stringMatching(/sync orders again/i),
+  );
+});
+
+/** Detect a same-price variation swap without flagging invoices posted before product tracking. */
+it('checks product identity only for tracked postings', () => {
+  const input = order();
+  const original = snapshotOrder(input, [], context.timezone);
+  const legacy = { ...original, productIds: undefined };
+  expect(
+    planOrder(legacy, { ...context, productItems: new Map() }, 'Sale').issues,
+  ).toContainEqual(expect.stringMatching(/sync orders again/i));
+  input.line_items[0].variation_id = 11;
+  const changed = snapshotOrder(input, [], context.timezone);
+  expect(matchesPostedSale(changed, original.financialHash)).toBe(true);
+  expect(matchesPostedSale(changed, trackedSaleHash(original))).toBe(false);
+  expect(matchesPostedSale(original, trackedSaleHash(original))).toBe(true);
+});
 
 /** Checks the collection evidence and payment identity required for cash on delivery. */
 function cashOnDelivery() {
@@ -373,6 +479,13 @@ function cashRefunds() {
   input.refunds = [{ id: 19, total: '-432.00000000' }];
   const first = refund(19, '432');
   const partial = snapshotOrder(input, [first, first], context.timezone);
+  const withCustomer = snapshotOrder(
+    { ...input, billing: { email: 'buyer@example.com' } },
+    [first, first],
+    context.timezone,
+  );
+  expect(withCustomer.sourceHash).toBe(partial.sourceHash);
+  expect(withCustomer.orderHash).toBe(partial.orderHash);
   expect(partial.issues).toEqual([]);
   expect(partial.financialHash).toBe(original.financialHash);
   expect(partial.sourceHash).not.toBe(original.sourceHash);

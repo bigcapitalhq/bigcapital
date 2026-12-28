@@ -16,6 +16,18 @@ export interface WooCommerceCredentials {
 const identifier = z.number().int().positive().safe();
 const optionalId = z.number().int().nonnegative().safe();
 const amount = z.string().regex(/^-?\d+(\.\d+)?$/);
+
+// Keep the catalog lookup independent of order validation and financial fingerprints.
+export const wooProductSchema = z.object({
+  id: identifier,
+  name: z.string(),
+  sku: z.string(),
+  price: amount.or(z.literal('')),
+  description: z.string(),
+  short_description: z.string(),
+  parent_id: optionalId,
+});
+
 const line = z.object({
   id: identifier,
   total: amount,
@@ -30,7 +42,7 @@ const line = z.object({
   ),
 });
 
-// Strip unrelated order metadata, customer PII and plugin fields at the boundary.
+// Strip unrelated order metadata, unrequested customer PII and plugin fields at the boundary.
 const entries = {
   line_items: z.array(
     line.extend({
@@ -86,6 +98,39 @@ export const wooOrderSchema = z.object({
   refunds: z.array(z.object({ id: identifier, total: amount })),
 });
 
+// Malformed optional contact data must not prevent an otherwise valid order from syncing.
+// Tenant contact columns hold up to 255 characters in three-byte UTF-8.
+const contactField = z
+  .string()
+  .trim()
+  .max(255)
+  .regex(/^[^\u{10000}-\u{10ffff}]*$/u)
+  .optional()
+  .catch(undefined);
+const address = z.object({
+  address_1: contactField,
+  address_2: contactField,
+  city: contactField,
+  state: contactField,
+  postcode: contactField,
+  country: contactField,
+  phone: contactField,
+  email: contactField,
+});
+
+// Request only these additional fields when the store has opted into customer tracking.
+export const wooCustomerOrderSchema = wooOrderSchema.extend({
+  billing: address
+    .extend({
+      first_name: contactField,
+      last_name: contactField,
+      company: contactField,
+    })
+    .optional()
+    .catch(undefined),
+  shipping: address.optional().catch(undefined),
+});
+
 // WooCommerce gives each refund line a new ID and stores the original ID here.
 const refundItem = {
   meta_data: z
@@ -115,5 +160,6 @@ export const wooRefundSchema = z.object({
   tax_lines: entries.tax_lines.optional(),
 });
 
-export type WooOrder = z.infer<typeof wooOrderSchema>;
+export type WooOrder = z.infer<typeof wooCustomerOrderSchema>;
 export type WooRefund = z.infer<typeof wooRefundSchema>;
+export type WooProduct = z.infer<typeof wooProductSchema>;

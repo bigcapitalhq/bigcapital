@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 
 export enum ISidebarMenuItemType {
   Label = 'label',
@@ -10,6 +10,7 @@ export enum ISidebarMenuItemType {
 }
 
 export interface ISidebarMenuItemCommon {
+  icon?: ReactElement;
   ability?: ISidebarMenuItemPermission | ISidebarMenuItemPermission[];
   permission?: ISidebarMenuItemPermission | ISidebarMenuItemPermission[];
   feature?: string;

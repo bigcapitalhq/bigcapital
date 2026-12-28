@@ -1,8 +1,9 @@
 import { Button, NavbarDivider, NavbarGroup } from '@blueprintjs/core';
+import { ArrowsCwIcon, GearIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 import { useBatchDetailsContext } from './BatchDetailsProvider';
-import { DashboardActionsBar, FormattedMessage as T, Icon } from '@/components';
+import { DashboardActionsBar, FormattedMessage as T } from '@/components';
 
 interface BatchDetailsActionsBarProps {
   isFilterDrawerOpen: boolean;
@@ -26,12 +27,12 @@ export function BatchDetailsActionsBar({
           text={<T id={'recalc_report'} />}
           onClick={() => refetch()}
           loading={isFetching}
-          icon={<Icon icon="refresh-16" iconSize={16} />}
+          icon={<ArrowsCwIcon />}
         />
         <NavbarDivider />
         <Button
           className={classNames('button--table-views')}
-          icon={<Icon icon="cog-16" iconSize={16} />}
+          icon={<GearIcon />}
           text={
             isFilterDrawerOpen ? (
               <T id={'hide_customizer'} />

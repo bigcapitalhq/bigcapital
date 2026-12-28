@@ -12,8 +12,8 @@ export function connectWooCommerce(
 ) {
   switch (action.type) {
     case 'authorize': {
-      const { storeUrl, name, version } = action;
-      return startAuthorization(api, { storeUrl, name, version });
+      const { storeUrl, name, version, channelId } = action;
+      return startAuthorization(api, { storeUrl, name, version, channelId });
     }
     case 'finish': {
       const { flowId, verifier, approved } = action;

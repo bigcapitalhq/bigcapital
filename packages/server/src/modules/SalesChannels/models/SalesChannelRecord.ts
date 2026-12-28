@@ -16,6 +16,8 @@ export class SalesChannelRecord extends BaseModel {
   paymentId: number | null;
   paymentClaim: string | null;
   postedHash: string | null;
+  postedDocumentHash: string | null;
+  decisionVersion: number;
   actionBy: number | null;
   actionAt: Date | null;
 

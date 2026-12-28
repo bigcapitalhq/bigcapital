@@ -225,10 +225,11 @@ export class WooCommerceAuthorizationService {
     )
       throw invalidApproval();
     await this.advance(key, raw);
-    if (!approved) return;
     return {
-      ...approval.store,
-      ...this.secrets.decrypt(approval.credentials, context),
+      store: approval.store,
+      credentials: approved
+        ? this.secrets.decrypt(approval.credentials, context)
+        : undefined,
     };
   }
 }

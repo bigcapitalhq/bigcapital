@@ -15,6 +15,7 @@ import { index as ContactDuplicateDialog } from '@/containers/Dialogs/ContactDup
 import { index as CurrencyFormDialog } from '@/containers/Dialogs/CurrencyFormDialog';
 import { index as CustomerOpeningBalanceDialog } from '@/containers/Dialogs/CustomerOpeningBalanceDialog';
 import { ExportDialog } from '@/containers/Dialogs/ExportDialog';
+import { FeedbackDialog } from '@/containers/Dialogs/FeedbackDialog';
 import { index as InventoryAdjustmentDialog } from '@/containers/Dialogs/InventoryAdjustmentFormDialog';
 import { index as InviteUserDialog } from '@/containers/Dialogs/InviteUserDialog';
 import { index as ItemCategoryDialog } from '@/containers/Dialogs/ItemCategoryDialog';
@@ -63,6 +64,7 @@ export default function DialogsContainer() {
         dialogName={DialogsName.InventoryAdjustmentForm}
       />
       <KeyboardShortcutsDialog dialogName={DialogsName.KeyboardShortcutForm} />
+      <FeedbackDialog dialogName={DialogsName.Feedback} />
       <ContactDuplicateDialog dialogName={DialogsName.ContactDuplicateForm} />
       <QuickPaymentReceiveFormDialog
         dialogName={DialogsName.QuickPaymentReceiveForm}

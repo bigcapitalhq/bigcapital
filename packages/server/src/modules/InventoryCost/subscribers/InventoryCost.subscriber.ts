@@ -10,7 +10,7 @@ import { InventoryItemsQuantitySyncService } from '../commands/InventoryItemsQua
 import { SaleInvoicesCost } from '@/modules/SaleInvoices/SalesInvoicesCost';
 import { events } from '@/common/events/events';
 import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InventoryComputeCostService } from '../commands/InventoryComputeCost.service';
 
 @Injectable()
@@ -38,29 +38,42 @@ export class InventoryCostSubscriber {
   }
 
   /**
-   * Handles schedule compute inventory items cost once inventory transactions created.
+   * Schedule item costing only after the stock movement commits.
    * @param {IInventoryTransactionsCreatedPayload} payload -
    */
   @OnEvent(events.inventory.onInventoryTransactionsCreated)
-  async handleScheduleItemsCostOnInventoryTransactionsCreated({
+  handleScheduleItemsCostOnInventoryTransactionsCreated({
     inventoryTransactions,
+    trx,
   }: IInventoryTransactionsCreatedPayload) {
     const inImportPreviewScope = this.importAls.isImportPreview;
 
     // Avoid running the cost items job if the async process is in import preview.
     if (inImportPreviewScope) return;
 
-    await this.saleInvoicesCost.computeItemsCostByInventoryTransactions(
-      inventoryTransactions,
+    runAfterTransaction(
+      trx,
+      /** A rolled-back invoice must not enqueue work or replace another sale's pending cost job. */
+      async () => {
+        try {
+          await this.saleInvoicesCost.computeItemsCostByInventoryTransactions(
+            inventoryTransactions,
+          );
+        } catch (error) {
+          Logger.error(error, InventoryCostSubscriber.name);
+        }
+      },
     );
   }
 
   /**
-   * Marks items cost compute running state.
+   * Mark the cost calculation pending in the transaction that changed inventory.
    */
   @OnEvent(events.inventory.onInventoryTransactionsCreated)
-  async markGlobalSettingsComputeItems({}) {
-    await this.inventoryService.markItemsCostComputeRunning(true);
+  async markGlobalSettingsComputeItems({
+    trx,
+  }: IInventoryTransactionsCreatedPayload) {
+    await this.inventoryService.markItemsCostComputeRunning(true, trx);
   }
 
   /**
