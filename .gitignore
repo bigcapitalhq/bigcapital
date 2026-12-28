@@ -12,7 +12,7 @@ test-results/
 # New Relic agent log file (agent logs to stdout when NEW_RELIC_LOG is set)
 newrelic_agent.log
 
-# Playwright shared auth state (regenerated per run by globalSetup)
+# Playwright shared auth state and local session reuse marker
 e2e/.auth/
 
 

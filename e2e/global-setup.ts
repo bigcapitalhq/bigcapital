@@ -9,6 +9,7 @@ import {
   OnboardedSession,
 } from './_auth';
 import { defaultPageConfig } from './_utils';
+import { canReuseSession, isLocalUrl, markSessionReusable } from './_authReuse';
 
 const STORAGE_STATE_PATH = 'e2e/.auth/user.json';
 
@@ -39,6 +40,7 @@ async function step<T>(
   }
 }
 
+/** Reuse a verified local session or onboard a fresh organization for this run. */
 export default async function globalSetup(config: FullConfig) {
   const apiBase =
     process.env.PLAYWRIGHT_TEST_API_URL ||
@@ -51,6 +53,18 @@ export default async function globalSetup(config: FullConfig) {
   const domain = new URL(webappUrl).hostname;
 
   log('global setup starting', { apiBase, webappUrl });
+
+  const reuseAuth =
+    config.metadata.reuseAuth === true &&
+    isLocalUrl(apiBase) &&
+    isLocalUrl(webappUrl);
+  if (reuseAuth) {
+    if (await canReuseSession(STORAGE_STATE_PATH, apiBase, webappUrl)) {
+      log('reusing authenticated local organization');
+      return;
+    }
+    log('no valid local session, starting fresh');
+  }
 
   const credentials = generateCredentials();
   let session: OnboardedSession;
@@ -115,6 +129,14 @@ export default async function globalSetup(config: FullConfig) {
     throw err;
   } finally {
     await browser.close();
+  }
+
+  if (reuseAuth) {
+    try {
+      await markSessionReusable(STORAGE_STATE_PATH, apiBase, webappUrl);
+    } catch {
+      log('could not save reuse marker, next run will start fresh');
+    }
   }
 
   log('global setup complete', {
