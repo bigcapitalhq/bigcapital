@@ -186,6 +186,7 @@ https://your-domain/api/webhooks/stripe-billing
 Subscribe to:
 
 - `checkout.session.completed`
+- `checkout.session.expired`
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
@@ -193,6 +194,13 @@ Subscribe to:
 - `invoice.payment_failed`
 
 Use the signing secret as `STRIPE_BILLING_WEBHOOK_SECRET`.
+
+When PostHog is enabled, the server records `Subscription checkout created`
+after Stripe returns a checkout URL. The billing webhook records
+`Subscription checkout completed` after subscription sync and
+`Subscription checkout expired` when Stripe reports expiry. Existing endpoints
+must subscribe to `checkout.session.expired` to receive that event. Returning
+to the Billing page through the cancel link does not mark the session expired.
 
 ## Stripe Customer Portal
 

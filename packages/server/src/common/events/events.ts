@@ -71,6 +71,10 @@ export const events = {
    * Organization subscription.
    */
   subscription: {
+    onSubscriptionCheckoutCreated: 'onSubscriptionCheckoutCreated',
+    onSubscriptionCheckoutCompleted: 'onSubscriptionCheckoutCompleted',
+    onSubscriptionCheckoutExpired: 'onSubscriptionCheckoutExpired',
+
     onSubscriptionCancel: 'onSubscriptionCancel',
     onSubscriptionCancelled: 'onSubscriptionCancelled',
 

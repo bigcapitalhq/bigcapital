@@ -62,6 +62,10 @@ export const AUTH_SIGNUP_CONFIRMATION_RESENT =
 export const AUTH_RESET_PASSWORD_REQUESTED = 'Auth reset password requested';
 export const AUTH_RESET_PASSWORD = 'Auth reset password';
 
+export const SUBSCRIPTION_CHECKOUT_CREATED = 'Subscription checkout created';
+export const SUBSCRIPTION_CHECKOUT_COMPLETED =
+  'Subscription checkout completed';
+export const SUBSCRIPTION_CHECKOUT_EXPIRED = 'Subscription checkout expired';
 export const SUBSCRIPTION_SUBSCRIBED = 'Subscription started';
 export const SUBSCRIPTION_CANCELLED = 'Subscription cancelled';
 export const SUBSCRIPTION_RESUMED = 'Subscription resumed';
