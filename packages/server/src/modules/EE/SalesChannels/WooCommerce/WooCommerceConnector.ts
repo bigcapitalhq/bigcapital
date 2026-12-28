@@ -18,51 +18,49 @@ import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import type {
   ChannelAutoPostSelection,
   ChannelConnector,
-  ChannelProduct,
 } from '@/modules/SalesChannels/ChannelConnector';
-import type { ChannelPreviewDto } from '@/modules/SalesChannels/SalesChannel.dto';
-import { checkVersion } from '@/modules/SalesChannels/utils/ChannelSettings.utils';
+import {
+  assertChannelPreferences,
+  type ChannelCapabilities,
+} from '@/modules/SalesChannels/ChannelCapabilities';
+import {
+  assertChannelProvider,
+  checkVersion,
+} from '@/modules/SalesChannels/utils/ChannelSettings.utils';
 import { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
-import { SalesChannelProduct } from '@/modules/SalesChannels/models/SalesChannelProduct';
-import {
-  fingerprint,
-  previewWindow,
-} from '@/modules/SalesChannels/ChannelOrderPreview';
-import {
-  WooCommerceClient,
-  WooCommerceScanLimit,
-} from './client/WooCommerce.client';
+import { fingerprint } from '@/modules/SalesChannels/ChannelOrderPreview';
+import { WooCommerceClient } from './client/WooCommerce.client';
 import {
   AuthorizeWooCommerceDto,
   FinishWooCommerceDto,
   WooCommercePreferencesDto,
 } from './dtos/WooCommerce.dto';
-import {
-  snapshotOrder,
-  wooProductLines,
-  type WooOrderSnapshot,
-} from './orders/WooOrderPreview';
-import { orderProduct } from './orders/WooOrderProduct';
+import { WooCommerceOrderSource } from './orders/WooCommerceOrderSource';
+import { WooCommerceProductSource } from './orders/WooCommerceProductSource';
 import { WooCommerceAutoPostQueue } from './queues/WooCommerceAutoPostQueue.service';
 import { WooCommerceSyncQueue } from './queues/WooCommerceSyncQueue.service';
 import { WooCommerceAuthorizationService } from './services/WooCommerceAuthorization.service';
 import { WooCommerceCredentialsService } from './services/WooCommerceCredentials.service';
 import { WooCommerceDefaultMappings } from './services/WooCommerceDefaultMappings.service';
+import { WooCommerceStockService } from './services/WooCommerceStock.service';
 import { WooCommerceWebhooksService } from './services/WooCommerceWebhooks.service';
-import type {
-  WooCommerceCredentials,
-  WooOrder,
-  WooProduct,
-  WooRefund,
-} from './types/WooCommerce.types';
-import { wooCommerceRules } from './WooCommerceRules';
+import type { WooCommerceCredentials } from './types/WooCommerce.types';
+import { wooCommerceProvider, wooCommerceRules } from './WooCommerceRules';
 
 @Injectable()
 export class WooCommerceConnector implements ChannelConnector {
-  readonly provider = 'woocommerce';
+  readonly provider = wooCommerceProvider.id;
   readonly rules = wooCommerceRules;
+  readonly capabilities: ChannelCapabilities = {
+    webhooks: true,
+    refunds: true,
+    automaticPosting: true,
+    productTracking: true,
+    customerTracking: true,
+    stockSync: true,
+  };
   private readonly logger = new Logger(WooCommerceConnector.name);
 
   /**
@@ -72,11 +70,9 @@ export class WooCommerceConnector implements ChannelConnector {
     @Inject(SalesChannel.name)
     private readonly salesChannelModel: TenantModelProxy<typeof SalesChannel>,
 
-    @Inject(SalesChannelProduct.name)
-    private readonly salesChannelProductModel: TenantModelProxy<
-      typeof SalesChannelProduct
-    >,
-
+    readonly orders: WooCommerceOrderSource,
+    readonly products: WooCommerceProductSource,
+    readonly stock: WooCommerceStockService,
     private readonly tenancy: TenancyContext,
     private readonly cls: ClsService,
     private readonly client: WooCommerceClient,
@@ -312,6 +308,12 @@ export class WooCommerceConnector implements ChannelConnector {
       canPost: boolean;
     },
   ) {
+    assertChannelPreferences(this.capabilities, {
+      stockSyncEnabled,
+      autoPostEnabled,
+      productTrackingEnabled,
+      customerTrackingEnabled,
+    });
     const store = await this.channels.store(this.provider, channelId);
     checkVersion(store, version);
     if (!store?.credentials || store.status === 'disconnected')
@@ -478,6 +480,7 @@ export class WooCommerceConnector implements ChannelConnector {
    * Invalidates routing and credentials before attempting remote cleanup.
    */
   async disconnect(store: SalesChannel) {
+    assertChannelProvider(store, this.provider);
     await this.channels.updateVersion(store, {
       status: 'disconnected',
       credentials: null,
@@ -495,179 +498,5 @@ export class WooCommerceConnector implements ChannelConnector {
       pendingWebhook: null,
     });
     await this.hooks.retire(store);
-  }
-
-  /**
-   * Keeps the user's manual accounting window distinct from automatic change detection.
-   */
-  scan(store: SalesChannel, body: ChannelPreviewDto) {
-    return this.scanWindow(store, previewWindow(body), true);
-  }
-
-  /**
-   * Combines newly discovered refunds with older details needed to reconcile each order.
-   */
-  private async refundsForOrders(
-    store: SalesChannel,
-    keys: WooCommerceCredentials,
-    orders: WooOrder[],
-    scanned: WooRefund[],
-  ) {
-    const parents = new Map<number, number>();
-    const byOrder = new Map<number, WooRefund[]>();
-    for (const order of orders) {
-      byOrder.set(order.id, []);
-      for (const summary of order.refunds) parents.set(summary.id, order.id);
-    }
-
-    /**
-     * Refuse to attach a refund from another order to the current sale.
-     */
-    function add(refund: WooRefund) {
-      const parent = parents.get(refund.id);
-      if (
-        !byOrder.has(refund.parent_id) ||
-        (parent && parent !== refund.parent_id)
-      )
-        throw new BadGatewayException(
-          'WooCommerce returned a refund for a different order.',
-        );
-      byOrder.get(refund.parent_id).push(refund);
-      parents.delete(refund.id);
-    }
-
-    for (const refund of scanned) add(refund);
-    if (parents.size) {
-      const earlier = await this.client.refundsById(store.storeUrl, keys, [
-        ...parents.keys(),
-      ]);
-      for (const refund of earlier) add(refund);
-    }
-    return byOrder;
-  }
-
-  /**
-   * Re-read a notification's order or revalidate the sale and refund evidence before taking accounting locks.
-   */
-  async changedOrder(store: SalesChannel, orderId: string) {
-    const keys = this.secrets.decryptStore(
-      store,
-      this.tenancy.getOrganizationId(),
-    );
-    const { timezone } = await this.tenancy.getTenantMetadata();
-    const order = await this.client.order(
-      store.storeUrl,
-      keys,
-      orderId,
-      !!store.customerTrackingEnabled,
-    );
-    const refunds = await this.refundsForOrders(store, keys, [order], []);
-    return snapshotOrder(order, refunds.get(order.id), timezone || 'UTC');
-  }
-
-  /**
-   * Scans both WooCommerce streams and fetches parents of refunds on older orders.
-   */
-  async scanWindow(
-    store: SalesChannel,
-    window: ReturnType<typeof previewWindow>,
-    manual = false,
-  ) {
-    const { from, to } = window;
-    const { timezone } = await this.tenancy.getTenantMetadata();
-    const keys = this.secrets.decryptStore(
-      store,
-      this.tenancy.getOrganizationId(),
-    );
-    const [orders, refunds] = await Promise.all([
-      this.client.orders(
-        store.storeUrl,
-        keys,
-        from,
-        to,
-        !!store.customerTrackingEnabled,
-      ),
-      this.client.refunds(store.storeUrl, keys, from, to),
-    ]);
-    const missing = new Set<number>();
-    for (const refund of refunds) missing.add(refund.parent_id);
-    for (const order of orders) missing.delete(order.id);
-    if (missing.size > 20)
-      throw new WooCommerceScanLimit(
-        'Too many earlier orders have refunds. Select a shorter date range.',
-      );
-    for (const id of missing)
-      orders.push(
-        await this.client.order(
-          store.storeUrl,
-          keys,
-          String(id),
-          !!store.customerTrackingEnabled,
-        ),
-      );
-    const byOrder = await this.refundsForOrders(store, keys, orders, refunds);
-    return orders.map(
-      /**
-       * Preserve refund evidence even if the parent order reports an older state.
-       */
-      (order) =>
-        snapshotOrder(
-          order,
-          byOrder.get(order.id),
-          timezone || 'UTC',
-          manual ? window : undefined,
-        ),
-    );
-  }
-
-  /**
-   * Loads current catalog details once per unlinked product, retaining the order as a fallback.
-   */
-  async products(store: SalesChannel, orders: WooOrderSnapshot[]) {
-    const ids = new Set<number>();
-    for (const order of orders) {
-      for (const line of order[wooProductLines]) {
-        if (line.product_id) ids.add(line.variation_id || line.product_id);
-      }
-    }
-    if (!ids.size) return [];
-    const linked = await this.salesChannelProductModel()
-      .query()
-      .select('productId')
-      .where({ channelId: store.id })
-      .whereIn('productId', [...ids].map(String));
-    for (const link of linked) ids.delete(Number(link.productId));
-    if (!ids.size) return [];
-
-    const credentials = this.secrets.decryptStore(
-      store,
-      this.tenancy.getOrganizationId(),
-    );
-    let catalog = new Map<number, WooProduct>();
-    try {
-      catalog = await this.client.productsById(store.storeUrl, credentials, [
-        ...ids,
-      ]);
-    } catch (error) {
-      if (
-        !(
-          error instanceof BadRequestException ||
-          error instanceof BadGatewayException
-        )
-      )
-        throw error;
-      this.logger.warn(
-        'WooCommerce catalog unavailable. Saving product details from order lines.',
-      );
-    }
-    const products: ChannelProduct[] = [];
-    for (const order of orders) {
-      for (const line of order[wooProductLines]) {
-        const id = line.variation_id || line.product_id;
-        if (!line.product_id || !ids.has(id)) continue;
-        products.push(orderProduct(order.orderId, line, catalog.get(id)));
-      }
-    }
-    return products;
   }
 }

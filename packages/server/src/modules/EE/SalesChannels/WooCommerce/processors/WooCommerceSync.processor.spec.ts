@@ -7,10 +7,11 @@ import type { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/Enter
 import type { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import type { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
+import { ChannelConnectorRegistry } from '../../ChannelConnectorRegistry';
+import { testConnector } from '../../../../../../test/_utils/testConnector';
 import { WooCommerceJobContext } from '../services/WooCommerceJobContext.service';
 import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
 import type { WooCommerceSyncService } from '../services/WooCommerceSync.service';
-import type { WooCommerceStockService } from '../services/WooCommerceStock.service';
 import {
   DISPATCH_JOB,
   SCAN_JOB,
@@ -57,6 +58,21 @@ function fixture() {
   const accessible = jest.fn().mockResolvedValue(true);
   const syncStore = jest.fn();
   const syncStock = jest.fn();
+  const connector = testConnector('woocommerce');
+  const registry = new ChannelConnectorRegistry([
+    {
+      feature: Features.WOOCOMMERCE,
+      connector: {
+        ...connector,
+        capabilities: {
+          ...connector.capabilities,
+          webhooks: true,
+          stockSync: true,
+        },
+        stock: { sync: syncStock },
+      },
+    },
+  ]);
   const tenants = {
     query: jest.fn().mockReturnValue(query),
   } as unknown as typeof TenantModel;
@@ -67,6 +83,7 @@ function fixture() {
     { createTenantKnex } as unknown as TenantConnectionFactory,
     cls,
     { accessible } as unknown as FeaturesManager,
+    registry,
   );
   const processor = new WooCommerceSyncProcessor(
     tenants,
@@ -74,7 +91,6 @@ function fixture() {
     context,
     queue,
     { sync: syncStore } as unknown as WooCommerceSyncService,
-    { sync: syncStock } as unknown as WooCommerceStockService,
   );
   return {
     bull,

@@ -33,7 +33,7 @@ export class ChangeChannelStatusService {
     }
     await this.versions.updateVersion(store, { status });
     if (status === 'connected' && store.status === 'paused') {
-      if (store.autoPostBy) await connector.requestAutoPost(store.id);
+      if (store.autoPostBy) await connector.requestAutoPost?.(store.id);
       await connector.requestSync(store.id);
     }
     return store.id;

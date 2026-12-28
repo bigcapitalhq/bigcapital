@@ -15,7 +15,6 @@ import {
 } from '@nestjs/common';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { ClsService } from 'nestjs-cls';
-import { Features } from '@/common/types/Features';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -28,6 +27,7 @@ import type {
   WooCommerceWebhooks,
 } from '../types/WooCommerce.types';
 import { pingKey } from '../utils/WooCommerceWebhooks.utils';
+import { wooCommerceProvider } from '../WooCommerceRules';
 
 @Injectable()
 export class WooCommerceWebhooksService {
@@ -215,7 +215,10 @@ export class WooCommerceWebhooksService {
         const tenant = await this.tenancy.getTenant();
         if (!tenant?.isActive || !tenant.isReady)
           throw new ForbiddenException();
-        const binding = { provider: 'woocommerce', webhookRoute: route };
+        const binding = {
+          provider: wooCommerceProvider.id,
+          webhookRoute: route,
+        };
         const store = await this.salesChannelModel().query().findOne(binding);
         if (!store?.credentials || store.webhookRoute !== route)
           throw new ForbiddenException();
@@ -225,7 +228,7 @@ export class WooCommerceWebhooksService {
         const change = this.verifyOrder(raw, webhooks.secret, signature);
         if (
           store.status !== 'connected' ||
-          !(await this.features.accessible(Features.WOOCOMMERCE))
+          !(await this.features.accessible(wooCommerceProvider.feature))
         )
           return;
         // Coalesce repeat deliveries without storing the order payload or changing the accounting revision.

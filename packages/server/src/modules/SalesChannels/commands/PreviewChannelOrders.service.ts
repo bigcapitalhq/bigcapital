@@ -22,7 +22,7 @@ export class PreviewChannelOrdersService {
       connector.provider,
       body.channelId,
     );
-    const snapshots = await connector.scan(store, body);
+    const snapshots = await connector.orders.scan(store, body);
     await this.previews.savePreview(store, snapshots, connector);
     return store.id;
   }

@@ -1,4 +1,3 @@
-import { Features } from '@/common/types/Features';
 import { ItemAction } from '@/interfaces/Item';
 import { CustomerAction } from '@/modules/Customers/types/Customers.types';
 import { FeatureGuard } from '@/modules/EE/FeatureGuard';
@@ -39,6 +38,7 @@ import {
   FinishWooCommerceDto,
 } from '../dtos/WooCommerce.dto';
 import { WooCommerceConnector } from '../WooCommerceConnector';
+import { wooCommerceProvider } from '../WooCommerceRules';
 import { WooCommerceSyncService } from '../services/WooCommerceSync.service';
 
 @Controller('sales-channels/woocommerce')
@@ -47,7 +47,7 @@ import { WooCommerceSyncService } from '../services/WooCommerceSync.service';
 @UseGuards(
   AuthorizationGuard,
   PermissionGuard,
-  FeatureGuard(Features.WOOCOMMERCE),
+  FeatureGuard(wooCommerceProvider.feature),
 )
 @RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
 export class SalesChannelsController extends ChannelOperations {

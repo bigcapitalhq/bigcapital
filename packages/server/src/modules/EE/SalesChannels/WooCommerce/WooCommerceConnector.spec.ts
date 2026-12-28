@@ -1,10 +1,16 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { validateSync } from 'class-validator';
 import type { ClsService } from 'nestjs-cls';
 import type { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import type { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { WooCommercePreferencesDto } from './dtos/WooCommerce.dto';
+import { WooCommerceOrderSource } from './orders/WooCommerceOrderSource';
+import { WooCommerceProductSource } from './orders/WooCommerceProductSource';
 import { WooCommerceConnector } from './WooCommerceConnector';
 import type { WooCommerceAutoPostQueue } from './queues/WooCommerceAutoPostQueue.service';
 import type { WooCommerceSyncQueue } from './queues/WooCommerceSyncQueue.service';
@@ -33,6 +39,7 @@ const neither = {
 function fixture() {
   const cls = { get: jest.fn().mockReturnValue(42) };
   const store = {
+    provider: 'woocommerce',
     id: preferences.channelId,
     version: preferences.version,
     status: 'connected',
@@ -53,7 +60,9 @@ function fixture() {
   const autoPostQueue = { enqueueCheck: jest.fn() };
   const connector = new WooCommerceConnector(
     jest.fn(),
-    jest.fn(),
+    new WooCommerceOrderSource(null, null, null),
+    new WooCommerceProductSource(jest.fn(), null, null, null),
+    null,
     {
       getOrganizationId: jest.fn().mockReturnValue('shop'),
     } as unknown as TenancyContext,
@@ -69,6 +78,60 @@ function fixture() {
   );
   return { connector, store, channels, queue, autoPostQueue, cls };
 }
+
+/** No direct connector operation can consume a store owned by a different provider. */
+it('refuses foreign stores before source reads or disconnects', async () => {
+  const { connector, store, channels } = fixture();
+  Object.assign(store, { provider: 'test-store' });
+  await expect(
+    connector.orders.scan(store, {
+      fromDate: '2026-03-01',
+      toDate: '2026-03-02',
+    }),
+  ).rejects.toBeInstanceOf(ConflictException);
+  await expect(
+    connector.orders.changedOrder(store, '1'),
+  ).rejects.toBeInstanceOf(ConflictException);
+  await expect(connector.products.load(store, [])).rejects.toBeInstanceOf(
+    ConflictException,
+  );
+  await expect(connector.disconnect(store)).rejects.toBeInstanceOf(
+    ConflictException,
+  );
+  expect(channels.updateVersion).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['automaticPosting', 'autoPostEnabled'],
+  ['productTracking', 'productTrackingEnabled'],
+  ['customerTracking', 'customerTrackingEnabled'],
+  ['stockSync', 'stockSyncEnabled'],
+] as const)(
+  'rejects the %s opt-in before saving or scheduling work',
+  /** Apply the same checks for fully authorized users and allow explicit opt-outs. */
+  async (capability, setting) => {
+    const { connector, channels, queue, autoPostQueue } = fixture();
+    jest.replaceProperty(connector, 'capabilities', {
+      ...connector.capabilities,
+      [capability]: false,
+    });
+    const allowed = {
+      canPost: true,
+      canCreateItems: true,
+      canCreateCustomers: true,
+    };
+    await expect(
+      connector.savePreferences({ ...preferences, [setting]: true }, allowed),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      connector.savePreferences({ ...preferences, [setting]: false }, allowed),
+    ).resolves.toBe(preferences.channelId);
+    expect(channels.updateVersion).not.toHaveBeenCalled();
+    expect(queue.enqueueStock).not.toHaveBeenCalled();
+    expect(queue.enqueueStore).not.toHaveBeenCalled();
+    expect(autoPostQueue.enqueueCheck).not.toHaveBeenCalled();
+  },
+);
 
 /** Accepts legacy requests and requires an explicit boolean for each opt-in. */
 it('rejects non-boolean posting and tracking preferences', () => {

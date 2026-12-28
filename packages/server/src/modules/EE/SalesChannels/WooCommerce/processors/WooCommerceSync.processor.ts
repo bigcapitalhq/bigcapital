@@ -5,7 +5,6 @@ import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/Enterprise
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { WooCommerceJobContext } from '../services/WooCommerceJobContext.service';
 import { WooCommerceSyncService } from '../services/WooCommerceSync.service';
-import { WooCommerceStockService } from '../services/WooCommerceStock.service';
 import {
   DISPATCH_JOB,
   SCAN_JOB,
@@ -32,7 +31,6 @@ export class WooCommerceSyncProcessor extends WorkerHost {
     private readonly context: WooCommerceJobContext,
     private readonly queue: WooCommerceSyncQueue,
     private readonly syncService: WooCommerceSyncService,
-    private readonly stock: WooCommerceStockService,
   ) {
     super();
   }
@@ -102,14 +100,15 @@ export class WooCommerceSyncProcessor extends WorkerHost {
       /**
        * Resolve the active store before running a sync.
        */
-      async () => {
+      async (connector) => {
         if (job.name === DISPATCH_JOB) {
           await this.syncService.dispatch();
           return;
         }
         // Never guess the destination of an old queued notification.
         if (!channelId) return;
-        if (job.name === STOCK_JOB) return this.stock.sync(channelId);
+        if (job.name === STOCK_JOB) return connector.stock?.sync(channelId);
+        if (change && !connector.capabilities.webhooks) return;
         return this.syncService.sync(channelId, change);
       },
     );

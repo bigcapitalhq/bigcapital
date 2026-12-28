@@ -97,6 +97,8 @@ export class ApplyChannelRecordActionService {
       throw new ConflictException('This order is no longer posted.');
     const refundAction =
       body.action === 'syncRefunds' || body.action === 'confirmRefund';
+    if (refundAction && !connector.capabilities.refunds)
+      throw new BadRequestException('This channel does not support refunds.');
     if (refundAction && !canRefund(ability))
       throw new ForbiddenException(
         'Creating credits and recording refunds requires both permissions.',
@@ -109,7 +111,7 @@ export class ApplyChannelRecordActionService {
       throw new BadRequestException(
         'Confirm the sale or refund before posting.',
       );
-    const fresh = await connector.changedOrder(store, prior.orderId);
+    const fresh = await connector.orders.changedOrder(store, prior.orderId);
     await this.salesChannelRecordModel().transaction(
       /**
        * Persist the approval, sale, payment and durable import claim together.
@@ -153,7 +155,7 @@ export class ApplyChannelRecordActionService {
               'This review is out of date. Sync orders again.',
             );
         }
-        const snapshot = reviewedOrder(current, row);
+        const snapshot = reviewedOrder(current, row, connector.capabilities);
         if (body.action === 'undo') {
           if (!canUndoPosting(ability, claims)) throw new ForbiddenException();
           if (snapshot.sourceHash !== fresh.sourceHash)

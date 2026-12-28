@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
-import { Features } from '@/common/types/Features';
 import { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
+import type { ChannelConnector } from '@/modules/SalesChannels/ChannelConnector';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
+import { ChannelConnectorRegistry } from '../../ChannelConnectorRegistry';
+import { wooCommerceProvider } from '../WooCommerceRules';
 
 @Injectable()
 export class WooCommerceJobContext {
@@ -18,6 +20,7 @@ export class WooCommerceJobContext {
     private readonly connections: TenantConnectionFactory,
     private readonly cls: ClsService,
     private readonly features: FeaturesManager,
+    private readonly registry: ChannelConnectorRegistry,
   ) {}
 
   /**
@@ -25,7 +28,7 @@ export class WooCommerceJobContext {
    */
   async run<T>(
     organizationId: string,
-    execute: () => Promise<T>,
+    execute: (connector: ChannelConnector) => Promise<T>,
   ): Promise<T | undefined> {
     if (!organizationId || !this.license.hasAccess()) return;
     const tenant = await this.tenants.query().findOne({ organizationId });
@@ -50,8 +53,12 @@ export class WooCommerceJobContext {
           );
           // Resolve settings and model proxies after installing the job's tenant connection.
           await this.cls.resolveProxyProviders();
-          if (await this.features.accessible(Features.WOOCOMMERCE)) {
-            return await execute();
+          // Existing queue payloads carry no provider and always belong to WooCommerce.
+          const { connector, feature } = this.registry.require(
+            wooCommerceProvider.id,
+          );
+          if (await this.features.accessible(feature)) {
+            return await execute(connector);
           }
         } finally {
           await db.destroy();

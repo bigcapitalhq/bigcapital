@@ -9,7 +9,6 @@ import {
   WooCommerceAutoPostQueue,
   type WooCommerceAutoPostJob,
 } from '../queues/WooCommerceAutoPostQueue.service';
-import { WooCommerceConnector } from '../WooCommerceConnector';
 import { WooCommerceJobContext } from '../services/WooCommerceJobContext.service';
 import { runSyncWorker } from '../queues/WooCommerceSyncQueue.service';
 
@@ -27,7 +26,6 @@ export class WooCommerceAutoPostProcessor extends WorkerHost {
     private readonly context: WooCommerceJobContext,
     private readonly queue: WooCommerceAutoPostQueue,
     private readonly channels: SalesChannelsApplication,
-    private readonly woo: WooCommerceConnector,
   ) {
     super();
   }
@@ -45,11 +43,12 @@ export class WooCommerceAutoPostProcessor extends WorkerHost {
         /**
          * Recheck the current workspace, store and order on every delivery.
          */
-        async () => {
+        async (connector) => {
+          if (!connector.capabilities.automaticPosting) return;
           if (name === FIND_READY_JOB && !('recordId' in data)) {
             const ready = await this.channels.findReady(
               channelId,
-              this.woo,
+              connector,
               data.selection,
             );
             await this.queue.enqueueOrders(organizationId, channelId, ready);
@@ -61,7 +60,7 @@ export class WooCommerceAutoPostProcessor extends WorkerHost {
           ) {
             await this.channels.postAutomatically(
               channelId,
-              this.woo,
+              connector,
               data.recordId,
               data.revision,
             );

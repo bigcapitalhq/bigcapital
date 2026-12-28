@@ -17,6 +17,7 @@ export class GetAutoPostStoreService {
    * Ignore queued work for removed, paused, unmapped or opted-out stores.
    */
   async autoPostStore(channelId: number, connector: ChannelConnector) {
+    if (!connector.capabilities.automaticPosting) return;
     const store = await this.salesChannelModel().query().findOne({
       id: channelId,
       provider: connector.provider,

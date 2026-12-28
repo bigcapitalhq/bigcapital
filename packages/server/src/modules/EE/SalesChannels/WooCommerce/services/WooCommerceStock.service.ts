@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { fn, ref, type FunctionBuilder } from 'objection';
 import { Item } from '@/modules/Items/models/Item';
+import type { ChannelStockProvider } from '@/modules/SalesChannels/ChannelConnector';
 import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { SalesChannelStock } from '@/modules/SalesChannels/models/SalesChannelStock';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -10,6 +11,7 @@ import {
   type WooStockTarget,
 } from '../client/WooCommerce.client';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
+import { wooCommerceProvider } from '../WooCommerceRules';
 
 const batchSize = 25;
 const inventory = { type: 'inventory', active: true, sellable: true };
@@ -28,7 +30,7 @@ interface StockBalance {
 
 /** Publishes only new Bigcapital balances, preserving store-only changes between movements. */
 @Injectable()
-export class WooCommerceStockService {
+export class WooCommerceStockService implements ChannelStockProvider {
   private readonly logger = new Logger(WooCommerceStockService.name);
 
   /**
@@ -187,7 +189,7 @@ export class WooCommerceStockService {
   async sync(channelId: number): Promise<boolean> {
     const store = await this.salesChannelModel().query().findOne({
       id: channelId,
-      provider: 'woocommerce',
+      provider: wooCommerceProvider.id,
       status: 'connected',
     });
     if (!store?.credentials || store.stockSyncVersion == null) return false;

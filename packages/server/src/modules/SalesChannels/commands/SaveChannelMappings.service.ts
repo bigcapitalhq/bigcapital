@@ -33,7 +33,7 @@ export class SaveChannelMappingsService {
     await this.versions.updateVersion(store, {
       mappings: JSON.stringify({ ...body, channelId: undefined }),
     });
-    if (store.autoPostBy) await connector.requestAutoPost(store.id);
+    if (store.autoPostBy) await connector.requestAutoPost?.(store.id);
     return store.id;
   }
 }
