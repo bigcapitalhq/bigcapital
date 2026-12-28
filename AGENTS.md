@@ -50,6 +50,25 @@ Run from repo root unless noted.
 | Server unit tests | `cd packages/server && pnpm run test` |
 | Server e2e tests | `cd packages/server && pnpm run test:e2e` |
 
+## Verification strategy
+
+Start with the smallest checks that exercise the change. For documentation alone, review the diff, verify any commands or links you changed, and run `git diff --check`. For code, choose the applicable checks below and substitute the affected files and packages. Use package-relative paths with `pnpm --filter`.
+
+| Change | Example from the repo root |
+|---|---|
+| Server TypeScript (ESLint includes Prettier) | `pnpm --filter @bigcapital/server exec eslint src/modules/Expenses/subscribers/ExpenseGLEntries.subscriber.ts` |
+| Webapp source | `pnpm --filter @bigcapital/webapp exec eslint src/containers/Expenses/ExpensesImport.tsx` and `pnpm --filter @bigcapital/webapp exec prettier --check src/containers/Expenses/ExpensesImport.tsx` |
+| TypeScript logic or type changes | `pnpm --filter @bigcapital/webapp run typecheck` |
+| Server logic | `pnpm --filter @bigcapital/server run test --runInBand --runTestsByPath src/modules/Expenses/subscribers/ExpenseGLEntries.subscriber.spec.ts` |
+| API or database behavior | `pnpm --filter @bigcapital/server run test:e2e --runTestsByPath test/expenses.e2e-spec.ts` |
+| UI behavior | `pnpm exec playwright test e2e/expenses.spec.ts -g 'should show the expenses page'` |
+
+- By default, pass only changed files to ESLint and Prettier. Batch files per package and run independent lightweight checks in parallel. Share results across agents and rerun passing checks only when their inputs or environment change.
+- Run affected unit tests locally. CI currently runs server e2e tests without a separate unit test step. Server e2e starts its own Nest app and workers, so use a seeded test organization and avoid competing workers on the same Redis queues.
+- Reuse healthy API and webapp processes serving the current code for Playwright. Group related specs in one run. Use a fresh organization for tests that depend on initial data or settings.
+- Widen coverage for shared code, configuration, and cross-package changes. After API schema changes, regenerate the SDK and check affected consumers. Build the server before migrations. Reserve full builds and suites for CI, explicit requests, or changes that require broad coverage.
+- Report what passed, what failed, and any relevant checks skipped or blocked. A test listing or a filter matching zero tests does not verify behavior.
+
 ## Code documentation
 
 Always place a short, descriptive TSDoc comment (`/** ... */`) directly above every method and utility function, including private methods and arrow functions. Summarize its purpose or behavior in one sentence and keep the comment current when the implementation changes.
