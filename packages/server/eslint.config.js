@@ -12,8 +12,10 @@ module.exports = [
     languageOptions: {
       parser: tsParser,
       parserOptions: {
-        project: './tsconfig.json',
-        tsconfigRootDir: __dirname,
+        // Match tsconfig.json without building a TypeScript program for syntax-only rules.
+        lib: ['es2021.full'],
+        experimentalDecorators: true,
+        emitDecoratorMetadata: true,
         sourceType: 'module',
       },
     },
