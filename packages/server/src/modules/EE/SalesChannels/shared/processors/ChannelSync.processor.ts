@@ -3,6 +3,7 @@ import { DelayedError, type Job } from 'bullmq';
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { ChannelJobContext } from './ChannelJobContext.service';
+import { ChannelStockService } from '../stock/ChannelStock.service';
 import { ChannelSyncService } from '../sync/ChannelSync.service';
 import {
   DISPATCH_JOB,
@@ -27,6 +28,7 @@ export class ChannelSyncProcessor {
     private readonly license: EnterpriseLicenseService,
     private readonly context: ChannelJobContext,
     private readonly syncService: ChannelSyncService,
+    private readonly stockService: ChannelStockService,
   ) {}
 
   /**
@@ -106,9 +108,8 @@ export class ChannelSyncProcessor {
         // Never guess the destination of an old queued notification.
         if (!channelId) return;
         if (job.name === STOCK_JOB) {
-          if (connector.capabilities.stockSync)
-            return connector.stock?.sync(channelId);
-          return;
+          if (!connector.capabilities.stockSync || !connector.stock) return;
+          return this.stockService.sync(connector, channelId);
         }
         if (change && !connector.capabilities.webhooks) return;
         return this.syncService.sync(connector, channelId, change);

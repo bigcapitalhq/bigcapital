@@ -194,7 +194,7 @@ it('recovers stock and posting checks for an opted-in, up-to-date store', async 
         stockSync: true,
         automaticPosting: true,
       },
-      stock: { sync: jest.fn() },
+      stock: { createPublisher: jest.fn() },
     },
     store.id,
   );

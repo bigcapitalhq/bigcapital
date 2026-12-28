@@ -72,7 +72,7 @@ it('rejects stock providers that cannot schedule their initial publication', () 
           connector: {
             ...connector,
             capabilities: { ...connector.capabilities, stockSync: true },
-            stock: { sync: jest.fn() },
+            stock: { createPublisher: jest.fn() },
           },
         },
       ]),

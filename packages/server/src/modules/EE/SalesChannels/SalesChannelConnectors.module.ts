@@ -17,6 +17,7 @@ import { ChannelCredentialsService } from './shared/credentials/ChannelCredentia
 import { ChannelDefaultMappingsService } from './shared/mappings/ChannelDefaultMappings.service';
 import { ChannelJobContext } from './shared/processors/ChannelJobContext.service';
 import { ChannelPreferencesService } from './shared/preferences/ChannelPreferences.service';
+import { ChannelStockService } from './shared/stock/ChannelStock.service';
 import { ChannelStockSubscriber } from './shared/subscribers/ChannelStock.subscriber';
 import { ChannelSyncProcessor } from './shared/processors/ChannelSync.processor';
 import { ChannelSyncService } from './shared/sync/ChannelSync.service';
@@ -86,6 +87,7 @@ import { wooCommerceProvider } from './WooCommerce/WooCommerceRules';
     ChannelSyncProcessor,
     ChannelAutoPostProcessor,
     ChannelSyncService,
+    ChannelStockService,
     ChannelStockSubscriber,
     WooCommerceAutoPostQueue,
     WooCommerceAutoPostProcessor,

@@ -15,6 +15,7 @@ import { ChannelJobContext } from '../../shared/processors/ChannelJobContext.ser
 import { ChannelSyncProcessor } from '../../shared/processors/ChannelSync.processor';
 import { ChannelAutoPostQueue } from '../../shared/queues/ChannelAutoPostQueue.service';
 import { ChannelSyncQueue } from '../../shared/queues/ChannelSyncQueue.service';
+import type { ChannelStockService } from '../../shared/stock/ChannelStock.service';
 import type { ChannelSyncService } from '../../shared/sync/ChannelSync.service';
 import { WooCommerceAutoPostProcessor } from './WooCommerceAutoPost.processor';
 import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
@@ -45,7 +46,7 @@ const sync = {
 /**
  * Uses the real CLS store and job builder without contacting a live queue or database.
  */
-function fixture() {
+function fixture(other = testConnector('orders-only')) {
   const bull = { upsertJobScheduler: jest.fn(), add: jest.fn() };
   const queue = new WooCommerceSyncQueue(bull as unknown as Queue);
   const cls = new ClsService(new AsyncLocalStorage());
@@ -72,7 +73,6 @@ function fixture() {
   const syncStore = jest.fn();
   const syncStock = jest.fn();
   const connector = testConnector('woocommerce');
-  const other = testConnector('orders-only');
   const registry = new ChannelConnectorRegistry([
     { feature: Features.WORKSPACES, connector: other },
     {
@@ -85,7 +85,7 @@ function fixture() {
           automaticPosting: true,
           stockSync: true,
         },
-        stock: { sync: syncStock },
+        stock: { createPublisher: jest.fn() },
         requestStockSync: jest.fn(),
         requestAutoPost: jest.fn(),
       },
@@ -103,10 +103,13 @@ function fixture() {
     { accessible } as unknown as FeaturesManager,
     registry,
   );
-  const syncProcessor = new ChannelSyncProcessor(tenants, license, context, {
-    sync: syncStore,
-    dispatch,
-  } as unknown as ChannelSyncService);
+  const syncProcessor = new ChannelSyncProcessor(
+    tenants,
+    license,
+    context,
+    { sync: syncStore, dispatch } as unknown as ChannelSyncService,
+    { sync: syncStock } as unknown as ChannelStockService,
+  );
   const processor = new WooCommerceSyncProcessor(queue, syncProcessor);
   return {
     context,
@@ -131,7 +134,8 @@ function fixture() {
 
 /** Verifies stock jobs never carry item quantities or invoke order processing. */
 it('serializes stock updates per connection and yields between batches', async () => {
-  const { queue, bull, processor, syncStock, syncStore, db } = fixture();
+  const { queue, bull, processor, connector, syncStock, syncStore, db } =
+    fixture();
   await queue.enqueueStock('shop', 1);
   expect(bull.add).toHaveBeenCalledWith(
     STOCK_JOB,
@@ -151,8 +155,38 @@ it('serializes stock updates per connection and yields between batches', async (
   await processor.process(job);
   expect(job.moveToDelayed).toHaveBeenCalledTimes(1);
   expect(syncStock).toHaveBeenCalledTimes(2);
+  expect(syncStock).toHaveBeenCalledWith(connector, 1);
   expect(syncStore).not.toHaveBeenCalled();
   expect(db.destroy).toHaveBeenCalledTimes(2);
+});
+
+/** A queued provider field cannot bypass the stock connector's own feature check. */
+it('routes stock through the authorized connector bound to a second queue', async () => {
+  const catalog = testConnector('catalog');
+  const { syncProcessor, other, accessible, syncStock } = fixture({
+    ...catalog,
+    capabilities: { ...catalog.capabilities, stockSync: true },
+    stock: { createPublisher: jest.fn() },
+    requestStockSync: jest.fn(),
+  });
+  const queue = new ChannelSyncQueue(
+    {} as Queue,
+    other.provider,
+    other.rules.name,
+    true,
+  );
+  const data = {
+    organizationId: 'shop',
+    channelId: 7,
+    provider: 'woocommerce',
+  };
+  const job = { name: STOCK_JOB, data } as Job<typeof data>;
+  accessible.mockResolvedValueOnce(false);
+  await syncProcessor.process(queue, job);
+  expect(accessible).toHaveBeenCalledWith(Features.WORKSPACES);
+  expect(syncStock).not.toHaveBeenCalled();
+  await syncProcessor.process(queue, job);
+  expect(syncStock).toHaveBeenCalledWith(other, 7);
 });
 
 /** Covers the same scheduler identity on restart and an isolated test application bootstrap. */
@@ -338,6 +372,7 @@ it('dispatches and authorizes each provider independently of the payload', async
   await syncProcessor.process(otherQueue, {
     ...sync,
     name: STOCK_JOB,
+    data: { organizationId: 'shop', channelId: 1 },
   } as Job<WooCommerceSyncJob>);
   expect(syncStore).not.toHaveBeenCalled();
   expect(syncStock).not.toHaveBeenCalled();

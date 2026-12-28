@@ -1,4 +1,5 @@
 import type { ChannelCapabilities } from './ChannelCapabilities';
+import type { ChannelStockProvider } from './ChannelStockProvider';
 import type { OrderSnapshot, previewWindow } from './ChannelOrderPreview';
 import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
 import type { SalesChannelProvider } from './ChannelIdentifiers';
@@ -63,11 +64,7 @@ export interface ChannelProductSource {
   load(store: SalesChannel, orders: OrderSnapshot[]): Promise<ChannelProduct[]>;
 }
 
-/** Publishes inventory only for connections that have opted in. */
-export interface ChannelStockProvider {
-  /** Publishes a batch and reports whether the worker should continue. */
-  sync(channelId: number): Promise<boolean>;
-}
+export type { ChannelStockProvider } from './ChannelStockProvider';
 
 /** The authenticated controller supplies a connector, never a provider selected by request data. */
 export interface ChannelConnector {

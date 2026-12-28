@@ -7,6 +7,11 @@ import {
 import type { ConfigType } from '@nestjs/config';
 import { z } from 'zod';
 import wooCommerceConfig from '@/common/config/woocommerce';
+import type {
+  ChannelStockCheck,
+  ChannelStockResult,
+  ChannelStockTarget,
+} from '@/modules/SalesChannels/ChannelStockProvider';
 import { ChannelScanLimit } from '../../shared/sync/ChannelScanLimit';
 import { localStoreOrigins } from './WooCommerce.local';
 import {
@@ -53,15 +58,10 @@ const namedProduct = stockProduct.extend({ name: z.string() });
 const stockFields = Object.keys(stockRecord.shape).join(',');
 const productFields = Object.keys(stockProduct.shape).join(',');
 
-export interface WooStockTarget {
-  sku: string;
-  matchedBy: 'sku' | 'name';
-}
-
 type StockItem = { sku: string; name: string };
 type StockMatch = {
   product: z.infer<typeof stockProduct>;
-  matchedBy: WooStockTarget['matchedBy'];
+  matchedBy: ChannelStockTarget['matchedBy'];
 };
 
 @Injectable()
@@ -276,8 +276,8 @@ export class WooCommerceClient {
     credentials: WooCommerceCredentials,
     item: StockItem,
     quantity: number,
-    canWrite?: (target: WooStockTarget) => Promise<boolean | 'unmatched'>,
-  ): Promise<WooStockTarget['matchedBy'] | 'unmatched' | 'stale'> {
+    canWrite?: ChannelStockCheck,
+  ): Promise<ChannelStockResult> {
     if (!Number.isSafeInteger(quantity) || quantity < 0)
       throw new BadRequestException('Invalid WooCommerce stock quantity.');
     const match = await this.stockMatch(storeUrl, credentials, item);

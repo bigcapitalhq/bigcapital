@@ -48,6 +48,9 @@ import { snakeToCamel } from '@/common/interceptors/serialize.interceptor';
 import { CreatePaymentReceivedService } from '@/modules/PaymentReceived/commands/CreatePaymentReceived.serivce';
 import { CreateRefundCreditNoteService } from '@/modules/CreditNoteRefunds/commands/CreateRefundCreditNote.service';
 import { WooCommerceAuthorizationService } from '@/modules/EE/SalesChannels/WooCommerce/services/WooCommerceAuthorization.service';
+import { ChannelStockService } from '@/modules/EE/SalesChannels/shared/stock/ChannelStock.service';
+import type { ChannelStockPublisher } from '@/modules/SalesChannels/ChannelStockProvider';
+import { testConnector } from './_utils/testConnector';
 import { WooCommerceAutoPostProcessor } from '@/modules/EE/SalesChannels/WooCommerce/processors/WooCommerceAutoPost.processor';
 import {
   FIND_READY_JOB,
@@ -2597,6 +2600,76 @@ it(
   stockPreferences,
 );
 
+/** A second adapter can publish stock without WooCommerce credentials or a remote catalog. */
+it('rechecks a changed balance and checkpoints only the confirmed quantity for its provider', async () => {
+  const db = await getTenantDb();
+  const service = new ChannelStockService(
+    jest.fn().mockReturnValue(Item.bindKnex(db)),
+    jest.fn().mockReturnValue(SalesChannel.bindKnex(db)),
+    jest.fn().mockReturnValue(SalesChannelStock.bindKnex(db)),
+  );
+  const source = testConnector('test-stock');
+  const address = 'https://' + randomUUID() + '.example.test';
+  const store = await SalesChannel.query(db).insert({
+    provider: source.provider,
+    name: 'Test inventory',
+    storeUrl: address,
+    storeUrlHash: storeUrlHash(address),
+    credentials: 'test-credentials',
+    status: 'connected',
+    stockSyncVersion: 1,
+  });
+  const sku = 'Stock-' + randomUUID();
+  try {
+    const item = await Item.query(db).insert({
+      type: 'inventory',
+      active: true,
+      sellable: true,
+      code: sku,
+      name: sku,
+      quantityOnHand: 3,
+    });
+    const writes: number[] = [];
+    /** Simulate a local movement while the adapter is looking up its inventory target. */
+    const publish: ChannelStockPublisher = async (balance, canWrite) => {
+      if (balance.itemId !== item.id) return 'unmatched';
+      if (balance.quantity === 3)
+        await Item.query(db).findById(item.id).patch({ quantityOnHand: 7 });
+      if ((await canWrite({ sku, matchedBy: 'sku' })) !== true) return 'stale';
+      writes.push(balance.quantity);
+      return 'sku';
+    };
+    const createPublisher = jest.fn().mockReturnValue(publish);
+    const connector = {
+      ...source,
+      capabilities: { ...source.capabilities, stockSync: true },
+      stock: { createPublisher },
+      requestStockSync: jest.fn(),
+    };
+    const checkpoint = SalesChannelStock.query(db).where({
+      channelId: store.id,
+      itemId: item.id,
+    });
+    expect(await service.sync(connector, store.id)).toBe(true);
+    expect(writes).toEqual([]);
+    expect(await checkpoint.clone().first()).toBeUndefined();
+    expect(await service.sync(connector, store.id)).toBe(false);
+    expect(writes).toEqual([7]);
+    expect(await checkpoint.clone().first()).toMatchObject({
+      stockSyncVersion: 1,
+      sku,
+      quantity: 7,
+      itemName: null,
+      retryAt: null,
+    });
+    expect(await service.sync(connector, store.id)).toBe(false);
+    expect(createPublisher).toHaveBeenCalledTimes(2);
+  } finally {
+    await SalesChannel.query(db).deleteById(store.id);
+    await Item.query(db).where({ code: sku }).delete();
+  }
+});
+
 /**
  * Verifies that a full batch of deferred failures leaves later products eligible.
  */
@@ -2669,6 +2742,7 @@ async function stockNameMatching() {
   jest.spyOn(client, 'probe').mockResolvedValue(undefined);
   const prefix = 'Stock-' + randomUUID();
   const ownerSku = prefix + '-sku';
+  let optOutVersion: number | undefined;
   const products = [
     { id: 21, sku: ownerSku, name: prefix + ' Reserved' },
     { id: 22, sku: prefix + '-store', name: prefix + ' Uncoded' },
@@ -2681,6 +2755,8 @@ async function stockNameMatching() {
      */
     async (_url, config) => {
       const { sku, search } = config.params;
+      if (sku === ownerSku && optOutVersion !== undefined)
+        await setStockSync(optOutVersion, false).expect(200);
       const data = [];
       for (const product of products) {
         if (
@@ -2741,7 +2817,9 @@ async function stockNameMatching() {
       { ...item, code: '', name: products[3].name, quantityOnHand: 1 },
       { ...item, code: null, name: prefix + ' DUPLICATE\t', quantityOnHand: 2 },
     ]);
-    await setStockSync(connected.body.version, true).expect(200);
+    const enabled = await setStockSync(connected.body.version, true).expect(
+      200,
+    );
     await runSync(undefined, STOCK_JOB);
     expect(writes).toEqual([
       [21, 4],
@@ -2768,6 +2846,19 @@ async function stockNameMatching() {
       [23, 8],
       [22, 6],
     ]);
+
+    // Opting out during the lookup must preserve the last confirmed balance.
+    optOutVersion = enabled.body.version;
+    await Item.query(db).where({ code: ownerSku }).patch({ quantityOnHand: 9 });
+    await runSync(undefined, STOCK_JOB);
+    expect((await state()).stockSyncEnabled).toBe(false);
+    expect(writes).toHaveLength(4);
+    expect(
+      await SalesChannelStock.query(db).findOne({
+        channelId: connected.body.id,
+        sku: ownerSku,
+      }),
+    ).toMatchObject({ quantity: 4, retryAt: null });
   } finally {
     await disconnectTestStore();
     await Item.query(db)
@@ -3738,9 +3829,13 @@ it(
 );
 
 /** A queued connection ID cannot switch providers or authorize a remote read. */
-it('ignores other providers during WooCommerce dispatch and order sync', async () => {
+it('ignores other providers during WooCommerce dispatch, order and stock sync', async () => {
   const db = await getTenantDb();
   const address = 'https://' + randomUUID() + '.example.test';
+  const sku = 'Foreign-' + randomUUID();
+  const stock = jest
+    .spyOn(app.get(WooCommerceClient), 'syncStock')
+    .mockResolvedValue('sku');
   const foreign = await SalesChannel.query(db).insert({
     name: 'Another provider',
     provider: channelProviderId('test-store'),
@@ -3748,8 +3843,17 @@ it('ignores other providers during WooCommerce dispatch and order sync', async (
     storeUrlHash: storeUrlHash(address),
     credentials: 'unreadable-by-woocommerce',
     status: 'connected',
+    stockSyncVersion: 1,
   });
   try {
+    await Item.query(db).insert({
+      type: 'inventory',
+      active: true,
+      sellable: true,
+      code: sku,
+      name: sku,
+      quantityOnHand: 2,
+    });
     const queue = app.get(WooCommerceSyncQueue);
     await runSync(undefined, DISPATCH_JOB);
     expect(queue.enqueueStore).not.toHaveBeenCalledWith(
@@ -3757,12 +3861,18 @@ it('ignores other providers during WooCommerce dispatch and order sync', async (
       foreign.id,
     );
     await runSync(undefined, SYNC_JOB, foreign.id);
+    await runSync(undefined, STOCK_JOB, foreign.id);
+    expect(stock).not.toHaveBeenCalled();
+    expect(
+      await SalesChannelStock.query(db).where({ channelId: foreign.id }),
+    ).toEqual([]);
     expect(await SalesChannel.query(db).findById(foreign.id)).toMatchObject({
       syncCursor: null,
       lastSyncAt: null,
     });
   } finally {
     await SalesChannel.query(db).deleteById(foreign.id);
+    await Item.query(db).where({ code: sku }).delete();
   }
 });
 

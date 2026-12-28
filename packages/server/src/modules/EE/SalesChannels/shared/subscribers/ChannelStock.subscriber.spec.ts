@@ -25,7 +25,7 @@ function stockRegistration(provider: string, requestStockSync: jest.Mock) {
     connector: {
       ...connector,
       capabilities: { ...connector.capabilities, stockSync: true },
-      stock: { sync: jest.fn() },
+      stock: { createPublisher: jest.fn() },
       requestStockSync,
     },
   };
