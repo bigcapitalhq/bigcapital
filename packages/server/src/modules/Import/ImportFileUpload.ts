@@ -50,21 +50,25 @@ export class ImportFileUploadService {
     params: Record<string, number | string>,
     format: ImportFormat,
   ): Promise<ImportFileUploadPOJO> {
-    let result: ImportFileUploadPOJO;
     try {
-      result = await this.importUnhandled(resourceName, filename, params);
+      const result: ImportFileUploadPOJO = await this.importUnhandled(
+        resourceName,
+        filename,
+        params,
+      );
+
+      this.eventEmitter.emit(events.import.onFileUploaded, {
+        importId: result.import.importId,
+        resource: result.import.resource,
+        format,
+        columnCount: result.sheetColumns.length,
+      } satisfies ImportFileUploadedPayload);
+
+      return result;
     } catch (err) {
       deleteImportFile(filename);
       throw err;
     }
-
-    this.eventEmitter.emit(events.import.onFileUploaded, {
-      importId: result.import.importId,
-      resource: result.import.resource,
-      format,
-      columnCount: result.sheetColumns.length,
-    } satisfies ImportFileUploadedPayload);
-    return result;
   }
 
   /**

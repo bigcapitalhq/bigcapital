@@ -72,7 +72,6 @@ export class EventTrackerService {
     tenantId: number,
     event: Omit<EventMessage, 'distinctId'>,
   ): void {
-    if (!Number.isSafeInteger(tenantId) || tenantId <= 0) return;
     this.trackEventForIdentity({
       ...event,
       distinctId: `tenant-${tenantId}-system`,
