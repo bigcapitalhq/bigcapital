@@ -18,12 +18,11 @@ import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingChannelSchema';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
-import { WooCommerceSyncQueue } from '../queues/WooCommerceSyncQueue.service';
-import { wooCommerceProvider } from '../WooCommerceRules';
+import { ChannelConnectorRegistry } from '../../ChannelConnectorRegistry';
 
 @Injectable()
-export class WooCommerceStockSubscriber {
-  private readonly logger = new Logger(WooCommerceStockSubscriber.name);
+export class ChannelStockSubscriber {
+  private readonly logger = new Logger(ChannelStockSubscriber.name);
   private readonly scheduled = new WeakSet<Knex.Transaction>();
 
   /**
@@ -35,7 +34,7 @@ export class WooCommerceStockSubscriber {
 
     private readonly tenancy: TenancyContext,
     private readonly imports: ImportAls,
-    private readonly queue: WooCommerceSyncQueue,
+    private readonly registry: ChannelConnectorRegistry,
   ) {}
 
   /**
@@ -97,10 +96,13 @@ export class WooCommerceStockSubscriber {
        */
       async () => {
         try {
+          const providers = this.registry.stockProviders;
+          if (!providers.length) return;
           const stores = await salesChannel
             .query()
-            .select('id')
-            .where({ provider: wooCommerceProvider.id, status: 'connected' })
+            .select('id', 'provider')
+            .where({ status: 'connected' })
+            .whereIn('provider', providers)
             .whereNotNull('credentials')
             .whereNotNull('stockSyncVersion');
           await Promise.all(
@@ -108,13 +110,16 @@ export class WooCommerceStockSubscriber {
               /**
                * Publish the same inventory balance independently to each opted-in store.
                */
-              (store) => this.queue.enqueueStock(organizationId, store.id),
+              async (store) => {
+                const { connector } = this.registry.require(store.provider);
+                await connector.requestStockSync?.(store.id, organizationId);
+              },
             ),
           );
         } catch (error) {
           if (!isMissingChannelSchema(error, 'stockSyncVersion'))
             this.logger.warn(
-              'Could not check WooCommerce stock preferences. The next scheduled scan will retry.',
+              'Could not check sales channel stock preferences. The next scheduled scan will retry.',
             );
         }
       },

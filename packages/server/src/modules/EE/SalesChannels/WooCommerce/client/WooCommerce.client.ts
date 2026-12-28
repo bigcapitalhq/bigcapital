@@ -7,6 +7,7 @@ import {
 import type { ConfigType } from '@nestjs/config';
 import { z } from 'zod';
 import wooCommerceConfig from '@/common/config/woocommerce';
+import { ChannelScanLimit } from '../../shared/sync/ChannelScanLimit';
 import { localStoreOrigins } from './WooCommerce.local';
 import {
   canonicalStoreUrl,
@@ -37,7 +38,7 @@ import {
 const PAGE_SIZE = 50;
 const SCAN_LIMIT = 500;
 /** Allows automatic scans to narrow a busy window without masking transport or validation failures. */
-export class WooCommerceScanLimit extends BadRequestException {}
+export class WooCommerceScanLimit extends ChannelScanLimit {}
 const refundFields = Object.keys(wooRefundSchema.shape).join(',');
 const catalogFields = Object.keys(wooProductSchema.shape).join(',');
 const webhookIdentity = z.object({

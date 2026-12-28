@@ -19,6 +19,7 @@ import {
   down as restoreSingleStore,
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
 import { wooCommerceProvider } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceRules';
+import { channelProviderId } from '@/modules/SalesChannels/ChannelIdentifiers';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
@@ -3735,6 +3736,35 @@ it(
   'migrates one long store URL without replacing its credentials, cursor or posted order',
   migrateSingleStore,
 );
+
+/** A queued connection ID cannot switch providers or authorize a remote read. */
+it('ignores other providers during WooCommerce dispatch and order sync', async () => {
+  const db = await getTenantDb();
+  const address = 'https://' + randomUUID() + '.example.test';
+  const foreign = await SalesChannel.query(db).insert({
+    name: 'Another provider',
+    provider: channelProviderId('test-store'),
+    storeUrl: address,
+    storeUrlHash: storeUrlHash(address),
+    credentials: 'unreadable-by-woocommerce',
+    status: 'connected',
+  });
+  try {
+    const queue = app.get(WooCommerceSyncQueue);
+    await runSync(undefined, DISPATCH_JOB);
+    expect(queue.enqueueStore).not.toHaveBeenCalledWith(
+      orgainzationId,
+      foreign.id,
+    );
+    await runSync(undefined, SYNC_JOB, foreign.id);
+    expect(await SalesChannel.query(db).findById(foreign.id)).toMatchObject({
+      syncCursor: null,
+      lastSyncAt: null,
+    });
+  } finally {
+    await SalesChannel.query(db).deleteById(foreign.id);
+  }
+});
 
 /**
  * Exercise two real connection rows and accounting histories against independently simulated stores.

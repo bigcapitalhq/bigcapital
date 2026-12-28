@@ -10,11 +10,16 @@ import { SalesChannelsModule } from '@/modules/SalesChannels/SalesChannels.modul
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { ChannelConnectorRegistry } from './ChannelConnectorRegistry';
 import { ConnectorLicenseGuard } from './ConnectorLicenseGuard';
+import { ChannelAutoPostProcessor } from './shared/processors/ChannelAutoPost.processor';
 import { ChannelConnectionService } from './shared/connections/ChannelConnection.service';
 import { ChannelConnectionValidator } from './shared/connections/ChannelConnectionValidator';
 import { ChannelCredentialsService } from './shared/credentials/ChannelCredentials.service';
 import { ChannelDefaultMappingsService } from './shared/mappings/ChannelDefaultMappings.service';
+import { ChannelJobContext } from './shared/processors/ChannelJobContext.service';
 import { ChannelPreferencesService } from './shared/preferences/ChannelPreferences.service';
+import { ChannelStockSubscriber } from './shared/subscribers/ChannelStock.subscriber';
+import { ChannelSyncProcessor } from './shared/processors/ChannelSync.processor';
+import { ChannelSyncService } from './shared/sync/ChannelSync.service';
 import { WooCommerceClient } from './WooCommerce/client/WooCommerce.client';
 import { WooCommerceCallbackController } from './WooCommerce/controllers/WooCommerceCallback.controller';
 import { SalesChannelsController } from './WooCommerce/controllers/WooCommerceChannel.controller';
@@ -33,11 +38,8 @@ import {
 } from './WooCommerce/queues/WooCommerceSyncQueue.service';
 import { WooCommerceAuthorizationService } from './WooCommerce/services/WooCommerceAuthorization.service';
 import { WooCommerceCredentialsService } from './WooCommerce/services/WooCommerceCredentials.service';
-import { WooCommerceJobContext } from './WooCommerce/services/WooCommerceJobContext.service';
 import { WooCommerceStockService } from './WooCommerce/services/WooCommerceStock.service';
-import { WooCommerceSyncService } from './WooCommerce/services/WooCommerceSync.service';
 import { WooCommerceWebhooksService } from './WooCommerce/services/WooCommerceWebhooks.service';
-import { WooCommerceStockSubscriber } from './WooCommerce/subscribers/WooCommerceStock.subscriber';
 import { WooCommerceConnector } from './WooCommerce/WooCommerceConnector';
 import { wooCommerceProvider } from './WooCommerce/WooCommerceRules';
 
@@ -80,14 +82,16 @@ import { wooCommerceProvider } from './WooCommerce/WooCommerceRules';
     ChannelCredentialsService,
     ChannelDefaultMappingsService,
     ChannelPreferencesService,
-    WooCommerceJobContext,
+    ChannelJobContext,
+    ChannelSyncProcessor,
+    ChannelAutoPostProcessor,
+    ChannelSyncService,
+    ChannelStockSubscriber,
     WooCommerceAutoPostQueue,
     WooCommerceAutoPostProcessor,
     WooCommerceSyncQueue,
     WooCommerceSyncProcessor,
-    WooCommerceSyncService,
     WooCommerceStockService,
-    WooCommerceStockSubscriber,
     WooCommerceWebhooksService,
     WooCommerceAuthorizationService,
     WooCommerceClient,
