@@ -243,13 +243,16 @@ describe('Sale Invoices (e2e)', () => {
       .post('/sale-invoices')
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
-      .send(requestSaleInvoiceBody());
+      .send(requestSaleInvoiceBody({ referenceNo: 'WooCommerce 1 #123' }));
 
     const getResponse = await request(app.getHttpServer())
       .get(`/sale-invoices/${response.body.id}`)
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
       .expect(200);
+
+    // A manually typed reference does not make this an imported invoice.
+    expect(getResponse.body).not.toHaveProperty('sales_channel_provider');
 
     // `DATE` columns are served as `YYYY-MM-DD` calendar dates, while
     // timestamp columns keep their full ISO datetime.

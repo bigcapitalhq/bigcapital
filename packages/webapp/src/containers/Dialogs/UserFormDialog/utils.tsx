@@ -10,7 +10,9 @@ interface TransformErrorsArgs {
   setCalloutCode: (codes: number[]) => void;
 }
 
-/** Shows errors for rejected changes to the user's email or role. */
+/**
+ * Shows errors for rejected changes to the user's email or role.
+ */
 export const transformErrors = (
   errors: ResponseError[],
   { setErrors, setCalloutCode }: TransformErrorsArgs,

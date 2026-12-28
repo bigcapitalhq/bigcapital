@@ -16,7 +16,9 @@ it.each([
   ['0', 0],
 ] as const)(
   'reads SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT=%j as %i',
-  /** Isolates the subscription configuration from the local environment. */
+  /**
+   * Isolates the subscription configuration from the local environment.
+   */
   (value, expected) => {
     jest.replaceProperty(process, 'env', {
       SUBSCRIPTION_FREE_TRANSACTIONS_LIMIT: value,

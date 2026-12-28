@@ -4,10 +4,14 @@ import { ResendDomains } from '../ResendDomains.service';
 
 @Injectable()
 export class SyncMailDomainService {
-  /** Retrieves the latest verification state from the domain provider. */
+  /**
+   * Retrieves the latest verification state from the domain provider.
+   */
   constructor(private readonly provider: ResendDomains) {}
 
-  /** Updates DNS status only if the same provider registration is still connected. */
+  /**
+   * Updates DNS status only if the same provider registration is still connected.
+   */
   async sync(domain: MailDomain, verify = false): Promise<boolean> {
     const result = await this.provider.get(
       domain.resendId,

@@ -10,7 +10,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeleteRefundCreditNoteService {
-  /** Provides the tenant refund and the ledger that protects its postings. */
+  /**
+   * Provides the tenant refund and the ledger that protects its postings.
+   */
   constructor(
     private readonly uow: UnitOfWork,
     private readonly eventPublisher: EventEmitter2,
@@ -22,9 +24,17 @@ export class DeleteRefundCreditNoteService {
     >,
   ) {}
 
-  /** Validates the locked refund before changing the credit note or its postings. */
-  public deleteCreditNoteRefund = async (refundCreditId: number) => {
-    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+  /**
+   * Validates and removes the locked refund within the caller's transaction when supplied.
+   */
+  public deleteCreditNoteRefund = async (
+    refundCreditId: number,
+    trx?: Knex.Transaction,
+  ) => {
+    /**
+     * Keep the refund, its credit balance and both ledger bases together.
+     */
+    const remove = async (trx: Knex.Transaction) => {
       const oldRefundCredit = await this.refundCreditNoteModel()
         .query(trx)
         .findById(refundCreditId)
@@ -60,6 +70,7 @@ export class DeleteRefundCreditNoteService {
         events.creditNote.onRefundDeleted,
         eventPayload,
       );
-    });
+    };
+    return this.uow.withTransaction(remove, trx);
   };
 }

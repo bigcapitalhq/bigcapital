@@ -80,7 +80,9 @@ describe('AuthGoogleSigninService', () => {
     { name: { givenName: 'Jane' }, lastName: '' },
   ])(
     'creates a new Google account for $name',
-    /** Google signup accepts profiles with or without a family name. */
+    /**
+     * Google signup accepts profiles with or without a family name.
+     */
     async ({ name, lastName }) => {
       const createdUser = { id: 3, active: true };
       const { service, signUpWithGoogle } = createService({ createdUser });

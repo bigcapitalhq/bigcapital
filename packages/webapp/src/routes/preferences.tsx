@@ -26,7 +26,9 @@ export const getPreferenceRoutes = () => [
   {
     path: `${BASE_URL}/mail-senders`,
     component: lazy(
-      /** Loads sender management only when the page opens. */
+      /**
+       * Loads sender management only when the page opens.
+       */
       () => import('@/containers/Preferences/MailSenders/MailSendersPage'),
     ),
     exact: true,
@@ -43,7 +45,9 @@ export const getPreferenceRoutes = () => [
   {
     path: `${BASE_URL}/enterprise`,
     component: lazy(
-      /** Loads license management only when the page opens. */
+      /**
+       * Loads license management only when the page opens.
+       */
       () => import('@/containers/Preferences/Enterprise/EnterprisePage'),
     ),
     exact: true,

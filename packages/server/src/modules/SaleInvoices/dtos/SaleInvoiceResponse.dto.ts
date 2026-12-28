@@ -42,6 +42,14 @@ export class SaleInvoiceResponseDto {
   referenceNo?: string;
 
   @ApiProperty({
+    description:
+      'The sales channel that posted this invoice, when linked to an imported order',
+    example: 'woocommerce',
+    required: false,
+  })
+  salesChannelProvider?: string;
+
+  @ApiProperty({
     description: 'The ID of the customer',
     example: 1,
   })

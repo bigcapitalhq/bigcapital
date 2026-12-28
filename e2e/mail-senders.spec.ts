@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Checks the explanation on the disabled button independently of the page callout. */
+/**
+ * Checks the explanation on the disabled button independently of the page callout.
+ */
 async function expectAddSenderHint(page: Page, reason: string) {
   const addSender = page.getByTestId('mail-sender-add');
   await expect(addSender).toBeDisabled();
@@ -48,7 +50,9 @@ test('verify a sender, authenticate its domain and return to platform delivery',
 
   await page.route(
     /\/api\/mail-senders(?:\/|$)/,
-    /** Keep the mock API in wire format to exercise SDK request and response transforms. */
+    /**
+     * Keep the mock API in wire format to exercise SDK request and response transforms.
+     */
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname.replace(
@@ -103,7 +107,9 @@ test('verify a sender, authenticate its domain and return to platform delivery',
                     domain.status === 'unconnected'
                       ? []
                       : records.map(
-                          /** Return the verification status for each individual record. */
+                          /**
+                           * Return the verification status for each individual record.
+                           */
                           (record) => ({ ...record, status: domain.status }),
                         ),
                 },
@@ -191,7 +197,9 @@ test('verify a sender, authenticate its domain and return to platform delivery',
 test('keeps custom senders disabled without Resend', async ({ page }) => {
   await page.route(
     '**/api/mail-senders',
-    /** Reproduce the disabled server response. */
+    /**
+     * Reproduce the disabled server response.
+     */
     (route) =>
       route.fulfill({
         json: { enabled: false, fallback_email: '', domains: [] },

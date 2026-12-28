@@ -54,13 +54,17 @@ export class CommandManualJournalValidators {
     }
   }
 
-  /** Validates the entry accounts and locks them in ID order when creating a journal. */
+  /**
+   * Validates the entry accounts and locks them in ID order when creating a journal.
+   */
   public async validateAccountsExistance(
     manualJournalDTO: { entries: Pick<ManualJournalEntryDto, 'accountId'>[] },
     trx?: Knex.Transaction,
   ) {
     const manualAccountsIds = manualJournalDTO.entries.map(
-      /** Identifies every account referenced by this journal. */
+      /**
+       * Identifies every account referenced by this journal.
+       */
       (entry) => entry.accountId,
     );
     const query = this.accountModel()

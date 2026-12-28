@@ -1,4 +1,5 @@
 import { Alert, Intent } from '@blueprintjs/core';
+import { ArrowArcLeftIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { ReconciliationWorkspace } from './ReconciliationWorkspace';
@@ -114,7 +115,7 @@ export function ReconciliationDetailPanel({
       <Alert
         isOpen={Boolean(undoTarget)}
         intent={Intent.WARNING}
-        icon="undo"
+        icon={<ArrowArcLeftIcon />}
         confirmButtonText={intl.get('banking.reconciliation.undo_action')}
         cancelButtonText={intl.get('cancel')}
         loading={isUndoing}
@@ -138,7 +139,7 @@ export function ReconciliationDetailPanel({
       <Alert
         isOpen={Boolean(deleteTarget)}
         intent={Intent.DANGER}
-        icon="trash"
+        icon={<TrashIcon />}
         confirmButtonText={intl.get('delete')}
         cancelButtonText={intl.get('cancel')}
         loading={isDeleting}

@@ -29,7 +29,9 @@ interface BillingPageBootProps {
   children: React.ReactNode;
 }
 
-/** Refreshes usage on each billing visit and the subscription on return from Stripe. */
+/**
+ * Refreshes usage on each billing visit and the subscription on return from Stripe.
+ */
 export function BillingPageBoot({ children }: BillingPageBootProps) {
   const subscriptionsQuery = useGetSubscriptions({
     refetchOnMount: 'always',
@@ -39,7 +41,9 @@ export function BillingPageBoot({ children }: BillingPageBootProps) {
 
   const subscriptions = subscriptionsQuery.data?.subscriptions;
   const mainSubscription = subscriptions?.find(
-    /** Select the organization's main billing record. */
+    /**
+     * Select the organization's main billing record.
+     */
     (s) => s.slug === 'main',
   );
 
@@ -59,5 +63,7 @@ export function BillingPageBoot({ children }: BillingPageBootProps) {
   return <BillingBoot.Provider value={value}>{children}</BillingBoot.Provider>;
 }
 
-/** Returns the subscription and catalog for the current billing page. */
+/**
+ * Returns the subscription and catalog for the current billing page.
+ */
 export const useBillingPageBoot = () => React.useContext(BillingBoot);

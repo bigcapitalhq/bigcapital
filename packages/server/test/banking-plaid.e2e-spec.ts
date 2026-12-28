@@ -40,7 +40,9 @@ describe('Plaid sync workspace resolution', () => {
   const clients: Socket[] = [];
   const isRequiredForTenant = jest.fn().mockResolvedValue(false);
 
-  /** Connects a dashboard and records any Plaid notifications it receives. */
+  /**
+   * Connects a dashboard and records any Plaid notifications it receives.
+   */
   async function connectDashboard(organizationId: string, token: string) {
     const socket = io(await app.getUrl(), {
       path: '/socket',
@@ -62,7 +64,9 @@ describe('Plaid sync workspace resolution', () => {
     return { socket, notified };
   }
 
-  /** Signs a session for a verified user with the specified workspace memberships. */
+  /**
+   * Signs a session for a verified user with the specified workspace memberships.
+   */
   async function createUser(tenantIds: number[]) {
     const [userId] = await trx('users').insert({
       active: true,
@@ -251,6 +255,7 @@ describe('Plaid sync workspace resolution', () => {
     const sync = await trx.transaction();
     const updateTransactions = jest.fn(async () => {
       expect(cls.get('organizationId')).toBe('secondary');
+      expect(cls.get('tenantId')).toBe(tenantId);
       expect(cls.get('userId')).toBeUndefined();
       expect(cls.getProxy(TENANCY_DB_CONNECTION)).toBeDefined();
       await subscriber.handleRecognizeSyncedBankTransactions({
@@ -280,6 +285,7 @@ describe('Plaid sync workspace resolution', () => {
   it('handles verified webhooks without inheriting or overwriting a caller identity', async () => {
     const webhooks = jest.fn(async () => {
       expect(cls.get('organizationId')).toBe('secondary');
+      expect(cls.get('tenantId')).toBe(tenantId);
       expect(cls.get('userId')).toBeUndefined();
     });
     const controller = new BankingPlaidWebhooksController(
@@ -302,6 +308,7 @@ describe('Plaid sync workspace resolution', () => {
         'SYNC_UPDATES_AVAILABLE',
       );
       expect(cls.get('organizationId')).toBe('primary');
+      expect(cls.get('tenantId')).toBeUndefined();
       expect(cls.get('userId')).toBe(42);
     });
   });

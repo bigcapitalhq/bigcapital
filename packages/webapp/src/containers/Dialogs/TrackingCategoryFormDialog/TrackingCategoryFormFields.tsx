@@ -3,11 +3,11 @@ import {
   Checkbox,
   Classes,
   FormGroup,
-  Icon,
   Intent,
   Position,
   Tag,
 } from '@blueprintjs/core';
+import { PlusIcon, TrashIcon } from '@blueprintjs/icons/next';
 import { FieldArray, useFormikContext, type ArrayHelpers } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -173,7 +173,7 @@ function OptionsFieldArray({ options }: OptionsFieldArrayProps) {
 
               <Button
                 minimal={true}
-                icon={<Icon icon="trash" size={16} />}
+                icon={<TrashIcon />}
                 intent={Intent.DANGER}
                 onClick={() => arrayHelpers.remove(index)}
                 aria-label={intl.get(
@@ -185,7 +185,7 @@ function OptionsFieldArray({ options }: OptionsFieldArrayProps) {
 
           <Button
             minimal={true}
-            icon={<Icon icon="plus" size={12} />}
+            icon={<PlusIcon size={12} />}
             onClick={() => arrayHelpers.push({ name: '', active: true })}
           >
             {intl.get('tracking_categories.action.add_option')}

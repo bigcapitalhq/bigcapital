@@ -1,5 +1,6 @@
 import { camelToSnakeCase } from '@bigcapital/sdk-ts';
 import { Button, Callout, Intent, Switch } from '@blueprintjs/core';
+import { LockIcon } from '@blueprintjs/icons/next';
 import { Form, useFormikContext } from 'formik';
 import { Link, useHistory } from 'react-router-dom';
 import { useFeaturesFormContext } from './FeaturesFormProvider';
@@ -13,7 +14,9 @@ import {
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-/** Shows locked features as off without changing the stored Formik value. */
+/**
+ * Shows locked features as off without changing the stored Formik value.
+ */
 function FeatureSwitch({
   name,
 }: {
@@ -55,7 +58,9 @@ export function FeaturesForm() {
   const { lockedFeatures, isSelfHosted } = useFeaturesFormContext();
   const ability = useAbilityContext();
 
-  /** Returns to the previous page without saving edits. */
+  /**
+   * Returns to the previous page without saving edits.
+   */
   const handleCloseClick = () => {
     history.go(-1);
   };
@@ -63,7 +68,7 @@ export function FeaturesForm() {
   return (
     <Form>
       {isSelfHosted && lockedFeatures.size > 0 && (
-        <Callout icon="lock" style={{ marginBottom: 20 }}>
+        <Callout icon={<LockIcon />} style={{ marginBottom: 20 }}>
           <T id="enterprise.locked" />{' '}
           {ability.can(
             PreferencesAbility.Mutate,

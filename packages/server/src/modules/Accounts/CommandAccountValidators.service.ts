@@ -1,4 +1,5 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
+import type { Knex } from 'knex';
 // import { IAccountDTO, IAccount, IAccountCreateDTO } from './Accounts.types';
 // import AccountTypesUtils from '@/lib/AccountTypes';
 import { ServiceError } from '../Items/ServiceError';
@@ -88,9 +89,10 @@ export class CommandAccountValidators {
   public async isAccountCodeUniqueOrThrowError(
     accountCode: string,
     notAccountId?: number,
+    trx?: Knex.Transaction,
   ) {
     const account = await this.accountModel()
-      .query()
+      .query(trx)
       .where('code', accountCode)
       .onBuild((query) => {
         if (notAccountId) {
@@ -127,9 +129,10 @@ export class CommandAccountValidators {
   public async validateAccountNameUniquiness(
     accountName: string,
     notAccountId?: number,
+    trx?: Knex.Transaction,
   ) {
     const foundAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findOne('name', accountName)
       .onBuild((query) => {
         if (notAccountId) {

@@ -8,14 +8,18 @@ import { ResendDomains } from '../ResendDomains.service';
 export class ReleaseWorkspaceDomainsService {
   private readonly logger = new Logger(ReleaseWorkspaceDomainsService.name);
 
-  /** Uses the deleting workspace’s database to find its provider registrations. */
+  /**
+   * Uses the deleting workspace’s database to find its provider registrations.
+   */
   constructor(
     @Inject(MailDomain.name)
     private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly provider: ResendDomains,
   ) {}
 
-  /** Releases provider registrations before the workspace database is dropped. */
+  /**
+   * Releases provider registrations before the workspace database is dropped.
+   */
   async releaseWorkspaceDomains(): Promise<void> {
     let domains: MailDomain[];
     try {

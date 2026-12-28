@@ -19,7 +19,9 @@ type Arg = OpArgType<Op>;
 export type BudgetVsActualTableQuery = OpQueryParams<Op>;
 export type BudgetVsActualTableResponse = OpResponseBodyTable<Op>;
 
-/** Fetches the budget vs actual report as a table. */
+/**
+ * Fetches the budget vs actual report as a table.
+ */
 export async function fetchBudgetVsActualTable(
   fetcher: ApiFetcher,
   query: BudgetVsActualTableQuery,
@@ -37,7 +39,9 @@ export async function fetchBudgetVsActualTable(
 export type BudgetVsActualJsonQuery = OpQueryParams<Op>;
 export type BudgetVsActualJsonResponse = OpResponseBody<Op>;
 
-/** Fetches the budget vs actual report as a JSON sheet. */
+/**
+ * Fetches the budget vs actual report as a JSON sheet.
+ */
 export async function fetchBudgetVsActualJson(
   fetcher: ApiFetcher,
   query: BudgetVsActualJsonQuery,
@@ -52,7 +56,9 @@ export async function fetchBudgetVsActualJson(
 export type BudgetVsActualCsvQuery = OpQueryParams<Op>;
 export type BudgetVsActualCsvResponse = Blob;
 
-/** Fetches the budget vs actual report as a CSV file. */
+/**
+ * Fetches the budget vs actual report as a CSV file.
+ */
 export async function fetchBudgetVsActualCsv(
   fetcher: ApiFetcher,
   query: BudgetVsActualCsvQuery,
@@ -70,7 +76,9 @@ export async function fetchBudgetVsActualCsv(
 export type BudgetVsActualXlsxQuery = OpQueryParams<Op>;
 export type BudgetVsActualXlsxResponse = Blob;
 
-/** Fetches the budget vs actual report as an Excel workbook. */
+/**
+ * Fetches the budget vs actual report as an Excel workbook.
+ */
 export async function fetchBudgetVsActualXlsx(
   fetcher: ApiFetcher,
   query: BudgetVsActualXlsxQuery,
@@ -88,7 +96,9 @@ export async function fetchBudgetVsActualXlsx(
 export type BudgetVsActualPdfQuery = OpQueryParams<Op>;
 export type BudgetVsActualPdfResponse = Blob;
 
-/** Fetches the budget vs actual report as a PDF file. */
+/**
+ * Fetches the budget vs actual report as a PDF file.
+ */
 export async function fetchBudgetVsActualPdf(
   fetcher: ApiFetcher,
   query: BudgetVsActualPdfQuery,

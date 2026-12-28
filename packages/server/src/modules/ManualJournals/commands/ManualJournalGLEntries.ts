@@ -18,7 +18,9 @@ export class ManualJournalGLEntries {
     private readonly ledgerStorage: LedgerStorageService,
   ) {}
 
-  /** Posts new journal lines and skips source rows that already have a retained posting. */
+  /**
+   * Posts new journal lines and skips source rows that already have a retained posting.
+   */
   public createManualJournalGLEntries = async (
     manualJournalId: number,
     trx?: Knex.Transaction,
@@ -46,7 +48,9 @@ export class ManualJournalGLEntries {
     await this.ledgerStorage.commit(ledger, trx);
   };
 
-  /** Replaces only uncleared lines so retained postings keep their original IDs and balances. */
+  /**
+   * Replaces only uncleared lines so retained postings keep their original IDs and balances.
+   */
   public async editManualJournalGLEntries(
     manualJournalId: number,
     retained: RetainedJournalEntry[],

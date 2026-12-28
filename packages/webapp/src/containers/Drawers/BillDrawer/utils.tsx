@@ -8,6 +8,7 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -17,7 +18,6 @@ import {
   TextOverviewTooltipCell,
   FormattedMessage as T,
   Choose,
-  Icon,
 } from '@/components';
 import { Features } from '@/constants/features';
 import { getEntryBatchAllocationsSummary } from '@/ee/batches/components';
@@ -191,7 +191,10 @@ export const BillMenuItem = ({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

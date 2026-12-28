@@ -1,7 +1,7 @@
 import { Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
+import { CircleSlashIcon, FileLinesIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import type { UncategorizedTransactionRow } from './hooks';
-import { Icon } from '@/components';
 import { safeCallback } from '@/utils';
 
 interface ActionsMenuProps {
@@ -19,7 +19,7 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={'Categorize'}
         onClick={safeCallback(onCategorize, original)}
       />
@@ -27,7 +27,7 @@ export function ActionsMenu({
       <MenuItem
         text={'Exclude'}
         onClick={safeCallback(onExclude, original)}
-        icon={<Icon icon="disable" iconSize={16} />}
+        icon={<CircleSlashIcon />}
       />
     </Menu>
   );

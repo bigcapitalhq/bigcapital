@@ -102,7 +102,9 @@ type ItemFormRequestOptions = {
   savedImages?: Item['images'];
 };
 
-/** Build the item save request without sending draft images or preview URLs. */
+/**
+ * Build the item save request without sending draft images or preview URLs.
+ */
 export function transformFormValuesToRequest(
   values: ItemFormValues,
   { itemImagesEnabled, savedImages }: ItemFormRequestOptions,

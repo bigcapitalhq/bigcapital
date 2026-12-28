@@ -14,7 +14,9 @@ import { SendMailSenderCodeService } from './SendMailSenderCode.service';
 
 @Injectable()
 export class CreateMailSenderService {
-  /** Uses the tenant database and platform settings to register a mailbox. */
+  /**
+   * Uses the tenant database and platform settings to register a mailbox.
+   */
   constructor(
     @Inject(MailDomain.name)
     private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
@@ -24,7 +26,9 @@ export class CreateMailSenderService {
     private readonly verification: SendMailSenderCodeService,
   ) {}
 
-  /** Adds a sender under its exact domain and commits before contacting the SMTP relay. */
+  /**
+   * Adds a sender under its exact domain and commits before contacting the SMTP relay.
+   */
   async create({ name, email: address }: CreateMailSenderDto): Promise<void> {
     const email = address.toLowerCase();
     const domain = email.split('@')[1];
@@ -38,7 +42,9 @@ export class CreateMailSenderService {
     const senders = this.mailSenderModel();
 
     const id = await senders.transaction(
-      /** Reuse the tenant's domain for additional addresses and choose an initial primary. */
+      /**
+       * Reuse the tenant's domain for additional addresses and choose an initial primary.
+       */
       async (trx) => {
         await domains
           .query(trx)

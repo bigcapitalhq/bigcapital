@@ -5,6 +5,7 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowsCwIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -20,7 +21,6 @@ import {
   DashboardSearchButton,
   DashboardFilterButton,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import {
   AbilitySubject,
@@ -65,7 +65,7 @@ function RecurringJournalsActionsBarInner({
         >
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_recurring_journal'} />}
             onClick={() => history.push('/recurring-journals/new')}
           />
@@ -98,7 +98,7 @@ function RecurringJournalsActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'refresh'} />}
+          icon={<ArrowsCwIcon />}
           onClick={() =>
             queryClient.invalidateQueries({
               queryKey: recurringJournalsKeys.all(),

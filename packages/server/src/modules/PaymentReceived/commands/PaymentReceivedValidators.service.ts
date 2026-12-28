@@ -15,7 +15,9 @@ import { EditPaymentReceivedDto } from '../dtos/PaymentReceived.dto';
 
 @Injectable()
 export class PaymentReceivedValidators {
-  /** Provides tenant models and ledger checks for customer payments. */
+  /**
+   * Provides tenant models and ledger checks for customer payments.
+   */
   constructor(
     private readonly ledgerStorage: LedgerStorageService,
 
@@ -36,7 +38,9 @@ export class PaymentReceivedValidators {
     private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Locks shared invoices before GL rows and rejects changes to reconciled payments. */
+  /**
+   * Locks shared invoices before GL rows and rejects changes to reconciled payments.
+   */
   public async validatePaymentNotReconciled(
     payment: PaymentReceived,
     trx: Knex.Transaction,

@@ -14,20 +14,13 @@ export class AgingReport extends FinancialSheet {
     agingDaysBefore: number,
     agingPeriodsFreq: number,
   ): IAgingPeriod[] {
-    const totalAgingDays = agingDaysBefore * agingPeriodsFreq;
-    const startAging = moment(asDay).startOf('day');
-    const endAging = startAging
-      .clone()
-      .subtract(totalAgingDays, 'days')
-      .endOf('day');
-
     const agingPeriods: IAgingPeriod[] = [];
-    const startingAging = startAging.clone();
+    const startingAging = moment(asDay).startOf('day');
 
     let beforeDays = 1;
     let toDays = 0;
 
-    while (startingAging > endAging) {
+    for (let period = 1; period <= agingPeriodsFreq; period++) {
       const currentAging = startingAging.clone();
       startingAging.subtract(agingDaysBefore, 'days').endOf('day');
       toDays += agingDaysBefore;
@@ -37,7 +30,7 @@ export class AgingReport extends FinancialSheet {
         toPeriod: moment(startingAging).format('YYYY-MM-DD'),
         beforeDays: beforeDays === 1 ? 0 : beforeDays,
         toDays: toDays,
-        ...(startingAging.valueOf() === endAging.valueOf()
+        ...(period === agingPeriodsFreq
           ? {
               toPeriod: null,
               toDays: null,

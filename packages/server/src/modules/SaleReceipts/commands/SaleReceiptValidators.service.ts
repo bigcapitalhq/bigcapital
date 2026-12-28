@@ -10,7 +10,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class SaleReceiptValidators {
-  /** Provides access to the receipt, its deposit account and its current postings. */
+  /**
+   * Provides access to the receipt, its deposit account and its current postings.
+   */
   constructor(
     private readonly ledgerStorage: LedgerStorageService,
 
@@ -21,7 +23,9 @@ export class SaleReceiptValidators {
     private accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
-  /** Rejects changes to receipts with a reconciled posting. */
+  /**
+   * Rejects changes to receipts with a reconciled posting.
+   */
   public validateReceiptNotReconciled(
     saleReceiptId: number,
     trx: Knex.Transaction,

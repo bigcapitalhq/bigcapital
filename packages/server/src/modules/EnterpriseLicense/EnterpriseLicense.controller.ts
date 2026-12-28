@@ -45,7 +45,9 @@ class ValidateEnterpriseLicenseResponseDto {
 export class EnterpriseLicenseController {
   constructor(private readonly license: EnterpriseLicenseService) {}
 
-  /** Activates a valid Enterprise license for all organizations on this server. */
+  /**
+   * Activates a valid Enterprise license for all organizations on this server.
+   */
   @Post('validate')
   @SkipSubscriptionCheck()
   @HttpCode(200)
@@ -63,7 +65,9 @@ export class EnterpriseLicenseController {
     return { valid: await this.license.validateAndActivate(body.licenseKey) };
   }
 
-  /** Removes the installation credential only after proving possession of the key. */
+  /**
+   * Removes the installation credential only after proving possession of the key.
+   */
   @Post('revoke')
   @SkipSubscriptionCheck()
   @HttpCode(200)

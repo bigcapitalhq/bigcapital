@@ -5,7 +5,9 @@ interface ResponseError {
   type: string;
 }
 
-/** Maps rejected invitations to inline field errors. */
+/**
+ * Maps rejected invitations to inline field errors.
+ */
 export const transformApiErrors = (errors: ResponseError[]) => {
   const emailError = getDisposableEmailError(errors);
   if (emailError) {

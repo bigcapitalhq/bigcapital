@@ -1,4 +1,5 @@
 import { Button, Classes, Popover, Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import moment from 'moment';
 import { useState } from 'react';
@@ -11,13 +12,15 @@ import type { WithBankingActionsProps } from '../../withBankingActions';
 import type { UncategorizedTransactionsFilter } from '../../withBankingActions';
 import type { AccountTransactionsDateFilterFormValues } from '../AccountTransactionsDateFilter';
 import type { FormikConfig, FormikHelpers } from 'formik';
-import { Box, Icon } from '@/components';
+import { Box } from '@/components';
 import { useAppIntlContext } from '@/components/AppIntlProvider';
 
 interface AccountUncategorizedDateFilterRootProps
   extends Pick<WithBankingProps, 'uncategorizedTransactionsFilter'> {}
 
-/** Opens the date filter and displays the selected transaction date range. */
+/**
+ * Opens the date filter and displays the selected transaction date range.
+ */
 function AccountUncategorizedDateFilterRoot({
   uncategorizedTransactionsFilter,
 }: AccountUncategorizedDateFilterRootProps) {
@@ -26,7 +29,9 @@ function AccountUncategorizedDateFilterRoot({
   const toDate = uncategorizedTransactionsFilter?.toDate;
   const hasDateRange = !!fromDate && !!toDate;
 
-  /** Formats a filter date in the active locale, omitting the current year. */
+  /**
+   * Formats a filter date in the active locale, omitting the current year.
+   */
   function formatDate(value: string) {
     const date = moment(value);
     return date.toDate().toLocaleDateString(currentLocale, {
@@ -70,7 +75,7 @@ function AccountUncategorizedDateFilterRoot({
         size="small"
         intent={hasDateRange ? 'primary' : 'none'}
         variant="outlined"
-        icon={<Icon icon={'date-range'} />}
+        icon={<CalendarIcon />}
         onClick={() => setIsOpen(!isOpen)}
       >
         {buttonText}

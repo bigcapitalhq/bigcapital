@@ -6,6 +6,7 @@ import {
   ProgressBar,
   SegmentedControl,
 } from '@blueprintjs/core';
+import { ArrowUpRightIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -35,7 +36,9 @@ import { useCreateStripePortalSession } from '@/hooks/query/subscription';
 import { useAlertActions } from '@/hooks/state';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-/** Display the organization's access independently from the selected offer. */
+/**
+ * Display the organization's access independently from the selected offer.
+ */
 function SubscriptionHeader({
   checkout,
   canManage,
@@ -109,7 +112,9 @@ interface GoPrices {
   annual?: SubscriptionPlanPrice;
 }
 
-/** Show the monthly equivalent and full recurring price for the selected cycle. */
+/**
+ * Show the monthly equivalent and full recurring price for the selected cycle.
+ */
 function GoCheckoutCard({
   monthly,
   annual,
@@ -197,7 +202,9 @@ function GoCheckoutCard({
   );
 }
 
-/** Manage the current plan using the subscriber's own price, including legacy rates. */
+/**
+ * Manage the current plan using the subscriber's own price, including legacy rates.
+ */
 function CurrentPlanCard({
   subscription,
   monthly,
@@ -227,7 +234,9 @@ function CurrentPlanCard({
   const sameCycle = annualPlan ? annual : monthly;
   const nextPrice = isGo ? otherCycle : (sameCycle ?? otherCycle);
 
-  /** Ask for confirmation before restoring auto-renewal. */
+  /**
+   * Ask for confirmation before restoring auto-renewal.
+   */
   function resume() {
     openAlert('resume-main-subscription', {
       endsAt: formatSubscriptionEndDate(subscription),
@@ -282,7 +291,7 @@ function CurrentPlanCard({
             className={ending ? styles.link : styles.primary}
             minimal={ending}
             intent={Intent.PRIMARY}
-            endIcon="arrow-top-right"
+            endIcon={<ArrowUpRightIcon />}
             onClick={openPortal}
             loading={pending}
           >
@@ -316,19 +325,27 @@ export function Subscription() {
   const { mutateAsync: createPortalSession, isPending } =
     useCreateStripePortalSession();
   const goPlan = plans.find(
-    /** Only offer the plan named on the checkout button. */
+    /**
+     * Only offer the plan named on the checkout button.
+     */
     (plan) => plan.slug === 'go',
   );
   const monthly = goPlan?.prices.find(
-    /** Select the monthly price for the Go offer. */
+    /**
+     * Select the monthly price for the Go offer.
+     */
     (price) => price.interval === 'month' && price.intervalCount === 1,
   );
   const annual = goPlan?.prices.find(
-    /** Select the annual price independently of catalog order. */
+    /**
+     * Select the annual price independently of catalog order.
+     */
     (price) => price.interval === 'year' && price.intervalCount === 1,
   );
 
-  /** Launch the hosted portal for invoices and payment methods once its URL is ready. */
+  /**
+   * Launch the hosted portal for invoices and payment methods once its URL is ready.
+   */
   async function openPortal() {
     if (isPending) return;
     try {
@@ -342,7 +359,9 @@ export function Subscription() {
     }
   }
 
-  /** Confirm cancellation separately from other billing actions. */
+  /**
+   * Confirm cancellation separately from other billing actions.
+   */
   function cancel() {
     openAlert('cancel-main-subscription', {
       endsAt: mainSubscription && formatSubscriptionEndDate(mainSubscription),

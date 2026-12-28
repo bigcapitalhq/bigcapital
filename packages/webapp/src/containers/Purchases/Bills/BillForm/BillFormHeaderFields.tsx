@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Theme } from '@xstyled/emotion';
@@ -15,7 +16,6 @@ import { Stack, FormattedMessage as T } from '@/components';
 import {
   FFormGroup,
   FieldRequiredHint,
-  Icon,
   VendorDrawerLink,
   VendorsSelect,
   FDateInput,
@@ -73,7 +73,7 @@ function BillFormHeader() {
           name={'billDate'}
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
-          inputProps={{ leftIcon: <Icon icon={'date-range'} /> }}
+          inputProps={{ leftIcon: <CalendarIcon /> }}
           fill
           fastField
         />
@@ -91,7 +91,7 @@ function BillFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
           }}
           fill
           fastField

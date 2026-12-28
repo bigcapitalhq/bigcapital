@@ -345,7 +345,9 @@ export class ProfitLossSheetRepository extends flow(FinancialDatePeriods)(
       groupBy: datePeriodsType ?? 'month',
     });
 
-  /** Applies the same ledger scope to report totals and period columns. */
+  /**
+   * Applies the same ledger scope to report totals and period columns.
+   */
   private get transactionFilters() {
     return {
       branchesIds: this.query.query.branchesIds,

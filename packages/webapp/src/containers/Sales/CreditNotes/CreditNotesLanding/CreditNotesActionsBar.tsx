@@ -8,6 +8,16 @@ import {
   MenuDivider,
   MenuItem,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PencilIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import intl from 'react-intl-universal';
@@ -21,7 +31,6 @@ import type { WithCreditNotesActionsProps } from './withCreditNotesActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
-  Icon,
   Can,
   FormattedMessage as T,
   DashboardActionViewsList,
@@ -112,7 +121,9 @@ function CreditNotesActionsBarInner({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'CreditNote' });
   };
 
-  /** Opens credit note preferences from the list toolbar. */
+  /**
+   * Opens credit note preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/credit-notes');
   };
@@ -129,7 +140,7 @@ function CreditNotesActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -153,7 +164,7 @@ function CreditNotesActionsBarInner({
         <Can I={CreditNoteAction.Create} a={AbilitySubject.CreditNote}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'credit_note.label.new_credit_note'} />}
             onClick={handleClickNewCreateNote}
           />
@@ -175,19 +186,19 @@ function CreditNotesActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -213,7 +224,7 @@ function CreditNotesActionsBarInner({
           )}
         >
           <MenuItem
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id="customize_templates" />}
             onClick={handleCustomizeBtnClick}
           />
@@ -221,7 +232,7 @@ function CreditNotesActionsBarInner({
             <>
               <MenuDivider />
               <MenuItem
-                icon={<Icon icon="settings-18" />}
+                icon={<GearIcon />}
                 text={<T id="preferences" />}
                 onClick={handlePreferencesClick}
               />
@@ -231,7 +242,7 @@ function CreditNotesActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

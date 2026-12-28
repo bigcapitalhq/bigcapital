@@ -28,7 +28,9 @@ export class SubscriptionAccessGuard implements CanActivate {
     private readonly subscriptionAccess: SubscriptionAccessService,
   ) {}
 
-  /** Checks the plan and request method before calling the controller. */
+  /**
+   * Checks the plan and request method before calling the controller.
+   */
   public async canActivate(context: ExecutionContext): Promise<boolean> {
     // Subscription access only applies to HTTP routes.
     if (context.getType() !== 'http') {

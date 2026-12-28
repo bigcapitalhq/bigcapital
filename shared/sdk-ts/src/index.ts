@@ -30,6 +30,7 @@ export * from './tracking-categories';
 export * from './roles';
 export * from './users';
 export * from './dashboard';
+export * from './feedback';
 export * from './settings';
 export * from './organization';
 export * from './subscription';

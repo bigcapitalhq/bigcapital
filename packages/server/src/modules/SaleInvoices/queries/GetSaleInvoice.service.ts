@@ -4,6 +4,7 @@ import { Knex } from 'knex';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
 import { SaleInvoice } from '../models/SaleInvoice';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
+import { attachInvoiceSalesChannels } from './attachInvoiceSalesChannels';
 import { CommandSaleInvoiceValidators } from '../commands/CommandSaleInvoiceValidators.service';
 import { events } from '@/common/events/events';
 import { Features } from '@/common/types/Features';
@@ -24,10 +25,10 @@ export class GetSaleInvoice {
   ) {}
 
   /**
-   * Retrieve sale invoice with associated entries.
-   * @param {Number} saleInvoiceId -
-   * @param {ISystemUser} authorizedUser -
-   * @return {Promise<ISaleInvoice>}
+   * Retrieves invoice details for internal use without counting a view.
+   * @param saleInvoiceId - The invoice to load.
+   * @param trx - The transaction used for the lookup, when available.
+   * @return The invoice and its associated entries.
    */
   public async getSaleInvoice(
     saleInvoiceId: number,
@@ -58,14 +59,21 @@ export class GetSaleInvoice {
       new SaleInvoiceTransformer(),
       { includeBatches: Boolean(isBatchTrackingEnabled) },
     );
-    const eventPayload = {
-      saleInvoiceId,
-    };
-    // Triggers the `onSaleInvoiceItemViewed` event.
-    await this.eventPublisher.emitAsync(
-      events.saleInvoice.onViewed,
-      eventPayload,
-    );
+    await attachInvoiceSalesChannels(trx ?? this.saleInvoiceModel().knex(), [
+      transformed,
+    ]);
     return transformed;
+  }
+
+  /**
+   * Counts a successful request for the invoice details once.
+   */
+  public async viewSaleInvoice(saleInvoiceId: number) {
+    const invoice = await this.getSaleInvoice(saleInvoiceId);
+    // Triggers the `onSaleInvoiceItemViewed` event.
+    await this.eventPublisher.emitAsync(events.saleInvoice.onViewed, {
+      saleInvoiceId,
+    });
+    return invoice;
   }
 }

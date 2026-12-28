@@ -1,7 +1,6 @@
 import { ImportFileUploadService } from './ImportFileUpload';
 import { ImportFileMapping } from './ImportFileMapping';
-import { ImportMappingAttr } from './interfaces';
-import { ImportFileProcess } from './ImportFileProcess';
+import type { ImportFormat, ImportMappingAttr } from './interfaces';
 import { ImportFilePreview } from './ImportFilePreview';
 import { ImportSampleService } from './ImportSample';
 import { ImportFileMeta } from './ImportFileMeta';
@@ -10,46 +9,50 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class ImportResourceApplication {
+  /**
+   * Delegate each import operation to the service responsible for its lifecycle.
+   */
   constructor(
     private readonly importFileService: ImportFileUploadService,
     private readonly importMappingService: ImportFileMapping,
-    private readonly importProcessService: ImportFileProcess,
-    private readonly ImportFilePreviewService: ImportFilePreview,
+    private readonly importFilePreviewService: ImportFilePreview,
     private readonly importSampleService: ImportSampleService,
     private readonly importMetaService: ImportFileMeta,
     private readonly importProcessCommit: ImportFileProcessCommit,
   ) {}
 
   /**
-   * Reads the imported file and stores the import file meta under unqiue id.
+   * Passes the uploaded file and its accepted format to the upload service.
    * @param {string} resource - Resource name.
-   * @param {string} fileName - File name.
+   * @param {string} filename - File name.
+   * @param format - Format associated with the accepted MIME type.
    * @returns {Promise<ImportFileUploadPOJO>}
    */
-  public async import(
+  public import(
     resource: string,
     filename: string,
     params: Record<string, any>,
+    format: ImportFormat,
   ) {
-    return this.importFileService.import(resource, filename, params);
+    return this.importFileService.import(resource, filename, params, format);
   }
 
   /**
-   * Mapping the excel sheet columns with resource columns.
-   * @param {number} importId - Import id.
-   * @param {ImportMappingAttr} maps
+   * Passes the column mapping to the mapping service for validation and storage.
+   * @param {string} importId - Import id.
+   * @param {ImportMappingAttr[]} maps
    */
-  public async mapping(importId: string, maps: ImportMappingAttr[]) {
+  public mapping(importId: string, maps: ImportMappingAttr[]) {
     return this.importMappingService.mapping(importId, maps);
   }
 
   /**
-   * Preview the mapped results before process importing.
-   * @param {number} importId - Import id.
+   * Returns the preview summary after the trial import has rolled back.
+   * @param {string} importId - Import id.
    * @returns {Promise<ImportFilePreviewPOJO>}
    */
-  public async preview(importId: string) {
-    return this.ImportFilePreviewService.preview(importId);
+  public preview(importId: string) {
+    return this.importFilePreviewService.preview(importId);
   }
 
   /**

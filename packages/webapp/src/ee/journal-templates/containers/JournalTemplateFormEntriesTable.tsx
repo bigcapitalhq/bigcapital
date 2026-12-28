@@ -1,6 +1,7 @@
 import { BP_Table as BlueprintTable } from '@bigcapitalhq/blueprintjs-react-table';
 import '@bigcapitalhq/blueprintjs-react-table/styles.css';
 import { Button, Intent } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useFormikContext } from 'formik';
 import { useEffect, useMemo } from 'react';
@@ -133,7 +134,7 @@ function RemoveLineCell({ index }: { index: number }) {
       minimal
       small
       intent={Intent.DANGER}
-      icon="trash"
+      icon={<TrashIcon />}
       disabled={disabled}
       aria-label={intl.get('make_journal.entries.remove_row')}
       onClick={() =>

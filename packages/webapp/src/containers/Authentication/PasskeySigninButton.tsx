@@ -1,4 +1,5 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { KeyIcon } from '@blueprintjs/icons/next';
 import { startAuthentication } from '@simplewebauthn/browser';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
@@ -66,7 +67,7 @@ export function PasskeySigninButton({ onSuccess }: PasskeySigninButtonProps) {
   return (
     <PasskeyButton
       type="button"
-      icon="key"
+      icon={<KeyIcon />}
       large={true}
       fill={true}
       intent={Intent.NONE}

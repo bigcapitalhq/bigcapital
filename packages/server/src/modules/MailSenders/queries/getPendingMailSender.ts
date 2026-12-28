@@ -1,7 +1,9 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { MailSender } from '../models/MailSender';
 
-/** Looks up the pending address exclusively in the active tenant. */
+/**
+ * Looks up the pending address exclusively in the active tenant.
+ */
 export async function getPendingMailSender(
   senderModel: typeof MailSender,
   id: number,

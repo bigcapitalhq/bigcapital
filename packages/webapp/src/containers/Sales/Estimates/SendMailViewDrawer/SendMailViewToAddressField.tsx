@@ -1,4 +1,5 @@
 import { Button, MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { FormGroupProps } from '@blueprintjs-formik/core';
 import { SelectOptionProps } from '@blueprintjs-formik/select';
 import { css } from '@emotion/css';
@@ -40,7 +41,7 @@ const createNewItemRenderer = (
 ) => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={'Now contact address'}
       active={active}
       onClick={handleClick}

@@ -17,7 +17,7 @@ export class CreditNoteGLEntriesSubscriber {
    * Writes the GL entries once the credit note transaction created or open.
    * @param {ICreditNoteCreatedPayload|ICreditNoteOpenedPayload} payload -
    */
-  @OnEvent(events.creditNote.onCreated)
+  @OnEvent(events.creditNote.onCreated, { suppressErrors: false })
   public async writeGlEntriesOnceCreditNoteCreated({
     creditNote,
     trx,
@@ -49,16 +49,19 @@ export class CreditNoteGLEntriesSubscriber {
   /**
    * Reverts GL entries once credit note deleted.
    */
-  @OnEvent(events.creditNote.onDeleted)
+  @OnEvent(events.creditNote.onDeleted, { suppressErrors: false })
   public async revertGLEntriesOnceCreditNoteDeleted({
     oldCreditNote,
     creditNoteId,
-    trx: _trx,
+    trx,
   }: ICreditNoteDeletedPayload) {
     // Can't continue if the credit note is not published yet.
     if (!oldCreditNote.isPublished) return;
 
-    await this.creditNoteGLEntries.revertVendorCreditGLEntries(creditNoteId);
+    await this.creditNoteGLEntries.revertVendorCreditGLEntries(
+      creditNoteId,
+      trx,
+    );
   }
 
   /**

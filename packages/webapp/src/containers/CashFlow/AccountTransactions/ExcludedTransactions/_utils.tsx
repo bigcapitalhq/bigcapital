@@ -9,10 +9,14 @@ export type ExcludedTransactionRow = NonNullable<
   id: number;
 };
 
-/** Retrieves the excluded transactions table columns. */
+/**
+ * Retrieves the excluded transactions table columns.
+ */
 export function useExcludedTransactionsColumns() {
   return useMemo(
-    /** Uses just the common bank feed details and amounts. */
+    /**
+     * Uses just the common bank feed details and amounts.
+     */
     () => createBankFeedColumns<ExcludedTransactionRow>(),
     [],
   );

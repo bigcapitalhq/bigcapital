@@ -8,7 +8,9 @@ interface LicenseValidationResponse {
 
 @Injectable()
 export class EnterpriseLicenseClient {
-  /** Checks the key with Bigcapital Licensing for activation and background refreshes. */
+  /**
+   * Checks the key with Bigcapital Licensing for activation and background refreshes.
+   */
   async validate(licenseKey: string): Promise<boolean> {
     try {
       const response = await fetch(LICENSE_VALIDATION_URL, {

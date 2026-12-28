@@ -108,7 +108,9 @@ function AccountsChartProvider({
   );
 }
 
-/** Returns the current chart results, filter state and search controls. */
+/**
+ * Returns the current chart results, filter state and search controls.
+ */
 const useAccountsChartContext = (): AccountsChartContextValue => {
   const ctx = React.useContext(AccountsChartContext);
   if (!ctx) {

@@ -120,7 +120,9 @@ export class TriggerRecognizedTransactionsSubscriber {
     );
   }
 
-  /** Applies existing rules only to the bank transactions created by this import. */
+  /**
+   * Applies existing rules only to the bank transactions created by this import.
+   */
   @OnEvent(events.import.onImportCommitted)
   async triggerRecognizeTransactionsOnImportCommitted({
     meta,

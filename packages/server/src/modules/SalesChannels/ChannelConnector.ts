@@ -1,0 +1,59 @@
+import type { OrderSnapshot } from './ChannelOrderPreview';
+import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
+import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
+
+/** Restrict a posting check to a webhook order or the register rows just restored. */
+export type ChannelAutoPostSelection =
+  | { orderId: string }
+  | { recordIds: number[] };
+
+/** Describes a product from one incoming order without changing the saved accounting evidence. */
+export interface ChannelProduct {
+  orderId: string;
+  productId: string;
+  name: string;
+  sku: string;
+  sellPrice?: number;
+  sellDescription?: string;
+}
+
+/** Provider-specific evidence used by both preview and locked approval. */
+export interface ChannelRules {
+  readonly name: string;
+  readonly taxKey: RegExp;
+}
+
+/** The authenticated controller supplies a connector, never a provider selected by request data. */
+export interface ChannelConnector {
+  readonly provider: SalesChannelProvider;
+  readonly rules: ChannelRules;
+  /** Reports connection options without reading any remote data. */
+  settings(): Pick<
+    SalesChannelDto,
+    'configured' | 'authorizationAvailable' | 'suggestedStoreUrl'
+  >;
+  /** Identifies orders awaiting collection at the source. */
+  isWaiting(status: string): boolean;
+  /** Names an invoice using the permanent order identity. */
+  invoiceReference(channelId: number, orderId: string): string;
+  /** Preserves the provider's payment deduplication scope. */
+  transactionClaim(transactionId: string): string;
+  /** Reads a complete channel preview before the shared register takes any locks. */
+  scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
+  /** Retrieves item details for unlinked products before the register takes any locks. */
+  products?(
+    store: SalesChannel,
+    orders: OrderSnapshot[],
+  ): Promise<ChannelProduct[]>;
+  /** Revalidates the original provider order before entering the tenant posting transaction. */
+  changedOrder(store: SalesChannel, orderId: string): Promise<OrderSnapshot>;
+  /** Requests an immediate catch-up after a paused connection resumes. */
+  requestSync(channelId: number): Promise<void>;
+  /** Schedule a background readiness check after the triggering changes have committed. */
+  requestAutoPost(
+    channelId: number,
+    selection?: ChannelAutoPostSelection,
+  ): Promise<void>;
+  /** Removes the installation binding and credentials while retaining import history. */
+  disconnect(store: SalesChannel): Promise<void>;
+}

@@ -4,7 +4,9 @@ import { usePendingTransactionsContext } from './PendingTransactionsTableBoot';
 import type { PendingTransactionRow } from './PendingTransactionsTableBoot';
 import { getRowId } from '@/components/Datatable/blueprintTable';
 
-/** Displays the read-only pending transactions in the shared virtualized bank feed. */
+/**
+ * Displays the read-only pending transactions in the shared virtualized bank feed.
+ */
 export function PendingTransactionsDataTable() {
   // Retrieve table columns.
   const columns = usePendingTransactionsTableColumns();

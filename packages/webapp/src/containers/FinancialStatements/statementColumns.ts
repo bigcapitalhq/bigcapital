@@ -32,7 +32,9 @@ export interface StatementColumn {
 
 type ColumnMapper = (column: ReportColumn) => StatementColumn;
 
-/** Keeps column construction in sync with the current report table. */
+/**
+ * Keeps column construction in sync with the current report table.
+ */
 export function useStatementColumns<Row>(
   table: { columns: ReportColumn[]; rows: Row[] } | undefined,
   buildColumns: (columns: ReportColumn[], rows: Row[]) => StatementColumn[],
@@ -43,26 +45,34 @@ export function useStatementColumns<Row>(
   );
 }
 
-/** Maps a server column key and label to a display header. */
+/**
+ * Maps a server column key and label to a display header.
+ */
 export const statementColumnHeader = (column: ReportColumn) => ({
   key: column.key,
   Header: column.label,
 });
 
-/** Connects a column to the indexed value in each report row. */
+/**
+ * Connects a column to the indexed value in each report row.
+ */
 export const statementCellColumn = (column: ReportColumn) => ({
   ...statementColumnHeader(column),
   accessor: `cells[${column.cellIndex}].value`,
 });
 
-/** Keeps the account column visible during horizontal scrolling. */
+/**
+ * Keeps the account column visible during horizontal scrolling.
+ */
 export const statementAccountColumn = (column: ReportColumn) => ({
   ...statementCellColumn(column),
   sticky: Align.Left,
   textOverview: true,
 });
 
-/** Centers a period or total header over its child columns. */
+/**
+ * Centers a period or total header over its child columns.
+ */
 export const statementColumnGroup = (
   column: ReportColumn,
   mapChild: ColumnMapper,
@@ -88,7 +98,9 @@ interface FinancialColumnOptions {
   fallback: ColumnMapper;
 }
 
-/** Creates the column mapper for Balance Sheet and Profit & Loss. */
+/**
+ * Creates the column mapper for Balance Sheet and Profit & Loss.
+ */
 function financialColumns({
   spacing,
   percentageKeys,
@@ -97,7 +109,9 @@ function financialColumns({
   const moneyKeys = new Set<string>([...comparisonKeys, ...percentageKeys]);
 
   return (columns: ReportColumn[], rows: unknown[]): StatementColumn[] => {
-    /** Sizes a value column using its displayed amounts and optional label. */
+    /**
+     * Sizes a value column using its displayed amounts and optional label.
+     */
     const valueColumn = (column: ReportColumn, label = column.label) => {
       const cell = statementCellColumn(column);
 
@@ -115,19 +129,25 @@ function financialColumns({
       };
     };
 
-    /** Uses the server key for sortable totals and comparisons. */
+    /**
+     * Uses the server key for sortable totals and comparisons.
+     */
     const sortableValue: ColumnMapper = (column) => ({
       ...valueColumn(column),
       id: column.key,
     });
 
-    /** Uses the cell accessor as the unique ID within date groups. */
+    /**
+     * Uses the cell accessor as the unique ID within date groups.
+     */
     const datePeriodValue: ColumnMapper = (column) => ({
       ...valueColumn(column),
       disableSortBy: true,
     });
 
-    /** Adds the comparison columns when the total has a group header. */
+    /**
+     * Adds the comparison columns when the total has a group header.
+     */
     const totalColumn: ColumnMapper = (column) =>
       column.children?.length
         ? {
@@ -136,13 +156,17 @@ function financialColumns({
           }
         : { ...sortableValue(column), disableSortBy: false };
 
-    /** Maps totals and the supported comparison or percentage columns. */
+    /**
+     * Maps totals and the supported comparison or percentage columns.
+     */
     const totalChild: ColumnMapper = (column) =>
       column.key === 'total' || moneyKeys.has(column.key)
         ? sortableValue(column)
         : fallback(column);
 
-    /** Maps the account heading, total, or selected date period. */
+    /**
+     * Maps the account heading, total, or selected date period.
+     */
     const mapColumn: ColumnMapper = (column) => {
       if (column.key === 'name') {
         return {

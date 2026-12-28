@@ -1,10 +1,14 @@
 import { Intent, Button, Tooltip } from '@blueprintjs/core';
-import { Form } from 'formik';
+import { LockIcon, LockOpenIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import { AuthSubmitButton, AuthenticationLoadingOverlay } from './_components';
+import {
+  AuthForm,
+  AuthSubmitButton,
+  AuthenticationLoadingOverlay,
+} from './_components';
 import {
   FFormGroup,
   FInputGroup,
@@ -27,7 +31,7 @@ export function RegisterForm({ isSubmitting }: { isSubmitting: boolean }) {
   const lockButton = (
     <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
-        icon={showPassword ? 'unlock' : 'lock'}
+        icon={showPassword ? <LockOpenIcon /> : <LockIcon />}
         intent={Intent.WARNING}
         minimal={true}
         onClick={handleLockClick}
@@ -93,6 +97,6 @@ const TermsConditionsText = styled.p`
   margin-bottom: 1.4rem;
 `;
 
-const RegisterFormRoot = styled(Form)`
+const RegisterFormRoot = styled(AuthForm)`
   position: relative;
 `;

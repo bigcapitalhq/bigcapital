@@ -1,8 +1,8 @@
 import { Button, Intent, Tooltip } from '@blueprintjs/core';
-import { Form } from 'formik';
+import { LockIcon, LockOpenIcon } from '@blueprintjs/icons/next';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
-import { AuthSubmitButton } from './_components';
+import { AuthForm, AuthSubmitButton } from './_components';
 import { FFormGroup, FInputGroup, FCheckbox, T } from '@/components';
 
 /**
@@ -19,7 +19,7 @@ export function LoginForm({ isSubmitting }: { isSubmitting: boolean }) {
   const lockButton = (
     <Tooltip content={`${showPassword ? 'Hide' : 'Show'} Password`}>
       <Button
-        icon={showPassword ? 'unlock' : 'lock'}
+        icon={showPassword ? <LockOpenIcon /> : <LockIcon />}
         intent={Intent.WARNING}
         minimal={true}
         onClick={handleLockClick}
@@ -29,7 +29,7 @@ export function LoginForm({ isSubmitting }: { isSubmitting: boolean }) {
   );
 
   return (
-    <Form>
+    <AuthForm>
       <FFormGroup name={'crediential'} label={intl.get('email_address')}>
         <FInputGroup name={'crediential'} large={true} />
       </FFormGroup>
@@ -56,6 +56,6 @@ export function LoginForm({ isSubmitting }: { isSubmitting: boolean }) {
       >
         <T id={'log_in'} />
       </AuthSubmitButton>
-    </Form>
+    </AuthForm>
   );
 }

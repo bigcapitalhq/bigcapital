@@ -58,7 +58,9 @@ export class BudgetVsActualQuery {
     return this.query.numberFormat;
   }
 
-  /** Indicates whether the filter restricts accounts by budget membership or activity. */
+  /**
+   * Indicates whether the filter restricts accounts by budget membership or activity.
+   */
   public hasAccountFilter = (): boolean =>
     Boolean(this.query.budgetAccounts || this.query.noneTransactions);
 

@@ -16,12 +16,16 @@ interface AccountTransactionsAllProps
     'resetCategorizedTransactionsSelected'
   > {}
 
-/** Displays the account register and clears its bulk selection when leaving the tab. */
+/**
+ * Displays the account register and clears its bulk selection when leaving the tab.
+ */
 function AccountTransactionsAllRoot({
   resetCategorizedTransactionsSelected,
 }: AccountTransactionsAllProps) {
   useEffect(
-    /** Clears the toolbar selection when the register unmounts. */
+    /**
+     * Clears the toolbar selection when the register unmounts.
+     */
     () => () => {
       resetCategorizedTransactionsSelected();
     },

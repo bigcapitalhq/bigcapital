@@ -7,7 +7,9 @@ import { ICommandCashflowDeletingPayload } from '../types/BankingTransactions.ty
 
 @Injectable()
 export class PreventDeleteTransactionOnDeleteSubscriber {
-  /** Only Uncategorize may remove a generated cashflow, after clearing all feed links. */
+  /**
+   * Only Uncategorize may remove a generated cashflow, after clearing all feed links.
+   */
   @OnEvent(events.cashflow.onTransactionDeleting, { suppressErrors: false })
   public async preventDeleteCategorizedTransaction({
     oldCashflowTransaction,

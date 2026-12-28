@@ -45,7 +45,9 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
       mapNode: (row: IBudgetVsActualStatementRow) => ITableRow,
     ) => ITableRow[];
 
-    /** Builds cell accessors in the same order as the displayed leaf columns. */
+    /**
+     * Builds cell accessors in the same order as the displayed leaf columns.
+     */
     private getRowAccessors = (
       field: 'accountAccessor' | 'totalAccessor',
     ): IColumnMapperMeta[] =>
@@ -56,7 +58,9 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
         A.map((leaf) => ({ key: leaf.key, accessor: leaf[field] })),
       );
 
-    /** Maps a statement label and its formatted values to table cells. */
+    /**
+     * Maps a statement label and its formatted values to table cells.
+     */
     private statementNodeTableRowMapper =
       (accessors: IColumnMapperMeta[]) =>
       ({
@@ -72,7 +76,9 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
           nodeType,
         );
 
-    /** Maps the statement tree to table rows with closing subtotals. */
+    /**
+     * Maps the statement tree to table rows with closing subtotals.
+     */
     private statementNodesToTableRows = (
       rows: IBudgetVsActualStatementRow[],
     ): ITableRow[] =>
@@ -83,7 +89,9 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
         ),
       );
 
-    /** Maps a mixed budget's account row to cells and a stable row ID. */
+    /**
+     * Maps a mixed budget's account row to cells and a stable row ID.
+     */
     private accountTableRowMapper =
       (accessors: IColumnMapperMeta[]) =>
       (account: IBudgetVsActualAccountRow): ITableRow =>
@@ -92,14 +100,18 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
           rowTypes: [BUDGET_VS_ACTUAL_ROW_TYPE.ACCOUNT],
         });
 
-    /** Builds the grand Total row displayed for mixed budgets. */
+    /**
+     * Builds the grand Total row displayed for mixed budgets.
+     */
     private totalTableRow = (): ITableRow =>
       tableRowMapper(this.data.totals, this.getRowAccessors('totalAccessor'), {
         id: 'TOTAL',
         rowTypes: [BUDGET_VS_ACTUAL_ROW_TYPE.TOTAL],
       });
 
-    /** Builds the flat account list and appends the grand Total row. */
+    /**
+     * Builds the flat account list and appends the grand Total row.
+     */
     private mixedBudgetTableRows = (): ITableRow[] =>
       pipe(
         this.data.accounts,
@@ -109,7 +121,9 @@ export const BudgetVsActualTableRows = <T extends GConstructor<FinancialSheet>>(
         A.append(this.totalTableRow()),
       );
 
-    /** Selects the grouped or mixed-budget layout for the table and exports. */
+    /**
+     * Selects the grouped or mixed-budget layout for the table and exports.
+     */
     public tableData = (): ITableRow[] =>
       pipe(
         this.data.rows,

@@ -9,12 +9,16 @@ export class EnterpriseLicenseStatus {
 
   constructor(private readonly emitter: EventEmitter2) {}
 
-  /** The server starts locked until this process validates the installation key. */
+  /**
+   * The server starts locked until this process validates the installation key.
+   */
   isActive(): boolean {
     return this.active;
   }
 
-  /** Records the result in memory and notifies all dashboards when access changes. */
+  /**
+   * Records the result in memory and notifies all dashboards when access changes.
+   */
   setActive(active: boolean): void {
     if (this.active === active) return;
     this.active = active;

@@ -13,7 +13,9 @@ interface SendViewPreviewHeaderProps {
   subject: string;
 }
 
-/** Previews the selected sender and recipients as the draft changes. */
+/**
+ * Previews the selected sender and recipients as the draft changes.
+ */
 export function SendViewPreviewHeader({
   mailState,
   subject,
@@ -24,7 +26,9 @@ export function SendViewPreviewHeader({
   const isDarkmode = useIsDarkMode();
   const addressColor = isDarkmode ? 'rgba(255, 255, 255, 0.6)' : '#738091';
 
-  /** Matches the sender address selected in the draft. */
+  /**
+   * Matches the sender address selected in the draft.
+   */
   function isSelectedSender(sender: MailAddress) {
     return sender.mail === from[0];
   }
@@ -84,7 +88,9 @@ export function SendViewPreviewHeader({
   );
 }
 
-/** Formats the addresses for the preview's email header. */
+/**
+ * Formats the addresses for the preview's email header.
+ */
 function formatAddresses(addresses: string[]): string {
   return addresses.length ? `<${addresses.join('> <')}>` : '';
 }

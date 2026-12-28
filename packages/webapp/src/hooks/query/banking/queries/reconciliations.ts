@@ -63,7 +63,9 @@ const invalidateReconciliation = (
   }
 };
 
-/** Refreshes the statement, register and report when a reconciliation is finished or undone. */
+/**
+ * Refreshes the statement, register and report when a reconciliation is finished or undone.
+ */
 function invalidateReconciliationStatus(
   queryClient: QueryClient,
   { accountId, id }: BankReconciliationResponse,

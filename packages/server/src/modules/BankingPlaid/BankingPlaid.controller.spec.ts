@@ -6,7 +6,9 @@ import { PlanSubscription } from '@/modules/Subscription/models/PlanSubscription
 import { DeploymentMode } from '@/utils/deployment';
 import { BankingPlaidController } from './BankingPlaid.controller';
 
-/** Exercises the actual controller metadata and access guard without contacting Plaid. */
+/**
+ * Exercises the actual controller metadata and access guard without contacting Plaid.
+ */
 function checkConnection(
   method: keyof BankingPlaidController,
   subscription?: PlanSubscription,
@@ -42,7 +44,9 @@ describe('Plaid bank connections', () => {
 
   it.each(['getLinkToken', 'exchangeToken'] as const)(
     'requires a paid subscription for %s on Cloud',
-    /** Neither a local Go record nor an expired plan can unlock Plaid Link. */
+    /**
+     * Neither a local Go record nor an expired plan can unlock Plaid Link.
+     */
     async (method) => {
       const local = PlanSubscription.fromJson({ slug: 'main', endsAt: null });
       const canceled = PlanSubscription.fromJson({
@@ -64,7 +68,9 @@ describe('Plaid bank connections', () => {
 
   it.each(['getLinkToken', 'exchangeToken'] as const)(
     'keeps %s available to subscribers and self-hosted installations',
-    /** Both deployments retain their existing access to Plaid. */
+    /**
+     * Both deployments retain their existing access to Plaid.
+     */
     async (method) => {
       const paid = PlanSubscription.fromJson({
         slug: 'main',

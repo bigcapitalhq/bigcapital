@@ -1,23 +1,39 @@
 @import '@/style/variables.scss';
 
+.app-boot-error,
 .bigcapital-loading {
-  height: 100%;
-  width: 100%;
   position: fixed;
+  inset: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--color-splash-screen-background);
   z-index: $zindex-dashboard-splash-screen;
+}
 
-  .center {
-    width: auto;
-    margin: auto;
-    display: flex;
-    flex-direction: column;
+.bigcapital-loading {
+  &[aria-hidden='true'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity 160ms ease-out,
+        visibility 160ms;
+    }
   }
 
-  .text {
-    margin-top: 12px;
-    opacity: 0.85;
-    display: none;
+  svg {
+    width: min(228px, 80vw);
+    height: auto;
+  }
+
+  body.#{$ns}-dark & svg {
+    opacity: 0.5;
+
+    path {
+      fill: #fff;
+    }
   }
 }

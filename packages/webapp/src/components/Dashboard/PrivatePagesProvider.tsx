@@ -1,5 +1,6 @@
 import React from 'react';
-import { useApplicationBoot } from '@/components';
+import { useApplicationBoot } from './DashboardBoot';
+import { AppBootError, SplashScreen } from './SplashScreen';
 import { useAuthMetadata } from '@/hooks/query/authentication';
 
 interface PrivatePagesProviderProps {
@@ -10,10 +11,15 @@ interface PrivatePagesProviderProps {
  * Private pages provider.
  */
 export function PrivatePagesProvider({ children }: PrivatePagesProviderProps) {
-  const { isLoading: isAppBootLoading } = useApplicationBoot();
-  const { isLoading: isAuthMetaLoading } = useAuthMetadata();
+  const app = useApplicationBoot();
+  const auth = useAuthMetadata();
 
-  const isLoading = isAppBootLoading || isAuthMetaLoading;
+  if (app.isError || auth.isLoadingError) {
+    return <AppBootError />;
+  }
+  if (app.isLoading || auth.isPending) {
+    return <SplashScreen />;
+  }
 
-  return <React.Fragment>{!isLoading ? children : null}</React.Fragment>;
+  return <>{children}</>;
 }

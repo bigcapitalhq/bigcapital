@@ -29,7 +29,9 @@ export class CloseSaleReceipt {
     private readonly saleReceiptModel: TenantModelProxy<typeof SaleReceipt>,
   ) {}
 
-  /** Closes the locked receipt only if it is still a draft without reconciled postings. */
+  /**
+   * Closes the locked receipt only if it is still a draft without reconciled postings.
+   */
   public async closeSaleReceipt(saleReceiptId: number): Promise<void> {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       const oldSaleReceipt = await this.saleReceiptModel()

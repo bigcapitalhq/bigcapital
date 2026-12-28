@@ -1,5 +1,5 @@
 import { Button, Menu, Popover } from '@blueprintjs/core';
-import { Icon } from '../Icon';
+import { GearIcon } from '@blueprintjs/icons/next';
 import type { ReactNode } from 'react';
 
 interface DashboardPreferencesButtonProps {
@@ -7,7 +7,9 @@ interface DashboardPreferencesButtonProps {
   children: ReactNode;
 }
 
-/** Opens the menu supplied by the page from a gear button in the toolbar. */
+/**
+ * Opens the menu supplied by the page from a gear button in the toolbar.
+ */
 export function DashboardPreferencesButton({
   'aria-label': ariaLabel,
   children,
@@ -21,7 +23,7 @@ export function DashboardPreferencesButton({
     >
       <Button
         minimal
-        icon={<Icon icon="cog-16" />}
+        icon={<GearIcon />}
         aria-label={ariaLabel}
         aria-haspopup="menu"
       />

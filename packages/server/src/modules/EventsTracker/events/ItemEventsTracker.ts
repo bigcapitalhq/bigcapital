@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import type {
@@ -11,7 +11,6 @@ import type {
 } from '@/interfaces/Item';
 import { EventTrackerService } from '../EventTracker.service';
 import { events } from '@/common/events/events';
-import { runAfterTransaction } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import {
   ITEM_EVENT_CREATED,
   ITEM_EVENT_EDITED,
@@ -24,7 +23,9 @@ import {
   ITEM_IMAGE_DELETED,
 } from '../event-tracker';
 
-/** Detect changes in the relative order of retained photos, ignoring additions and removals. */
+/**
+ * Detect changes in the relative order of retained photos, ignoring additions and removals.
+ */
 function hasReorderedImages({
   oldImages,
   imageOrder,
@@ -42,9 +43,9 @@ function hasReorderedImages({
 
 @Injectable()
 export class ItemEventsTracker {
-  private readonly logger = new Logger(ItemEventsTracker.name);
-
-  /** Use the shared tracker for workspace and user attribution. */
+  /**
+   * Use the shared tracker for workspace and user attribution.
+   */
   constructor(public readonly posthog: EventTrackerService) {}
 
   @OnEvent(events.item.onCreated)
@@ -79,7 +80,9 @@ export class ItemEventsTracker {
     });
   }
 
-  /** Count each uploaded batch once, including uploads to the unlinked library. */
+  /**
+   * Count each uploaded batch once, including uploads to the unlinked library.
+   */
   @OnEvent(events.itemImage.onAdded)
   public handleTrackItemImagesAddedEvent({
     itemId,
@@ -92,7 +95,9 @@ export class ItemEventsTracker {
     });
   }
 
-  /** Track each change made by a gallery save, skipping unchanged selections. */
+  /**
+   * Track each change made by a gallery save, skipping unchanged selections.
+   */
   @OnEvent(events.itemImage.onLinked)
   public handleTrackItemImagesLinkedEvent(payload: IItemImagesLinkedPayload) {
     const { trx, links, removedImageIds, oldImages, images } = payload;
@@ -117,7 +122,9 @@ export class ItemEventsTracker {
     }
   }
 
-  /** Count permanent deletions separately from pictures returned to the library. */
+  /**
+   * Count permanent deletions separately from pictures returned to the library.
+   */
   @OnEvent(events.itemImage.onDeleted)
   public handleTrackItemImageDeletedEvent({
     trx,
@@ -128,22 +135,15 @@ export class ItemEventsTracker {
     });
   }
 
-  /** Capture only aggregate image properties after the tenant transaction commits. */
+  /**
+   * Capture only aggregate image properties after the tenant transaction commits.
+   */
   private trackImageEvent(
     trx: Knex.Transaction,
     event: string,
     properties: Record<string, number | boolean>,
   ) {
-    runAfterTransaction(
-      trx,
-      /** Isolate tracking and identity lookup failures from the item operation. */
-      async () => {
-        try {
-          await this.posthog.trackEvent({ event, properties });
-        } catch {
-          this.logger.warn(`Could not track PostHog event "${event}".`);
-        }
-      },
-    );
+    // The shared tracker isolates tracking and identity lookup failures from the item operation.
+    this.posthog.trackEventAfterCommit(trx, { event, properties });
   }
 }

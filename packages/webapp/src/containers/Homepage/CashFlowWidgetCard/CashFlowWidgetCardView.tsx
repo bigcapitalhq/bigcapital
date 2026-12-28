@@ -6,6 +6,7 @@ import {
   Popover,
   PopupKind,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import { Link, useHistory } from 'react-router-dom';
 import { HiddenDashboardChart } from '../DashboardSensitiveData';
@@ -16,7 +17,6 @@ import { CashFlowMetrics } from './CashFlowMetrics';
 import styles from './CashFlowWidgetCard.module.css';
 import type { DashboardAmountFormatter } from '../dashboardFormat';
 import type { DashboardCashFlowResponse } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components/Icon';
 
 export interface CashFlowWidgetAction {
   label: string;
@@ -97,7 +97,7 @@ export function CashFlowWidgetCardView({
             small
             className={cardStyles.actionButton}
             aria-label={actionsLabel}
-            icon={<Icon icon="more-h-16" iconSize={16} aria-hidden />}
+            icon={<DotsThreeIcon aria-hidden />}
           />
         </Popover>
       }

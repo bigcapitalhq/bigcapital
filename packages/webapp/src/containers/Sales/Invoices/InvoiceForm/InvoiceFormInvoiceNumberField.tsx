@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { GearIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -10,7 +11,6 @@ import {
   FFormGroup,
   FormattedMessage as T,
   FieldRequiredHint,
-  Icon,
   InputPrependButton,
   FInputGroup,
 } from '@/components';
@@ -81,7 +81,7 @@ export const InvoiceFormInvoiceNumberField = FF.pipe(
           <InputPrependButton
             buttonProps={{
               onClick: handleInvoiceNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{

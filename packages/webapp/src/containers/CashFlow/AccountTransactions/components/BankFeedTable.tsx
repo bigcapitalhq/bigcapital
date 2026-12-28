@@ -45,7 +45,9 @@ type BankFeedTableProps<T extends BP_RowData> = Pick<
   renderMenu?: (row: { original: T }) => ReactElement | null;
 };
 
-/** Displays a bank feed in a full-height finance card with page-based virtual scrolling. */
+/**
+ * Displays a bank feed in a full-height finance card with page-based virtual scrolling.
+ */
 export function BankFeedTable<T extends BP_RowData>({
   feed,
   loading,
@@ -65,7 +67,9 @@ export function BankFeedTable<T extends BP_RowData>({
     feedTables[feed],
   );
 
-  /** Keeps the categorization checkbox independent of ordinary cell clicks. */
+  /**
+   * Keeps the categorization checkbox independent of ordinary cell clicks.
+   */
   const getCellProps: BP_TableProps<T>['getCellProps'] = ({ column, row }) => {
     if (column.id === 'categorize_include') return;
     return {
@@ -74,14 +78,18 @@ export function BankFeedTable<T extends BP_RowData>({
         column.id === rowLabelColumn ? `${feed}-transaction-row` : undefined,
       onClick: onTransactionClick
         ? onCellDetailClick(
-            /** Opens the clicked transaction or adds it to the current categorization. */
+            /**
+             * Opens the clicked transaction or adds it to the current categorization.
+             */
             () => onTransactionClick(row.original),
           )
         : undefined,
     };
   };
 
-  /** Targets the transaction under the pointer, independent of checked rows. */
+  /**
+   * Targets the transaction under the pointer, independent of checked rows.
+   */
   const bodyContextMenuRenderer: BP_TableProps<T>['bodyContextMenuRenderer'] = (
     context,
   ) => {

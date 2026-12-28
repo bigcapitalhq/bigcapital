@@ -1,4 +1,7 @@
 export const events = {
+  salesChannel: {
+    onPostingUndone: 'onSalesChannelPostingUndone',
+  },
   /**
    * Authentication service.
    */
@@ -68,6 +71,10 @@ export const events = {
    * Organization subscription.
    */
   subscription: {
+    onSubscriptionCheckoutCreated: 'onSubscriptionCheckoutCreated',
+    onSubscriptionCheckoutCompleted: 'onSubscriptionCheckoutCompleted',
+    onSubscriptionCheckoutExpired: 'onSubscriptionCheckoutExpired',
+
     onSubscriptionCancel: 'onSubscriptionCancel',
     onSubscriptionCancelled: 'onSubscriptionCancelled',
 
@@ -767,9 +774,13 @@ export const events = {
 
   // Import files.
   import: {
+    onFileUploaded: 'onImportFileUploaded',
+    onColumnsMapped: 'onImportColumnsMapped',
+    onPreviewed: 'onImportFilePreviewed',
     onProcessing: 'onImportFileProcessing',
     onProcessed: 'onImportFileProcessed',
     onImportCommitted: 'onImportFileCommitted',
+    onFailed: 'onImportFileFailed',
   },
 
   // Branding templates

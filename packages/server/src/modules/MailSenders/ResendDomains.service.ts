@@ -21,21 +21,29 @@ interface ResendDomain {
 
 @Injectable()
 export class ResendDomains {
-  /** Reads the shared Resend credential from server configuration. */
+  /**
+   * Reads the shared Resend credential from server configuration.
+   */
   constructor(private readonly config: ConfigService) {}
 
-  /** Indicates whether this installation has a server-side Resend key. */
+  /**
+   * Indicates whether this installation has a server-side Resend key.
+   */
   get enabled(): boolean {
     return Boolean(this.config.get('mail.resendApiKey'));
   }
 
-  /** Creates a new domain, never adopting a domain already registered on the shared account. */
+  /**
+   * Creates a new domain, never adopting a domain already registered on the shared account.
+   */
   async create(name: string): Promise<ResendDomain> {
     const data = await this.request('POST', '', { name });
     return this.parseDomain(data, name);
   }
 
-  /** Starts verification when requested and reads the actual asynchronous result separately. */
+  /**
+   * Starts verification when requested and reads the actual asynchronous result separately.
+   */
   async get(
     id: string,
     name: string,
@@ -49,7 +57,9 @@ export class ResendDomains {
     return data ? this.parseDomain(data, name, id) : null;
   }
 
-  /** Releases this exact provider ID, treating already removed domains as disconnected. */
+  /**
+   * Releases this exact provider ID, treating already removed domains as disconnected.
+   */
   async remove(id: string): Promise<void> {
     const result = await this.request('DELETE', '/' + encodeURIComponent(id));
     if (result && (result.id !== id || result.deleted !== true)) {
@@ -57,7 +67,9 @@ export class ResendDomains {
     }
   }
 
-  /** Rejects mismatched identities and disables sending for receive-only domains. */
+  /**
+   * Rejects mismatched identities and disables sending for receive-only domains.
+   */
   private parseDomain(
     data: ResendDomain,
     name: string,
@@ -86,7 +98,9 @@ export class ResendDomains {
     };
   }
 
-  /** Bounds provider latency and strips upstream details and credentials from errors. */
+  /**
+   * Bounds provider latency and strips upstream details and credentials from errors.
+   */
   private async request(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,

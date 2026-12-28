@@ -40,7 +40,9 @@ export default function InviteUsersStep({
     [defaultRoleId],
   );
 
-  /** Sends the invitations and keeps failed recipients available for correction. */
+  /**
+   * Sends the invitations and keeps failed recipients available for correction.
+   */
   const handleSubmit = (
     { invites }: InviteFormValues,
     { resetForm, setSubmitting }: FormikHelpers<InviteFormValues>,
@@ -79,7 +81,9 @@ export default function InviteUsersStep({
             touched: { invites: remaining.map(() => ({ email: true })) },
             errors: {
               invites: remaining.map(
-                /** Matches each retained row with its own rejection message. */
+                /**
+                 * Matches each retained row with its own rejection message.
+                 */
                 ({ email }) => ({
                   email: failed.get(email.trim().toLowerCase()),
                 }),

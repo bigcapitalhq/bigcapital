@@ -200,7 +200,9 @@ export class ItemsController extends TenantController {
     return { id: itemId, message: 'The item has been successfully updated.' };
   }
 
-  /** List this organization's available item pictures, newest first. */
+  /**
+   * List this organization's available item pictures, newest first.
+   */
   @Get('images/unlinked')
   @UseGuards(ItemImageLibraryGuard)
   @ApiOperation({ summary: 'List unlinked item pictures.' })
@@ -209,7 +211,9 @@ export class ItemsController extends TenantController {
     return this.itemsApplication.getUnlinkedItemImages();
   }
 
-  /** Store pictures for later selection without requiring an existing item. */
+  /**
+   * Store pictures for later selection without requiring an existing item.
+   */
   @Post('images/unlinked')
   @HttpCode(200)
   @UseGuards(ItemImageLibraryGuard)

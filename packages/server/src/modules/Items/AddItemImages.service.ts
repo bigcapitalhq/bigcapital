@@ -31,7 +31,9 @@ interface UploadedImageObject {
 
 @Injectable()
 export class AddItemImagesService {
-  /** Set up tenant storage, image processing and transactional upload events. */
+  /**
+   * Set up tenant storage, image processing and transactional upload events.
+   */
   constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,
@@ -94,7 +96,9 @@ export class AddItemImagesService {
     }
   }
 
-  /** Only list images that no item in this tenant owns. */
+  /**
+   * Only list images that no item in this tenant owns.
+   */
   public async getUnlinkedItemImages(): Promise<ItemImage[]> {
     return this.itemImageModel()
       .query()
@@ -177,14 +181,18 @@ export class AddItemImagesService {
       }
 
       return await this.uow.withTransaction(
-        /** Insert the whole batch and any immediate item links atomically. */
+        /**
+         * Insert the whole batch and any immediate item links atomically.
+         */
         async (trx: Knex.Transaction) => {
           const payload: IItemImagesAddingPayload = {
             itemId,
             item,
             type,
             files: files.map(
-              /** Report detected file types without passing upload buffers to listeners. */
+              /**
+               * Report detected file types without passing upload buffers to listeners.
+               */
               (file, index) => ({
                 originName: file.originalname,
                 mimeType: uploadedObjects[index].mimeType,
@@ -214,18 +222,24 @@ export class AddItemImagesService {
           let addedImages = inserted;
           if (item) {
             const links = inserted.map(
-              /** Assign the direct upload's role to every picture in the batch. */
+              /**
+               * Assign the direct upload's role to every picture in the batch.
+               */
               ({ id }) => ({ id, type }),
             );
             images = await this.imageLinks.apply(item, links, [], trx);
             const addedIds = new Set(
               links.map(
-                /** Identify the uploaded rows in the refreshed gallery. */
+                /**
+                 * Identify the uploaded rows in the refreshed gallery.
+                 */
                 ({ id }) => id,
               ),
             );
             addedImages = images.filter(
-              /** Exclude pre-existing pictures from the upload notification. */
+              /**
+               * Exclude pre-existing pictures from the upload notification.
+               */
               (image) => addedIds.has(image.id),
             );
           }
@@ -239,7 +253,9 @@ export class AddItemImagesService {
     } catch (error) {
       await this.uploader.deleteObjects(
         uploadedObjects.flatMap(
-          /** Collect both keys for rollback cleanup. */
+          /**
+           * Collect both keys for rollback cleanup.
+           */
           (object) => [object.key, object.thumbnailKey],
         ),
       );

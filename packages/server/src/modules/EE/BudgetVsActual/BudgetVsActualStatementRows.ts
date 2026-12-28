@@ -83,7 +83,9 @@ export const BudgetVsActualStatementRows = <
       periodCount: number,
     ) => GetStatementAccounts;
 
-    /** Builds the statement hierarchy when the selected budget has a type. */
+    /**
+     * Builds the statement hierarchy when the selected budget has a type.
+     */
     public getStatementRows = (
       accountRows: IBudgetVsActualAccountRow[],
       periodCount: number,
@@ -106,7 +108,9 @@ export const BudgetVsActualStatementRows = <
         : budgetRows;
     };
 
-    /** Keeps statement totals and the ancestors of matching accounts. */
+    /**
+     * Keeps statement totals and the ancestors of matching accounts.
+     */
     public filterStatementRows = (matchingIds: ReadonlySet<number>) => {
       const filterRows = A.filterMap<
         IBudgetVsActualStatementRow,
@@ -129,7 +133,9 @@ export const BudgetVsActualStatementRows = <
       return filterRows;
     };
 
-    /** Adds budget values to the source statement's rows and keeps its order. */
+    /**
+     * Adds budget values to the source statement's rows and keeps its order.
+     */
     private getStatementWithActuals = (
       actualRows: IBudgetVsActualActualNode[],
       budgetRows: IBudgetVsActualStatementRow[],
@@ -149,7 +155,9 @@ export const BudgetVsActualStatementRows = <
       )(actualRows);
     };
 
-    /** Maps actual amounts and budget values into a comparison row. */
+    /**
+     * Maps actual amounts and budget values into a comparison row.
+     */
     private actualStatementRowMapper =
       (context: ActualStatementContext) =>
       (actual: IBudgetVsActualActualNode): IBudgetVsActualStatementRow => {
@@ -179,7 +187,9 @@ export const BudgetVsActualStatementRows = <
         };
       };
 
-    /** Uses the source report's numeric amount for the matching period. */
+    /**
+     * Uses the source report's numeric amount for the matching period.
+     */
     private actualPeriodCellMapper =
       (
         actual: IBudgetVsActualActualNode,
@@ -191,7 +201,9 @@ export const BudgetVsActualStatementRows = <
           actual.horizontalTotals?.[index]?.total.amount ?? 0,
         );
 
-    /** Identifies account, section, and calculated rows in either source report. */
+    /**
+     * Identifies account, section, and calculated rows in either source report.
+     */
     private getActualRowType = ({
       nodeType,
     }: IBudgetVsActualActualNode): BUDGET_VS_ACTUAL_ROW_TYPE => {
@@ -203,7 +215,9 @@ export const BudgetVsActualStatementRows = <
         : BUDGET_VS_ACTUAL_ROW_TYPE.SECTION;
     };
 
-    /** Selects the Balance Sheet or Profit & Loss schema for the budget. */
+    /**
+     * Selects the Balance Sheet or Profit & Loss schema for the budget.
+     */
     private getStatementSchema = (
       budgetType: BudgetType,
     ): StatementSection[] =>
@@ -211,7 +225,9 @@ export const BudgetVsActualStatementRows = <
         ? getBalanceSheetSchema()
         : getProfitLossSheetSchema();
 
-    /** Shows calculated rows, sections with children, and sections marked to always show. */
+    /**
+     * Shows calculated rows, sections with children, and sections marked to always show.
+     */
     private isVisibleSection = ({
       schema,
       row,
@@ -222,7 +238,9 @@ export const BudgetVsActualStatementRows = <
           row.children?.length,
       );
 
-    /** Resolves sections in schema order before filtering them for display. */
+    /**
+     * Resolves sections in schema order before filtering them for display.
+     */
     private statementSchemaParser = (
       context: StatementContext,
     ): ((schema: StatementSection[]) => IBudgetVsActualStatementRow[]) =>
@@ -240,7 +258,9 @@ export const BudgetVsActualStatementRows = <
         A.map(({ row }) => row),
       );
 
-    /** Resolves one section using the rows already built for earlier sections. */
+    /**
+     * Resolves one section using the rows already built for earlier sections.
+     */
     private parseStatementSection =
       (context: StatementContext) =>
       (
@@ -253,7 +273,9 @@ export const BudgetVsActualStatementRows = <
         return A.append({ schema, row })(sections);
       };
 
-    /** Builds a section and totals its account rows and nested sections. */
+    /**
+     * Builds a section and totals its account rows and nested sections.
+     */
     private accountSectionMapper = (
       schema: StatementSection,
       context: StatementContext,
@@ -274,7 +296,9 @@ export const BudgetVsActualStatementRows = <
       };
     };
 
-    /** Builds a calculated statement row by evaluating its formula for each period. */
+    /**
+     * Builds a calculated statement row by evaluating its formula for each period.
+     */
     private equationSectionMapper = (
       schema: StatementSection,
       sections: ParsedStatementSection[],
@@ -295,7 +319,9 @@ export const BudgetVsActualStatementRows = <
       };
     };
 
-    /** Evaluates the same formula separately for Budget and Actual. */
+    /**
+     * Evaluates the same formula separately for Budget and Actual.
+     */
     private equationAmounts =
       (equation: string, sections: ParsedStatementSection[]) =>
       (readAmounts: ReadStatementAmounts): StatementAmounts => ({
@@ -309,7 +335,9 @@ export const BudgetVsActualStatementRows = <
         ),
       });
 
-    /** Indexes earlier section amounts by ID for one period and amount field. */
+    /**
+     * Indexes earlier section amounts by ID for one period and amount field.
+     */
     private getEquationScope = (
       sections: ParsedStatementSection[],
       readAmounts: ReadStatementAmounts,

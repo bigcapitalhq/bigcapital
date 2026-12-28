@@ -6,11 +6,15 @@ const png = readFileSync(
   resolve(__dirname, '../packages/webapp/public/logo192.png'),
 );
 
-/** Override the image preference for this page without changing the organization. */
+/**
+ * Override the image preference for this page without changing the organization.
+ */
 async function setImagePreference(page: Page, enabled: boolean) {
   await page.route(
     '**/api/settings',
-    /** Append the test setting to the existing preferences. */
+    /**
+     * Append the test setting to the existing preferences.
+     */
     async (route) => {
       const response = await route.fetch();
       const settings = await response.json();
@@ -24,7 +28,9 @@ async function setImagePreference(page: Page, enabled: boolean) {
   );
 }
 
-/** Build a library image in the API's wire format. */
+/**
+ * Build a library image in the API's wire format.
+ */
 function libraryImage(id: number, name: string) {
   return {
     id,
@@ -34,7 +40,9 @@ function libraryImage(id: number, name: string) {
   };
 }
 
-/** Serve the unlinked image library and keep new uploads in memory for this test. */
+/**
+ * Serve the unlinked image library and keep new uploads in memory for this test.
+ */
 async function openItemForm(page: Page, path = '/items/new') {
   await setImagePreference(page, true);
   const images = [
@@ -44,7 +52,9 @@ async function openItemForm(page: Page, path = '/items/new') {
   ];
   await page.route(
     '**/api/items/images/unlinked*',
-    /** Simulate a successful upload and expose it to subsequent library requests. */
+    /**
+     * Simulate a successful upload and expose it to subsequent library requests.
+     */
     async (route) => {
       if (route.request().method() === 'POST') {
         const cover = libraryImage(4, 'cover.png');
@@ -63,7 +73,9 @@ async function openItemForm(page: Page, path = '/items/new') {
   return { images: row, add, dialog };
 }
 
-/** Choose a named image through the dialog's upload button. */
+/**
+ * Choose a named image through the dialog's upload button.
+ */
 async function uploadCover(dialog: Locator) {
   const [chooser] = await Promise.all([
     dialog.page().waitForEvent('filechooser'),
@@ -173,7 +185,9 @@ test('manages thumbnails above the item details', async ({ page }) => {
   );
 });
 
-/** Open an editable item with saved front, rear and additional images. */
+/**
+ * Open an editable item with saved front, rear and additional images.
+ */
 async function openSavedItem(page: Page) {
   const item = {
     id: 42,
@@ -190,7 +204,9 @@ async function openSavedItem(page: Page) {
   };
   await page.route(
     '**/api/items/42',
-    /** Serve a saved item and intercept updates without changing the organization. */
+    /**
+     * Serve a saved item and intercept updates without changing the organization.
+     */
     (route) =>
       route.fulfill({
         json: route.request().method() === 'PUT' ? { id: item.id } : item,
@@ -199,11 +215,15 @@ async function openSavedItem(page: Page) {
   return openItemForm(page, '/items/42/edit');
 }
 
-/** Save the edit and return the request body in the API's wire format. */
+/**
+ * Save the edit and return the request body in the API's wire format.
+ */
 async function saveItemEdit(page: Page) {
   const [request] = await Promise.all([
     page.waitForRequest(
-      /** Capture the item update after confirmation. */
+      /**
+       * Capture the item update after confirmation.
+       */
       (req) => req.method() === 'PUT' && req.url().endsWith('/api/items/42'),
     ),
     page.getByRole('button', { name: 'Edit', exact: true }).click(),
@@ -273,7 +293,9 @@ test('saves the dragged order of new and saved thumbnails', async ({
   let uploads = 0;
   page.on(
     'request',
-    /** Count both library uploads and direct uploads to this item. */
+    /**
+     * Count both library uploads and direct uploads to this item.
+     */
     (request) => {
       if (
         request.method() === 'POST' &&

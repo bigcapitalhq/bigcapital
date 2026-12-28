@@ -5,7 +5,9 @@ import { filterDrawerByTypeSelector } from '@/store/financial-statement/financia
 import { paginationLocationQuery } from '@/store/selectors';
 import { createDeepEqualSelector } from '@/utils';
 
-/** Selects whether the Budget vs Actual filter drawer is open. */
+/**
+ * Selects whether the Budget vs Actual filter drawer is open.
+ */
 export const getBudgetVsActualFilterDrawer =
   filterDrawerByTypeSelector('budgetVsActual');
 

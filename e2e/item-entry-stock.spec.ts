@@ -11,7 +11,9 @@ const apiBase = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
 const inventoryItemName = `E2E stock inventory ${Date.now()}`;
 const serviceItemName = `E2E stock service ${Date.now()}`;
 
-/** Checks that the icon is centered and returns the button bounds for spacing checks. */
+/**
+ * Checks that the icon is centered and returns the button bounds for spacing checks.
+ */
 async function expectCenteredIcon(button: Locator) {
   const icon = (await button.locator('svg').boundingBox())!;
   const box = (await button.boundingBox())!;

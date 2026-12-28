@@ -21,7 +21,9 @@ export const bankFeedReferenceColumn = {
   size: 110,
 } as const;
 
-/** Sorts dates and amounts by their raw values while showing the server's formatting. */
+/**
+ * Sorts dates and amounts by their raw values while showing the server's formatting.
+ */
 export function createBankFeedColumns<T extends BankFeedRow>(
   details: BP_TableProps<T>['columns'] = [],
 ): BP_TableProps<T>['columns'] {
@@ -31,7 +33,9 @@ export function createBankFeedColumns<T extends BankFeedRow>(
       accessorKey: 'date',
       header: intl.get('date'),
       size: 120,
-      /** Displays the account's formatted date. */
+      /**
+       * Displays the account's formatted date.
+       */
       cell: ({ row }) => row.original.formattedDate,
     },
     {
@@ -51,7 +55,9 @@ export function createBankFeedColumns<T extends BankFeedRow>(
       header: intl.get('banking.label.deposit'),
       size: 140,
       meta: { textAlign: 'right', tabularNums: true },
-      /** Shows the formatted deposit or a blank for withdrawals. */
+      /**
+       * Shows the formatted deposit or a blank for withdrawals.
+       */
       cell: ({ row }) => row.original.formattedDepositAmount,
     },
     {
@@ -59,7 +65,9 @@ export function createBankFeedColumns<T extends BankFeedRow>(
       header: intl.get('banking.label.withdrawal'),
       size: 150,
       meta: { textAlign: 'right', tabularNums: true },
-      /** Shows the formatted withdrawal or a blank for deposits. */
+      /**
+       * Shows the formatted withdrawal or a blank for deposits.
+       */
       cell: ({ row }) => row.original.formattedWithdrawalAmount,
     },
   ];

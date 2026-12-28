@@ -27,7 +27,9 @@ interface AccountFormDialogFieldsProps {
   action?: string;
 }
 
-/** Renders the account fields and shows where the selected type appears in reports. */
+/**
+ * Renders the account fields and shows where the selected type appears in reports.
+ */
 export function AccountDialogFormContent({
   // #ownProps
   onClose,
@@ -39,13 +41,17 @@ export function AccountDialogFormContent({
   const { fieldsDisabled, currencies, accounts, accountsTypes } =
     useAccountDialogContext();
 
-  /** Validate the new type and its dependent fields together. */
+  /**
+   * Validate the new type and its dependent fields together.
+   */
   const handleAccountTypeSelect = ({ key: accountType }: { key: string }) => {
     if (accountType === values.accountType) {
       return;
     }
     setValues(
-      /** Clear dependent selections while preserving the latest form edits. */
+      /**
+       * Clear dependent selections while preserving the latest form edits.
+       */
       (current) => ({
         ...current,
         accountType,
@@ -55,7 +61,9 @@ export function AccountDialogFormContent({
     );
   };
 
-  /** Shows the field's validation error in place of its hint until corrected. */
+  /**
+   * Shows the field's validation error in place of its hint until corrected.
+   */
   const getFieldGroupProps = (name: string, hintId: string) => {
     const { touched, error } = getFieldMeta(name);
     return {

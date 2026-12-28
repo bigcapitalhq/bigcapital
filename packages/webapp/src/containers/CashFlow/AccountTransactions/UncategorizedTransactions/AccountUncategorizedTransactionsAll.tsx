@@ -10,12 +10,16 @@ import { AccountTransactionsUncategorizedTable } from './AccountTransactionsUnca
 interface AccountUncategorizedTransactionsAllRootProps
   extends WithBankingActionsProps {}
 
-/** Displays the full uncategorized feed in a card that fills the remaining page. */
+/**
+ * Displays the full uncategorized feed in a card that fills the remaining page.
+ */
 function AccountUncategorizedTransactionsAllRoot({
   resetUncategorizedTransactionsSelected,
 }: AccountUncategorizedTransactionsAllRootProps) {
   useEffect(
-    /** Clears the selection when the user leaves this feed. */
+    /**
+     * Clears the selection when the user leaves this feed.
+     */
     () => () => {
       resetUncategorizedTransactionsSelected();
     },

@@ -2,7 +2,9 @@ import { SendViewPreviewHeader } from '../../Estimates/SendMailViewDrawer/SendMa
 import { usePaymentReceivedMailSubject } from './_hooks';
 import { usePaymentReceivedSendMailBoot } from './PaymentReceivedMailBoot';
 
-/** Shows the payment subject and the draft's current sender and recipients. */
+/**
+ * Shows the payment subject and the draft's current sender and recipients.
+ */
 export function PaymentReceivedMailPreviewHeader() {
   const subject = usePaymentReceivedMailSubject();
   const { paymentReceivedMailState } = usePaymentReceivedSendMailBoot();

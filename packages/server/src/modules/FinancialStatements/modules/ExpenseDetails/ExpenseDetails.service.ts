@@ -12,7 +12,9 @@ import { formatExpenseDate, toExpenseEntry } from './_utils';
 
 @Injectable()
 export class ExpenseDetailsService {
-  /** Connect the expense repository to the organization's reporting settings. */
+  /**
+   * Connect the expense repository to the organization's reporting settings.
+   */
   constructor(
     private readonly repository: ExpenseDetailsRepository,
     private readonly accountingBasis: AccountingBasisService,
@@ -20,7 +22,9 @@ export class ExpenseDetailsService {
     private readonly i18n: I18nService,
   ) {}
 
-  /** Load filtered expenses, available transaction types and report metadata. */
+  /**
+   * Load filtered expenses, available transaction types and report metadata.
+   */
   public async getReport(
     query: ExpenseDetailsQueryDto,
   ): Promise<ExpenseDetailsResponseDto> {
@@ -59,7 +63,9 @@ export class ExpenseDetailsService {
     };
   }
 
-  /** Describe the selected period, including open-ended and unfiltered ranges. */
+  /**
+   * Describe the selected period, including open-ended and unfiltered ranges.
+   */
   private formatDateRange(
     { fromDate, toDate }: ExpenseDetailsQueryDto,
     format: string,

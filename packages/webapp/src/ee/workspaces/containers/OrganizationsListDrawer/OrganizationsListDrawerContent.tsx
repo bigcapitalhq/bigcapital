@@ -1,4 +1,5 @@
 import { FormGroup, InputGroup, Button } from '@blueprintjs/core';
+import { MagnifyingGlassIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
@@ -163,7 +164,7 @@ function OrganizationsListDrawerContentRoot({
                 className={organizationsDrawerSearchFormGroupCss}
               >
                 <InputGroup
-                  leftIcon="search"
+                  leftIcon={<MagnifyingGlassIcon />}
                   placeholder={intl.get('workspaces.search_workspaces_short', {
                     fallback: 'Search...',
                   })}

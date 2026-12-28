@@ -7,13 +7,17 @@ import type { ExpenseDetailsTableResponseDto } from './ExpenseDetailsResponse.dt
 
 @Injectable()
 export class ExpenseDetailsTableInjectable {
-  /** Provide the report data and translations used to build the table. */
+  /**
+   * Provide the report data and translations used to build the table.
+   */
   constructor(
     private readonly report: ExpenseDetailsService,
     private readonly i18n: I18nService,
   ) {}
 
-  /** Assemble the localized table, filter options and report metadata. */
+  /**
+   * Assemble the localized table, filter options and report metadata.
+   */
   public async table(
     query: ExpenseDetailsQueryDto,
   ): Promise<ExpenseDetailsTableResponseDto> {

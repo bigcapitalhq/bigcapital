@@ -12,6 +12,7 @@ export enum Features {
   AUDIT_LOGS = 'audit_logs',
   MANUAL_JOURNAL_TEMPLATES = 'manual_journal_templates',
   WORKSPACES = 'workspaces',
+  WOOCOMMERCE = 'woocommerce',
 }
 
 export interface IFeatureAllItem {

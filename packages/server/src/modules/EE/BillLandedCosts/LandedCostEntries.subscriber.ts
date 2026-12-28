@@ -25,7 +25,9 @@ interface CostEntry {
 export class LandedCostEntriesSubscriber {
   constructor(private readonly features: FeaturesManager) {}
 
-  /** Checks landed costs submitted through the regular bill endpoints. */
+  /**
+   * Checks landed costs submitted through the regular bill endpoints.
+   */
   @OnEvent(events.bill.onCreating, { suppressErrors: false })
   @OnEvent(events.bill.onEditing, { suppressErrors: false })
   onBillChange(payload: IBillCreatingPayload | IBillEditingPayload) {
@@ -35,7 +37,9 @@ export class LandedCostEntriesSubscriber {
     );
   }
 
-  /** Checks landed costs submitted through the regular expense endpoints. */
+  /**
+   * Checks landed costs submitted through the regular expense endpoints.
+   */
   @OnEvent(events.expenses.onCreating, { suppressErrors: false })
   @OnEvent(events.expenses.onEditing, { suppressErrors: false })
   onExpenseChange(
@@ -47,7 +51,9 @@ export class LandedCostEntriesSubscriber {
     );
   }
 
-  /** Allows an edit to retain existing landed cost flags without granting new ones. */
+  /**
+   * Allows an edit to retain existing landed cost flags without granting new ones.
+   */
   private async validateEntries(entries: CostEntry[], previous: CostEntry[]) {
     const existing = new Map<number, CostEntry>();
     for (const entry of previous) {

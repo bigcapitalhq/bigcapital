@@ -59,7 +59,9 @@ export const BudgetVsActualAmounts = <T extends GConstructor<FinancialSheet>>(
       return amounts;
     };
 
-    /** Indexes the opening balances of legacy Balance Sheet accounts. */
+    /**
+     * Indexes the opening balances of legacy Balance Sheet accounts.
+     */
     public getActualOpeningBalances = (): Map<number, number> =>
       new Map(
         this.repository.actualOpeningTransactions.map((transaction) => [
@@ -83,13 +85,17 @@ export const BudgetVsActualAmounts = <T extends GConstructor<FinancialSheet>>(
         : debit - credit;
     };
 
-    /** Indexes direct account amounts from the source statement's rolled-up rows. */
+    /**
+     * Indexes direct account amounts from the source statement's rolled-up rows.
+     */
     public getStatementAccountAmounts = (
       rows: IBudgetVsActualActualNode[],
     ): Map<number, IBudgetVsActualAccountAmounts> =>
       new Map(A.chain(this.statementAccountAmounts)(rows));
 
-    /** Separates an account's own values from the balances of its children. */
+    /**
+     * Separates an account's own values from the balances of its children.
+     */
     private statementAccountAmounts = (
       node: IBudgetVsActualActualNode,
     ): [number, IBudgetVsActualAccountAmounts][] => {

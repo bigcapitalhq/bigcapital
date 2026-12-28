@@ -5,18 +5,24 @@ import { ResendDomains } from '../ResendDomains.service';
 
 @Injectable()
 export class DisconnectMailDomainService {
-  /** Coordinates removal of tenant and provider domain registrations. */
+  /**
+   * Coordinates removal of tenant and provider domain registrations.
+   */
   constructor(
     @Inject(MailDomain.name)
     private readonly mailDomainModel: TenantModelProxy<typeof MailDomain>,
     private readonly provider: ResendDomains,
   ) {}
 
-  /** Removes the provider registration while preserving the organization's verified inboxes. */
+  /**
+   * Removes the provider registration while preserving the organization's verified inboxes.
+   */
   async disconnect(id: number): Promise<void> {
     const mailDomainModel = this.mailDomainModel();
     await mailDomainModel.transaction(
-      /** Preserve the provider ID for retries if Resend is unavailable. */
+      /**
+       * Preserve the provider ID for retries if Resend is unavailable.
+       */
       async (trx) => {
         const domain = await mailDomainModel
           .query(trx)

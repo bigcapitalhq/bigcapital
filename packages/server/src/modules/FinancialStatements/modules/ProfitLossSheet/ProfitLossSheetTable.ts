@@ -123,7 +123,9 @@ export class ProfitLossSheetTable extends flow(
     )([]);
   };
 
-  /** Maps the account, section or equation node to its table row. */
+  /**
+   * Maps the account, section or equation node to its table row.
+   */
   private nodeToTableRowCompose = (node: IProfitLossSheetNode): ITableRow =>
     statementNodeRowMapper(
       node,

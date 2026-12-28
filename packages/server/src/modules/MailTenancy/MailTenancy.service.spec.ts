@@ -28,7 +28,9 @@ const notification = {
   message: 'Please find the invoice attached.',
 };
 
-/** Creates an isolated organization and captures both SMTP transports. */
+/**
+ * Creates an isolated organization and captures both SMTP transports.
+ */
 function setup(
   from: string | { address?: string; name?: string } = platform.mail,
   resendApiKey = 'test-key',
@@ -64,7 +66,9 @@ describe('MailTenancy', () => {
   /** Keeps the platform address usable regardless of configuration format. */
   it.each([platform.mail, { name: 'Platform', address: platform.mail }])(
     'supports the platform sender %j without Resend',
-    /** Protects SMTP-only installs from custom sender queries. */
+    /**
+     * Protects SMTP-only installs from custom sender queries.
+     */
     async (from) => {
       const { service, senders, smtp } = setup(from, '');
       await expect(service.senders()).resolves.toEqual([platform]);
@@ -141,7 +145,9 @@ describe('MailTenancy', () => {
     { from: [billing.mail, 'injected@example.org'] },
   ])(
     'uses only the platform relay when the selection $from cannot be verified',
-    /** Ensures queued and forged addresses never become SMTP headers directly. */
+    /**
+     * Ensures queued and forged addresses never become SMTP headers directly.
+     */
     async ({ from }) => {
       const { service, smtp, resend } = setup();
       await service.send({ ...notification, from });

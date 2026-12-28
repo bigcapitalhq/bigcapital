@@ -9,7 +9,9 @@ interface SendMailViewFromAddressFieldProps {
   fromOptions?: MailAddress[];
 }
 
-/** Displays the sender's name alongside the exact address used for delivery. */
+/**
+ * Displays the sender's name alongside the exact address used for delivery.
+ */
 function renderSender({ label, mail }: MailAddress) {
   return (
     <option key={mail} value={mail}>
@@ -18,7 +20,9 @@ function renderSender({ label, mail }: MailAddress) {
   );
 }
 
-/** Restricts the From field to one sender offered by the organization. */
+/**
+ * Restricts the From field to one sender offered by the organization.
+ */
 export function SendMailViewFromAddressField({
   fromOptions,
 }: SendMailViewFromAddressFieldProps) {
@@ -28,7 +32,9 @@ export function SendMailViewFromAddressField({
 
   if (!fromOptions?.length) return null;
 
-  /** Preserves the mail API's single-element address array. */
+  /**
+   * Preserves the mail API's single-element address array.
+   */
   function handleChange(event: ChangeEvent<HTMLSelectElement>) {
     setFieldValue('from', [event.currentTarget.value]);
   }

@@ -9,7 +9,9 @@ import { EditUserService } from './EditUser.service';
 import { InviteTenantUserService } from './InviteUser.service';
 import { SendBulkInvitesService } from './SendBulkInvites.service';
 
-/** Creates invite services with in-memory query stubs and a real event emitter. */
+/**
+ * Creates invite services with in-memory query stubs and a real event emitter.
+ */
 function createServices(blockDisposableEmails = true) {
   const emailPolicy = new AccountEmailPolicy(
     new ConfigService({ auth: { blockDisposableEmails } }),
@@ -110,7 +112,9 @@ describe('Invitation email policy', () => {
     [recipientList, 'INVITE_EMAIL_INVALID'],
   ])(
     'refuses to resend a legacy invite to %s',
-    /** Checks the stored recipient before issuing a replacement token. */
+    /**
+     * Checks the stored recipient before issuing a replacement token.
+     */
     async (email, expectedError) => {
       const { invites, users, emit } = createServices();
       users.findById.mockResolvedValue({ email });

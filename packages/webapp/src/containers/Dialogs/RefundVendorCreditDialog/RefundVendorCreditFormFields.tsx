@@ -1,4 +1,5 @@
 import { Classes, Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import { isEqual } from 'lodash';
 import React from 'react';
@@ -8,7 +9,6 @@ import { useRefundVendorCreditContext } from './RefundVendorCreditFormProvider';
 import { useSetPrimaryBranchToForm } from './utils';
 import type { RefundVendorCreditFormValues } from './types';
 import {
-  Icon,
   Col,
   Row,
   If,
@@ -75,7 +75,7 @@ function RefundVendorCreditFormFieldsInner(): React.ReactElement {
               {...dateInputFormatter}
               popoverProps={{ position: Position.BOTTOM, minimal: true }}
               inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
+                leftIcon: <CalendarIcon />,
               }}
               fastField
             />

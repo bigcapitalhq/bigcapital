@@ -395,11 +395,15 @@ export class BalanceSheetRepository extends flow(
       toDate,
     });
 
-  /** The opening balance is the closing balance on the day before the period. */
+  /**
+   * The opening balance is the closing balance on the day before the period.
+   */
   private openingAccountsTotal = (fromDate: DateInput) =>
     this.closingAccountsTotal(this.getPreviousPeriodDate(fromDate));
 
-  /** Applies the same ledger scope to closing totals and period columns. */
+  /**
+   * Applies the same ledger scope to closing totals and period columns.
+   */
   private get transactionFilters() {
     return {
       branchesIds: this.query.branchesIds,

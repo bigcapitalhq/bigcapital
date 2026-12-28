@@ -11,7 +11,9 @@ const transactionErrors: Record<string, string> = {
   CANNOT_DELETE_TRANSACTION_MATCHED: 'cash_flow_transaction.delete.matched',
 };
 
-/** Explains why a bank transaction could not be changed from the list or drawer. */
+/**
+ * Explains why a bank transaction could not be changed from the list or drawer.
+ */
 export function showBankTransactionError(error: unknown) {
   const errors = (error as ApiError | undefined)?.data?.errors;
   const type = Array.isArray(errors) ? errors[0]?.type : undefined;
@@ -26,12 +28,16 @@ export function showBankTransactionError(error: unknown) {
   });
 }
 
-/** Removes a bank feed match while keeping the original accounting transaction. */
+/**
+ * Removes a bank feed match while keeping the original accounting transaction.
+ */
 export function useUnmatchBankTransaction() {
   const { mutateAsync, isPending } =
     useUnmatchMatchedUncategorizedTransaction();
 
-  /** Reports the result of unlinking the selected feed entry. */
+  /**
+   * Reports the result of unlinking the selected feed entry.
+   */
   async function unmatch(id: number) {
     try {
       await mutateAsync({ id });

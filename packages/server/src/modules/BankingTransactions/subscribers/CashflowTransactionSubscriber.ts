@@ -10,13 +10,17 @@ import {
 
 @Injectable()
 export class BankingTransactionGLEntriesSubscriber {
-  /** Connects cashflow events to the ledger and numbering services. */
+  /**
+   * Connects cashflow events to the ledger and numbering services.
+   */
   constructor(
     private readonly bankTransactionGLEntries: BankTransactionGLEntriesService,
     private readonly cashflowTransactionAutoIncrement: BankTransactionAutoIncrement,
   ) {}
 
-  /** Posts journal entries for a newly created cashflow if it is published. */
+  /**
+   * Posts journal entries for a newly created cashflow if it is published.
+   */
   @OnEvent(events.cashflow.onTransactionCreated)
   public async writeJournalEntriesOnceTransactionCreated({
     cashflowTransaction,
@@ -31,7 +35,9 @@ export class BankingTransactionGLEntriesSubscriber {
     );
   }
 
-  /** Advances the cashflow number in the same transaction as the new cashflow. */
+  /**
+   * Advances the cashflow number in the same transaction as the new cashflow.
+   */
   @OnEvent(events.cashflow.onTransactionCreated)
   public async incrementTransactionNumberOnceTransactionCreated({
     trx,
@@ -41,7 +47,9 @@ export class BankingTransactionGLEntriesSubscriber {
     );
   }
 
-  /** Reverses the journal entries when a cashflow is deleted. */
+  /**
+   * Reverses the journal entries when a cashflow is deleted.
+   */
   @OnEvent(events.cashflow.onTransactionDeleted, { suppressErrors: false })
   public async revertGLEntriesOnceTransactionDeleted({
     cashflowTransactionId,

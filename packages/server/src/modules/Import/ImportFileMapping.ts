@@ -1,6 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { fromPairs, isUndefined } from 'lodash';
 import {
+  type ImportColumnsMappedPayload,
   ImportDateFormats,
   ImportFileMapPOJO,
   ImportMappingAttr,
@@ -12,17 +15,21 @@ import { ImportModel } from './models/Import';
 
 @Injectable()
 export class ImportFileMapping {
+  /**
+   * Connect column validation and persistence to the import event bus.
+   */
   constructor(
     private readonly resource: ResourceService,
+    private readonly eventEmitter: EventEmitter2,
 
     @Inject(ImportModel.name)
     private readonly importModel: typeof ImportModel,
   ) {}
 
   /**
-   * Mapping the excel sheet columns with resource columns.
-   * @param {number} importId
-   * @param {ImportMappingAttr} maps
+   * Saves the column mapping and reports its size without sharing column names.
+   * @param {string} importId
+   * @param {ImportMappingAttr[]} maps
    */
   public async mapping(
     importId: string,
@@ -49,6 +56,11 @@ export class ImportFileMapping {
     await this.importModel.query().findById(importFile.id).patch({
       mapping: mappingStringified,
     });
+    this.eventEmitter.emit(events.import.onColumnsMapped, {
+      importId: importFile.importId,
+      resource: importFile.resource,
+      mappedColumnsCount: maps.length,
+    } satisfies ImportColumnsMappedPayload);
     return {
       import: {
         importId: importFile.importId,

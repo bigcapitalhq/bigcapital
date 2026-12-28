@@ -64,6 +64,7 @@
     "basscss": "^8.0.2",
     "camelcase": "^5.3.1",
     "classnames": "^2.3.2",
+    "client-zip": "2.6.0",
     "cross-env": "^7.0.2",
     "date-fns": "^4.1.0",
     "deepdash": "^5.3.9",
@@ -165,6 +166,18 @@
       "react-app/jest"
     ],
     "rules": {
+      "no-restricted-imports": [
+        "error",
+        {
+          "name": "@blueprintjs/icons",
+          "message": "Import icon components from @blueprintjs/icons/next."
+        },
+        {
+          "name": "@blueprintjs/core",
+          "importNames": ["Icon", "IconNames"],
+          "message": "Render an @blueprintjs/icons/next component directly in JSX."
+        }
+      ],
       "import/order": [
         "error",
         {

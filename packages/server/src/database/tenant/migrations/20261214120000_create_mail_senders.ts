@@ -1,10 +1,14 @@
 import type { Knex } from 'knex';
 
-/** Stores each organization's sending domains and independently verified mailboxes. */
+/**
+ * Stores each organization's sending domains and independently verified mailboxes.
+ */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable(
     'mail_domains',
-    /** Keep the provider ID private and store the last known DNS results. */
+    /**
+     * Keep the provider ID private and store the last known DNS results.
+     */
     (table) => {
       table.increments('id');
       table.string('name', 253).notNullable().unique();
@@ -15,7 +19,9 @@ export async function up(knex: Knex): Promise<void> {
   );
   await knex.schema.createTable(
     'mail_senders',
-    /** A unique nullable flag permits many secondary senders and one primary. */
+    /**
+     * A unique nullable flag permits many secondary senders and one primary.
+     */
     (table) => {
       table.increments('id');
       table
@@ -36,7 +42,9 @@ export async function up(knex: Knex): Promise<void> {
   );
 }
 
-/** Removes the sender settings in foreign key order. */
+/**
+ * Removes the sender settings in foreign key order.
+ */
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('mail_senders');
   await knex.schema.dropTableIfExists('mail_domains');

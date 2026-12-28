@@ -22,7 +22,9 @@ interface UsageContext {
   systemTrx?: Transaction;
 }
 
-/** Require an active tenant transaction before accounting for a Cloud event. */
+/**
+ * Require an active tenant transaction before accounting for a Cloud event.
+ */
 function requireTransaction(
   trx: Transaction | undefined,
 ): asserts trx is Transaction {
@@ -30,7 +32,9 @@ function requireTransaction(
     throw new Error('Free transaction usage requires a tenant transaction.');
 }
 
-/** Identifies a document across edits, including changes that rewrite its ledger entries. */
+/**
+ * Identifies a document across edits, including changes that rewrite its ledger entries.
+ */
 function usageKey(type: string, referenceId: number | string): string {
   const id = Number(referenceId);
   if (!Number.isSafeInteger(id) || id <= 0) {
@@ -48,7 +52,9 @@ export class FreeTransactionUsageService {
   >();
   private readonly logger = new Logger(FreeTransactionUsageService.name);
 
-  /** Keeps usage alongside the organization's subscription in the system database. */
+  /**
+   * Keeps usage alongside the organization's subscription in the system database.
+   */
   constructor(
     private readonly tenancy: TenancyContext,
     private readonly access: SubscriptionAccessService,
@@ -60,10 +66,14 @@ export class FreeTransactionUsageService {
     private readonly config: ConfigType<typeof subscriptionConfig>,
   ) {}
 
-  /** Reports zero until the first metered action, regardless of the organization's history. */
+  /**
+   * Reports zero until the first metered action, regardless of the organization's history.
+   */
   public async getUsage(tenantId: number) {
     const total = await this.usageModel.transaction(
-      /** Wait for a separate billing connection to finish a concurrent tenant save. */
+      /**
+       * Wait for a separate billing connection to finish a concurrent tenant save.
+       */
       async (trx) =>
         this.usageModel.query(trx).findById(tenantId).forShare().select('used'),
     );
@@ -71,21 +81,27 @@ export class FreeTransactionUsageService {
     return { used: Math.min(total?.used ?? 0, limit), limit };
   }
 
-  /** Starts collecting related documents for an import, match or categorization. */
+  /**
+   * Starts collecting related documents for an import, match or categorization.
+   */
   public beginBatch(trx: Transaction | undefined): void {
     if (!isCloudDeployment()) return;
     requireTransaction(trx);
     this.batches.set(trx, new Map());
   }
 
-  /** Checks a complete group once its domain operation has finished. */
+  /**
+   * Checks a complete group once its domain operation has finished.
+   */
   public async finishBatch(trx: Transaction, preview = false): Promise<void> {
     const pending = this.batches.get(trx);
     this.batches.delete(trx);
     if (!preview && pending?.size) await this.save(trx, pending);
   }
 
-  /** Records each new document in the transaction that created it. */
+  /**
+   * Records each new document in the transaction that created it.
+   */
   public async track(
     trx: Transaction | undefined,
     type: string,
@@ -95,7 +111,9 @@ export class FreeTransactionUsageService {
     await this.record(trx, usageKey(type, id), 'document');
   }
 
-  /** Releases only the units originally charged to a deleted document or reversed feed row. */
+  /**
+   * Releases only the units originally charged to a deleted document or reversed feed row.
+   */
   public async trackDelete(
     trx: Transaction | undefined,
     type: string,
@@ -105,14 +123,18 @@ export class FreeTransactionUsageService {
     await this.record(trx, usageKey(type, id), 'delete');
   }
 
-  /** Checks subscription access without charging for an edit. */
+  /**
+   * Checks subscription access without charging for an edit.
+   */
   public async trackEdit(trx: Transaction | undefined): Promise<void> {
     if (!isCloudDeployment()) return;
     requireTransaction(trx);
     await this.getContext(trx);
   }
 
-  /** Counts feed rows only when a user categorizes or matches them. */
+  /**
+   * Counts feed rows only when a user categorizes or matches them.
+   */
   public async trackBankFeeds(
     trx: Transaction | undefined,
     ids: number[],
@@ -126,7 +148,9 @@ export class FreeTransactionUsageService {
     await this.save(trx, pending);
   }
 
-  /** Collects nested events during a batch and applies standalone events immediately. */
+  /**
+   * Collects nested events during a batch and applies standalone events immediately.
+   */
   private async record(
     trx: Transaction | undefined,
     key: string,
@@ -142,7 +166,9 @@ export class FreeTransactionUsageService {
     await this.save(trx, new Map([[key, action]]));
   }
 
-  /** Shares one subscription check and optional system connection across related events. */
+  /**
+   * Shares one subscription check and optional system connection across related events.
+   */
   private getContext(trx: Transaction): Promise<UsageContext | undefined> {
     const current = this.writes.get(trx);
     if (current) return current;
@@ -151,17 +177,23 @@ export class FreeTransactionUsageService {
     return context;
   }
 
-  /** Rejects lapsed subscriptions and bypasses metering for paid organizations. */
+  /**
+   * Rejects lapsed subscriptions and bypasses metering for paid organizations.
+   */
   private async resolveAccess(): Promise<UsageContext | undefined> {
     const { id: tenantId } = await this.tenancy.getTenant();
     if (await this.access.requiresTransactionLimit(tenantId))
       return { tenantId };
   }
 
-  /** Serializes concurrent listeners sharing a transaction, since they hold the same row lock. */
+  /**
+   * Serializes concurrent listeners sharing a transaction, since they hold the same row lock.
+   */
   private async save(trx: Transaction, pending: PendingUsage): Promise<void> {
     const write = this.getContext(trx).then(
-      /** Wait for earlier writes before checking the updated total. */
+      /**
+       * Wait for earlier writes before checking the updated total.
+       */
       async (context) => {
         if (context) await this.saveUsage(trx, context, pending);
         return context;
@@ -171,7 +203,9 @@ export class FreeTransactionUsageService {
     await write;
   }
 
-  /** Uses the tenant transaction for system models when both databases share a MariaDB connection. */
+  /**
+   * Uses the tenant transaction for system models when both databases share a MariaDB connection.
+   */
   private async saveUsage(
     trx: Transaction,
     context: UsageContext,
@@ -191,7 +225,9 @@ export class FreeTransactionUsageService {
     if (!context.systemTrx) {
       context.systemTrx = await this.usageModel.startTransaction();
       void this.finishSystemTransaction(trx, context.systemTrx).catch(
-        /** Report a separate billing database failure after the tenant transaction ended. */
+        /**
+         * Report a separate billing database failure after the tenant transaction ended.
+         */
         (error) =>
           this.logger.error(
             `Failed to finalize usage for tenant ${tenantId}`,
@@ -202,14 +238,18 @@ export class FreeTransactionUsageService {
     await this.applyUsage(context.systemTrx, tenantId, pending);
   }
 
-  /** Holds a separate system lock until Knex confirms whether the tenant changes persisted. */
+  /**
+   * Holds a separate system lock until Knex confirms whether the tenant changes persisted.
+   */
   private async finishSystemTransaction(
     trx: Transaction,
     systemTrx: Transaction,
   ): Promise<void> {
     // Knex also resolves executionPromise on rollback without an error (e.g. delete previews).
     let committed = false;
-    /** Observe the tenant driver's commit request without replacing any transaction methods. */
+    /**
+     * Observe the tenant driver's commit request without replacing any transaction methods.
+     */
     function observe({ sql }: { sql: string }): void {
       if (/^COMMIT\b/i.test(sql)) committed = true;
     }
@@ -230,7 +270,9 @@ export class FreeTransactionUsageService {
     }
   }
 
-  /** Applies additions and deletions together against the locked organization total. */
+  /**
+   * Applies additions and deletions together against the locked organization total.
+   */
   private async applyUsage(
     trx: Transaction,
     tenantId: number,

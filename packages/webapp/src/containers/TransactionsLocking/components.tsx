@@ -8,12 +8,13 @@ import {
   Classes,
   Popover,
 } from '@blueprintjs/core';
+import { LockIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useTransactionsLockingContext } from './TransactionsLockingProvider';
 import type { TransactionsLockingMeta } from '@bigcapital/sdk-ts';
-import { Hint, Icon, If, FormattedMessage as T } from '@/components';
+import { Hint, If, FormattedMessage as T } from '@/components';
 import { NS } from '@/constants/classes';
 
 export interface TransactionLockingHandlers {
@@ -135,7 +136,7 @@ export const TransactionLockingItemSkeleton = () => {
     <TransactionLockingWrapp isEnabled={false}>
       <TransLockingInner>
         <TransLockingIcon>
-          <Icon icon="lock" iconSize={24} />
+          <LockIcon size={24} />
         </TransLockingIcon>
 
         <TransLockingContent>
@@ -182,7 +183,7 @@ export const TransactionLockingContent = (
       <TransactionLockingWrapp isEnabled={isEnabled}>
         <TransLockingInner>
           <TransLockingIcon>
-            <Icon icon="lock" iconSize={24} />
+            <LockIcon size={24} />
           </TransLockingIcon>
 
           <TransactionsLockingItemContent />

@@ -11,7 +11,9 @@ export class EnterpriseLicenseKeyStore {
     private readonly licenseModel: typeof EnterpriseLicense,
   ) {}
 
-  /** Reads the encrypted key shared by every organization on the installation. */
+  /**
+   * Reads the encrypted key shared by every organization on the installation.
+   */
   async read(): Promise<string | null> {
     const license = await this.licenseModel
       .query()
@@ -20,7 +22,9 @@ export class EnterpriseLicenseKeyStore {
     return license?.encryptedKey ?? null;
   }
 
-  /** Creates or replaces the primary credential only if no other activation won the race. */
+  /**
+   * Creates or replaces the primary credential only if no other activation won the race.
+   */
   async replace(
     previous: string | null,
     encryptedKey: string,
@@ -45,7 +49,9 @@ export class EnterpriseLicenseKeyStore {
     return updated === 1;
   }
 
-  /** Deletes only the credential whose ownership was just verified. */
+  /**
+   * Deletes only the credential whose ownership was just verified.
+   */
   async remove(encryptedKey: string): Promise<boolean> {
     const deleted = await this.licenseModel
       .query()

@@ -48,7 +48,9 @@ function QuickVendorFormDrawerInner({
 }: QuickVendorFormDrawerProps) {
   const addAutofillRef = useAddAutofillRef();
 
-  /** Autofills the originating select with the created ID or the existing vendor ID on edit. */
+  /**
+   * Autofills the originating select with the created ID or the existing vendor ID on edit.
+   */
   const handleSubmitSuccess = (
     values: VendorFormValues,
     _form: FormikHelpers<VendorFormValues>,

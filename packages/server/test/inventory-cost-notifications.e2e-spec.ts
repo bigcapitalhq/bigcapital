@@ -37,7 +37,9 @@ describe('Inventory cost completion notifications', () => {
   const second = 'inventory-second';
   let tenants: number[];
 
-  /** Creates a private notifications table on a dedicated connection for each workspace. */
+  /**
+   * Creates a private notifications table on a dedicated connection for each workspace.
+   */
   async function createWorkspace(organizationId: string) {
     const db = await app.get<Knex>(SystemKnexConnection).transaction();
     workspaces.set(organizationId, db);
@@ -53,7 +55,9 @@ describe('Inventory cost completion notifications', () => {
     return id;
   }
 
-  /** Signs a session for a user belonging to both workspaces. */
+  /**
+   * Signs a session for a user belonging to both workspaces.
+   */
   async function createUser() {
     const [userId] = await system('users').insert({
       active: true,
@@ -66,7 +70,9 @@ describe('Inventory cost completion notifications', () => {
     return { userId, token };
   }
 
-  /** Records notifications on one authenticated tab until the delivery checkpoint. */
+  /**
+   * Records notifications on one authenticated tab until the delivery checkpoint.
+   */
   async function connectTab(
     organizationId: string,
     { userId, token }: { userId: number; token: string },
@@ -87,7 +93,9 @@ describe('Inventory cost completion notifications', () => {
     return { organizationId, userId, received };
   }
 
-  /** Checks both delivery channels for missing, duplicate or unrelated notices. */
+  /**
+   * Checks both delivery channels for missing, duplicate or unrelated notices.
+   */
   async function expectNotifications(
     tab: Awaited<ReturnType<typeof connectTab>>,
     expected: Partial<Notification>[],
@@ -133,21 +141,27 @@ describe('Inventory cost completion notifications', () => {
         },
         {
           provide: Notification.name,
-          /** Binds reads and writes to the current job or dashboard workspace. */
+          /**
+           * Binds reads and writes to the current job or dashboard workspace.
+           */
           useValue: () =>
             Notification.bindKnex(workspaces.get(cls.get('organizationId'))),
         },
         {
           provide: TenantModel.name,
           useValue: {
-            /** Reads the uncommitted workspace fixtures. */
+            /**
+             * Reads the uncommitted workspace fixtures.
+             */
             query: () => TenantModel.query(system),
           },
         },
         {
           provide: UserTenant.name,
           useValue: {
-            /** Reads the uncommitted workspace fixtures. */
+            /**
+             * Reads the uncommitted workspace fixtures.
+             */
             query: () => UserTenant.query(system),
           },
         },

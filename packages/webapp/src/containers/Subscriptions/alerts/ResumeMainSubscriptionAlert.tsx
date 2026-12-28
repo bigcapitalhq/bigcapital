@@ -32,12 +32,16 @@ function ResumeMainSubscriptionAlertInner({
   const { mutateAsync: resumeSubscription, isPending: isLoading } =
     useResumeMainSubscription();
 
-  /** Handle cancel without changing the current subscription. */
+  /**
+   * Handle cancel without changing the current subscription.
+   */
   const handleCancel = () => {
     closeAlert(name);
   };
 
-  /** Handle confirmation and keep the dialog open if the request fails. */
+  /**
+   * Handle confirmation and keep the dialog open if the request fails.
+   */
   async function handleConfirm() {
     try {
       await resumeSubscription();

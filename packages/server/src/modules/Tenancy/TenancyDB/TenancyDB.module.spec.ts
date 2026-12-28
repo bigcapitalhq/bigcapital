@@ -5,7 +5,9 @@ import { tenancyDatabaseConnectionFactory } from './TenancyDB.module';
 
 /** Exercises tenant connection naming and cross-database model queries. */
 describe('tenancyDatabaseConnectionFactory', () => {
-  /** Builds a tenant connection without opening a database session. */
+  /**
+   * Builds a tenant connection without opening a database session.
+   */
   const createConnection = async (
     dbNamePrefix: string,
     organizationId: string,

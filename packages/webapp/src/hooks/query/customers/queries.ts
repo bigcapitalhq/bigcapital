@@ -119,7 +119,9 @@ export function useValidateBulkDeleteCustomers(
   });
 }
 
-/** Creates a customer and refreshes the customer lists used by form selects. */
+/**
+ * Creates a customer and refreshes the customer lists used by form selects.
+ */
 export function useCreateCustomer(
   props?: UseMutationOptions<Customer, Error, CreateCustomerBody>,
 ) {
@@ -128,9 +130,13 @@ export function useCreateCustomer(
 
   return useMutation({
     ...props,
-    /** Returns the created customer to the caller for autofill. */
+    /**
+     * Returns the created customer to the caller for autofill.
+     */
     mutationFn: (values: CreateCustomerBody) => createCustomer(fetcher, values),
-    /** Reloads cached customer queries after creation. */
+    /**
+     * Reloads cached customer queries after creation.
+     */
     onSuccess: () => commonInvalidateQueries(queryClient),
   });
 }

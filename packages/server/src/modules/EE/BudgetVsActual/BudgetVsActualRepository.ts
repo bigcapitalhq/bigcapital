@@ -85,7 +85,9 @@ export class BudgetVsActualRepository {
     await this.initAccounts();
   };
 
-  /** Loads full budget membership when the report filters by budget accounts. */
+  /**
+   * Loads full budget membership when the report filters by budget accounts.
+   */
   private initBudgetAccountIds = async (): Promise<void> => {
     const entries = this.query.budgetAccounts
       ? await this.budgetEntryModel()
@@ -173,7 +175,9 @@ export class BudgetVsActualRepository {
       ]);
   };
 
-  /** Resolves the chart account types allowed under the budget's root account types. */
+  /**
+   * Resolves the chart account types allowed under the budget's root account types.
+   */
   private getStatementAccountTypes = (
     budgetType: BudgetType | null,
   ): string[] | undefined => {
@@ -187,7 +191,9 @@ export class BudgetVsActualRepository {
       : undefined;
   };
 
-  /** Loads the chart and indexes the accounts budgeted in typed statements. */
+  /**
+   * Loads the chart and indexes the accounts budgeted in typed statements.
+   */
   private initAccounts = async (): Promise<void> => {
     this.statementAccounts = [];
     const accountsQuery = this.accountModel().query().orderBy('code', 'ASC');

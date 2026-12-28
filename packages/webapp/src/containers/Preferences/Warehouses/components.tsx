@@ -5,11 +5,18 @@ import {
   MenuDivider,
   MenuItem,
 } from '@blueprintjs/core';
+import {
+  BuildingIcon,
+  CheckIcon,
+  PencilIcon,
+  StarIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import type { Warehouse } from '@bigcapital/sdk-ts';
-import { Icon, If } from '@/components';
+import { If } from '@/components';
 import { NS } from '@/constants/classes';
 import { safeCallback } from '@/utils';
 
@@ -31,13 +38,13 @@ export function WarehouseContextMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('warehouses.action.edit_warehouse')}
         onClick={safeCallback(onEditClick)}
       />
       <If condition={!warehouse.primary}>
         <MenuItem
-          icon={<Icon icon={'check'} iconSize={18} />}
+          icon={<CheckIcon size={18} />}
           text={intl.get('warehouses.action.make_as_parimary')}
           onClick={safeCallback(onMarkPrimary)}
         />
@@ -45,7 +52,7 @@ export function WarehouseContextMenu({
       <MenuDivider />
       <MenuItem
         text={intl.get('warehouses.action.delete_warehouse')}
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         intent={Intent.DANGER}
         onClick={safeCallback(onDeleteClick)}
       />
@@ -92,11 +99,11 @@ export function WarehousesGridItemBox({
     <WarehouseBoxRoot data-testId="warehouse-item">
       <WarehouseHeader>
         <WarehouseTitle>
-          {title} {primary ? <Icon icon={'star-18dp'} iconSize={16} /> : null}
+          {title} {primary ? <StarIcon /> : null}
         </WarehouseTitle>
         <WarehouseCode>{code}</WarehouseCode>
         <WarehouseIcon>
-          <Icon icon="warehouse-16" iconSize={20} />
+          <BuildingIcon size={20} />
         </WarehouseIcon>
       </WarehouseHeader>
       <WarehouseContent>

@@ -19,7 +19,9 @@ export const resetBudgetsTableState = () => {
   };
 };
 
-/** Sets or toggles the Budget vs Actual filter drawer. */
+/**
+ * Sets or toggles the Budget vs Actual filter drawer.
+ */
 export function toggleBudgetVsActualFilterDrawer(toggle?: boolean) {
   return {
     type: `${BUDGET_VS_ACTUAL}/${DISPLAY_FILTER_DRAWER_TOGGLE}`,

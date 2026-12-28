@@ -29,7 +29,9 @@ export class DeleteCashflowTransaction {
     >,
   ) {}
 
-  /** Locks and deletes the cashflow and its journal entries in one transaction. */
+  /**
+   * Locks and deletes the cashflow and its journal entries in one transaction.
+   */
   public deleteCashflowTransaction = async (
     cashflowTransactionId: number,
     trx?: Knex.Transaction,

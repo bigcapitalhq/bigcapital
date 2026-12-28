@@ -38,7 +38,9 @@ export class FeaturesSettingsDriver {
     await this.setEnabled(feature, false);
   }
 
-  /** Saves an organization's feature choice only when the server license allows it. */
+  /**
+   * Saves an organization's feature choice only when the server license allows it.
+   */
   private async setEnabled(feature: string, enabled: boolean) {
     this.assertConfigurable(feature);
     const settingsStore = await this.settings();
@@ -58,7 +60,9 @@ export class FeaturesSettingsDriver {
     return this.resolve(config, await this.settings()).isAccessible;
   }
 
-  /** Rejects attempts to change a feature that the organization cannot configure. */
+  /**
+   * Rejects attempts to change a feature that the organization cannot configure.
+   */
   assertConfigurable(feature: string): void {
     const config = this.configure.getFeatureConfigure(feature);
     if (config && this.isLocked(config)) {
@@ -68,12 +72,16 @@ export class FeaturesSettingsDriver {
     }
   }
 
-  /** Applies license requirements independently of the saved feature switch. */
+  /**
+   * Applies license requirements independently of the saved feature switch.
+   */
   private isLocked(config: IFeatureConfiugration): boolean {
     return config.enterprise === true && !this.license.hasAccess();
   }
 
-  /** Resolves a feature using the same rules for guards and dashboard metadata. */
+  /**
+   * Resolves a feature using the same rules for guards and dashboard metadata.
+   */
   private resolve(
     config: IFeatureConfiugration,
     store: SettingsStore,

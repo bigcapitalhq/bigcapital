@@ -32,7 +32,9 @@ interface FinancialStatementTableProps
 
 const EMPTY_ROWS: StatementRow[] = [];
 
-/** Renders the account hierarchy and closing subtotals for financial statements. */
+/**
+ * Renders the account hierarchy and closing subtotals for financial statements.
+ */
 export function FinancialStatementTable({
   reportId,
   columns,

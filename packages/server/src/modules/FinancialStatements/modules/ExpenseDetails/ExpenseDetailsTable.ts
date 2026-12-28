@@ -17,7 +17,9 @@ import { expenseCells, formatExpenseDate, sumExpenseAmounts } from './_utils';
 export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
   private readonly labels: Map<string, string>;
 
-  /** Set the currency, date format and localized transaction labels. */
+  /**
+   * Set the currency, date format and localized transaction labels.
+   */
   constructor(
     private readonly report: ExpenseDetailsResponseDto,
     readonly i18n: I18nService,
@@ -30,7 +32,9 @@ export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
     );
   }
 
-  /** Build the localized column headers in display order. */
+  /**
+   * Build the localized column headers in display order.
+   */
   public tableColumns(): ExpenseDetailsTableColumnDto[] {
     return EXPENSE_COLUMNS.map((key, cellIndex) => ({
       key,
@@ -39,14 +43,18 @@ export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
     }));
   }
 
-  /** Format an amount with the base currency's decimal precision. */
+  /**
+   * Format an amount with the base currency's decimal precision.
+   */
   private formatAmount(amount: number) {
     return this.formatTotalNumber(amount, {
       precision: Currencies[this.baseCurrency]?.decimal_digits,
     });
   }
 
-  /** Prepare the display values for a single expense entry. */
+  /**
+   * Prepare the display values for a single expense entry.
+   */
   private readonly formatEntry = (entry: ExpenseDetailsEntryDto) => {
     const values: Record<ExpenseDetailsColumnKey, string> = {
       date: formatExpenseDate(entry.date, this.dateFormat),
@@ -61,7 +69,9 @@ export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
     return { entry, values };
   };
 
-  /** Attach the source transaction reference to the formatted row. */
+  /**
+   * Attach the source transaction reference to the formatted row.
+   */
   private readonly toRow = ({
     entry,
     values,
@@ -75,7 +85,9 @@ export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
     cells: expenseCells(values),
   });
 
-  /** Build the final row with the net amount of the filtered expenses. */
+  /**
+   * Build the final row with the net amount of the filtered expenses.
+   */
   private totalRow(): ExpenseDetailsTableRowDto {
     return {
       id: 'total',
@@ -87,7 +99,9 @@ export class ExpenseDetailsTable extends FinancialTable(FinancialSheet) {
     };
   }
 
-  /** Append a total only when the report contains transactions. */
+  /**
+   * Append a total only when the report contains transactions.
+   */
   public tableRows(): ExpenseDetailsTableRowDto[] {
     if (this.report.data.length === 0) return [];
 

@@ -1,10 +1,5 @@
-import {
-  Button,
-  DialogBody,
-  DialogFooter,
-  Icon,
-  Intent,
-} from '@blueprintjs/core';
+import { Button, DialogBody, DialogFooter, Intent } from '@blueprintjs/core';
+import { ArrowRightIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import {
@@ -20,7 +15,9 @@ import type { SubscriptionPlanPrice } from './component/SubscriptionPlan';
 import { AppToaster } from '@/components';
 import { useChangeSubscriptionPlan } from '@/hooks/query/subscription';
 
-/** Review the recurring price before changing an existing Stripe subscription. */
+/**
+ * Review the recurring price before changing an existing Stripe subscription.
+ */
 export function BillingCycleChange({
   subscription,
   price,
@@ -43,17 +40,23 @@ export function BillingCycleChange({
       ? getAnnualSavings(Number(subscription.planPrice), price)
       : undefined;
 
-  /** Let the subscriber review the price before submitting. */
+  /**
+   * Let the subscriber review the price before submitting.
+   */
   function review() {
     setReviewing(true);
   }
 
-  /** Dismiss the confirmation while no request is in progress. */
+  /**
+   * Dismiss the confirmation while no request is in progress.
+   */
   function close() {
     if (!isPending) setReviewing(false);
   }
 
-  /** Change the Stripe price in place so the customer retains one subscription. */
+  /**
+   * Change the Stripe price in place so the customer retains one subscription.
+   */
   async function confirm() {
     if (isPending) return;
     try {
@@ -79,7 +82,7 @@ export function BillingCycleChange({
               amount: savings.amount,
             })
           : label}{' '}
-        <Icon icon="arrow-right" size={14} />
+        <ArrowRightIcon size={14} />
       </button>
       <BillingDialog
         title={

@@ -15,7 +15,9 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
   // Parallel suites can activate this same server while the form is open.
   if (testInfo.config.workers > 1) await enableEnterpriseForTests();
 
-  /** Reads the license and feature flags as a member of a particular organization. */
+  /**
+   * Reads the license and feature flags as a member of a particular organization.
+   */
   async function dashboard(session: {
     accessToken: string;
     organizationId: string;
@@ -94,7 +96,9 @@ test("Enterprise activation and Cloud billing appear in their respective deploym
       page.getByRole("checkbox", { name: "Sales Tax" }),
     ).toBeEnabled();
     const settings = page.waitForResponse(
-      /** Checks the settings request that saves the unlocked switches. */
+      /**
+       * Checks the settings request that saves the unlocked switches.
+       */
       (response) =>
         response.url().endsWith("/api/settings") &&
         response.request().method() === "PUT",
@@ -193,7 +197,9 @@ test("Enterprise revocation requires a matching key and returns to activation", 
   let attempts = 0;
   await page.route(
     "**/api/dashboard/boot",
-    /** Simulates a self-hosted server and its refreshed license status. */
+    /**
+     * Simulates a self-hosted server and its refreshed license status.
+     */
     async (route) => {
       const response = await route.fetch();
       const meta = await response.json();
@@ -209,7 +215,9 @@ test("Enterprise revocation requires a matching key and returns to activation", 
   );
   await page.route(
     "**/api/enterprise-license/revoke",
-    /** Accepts only the simulated installation key. */
+    /**
+     * Accepts only the simulated installation key.
+     */
     async (route) => {
       attempts++;
       const valid =

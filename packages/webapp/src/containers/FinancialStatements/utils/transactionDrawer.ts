@@ -19,6 +19,10 @@ const TRANSACTION_DRAWER_META: Record<string, { drawer: string; key: string }> =
       drawer: DRAWERS.PAYMENT_RECEIVED_DETAILS,
       key: 'paymentReceiveId',
     },
+    PaymentReceived: {
+      drawer: DRAWERS.PAYMENT_RECEIVED_DETAILS,
+      key: 'paymentReceiveId',
+    },
     Bill: { drawer: DRAWERS.BILL_DETAILS, key: 'billId' },
     BillPayment: {
       drawer: DRAWERS.PAYMENT_MADE_DETAILS,
@@ -40,6 +44,7 @@ const TRANSACTION_DRAWER_META: Record<string, { drawer: string; key: string }> =
       key: 'vendorCreditId',
     },
     Estimate: { drawer: DRAWERS.ESTIMATE_DETAILS, key: 'estimateId' },
+    SaleEstimate: { drawer: DRAWERS.ESTIMATE_DETAILS, key: 'estimateId' },
     WarehouseTransfer: {
       drawer: DRAWERS.WAREHOUSE_TRANSFER_DETAILS,
       key: 'warehouseTransferId',

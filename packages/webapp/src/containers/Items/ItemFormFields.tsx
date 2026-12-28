@@ -10,7 +10,9 @@ const itemFormSectionDividerClass = css`
   margin: 20px 0;
 `;
 
-/** Renders the detail sections inside the item form card. */
+/**
+ * Renders the detail sections inside the item form card.
+ */
 export function ItemFormSections() {
   return (
     <Box>

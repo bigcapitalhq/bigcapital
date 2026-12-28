@@ -6,7 +6,9 @@ import { ResendDomains } from '../ResendDomains.service';
 
 @Injectable()
 export class DeleteMailSenderService {
-  /** Coordinates tenant sender removal with provider domain cleanup. */
+  /**
+   * Coordinates tenant sender removal with provider domain cleanup.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
@@ -15,11 +17,15 @@ export class DeleteMailSenderService {
     private readonly provider: ResendDomains,
   ) {}
 
-  /** Releases the external domain when deleting its last sender. */
+  /**
+   * Releases the external domain when deleting its last sender.
+   */
   async remove(id: number): Promise<void> {
     const senders = this.mailSenderModel();
     await senders.transaction(
-      /** Lock the domain throughout deletion so a concurrent add cannot lose its domain. */
+      /**
+       * Lock the domain throughout deletion so a concurrent add cannot lose its domain.
+       */
       async (trx) => {
         const existing = await senders
           .query(trx)

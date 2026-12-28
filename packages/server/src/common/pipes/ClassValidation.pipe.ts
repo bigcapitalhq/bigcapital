@@ -9,6 +9,7 @@ import { plainToInstance } from 'class-transformer';
 
 type ValidatedDto = NonNullable<ArgumentMetadata['metatype']> & {
   forbidNonWhitelisted?: boolean;
+  redactValidationValues?: boolean;
 };
 
 @Injectable()
@@ -22,6 +23,9 @@ export class ValidationPipe implements PipeTransform<any> {
     const errors = await validate(object, {
       // Strip validated object of any properties that do not have any decorators.
       whitelist: true,
+      ...(dto.redactValidationValues && {
+        validationError: { target: false, value: false },
+      }),
       forbidNonWhitelisted: dto.forbidNonWhitelisted,
     });
 

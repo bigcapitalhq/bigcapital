@@ -1,4 +1,6 @@
-/** Upgrades installations that already ran the original single-row license migration. */
+/**
+ * Upgrades installations that already ran the original single-row license migration.
+ */
 exports.up = async function (knex) {
   if (await knex.schema.hasColumn('enterprise_license', 'slug')) return;
 
@@ -6,7 +8,9 @@ exports.up = async function (knex) {
   await knex('enterprise_license').whereNull('encrypted_key').delete();
   await knex.schema.alterTable(
     'enterprise_license',
-    /** Assigns the primary slug to the existing credential and allows future inserts. */
+    /**
+     * Assigns the primary slug to the existing credential and allows future inserts.
+     */
     (table) => {
       table
         .specificType('id', 'int unsigned auto_increment')
@@ -18,5 +22,7 @@ exports.up = async function (knex) {
   );
 };
 
-/** The baseline migration already defines the same schema and owns its rollback. */
+/**
+ * The baseline migration already defines the same schema and owns its rollback.
+ */
 exports.down = async function () {};

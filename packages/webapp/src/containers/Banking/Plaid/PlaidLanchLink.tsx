@@ -34,7 +34,9 @@ export function LaunchLink(props: PlaidLaunchLinkProps) {
   const { mutateAsync: exchangeAccessToken } = usePlaidExchangeToken();
 
   // define onSuccess, onExit and onEvent functions as configs for Plaid Link creation
-  /** Discards the link token even if the organization loses access before exchange. */
+  /**
+   * Discards the link token even if the organization loses access before exchange.
+   */
   const onSuccess = async (
     publicToken: string,
     metadata: PlaidLinkOnSuccessMetadata,

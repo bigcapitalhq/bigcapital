@@ -18,7 +18,9 @@ interface AccountFormDialogProps extends DialogBaseProps {
   payload: AccountDialogPayload;
 }
 
-/** Opens the account editor with its scoped dialog layout. */
+/**
+ * Opens the account editor with its scoped dialog layout.
+ */
 function AccountFormDialog({
   dialogName,
   payload = { action: '', accountId: null },

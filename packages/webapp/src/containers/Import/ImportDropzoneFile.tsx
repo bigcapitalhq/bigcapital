@@ -1,10 +1,11 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import { useRef } from 'react';
 import { ErrorCode } from 'react-dropzone-esm';
 import styles from './ImportDropzone.module.css';
 import type { ComponentType, PropsWithChildren, ReactNode } from 'react';
-import { AppToaster, Box, Icon, Stack } from '@/components';
+import { AppToaster, Box, Stack } from '@/components';
 import { Dropzone, DropzoneProps } from '@/components/Dropzone';
 import { MIME_TYPES } from '@/components/Dropzone/mine-types';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
@@ -39,7 +40,7 @@ export function ImportDropzoneField({
   value,
   onChange,
   dropzoneProps,
-  uploadIcon = <Icon icon="download" iconSize={26} />,
+  uploadIcon = <ArrowDownToTrayIcon size={26} />,
   title = 'Drag images here or click to select files',
   subtitle = 'Drag and Drop file here or Choose file',
   classNames,

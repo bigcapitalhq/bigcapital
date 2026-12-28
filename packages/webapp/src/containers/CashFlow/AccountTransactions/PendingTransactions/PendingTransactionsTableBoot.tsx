@@ -27,12 +27,16 @@ const PendingTransactionsContext =
     {} as PendingTransactionsContextValue,
   );
 
-/** Selects the pending transactions once per page update, including their runtime IDs. */
+/**
+ * Selects the pending transactions once per page update, including their runtime IDs.
+ */
 function getPendingRows(page: PendingBankTransactionsListPage) {
   return (page.data ?? []) as PendingTransactionRow[];
 }
 
-/** Provides the current account's pending transactions. */
+/**
+ * Provides the current account's pending transactions.
+ */
 function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
   const { accountId } = useAccountTransactionsContext();
 
@@ -53,7 +57,9 @@ function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
     isPendingTransactionsSuccess ? pendingTransactionsPage : undefined,
     getPendingRows,
   );
-  /** Loads the next page when the end of the pending feed enters the viewport. */
+  /**
+   * Loads the next page when the end of the pending feed enters the viewport.
+   */
   const handleObserverInteract = React.useCallback(() => {
     if (!isPendingTransactionFetching && hasPendingTransactionsNextPage) {
       fetchNextPendingTransactionsPage();
@@ -80,7 +86,9 @@ function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
   );
 }
 
-/** Reads the current pending transactions and loading state. */
+/**
+ * Reads the current pending transactions and loading state.
+ */
 const usePendingTransactionsContext = () =>
   React.useContext(PendingTransactionsContext);
 

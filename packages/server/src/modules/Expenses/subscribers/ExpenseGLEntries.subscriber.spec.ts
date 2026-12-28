@@ -37,7 +37,9 @@ describe('ExpensesWriteGLSubscriber', () => {
     [events.expenses.onDeleted, storage.revertExpenseGLEntries],
   ] as const)(
     'propagates ledger failures to the command awaiting %s',
-    /** Ensures a failed posting rejects the event in the command's transaction. */
+    /**
+     * Ensures a failed posting rejects the event in the command's transaction.
+     */
     async (event, post) => {
       const expense = { id: 72, publishedAt: new Date() };
       const trx = {};

@@ -10,12 +10,16 @@ export class EnterpriseLicenseRefreshService implements OnApplicationBootstrap {
 
   constructor(private readonly licenses: EnterpriseLicenseService) {}
 
-  /** Populates this process's initially empty license state before serving requests. */
+  /**
+   * Populates this process's initially empty license state before serving requests.
+   */
   async onApplicationBootstrap(): Promise<void> {
     await this.refresh();
   }
 
-  /** Checks the installation once per process, regardless of organization count. */
+  /**
+   * Checks the installation once per process, regardless of organization count.
+   */
   @Cron(CronExpression.EVERY_HOUR, { timeZone: 'UTC' })
   async refresh(): Promise<void> {
     if (isCloudDeployment() || this.refreshing) return;

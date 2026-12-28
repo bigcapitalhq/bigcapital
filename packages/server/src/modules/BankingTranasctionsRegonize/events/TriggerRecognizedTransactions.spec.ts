@@ -21,7 +21,9 @@ const bankImport: IImportFileCommitedEventPayload = {
   },
 };
 
-/** Creates a subscriber with an isolated recognition queue and importing user. */
+/**
+ * Creates a subscriber with an isolated recognition queue and importing user.
+ */
 function createSubscriber() {
   const getTenantJobPayload = jest.fn().mockResolvedValue({
     organizationId: 'workspace',

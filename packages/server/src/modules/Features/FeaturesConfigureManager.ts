@@ -13,7 +13,9 @@ export class FeaturesConfigureManager {
    */
   getFeatureConfigure(featureName: string): IFeatureConfiugration | undefined {
     return this.featuresConfigure.getConfigure().find(
-      /** Match the stable feature identifier used by settings and guards. */
+      /**
+       * Match the stable feature identifier used by settings and guards.
+       */
       (feature) => feature.name === featureName,
     );
   }
