@@ -6,6 +6,10 @@ import React from 'react';
 import intl from 'react-intl-universal';
 import { PAYMENT_MADE_ERRORS } from '../constants';
 import { usePaymentMadeFormContext } from './PaymentMadeFormProvider';
+import type {
+  BillPaymentEditPageResponse,
+  BillPaymentNewPageEntriesResponse,
+} from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import {
   transformAttachmentsToForm,
@@ -75,30 +79,6 @@ export type PaymentMadeErrorResponse = {
   meta?: unknown[];
 };
 
-type PaymentMadeEditPage = NonNullable<
-  ReturnType<typeof usePaymentMadeFormContext>['paymentMadeEditPage']
->;
-
-export type PaymentMadeEditEntry = {
-  paymentAmount?: string | number;
-} & Partial<PaymentMadeEntry>;
-
-/**
- * Source shape returned by `usePaymentMadeNewPageEntries`.
- * Query enables `enableCamelCaseTransform`, so fields are camelCase.
- */
-type BillRow = {
-  id?: string | number;
-  billId?: string | number;
-  dueAmount?: string | number;
-  date?: string;
-  amount?: string | number;
-  currencyCode?: string;
-  billNo?: string;
-  branchId?: string | number;
-  totalPaymentAmount?: string | number;
-};
-
 export const ERRORS = {
   PAYMENT_NUMBER_NOT_UNIQUE: 'PAYMENT.NUMBER.NOT.UNIQUE',
 } as const;
@@ -106,6 +86,8 @@ export const ERRORS = {
 // Default payment made entry values.
 export const defaultPaymentMadeEntry: PaymentMadeEntry = {
   billId: '',
+  billNo: '',
+  date: '',
   paymentAmount: '',
   currencyCode: '',
   id: null,
@@ -130,34 +112,33 @@ export const defaultPaymentMade: PaymentMadeFormValues = {
 };
 
 /**
- * Transformes the edit payment made to initial values of the form.
+ * Populates the form with the saved payment and its bill allocations.
  */
 export const transformToEditForm = (
-  paymentMade: PaymentMadeEditPage | Record<string, unknown>,
-  paymentMadeEntries: PaymentMadeEditEntry[],
-): PaymentMadeFormValues =>
-  ({
-    ...transformToForm(paymentMade, defaultPaymentMade),
-    entries: [
-      ...paymentMadeEntries.map((paymentMadeEntry) => ({
-        ...transformToForm(paymentMadeEntry, defaultPaymentMadeEntry),
-        paymentAmount: paymentMadeEntry.paymentAmount || '',
-      })),
-    ],
-    attachments: transformAttachmentsToForm(paymentMade),
-  }) as PaymentMadeFormValues;
+  paymentMade: BillPaymentEditPageResponse['billPayment'],
+  paymentMadeEntries: BillPaymentEditPageResponse['entries'],
+): PaymentMadeFormValues => ({
+  ...defaultPaymentMade,
+  ...transformToForm(paymentMade, defaultPaymentMade),
+  entries: paymentMadeEntries.map((entry) => ({
+    ...defaultPaymentMadeEntry,
+    ...entry,
+    paymentAmount: entry.paymentAmount || '',
+  })),
+  attachments: transformAttachmentsToForm(paymentMade),
+});
 
 /**
- * Transform the new page entries.
+ * Maps the camelCase bills from `usePaymentMadeNewPageEntries` to unallocated payment rows.
  */
 export const transformToNewPageEntries = (
-  entries: BillRow[],
+  entries: BillPaymentNewPageEntriesResponse,
 ): PaymentMadeEntry[] =>
   entries.map((entry) => ({
-    ...transformToForm(entry, defaultPaymentMadeEntry),
+    ...defaultPaymentMadeEntry,
+    ...entry,
     paymentAmount: '',
-    currencyCode: entry.currencyCode,
-  })) as PaymentMadeEntry[];
+  }));
 
 type FieldShouldUpdateDeps = {
   items?: unknown[];

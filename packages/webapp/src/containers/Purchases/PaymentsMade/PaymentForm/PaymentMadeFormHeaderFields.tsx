@@ -3,8 +3,8 @@ import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
-import { isEmpty, toSafeInteger } from 'lodash';
-import React, { useMemo } from 'react';
+import { isEmpty } from 'lodash';
+import { useMemo, useRef } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { PaymentMadeExchangeRateInputField } from './components';
@@ -36,7 +36,7 @@ import {
 } from '@/components';
 import { ACCOUNT_TYPE } from '@/constants/accountTypes';
 import { useDateInputFormatter } from '@/hooks';
-import { safeSumBy } from '@/utils';
+import { safeSumBy, toSafeNumber } from '@/utils';
 
 type VendorContact = {
   id: string | number;
@@ -65,7 +65,7 @@ const getFieldsStyle = (theme: Theme) => css`
  */
 function PaymentMadeFormHeaderFieldsInner() {
   const {
-    values: { entries, currencyCode },
+    values: { amount, entries, currencyCode },
     setFieldValue,
   } = useFormikContext<PaymentMadeFormValues>();
 
@@ -75,11 +75,13 @@ function PaymentMadeFormHeaderFieldsInner() {
 
   const { accounts } = usePaymentMadeFormContext();
 
+  const amountOnFocus = useRef(0);
   const payableFullAmount = useMemo(
     () => safeSumBy(entries, 'dueAmount'),
     [entries],
   );
 
+  /** Applies the full outstanding balance to each of the vendor's bills. */
   const handleReceiveFullAmountClick = () => {
     const newEntries = fullAmountPaymentEntries(entries);
     const fullAmount = safeSumBy(newEntries, 'paymentAmount');
@@ -88,9 +90,17 @@ function PaymentMadeFormHeaderFieldsInner() {
     setFieldValue('amount', fullAmount);
   };
 
-  const onFullAmountBlur = (value: string | number) => {
-    const newEntries = amountPaymentEntries(toSafeInteger(value), entries);
-    setFieldValue('entries', newEntries);
+  /** Records the amount so tabbing through the field leaves manual allocations intact. */
+  const onFullAmountFocus = () => {
+    amountOnFocus.current = toSafeNumber(amount);
+  };
+
+  /** Distributes a changed amount across the currently loaded bills. */
+  const onFullAmountBlur = (value?: string | number) => {
+    const nextAmount = toSafeNumber(value);
+    if (nextAmount === amountOnFocus.current) return;
+
+    setFieldValue('entries', amountPaymentEntries(nextAmount, entries));
   };
 
   return (
@@ -128,20 +138,20 @@ function PaymentMadeFormHeaderFieldsInner() {
         label={intl.get('full_amount')}
         inline={true}
         labelInfo={<Hint />}
-        fastField
       >
         <>
           <ControlGroup>
             <InputPrependText text={currencyCode}>{null}</InputPrependText>
             <FMoneyInputGroup
-              fastField
               name={'amount'}
+              onFocus={onFullAmountFocus}
               onBlurValue={onFullAmountBlur}
             />
           </ControlGroup>
 
           {!isEmpty(entries) && (
             <Button
+              type="button"
               onClick={handleReceiveFullAmountClick}
               className={'receive-full-amount'}
               small={true}
@@ -213,6 +223,16 @@ function PaymentFormVendorSelect() {
     usePaymentMadeFormContext();
   const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
+  /** Selects the vendor and clears the previous vendor's payment amount. */
+  const handleVendorChange = (contact: VendorContact) => {
+    if (contact.id !== values.vendorId) {
+      setFieldValue('amount', '');
+    }
+    setFieldValue('vendorId', contact.id);
+    setFieldValue('currencyCode', contact.currencyCode);
+    setPaymentVendorId(Number(contact.id));
+  };
+
   return (
     <FFormGroup
       name={'vendorId'}
@@ -229,11 +249,7 @@ function PaymentFormVendorSelect() {
           name={'vendorId'}
           items={vendors}
           placeholder={<T id={'select_vender_account'} />}
-          onItemChange={(contact: VendorContact) => {
-            setFieldValue('vendorId', contact.id);
-            setFieldValue('currencyCode', contact?.currencyCode);
-            setPaymentVendorId(Number(contact.id));
-          }}
+          onItemChange={handleVendorChange}
           disabled={!isNewMode}
           allowCreate={true}
           fastField={true}

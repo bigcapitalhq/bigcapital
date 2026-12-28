@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ItemEntryDto } from '@/modules/TransactionItemEntry/dto/ItemEntry.dto';
 import { AttachmentLinkDto } from '@/modules/Attachments/dtos/Attachment.dto';
@@ -395,4 +395,23 @@ export class SaleInvoiceResponseDto {
     example: 15,
   })
   remainingDays: number;
+}
+
+/** Describes a receivable invoice before the detail view adds relations and formatted amounts. */
+export class ReceivableSaleInvoiceDto extends PickType(SaleInvoiceResponseDto, [
+  'id',
+  'customerId',
+  'invoiceNo',
+  'balance',
+  'paymentAmount',
+  'dueAmount',
+] as const) {
+  @ApiProperty({ type: String, format: 'date', example: '2023-01-01' })
+  invoiceDate: Date;
+
+  @ApiProperty({ example: 'USD' })
+  currencyCode: string;
+
+  @ApiProperty({ type: Number, nullable: true, example: 1 })
+  branchId: number | null;
 }

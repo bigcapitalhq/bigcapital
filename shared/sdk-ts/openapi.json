@@ -4810,7 +4810,17 @@
         ],
         "responses": {
           "200": {
-            "description": "The receivable sale invoices have been successfully retrieved."
+            "description": "The receivable sale invoices have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceivableSaleInvoiceDto"
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "The customer not found."
@@ -37891,6 +37901,66 @@
           "dueDate",
           "entries",
           "attachments"
+        ]
+      },
+      "ReceivableSaleInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The unique identifier of the sale invoice",
+            "example": 1
+          },
+          "invoiceNo": {
+            "type": "string",
+            "description": "The invoice number",
+            "example": "INV-001"
+          },
+          "customerId": {
+            "type": "number",
+            "description": "The ID of the customer",
+            "example": 1
+          },
+          "balance": {
+            "type": "number",
+            "description": "The balance of the invoice",
+            "example": 1000
+          },
+          "paymentAmount": {
+            "type": "number",
+            "description": "The amount paid",
+            "example": 500
+          },
+          "dueAmount": {
+            "type": "number",
+            "description": "The due amount remaining to be paid",
+            "example": 500
+          },
+          "invoiceDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2023-01-01"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "branchId": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "invoiceNo",
+          "customerId",
+          "balance",
+          "paymentAmount",
+          "dueAmount",
+          "invoiceDate",
+          "currencyCode",
+          "branchId"
         ]
       },
       "SaleInvoiceWriteoffDto": {

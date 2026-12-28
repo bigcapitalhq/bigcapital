@@ -2,22 +2,12 @@ import { useFormikContext } from 'formik';
 import React, { createContext, useContext, useEffect } from 'react';
 import { usePaymentMadeFormContext } from './PaymentMadeFormProvider';
 import { transformToNewPageEntries, type PaymentMadeFormValues } from './utils';
+import type { BillPaymentNewPageEntriesResponse } from '@bigcapital/sdk-ts';
 import { usePaymentMadeNewPageEntries } from '@/hooks/query';
-
-type BillRow = {
-  id?: string | number;
-  billId?: string | number;
-  dueAmount?: string | number;
-  date?: string;
-  amount?: string | number;
-  currencyCode?: string;
-  billNo?: string;
-  branchId?: string | number;
-  totalPaymentAmount?: string | number;
-};
+import { isIdAssigned, UNASSIGNED_ID } from '@/utils';
 
 interface PaymentMadeInnerContextValue {
-  newPageEntries: BillRow[] | undefined;
+  newPageEntries: BillPaymentNewPageEntriesResponse | undefined;
   isNewEntriesLoading: boolean;
   isNewEntriesFetching: boolean;
 }
@@ -39,28 +29,32 @@ function PaymentMadeInnerProvider({
 
   // Formik context.
   const {
-    values: { vendorId },
+    values: { vendorId: selectedVendorId },
     setFieldValue,
   } = useFormikContext<PaymentMadeFormValues>();
 
-  // `usePaymentMadeNewPageEntries` manages `enabled` internally based on vendorId.
+  // Disable `usePaymentMadeNewPageEntries` until a vendor is selected for a new payment.
+  const vendorId = Number(selectedVendorId) || UNASSIGNED_ID;
+  const isEnabled = isNewMode && isIdAssigned(vendorId);
   const {
     data: newPageEntries,
     isLoading: isNewEntriesLoading,
     isFetching: isNewEntriesFetching,
-  } = usePaymentMadeNewPageEntries(vendorId as number | undefined);
+  } = usePaymentMadeNewPageEntries(vendorId, { enabled: isEnabled });
 
+  /** Replace rows only when the selected vendor or its payable bills change. */
   useEffect(() => {
-    if (!isNewEntriesFetching && newPageEntries && isNewMode) {
-      setFieldValue(
-        'entries',
-        transformToNewPageEntries(newPageEntries as BillRow[]),
-      );
-    }
-  }, [isNewEntriesFetching, newPageEntries, isNewMode, setFieldValue]);
+    if (!isNewMode) return;
+
+    const entries =
+      isEnabled && newPageEntries
+        ? transformToNewPageEntries(newPageEntries)
+        : [];
+    setFieldValue('entries', entries);
+  }, [vendorId, newPageEntries, isEnabled, isNewMode, setFieldValue]);
 
   const provider: PaymentMadeInnerContextValue = {
-    newPageEntries: newPageEntries as BillRow[] | undefined,
+    newPageEntries,
     isNewEntriesLoading,
     isNewEntriesFetching,
   };

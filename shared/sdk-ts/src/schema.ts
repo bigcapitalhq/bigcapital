@@ -10205,6 +10205,47 @@ export interface components {
              */
             attachments: string[];
         };
+        ReceivableSaleInvoiceDto: {
+            /**
+             * @description The unique identifier of the sale invoice
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description The invoice number
+             * @example INV-001
+             */
+            invoiceNo: string;
+            /**
+             * @description The ID of the customer
+             * @example 1
+             */
+            customerId: number;
+            /**
+             * @description The balance of the invoice
+             * @example 1000
+             */
+            balance: number;
+            /**
+             * @description The amount paid
+             * @example 500
+             */
+            paymentAmount: number;
+            /**
+             * @description The due amount remaining to be paid
+             * @example 500
+             */
+            dueAmount: number;
+            /**
+             * Format: date
+             * @example 2023-01-01
+             */
+            invoiceDate: string;
+            /** @example USD */
+            currencyCode: string;
+            /** @example 1 */
+            branchId: number | null;
+        };
         SaleInvoiceWriteoffDto: {
             /**
              * @description The id of the bad debt expense account
@@ -25844,7 +25885,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReceivableSaleInvoiceDto"][];
+                };
             };
             /** @description The customer not found. */
             404: {

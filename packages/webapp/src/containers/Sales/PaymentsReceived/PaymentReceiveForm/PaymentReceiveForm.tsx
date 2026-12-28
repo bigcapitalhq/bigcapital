@@ -29,7 +29,6 @@ import {
   getExceededAmountFromValues,
   type PaymentReceiveFormValues,
   type PaymentReceiveErrorResponse,
-  type PaymentReceiveEditEntry,
 } from './utils';
 import type {
   CreatePaymentReceivedBody,
@@ -89,11 +88,8 @@ function PaymentReceiveFormRoot({ openDialog }: PaymentReceiveFormRootProps) {
   );
 
   const initialValues: PaymentReceiveFormValues = {
-    ...(!isEmpty(paymentReceiveEditPage)
-      ? transformToEditForm(
-          paymentReceiveEditPage,
-          (paymentEntriesEditPage ?? []) as PaymentReceiveEditEntry[],
-        )
+    ...(paymentReceiveEditPage && !isEmpty(paymentReceiveEditPage)
+      ? transformToEditForm(paymentReceiveEditPage, paymentEntriesEditPage)
       : {
           ...defaultPaymentReceive,
           ...(paymentReceiveAutoIncrement && {
