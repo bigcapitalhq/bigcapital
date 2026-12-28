@@ -129,6 +129,32 @@ describe('EventTrackerModule', () => {
 
   /** Check listener registration and distinguish opposite operations under the same identity. */
   it.each([
+    [events.saleInvoice.onDelivered, 'Sale invoice delivered'],
+    [events.saleInvoice.onWrittenoff, 'Sale invoice written off'],
+    [
+      events.saleInvoice.onWrittenoffCanceled,
+      'Sale invoice write-off cancelled',
+    ],
+    [events.saleInvoice.onMailReminderSent, 'Sale invoice reminder mail sent'],
+    [events.saleEstimate.onDelivered, 'Sale estimate delivered'],
+    [events.saleEstimate.onApproved, 'Sale estimate approved'],
+    [events.saleEstimate.onRejected, 'Sale estimate rejected'],
+    [
+      events.saleEstimate.onConvertedToInvoice,
+      'Sale estimate converted to invoice',
+    ],
+    [events.bill.onOpened, 'Bill opened'],
+    [events.bill.onViewed, 'Bill viewed'],
+    [events.expenses.onPublished, 'Expense published'],
+    [events.expenses.onViewed, 'Expense viewed'],
+    [events.manualJournals.onPublished, 'Manual journal published'],
+    [events.paymentReceive.onViewed, 'Payment received viewed'],
+    [events.billPayment.onViewed, 'Payment made viewed'],
+    [events.saleReceipt.onPdfViewed, 'Sale receipt PDF viewed'],
+    [events.saleReceipt.onMailSent, 'Sale receipt mail sent'],
+    [events.creditNote.onPdfViewed, 'Credit note PDF viewed'],
+    [events.creditNote.onMailSent, 'Credit note mail sent'],
+    [events.reports.onCashflowStatementViewed, 'Cashflow statement viewed'],
     [events.bankMatch.onMatched, 'Bank transaction matched'],
     [events.bankMatch.onUnmatched, 'Bank transaction unmatched'],
     [events.transactionsLocking.locked, 'Transactions locking locked'],
@@ -170,5 +196,89 @@ describe('EventTrackerModule', () => {
       },
     );
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  /** Exercise direct saves and later edits through the production listeners. */
+  it('counts delivery and estimate conversion only on transition', async () => {
+    await cls.run(
+      /** Simulate a delivered invoice followed by an unrelated edit. */
+      async () => {
+        cls.set('userId', 11);
+        const saleInvoice = { isDelivered: true };
+        await emit(events.saleInvoice.onCreated, {
+          saleInvoice,
+          saleInvoiceDTO: { fromEstimateId: 8 },
+        });
+        await emit(events.saleInvoice.onEdited, {
+          saleInvoice,
+          oldSaleInvoice: saleInvoice,
+        });
+      },
+    );
+    expect(
+      capture.mock.calls
+        .map(
+          /** Read the captured name without depending on listener order. */
+          ([message]) => message.event,
+        )
+        .sort(),
+    ).toEqual([
+      'Sale estimate converted to invoice',
+      'Sale invoice created',
+      'Sale invoice delivered',
+      'Sale invoice edited',
+    ]);
+  });
+
+  /** A draft can become final through an edit without a separate publish command. */
+  it('counts publishing a draft once across subsequent edits', async () => {
+    await cls.run(
+      /** Apply consecutive edits under the same user. */
+      async () => {
+        cls.set('userId', 11);
+        const manualJournal = { isPublished: true };
+        await emit(events.manualJournals.onEdited, {
+          manualJournal,
+          oldManualJournal: { isPublished: false },
+        });
+        await emit(events.manualJournals.onEdited, {
+          manualJournal,
+          oldManualJournal: manualJournal,
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(3);
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Manual journal published' }),
+    );
+  });
+
+  /** Rollbacks suppress both the payment and any settlement events. */
+  it('captures only committed settlements without sending payment data', async () => {
+    await cls.run(
+      /** Simulate a failed receipt followed by a successful bill payment. */
+      async () => {
+        cls.set('userId', 11);
+        await emit(events.paymentReceive.onCreated, {
+          settledCount: 1,
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        expect(capture).not.toHaveBeenCalled();
+        await emit(events.billPayment.onEdited, {
+          settledCount: 2,
+          billPayment: { amount: 99 },
+          trx: { executionPromise: Promise.resolve() },
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(3);
+    expect(
+      capture.mock.calls.filter(
+        /** Check the event for each bill. */
+        ([message]) => message.event === 'Bill fully paid',
+      ),
+    ).toHaveLength(2);
+    for (const [message] of capture.mock.calls)
+      expect(message.properties).toEqual({ tenantId: 22, userId: 11 });
   });
 });

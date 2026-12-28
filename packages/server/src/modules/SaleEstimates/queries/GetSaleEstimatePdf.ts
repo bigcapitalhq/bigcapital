@@ -39,9 +39,18 @@ export class GetSaleEstimatePdf {
     return renderEstimatePaperTemplateHtml({ ...brandingAttributes });
   }
 
+  /** Counts a completed HTML preview independently of email rendering. */
+  public async viewEstimateHtml(saleEstimateId: number) {
+    const html = await this.saleEstimateHtml(saleEstimateId);
+    await this.eventPublisher.emitAsync(events.saleEstimate.onViewed, {
+      saleEstimateId,
+    });
+    return html;
+  }
+
   /**
-   * Retrieve sale invoice pdf content.
-   * @param {ISaleInvoice} saleInvoice - Sale estimate id.
+   * Render the estimate PDF for downloads and attachments.
+   * @param saleEstimateId - Sale estimate id.
    */
   public async getSaleEstimatePdf(
     saleEstimateId: number,
@@ -52,6 +61,12 @@ export class GetSaleEstimatePdf {
     const htmlContent = await this.saleEstimateHtml(saleEstimateId);
     const buffer = await this.chromiumlyTenancy.convertHtmlContent(htmlContent);
 
+    return [buffer, filename];
+  }
+
+  /** Counts a successful download separately from rendering an email attachment. */
+  public async downloadSaleEstimatePdf(saleEstimateId: number) {
+    const pdf = await this.getSaleEstimatePdf(saleEstimateId);
     const eventPayload = { saleEstimateId };
 
     // Triggers the `onSaleEstimatePdfViewed` event.
@@ -59,7 +74,7 @@ export class GetSaleEstimatePdf {
       events.saleEstimate.onPdfViewed,
       eventPayload,
     );
-    return [buffer, filename];
+    return pdf;
   }
 
   /**

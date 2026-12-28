@@ -154,6 +154,7 @@ export const events = {
    * Expenses service.
    */
   expenses: {
+    onViewed: 'onExpenseViewed',
     onCreating: 'onExpenseCreating',
     onCreated: 'onExpenseCreated',
 
@@ -290,6 +291,7 @@ export const events = {
    * Payment receipts service.
    */
   paymentReceive: {
+    onViewed: 'onPaymentReceiveViewed',
     onPdfViewed: 'onPaymentReceivedPdfViewed',
 
     onCreated: 'onPaymentReceiveCreated',
@@ -316,6 +318,7 @@ export const events = {
    * Bills service.
    */
   bill: {
+    onViewed: 'onBillViewed',
     onCreating: 'onBillCreating',
     onCreated: 'onBillCreated',
 
@@ -336,6 +339,7 @@ export const events = {
    * Bill payments service.
    */
   billPayment: {
+    onViewed: 'onBillPaymentViewed',
     onCreating: 'onBillPaymentCreating',
     onCreated: 'onBillPaymentCreated',
 

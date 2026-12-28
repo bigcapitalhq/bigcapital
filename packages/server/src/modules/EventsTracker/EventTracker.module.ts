@@ -23,10 +23,12 @@ import { ReportsEventsTracker } from './events/ReportsEventsTracker';
 import { SubscriptionEventsTracker } from './events/SubscriptionEventsTracker';
 import { TransactionsLockingEventsTracker } from './events/TransactionsLockingEventsTracker';
 import { ImportEventsTracker } from './events/ImportEventsTracker';
+import { DocumentEventsTracker } from './events/DocumentEventsTracker';
 
 @Module({
   imports: [PostHogModule],
   providers: [
+    DocumentEventsTracker,
     SaleInvoiceEventsTracker,
     SaleEstimateEventsTracker,
     PaymentMadeEventsTracker,

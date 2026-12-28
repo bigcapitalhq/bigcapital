@@ -48,7 +48,9 @@ export class RejectSaleEstimateService {
           approvedAt: null,
         });
       // Triggers `onSaleEstimateRejected` event.
-      await this.eventPublisher.emitAsync(events.saleEstimate.onRejected, {});
+      await this.eventPublisher.emitAsync(events.saleEstimate.onRejected, {
+        trx,
+      });
     });
   }
 }

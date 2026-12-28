@@ -104,7 +104,7 @@ export class SaleEstimatesApplication {
    * @param {number} estimateId - Sale estimate ID.
    */
   public getSaleEstimate(estimateId: number) {
-    return this.getSaleEstimateService.getEstimate(estimateId);
+    return this.getSaleEstimateService.viewEstimate(estimateId);
   }
 
   /**
@@ -168,7 +168,7 @@ export class SaleEstimatesApplication {
    * @returns {Promise<[Buffer, string]>}
    */
   public getSaleEstimatePdf(saleEstimateId: number) {
-    return this.saleEstimatesPdfService.getSaleEstimatePdf(saleEstimateId);
+    return this.saleEstimatesPdfService.downloadSaleEstimatePdf(saleEstimateId);
   }
 
   /**
@@ -220,6 +220,6 @@ export class SaleEstimatesApplication {
    * @param {number} saleEstimateId
    */
   public getSaleEstimateHtml(saleEstimateId: number) {
-    return this.saleEstimatesPdfService.saleEstimateHtml(saleEstimateId);
+    return this.saleEstimatesPdfService.viewEstimateHtml(saleEstimateId);
   }
 }

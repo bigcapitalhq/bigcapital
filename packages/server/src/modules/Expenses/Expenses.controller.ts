@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import type { Knex } from 'knex';
 import {
   Idempotent,
@@ -47,7 +49,10 @@ import { ExpenseAction } from './Expenses.types';
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class ExpensesController {
-  constructor(private readonly expensesApplication: ExpensesApplication) {}
+  constructor(
+    private readonly eventPublisher: EventEmitter2,
+    private readonly expensesApplication: ExpensesApplication,
+  ) {}
 
   @Post('validate-bulk-delete')
   @RequirePermission(ExpenseAction.Delete, AbilitySubject.Expense)
@@ -177,7 +182,9 @@ export class ExpensesController {
       $ref: getSchemaPath(ExpenseResponseDto),
     },
   })
-  public getExpense(@Param('id') expenseId: number) {
-    return this.expensesApplication.getExpense(expenseId);
+  public async getExpense(@Param('id') expenseId: number) {
+    const result = await this.expensesApplication.getExpense(expenseId);
+    await this.eventPublisher.emitAsync(events.expenses.onViewed, {});
+    return result;
   }
 }

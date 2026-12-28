@@ -18,6 +18,7 @@ export interface IBillReceivePageEntry {
 }
 
 export interface IBillPaymentEventCreatedPayload {
+  settledCount?: number;
   billPayment: BillPayment;
   billPaymentDTO: CreateBillPaymentDto;
   billPaymentId: number;
@@ -35,6 +36,7 @@ export interface IBillPaymentEditingPayload {
   trx: Knex.Transaction;
 }
 export interface IBillPaymentEventEditedPayload {
+  settledCount?: number;
   billPaymentId: number;
   billPayment: BillPayment;
   oldBillPayment: BillPayment;

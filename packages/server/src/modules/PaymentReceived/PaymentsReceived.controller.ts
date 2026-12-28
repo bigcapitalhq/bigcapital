@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import type { Knex } from 'knex';
 import {
   Idempotent,
@@ -72,7 +74,10 @@ import { SmsNotificationsFeatureGuard } from '../SMS/SmsNotificationsFeatureGuar
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class PaymentReceivesController {
-  constructor(private paymentReceivesApplication: PaymentReceivesApplication) {}
+  constructor(
+    private readonly eventPublisher: EventEmitter2,
+    private paymentReceivesApplication: PaymentReceivesApplication,
+  ) {}
 
   @Post(':id/mail')
   @RequirePermission(PaymentReceiveAction.Edit, AbilitySubject.PaymentReceive)
@@ -347,9 +352,12 @@ export class PaymentReceivesController {
         );
       return { htmlContent };
     } else {
-      return this.paymentReceivesApplication.getPaymentReceive(
-        paymentReceiveId,
-      );
+      const result =
+        await this.paymentReceivesApplication.getPaymentReceive(
+          paymentReceiveId,
+        );
+      await this.eventPublisher.emitAsync(events.paymentReceive.onViewed, {});
+      return result;
     }
   }
 }

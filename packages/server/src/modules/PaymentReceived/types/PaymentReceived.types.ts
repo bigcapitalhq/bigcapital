@@ -105,6 +105,7 @@ export interface IPaymentReceivedCreatingPayload {
 }
 
 export interface IPaymentReceivedCreatedPayload {
+  settledCount?: number;
   suppressCustomerNotifications?: boolean;
   // tenantId: number;
   paymentReceive: PaymentReceived;
@@ -115,6 +116,7 @@ export interface IPaymentReceivedCreatedPayload {
 }
 
 export interface IPaymentReceivedEditedPayload {
+  settledCount?: number;
   paymentReceiveId: number;
   paymentReceive: PaymentReceived;
   oldPaymentReceive: PaymentReceived;

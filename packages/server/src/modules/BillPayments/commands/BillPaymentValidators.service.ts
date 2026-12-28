@@ -1,3 +1,4 @@
+import { countSettledDocuments } from '@/utils/count-settled-documents';
 import { Inject, Injectable } from '@nestjs/common';
 import { sumBy, difference } from 'lodash';
 import { Knex } from 'knex';
@@ -166,7 +167,7 @@ export class BillPaymentValidators {
    * @param {Request} req
    * @param {Response} res
    * @param {NextFunction} next
-   * @return {void}
+   * @returns The number of outstanding documents this payment settles.
    */
   public async validateBillsDueAmount(
     billPaymentEntries: BillPaymentEntryDto[],
@@ -215,6 +216,12 @@ export class BillPaymentValidators {
     if (hasWrongPaymentAmount.length > 0) {
       throw new ServiceError(ERRORS.INVALID_BILL_PAYMENT_AMOUNT);
     }
+    return countSettledDocuments(
+      storedBills,
+      billPaymentEntries,
+      oldPaymentEntries,
+      'billId',
+    );
   }
 
   /**
