@@ -74,7 +74,8 @@ Use the Knex schema builder for schema changes in migrations.
 - **Single root `.env`**: The root `.env` (copied from root `.env.example`) is the only env file. The server and its CLI resolve it from the repo root regardless of CWD (see `packages/server/src/common/config/env.ts`). If a `packages/server/.env` exists it takes precedence over the root `.env`.
 - **Webapp env prefixes**: Only `VITE_`, `REACT_APP_`, and `PUBLIC_URL` env vars are exposed to the client (see `vite.config.ts`).
 - **Server runs on `:3000`**, webapp dev server on `:4000`. The Vite config proxies `/api` and `/socket` to the server.
-- **Playwright selectors** use `data-testId` attributes (not `data-testid`). Global setup registers + onboards a test user via API, persists auth to `e2e/.auth/user.json`.
+- **Playwright selectors** use `data-testId` attributes (not `data-testid`). Global setup registers and onboards a test user via API and persists auth to `e2e/.auth/user.json`.
+- **Playwright session reuse** — For repeated local checks that tolerate existing data, use `PLAYWRIGHT_REUSE_AUTH=1 pnpm exec playwright test e2e/expenses.spec.ts -g 'should show the expenses page'`. The first run creates an organization. Later runs validate the saved session against the same local API and webapp URLs. Omit the flag for a clean organization, including tests that depend on initial settings or balances. CI and screenshot runs always start fresh.
 - **Server path alias**: `@/*` maps to `packages/server/src/*` (both in `tsconfig.json` and Jest `moduleNameMapper`).
 - **Webapp path alias**: `@` maps to `packages/webapp/src` (Vite resolve alias).
 - **Commit linting**: Husky enforces conventional commits via `commitlint` on `commit-msg` hook.
