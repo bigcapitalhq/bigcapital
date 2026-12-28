@@ -59,3 +59,22 @@ it.each(['productTracking', 'stockSync', 'automaticPosting'] as const)(
     ).toThrow('Inconsistent');
   },
 );
+
+/** An opt-in must be able to schedule an initial publication as well as process the stock job. */
+it('rejects stock providers that cannot schedule their initial publication', () => {
+  const connector = testConnector('test-store');
+  expect(
+    /** Register a stock processor without a queue dispatcher. */
+    () =>
+      new ChannelConnectorRegistry([
+        {
+          feature: Features.WORKSPACES,
+          connector: {
+            ...connector,
+            capabilities: { ...connector.capabilities, stockSync: true },
+            stock: { sync: jest.fn() },
+          },
+        },
+      ]),
+  ).toThrow('Inconsistent stock sync support');
+});

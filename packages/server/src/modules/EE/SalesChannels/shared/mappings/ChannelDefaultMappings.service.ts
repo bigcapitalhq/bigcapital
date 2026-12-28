@@ -13,10 +13,13 @@ import type { ChannelMappingsDto } from '@/modules/SalesChannels/SalesChannel.dt
 import { Setting } from '@/modules/Settings/models/Setting';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
-const customerName = 'WooCommerce Customers';
-const salesIncomeName = 'WooCommerce Sales Income';
-const shippingIncomeName = 'WooCommerce Shipping Income';
-const feeIncomeName = 'WooCommerce Fee Income';
+/** Identifies the customer and income accounts shared by stores of one provider. */
+export interface ChannelDefaultNames {
+  readonly customer: string;
+  readonly sales: string;
+  readonly shipping: string;
+  readonly fee: string;
+}
 
 interface IncomeAccount {
   readonly name: string;
@@ -26,10 +29,11 @@ interface IncomeAccount {
 interface CreationContext {
   readonly trx: Knex.Transaction;
   readonly currencyCode: string;
+  readonly names: ChannelDefaultNames;
 }
 
 @Injectable()
-export class WooCommerceDefaultMappings {
+export class ChannelDefaultMappingsService {
   /**
    * Uses the native creation commands so defaults follow workspace settings and events.
    */
@@ -54,14 +58,15 @@ export class WooCommerceDefaultMappings {
     trx: Knex.Transaction,
     currencyCode: string,
     ability: Ability,
+    names: ChannelDefaultNames,
   ): Promise<Omit<ChannelMappingsDto, 'version'> | null> {
     if (!(await this.lockWorkspace(trx))) return null;
 
-    const defaults = await this.prepareDefaults(trx, currencyCode, ability);
+    const context = { trx, currencyCode, names };
+    const defaults = await this.prepareDefaults(context, ability);
     if (!defaults) return null;
 
     const { customer, income } = defaults;
-    const context = { trx, currencyCode };
     return {
       customerId: await this.resolveCustomerId(customer, context),
       salesAccountId: await this.resolveIncomeId(income.sales, context),
@@ -90,18 +95,17 @@ export class WooCommerceDefaultMappings {
    * Checks every match and creation permission before creating any records.
    */
   private async prepareDefaults(
-    trx: Knex.Transaction,
-    currencyCode: string,
+    { trx, currencyCode, names }: CreationContext,
     ability: Ability,
   ) {
-    const customers = await this.findStoreCustomers(trx);
+    const customers = await this.findStoreCustomers(trx, names.customer);
     if (!this.isValidCustomerMatch(customers, currencyCode)) return null;
 
-    const accounts = await this.loadIncomeAccounts(trx);
+    const accounts = await this.loadIncomeAccounts(trx, names);
     if (!this.areCompatibleIncomeAccounts(accounts, currencyCode)) return null;
 
     const [customer] = customers;
-    const income = this.findIncomeAccounts(accounts);
+    const income = this.findIncomeAccounts(accounts, names);
     if (
       !income ||
       !this.canCreateMissingDefaults(ability, customer, income.missing)
@@ -134,7 +138,7 @@ export class WooCommerceDefaultMappings {
   /**
    * Fetches up to two matches so duplicate customer names can be detected.
    */
-  private findStoreCustomers(trx: Knex.Transaction) {
+  private findStoreCustomers(trx: Knex.Transaction, customerName: string) {
     return this.customerModel()
       .query(trx)
       .select('id', 'currencyCode', 'active')
@@ -160,11 +164,11 @@ export class WooCommerceDefaultMappings {
    */
   private async resolveCustomerId(
     customer: Customer | undefined,
-    { trx, currencyCode }: CreationContext,
+    { trx, currencyCode, names }: CreationContext,
   ) {
     if (customer) return customer.id;
     const buyer = await this.customers.createCustomer(
-      { displayName: customerName, customerType: 'business', currencyCode },
+      { displayName: names.customer, customerType: 'business', currencyCode },
       trx,
     );
     return buyer.id;
@@ -173,11 +177,14 @@ export class WooCommerceDefaultMappings {
   /**
    * Loads the three income defaults in one chart query.
    */
-  private loadIncomeAccounts(trx: Knex.Transaction) {
+  private loadIncomeAccounts(
+    trx: Knex.Transaction,
+    names: ChannelDefaultNames,
+  ) {
     return this.accountModel()
       .query(trx)
       .select('id', 'name', 'active', 'accountType', 'currencyCode')
-      .whereIn('name', [salesIncomeName, shippingIncomeName, feeIncomeName]);
+      .whereIn('name', [names.sales, names.shipping, names.fee]);
   }
 
   /**
@@ -203,10 +210,16 @@ export class WooCommerceDefaultMappings {
   /**
    * Matches each income account by name and rejects ambiguous rows.
    */
-  private findIncomeAccounts(accounts: readonly Account[]) {
-    const sales = this.findSalesIncomeAccount(accounts);
-    const shipping = this.findShippingIncomeAccount(accounts);
-    const fee = this.findFeeIncomeAccount(accounts);
+  private findIncomeAccounts(
+    accounts: readonly Account[],
+    names: ChannelDefaultNames,
+  ) {
+    // Find the account for merchandise sales.
+    const sales = this.findIncomeAccount(accounts, names.sales);
+    // Find the account for shipping charges.
+    const shipping = this.findIncomeAccount(accounts, names.shipping);
+    // Find the account for fees charged to customers.
+    const fee = this.findIncomeAccount(accounts, names.fee);
     const defaults = [sales, shipping, fee];
     const missing = defaults.filter(
       /**
@@ -218,27 +231,6 @@ export class WooCommerceDefaultMappings {
     if (defaults.length - missing.length !== accounts.length) return null;
 
     return { sales, shipping, fee, missing };
-  }
-
-  /**
-   * Finds the account for merchandise sales.
-   */
-  private findSalesIncomeAccount(accounts: readonly Account[]) {
-    return this.findIncomeAccount(accounts, salesIncomeName);
-  }
-
-  /**
-   * Finds the account for shipping charges.
-   */
-  private findShippingIncomeAccount(accounts: readonly Account[]) {
-    return this.findIncomeAccount(accounts, shippingIncomeName);
-  }
-
-  /**
-   * Finds the account for fees charged to customers.
-   */
-  private findFeeIncomeAccount(accounts: readonly Account[]) {
-    return this.findIncomeAccount(accounts, feeIncomeName);
   }
 
   /**

@@ -90,6 +90,8 @@ export interface ChannelConnector {
   transactionClaim(transactionId: string): string;
   /** Requests an immediate catch-up after a paused connection resumes. */
   requestSync(channelId: number): Promise<void>;
+  /** Schedule the initial stock publication for a newly opted-in connection. */
+  requestStockSync?(channelId: number): Promise<void>;
   /** Schedule a background readiness check after the triggering changes have committed. */
   requestAutoPost?(
     channelId: number,

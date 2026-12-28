@@ -22,7 +22,10 @@ export class ChannelConnectorRegistry {
         throw new Error(
           `Inconsistent product tracking support for ${provider}`,
         );
-      if (capabilities.stockSync !== !!stock)
+      if (
+        capabilities.stockSync !== !!stock ||
+        capabilities.stockSync !== !!registration.connector.requestStockSync
+      )
         throw new Error(`Inconsistent stock sync support for ${provider}`);
       if (
         capabilities.automaticPosting !==

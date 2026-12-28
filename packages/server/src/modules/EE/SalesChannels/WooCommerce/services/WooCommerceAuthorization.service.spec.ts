@@ -1,5 +1,6 @@
 import type { RedisService } from '@liaoliaots/nestjs-redis';
 import wooCommerceConfig from '@/common/config/woocommerce';
+import { ChannelCredentialsService } from '../../shared/credentials/ChannelCredentials.service';
 import { WooCommerceAuthorizationService } from './WooCommerceAuthorization.service';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 
@@ -33,9 +34,13 @@ function deployment(overrides: Record<string, string> = {}) {
   const service = new WooCommerceAuthorizationService(
     config,
     redis,
-    new WooCommerceCredentialsService(config, {
-      secret: settings.APP_JWT_SECRET,
-    }),
+    new WooCommerceCredentialsService(
+      config,
+      {
+        secret: settings.APP_JWT_SECRET,
+      },
+      new ChannelCredentialsService(),
+    ),
   );
   return { service, set };
 }
