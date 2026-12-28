@@ -13,7 +13,9 @@ const token = /^[a-f0-9]{64}$/;
 class AuthorizationStorageError extends Error {}
 class AuthorizationOriginError extends Error {}
 
-/** Keeps the verifier in this tab and sends the browser to the selected store. */
+/**
+ * Keeps the verifier in this tab and sends the browser to the selected store.
+ */
 export async function startAuthorization(
   api: ApiFetcher,
   store: components['schemas']['AuthorizeWooCommerceDto'],
@@ -54,7 +56,9 @@ export async function startAuthorization(
   window.location.assign(url.href);
 }
 
-/** Clears the return parameters and consumes the matching verifier just once. */
+/**
+ * Clears the return parameters and consumes the matching verifier just once.
+ */
 function consumeAuthorizationReturn(history: History) {
   const { location } = history;
   const params = new URLSearchParams(location.search);
@@ -90,7 +94,9 @@ function consumeAuthorizationReturn(history: History) {
   }
 }
 
-/** Explains why a WooCommerce browser approval could not start. */
+/**
+ * Explains why a WooCommerce browser approval could not start.
+ */
 export function authorizationErrorMessage(error: unknown) {
   if (error instanceof AuthorizationOriginError)
     return intl.get('sales_channels.authorization_origin', {
@@ -100,11 +106,15 @@ export function authorizationErrorMessage(error: unknown) {
     return intl.get('sales_channels.authorization_storage');
 }
 
-/** Completes a store approval or cancellation only in the browser tab that started it. */
+/**
+ * Completes a store approval or cancellation only in the browser tab that started it.
+ */
 export function useAuthorizationReturn(submit: ChannelDialogProps['submit']) {
   const history = useHistory();
   useEffect(
-    /** Read the current location so remounts cannot submit a stale return URL. */
+    /**
+     * Read the current location so remounts cannot submit a stale return URL.
+     */
     function handleReturn() {
       if (!history.location.search) return;
       const result = consumeAuthorizationReturn(history);

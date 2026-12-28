@@ -45,7 +45,9 @@ function QuickCustomerFormDrawerInner({
 }: QuickCustomerFormDrawerProps) {
   const addAutofillRef = useAddAutofillRef();
 
-  /** Autofills the originating select with the created ID or the existing customer ID on edit. */
+  /**
+   * Autofills the originating select with the created ID or the existing customer ID on edit.
+   */
   const handleSubmitSuccess = (
     values: CustomerFormValues,
     _formArgs: FormikHelpers<CustomerFormValues>,

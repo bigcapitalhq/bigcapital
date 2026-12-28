@@ -25,19 +25,15 @@ for (const [list, resource] of lists) {
     await views.click();
     await expect(menu).toBeHidden();
 
-    const rowHeight = toolbar.locator('[data-icon^="table-row-"]');
+    const rowHeight = toolbar.getByRole('button', { name: 'Rows height' });
     await rowHeight.click();
-    await expect(
-      options.locator('[data-icon="table-row-small"]'),
-    ).toBeVisible();
-    await expect(
-      options.locator('[data-icon="table-row-medium"]'),
-    ).toBeVisible();
+    await expect(options.locator('[data-icon="rows-three"]')).toBeVisible();
+    await expect(options.locator('[data-icon="rows-two"]')).toBeVisible();
     await rowHeight.click();
     await expect(menu).toBeHidden();
 
     const gear = toolbar.getByRole('button', { name: 'Preferences' });
-    await expect(gear.locator('[data-icon="cog-16"]')).toBeVisible();
+    await expect(gear.locator('[data-icon="gear"]')).toBeVisible();
     await gear.click();
     if (list !== 'items') {
       const customize = menu.getByRole('menuitem', {
@@ -67,7 +63,9 @@ for (const [list, resource] of lists) {
   test(`${list} hides preferences for view-only users`, async ({ page }) => {
     await page.route(
       '**/api/dashboard/boot',
-      /** Limit the session to viewing this list without changing the user's role. */
+      /**
+       * Limit the session to viewing this list without changing the user's role.
+       */
       async (route) => {
         const response = await route.fetch();
         const boot = await response.json();
@@ -82,7 +80,9 @@ for (const [list, resource] of lists) {
     const toolbar = page.locator('.dashboard__actions-bar');
     await expect(toolbar).toBeVisible({ timeout: 30_000 });
     if (list === 'items') {
-      await expect(toolbar.locator('[data-icon="cog-16"]')).toHaveCount(0);
+      await expect(
+        toolbar.getByRole('button', { name: 'Preferences' }),
+      ).toHaveCount(0);
       return;
     }
 

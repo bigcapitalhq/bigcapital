@@ -41,7 +41,9 @@ describe('Banking Matching (e2e)', () => {
     const accountId = await createBankAccount();
     const cls = app.get(ClsService);
     const date = new Date('2024-01-01');
-    /** Reads the stored feed count for this isolated bank account. */
+    /**
+     * Reads the stored feed count for this isolated bank account.
+     */
     const count = async () =>
       (await db('accounts').where({ id: accountId }).first())
         .uncategorizedTransactions;
@@ -55,13 +57,17 @@ describe('Banking Matching (e2e)', () => {
         publishedAt: date,
       });
       await cls.run(
-        /** Runs the feed services in the same tenant as the authenticated request. */
+        /**
+         * Runs the feed services in the same tenant as the authenticated request.
+         */
         async () => {
           cls.set('organizationId', orgainzationId);
           await cls.resolveProxyProviders();
           const sync = await app.resolve(PlaidSyncDb);
           const feed = app.get(CreateUncategorizedTransactionService);
-          /** Imports a withdrawal with its own Plaid ID at each stage. */
+          /**
+           * Imports a withdrawal with its own Plaid ID at each stage.
+           */
           const importWithdrawal = (pending: boolean) =>
             feed.create({
               accountId,
@@ -71,7 +77,9 @@ describe('Banking Matching (e2e)', () => {
               plaidTransactionId: randomUUID(),
               pending,
             });
-          /** Attempts to match a feed row to the same published withdrawal. */
+          /**
+           * Attempts to match a feed row to the same published withdrawal.
+           */
           const match = (id: number) =>
             post('/banking/matching/match', {
               uncategorizedTransactions: [id],

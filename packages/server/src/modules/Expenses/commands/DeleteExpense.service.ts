@@ -72,7 +72,9 @@ export class DeleteExpense {
     }, trx);
   }
 
-  /** Checks reconciliation and landed costs before deleting the locked expense. */
+  /**
+   * Checks reconciliation and landed costs before deleting the locked expense.
+   */
   async validate(expenseId: number, trx: Knex.Transaction): Promise<Expense> {
     // Lock the expense row to serialize with concurrent operations.
     const oldExpense = await this.expenseModel()

@@ -1,10 +1,14 @@
 import type { Knex } from 'knex';
 
-/** Stores a tenant's store configuration and durable import identities for each channel. */
+/**
+ * Stores a tenant's store configuration and durable import identities for each channel.
+ */
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable(
     'sales_channels',
-    /** Keep the original store identity and mappings when credentials are revoked. */
+    /**
+     * Keep the original store identity and mappings when credentials are revoked.
+     */
     (table) => {
       table.increments('id');
       table.string('provider', 32).notNullable().unique();
@@ -21,7 +25,9 @@ export async function up(knex: Knex): Promise<void> {
 
   await knex.schema.createTable(
     'sales_channel_records',
-    /** Preserve posting claims even if a native document is subsequently removed. */
+    /**
+     * Preserve posting claims even if a native document is subsequently removed.
+     */
     (table) => {
       table.increments('id');
       table
@@ -45,7 +51,9 @@ export async function up(knex: Knex): Promise<void> {
   );
 }
 
-/** Removes the register before its parent connections. */
+/**
+ * Removes the register before its parent connections.
+ */
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('sales_channel_records');
   await knex.schema.dropTableIfExists('sales_channels');

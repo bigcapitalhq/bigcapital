@@ -80,6 +80,12 @@ export class GetDashboardBootMetaResponseDto {
   isBigcapitalCloud: boolean;
 
   @ApiProperty({
+    description: 'Whether this installation accepts product feedback.',
+    example: true,
+  })
+  feedbackEnabled: boolean;
+
+  @ApiProperty({
     description:
       'Whether this installation accepts dashboard interaction events',
     example: false,

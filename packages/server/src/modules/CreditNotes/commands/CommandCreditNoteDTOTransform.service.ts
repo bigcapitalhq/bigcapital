@@ -109,7 +109,9 @@ export class CommandCreditNoteDTOTransform {
     return asyncDto;
   };
 
-  /** Requires a published credit note with enough credit for the application or refund. */
+  /**
+   * Requires a published credit note with enough credit for the application or refund.
+   */
   public validateCreditRemainingAmount = (
     creditNote: CreditNote,
     amount: number,

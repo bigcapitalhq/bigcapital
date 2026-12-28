@@ -40,7 +40,9 @@ export class SaleInvoicePdf {
     });
   }
 
-  /** Counts a successful HTML preview independently of internal PDF rendering. */
+  /**
+   * Counts a successful HTML preview independently of internal PDF rendering.
+   */
   public async viewSaleInvoiceHtml(saleInvoiceId: number) {
     const html = await this.getSaleInvoiceHtml(saleInvoiceId);
     await this.eventPublisher.emitAsync(events.saleInvoice.onViewed, {
@@ -63,7 +65,9 @@ export class SaleInvoicePdf {
     return [buffer, filename];
   }
 
-  /** Counts a successful PDF download from the invoice or its payment link. */
+  /**
+   * Counts a successful PDF download from the invoice or its payment link.
+   */
   public async downloadSaleInvoicePdf(saleInvoiceId: number) {
     const pdf = await this.getSaleInvoicePdf(saleInvoiceId);
     // Triggers the `onSaleInvoicePdfViewed` event.

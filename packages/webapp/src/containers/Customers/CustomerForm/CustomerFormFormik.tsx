@@ -45,7 +45,9 @@ type CustomerFormFormikRootProps = {
 
 const EMPTY_INITIAL_VALUES: Partial<CustomerFormValues> = {};
 
-/** Manages the customer form for new and existing records. */
+/**
+ * Manages the customer form for new and existing records.
+ */
 function CustomerFormFormikRoot({
   initialValues: initialCustomerValues = EMPTY_INITIAL_VALUES,
   onSubmitSuccess,
@@ -85,14 +87,18 @@ function CustomerFormFormikRoot({
     return merged;
   }, [customer, contactDuplicate, baseCurrency, initialCustomerValues]);
 
-  /** Submits the customer form for creation or editing. */
+  /**
+   * Submits the customer form for creation or editing.
+   */
   const handleFormSubmit = (
     values: CustomerFormValues,
     formArgs: FormikHelpers<CustomerFormValues>,
   ) => {
     const { setSubmitting, resetForm } = formArgs;
 
-    /** Reports the created customer to the parent when the save completes. */
+    /**
+     * Reports the created customer to the parent when the save completes.
+     */
     const onSuccess = (createdCustomer: Customer | void) => {
       AppToaster.show({
         message: intl.get(

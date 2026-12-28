@@ -27,6 +27,7 @@ import { Features } from '@/constants/features';
 import { useAccounts } from '@/hooks/query/accounts';
 import { useBranches } from '@/hooks/query/branches';
 import { useCustomers } from '@/hooks/query/customers';
+import { useChannelMappingOptions } from '@/hooks/query/sales-channels/queries';
 import { useTaxRates } from '@/hooks/query/tax-rates';
 import { useFeatureCan } from '@/hooks/state/feature';
 
@@ -44,12 +45,16 @@ interface FieldProps {
   optional?: boolean;
 }
 
-/** Searches the full display label, including any account code or tax percentage. */
+/**
+ * Searches the full display label, including any account code or tax percentage.
+ */
 function matchesChoice(query: string, choice: Choice) {
   return choice.label.toLowerCase().includes(query.trim().toLowerCase());
 }
 
-/** Keeps required and intentionally unmapped options distinct. */
+/**
+ * Keeps required and intentionally unmapped options distinct.
+ */
 function MappingField({
   name,
   label,
@@ -62,7 +67,9 @@ function MappingField({
   const unmapped = { value: null, label: intl.get('sales_channels.unmapped') };
   const current = selected ?? (optional ? unmapped : undefined);
 
-  /** Submits the chosen ID or explicitly clears an optional mapping. */
+  /**
+   * Submits the chosen ID or explicitly clears an optional mapping.
+   */
   function select(choice: Choice) {
     onChange(name, choice.value);
   }
@@ -91,7 +98,9 @@ function MappingField({
           captureDismiss: true,
         }}
         itemRenderer={
-          /** Keep the saved choice marked while navigating search results. */
+          /**
+           * Keep the saved choice marked while navigating search results.
+           */
           (choice, { handleClick, handleFocus, id, modifiers, ref }) => (
             <MenuItem
               key={choice.value ?? 'unmapped'}
@@ -113,6 +122,7 @@ function MappingField({
           aria-label={label}
           aria-describedby={id + '-value'}
           fill
+          size="large"
           alignText="start"
           ellipsizeText
           className={selected ? 'is-selected' : undefined}
@@ -127,8 +137,13 @@ function MappingField({
   );
 }
 
-/** Combines saved mappings with identifiers observed in the current register. */
-function mappingKeys(channel: SalesChannel) {
+/**
+ * Combines saved mappings with identifiers observed in the current register.
+ */
+function mappingKeys(
+  channel: SalesChannel,
+  options: ReturnType<typeof useChannelMappingOptions>['data'],
+) {
   const gateways = new Map<string, number | undefined>([
     ['woocommerce_payments', undefined],
     ['cod', undefined],
@@ -138,18 +153,16 @@ function mappingKeys(channel: SalesChannel) {
     gateways.set(row.method, row.clearingAccountId);
   for (const row of channel.mappings?.taxes ?? [])
     taxes.set(row.rateId, row.taxRateId);
-  for (const order of channel.records) {
-    if (order.method && !gateways.has(order.method))
-      gateways.set(order.method, undefined);
-    for (const line of order.lines) {
-      if (line.rateId && !taxes.has(line.rateId))
-        taxes.set(line.rateId, undefined);
-    }
-  }
+  for (const method of options?.methods ?? [])
+    if (!gateways.has(method)) gateways.set(method, undefined);
+  for (const rateId of options?.rateIds ?? [])
+    if (!taxes.has(rateId)) taxes.set(rateId, undefined);
   return { gateways, taxes };
 }
 
-/** Maps base-currency contacts, income lines, gateways and observed tax rates. */
+/**
+ * Maps base-currency contacts, income lines, gateways and observed tax rates.
+ */
 export function MappingsDialog({
   channel: current,
   close,
@@ -165,24 +178,31 @@ export function MappingsDialog({
   const accounts = useAccounts();
   const branches = useBranches({}, { enabled: branchesEnabled });
   const rates = useTaxRates({ enabled: taxesEnabled });
+  const options = useChannelMappingOptions(channel.id);
   const loading =
+    options.isLoading ||
     accounts.isLoading ||
     customers.isLoading ||
     branches.isLoading ||
     rates.isLoading;
   const failed =
+    options.isError ||
     accounts.isError ||
     customers.isError ||
     (branchesEnabled && branches.isError) ||
     (taxesEnabled && rates.isError);
   const prior = channel.mappings;
   const { gateways, taxes } = useMemo(
-    /** Read the payment methods and tax IDs once for the reviewed orders. */
-    () => mappingKeys(channel),
-    [channel],
+    /**
+     * Read the payment methods and tax IDs once for the reviewed orders.
+     */
+    () => mappingKeys(channel, options.data),
+    [channel, options.data],
   );
   const buyers = useMemo(
-    /** Keep the customer list stable when editing other mappings. */
+    /**
+     * Keep the customer list stable when editing other mappings.
+     */
     () => {
       const options: Choice[] = [];
       for (const buyer of customers.data?.data ?? []) {
@@ -223,16 +243,22 @@ export function MappingsDialog({
   for (const branch of branches.data ?? [])
     branchOptions.push({ value: branch.id, label: branch.name });
 
-  /** Keeps an explicit choice to leave a mapping for review separate from an untouched field. */
+  /**
+   * Keeps an explicit choice to leave a mapping for review separate from an untouched field.
+   */
   function changeMapping(name: string, value: Choice['value']) {
     setEdits({ ...edits, [name]: value });
   }
 
-  /** Resolves both saved and edited IDs against the currently eligible choices. */
+  /**
+   * Resolves both saved and edited IDs against the currently eligible choices.
+   */
   function bind(name: string, options: Choice[], saved?: number) {
     const value = edits[name] === undefined ? saved : edits[name];
     const selected = options.find(
-      /** Ignore mappings whose account or contact is no longer available. */
+      /**
+       * Ignore mappings whose account or contact is no longer available.
+       */
       (choice) => choice.value === value,
     );
     return { name, options, selected, onChange: changeMapping };
@@ -252,7 +278,9 @@ export function MappingsDialog({
     !shipping.selected ||
     !fee.selected;
 
-  /** Submits only user-selected gateway and tax bindings under the reviewed version. */
+  /**
+   * Submits only user-selected gateway and tax bindings under the reviewed version.
+   */
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (incomplete) return;
@@ -282,7 +310,9 @@ export function MappingsDialog({
     submit({ type: 'mappings', values });
   }
 
-  /** Offers cash accounts for cash on delivery and bank accounts for every payment method. */
+  /**
+   * Offers cash accounts for cash on delivery and bank accounts for every payment method.
+   */
   function gatewayField([method, id]: [string, number | undefined]) {
     return (
       <MappingField
@@ -298,7 +328,9 @@ export function MappingsDialog({
     );
   }
 
-  /** Displays an internal rate selector for each observed store tax ID. */
+  /**
+   * Displays an internal rate selector for each observed store tax ID.
+   */
   function taxField([rateId, id]: [string, number | undefined]) {
     return (
       <MappingField
@@ -315,7 +347,7 @@ export function MappingsDialog({
       isOpen
       title={intl.get('sales_channels.mappings')}
       onClose={close}
-      className={styles.wideDialog}
+      className={styles.dialog}
     >
       <form onSubmit={save}>
         <DialogBody>
@@ -381,12 +413,17 @@ export function MappingsDialog({
                   )}
                 </>
               )}
-              <Checkbox
-                required
-                name="nonInventory"
-                defaultChecked={prior?.confirmNonInventory}
-                label={intl.get('sales_channels.non_stock')}
-              />
+              {channel.productTrackingEnabled ? (
+                <p>{intl.get('sales_channels.tracked_stock')}</p>
+              ) : (
+                <Checkbox
+                  required
+                  size="large"
+                  name="nonInventory"
+                  defaultChecked={prior?.confirmNonInventory}
+                  label={intl.get('sales_channels.non_stock')}
+                />
+              )}
             </>
           )}
         </DialogBody>

@@ -51,7 +51,9 @@ describe('Item image tracking', () => {
     await moduleRef.close();
   });
 
-  /** Emit from an authenticated request and flush any completed transaction callbacks. */
+  /**
+   * Emit from an authenticated request and flush any completed transaction callbacks.
+   */
   async function emit(
     event: string,
     payload: object,
@@ -59,7 +61,9 @@ describe('Item image tracking', () => {
   ) {
     const cls = moduleRef.get(ClsService);
     await cls.run(
-      /** Keep the user's identity available to deferred captures. */
+      /**
+       * Keep the user's identity available to deferred captures.
+       */
       async () => {
         cls.set('userId', 11);
         await moduleRef.get(EventEmitter2).emitAsync(event, {
@@ -71,7 +75,9 @@ describe('Item image tracking', () => {
     await setImmediate();
   }
 
-  /** Assert the complete allowlist of properties forwarded to PostHog. */
+  /**
+   * Assert the complete allowlist of properties forwarded to PostHog.
+   */
   function expectCapture(
     event: string,
     properties: Record<string, number | boolean>,
@@ -88,7 +94,9 @@ describe('Item image tracking', () => {
   it('captures one library upload after commit without file metadata', async () => {
     let commit: () => void;
     const pending = new Promise<void>(
-      /** Control when the transaction completes. */
+      /**
+       * Control when the transaction completes.
+       */
       (resolve) => {
         commit = resolve;
       },

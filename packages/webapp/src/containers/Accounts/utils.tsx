@@ -1,4 +1,5 @@
 import { Button, Classes, Intent, Tag } from '@blueprintjs/core';
+import { CaretDownIcon, CaretRightIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -59,7 +60,7 @@ export function useAccountsTableColumns() {
                   className="accounts-expand-all"
                   minimal
                   size="small"
-                  icon={expanded ? 'caret-down' : 'caret-right'}
+                  icon={expanded ? <CaretDownIcon /> : <CaretRightIcon />}
                   aria-label={intl.get(
                     expanded ? 'accounts.collapse_all' : 'accounts.expand_all',
                   )}
@@ -90,6 +91,7 @@ export function useAccountsTableColumns() {
           id: 'type',
           header: intl.get('type'),
           size: 150,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
         }),
         column.accessor('accountNormal', {
           id: 'normal',

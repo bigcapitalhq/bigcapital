@@ -33,6 +33,7 @@ import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
+import { salesChannelRegistersKey } from '../sales-channels/query-keys';
 import { settingsKeys } from '../settings/query-keys';
 import { paymentReceivesKeys } from './query-keys';
 import type {
@@ -144,7 +145,11 @@ export function useDeletePaymentReceive(
   return useMutation({
     ...props,
     mutationFn: (id: number) => deletePaymentReceived(fetcher, id),
+    /**
+     * Refresh the order register and other records linked to the deleted payment.
+     */
     onSuccess: (data, id) => {
+      client.invalidateQueries({ queryKey: salesChannelRegistersKey });
       client.invalidateQueries({ queryKey: paymentReceivesKeys.detail(id) });
       commonInvalidateQueries(client);
       saveInvoke(props?.onSuccess, data);
@@ -162,7 +167,13 @@ export function useBulkDeletePaymentReceives(
     ...props,
     mutationFn: (body: BulkDeletePaymentsReceivedBody) =>
       bulkDeletePaymentsReceived(fetcher, body),
-    onSuccess: () => commonInvalidateQueries(queryClient),
+    /**
+     * Refresh order links and accounting data after the batch completes.
+     */
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
+      commonInvalidateQueries(queryClient);
+    },
   });
 }
 
@@ -282,7 +293,9 @@ export function useSendPaymentReceiveMail(
   });
 }
 
-/** Loads sender options and defaults for each new payment email draft. */
+/**
+ * Loads sender options and defaults for each new payment email draft.
+ */
 export function usePaymentReceivedMailState(
   paymentReceiveId: number,
   props?: UseQueryOptions<PaymentReceiveMailStateResponse, Error>,

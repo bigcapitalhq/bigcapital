@@ -29,12 +29,16 @@ export class AttachmentsApplication {
     private readonly getPresignedUrlService: GetAttachmentPresignedUrl,
   ) {}
 
-  /** Lists a page of the tenant's uploaded documents. */
+  /**
+   * Lists a page of the tenant's uploaded documents.
+   */
   public list(query: GetAttachmentsQueryDto): Promise<AttachmentsListDto> {
     return this.getDocumentService.getAttachments(query);
   }
 
-  /** Return the linked transactions visible to the requesting user. */
+  /**
+   * Return the linked transactions visible to the requesting user.
+   */
   public links(documentKey: string, ability: Ability) {
     return this.getAttachmentLinks.get(documentKey, ability);
   }

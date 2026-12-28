@@ -9,22 +9,23 @@ import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
 import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
+import { Warehouse } from '../Warehouses/models/Warehouse.model';
 import { SaleInvoiceSmsNotificationSubscriber } from '../SaleInvoices/subscribers/SaleInvoiceSmsNotificationSubscriber';
 import { PaymentReceivedSmsNotificationSubscriber } from '../PaymentReceived/subscribers/PaymentReceivedSmsNotificationSubscriber';
+import { ChannelPostingService } from './ChannelPosting.service';
 import {
   canPostChannelLine,
-  ChannelPostingService,
-  ChannelSale,
-} from './ChannelPosting.service';
+  type ChannelSale,
+} from './utils/ChannelPosting.utils';
 
 const sale: ChannelSale = {
   customerId: 42,
   branchId: 2,
   clearingAccountId: 101,
-  method: 'woocommerce_payments',
+  paymentKind: 'clearing',
   currency: 'USD',
   date: '2026-07-15',
-  reference: 'WooCommerce:1:123',
+  reference: 'Store:1:123',
   transactionId: 'pay_90',
   total: 110,
   lines: [
@@ -47,18 +48,23 @@ const sale: ChannelSale = {
   ],
 };
 
-const db = knex({
+const config = {
   client: 'mysql2',
   ...knexSnakeCaseMappers({ upperCase: true }),
-});
+};
+const db = knex(config);
+// A separate builder makes a missing transaction observable even on tenant-bound models.
+const trx = knex(config) as Knex.Transaction;
 
-/** Releases the connectionless tenant query builder after the suite. */
+/** Releases both connectionless query builders after the suite. */
 afterAll(async () => {
-  await db.destroy();
+  await Promise.all([db.destroy(), trx.destroy()]);
 });
 
-/** Builds an isolated tenant transaction with the expected result of each native subscriber. */
-function setup() {
+/**
+ * Builds an isolated tenant transaction with the expected result of each native subscriber.
+ */
+function setup(expectedConnection: Knex = trx) {
   const invoices = {
     createSaleInvoice: jest.fn().mockResolvedValue({ id: 12 }),
   };
@@ -84,6 +90,7 @@ function setup() {
     receipts: [] as { referenceNo: string }[],
     payments: [] as { referenceNo: string }[],
     customer: { id: 42 },
+    warehouse: { id: 9 },
     accounts: [
       { id: 101, accountType: 'bank', currencyCode: 'USD' },
       { id: 102, accountType: 'income', currencyCode: 'USD' },
@@ -112,28 +119,31 @@ function setup() {
     ],
   };
 
-  const trx = db as Knex.Transaction;
   const queries: Knex.Sql[] = [];
   jest.spyOn(BaseQueryBuilder.prototype, 'execute').mockImplementation(
-    /** Compile the real tenant queries and supply the expected subscriber results in memory. */
+    /**
+     * Compile the real tenant queries and supply the expected subscriber results in memory.
+     */
     async function (this: BaseQueryBuilder<Model>) {
-      expect(this.knex()).toBe(trx);
+      expect(this.knex()).toBe(expectedConnection);
       queries.push(this.toKnexQuery().toSQL());
       switch (this.modelClass()) {
-        case Customer:
+        case Customer.bindKnex(db):
           return rows.customer;
-        case Account:
+        case Account.bindKnex(db):
           return rows.accounts;
-        case TaxRateModel:
+        case TaxRateModel.bindKnex(db):
           return rows.taxRates;
-        case AccountTransaction:
+        case Warehouse.bindKnex(db):
+          return rows.warehouse;
+        case AccountTransaction.bindKnex(db):
           return rows.transactions;
-        case SaleInvoice:
+        case SaleInvoice.bindKnex(db):
           if (this.hasWithGraph()) return paid;
           return this.has('findById') ? issued : rows.invoices;
-        case SaleReceipt:
+        case SaleReceipt.bindKnex(db):
           return rows.receipts;
-        case PaymentReceived:
+        case PaymentReceived.bindKnex(db):
           return rows.payments;
         default:
           throw new Error('Unexpected posting query.');
@@ -146,8 +156,17 @@ function setup() {
     payments as never,
     tenancy as never,
     features as never,
-    /** Supplies the fixture connection for the preview duplicate check. */
-    () => trx,
+    /**
+     * Supplies the fixture connection for the preview duplicate check.
+     */
+    jest.fn().mockReturnValue(SaleInvoice.bindKnex(db)),
+    jest.fn().mockReturnValue(SaleReceipt.bindKnex(db)),
+    jest.fn().mockReturnValue(PaymentReceived.bindKnex(db)),
+    jest.fn().mockReturnValue(Warehouse.bindKnex(db)),
+    jest.fn().mockReturnValue(Customer.bindKnex(db)),
+    jest.fn().mockReturnValue(Account.bindKnex(db)),
+    jest.fn().mockReturnValue(TaxRateModel.bindKnex(db)),
+    jest.fn().mockReturnValue(AccountTransaction.bindKnex(db)),
   );
   return {
     service,
@@ -163,12 +182,16 @@ function setup() {
 }
 
 afterEach(
-  /** Prevents the test query builder from leaking into later tests. */
+  /**
+   * Prevents the test query builder from leaking into later tests.
+   */
   () => {
     jest.restoreAllMocks();
   },
 );
-/** Verifies that both native commands use the same identity and suppress buyer messages. */
+/**
+ * Verifies that both native commands use the same identity and suppress buyer messages.
+ */
 async function postApprovedSale() {
   const { service, invoices, payments, trx, queries } = setup();
   await expect(service.post(sale, trx)).resolves.toEqual({
@@ -233,18 +256,40 @@ async function postApprovedSale() {
   );
 }
 
-/** A manual entry recorded between preview and approval cannot be posted again. */
-async function rejectDuplicateReferences() {
-  const { service, rows, trx, invoices } = setup();
+/** Checks the current tenant for duplicates before an approval transaction exists. */
+async function previewDuplicateReferences() {
+  const { service, rows } = setup(db);
   rows.payments.push({ referenceNo: sale.transactionId });
   expect(await service.findDuplicateReferences([sale.transactionId])).toEqual(
     new Set([sale.transactionId]),
   );
+}
+
+/**
+ * A manual entry recorded between preview and approval cannot be posted again.
+ */
+async function rejectDuplicateReferences() {
+  const { service, rows, trx, invoices } = setup();
+  rows.payments.push({ referenceNo: sale.transactionId });
   await expect(service.post(sale, trx)).rejects.toThrow(ConflictException);
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
 }
 
-/** Rejects an invoice where opposing rounding changes would leave the gross amount unchanged. */
+/** Keep the store's price and income account when a merchandise line has a linked item. */
+it('passes the tracked item to the invoice without assigning it to shipping', async () => {
+  const { service, invoices, trx } = setup();
+  const lines = [{ ...sale.lines[0], itemId: 75 }, sale.lines[1]];
+  await service.post({ ...sale, lines }, trx);
+  const invoice = invoices.createSaleInvoice.mock.calls[0][0];
+  expect(invoice.warehouseId).toBe(9);
+  const [product, shipping] = invoice.entries;
+  expect(product).toMatchObject({ itemId: 75, rate: 45, sellAccountId: 102 });
+  expect(shipping.itemId).toBeUndefined();
+});
+
+/**
+ * Rejects an invoice where opposing rounding changes would leave the gross amount unchanged.
+ */
 async function detectOffsettingRounding() {
   const { service, issued, payments, trx } = setup();
   issued.balance = 100.001;
@@ -259,16 +304,18 @@ it(
   detectOffsettingRounding,
 );
 
-/** Allows cash drawer deposits only for cash on delivery after locking the account. */
+/**
+ * Allows cash drawer deposits only for cash on delivery after locking the account.
+ */
 async function checkCashAccount() {
   const { service, rows, trx, invoices, payments } = setup();
   rows.accounts[0].accountType = 'cash';
   await expect(service.post(sale, trx)).rejects.toThrow(/account type/);
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
-  const cash = {
+  const cash: ChannelSale = {
     ...sale,
-    method: 'cod',
-    transactionId: 'WooCommerce 1 #123 COD',
+    paymentKind: 'cashOnDelivery',
+    transactionId: 'Store 1 #123 CASH',
   };
   await service.post(cash, trx);
   expect(payments.createPaymentReceived).toHaveBeenCalledWith(
@@ -282,7 +329,9 @@ async function checkCashAccount() {
 }
 it('keeps cash accounts exclusive to cash on delivery', checkCashAccount);
 
-/** Changing a mapping or payment amount must stop the native invoice command. */
+/**
+ * Changing a mapping or payment amount must stop the native invoice command.
+ */
 async function revalidateMappings() {
   const { service, rows, trx, invoices, features } = setup();
   await expect(service.post({ ...sale, total: 109.99 }, trx)).rejects.toThrow(
@@ -297,7 +346,9 @@ async function revalidateMappings() {
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
 }
 
-/** The caller can roll back its claim along with the failed invoice and payment. */
+/**
+ * The caller can roll back its claim along with the failed invoice and payment.
+ */
 async function detectIncompletePostings() {
   const { service, invoices, payments, rows, paid, trx } = setup();
   invoices.createSaleInvoice.mockRejectedValueOnce(new Error('Period locked'));
@@ -312,7 +363,9 @@ async function detectIncompletePostings() {
   await expect(service.post(sale, trx)).rejects.toThrow(/missing tax/);
 }
 
-/** Checks rate precision, integer quantities and missing tax mappings. */
+/**
+ * Checks rate precision, integer quantities and missing tax mappings.
+ */
 function checkMonetaryPrecision() {
   const line = sale.lines[0];
   expect(canPostChannelLine(line, 2, 10)).toBe(true);
@@ -343,7 +396,9 @@ function checkMonetaryPrecision() {
   expect(canPostChannelLine({ ...line, amount: 90.001 }, 0, 10)).toBe(false);
 }
 
-/** Regular invoice and payment creation must continue sending their configured messages. */
+/**
+ * Regular invoice and payment creation must continue sending their configured messages.
+ */
 async function suppressBuyerNotifications() {
   const notifications = { notifyDetailsBySmsAfterCreation: jest.fn() };
   const invoices = new SaleInvoiceSmsNotificationSubscriber(
@@ -373,7 +428,11 @@ it(
   postApprovedSale,
 );
 it(
-  'rejects an existing payment reference at preview and approval time',
+  'finds an existing payment reference on the tenant connection during preview',
+  previewDuplicateReferences,
+);
+it(
+  'rechecks payment references in the approval transaction',
   rejectDuplicateReferences,
 );
 it(

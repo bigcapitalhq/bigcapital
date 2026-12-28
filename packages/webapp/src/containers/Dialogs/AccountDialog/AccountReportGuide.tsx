@@ -8,7 +8,9 @@ import {
 import { AccountReportSheet } from './AccountReportSheet';
 import styles from '@/style/pages/Accounts/AccountFormDialog.module.scss';
 
-/** Shows the account's report placement as the user changes the account type. */
+/**
+ * Shows the account's report placement as the user changes the account type.
+ */
 export function AccountReportGuide({ accountType }: { accountType: string }) {
   const titleId = useId();
   const selected = findReportRow(accountType);

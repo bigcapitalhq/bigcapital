@@ -56,7 +56,9 @@ describe('EventTrackerModule', () => {
     await moduleRef.close();
   });
 
-  /** Wait for both immediate subscribers and post-commit captures. */
+  /**
+   * Wait for both immediate subscribers and post-commit captures.
+   */
   async function emit(event: string, payload: object = {}) {
     await moduleRef.get(EventEmitter2).emitAsync(event, payload);
     await setImmediate();
@@ -66,10 +68,14 @@ describe('EventTrackerModule', () => {
   it('ignores preview rows and counts the committed customer once', async () => {
     const imports = moduleRef.get(ImportAls);
     await cls.run(
-      /** Run both stages under the same signed-in user. */
+      /**
+       * Run both stages under the same signed-in user.
+       */
       async () => {
         cls.set('userId', 11);
-        /** Simulate the customer creation performed by both import stages. */
+        /**
+         * Simulate the customer creation performed by both import stages.
+         */
         const createCustomer = () => emit(events.customers.onCreated);
         await imports.runPreview(createCustomer);
         expect(capture).not.toHaveBeenCalled();
@@ -89,7 +95,9 @@ describe('EventTrackerModule', () => {
   /** Automated jobs and subscription webhooks must never require a workspace member. */
   it('scopes automated events to the owning tenant without a user lookup', async () => {
     await cls.run(
-      /** Simulate a verified integration job with no user identity. */
+      /**
+       * Simulate a verified integration job with no user identity.
+       */
       async () => {
         cls.set('tenantId', 22);
         await emit(events.accounts.onCreated);
@@ -130,10 +138,14 @@ describe('EventTrackerModule', () => {
     [events.transactionsLocking.locked, 'Transactions locking locked'],
   ])(
     'captures %s once as %s',
-    /** Only the intended action should be emitted. */
+    /**
+     * Only the intended action should be emitted.
+     */
     async (event, name) => {
       await cls.run(
-        /** Trigger the action as a workspace member. */
+        /**
+         * Trigger the action as a workspace member.
+         */
         async () => {
           cls.set('userId', 11);
           await emit(event, { module: 'all' });
@@ -152,7 +164,9 @@ describe('EventTrackerModule', () => {
   /** Avoid recording a bank match that another listener caused to roll back. */
   it('discards a rolled-back match', async () => {
     await cls.run(
-      /** Reject the transaction only after the listener has received the match. */
+      /**
+       * Reject the transaction only after the listener has received the match.
+       */
       async () => {
         cls.set('userId', 11);
         const trx = { executionPromise: Promise.reject(new Error('rollback')) };

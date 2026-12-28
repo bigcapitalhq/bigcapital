@@ -1,4 +1,10 @@
-import { Button, Classes, Icon, Intent } from '@blueprintjs/core';
+import { Button, Classes, Intent } from '@blueprintjs/core';
+import {
+  ArrowUpRightIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  KeyIcon,
+} from '@blueprintjs/icons/next';
 import { Form, Formik } from 'formik';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
@@ -20,7 +26,9 @@ import {
 } from '@/hooks/useTrackInteraction';
 import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
-/** Shows license management only to self-hosted users who can edit preferences. */
+/**
+ * Shows license management only to self-hosted users who can edit preferences.
+ */
 export default function EnterprisePage() {
   const { data: meta, isPending } = useDashboardMeta();
   const ability = useAbilityContext();
@@ -45,7 +53,9 @@ export default function EnterprisePage() {
       track('Upgrade clicked', { surface: 'license' });
   }
 
-  /** Sets the heading for the Enterprise preferences page. */
+  /**
+   * Sets the heading for the Enterprise preferences page.
+   */
   function setPageTitle() {
     changeTitle(intl.get('enterprise.title'));
   }
@@ -69,7 +79,11 @@ export default function EnterprisePage() {
               role="status"
               className={active ? 'status enabled' : 'status'}
             >
-              <Icon icon={active ? 'tick-circle' : 'circle'} size={13} />
+              {active ? (
+                <CircleCheckIcon size={13} />
+              ) : (
+                <CircleIcon size={13} />
+              )}
               {intl.get(active ? 'enterprise.enabled' : 'enterprise.disabled')}
             </span>
           </header>
@@ -95,7 +109,7 @@ export default function EnterprisePage() {
               <span className={Classes.BUTTON_TEXT}>
                 {intl.get('enterprise.portal')}
               </span>
-              <Icon icon="arrow-top-right" size={12} aria-hidden="true" />
+              <ArrowUpRightIcon size={12} aria-hidden="true" />
             </a>
           </footer>
         </LicensePanel>
@@ -104,16 +118,22 @@ export default function EnterprisePage() {
   );
 }
 
-/** Keeps server-wide revocation separate from organization feature settings. */
+/**
+ * Keeps server-wide revocation separate from organization feature settings.
+ */
 function ActiveLicense() {
   const [confirming, setConfirming] = useState(false);
 
-  /** Requires a second, explicit submission before removing the license. */
+  /**
+   * Requires a second, explicit submission before removing the license.
+   */
   function startRevocation() {
     setConfirming(true);
   }
 
-  /** Discards the confirmation form and its key. */
+  /**
+   * Discards the confirmation form and its key.
+   */
   function cancelRevocation() {
     setConfirming(false);
   }
@@ -151,12 +171,16 @@ interface LicenseFormValues {
   licenseKey: string;
 }
 
-/** Validates a key and keeps invalid keys editable for another attempt. */
+/**
+ * Validates a key and keeps invalid keys editable for another attempt.
+ */
 function LicenseForm({ onCancel }: { onCancel?: () => void }) {
   const revoke = !!onCancel;
   const validation = useUpdateEnterpriseLicense(revoke);
 
-  /** Submits a nonempty key once and attaches validation failures to the field. */
+  /**
+   * Submits a nonempty key once and attaches validation failures to the field.
+   */
   async function submitLicense(
     { licenseKey }: LicenseFormValues,
     { setFieldError }: FormikHelpers<LicenseFormValues>,
@@ -184,7 +208,9 @@ function LicenseForm({ onCancel }: { onCancel?: () => void }) {
     }
   }
 
-  /** Shows the bound password field and announces errors until the key changes. */
+  /**
+   * Shows the bound password field and announces errors until the key changes.
+   */
   function renderForm({
     values,
     errors,
@@ -205,7 +231,7 @@ function LicenseForm({ onCancel }: { onCancel?: () => void }) {
             data-testId="enterprise-license-key"
             type="password"
             large
-            leftIcon="key"
+            leftIcon={<KeyIcon />}
             autoComplete="off"
             autoFocus={revoke}
             minLength={1}

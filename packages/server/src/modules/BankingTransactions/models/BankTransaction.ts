@@ -132,14 +132,18 @@ export class BankTransaction extends BaseModel {
         query.whereNot('published_at', null);
       },
 
-      /** Excludes cashflows generated from one or more bank feed rows. */
+      /**
+       * Excludes cashflows generated from one or more bank feed rows.
+       */
       notCategorized(query) {
         query.whereNotExists(
           BankTransaction.relatedQuery('categorizedBankTransactions'),
         );
       },
 
-      /** Includes cashflows referenced by at least one categorized bank feed row. */
+      /**
+       * Includes cashflows referenced by at least one categorized bank feed row.
+       */
       categorized(query) {
         query.whereExists(
           BankTransaction.relatedQuery('categorizedBankTransactions'),
@@ -229,7 +233,9 @@ export class BankTransaction extends BaseModel {
           from: 'cashflow_transactions.id',
           to: 'uncategorized_cashflow_transactions.categorizeRefId',
         },
-        /** Restricts the polymorphic feed reference to this cashflow. */
+        /**
+         * Restricts the polymorphic feed reference to this cashflow.
+         */
         filter(query) {
           query.where('categorizeRefType', 'CashflowTransaction');
         },
@@ -242,7 +248,9 @@ export class BankTransaction extends BaseModel {
           from: 'cashflow_transactions.id',
           to: 'matched_bank_transactions.referenceId',
         },
-        /** Matches use the ledger reference type regardless of the cashflow subtype. */
+        /**
+         * Matches use the ledger reference type regardless of the cashflow subtype.
+         */
         filter(query) {
           query.where('referenceType', 'CashflowTransaction');
         },
@@ -255,7 +263,9 @@ export class BankTransaction extends BaseModel {
           from: 'cashflow_transactions.id',
           to: 'bank_reconciliation_transactions.referenceId',
         },
-        /** Includes reconciled lines on either side of the cashflow. */
+        /**
+         * Includes reconciled lines on either side of the cashflow.
+         */
         filter(query) {
           query.where('referenceType', 'CashflowTransaction');
         },

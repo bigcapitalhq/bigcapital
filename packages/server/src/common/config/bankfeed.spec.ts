@@ -11,7 +11,9 @@ it.each([
   { env: { PLAID_ENV: 'sandbox', PLAID_COUNTRY_CODES: 'US' }, enabled: false },
 ])(
   'sets bankfeed.enabled to $enabled for $env',
-  /** Checks the bank feed default independently of local Plaid settings. */
+  /**
+   * Checks the bank feed default independently of local Plaid settings.
+   */
   ({ env, enabled }) => {
     jest.replaceProperty(process, 'env', env);
 

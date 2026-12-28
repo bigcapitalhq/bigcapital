@@ -371,7 +371,9 @@ const buildDashboardRoutes = () => [
   {
     path: '/documents',
     component: lazy(
-      /** Load the document library only when it is opened. */
+      /**
+       * Load the document library only when it is opened.
+       */
       () => import('@/containers/Documents/DocumentsPage'),
     ),
     breadcrumb: intl.get('documents.title'),
@@ -907,14 +909,35 @@ const buildDashboardRoutes = () => [
   },
 
   {
+    path: '/sales-channels/connectors',
+    component: lazy(
+      /**
+       * Loads the store integration only when the connection list is opened.
+       */
+      () => import('@/containers/Sales/SalesChannels/ConnectorsPage'),
+    ),
+    name: 'sales-channel-connectors',
+    breadcrumb: intl.get('sales_channels.connectors'),
+    pageTitle: intl.get('sales_channels.connectors'),
+    permissions: [
+      {
+        ability: PreferencesAbility.Mutate,
+        subject: AbilitySubject.Preferences,
+      },
+    ],
+  },
+
+  {
     path: '/sales-channels',
     component: lazy(
-      /** Loads the store integration only when its register is opened. */
+      /**
+       * Loads the store integration only when its register is opened.
+       */
       () => import('@/containers/Sales/SalesChannels/SalesChannelsPage'),
     ),
     name: 'sales-channels',
-    breadcrumb: intl.get('sales_channels.title'),
-    pageTitle: intl.get('sales_channels.title'),
+    breadcrumb: intl.get('sales_channels.transactions'),
+    pageTitle: intl.get('sales_channels.transactions'),
     permissions: [
       {
         ability: PreferencesAbility.Mutate,

@@ -44,7 +44,9 @@ export class LedgerEntriesStorageService {
 
     await Promise.all(
       entries.map(
-        /** Fails the posting when a ledger entry cannot be stored. */
+        /**
+         * Fails the posting when a ledger entry cannot be stored.
+         */
         (entry) => saveEntryQueue.pushAsync({ entry, trx }),
       ),
     );

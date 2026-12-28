@@ -23,7 +23,9 @@ interface FeaturesFormProviderProps {
   children: ReactNode;
 }
 
-/** Loads saved preferences together with their server-defined locks. */
+/**
+ * Loads saved preferences together with their server-defined locks.
+ */
 function FeaturesFormProvider({
   children,
   ...props

@@ -17,7 +17,9 @@ import {
   Box,
 } from '@/components';
 
-/** Render the optional thumbnail row and basic item details inside the card. */
+/**
+ * Render the optional thumbnail row and basic item details inside the card.
+ */
 export function ItemFormBasicSection() {
   const { isNewMode, item, itemsCategories, itemImagesEnabled } =
     useItemFormContext();

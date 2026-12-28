@@ -1,11 +1,17 @@
 import { Classes, Intent, Menu, MenuItem, Tag } from '@blueprintjs/core';
+import {
+  ChartLineIcon,
+  EyeIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { BUDGET_TYPES } from '../constants';
 import type { Budget } from '@bigcapital/sdk-ts';
 import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
-import { Can, Group, Icon } from '@/components';
+import { Can, Group } from '@/components';
 import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import {
   AbilitySubject,
@@ -44,28 +50,28 @@ export function BudgetActionsMenu({
     <Menu>
       <Can I={BudgetAction.View} a={AbilitySubject.Budget}>
         <MenuItem
-          icon={<Icon icon="eye" iconSize={16} />}
+          icon={<EyeIcon />}
           text={intl.get('budget.view')}
           onClick={safeCallback(onViewDetails, original)}
         />
       </Can>
       <Can I={BudgetAction.Edit} a={AbilitySubject.Budget}>
         <MenuItem
-          icon={<Icon icon="pen" iconSize={16} />}
+          icon={<PencilIcon />}
           text={intl.get('budget.edit')}
           onClick={safeCallback(onEdit, original)}
         />
       </Can>
       <Can I={ReportsAction.READ_BUDGET_VS_ACTUAL} a={AbilitySubject.Report}>
         <MenuItem
-          icon={<Icon icon="analytics" iconSize={16} />}
+          icon={<ChartLineIcon />}
           text={intl.get('budget_vs_actual_report')}
           onClick={safeCallback(onRunBudgetReport, original)}
         />
       </Can>
       <Can I={BudgetAction.Delete} a={AbilitySubject.Budget}>
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('budget.delete')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}

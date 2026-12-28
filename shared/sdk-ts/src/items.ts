@@ -149,14 +149,18 @@ export async function fetchItemWarehouses(
   return data;
 }
 
-/** List the organization's uploaded pictures that are available to link to an item. */
+/**
+ * List the organization's uploaded pictures that are available to link to an item.
+ */
 export async function fetchUnlinkedItemImages(fetcher: ApiFetcher): Promise<ItemImage[]> {
   const get = fetcher.path(ITEMS_ROUTES.UNLINKED_IMAGES).method('get').create();
   const { data } = await get({});
   return data.images;
 }
 
-/** Upload pictures to the item library without linking them to an item yet. */
+/**
+ * Upload pictures to the item library without linking them to an item yet.
+ */
 export async function uploadUnlinkedItemImages(
   fetcher: ApiFetcher,
   files: File[],

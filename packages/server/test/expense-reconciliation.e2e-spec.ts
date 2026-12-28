@@ -27,7 +27,9 @@ describe('Reconciled expenses (e2e)', () => {
   let expenseId: number;
   let reconciliationId: number;
 
-  /** Builds one published expense paid by the isolated bank account. */
+  /**
+   * Builds one published expense paid by the isolated bank account.
+   */
   const expenseBody = (amount: number) => ({
     paymentDate,
     paymentAccountId: bankId,
@@ -37,7 +39,9 @@ describe('Reconciled expenses (e2e)', () => {
     categories: [{ index: 1, expenseAccountId, amount }],
   });
 
-  /** Reads the persisted account balances independently of the ledger. */
+  /**
+   * Reads the persisted account balances independently of the ledger.
+   */
   const balances = async () => {
     const bank = await db('accounts').where({ id: bankId }).first('amount');
     const category = await db('accounts')
@@ -46,7 +50,9 @@ describe('Reconciled expenses (e2e)', () => {
     return { bank: Number(bank.amount), category: Number(category.amount) };
   };
 
-  /** Reloads the source, its posting and the reconciliation link after a request. */
+  /**
+   * Reloads the source, its posting and the reconciliation link after a request.
+   */
   const state = async (id = expenseId) => ({
     expense: await Expense.query(db).findById(id),
     categories: await ExpenseCategory.query(db).where('expenseId', id),
@@ -59,7 +65,9 @@ describe('Reconciled expenses (e2e)', () => {
       .withGraphFetched('transactions'),
   });
 
-  /** Clears only the original expense's bank credit on the statement. */
+  /**
+   * Clears only the original expense's bank credit on the statement.
+   */
   const reconcile = async () => {
     reconciliationId = await reconcileEntry(
       bankId,
@@ -125,11 +133,15 @@ describe('Reconciled expenses (e2e)', () => {
 
   it.each(['edit', 'delete'])(
     'rejects an expense %s until the reconciliation is undone',
-    /** Retries the identical request and verifies the committed accounting effect. */
+    /**
+     * Retries the identical request and verifies the committed accounting effect.
+     */
     async (operation) => {
       const saved = await reconcile();
       const path = `/expenses/${expenseId}`;
-      /** Repeats the mutation against the same expense before and after undo. */
+      /**
+       * Repeats the mutation against the same expense before and after undo.
+       */
       const mutate = () =>
         operation === 'edit'
           ? request(app.getHttpServer())

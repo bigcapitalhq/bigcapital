@@ -15,8 +15,6 @@ import {
   SIDEBAR_EXPEND_TOGGLE,
   SIDEBAR_SUBMENU_CLOSE,
   SIDEBAR_SUBMENU_OPEN,
-  SPLASH_START_LOADING,
-  SPLASH_STOP_LOADING,
 } from '@/store/types';
 
 export function dashboardPageTitle(pageTitle: string) {
@@ -51,12 +49,6 @@ export function appIsLoading(toggle: boolean) {
 }
 export function appIntlIsLoading(toggle: boolean) {
   return { type: APP_INTL_IS_LOADING, payload: { isLoading: toggle } };
-}
-export function splashStartLoading() {
-  return { type: SPLASH_START_LOADING };
-}
-export function splashStopLoading() {
-  return { type: SPLASH_STOP_LOADING };
 }
 export function openSidebarSubmenu({ submenuId }: { submenuId: unknown }) {
   return { type: SIDEBAR_SUBMENU_OPEN, payload: { submenuId } };

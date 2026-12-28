@@ -120,7 +120,9 @@ export function useValidateBulkDeleteVendors(
   });
 }
 
-/** Creates a vendor and refreshes the vendor lists used by form selects. */
+/**
+ * Creates a vendor and refreshes the vendor lists used by form selects.
+ */
 export function useCreateVendor(
   props?: UseMutationOptions<Vendor, Error, CreateVendorBody>,
 ) {
@@ -129,9 +131,13 @@ export function useCreateVendor(
 
   return useMutation({
     ...props,
-    /** Returns the created vendor to the caller for autofill. */
+    /**
+     * Returns the created vendor to the caller for autofill.
+     */
     mutationFn: (values: CreateVendorBody) => createVendor(fetcher, values),
-    /** Reloads cached vendor queries after creation. */
+    /**
+     * Reloads cached vendor queries after creation.
+     */
     onSuccess: () => commonInvalidateQueries(queryClient),
   });
 }

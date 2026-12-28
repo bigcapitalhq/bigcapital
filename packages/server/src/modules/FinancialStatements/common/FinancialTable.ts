@@ -35,7 +35,9 @@ export const FinancialTable = <T extends GConstructor<FinancialSheet>>(
       });
     };
 
-    /** Appends a translated closing subtotal using the parent row's values. */
+    /**
+     * Appends a translated closing subtotal using the parent row's values.
+     */
     public addTotalRow = (node: ITableRow) => {
       const clonedNode = clone(node);
 
@@ -56,12 +58,16 @@ export const FinancialTable = <T extends GConstructor<FinancialSheet>>(
       return clonedNode;
     };
 
-    /** Adds closing subtotals throughout the table hierarchy. */
+    /**
+     * Adds closing subtotals throughout the table hierarchy.
+     */
     public addTotalRows = (nodes: ITableRow[]) => {
       return this.mapNodesDeep(nodes, this.addTotalRow);
     };
 
-    /** Maps a statement tree to table rows with closing subtotals for each group. */
+    /**
+     * Maps a statement tree to table rows with closing subtotals for each group.
+     */
     public mapStatementRows = <Node>(
       nodes: Node[],
       mapNode: (node: Node) => ITableRow,

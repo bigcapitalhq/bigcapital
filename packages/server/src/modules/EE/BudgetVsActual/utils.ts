@@ -46,7 +46,9 @@ export const mergeQueryWithDefaults = (
 
 type ReportDateRange = Pick<IBudgetVsActualQuery, 'fromDate' | 'toDate'>;
 
-/** Resolves optional report dates against the saved budget's inclusive bounds. */
+/**
+ * Resolves optional report dates against the saved budget's inclusive bounds.
+ */
 export function resolveBudgetVsActualDateRange(
   query: Partial<ReportDateRange>,
   budget: ReportDateRange,

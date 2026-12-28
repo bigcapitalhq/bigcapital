@@ -42,7 +42,9 @@ export class SendBulkInvitesService {
     return { invitedUsers, failedInvites };
   }
 
-  /** Returns a localizable code for blocked inboxes and preserves other failure messages. */
+  /**
+   * Returns a localizable code for blocked inboxes and preserves other failure messages.
+   */
   private getErrorMessage(error: unknown): string {
     if (
       error instanceof ServiceError &&

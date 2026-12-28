@@ -32,7 +32,9 @@ for (const { metatype, fields } of [
 
   it.each(['firstName', 'lastName'])(
     `${metatype.name} rejects a whitespace-only %s`,
-    /** Check each name independently with the other fields valid. */
+    /**
+     * Check each name independently with the other fields valid.
+     */
     async (field) => {
       await expect(
         pipe.transform({ ...input, [field]: ' \t\n\u00a0' }, metadata),

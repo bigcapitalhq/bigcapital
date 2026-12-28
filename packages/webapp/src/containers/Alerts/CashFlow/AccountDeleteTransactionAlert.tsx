@@ -1,4 +1,5 @@
 import { Alert, Intent } from '@blueprintjs/core';
+import { TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -37,12 +38,16 @@ function AccountDeleteTransactionAlertInner({
   const { mutateAsync: deleteTransactionMutate, isPending: isLoading } =
     useDeleteCashflowTransaction();
 
-  /** Dismisses the confirmation without changing the transaction. */
+  /**
+   * Dismisses the confirmation without changing the transaction.
+   */
   const handleCancelDeleteAlert = () => {
     closeAlert(name);
   };
 
-  /** Closes the drawer only when the server confirms the deletion. */
+  /**
+   * Closes the drawer only when the server confirms the deletion.
+   */
   const handleConfirmDelete = async () => {
     try {
       await deleteTransactionMutate(referenceId);
@@ -62,7 +67,7 @@ function AccountDeleteTransactionAlertInner({
     <Alert
       cancelButtonText={intl.get('cancel')}
       confirmButtonText={intl.get('delete')}
-      icon="trash"
+      icon={<TrashIcon />}
       intent={Intent.DANGER}
       isOpen={isOpen}
       onCancel={handleCancelDeleteAlert}

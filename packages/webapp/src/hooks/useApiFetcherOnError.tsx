@@ -32,18 +32,20 @@ interface ApiErrorEntry {
  * openapi-typescript-fetch's ApiError shape (`error.data` instead of
  * `error.response.data`).
  */
-export function useApiFetcherOnError() {
+export function useApiFetcherOnError(suppressServerErrorToast = false) {
   const queryClient = useQueryClient();
   const setGlobalErrors = useSetGlobalErrors();
   const { setLogout } = useAuthActions();
 
   return useCallback(
-    /** Report API failures and refresh organization usage when a posting exceeds the limit. */
+    /**
+     * Report API failures and refresh organization usage when a posting exceeds the limit.
+     */
     (error: unknown) => {
       const { status, data } = (error as ApiError) ?? {};
       if (typeof status !== 'number') return;
 
-      if (status >= 500) {
+      if (status >= 500 && !suppressServerErrorToast) {
         setGlobalErrors({ something_wrong: true });
       }
       if (status === 401) {
@@ -103,7 +105,9 @@ export function useApiFetcherOnError() {
           setGlobalErrors({ subscriptionInactive: true });
         }
         const billingError = errors.find(
-          /** Distinguish exhausted transaction allowances from paid-only bank connections. */
+          /**
+           * Distinguish exhausted transaction allowances from paid-only bank connections.
+           */
           (entry) =>
             entry.type ===
               'ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED' ||
@@ -181,6 +185,6 @@ export function useApiFetcherOnError() {
         }
       }
     },
-    [queryClient, setGlobalErrors, setLogout],
+    [queryClient, setGlobalErrors, setLogout, suppressServerErrorToast],
   );
 }

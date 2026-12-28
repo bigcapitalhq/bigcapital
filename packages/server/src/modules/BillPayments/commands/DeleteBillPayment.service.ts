@@ -14,7 +14,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeleteBillPayment {
-  /** Provides the payment models, transaction and validation services. */
+  /**
+   * Provides the payment models, transaction and validation services.
+   */
   constructor(
     private readonly eventEmitter: EventEmitter2,
     private readonly uow: UnitOfWork,

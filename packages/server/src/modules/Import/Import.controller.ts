@@ -36,7 +36,9 @@ import { ImportFileUploadResponseDto } from './ImportFileUploadResponse.dto';
 @ApiCommonHeaders()
 @UseInterceptors(ImportFailureInterceptor)
 export class ImportController {
-  /** Connect import requests to the application service. */
+  /**
+   * Connect import requests to the application service.
+   */
   constructor(private readonly importResourceApp: ImportResourceApplication) {}
 
   /**

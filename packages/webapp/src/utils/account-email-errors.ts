@@ -1,6 +1,8 @@
 import intl from 'react-intl-universal';
 
-/** Translates a disposable inbox rejection from API errors or a bulk invitation row. */
+/**
+ * Translates a disposable inbox rejection from API errors or a bulk invitation row.
+ */
 export function getDisposableEmailError(
   errors: ReadonlyArray<{ type?: string }> | string,
 ): string | undefined {

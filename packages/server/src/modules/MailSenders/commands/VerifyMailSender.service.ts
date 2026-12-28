@@ -7,13 +7,17 @@ import { getPendingMailSender } from '../queries/getPendingMailSender';
 
 @Injectable()
 export class VerifyMailSenderService {
-  /** Uses the active organization's database to verify mailbox ownership. */
+  /**
+   * Uses the active organization's database to verify mailbox ownership.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
   ) {}
 
-  /** Counts attempts before comparison and only consumes the same unexpired code once. */
+  /**
+   * Counts attempts before comparison and only consumes the same unexpired code once.
+   */
   async verify(id: number, code: string): Promise<void> {
     const senderModel = this.mailSenderModel();
     const { codeHash } = await getPendingMailSender(senderModel, id);
@@ -22,7 +26,9 @@ export class VerifyMailSenderService {
     );
     if (!codeHash) throw invalid;
 
-    /** Restricts changes to the same pending challenge, even during a concurrent resend. */
+    /**
+     * Restricts changes to the same pending challenge, even during a concurrent resend.
+     */
     const challenge = () =>
       senderModel
         .query()

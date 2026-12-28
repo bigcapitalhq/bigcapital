@@ -8,6 +8,7 @@ import {
   Popover,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, FileLinesIcon } from '@blueprintjs/icons/next';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useCallback, useMemo } from 'react';
 import intl from 'react-intl-universal';
@@ -24,7 +25,6 @@ import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
 import {
   DashboardContentTable,
   EmptyStatus,
-  Icon,
   MaterialProgressBar,
 } from '@/components';
 import {
@@ -59,7 +59,7 @@ function JournalTemplateActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={() => onViewDetails(props.template.id)}
       />
@@ -155,7 +155,7 @@ export function JournalTemplatesTable({
               <Button
                 small
                 minimal
-                icon={<Icon icon="more-h-16" iconSize={16} />}
+                icon={<DotsThreeIcon />}
                 aria-label={intl.get('journal_template.actions')}
               />
             </Popover>

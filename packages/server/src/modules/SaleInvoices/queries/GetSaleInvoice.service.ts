@@ -9,11 +9,15 @@ import { CommandSaleInvoiceValidators } from '../commands/CommandSaleInvoiceVali
 import { events } from '@/common/events/events';
 import { Features } from '@/common/types/Features';
 import { FeaturesManager } from '@/modules/Features/FeaturesManager';
+import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { SaleInvoiceResponseDto } from '../dtos/SaleInvoiceResponse.dto';
 
 @Injectable()
 export class GetSaleInvoice {
+  /**
+   * Loads the invoice and its posting channel from the same tenant.
+   */
   constructor(
     private transformer: TransformerInjectable,
     private validators: CommandSaleInvoiceValidators,
@@ -22,6 +26,11 @@ export class GetSaleInvoice {
 
     @Inject(SaleInvoice.name)
     private saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
+
+    @Inject(SalesChannelRecord.name)
+    private readonly salesChannelRecordModel: TenantModelProxy<
+      typeof SalesChannelRecord
+    >,
   ) {}
 
   /**
@@ -59,13 +68,17 @@ export class GetSaleInvoice {
       new SaleInvoiceTransformer(),
       { includeBatches: Boolean(isBatchTrackingEnabled) },
     );
-    await attachInvoiceSalesChannels(trx ?? this.saleInvoiceModel().knex(), [
-      transformed,
-    ]);
+    await attachInvoiceSalesChannels(
+      this.salesChannelRecordModel,
+      [transformed],
+      trx,
+    );
     return transformed;
   }
 
-  /** Counts a successful request for the invoice details once. */
+  /**
+   * Counts a successful request for the invoice details once.
+   */
   public async viewSaleInvoice(saleInvoiceId: number) {
     const invoice = await this.getSaleInvoice(saleInvoiceId);
     // Triggers the `onSaleInvoiceItemViewed` event.

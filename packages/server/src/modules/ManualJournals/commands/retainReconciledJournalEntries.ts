@@ -10,7 +10,9 @@ import { ManualJournal } from '../models/ManualJournal';
 import { RetainedJournalEntry } from '../types/ManualJournals.types';
 import { transformManualJournalEntry } from './transformManualJournalEntry';
 
-/** Normalizes optional values and assignment order before comparing a cleared line. */
+/**
+ * Normalizes optional values and assignment order before comparing a cleared line.
+ */
 function postingFields(entry: ManualJournalEntryDto) {
   return {
     credit: entry.credit ?? 0,
@@ -26,7 +28,9 @@ function postingFields(entry: ManualJournalEntryDto) {
   };
 }
 
-/** Checks the journal fields copied to every posting, allowing omitted fields to retain their values. */
+/**
+ * Checks the journal fields copied to every posting, allowing omitted fields to retain their values.
+ */
 function changesPostingHeader(
   current: ManualJournal,
   edit: EditManualJournalDto,
@@ -45,7 +49,9 @@ function changesPostingHeader(
   );
 }
 
-/** Keeps each reconciled source and GL row together, rejecting changed, removed or ambiguous lines. */
+/**
+ * Keeps each reconciled source and GL row together, rejecting changed, removed or ambiguous lines.
+ */
 export function retainReconciledJournalEntries(
   current: ManualJournal,
   edit: EditManualJournalDto,
@@ -57,7 +63,9 @@ export function retainReconciledJournalEntries(
     throw reconciliationLockedError(links[0].reconciliationId);
   }
 
-  /** Uses the same line identity as the bank statement within this journal. */
+  /**
+   * Uses the same line identity as the bank statement within this journal.
+   */
   const lineKey = (entry: ManualJournalEntryDto) =>
     `${entry.accountId}:${entry.index}`;
   const previousLines = groupBy(current.entries, lineKey);
@@ -82,7 +90,9 @@ export function retainReconciledJournalEntries(
     });
   }
 
-  /** An ID-only upsert leaves the existing source and tracking assignments untouched. */
+  /**
+   * An ID-only upsert leaves the existing source and tracking assignments untouched.
+   */
   const toGraphEntry = (entry: ManualJournalEntryDto) => {
     const id = retainedIds.get(entry);
     return id ? { id } : transformManualJournalEntry(entry);

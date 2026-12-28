@@ -45,7 +45,9 @@ function ExcludedTransactionsTableRoot({
     setExcludedTransactionsSelected,
   );
 
-  /** Restores an excluded transaction and reports the outcome. */
+  /**
+   * Restores an excluded transaction and reports the outcome.
+   */
   const handleRestoreClick = async (transaction: ExcludedTransactionRow) => {
     if (transaction.id == null) return;
     try {
@@ -62,7 +64,9 @@ function ExcludedTransactionsTableRoot({
     }
   };
 
-  /** Offers Restore for the targeted excluded transaction. */
+  /**
+   * Offers Restore for the targeted excluded transaction.
+   */
   const renderMenu = (row: { original: ExcludedTransactionRow }) => (
     <ActionsMenu row={row} payload={{ onRestore: handleRestoreClick }} />
   );
@@ -85,7 +89,9 @@ function ExcludedTransactionsTableRoot({
 export const ExcludedTransactionsTable = FF.pipe(
   ExcludedTransactionsTableRoot,
   withBanking(
-    /** Reads the selection used by the Unexclude toolbar action. */
+    /**
+     * Reads the selection used by the Unexclude toolbar action.
+     */
     ({ excludedTransactionsIdsSelected }) => ({
       excludedTransactionsIdsSelected,
     }),

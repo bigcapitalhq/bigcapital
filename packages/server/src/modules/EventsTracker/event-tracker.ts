@@ -62,6 +62,10 @@ export const AUTH_SIGNUP_CONFIRMATION_RESENT =
 export const AUTH_RESET_PASSWORD_REQUESTED = 'Auth reset password requested';
 export const AUTH_RESET_PASSWORD = 'Auth reset password';
 
+export const SUBSCRIPTION_CHECKOUT_CREATED = 'Subscription checkout created';
+export const SUBSCRIPTION_CHECKOUT_COMPLETED =
+  'Subscription checkout completed';
+export const SUBSCRIPTION_CHECKOUT_EXPIRED = 'Subscription checkout expired';
 export const SUBSCRIPTION_SUBSCRIBED = 'Subscription started';
 export const SUBSCRIPTION_CANCELLED = 'Subscription cancelled';
 export const SUBSCRIPTION_RESUMED = 'Subscription resumed';
@@ -145,6 +149,8 @@ export const PURCHASES_BY_ITEM_VIEWED = 'Purchases by item viewed';
 export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
 export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
 export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';
+
+export const FEEDBACK_SUBMITTED = 'Feedback submitted';
 
 // # Imports
 export const IMPORT_FILE_UPLOADED = 'Import file uploaded';

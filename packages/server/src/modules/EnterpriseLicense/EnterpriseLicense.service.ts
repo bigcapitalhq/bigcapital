@@ -23,17 +23,23 @@ export class EnterpriseLicenseService {
     private readonly status: EnterpriseLicenseStatus,
   ) {}
 
-  /** Returns the server's in-memory status without reading tenant settings. */
+  /**
+   * Returns the server's in-memory status without reading tenant settings.
+   */
   isActive(): boolean {
     return isSelfHostedDeployment() && this.status.isActive();
   }
 
-  /** Cloud plans and licensed installations can configure Enterprise features. */
+  /**
+   * Cloud plans and licensed installations can configure Enterprise features.
+   */
   hasAccess(): boolean {
     return isCloudDeployment() || this.isActive();
   }
 
-  /** Saves only an accepted encrypted key, then activates it for every organization. */
+  /**
+   * Saves only an accepted encrypted key, then activates it for every organization.
+   */
   async validateAndActivate(licenseKey: string): Promise<boolean> {
     if (isCloudDeployment()) {
       throw new ForbiddenException(
@@ -74,7 +80,9 @@ export class EnterpriseLicenseService {
     return true;
   }
 
-  /** Removes the local license without cancelling the portal subscription. */
+  /**
+   * Removes the local license without cancelling the portal subscription.
+   */
   async revoke(licenseKey: string): Promise<boolean> {
     if (isCloudDeployment()) {
       throw new ForbiddenException(
@@ -94,7 +102,9 @@ export class EnterpriseLicenseService {
     return true;
   }
 
-  /** Applies a fresh result only while the checked server key is still current. */
+  /**
+   * Applies a fresh result only while the checked server key is still current.
+   */
   async revalidate(): Promise<void> {
     if (isCloudDeployment()) return;
     const encryptedKey = await this.keys.read();
@@ -110,7 +120,9 @@ export class EnterpriseLicenseService {
     }
   }
 
-  /** Derives a dedicated encryption key for this installation's license. */
+  /**
+   * Derives a dedicated encryption key for this installation's license.
+   */
   private encryptionKey(): Buffer {
     return Buffer.from(
       hkdfSync(
@@ -123,14 +135,18 @@ export class EnterpriseLicenseService {
     );
   }
 
-  /** Encrypts the license for background checks using authenticated encryption. */
+  /**
+   * Encrypts the license for background checks using authenticated encryption.
+   */
   private encrypt(key: string): Promise<string> {
     return new CompactEncrypt(Buffer.from(key))
       .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
       .encrypt(this.encryptionKey());
   }
 
-  /** Decrypts the server credential without any organization context. */
+  /**
+   * Decrypts the server credential without any organization context.
+   */
   private async decrypt(encryptedKey: string): Promise<string | undefined> {
     try {
       const { plaintext } = await compactDecrypt(

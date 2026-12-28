@@ -28,7 +28,9 @@ export const BudgetVsActualTotals = <T extends GConstructor<FinancialSheet>>(
       actual: number,
     ) => IBudgetVsActualCell;
 
-    /** Sums one period's Budget and Actual values, starting with any direct parent amounts. */
+    /**
+     * Sums one period's Budget and Actual values, starting with any direct parent amounts.
+     */
     private sumPeriodAmounts = (
       rows: PeriodRow[],
       index: number,
@@ -42,7 +44,9 @@ export const BudgetVsActualTotals = <T extends GConstructor<FinancialSheet>>(
         }),
       )(rows);
 
-    /** Builds period subtotals and recalculates variance from the combined amounts. */
+    /**
+     * Builds period subtotals and recalculates variance from the combined amounts.
+     */
     public getRolledUpCells = (
       rows: PeriodRow[],
       periodCount: number,
@@ -86,7 +90,9 @@ export const BudgetVsActualTotals = <T extends GConstructor<FinancialSheet>>(
       )(periods);
     };
 
-    /** Rolls up report totals using closing balances where the source provides them. */
+    /**
+     * Rolls up report totals using closing balances where the source provides them.
+     */
     public getRolledUpTotal = (
       rows: { total: IBudgetVsActualCell }[],
       ownTotal?: PeriodAmounts,

@@ -127,7 +127,9 @@ async function send(
   return body;
 }
 
-/** Activates the self-hosted test server once for all organizations that need Enterprise. */
+/**
+ * Activates the self-hosted test server once for all organizations that need Enterprise.
+ */
 export async function enableEnterpriseForTests() {
   const base = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
   const auth = readApiAuth();

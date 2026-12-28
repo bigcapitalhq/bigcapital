@@ -1,6 +1,8 @@
 import type { TransactionsLockingChange } from '@/modules/TransactionsLocking/types/TransactionsLocking.types';
 
-/** Keep the audit details for each locking operation consistent across editions. */
+/**
+ * Keep the audit details for each locking operation consistent across editions.
+ */
 export function transactionsLockingMetadata(
   payload: TransactionsLockingChange,
 ) {

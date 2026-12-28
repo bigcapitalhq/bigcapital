@@ -223,7 +223,9 @@ describe('BankTransactionUsageSubscriber', () => {
     ],
   ] as const)(
     'propagates asynchronous usage failures from %s',
-    /** Cashflow writes must finish the usage operation before the command can commit. */
+    /**
+     * Cashflow writes must finish the usage operation before the command can commit.
+     */
     async (event, method, payload) => {
       const error = new Error('Bank transaction usage failed');
       usage[method].mockRejectedValueOnce(error);
@@ -237,7 +239,9 @@ describe('BankTransactionUsageSubscriber', () => {
   it('propagates counter failures to the unmatching command', async () => {
     const error = new Error('Unable to release bank transaction usage');
     usage.trackDelete.mockImplementationOnce(
-      /** Simulates a failed release inside the transaction. */
+      /**
+       * Simulates a failed release inside the transaction.
+       */
       async () => {
         throw error;
       },
@@ -255,7 +259,9 @@ describe('BankTransactionUsageSubscriber', () => {
   it('propagates counter failures to the matching command', async () => {
     const error = new Error('Unable to record bank transaction usage');
     usage.trackBankFeeds.mockImplementationOnce(
-      /** Simulates a failed registration inside the transaction. */
+      /**
+       * Simulates a failed registration inside the transaction.
+       */
       async () => {
         throw error;
       },

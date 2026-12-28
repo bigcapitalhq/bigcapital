@@ -15,7 +15,9 @@ export function useUpgradeToGoCheckout(price?: SubscriptionPlanPrice) {
   const { mutateAsync: createCheckoutSession, isPending } =
     useCreateSubscriptionCheckoutSession();
 
-  /** Keep the button loading until Stripe provides the checkout URL. */
+  /**
+   * Keep the button loading until Stripe provides the checkout URL.
+   */
   async function upgrade() {
     if (!price || isPending) return;
     track('Upgrade clicked', { surface: 'go-checkout' });

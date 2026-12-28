@@ -10,7 +10,10 @@ import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
 import { SubscriptionPaymentStatus } from '@/interfaces/SubscriptionPlan';
 import { PlanSubscription } from '../models/PlanSubscription';
-import type { SubscriptionPaymentEventPayload } from '../types';
+import type {
+  SubscriptionCheckoutEventPayload,
+  SubscriptionPaymentEventPayload,
+} from '../types';
 import { StripeWebhookEvent } from '../models/StripeWebhookEvent';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { StripeBillingService } from './StripeBillingService';
@@ -116,9 +119,8 @@ export class StripeBillingWebhooksService {
   private async processEvent(event: Stripe.Event): Promise<void> {
     switch (event.type) {
       case 'checkout.session.completed':
-        await this.handleCheckoutCompleted(
-          event.data.object as Stripe.Checkout.Session,
-        );
+      case 'checkout.session.expired':
+        await this.handleCheckoutSession(event);
         break;
 
       case 'customer.subscription.created':
@@ -150,28 +152,48 @@ export class StripeBillingWebhooksService {
   }
 
   /**
-   * Handles a completed Checkout Session.
+   * Report subscription checkout outcomes from verified webhooks, independently of browser redirects.
    */
-  private async handleCheckoutCompleted(
-    session: Stripe.Checkout.Session,
+  private async handleCheckoutSession(
+    event:
+      | Stripe.CheckoutSessionCompletedEvent
+      | Stripe.CheckoutSessionExpiredEvent,
   ): Promise<void> {
-    if (!session.subscription) return;
+    const session = event.data.object;
+    if (session.mode !== 'subscription') return;
+    const completed = event.type === 'checkout.session.completed';
+    if (completed && !session.subscription) return;
 
     const tenantId =
       this.getTenantIdFromMetadata(session.metadata) ||
       (await this.findTenantIdByCustomer(session.customer));
     if (!tenantId) {
+      // Expiry has no billing state to reconcile for an unknown workspace.
+      if (!completed) return;
       throw new Error(
         `Unable to resolve the tenant for checkout session ${session.id}.`,
       );
     }
 
-    const subscription = await this.stripeBilling.stripe.subscriptions.retrieve(
-      typeof session.subscription === 'string'
-        ? session.subscription
-        : session.subscription.id,
-    );
-    await this.syncService.syncFromStripeSubscription(tenantId, subscription);
+    if (completed) {
+      const subscription =
+        await this.stripeBilling.stripe.subscriptions.retrieve(
+          typeof session.subscription === 'string'
+            ? session.subscription
+            : session.subscription.id,
+        );
+      await this.syncService.syncFromStripeSubscription(tenantId, subscription);
+    }
+
+    const eventName = completed
+      ? events.subscription.onSubscriptionCheckoutCompleted
+      : events.subscription.onSubscriptionCheckoutExpired;
+    await this.eventEmitter.emitAsync(eventName, {
+      tenantId,
+      subscriptionSlug: 'main',
+      stripeCheckoutSessionId: session.id,
+      planSlug: session.metadata?.planSlug,
+    } satisfies SubscriptionCheckoutEventPayload);
   }
 
   /**

@@ -167,12 +167,6 @@ label.#{$ns}-label {
   }
 }
 
-.#{$ns}-html-select {
-  .#{$ns}-icon-double-caret-vertical {
-    display: none;
-  }
-}
-
 .#{$ns}-datepicker-caption select {
 
   &,
@@ -181,24 +175,7 @@ label.#{$ns}-label {
   }
 }
 
-// Dropdown arrow to html select and select list.
-.#{$ns}-html-select::after,
-.form-group--select-list .#{$ns}-button::after {
-  content: '';
-  display: inline-block;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid #8d8d8d;
-  position: absolute;
-  right: 0;
-  top: 50%;
-  margin-top: -2px;
-  margin-right: 12px;
-  border-radius: 1px;
-}
-
+// HTMLSelect provides its own dropdown arrow. Align the select list's end icon.
 .form-group--select-list {
 
   .form-group--select-list.#{$ns}-intent-danger & {
@@ -210,8 +187,17 @@ label.#{$ns}-label {
   .#{$ns}-button {
     color: #8d8d8d;
     position: relative;
-    padding-right: 25px;
+    padding-inline-end: 25px;
     justify-content: start;
+
+    > .#{$ns}-icon-caret-down:last-child {
+      position: absolute;
+      inset-inline-end: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #8d8d8d;
+      pointer-events: none;
+    }
 
     &:not([class*="#{$ns}-intent-"]):not(.#{$ns}-minimal) {
 
@@ -249,19 +235,19 @@ label.#{$ns}-label {
   }
 
   .#{$ns}-popover-target {
-    .#{$ns}-icon {
+    .#{$ns}-button > .#{$ns}-icon:first-child:not(:last-child) {
       position: absolute;
       top: 0;
-      left: 0;
+      inset-inline-start: 0;
       margin: 7px;
 
       +.#{$ns}-button-text {
-        padding-left: 20px;
+        padding-inline-start: 20px;
       }
     }
 
     .#{$ns}-button {
-      padding-left: 10px;
+      padding-inline-start: 10px;
       color: #333;
     }
   }

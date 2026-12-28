@@ -15,15 +15,19 @@ export class SalesChannelRefund extends BaseModel {
   paymentBy: number | null;
   paymentDate: string | null;
 
-  creditNote?: CreditNote;
-  refundPayment?: RefundCreditNote;
+  creditNote?: CreditNote | null;
+  refundPayment?: RefundCreditNote | null;
 
-  /** Identifies the tenant's permanent refund claims. */
+  /**
+   * Identifies the tenant's permanent refund claims.
+   */
   static get tableName() {
     return 'sales_channel_refunds';
   }
 
-  /** Resolve the linked documents independently so missing or changed links remain detectable. */
+  /**
+   * Resolve the linked documents independently so missing or changed links remain detectable.
+   */
   static get relationMappings() {
     return {
       creditNote: {

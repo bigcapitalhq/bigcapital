@@ -1,27 +1,32 @@
 import type { Knex } from 'knex';
-import {
-  isMissingChannelSchema,
-  type SalesChannelProvider,
-} from '@/modules/SalesChannels/models/SalesChannel';
-import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
+import type { SalesChannelProvider } from '@/modules/SalesChannels/ChannelIdentifiers';
+import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingChannelSchema';
+import type { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import type { SaleInvoiceResponseDto } from '../dtos/SaleInvoiceResponse.dto';
 
 type Invoice = Pick<SaleInvoiceResponseDto, 'id' | 'salesChannelProvider'>;
 
-/** Adds the original posting channel to an invoice or page, even after a store disconnects. */
+/**
+ * Adds the original posting channel to an invoice or page, even after a store disconnects.
+ */
 export async function attachInvoiceSalesChannels(
-  db: Knex,
+  salesChannelRecordModel: TenantModelProxy<typeof SalesChannelRecord>,
   invoices: Invoice[],
+  trx?: Knex.Transaction,
 ) {
   if (!invoices.length) return;
 
   const ids = invoices.map(
-    /** Limit the lookup to the invoices already visible to this user. */
+    /**
+     * Limit the lookup to the invoices already visible to this user.
+     */
     (invoice) => invoice.id,
   );
   const providers = new Map<number, string>();
   try {
-    const links = await SalesChannelRecord.query(db)
+    const links = await salesChannelRecordModel()
+      .query(trx)
       .alias('r')
       .joinRelated('channel')
       .whereIn('r.invoiceId', ids)

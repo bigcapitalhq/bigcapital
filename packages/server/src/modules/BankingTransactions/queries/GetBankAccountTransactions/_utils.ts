@@ -1,7 +1,9 @@
 import * as R from 'ramda';
 import { BankTransactionStatus } from './_constants';
 
-/** Resolves the register and drawer actions from the same bank feed references. */
+/**
+ * Resolves the register and drawer actions from the same bank feed references.
+ */
 export function getBankTransactionFeedLink(
   categorizedFeedId?: number | null,
   matchedFeedId?: number | null,

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -11,12 +11,110 @@ import {
   IsInt,
   IsObject,
   IsOptional,
+  IsString,
   Matches,
+  Max,
+  MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
+import { channelExternalId, channelGatewayId } from './ChannelIdentifiers';
 
-export class ChannelVersionDto {
+export class ChannelTargetDto {
+  @ApiPropertyOptional({
+    description: 'Required when more than one store exists.',
+  })
+  @ValidateIf(
+    /** Only omission can invoke single-store compatibility. */
+    (_, value) => value !== undefined,
+  )
+  @IsInt()
+  @Min(1)
+  channelId?: number;
+}
+
+export class ChannelQueryDto extends ChannelTargetDto {
+  @Type(
+    /** Convert the query string before validating the numeric ID. */
+    () => Number,
+  )
+  declare channelId?: number;
+}
+
+const recordStatuses = [
+  'ready',
+  'waiting',
+  'review',
+  'posted',
+  'excluded',
+] as const;
+const recordColumns = [
+  'number',
+  'date',
+  'method',
+  'total',
+  'refundTotal',
+  'status',
+] as const;
+
+export class ChannelRecordsQueryDto extends ChannelQueryDto {
+  @ApiPropertyOptional({ type: Number, minimum: 1, default: 1 })
+  @Type(
+    /** Parse the one-based page number from the query string. */
+    () => Number,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  page = 1;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100, default: 25 })
+  @Type(
+    /** Parse the requested number of orders per page. */
+    () => Number,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize = 25;
+
+  @ApiPropertyOptional({ enum: ['all', ...recordStatuses] })
+  @IsOptional()
+  @IsIn(['all', ...recordStatuses])
+  status?: 'all' | (typeof recordStatuses)[number];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  search?: string;
+
+  @ApiPropertyOptional({ enum: [...recordColumns] })
+  @IsOptional()
+  @IsIn(recordColumns)
+  sortBy?: (typeof recordColumns)[number];
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'] })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc';
+
+  @ApiPropertyOptional({
+    description: 'Limit bulk selection to unposted orders.',
+  })
+  @IsOptional()
+  @Transform(
+    /** Preserve invalid values for validation instead of treating every string as true. */
+    ({ value }) =>
+      value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  selectableOnly?: boolean;
+}
+
+export class ChannelVersionDto extends ChannelTargetDto {
   @ApiProperty()
   @IsInt()
   @Min(0)
@@ -29,7 +127,7 @@ export class ChannelStatusDto extends ChannelVersionDto {
   status: 'connected' | 'paused' | 'disconnected';
 }
 
-export class ChannelPreviewDto {
+export class ChannelPreviewDto extends ChannelTargetDto {
   @ApiProperty({ format: 'date' })
   @IsDateString({ strict: true })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
@@ -44,6 +142,7 @@ export class ChannelPreviewDto {
 const exclusionActions = ['exclude', 'restore'] as const;
 const channelActions = [
   'post',
+  'undo',
   ...exclusionActions,
   'syncRefunds',
   'confirmRefund',
@@ -62,7 +161,7 @@ class ChannelSelectionDto extends ChannelRevisionDto {
   id: number;
 }
 
-export class ChannelBulkActionDto {
+export class ChannelBulkActionDto extends ChannelTargetDto {
   @ApiProperty({ enum: [...exclusionActions] })
   @IsIn(exclusionActions)
   action: (typeof exclusionActions)[number];
@@ -81,7 +180,11 @@ export class ChannelBulkActionDto {
   records: ChannelSelectionDto[];
 }
 
-export class ChannelActionDto extends ChannelRevisionDto {
+export class ChannelActionDto extends ChannelTargetDto {
+  @ApiProperty()
+  @Matches(/^[a-f0-9]{64}$/)
+  revision: string;
+
   @ApiProperty({ enum: [...channelActions] })
   @IsIn(channelActions)
   action: (typeof channelActions)[number];
@@ -93,7 +196,7 @@ export class ChannelActionDto extends ChannelRevisionDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(channelExternalId)
   refundId?: string;
 
   @ApiPropertyOptional({ format: 'date' })
@@ -105,7 +208,7 @@ export class ChannelActionDto extends ChannelRevisionDto {
 
 class ChannelGatewayDto {
   @ApiProperty()
-  @Matches(/^[a-zA-Z0-9_.-]{1,100}$/)
+  @Matches(channelGatewayId)
   method: string;
 
   @ApiProperty()
@@ -116,7 +219,7 @@ class ChannelGatewayDto {
 
 class ChannelTaxDto {
   @ApiProperty()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(channelExternalId)
   rateId: string;
 
   @ApiProperty()
@@ -215,6 +318,12 @@ export class ChannelRecordDto {
   @ApiProperty()
   id: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Customer matched for this order instead of the shared mapping.',
+  })
+  customerId?: number;
+
   @ApiProperty()
   orderId: string;
 
@@ -224,8 +333,8 @@ export class ChannelRecordDto {
   @ApiProperty()
   sourceStatus: string;
 
-  @ApiProperty()
-  status: 'ready' | 'waiting' | 'review' | 'posted' | 'excluded';
+  @ApiProperty({ enum: [...recordStatuses] })
+  status: (typeof recordStatuses)[number];
 
   @ApiProperty()
   date: string;
@@ -265,9 +374,39 @@ export class ChannelRecordDto {
 
   @ApiPropertyOptional()
   paymentId?: number;
+
+  @ApiPropertyOptional({
+    description: 'The operator may undo this posting after confirmation.',
+  })
+  canUndo?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'A known reason this posting cannot be undone.',
+  })
+  undoBlockedReason?: string;
 }
 
-export class SalesChannelDto {
+export class SalesChannelSummaryDto {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty()
+  storeUrl: string;
+
+  @ApiProperty({ enum: ['disconnected', 'connected', 'paused'] })
+  status: 'disconnected' | 'connected' | 'paused';
+
+  @ApiProperty()
+  version: number;
+
+  @ApiPropertyOptional()
+  lastSyncAt?: string;
+}
+
+export class ChannelSettingsDto {
   @ApiProperty()
   configured: boolean;
 
@@ -278,12 +417,35 @@ export class SalesChannelDto {
     description: 'Editable store address for a local development connection.',
   })
   suggestedStoreUrl?: string;
+}
+
+export class SalesChannelConnectionsDto extends ChannelSettingsDto {
+  @ApiProperty({ type: [SalesChannelSummaryDto] })
+  connections: SalesChannelSummaryDto[];
+}
+
+export class SalesChannelDto extends ChannelSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Permanent connection ID, absent before setup.',
+  })
+  id?: number;
 
   @ApiPropertyOptional()
   webhooksEnabled?: boolean;
 
   @ApiProperty({ description: 'Publish Bigcapital quantities to this store.' })
   stockSyncEnabled: boolean;
+
+  @ApiProperty({
+    description: 'Automatically post ready orders as invoices and payments.',
+  })
+  autoPostEnabled: boolean;
+
+  @ApiProperty({ description: 'Save store products as Bigcapital items.' })
+  productTrackingEnabled: boolean;
+
+  @ApiProperty({ description: 'Save store customers in Bigcapital.' })
+  customerTrackingEnabled: boolean;
 
   @ApiPropertyOptional({
     format: 'date',
@@ -294,7 +456,7 @@ export class SalesChannelDto {
   @ApiPropertyOptional()
   ordersChanged?: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ enum: ['disconnected', 'connected', 'paused'] })
   status: 'disconnected' | 'connected' | 'paused';
 
   @ApiProperty()
@@ -320,7 +482,17 @@ export class SalesChannelDto {
 
   @ApiPropertyOptional({ type: ChannelMappingsDto })
   mappings?: ChannelMappingsDto;
+}
 
+export class SalesChannelRecordsDto extends PaginatedResponseDto<ChannelRecordDto> {
   @ApiProperty({ type: [ChannelRecordDto] })
-  records: ChannelRecordDto[];
+  declare data: ChannelRecordDto[];
+}
+
+export class ChannelMappingOptionsDto {
+  @ApiProperty({ type: [String] })
+  methods: string[];
+
+  @ApiProperty({ type: [String] })
+  rateIds: string[];
 }

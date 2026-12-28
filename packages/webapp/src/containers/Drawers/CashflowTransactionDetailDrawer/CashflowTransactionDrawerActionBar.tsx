@@ -5,15 +5,11 @@ import {
   Intent,
   Callout,
 } from '@blueprintjs/core';
+import { LockIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useCashflowTransactionDrawerContext } from './CashflowTransactionDrawerProvider';
-import {
-  Can,
-  FormattedMessage as T,
-  DrawerActionsBar,
-  Icon,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { AbilitySubject, CashflowAction } from '@/constants/abilityOption';
 import {
   withAlertActions,
@@ -23,7 +19,9 @@ import { useUnmatchBankTransaction } from '@/containers/CashFlow/transactionActi
 
 type CashflowTransactionDrawerActionBarInnerProps = WithAlertActionsProps;
 
-/** Offers only the action that applies to the current bank feed link. */
+/**
+ * Offers only the action that applies to the current bank feed link.
+ */
 function CashflowTransactionDrawerActionBarInner({
   openAlert,
 }: CashflowTransactionDrawerActionBarInnerProps) {
@@ -34,7 +32,7 @@ function CashflowTransactionDrawerActionBarInner({
   if (!cashflowTransaction || isCashflowTransactionFetching) return null;
   if (cashflowTransaction.isReconciled) {
     return (
-      <Callout icon="lock">
+      <Callout icon={<LockIcon />}>
         <T id="banking.reconciliation.error.BANK_RECONCILIATION_TRANSACTION_LOCKED" />
       </Callout>
     );
@@ -42,19 +40,25 @@ function CashflowTransactionDrawerActionBarInner({
 
   const { id, status, uncategorizedTransactionId } = cashflowTransaction;
 
-  /** Asks for confirmation before deleting a manually entered transaction. */
+  /**
+   * Asks for confirmation before deleting a manually entered transaction.
+   */
   const handleDelete = () => {
     openAlert('account-transaction-delete', { referenceId: id });
   };
 
-  /** Uses the original feed entry to undo the entire categorization. */
+  /**
+   * Uses the original feed entry to undo the entire categorization.
+   */
   const handleUncategorize = () => {
     openAlert('cashflow-tranaction-uncategorize', {
       uncategorizedTransactionId,
     });
   };
 
-  /** Removes the feed link without deleting the matched transaction. */
+  /**
+   * Removes the feed link without deleting the matched transaction.
+   */
   const handleUnmatch = () => {
     if (uncategorizedTransactionId != null) unmatch(uncategorizedTransactionId);
   };
@@ -66,7 +70,7 @@ function CashflowTransactionDrawerActionBarInner({
           {status === 'manual' && uncategorizedTransactionId == null && (
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="trash-16" iconSize={16} />}
+              icon={<TrashIcon />}
               text={<T id="delete" />}
               intent={Intent.DANGER}
               onClick={handleDelete}

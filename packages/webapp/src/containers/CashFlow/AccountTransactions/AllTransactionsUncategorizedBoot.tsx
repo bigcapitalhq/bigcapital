@@ -24,7 +24,9 @@ const AccountUncategorizedTransactionsContext =
     {} as AccountUncategorizedTransactionsContextValue,
   );
 
-/** Reads the transaction fields omitted from the SDK's list response schema. */
+/**
+ * Reads the transaction fields omitted from the SDK's list response schema.
+ */
 function getTransactionRows(page: { data?: unknown[] }) {
   return (page.data ?? []) as UncategorizedTransactionRow[];
 }

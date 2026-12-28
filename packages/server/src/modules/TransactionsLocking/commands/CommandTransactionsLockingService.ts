@@ -24,7 +24,9 @@ const Modules = ['all', 'sales', 'purchases', 'financial'];
 
 @Injectable()
 export class TransactionsLockingService {
-  /** Save locking changes before notifying subscribers. */
+  /**
+   * Save locking changes before notifying subscribers.
+   */
   constructor(
     private readonly transactionsLockingRepo: TransactionsLockingRepository,
     private readonly eventPublisher: EventEmitter2,

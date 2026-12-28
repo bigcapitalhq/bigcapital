@@ -1,4 +1,5 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Theme } from '@xstyled/emotion';
@@ -15,7 +16,6 @@ import {
   FFormGroup,
   FormattedMessage as T,
   FieldRequiredHint,
-  Icon,
   CustomerDrawerLink,
   CustomersSelect,
   FInputGroup,
@@ -73,7 +73,7 @@ export function EstimateFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
             inputClassName: 'estimate-date-input',
           }}
@@ -94,7 +94,7 @@ export function EstimateFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
             inputClassName: 'estimate-expiration-date-input',
           }}

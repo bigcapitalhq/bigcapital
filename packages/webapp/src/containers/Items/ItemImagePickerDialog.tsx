@@ -5,13 +5,22 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  Icon,
   InputGroup,
   Intent,
   NonIdealState,
   Spinner,
   Text,
 } from '@blueprintjs/core';
+import {
+  CheckIcon,
+  CloudArrowUpIcon,
+  GridIcon,
+  ImageIcon,
+  ListIcon,
+  ListSortAscendingIcon,
+  ListSortDescendingIcon,
+  MagnifyingGlassIcon,
+} from '@blueprintjs/icons/next';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { ErrorCode, type FileRejection } from 'react-dropzone-esm';
 import intl from 'react-intl-universal';
@@ -29,7 +38,9 @@ const ITEM_IMAGES_ACCEPT = {
   [MIME_TYPES.webp]: [],
 };
 
-/** Report the reason a selected image could not be added. */
+/**
+ * Report the reason a selected image could not be added.
+ */
 function reportRejectedImage([rejection]: FileRejection[]) {
   const code = rejection.errors[0].code;
   const message =
@@ -62,7 +73,9 @@ interface ItemImagePickerDialogProps {
   onConfirm: () => void;
 }
 
-/** Show unlinked item pictures and let the user confirm a selection for the form. */
+/**
+ * Show unlinked item pictures and let the user confirm a selection for the form.
+ */
 export function ItemImagePickerDialog({
   excluded,
   selection,
@@ -87,7 +100,9 @@ export function ItemImagePickerDialog({
   const excludedIds = new Set<number>();
   for (const image of excluded) excludedIds.add(image.id);
   const visible = images.filter(
-    /** Keep matching images that have not already been added to this form. */
+    /**
+     * Keep matching images that have not already been added to this form.
+     */
     (image) =>
       !excludedIds.has(image.id) &&
       (!query || image.originName?.toLocaleLowerCase().includes(query)),
@@ -100,53 +115,73 @@ export function ItemImagePickerDialog({
   );
   const viewLabel = intl.get(list ? 'item_images_grid' : 'item_images_list');
 
-  /** Open the native file chooser from the library upload area. */
+  /**
+   * Open the native file chooser from the library upload area.
+   */
   function openFiles() {
     openRef.current?.();
   }
 
-  /** Show new uploads at the start of the gallery even after a search. */
+  /**
+   * Show new uploads at the start of the gallery even after a search.
+   */
   function handleUpload(files: File[]) {
     setSearch('');
     setOldestFirst(false);
     onUpload(files);
   }
 
-  /** Filter the gallery without changing which pictures are selected. */
+  /**
+   * Filter the gallery without changing which pictures are selected.
+   */
   function changeSearch(event: ChangeEvent<HTMLInputElement>) {
     setSearch(event.currentTarget.value);
   }
 
-  /** Reverse the library's chronological order. */
+  /**
+   * Reverse the library's chronological order.
+   */
   function changeOrder() {
     setOldestFirst(!oldestFirst);
   }
 
-  /** Switch between thumbnails and full filenames. */
+  /**
+   * Switch between thumbnails and full filenames.
+   */
   function changeView() {
     setList(!list);
   }
 
-  /** Retry loading pictures without closing the picker. */
+  /**
+   * Retry loading pictures without closing the picker.
+   */
   function retry() {
     void refetch();
   }
 
-  /** Render a keyboard-accessible image choice in either display mode. */
+  /**
+   * Render a keyboard-accessible image choice in either display mode.
+   */
   function renderChoice(image: ItemImage) {
     const name =
       image.originName || intl.get('item_image_unnamed', { id: image.id });
     const selected = selection.some(
-      /** Match by ID even when the server refreshes signed image URLs. */
+      /**
+       * Match by ID even when the server refreshes signed image URLs.
+       */
       (entry) => entry.id === image.id,
     );
 
-    /** Preserve selection order when appending pictures to the item. */
+    /**
+     * Preserve selection order when appending pictures to the item.
+     */
     function toggle() {
       if (selected) {
         onChange(
           selection.filter(
-            /** Remove only the clicked image. */
+            /**
+             * Remove only the clicked image.
+             */
             (entry) => entry.id !== image.id,
           ),
         );
@@ -172,7 +207,7 @@ export function ItemImagePickerDialog({
             alt=""
             loading="lazy"
           />
-          {selected && <Icon icon="tick" size={13} className={styles.check} />}
+          {selected && <CheckIcon size={13} className={styles.check} />}
         </span>
         <Text className={styles.filename} ellipsize>
           {name}
@@ -200,7 +235,7 @@ export function ItemImagePickerDialog({
             <InputGroup
               autoFocus
               fill
-              leftIcon="search"
+              leftIcon={<MagnifyingGlassIcon />}
               placeholder={intl.get('item_images_search')}
               aria-label={intl.get('item_images_search')}
               value={search}
@@ -208,14 +243,20 @@ export function ItemImagePickerDialog({
             />
             <Button
               minimal
-              icon={oldestFirst ? 'sort-asc' : 'sort-desc'}
+              icon={
+                oldestFirst ? (
+                  <ListSortAscendingIcon />
+                ) : (
+                  <ListSortDescendingIcon />
+                )
+              }
               aria-label={sortLabel}
               title={sortLabel}
               onClick={changeOrder}
             />
             <Button
               minimal
-              icon={list ? 'grid-view' : 'list'}
+              icon={list ? <GridIcon /> : <ListIcon />}
               aria-label={viewLabel}
               title={viewLabel}
               onClick={changeView}
@@ -237,7 +278,7 @@ export function ItemImagePickerDialog({
           >
             <Stack spacing={8} align="center">
               <Button
-                icon="cloud-upload"
+                icon={<CloudArrowUpIcon />}
                 loading={uploading}
                 disabled={full}
                 onClick={openFiles}
@@ -269,7 +310,7 @@ export function ItemImagePickerDialog({
           ) : (
             <NonIdealState
               className={styles.empty}
-              icon={query ? 'search' : 'media'}
+              icon={query ? <MagnifyingGlassIcon /> : <ImageIcon />}
               iconSize={32}
               description={intl.get(query ? 'no_results' : 'item_images_empty')}
             />

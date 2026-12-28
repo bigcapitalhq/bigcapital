@@ -137,21 +137,27 @@ const applySettingsOptionsToCache = (
   });
 };
 
-/** Refreshes feature access and saved preferences after activation or revocation. */
+/**
+ * Refreshes feature access and saved preferences after activation or revocation.
+ */
 export function useUpdateEnterpriseLicense(revoke: boolean) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
 
   return useMutation({
     gcTime: 0,
-    /** Verifies the supplied key for the requested operation. */
+    /**
+     * Verifies the supplied key for the requested operation.
+     */
     mutationFn(licenseKey: string) {
       const update = revoke
         ? revokeEnterpriseLicense
         : validateEnterpriseLicense;
       return update(fetcher, { licenseKey });
     },
-    /** Leaves feature access unchanged when the server rejects the key. */
+    /**
+     * Leaves feature access unchanged when the server rejects the key.
+     */
     async onSuccess({ valid }) {
       if (!valid) return;
       await Promise.all([

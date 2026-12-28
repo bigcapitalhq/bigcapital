@@ -7,6 +7,12 @@ import {
   Popover,
   Tooltip,
 } from '@blueprintjs/core';
+import {
+  CaretsVerticalIcon,
+  ChartStackedBarFullIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -587,7 +593,7 @@ export function SaleBatchAllocationsPopover({
                                 small={true}
                                 fill={true}
                                 alignText={'left'}
-                                rightIcon={'double-caret-vertical'}
+                                rightIcon={<CaretsVerticalIcon />}
                                 disabled={rowOptions.length === 0}
                                 text={
                                   selectedBatch?.batchNumber ??
@@ -642,7 +648,7 @@ export function SaleBatchAllocationsPopover({
                             <Button
                               small={true}
                               minimal={true}
-                              icon={'trash'}
+                              icon={<TrashIcon />}
                               aria-label={intl.get('item_entries.remove_row')}
                               onClick={() => handleRemoveRow(row.key)}
                             />
@@ -658,7 +664,7 @@ export function SaleBatchAllocationsPopover({
                 <Button
                   small={true}
                   minimal={true}
-                  icon={'add'}
+                  icon={<PlusIcon />}
                   disabled={!canAddRow}
                   onClick={handleAddRow}
                 >
@@ -700,7 +706,7 @@ export function SaleBatchAllocationsPopover({
         <Button
           small={true}
           minimal={true}
-          icon={'full-stacked-chart'}
+          icon={<ChartStackedBarFullIcon />}
           intent={allocations?.length ? Intent.SUCCESS : Intent.NONE}
           aria-label={intl.get('batch.select.tooltip')}
         />

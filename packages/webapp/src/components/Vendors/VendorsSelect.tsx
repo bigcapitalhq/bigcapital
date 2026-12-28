@@ -44,14 +44,18 @@ function VendorsSelectRoot({
   const { setFieldValue } = useFormikContext();
 
   const autofillRef = useCreateAutofillListener(
-    /** Apply the same field and currency changes as a manual vendor selection. */
+    /**
+     * Apply the same field and currency changes as a manual vendor selection.
+     */
     (vendor: VendorOption) => {
       setFieldValue(name, vendor.id);
       restProps.onItemChange?.(vendor);
     },
   );
 
-  /** Opens the vendor drawer with the current search text. */
+  /**
+   * Opens the vendor drawer with the current search text.
+   */
   const handleCreateItemClick = (item: CreatedItem) => {
     openDrawer(DRAWERS.QUICK_WRITE_VENDOR, {
       autofillRef,

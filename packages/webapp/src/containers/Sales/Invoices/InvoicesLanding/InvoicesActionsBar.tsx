@@ -8,6 +8,16 @@ import {
   MenuItem,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PencilIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -24,7 +34,6 @@ import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActio
 import {
   Can,
   DashboardActionViewsList,
-  Icon,
   FormattedMessage as T,
   AdvancedFilterPopover,
   DashboardFilterButton,
@@ -115,7 +124,9 @@ function InvoiceActionsBar({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleInvoice' });
   };
 
-  /** Opens invoice preferences from the list toolbar. */
+  /**
+   * Opens invoice preferences from the list toolbar.
+   */
   const handlePreferencesClick = () => {
     history.push('/preferences/invoices');
   };
@@ -130,7 +141,7 @@ function InvoiceActionsBar({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -154,7 +165,7 @@ function InvoiceActionsBar({
         <Can I={SaleInvoiceAction.Create} a={AbilitySubject.Invoice}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_invoice'} />}
             onClick={handleClickNewInvoice}
           />
@@ -175,19 +186,19 @@ function InvoiceActionsBar({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -211,7 +222,7 @@ function InvoiceActionsBar({
           )}
         >
           <MenuItem
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id="customize_templates" />}
             onClick={handleCustomizeBtnClick}
           />
@@ -219,7 +230,7 @@ function InvoiceActionsBar({
             <>
               <MenuDivider />
               <MenuItem
-                icon={<Icon icon="settings-18" />}
+                icon={<GearIcon />}
                 text={<T id="preferences" />}
                 onClick={handlePreferencesClick}
               />
@@ -229,7 +240,8 @@ function InvoiceActionsBar({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

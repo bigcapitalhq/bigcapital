@@ -13,7 +13,9 @@ import { currencies as Currencies } from '@/constants/currencies';
 export * from './deep';
 export * from './flatten-infinity-pages';
 
-/** Strips leading slash from a path segment to avoid double slashes when joining with a base (e.g. `/api/` + path). */
+/**
+ * Strips leading slash from a path segment to avoid double slashes when joining with a base (e.g. `/api/` + path).
+ */
 export const normalizeApiPath = (path) => (path || '').replace(/^\//, '');
 
 export const getCookie = (name, defaultValue?) =>
@@ -82,7 +84,9 @@ export const momentFormatter = (format) => {
   };
 };
 
-/** Event handler that exposes the target element's value as a boolean. */
+/**
+ * Event handler that exposes the target element's value as a boolean.
+ */
 export const handleBooleanChange = (handler) => {
   return (event) => handler(event.target.checked);
 };
@@ -101,12 +105,16 @@ export const parseBoolean = (value, defaultValue = false) => {
   return Boolean(value);
 };
 
-/** Event handler that exposes the target element's value as a string. */
+/**
+ * Event handler that exposes the target element's value as a string.
+ */
 export const handleStringChange = (handler) => {
   return (event) => handler(event.target.value);
 };
 
-/** Event handler that exposes the target element's value as a number. */
+/**
+ * Event handler that exposes the target element's value as a number.
+ */
 export const handleNumberChange = (handler) => {
   return handleStringChange((value) => handler(+value));
 };

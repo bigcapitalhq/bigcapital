@@ -8,7 +8,9 @@ const callback = "/api/sales-channels/woocommerce/authorize/callback";
 const webhook =
   /^\/api\/sales-channels\/woocommerce\/webhooks\/[A-Za-z0-9_-]{38,256}$/;
 
-/** Return just the status so the store never receives API details. */
+/**
+ * Return just the status so the store never receives API details.
+ */
 function finish(res, code) {
   if (res.writableEnded || res.destroyed) return;
   res.writeHead(code, {
@@ -19,7 +21,9 @@ function finish(res, code) {
   res.end();
 }
 
-/** Forward only WooCommerce callbacks, setup pings and byte-exact order deliveries. */
+/**
+ * Forward only WooCommerce callbacks, setup pings and byte-exact order deliveries.
+ */
 async function forward(req, res) {
   if (req.headers.host !== host && req.headers.host !== host + ":443")
     return finish(res, 421);
@@ -58,7 +62,9 @@ async function forward(req, res) {
     headers,
     signal: AbortSignal.timeout(15000),
   });
-  /** Discard upstream response bodies and never relay redirects. */
+  /**
+   * Discard upstream response bodies and never relay redirects.
+   */
   upstream.on("response", function onResponse(response) {
     response.resume();
     const status = response.statusCode;
@@ -67,7 +73,9 @@ async function forward(req, res) {
       status === 200 || (status >= 400 && status < 500) ? status : 502,
     );
   });
-  /** Hide transport errors from the caller. */
+  /**
+   * Hide transport errors from the caller.
+   */
   upstream.on("error", function onError() {
     finish(res, 502);
   });
@@ -82,10 +90,14 @@ createServer(
     requestTimeout: 15000,
     headersTimeout: 10000,
   },
-  /** Reject malformed requests without logging their contents. */
+  /**
+   * Reject malformed requests without logging their contents.
+   */
   function handle(req, res) {
     forward(req, res).catch(
-      /** Handle an interrupted request body. */
+      /**
+       * Handle an interrupted request body.
+       */
       function onError() {
         finish(res, 400);
       },

@@ -290,7 +290,9 @@ export function useSendSaleEstimateMail(
   });
 }
 
-/** Loads sender options and defaults for each new estimate email draft. */
+/**
+ * Loads sender options and defaults for each new estimate email draft.
+ */
 export function useSaleEstimateMailState(
   estimateId: number,
   props?: UseQueryOptions<SaleEstimateMailStateResponse, Error>,

@@ -29,7 +29,9 @@ import type {
   SyncStripeCheckoutSessionBody,
 } from '@bigcapital/sdk-ts';
 
-/** Schedule cancellation of the current Stripe subscription. */
+/**
+ * Schedule cancellation of the current Stripe subscription.
+ */
 export function useCancelMainSubscription(
   options?: UseMutationOptions<void, Error, void>,
 ): UseMutationResult<void, Error, void> {
@@ -37,16 +39,22 @@ export function useCancelMainSubscription(
   const fetcher = useApiFetcher();
 
   return useMutation({
-    /** Request cancellation at the end of the paid period. */
+    /**
+     * Request cancellation at the end of the paid period.
+     */
     mutationFn: () => cancelSubscription(fetcher),
-    /** Keep the mutation pending until the updated subscription is available. */
+    /**
+     * Keep the mutation pending until the updated subscription is available.
+     */
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all() }),
     ...options,
   });
 }
 
-/** Restore renewal for a subscription scheduled to end. */
+/**
+ * Restore renewal for a subscription scheduled to end.
+ */
 export function useResumeMainSubscription(
   options?: UseMutationOptions<void, Error, void>,
 ): UseMutationResult<void, Error, void> {
@@ -54,16 +62,22 @@ export function useResumeMainSubscription(
   const fetcher = useApiFetcher();
 
   return useMutation({
-    /** Ask Stripe to resume recurring billing. */
+    /**
+     * Ask Stripe to resume recurring billing.
+     */
     mutationFn: () => resumeSubscription(fetcher),
-    /** Keep the mutation pending until the updated subscription is available. */
+    /**
+     * Keep the mutation pending until the updated subscription is available.
+     */
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all() }),
     ...options,
   });
 }
 
-/** Change the plan on an existing Stripe subscription. */
+/**
+ * Change the plan on an existing Stripe subscription.
+ */
 export function useChangeSubscriptionPlan(
   options?: UseMutationOptions<void, Error, ChangeSubscriptionPlanBody>,
 ): UseMutationResult<void, Error, ChangeSubscriptionPlanBody> {
@@ -73,14 +87,18 @@ export function useChangeSubscriptionPlan(
   return useMutation({
     mutationFn: (values: ChangeSubscriptionPlanBody) =>
       changeSubscriptionPlan(fetcher, values),
-    /** Keep the mutation pending until the updated subscription is available. */
+    /**
+     * Keep the mutation pending until the updated subscription is available.
+     */
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all() }),
     ...options,
   });
 }
 
-/** Retrieves organization subscriptions, allowing the billing page to refresh on focus. */
+/**
+ * Retrieves organization subscriptions, allowing the billing page to refresh on focus.
+ */
 export function useGetSubscriptions(
   options?: Omit<
     UseQueryOptions<SubscriptionsListResponse, Error>,
@@ -91,7 +109,9 @@ export function useGetSubscriptions(
 
   return useQuery({
     queryKey: subscriptionKeys.list(),
-    /** Load the latest subscription records for this organization. */
+    /**
+     * Load the latest subscription records for this organization.
+     */
     queryFn: () => fetchSubscriptions(fetcher),
     ...options,
   });
@@ -175,9 +195,13 @@ export function useSyncStripeCheckoutSession(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useMutation({
-    /** Synchronize the completed Stripe session. */
+    /**
+     * Synchronize the completed Stripe session.
+     */
     mutationFn: (values) => syncStripeCheckoutSession(fetcher, values),
-    /** Keep the mutation pending until the updated subscription is available. */
+    /**
+     * Keep the mutation pending until the updated subscription is available.
+     */
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all() }),
     ...options,

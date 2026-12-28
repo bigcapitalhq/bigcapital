@@ -10,12 +10,16 @@ interface ReportSheetProps {
   selected?: ReportRow;
 }
 
-/** Explains an account type, a group of types, or a calculated report total. */
+/**
+ * Explains an account type, a group of types, or a calculated report total.
+ */
 function ReportLine({ row, selected }: { row: ReportRow; selected: boolean }) {
   const tooltip = useRef<Tooltip>(null);
   const helpId = useId();
 
-  /** Move the tooltip anchor without re-rendering the report on every mouse move. */
+  /**
+   * Move the tooltip anchor without re-rendering the report on every mouse move.
+   */
   const trackPointer = (event: MouseEvent<HTMLLIElement>) => {
     const line = event.currentTarget;
     const bounds = line.getBoundingClientRect();
@@ -42,7 +46,9 @@ function ReportLine({ row, selected }: { row: ReportRow; selected: boolean }) {
       portalClassName={styles.reportTooltip}
       openOnTargetFocus={selected}
       renderTarget={
-        /** Listen on the whole row and use a separate anchor for positioning. */
+        /**
+         * Listen on the whole row and use a separate anchor for positioning.
+         */
         ({ ref, isOpen, ...targetProps }) => (
           <li
             {...targetProps}
@@ -61,7 +67,9 @@ function ReportLine({ row, selected }: { row: ReportRow; selected: boolean }) {
   );
 }
 
-/** Renders a compact financial statement with the selected account's section marked. */
+/**
+ * Renders a compact financial statement with the selected account's section marked.
+ */
 export function AccountReportSheet({
   title,
   rows,
@@ -72,7 +80,9 @@ export function AccountReportSheet({
       <h4>{title}</h4>
       <ul>
         {rows.map(
-          /** Marks the selected line while keeping the other rows out of the tab order. */
+          /**
+           * Marks the selected line while keeping the other rows out of the tab order.
+           */
           (row) => (
             <ReportLine key={row.label} row={row} selected={row === selected} />
           ),

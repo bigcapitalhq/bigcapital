@@ -72,15 +72,21 @@ export const balanceSheet: ReportRow[] = [
 
 const reportRows = [...profitAndLoss, ...balanceSheet];
 
-/** Finds the report row to highlight for the selected account type. */
+/**
+ * Finds the report row to highlight for the selected account type.
+ */
 export function findReportRow(accountType: string) {
   return reportRows.find(
-    /** Matches the account type to its section in either statement. */
+    /**
+     * Matches the account type to its section in either statement.
+     */
     (row) => row.types?.includes(accountType),
   );
 }
 
-/** Returns the account type explanation or the help for a group or total. */
+/**
+ * Returns the account type explanation or the help for a group or total.
+ */
 export function getReportRowHelp(row: ReportRow) {
   return row.types?.length === 1
     ? intl.get(`accounts.type_help.${row.types[0]}`)

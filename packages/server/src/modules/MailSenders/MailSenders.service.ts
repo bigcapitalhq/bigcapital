@@ -21,7 +21,9 @@ import { ResolveMailSenderService } from './queries/ResolveMailSender.service';
 
 @Injectable()
 export class MailSendersService {
-  /** Coordinates sender commands and queries for the active organization. */
+  /**
+   * Coordinates sender commands and queries for the active organization.
+   */
   constructor(
     private readonly config: MailSenderConfig,
     private readonly settingsService: GetMailSenderSettingsService,
@@ -39,79 +41,109 @@ export class MailSendersService {
     private readonly resolveSenderService: ResolveMailSenderService,
   ) {}
 
-  /** Indicates whether custom sender delivery is configured. */
+  /**
+   * Indicates whether custom sender delivery is configured.
+   */
   get enabled(): boolean {
     return this.config.enabled;
   }
 
-  /** Returns sender preferences and public DNS records. */
+  /**
+   * Returns sender preferences and public DNS records.
+   */
   getSettings(): Promise<MailSenderSettingsDto> {
     return this.settingsService.getSettings();
   }
 
-  /** Adds a sender and requests mailbox verification. */
+  /**
+   * Adds a sender and requests mailbox verification.
+   */
   create(sender: CreateMailSenderDto): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.createSenderService.create(sender));
   }
 
-  /** Updates the sender's display name. */
+  /**
+   * Updates the sender's display name.
+   */
   edit(id: number, name: string): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.editSenderService.edit(id, name));
   }
 
-  /** Sends a replacement verification code to the stored address. */
+  /**
+   * Sends a replacement verification code to the stored address.
+   */
   resendCode(id: number): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.sendCodeService.send(id));
   }
 
-  /** Confirms mailbox ownership using the supplied code. */
+  /**
+   * Confirms mailbox ownership using the supplied code.
+   */
   verifySender(id: number, code: string): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.verifySenderService.verify(id, code));
   }
 
-  /** Selects the organization's primary sender. */
+  /**
+   * Selects the organization's primary sender.
+   */
   setPrimary(id: number): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.setPrimaryService.setPrimary(id));
   }
 
-  /** Removes a sender and releases its domain when unused. */
+  /**
+   * Removes a sender and releases its domain when unused.
+   */
   remove(id: number): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.deleteSenderService.remove(id));
   }
 
-  /** Registers a sending domain with the provider. */
+  /**
+   * Registers a sending domain with the provider.
+   */
   connect(id: number): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.connectDomainService.connect(id));
   }
 
-  /** Refreshes DNS status and optionally requests verification. */
+  /**
+   * Refreshes DNS status and optionally requests verification.
+   */
   refresh(id: number, verify = false): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.refreshDomainService.refresh(id, verify));
   }
 
-  /** Releases a domain registration while keeping its verified mailboxes. */
+  /**
+   * Releases a domain registration while keeping its verified mailboxes.
+   */
   disconnect(id: number): Promise<MailSenderSettingsDto> {
     return this.settingsAfter(this.disconnectDomainService.disconnect(id));
   }
 
-  /** Releases provider registrations before workspace deletion. */
+  /**
+   * Releases provider registrations before workspace deletion.
+   */
   releaseWorkspaceDomains(): Promise<void> {
     return this.releaseDomainsService.releaseWorkspaceDomains();
   }
 
-  /** Lists verified addresses for customer mail composers. */
+  /**
+   * Lists verified addresses for customer mail composers.
+   */
   getVerifiedSenders(): Promise<AddressItem[]> {
     return this.verifiedSendersService.getVerifiedSenders();
   }
 
-  /** Rechecks a queued address before delivery. */
+  /**
+   * Rechecks a queued address before delivery.
+   */
   resolveSender(
     email: string,
   ): Promise<{ address: string; name: string } | null> {
     return this.resolveSenderService.resolveSender(email);
   }
 
-  /** Reads the updated preferences only after the command succeeds. */
+  /**
+   * Reads the updated preferences only after the command succeeds.
+   */
   private async settingsAfter(
     command: Promise<void>,
   ): Promise<MailSenderSettingsDto> {

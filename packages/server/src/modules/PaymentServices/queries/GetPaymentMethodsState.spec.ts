@@ -8,7 +8,9 @@ const stripePayment = {
   webhooksSecret: 'whsec_test_private',
 };
 
-/** Reads the payment state for a tenant with no connected Stripe account. */
+/**
+ * Reads the payment state for a tenant with no connected Stripe account.
+ */
 function getState(settings: Partial<typeof stripePayment>) {
   const config = new ConfigService({ stripePayment: settings });
   const paymentIntegration = jest.fn().mockReturnValue({

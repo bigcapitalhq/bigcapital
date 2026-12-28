@@ -1,8 +1,9 @@
 import { Button, Intent } from '@blueprintjs/core';
+import { CircleSlashIcon } from '@blueprintjs/icons/next';
 import { createContext, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
-import { AppToaster, Icon } from '@/components';
+import { AppToaster } from '@/components';
 import {
   useExcludeUncategorizedTransactions,
   useUnexcludeUncategorizedTransactions,
@@ -14,7 +15,9 @@ const BulkActionsContext = createContext<{
   setContainer: (element: HTMLDivElement | null) => void;
 } | null>(null);
 
-/** Keeps the toolbar target local so mounting it does not re-render the account or table. */
+/**
+ * Keeps the toolbar target local so mounting it does not re-render the account or table.
+ */
 export function BankFeedBulkActionsProvider({
   children,
 }: {
@@ -28,7 +31,9 @@ export function BankFeedBulkActionsProvider({
   );
 }
 
-/** Reserves the active feed's button position inside the toolbar. */
+/**
+ * Reserves the active feed's button position inside the toolbar.
+ */
 export function BankFeedBulkActionSlot() {
   const target = useContext(BulkActionsContext);
   return <div ref={target?.setContainer} style={{ display: 'contents' }} />;
@@ -39,14 +44,18 @@ interface BankFeedBulkActionProps {
   ids: number[];
 }
 
-/** Renders the active table's selection in the account toolbar. */
+/**
+ * Renders the active table's selection in the account toolbar.
+ */
 export function BankFeedBulkAction({ feed, ids }: BankFeedBulkActionProps) {
   const container = useContext(BulkActionsContext)?.container;
   const { openAlert } = useAlertActions();
 
   if (!container) return null;
 
-  /** Opens the confirmation to uncategorize the selected transactions in bulk. */
+  /**
+   * Opens the confirmation to uncategorize the selected transactions in bulk.
+   */
   function handleUncategorize() {
     openAlert('uncategorize-transactions-bulk', {
       uncategorizeTransactionsIds: ids,
@@ -68,7 +77,9 @@ export function BankFeedBulkAction({ feed, ids }: BankFeedBulkActionProps) {
   );
 }
 
-/** Excludes or restores the current bank feed selection. */
+/**
+ * Excludes or restores the current bank feed selection.
+ */
 function BankFeedExclusionButton({
   restoring,
   ids,
@@ -80,7 +91,9 @@ function BankFeedExclusionButton({
   const unexclude = useUnexcludeUncategorizedTransactions();
   const mutation = restoring ? unexclude : exclude;
 
-  /** Handles the bulk Exclude and Unexclude buttons for bank feed transactions. */
+  /**
+   * Handles the bulk Exclude and Unexclude buttons for bank feed transactions.
+   */
   async function handleExcludeChange() {
     try {
       await mutation.mutateAsync({ ids });
@@ -100,7 +113,7 @@ function BankFeedExclusionButton({
 
   return (
     <Button
-      icon={<Icon icon="disable" iconSize={16} />}
+      icon={<CircleSlashIcon />}
       text={restoring ? 'Unexclude' : 'Exclude'}
       onClick={handleExcludeChange}
       minimal

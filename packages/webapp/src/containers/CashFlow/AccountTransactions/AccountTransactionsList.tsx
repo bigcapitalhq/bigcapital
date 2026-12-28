@@ -42,7 +42,9 @@ function AccountTransactionsListRoot({
   );
 }
 
-/** Hosts the account toolbar and the active table in the same scrolling pane. */
+/**
+ * Hosts the account toolbar and the active table in the same scrolling pane.
+ */
 function AccountTransactionsMain() {
   return (
     <AppContentShell.Main>
@@ -82,7 +84,9 @@ const AccountsTransactionsUncategorized = lazy(() =>
   })),
 );
 
-/** Starts a fresh feed and selection when switching bank accounts. */
+/**
+ * Starts a fresh feed and selection when switching bank accounts.
+ */
 function AccountTransactionsContent() {
   const { accountId, filterTab } = useAccountTransactionsContext();
 

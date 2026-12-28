@@ -10,6 +10,7 @@ import {
   Menu,
   MenuItem,
 } from '@blueprintjs/core';
+import { PencilIcon, PlusIcon, TrashIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import * as FF from 'fp-ts/function';
 import intl from 'react-intl-universal';
@@ -19,12 +20,7 @@ import { CustomerMoreMenuItem } from './utils';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import {
-  Can,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import {
   AbilitySubject,
   SaleInvoiceAction,
@@ -136,7 +132,7 @@ function CustomerDetailsActionsBarInner({
           <Button
             className={clsx(Classes.MINIMAL)}
             text={<T id={'customer.drawer.action.new_transaction'} />}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
           />
         </Popover>
 
@@ -144,7 +140,7 @@ function CustomerDetailsActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={intl.get('customer.drawer.action.edit')}
             onClick={handleEditContact}
           />
@@ -153,7 +149,7 @@ function CustomerDetailsActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteCustomer}

@@ -15,7 +15,9 @@ export type MailSenderAction =
   | { type: 'resend' | 'primary' | 'remove'; id: number }
   | { type: 'connect' | 'verify' | 'refresh' | 'disconnect'; id: number };
 
-/** Submits one sender or domain change and returns the full updated settings. */
+/**
+ * Submits one sender or domain change and returns the full updated settings.
+ */
 function updateSettings(
   api: ApiFetcher,
   action: MailSenderAction,
@@ -71,7 +73,9 @@ function updateSettings(
   }
 }
 
-/** Loads and updates settings in a cache scoped to the active organization. */
+/**
+ * Loads and updates settings in a cache scoped to the active organization.
+ */
 export function useMailSenders() {
   const api = useApiFetcher({ enableCamelCaseTransform: true });
   const queryClient = useQueryClient();
@@ -81,7 +85,9 @@ export function useMailSenders() {
   const settings = useQuery({
     queryKey,
     retry: false,
-    /** Loads the organization's own sender addresses and DNS records. */
+    /**
+     * Loads the organization's own sender addresses and DNS records.
+     */
     async queryFn({ signal }): Promise<Settings> {
       const get = api.path('/api/mail-senders').method('get').create();
       const { data } = await get({}, { signal });
@@ -90,12 +96,16 @@ export function useMailSenders() {
   });
 
   const update = useMutation({
-    /** Persists a single change through the authenticated SDK. */
+    /**
+     * Persists a single change through the authenticated SDK.
+     */
     async mutationFn(action: MailSenderAction) {
       const { data } = await updateSettings(api, action);
       return data;
     },
-    /** Prevents a stale background request from overwriting a successful change. */
+    /**
+     * Prevents a stale background request from overwriting a successful change.
+     */
     async onSuccess(data) {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, data);

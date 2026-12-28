@@ -10,6 +10,7 @@ import {
   Menu,
   Popover,
 } from '@blueprintjs/core';
+import { PencilIcon, PlusIcon, TrashIcon } from '@blueprintjs/icons/next';
 import clsx from 'classnames';
 import * as FF from 'fp-ts/function';
 import { useHistory } from 'react-router-dom';
@@ -24,12 +25,7 @@ import { useVendorDetailsDrawerContext } from './VendorDetailsDrawerProvider';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import {
-  Can,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -110,14 +106,14 @@ function VendorDetailsActionsBarInner({
           <Button
             className={clsx(Classes.MINIMAL)}
             text={<T id={'vendor.drawer.action.new_transaction'} />}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
           />
         </Popover>
         <Can I={VendorAction.Edit} a={AbilitySubject.Vendor}>
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'vendor.drawer.action.edit'} />}
             onClick={safeCallback(onEditContact)}
           />
@@ -126,7 +122,7 @@ function VendorDetailsActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'vendor.drawer.action.delete'} />}
             intent={Intent.DANGER}
             onClick={safeCallback(onDeleteContact)}

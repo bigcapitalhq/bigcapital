@@ -113,12 +113,16 @@ export class BatchesValidators {
     }
   }
 
-  /** Checks batch access for both incoming allocations and previously saved drafts. */
+  /**
+   * Checks batch access for both incoming allocations and previously saved drafts.
+   */
   private async assertBatchTrackingAccess(
     entries: IEntryBatchReference[],
   ): Promise<void> {
     const hasAllocations = entries.some(
-      /** Accepts both single-batch identifiers and split allocations. */
+      /**
+       * Accepts both single-batch identifiers and split allocations.
+       */
       (entry) => entry.batchId != null || !!entry.batches?.length,
     );
     if (

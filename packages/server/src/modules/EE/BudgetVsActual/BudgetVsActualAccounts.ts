@@ -155,7 +155,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       );
     };
 
-    /** Combines source statement accounts with budgeted accounts in chart order. */
+    /**
+     * Combines source statement accounts with budgeted accounts in chart order.
+     */
     private getAccountsForStatement = (
       statementAmounts: Map<number, IBudgetVsActualAccountAmounts>,
     ): ModelObject<Account>[] => {
@@ -169,7 +171,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       );
     };
 
-    /** Combines the accounts selected by the active filters. */
+    /**
+     * Combines the accounts selected by the active filters.
+     */
     public getMatchingAccountIds = (
       statementTransactionAccountIds?: ReadonlySet<number>,
     ): ReadonlySet<number> => {
@@ -183,7 +187,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       return new Set([...actualIds, ...budgetIds]);
     };
 
-    /** Collects activity accounts and their same-type ancestors. */
+    /**
+     * Collects activity accounts and their same-type ancestors.
+     */
     private getStatementAccountParents = (
       accountIds: Iterable<number>,
       chartById: Map<number, StatementAccount>,
@@ -205,7 +211,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       return parents;
     };
 
-    /** Nests the selected accounts under their eligible parents in chart order. */
+    /**
+     * Nests the selected accounts under their eligible parents in chart order.
+     */
     private getStatementAccountTree = (
       accountIds: Iterable<number>,
     ): StatementAccount[] => {
@@ -233,7 +241,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
       );
     };
 
-    /** Builds an account row and rolls up its direct amounts and child rows. */
+    /**
+     * Builds an account row and rolls up its direct amounts and child rows.
+     */
     private statementAccountRowMapper =
       (rowsById: Map<number, IBudgetVsActualAccountRow>, periodCount: number) =>
       (account: StatementAccount): IBudgetVsActualStatementRow => {
@@ -258,7 +268,9 @@ export const BudgetVsActualAccounts = <T extends GConstructor<FinancialSheet>>(
         };
       };
 
-    /** Returns a function that builds statement rows for the requested account types. */
+    /**
+     * Returns a function that builds statement rows for the requested account types.
+     */
     public getStatementAccountsByTypes = (
       accountRows: IBudgetVsActualAccountRow[],
       periodCount: number,

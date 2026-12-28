@@ -25,7 +25,9 @@ describe('Subscriptions (e2e)', () => {
       .expect(200);
 
     const go = body.plans.find(
-      /** Selects the same family used by the Billing page. */
+      /**
+       * Selects the same family used by the Billing page.
+       */
       (plan) => plan.slug === 'go',
     );
     expect(go.prices).toHaveLength(2);

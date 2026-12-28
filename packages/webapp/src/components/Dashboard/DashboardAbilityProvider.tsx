@@ -1,7 +1,7 @@
 import { Ability, AnyAbility } from '@casl/ability';
 import { createContextualCan } from '@casl/react';
 import React from 'react';
-import { useDashboardMetaBoot } from './DashboardBoot';
+import { useDashboardMeta } from '@/hooks/query';
 
 export const AbilityContext = React.createContext<AnyAbility | undefined>(
   undefined,
@@ -33,7 +33,7 @@ export function DashboardAbilityProvider({
 }: {
   children?: React.ReactNode;
 }) {
-  const { meta } = useDashboardMetaBoot();
+  const { data: meta } = useDashboardMeta();
 
   // Ability instance.
   const ability = new Ability(meta?.abilities ?? []);

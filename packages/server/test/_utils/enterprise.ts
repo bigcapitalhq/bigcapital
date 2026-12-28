@@ -1,7 +1,9 @@
 import { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import { app } from '../init-app-test';
 
-/** Provides a license only within the current suite without changing the shared test server. */
+/**
+ * Provides a license only within the current suite without changing the shared test server.
+ */
 export function useEnterpriseLicense() {
   let license: jest.SpyInstance;
 

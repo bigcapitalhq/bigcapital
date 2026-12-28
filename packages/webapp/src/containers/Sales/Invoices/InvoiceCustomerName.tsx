@@ -7,7 +7,9 @@ interface InvoiceCustomerNameProps {
   children: ReactNode;
 }
 
-/** Keeps the Woo wordmark beside the customer only on invoices posted by WooCommerce. */
+/**
+ * Keeps the Woo wordmark beside the customer only on invoices posted by WooCommerce.
+ */
 export function InvoiceCustomerName({
   provider,
   children,

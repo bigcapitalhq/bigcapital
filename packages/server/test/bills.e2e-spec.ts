@@ -72,7 +72,9 @@ describe('Bills (e2e)', () => {
   // undefined leaves the key out of the JSON body; null is sent as-is.
   it.each([undefined, null, ''])(
     '/bills (POST) creates two bills with bill number %p',
-    /** Checks that bills without a number are saved and never clash. */
+    /**
+     * Checks that bills without a number are saved and never clash.
+     */
     async (billNumber) => {
       for (let i = 0; i < 2; i++) {
         const created = await post('/bills', {
@@ -105,7 +107,9 @@ describe('Bills (e2e)', () => {
 
   it.each(invalidDueDates)(
     'rejects creating an open bill with due date %p',
-    /** Checks that the API rejects an invalid due_date before posting. */
+    /**
+     * Checks that the API rejects an invalid due_date before posting.
+     */
     async (dueDate) => {
       const { dueDate: _originalDate, ...bill } = createBillRequest();
       const response = await post('/bills', {
@@ -122,7 +126,9 @@ describe('Bills (e2e)', () => {
 
   it.each(invalidDueDates)(
     'rejects editing a bill with due date %p',
-    /** A failed edit must preserve the original due date. */
+    /**
+     * A failed edit must preserve the original due date.
+     */
     async (dueDate) => {
       const { dueDate: originalDate, ...bill } = createBillRequest();
       const created = await post('/bills', {
@@ -174,7 +180,9 @@ describe('Bills (e2e)', () => {
     const db = await getTenantDb();
     await db('bills').where({ id: billId }).update({ dueDate: null });
 
-    /** Checks that only Current includes the unpaid amount. */
+    /**
+     * Checks that only Current includes the unpaid amount.
+     */
     const expectCurrentBalance = async (amount: number) => {
       const report = await request(app.getHttpServer())
         .get('/reports/payable-aging-summary')

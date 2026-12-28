@@ -10,7 +10,9 @@ export const budgetsKeys = {
   list: (query?: Record<string, unknown>) => [BUDGETS, 'list', query] as const,
   detail: (id: number | string) => [BUDGETS, 'detail', id] as const,
   accounts: () => [BUDGETS, 'accounts'] as const,
-  /** Keeps budget comparisons in the financial reports cache. */
+  /**
+   * Keeps budget comparisons in the financial reports cache.
+   */
   budgetVsActual: (query?: Record<string, unknown>) =>
     [FINANCIAL_REPORT, BUDGET_VS_ACTUAL, query] as const,
 };

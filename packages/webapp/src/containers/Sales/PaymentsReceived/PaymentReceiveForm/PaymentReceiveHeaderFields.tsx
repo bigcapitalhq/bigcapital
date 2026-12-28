@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Theme } from '@xstyled/emotion';
@@ -29,7 +30,6 @@ import {
   FFormGroup,
   AccountsSelect,
   FieldRequiredHint,
-  Icon,
   InputPrependText,
   CustomerDrawerLink,
   Hint,
@@ -111,7 +111,7 @@ export function PaymentReceiveHeaderFields() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
           }}
           fill

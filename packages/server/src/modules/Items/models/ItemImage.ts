@@ -26,10 +26,14 @@ export class ItemImage extends TenantBaseModel {
     return ['createdAt', 'updatedAt'];
   }
 
-  /** Share the same order between the gallery, direct uploads and cover updates. */
+  /**
+   * Share the same order between the gallery, direct uploads and cover updates.
+   */
   static get modifiers() {
     return {
-      /** Prefer explicit positions, then front, rear and other pictures by ID. */
+      /**
+       * Prefer explicit positions, then front, rear and other pictures by ID.
+       */
       inDisplayOrder(query: QueryBuilder<ItemImage>) {
         query
           .orderByRaw('?? IS NULL', ['sortOrder'])

@@ -31,10 +31,14 @@ import { MailSendersService } from './MailSenders.service';
 @UseGuards(AuthorizationGuard, PermissionGuard, MailSenderConfigurationGuard)
 @RequirePermission(PreferencesAction.Mutate, AbilitySubject.Preferences)
 export class MailSendersController {
-  /** Routes sender management to the active organization. */
+  /**
+   * Routes sender management to the active organization.
+   */
   constructor(private readonly senders: MailSendersService) {}
 
-  /** Returns the current organization's sender preferences and DNS instructions. */
+  /**
+   * Returns the current organization's sender preferences and DNS instructions.
+   */
   @Get()
   @ApiOkResponse({ type: MailSenderSettingsDto })
   @ApiOperation({ summary: 'Get organization mail senders and domains' })
@@ -42,7 +46,9 @@ export class MailSendersController {
     return this.senders.getSettings();
   }
 
-  /** Adds an address and requests proof of mailbox ownership. */
+  /**
+   * Adds an address and requests proof of mailbox ownership.
+   */
   @Post()
   @HttpCode(200)
   @AuthThrottle()
@@ -52,7 +58,9 @@ export class MailSendersController {
     return this.senders.create(body);
   }
 
-  /** Changes the display name without transferring verification to another address. */
+  /**
+   * Changes the display name without transferring verification to another address.
+   */
   @Put(':id')
   @ApiOkResponse({ type: MailSenderSettingsDto })
   @ApiOperation({ summary: 'Rename an email sender' })
@@ -60,7 +68,9 @@ export class MailSendersController {
     return this.senders.edit(id, body.name);
   }
 
-  /** Removes a sender and releases its domain when no other senders use it. */
+  /**
+   * Removes a sender and releases its domain when no other senders use it.
+   */
   @Delete(':id')
   @ApiOkResponse({ type: MailSenderSettingsDto })
   @ApiOperation({ summary: 'Remove an email sender' })
@@ -68,7 +78,9 @@ export class MailSendersController {
     return this.senders.remove(id);
   }
 
-  /** Confirms a time-limited code for one address. */
+  /**
+   * Confirms a time-limited code for one address.
+   */
   @Post(':id/verify')
   @HttpCode(200)
   @AuthThrottle()
@@ -81,7 +93,9 @@ export class MailSendersController {
     return this.senders.verifySender(id, body.code);
   }
 
-  /** Replaces the previous verification code. */
+  /**
+   * Replaces the previous verification code.
+   */
   @Post(':id/resend')
   @HttpCode(200)
   @AuthThrottle()
@@ -91,7 +105,9 @@ export class MailSendersController {
     return this.senders.resendCode(id);
   }
 
-  /** Chooses the default address for customer-facing mail. */
+  /**
+   * Chooses the default address for customer-facing mail.
+   */
   @Post(':id/primary')
   @HttpCode(200)
   @ApiOkResponse({ type: MailSenderSettingsDto })
@@ -100,7 +116,9 @@ export class MailSendersController {
     return this.senders.setPrimary(id);
   }
 
-  /** Creates a sending domain using the name derived from the sender. */
+  /**
+   * Creates a sending domain using the name derived from the sender.
+   */
   @Post('domains/:id/connect')
   @HttpCode(200)
   @AuthThrottle()
@@ -110,7 +128,9 @@ export class MailSendersController {
     return this.senders.connect(id);
   }
 
-  /** Starts an asynchronous DNS check and returns the current provider state. */
+  /**
+   * Starts an asynchronous DNS check and returns the current provider state.
+   */
   @Post('domains/:id/verify')
   @HttpCode(200)
   @ApiOkResponse({ type: MailSenderSettingsDto })
@@ -119,7 +139,9 @@ export class MailSendersController {
     return this.senders.refresh(id, true);
   }
 
-  /** Retrieves the latest DNS results without starting a new verification. */
+  /**
+   * Retrieves the latest DNS results without starting a new verification.
+   */
   @Post('domains/:id/refresh')
   @HttpCode(200)
   @ApiOkResponse({ type: MailSenderSettingsDto })
@@ -128,7 +150,9 @@ export class MailSendersController {
     return this.senders.refresh(id);
   }
 
-  /** Disables custom delivery and releases the provider domain. */
+  /**
+   * Disables custom delivery and releases the provider domain.
+   */
   @Delete('domains/:id')
   @ApiOkResponse({ type: MailSenderSettingsDto })
   @ApiOperation({ summary: 'Disconnect a sending domain' })

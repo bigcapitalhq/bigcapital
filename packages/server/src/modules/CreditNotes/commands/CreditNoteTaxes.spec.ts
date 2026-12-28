@@ -6,7 +6,9 @@ import { CreditNote } from '../models/CreditNote';
 import { CreditNoteAccrualGL } from './CreditNoteAccrualGL';
 import { applyCreditNoteTaxes } from './CreditNoteTaxes';
 
-/** Recreates credit lines after the invoice discount has already been allocated. */
+/**
+ * Recreates credit lines after the invoice discount has already been allocated.
+ */
 function line(rate: number, taxRateId?: number) {
   return Object.assign(new ItemEntry(), {
     quantity: 1,
@@ -17,7 +19,9 @@ function line(rate: number, taxRateId?: number) {
   });
 }
 
-/** Builds a published, mixed-rate credit with no previous applications. */
+/**
+ * Builds a published, mixed-rate credit with no previous applications.
+ */
 function mixedCredit() {
   return Object.assign(new CreditNote(), {
     amount: 137.005,
@@ -32,7 +36,9 @@ function mixedCredit() {
   });
 }
 
-/** Models the part of the credit actually returned to the customer. */
+/**
+ * Models the part of the credit actually returned to the customer.
+ */
 function refundLedger(creditNote: CreditNote, amount: number) {
   const refund = Object.assign(new RefundCreditNote(), {
     creditNote,
@@ -45,7 +51,9 @@ function refundLedger(creditNote: CreditNote, amount: number) {
     .getLedger();
 }
 
-/** Checks that the same gross amount and rate breakdown are reversed on each basis. */
+/**
+ * Checks that the same gross amount and rate breakdown are reversed on each basis.
+ */
 function verifyMixedCredit() {
   const credit = mixedCredit();
   applyCreditNoteTaxes(
@@ -83,7 +91,9 @@ function verifyMixedCredit() {
   expect(credit.isClosed).toBe(true);
 }
 
-/** Checks the tax and income only move in proportion to the cash actually returned. */
+/**
+ * Checks the tax and income only move in proportion to the cash actually returned.
+ */
 function verifyPartialCashReturn() {
   const credit = mixedCredit();
   credit.entries = [line(100, 1)];
@@ -97,9 +107,13 @@ function verifyPartialCashReturn() {
   expect(credit.creditsRemaining).toBe(90);
 }
 
-/** Ensures tax cannot silently disappear if the original rate is missing. */
+/**
+ * Ensures tax cannot silently disappear if the original rate is missing.
+ */
 function verifyMissingRate() {
-  /** Uses an incomplete rate map for a two-rate credit. */
+  /**
+   * Uses an incomplete rate map for a two-rate credit.
+   */
   function applyIncompleteMapping() {
     applyCreditNoteTaxes(mixedCredit(), new Map([[1, 20]]));
   }

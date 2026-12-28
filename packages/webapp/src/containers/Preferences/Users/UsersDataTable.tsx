@@ -73,7 +73,9 @@ function UsersDataTableInner({
     },
     [openAlert],
   );
-  /** Resends a pending invitation and explains why a resend was rejected. */
+  /**
+   * Resends a pending invitation and explains why a resend was rejected.
+   */
   const handleResendInvitation = useCallback(
     (user: UserRow) => {
       resendInviation(user.id)

@@ -75,7 +75,9 @@ describe('TrackFinancialTransactions', () => {
     ['WarehouseTransfer', 'warehouseTransfer', events.warehouseTransfer],
   ] as const)(
     'tracks %s creation and deletion under the same key and checks access on edits',
-    /** An edit can be the first event observed for a historical document. */
+    /**
+     * An edit can be the first event observed for a historical document.
+     */
     async (type, key, source) => {
       const payload = {
         trx,
@@ -156,7 +158,9 @@ describe('TrackFinancialTransactions', () => {
   it('propagates counter failures to the writer', async () => {
     const error = new Error('Counter unavailable');
     track.mockImplementationOnce(
-      /** Simulates a failed counter registration. */
+      /**
+       * Simulates a failed counter registration.
+       */
       async () => {
         throw error;
       },
@@ -165,7 +169,9 @@ describe('TrackFinancialTransactions', () => {
       emitter.emitAsync(events.bill.onCreated, { trx, bill: { id: 8 } }),
     ).rejects.toBe(error);
     trackDelete.mockImplementationOnce(
-      /** Simulates an unavailable counter during deletion. */
+      /**
+       * Simulates an unavailable counter during deletion.
+       */
       async () => {
         throw error;
       },

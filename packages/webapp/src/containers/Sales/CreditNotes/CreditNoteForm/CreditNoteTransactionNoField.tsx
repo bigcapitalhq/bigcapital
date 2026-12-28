@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { GearIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import React from 'react';
@@ -9,7 +10,6 @@ import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActio
 import {
   FieldRequiredHint,
   InputPrependButton,
-  Icon,
   FormattedMessage as T,
   FFormGroup,
   FInputGroup,
@@ -74,7 +74,7 @@ const CreditNoteTransactionNoFieldInner = ({
         <InputPrependButton
           buttonProps={{
             onClick: handleCreditNumberChange,
-            icon: <Icon icon={'settings-18'} />,
+            icon: <GearIcon />,
           }}
           tooltip={true}
           tooltipProps={{

@@ -13,13 +13,17 @@ import { expenseTransactionType } from './_utils';
 
 @Injectable()
 export class ExpenseDetailsRepository {
-  /** Use the current tenant's ledger for expense queries. */
+  /**
+   * Use the current tenant's ledger for expense queries.
+   */
   constructor(
     @Inject(AccountTransaction.name)
     private readonly transactions: TenantModelProxy<typeof AccountTransaction>,
   ) {}
 
-  /** Select expense accounts under the organization's accounting basis. */
+  /**
+   * Select expense accounts under the organization's accounting basis.
+   */
   private expenseEntries(basis: AccountingBasis) {
     return this.transactions()
       .query()
@@ -29,7 +33,9 @@ export class ExpenseDetailsRepository {
       .modify('filterByBasis', basis);
   }
 
-  /** Combine payment account names so split payments never duplicate a category. */
+  /**
+   * Combine payment account names so split payments never duplicate a category.
+   */
   private paidThrough(basis: AccountingBasis) {
     return this.transactions()
       .query()
@@ -58,7 +64,9 @@ export class ExpenseDetailsRepository {
       .as('paidThrough');
   }
 
-  /** Fetch one row per matching expense entry in date and ledger order. */
+  /**
+   * Fetch one row per matching expense entry in date and ledger order.
+   */
   public async getEntries({
     basis,
     fromDate,
@@ -97,7 +105,9 @@ export class ExpenseDetailsRepository {
     return entries.castTo<ExpenseEntry[]>();
   }
 
-  /** List available transaction types independently of the current filters. */
+  /**
+   * List available transaction types independently of the current filters.
+   */
   public async getTransactionTypes(basis: AccountingBasis): Promise<string[]> {
     const types = await this.expenseEntries(basis).distinct(
       expenseTransactionType().as('transactionType'),

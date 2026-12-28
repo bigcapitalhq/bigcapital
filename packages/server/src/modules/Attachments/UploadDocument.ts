@@ -4,7 +4,9 @@ import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { DocumentModel } from './models/Document.model';
 import type { UploadedAttachment } from './Attachments.types';
 
-/** Recover browser UTF-8 filenames that Multer read as Latin-1 multipart headers. */
+/**
+ * Recover browser UTF-8 filenames that Multer read as Latin-1 multipart headers.
+ */
 function uploadName(name: string): string {
   const bytes = Buffer.from(name, 'latin1');
   if (bytes.toString('latin1') !== name || !isUtf8(bytes)) return name;

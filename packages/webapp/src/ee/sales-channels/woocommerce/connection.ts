@@ -5,15 +5,17 @@ export type WooCommerceConnectionAction =
   | ({ type: 'authorize' } & components['schemas']['AuthorizeWooCommerceDto'])
   | ({ type: 'finish' } & components['schemas']['FinishWooCommerceDto']);
 
-/** Starts or completes the store approval through the WooCommerce endpoints. */
+/**
+ * Starts or completes the store approval through the WooCommerce endpoints.
+ */
 export function connectWooCommerce(
   api: ApiFetcher,
   action: WooCommerceConnectionAction,
 ) {
   switch (action.type) {
     case 'authorize': {
-      const { storeUrl, name, version } = action;
-      return startAuthorization(api, { storeUrl, name, version });
+      const { storeUrl, name, version, channelId } = action;
+      return startAuthorization(api, { storeUrl, name, version, channelId });
     }
     case 'finish': {
       const { flowId, verifier, approved } = action;

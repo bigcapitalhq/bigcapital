@@ -1,8 +1,8 @@
 // @ts-nocheck
 import { Button } from '@blueprintjs/core';
+import { BuildingsIcon, StoreIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { Icon } from '@/components';
 
 export function FormWarehouseSelectButton({ text }) {
   return (
@@ -10,7 +10,7 @@ export function FormWarehouseSelectButton({ text }) {
       text={intl.get('page_form.warehouse_button.label', { text })}
       minimal={true}
       small={true}
-      icon={<Icon icon={'warehouse-16'} iconSize={16} />}
+      icon={<StoreIcon />}
     />
   );
 }
@@ -21,7 +21,7 @@ export function FormBranchSelectButton({ text }) {
       text={intl.get('page_form.branch_button.label', { text })}
       minimal={true}
       small={true}
-      icon={<Icon icon={'branch-16'} iconSize={16} />}
+      icon={<BuildingsIcon />}
     />
   );
 }

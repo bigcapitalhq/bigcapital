@@ -11,7 +11,9 @@ import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
-/** Renders the receipt email fields with the organization's available senders. */
+/**
+ * Renders the receipt email fields with the organization's available senders.
+ */
 export function ReceiptSendMailFormFields() {
   const { receiptMailState } = useReceiptSendMailBoot();
   const argsOptions = useSendReceiptFormatArgsOptions();

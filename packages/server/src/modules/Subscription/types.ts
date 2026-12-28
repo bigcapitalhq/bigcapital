@@ -31,6 +31,12 @@ export interface SubscriptionEventPayload {
   subscriptionSlug: string;
 }
 
+export interface SubscriptionCheckoutEventPayload
+  extends SubscriptionEventPayload {
+  stripeCheckoutSessionId: string;
+  planSlug?: string;
+}
+
 export interface SubscriptionPlanChangedPayload
   extends SubscriptionEventPayload {
   newPlanSlug: string;

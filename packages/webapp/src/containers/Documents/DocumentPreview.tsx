@@ -1,4 +1,5 @@
-import { Button, Classes, Dialog, Icon, Spinner } from '@blueprintjs/core';
+import { Button, Classes, Dialog, Spinner } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon, FileIcon } from '@blueprintjs/icons/next';
 import { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import { documentCategory } from './documentDetails';
@@ -29,7 +30,9 @@ interface DocumentPreviewProps {
   onClose: () => void;
 }
 
-/** Embed recognized PDFs and raster images or show a bounded, escaped text preview. */
+/**
+ * Embed recognized PDFs and raster images or show a bounded, escaped text preview.
+ */
 function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
@@ -50,12 +53,16 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   }
 
   useEffect(
-    /** Keep the preview URL alive only while this file is visible. */
+    /**
+     * Keep the preview URL alive only while this file is visible.
+     */
     () => {
       if (isPdf || isImage) {
         const source = URL.createObjectURL(blob);
         setUrl(source);
-        /** Release the browser's reference to the original bytes. */
+        /**
+         * Release the browser's reference to the original bytes.
+         */
         return () => URL.revokeObjectURL(source);
       }
       if (isText) {
@@ -66,7 +73,9 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
     [blob, isImage, isPdf, isText],
   );
 
-  /** Keep details and download available when a browser cannot decode the file. */
+  /**
+   * Keep details and download available when a browser cannot decode the file.
+   */
   function markFailed() {
     setFailed(true);
   }
@@ -74,7 +83,7 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   if (failed || (!isPdf && !isImage && !isText)) {
     return (
       <div className={styles.message}>
-        <Icon icon="document" size={32} />
+        <FileIcon size={32} />
         {intl.get('documents.no_preview')}
       </div>
     );
@@ -108,18 +117,24 @@ function FilePreview({ blob, file }: { blob: Blob; file: AttachmentDocument }) {
   );
 }
 
-/** Display the selected file alongside its stored metadata and download action. */
+/**
+ * Display the selected file alongside its stored metadata and download action.
+ */
 export function DocumentPreview({ file, onClose }: DocumentPreviewProps) {
   const { data, isError, refetch } = useAttachmentBlob(file.key);
   const { formatDate } = useDateInputFormatter();
   const track = useTrackInteraction();
 
-  /** Reload the selected file without closing the preview. */
+  /**
+   * Reload the selected file without closing the preview.
+   */
   function retry() {
     void refetch();
   }
 
-  /** Save the authenticated response using its original filename. */
+  /**
+   * Save the authenticated response using its original filename.
+   */
   function download() {
     if (!data) return;
     downloadFile(data, file.originName);
@@ -170,7 +185,7 @@ export function DocumentPreview({ file, onClose }: DocumentPreviewProps) {
             )}
           </dl>
           <Button
-            icon="download"
+            icon={<ArrowDownToTrayIcon />}
             text={intl.get('pdf_preview.download.button')}
             disabled={!data}
             onClick={download}

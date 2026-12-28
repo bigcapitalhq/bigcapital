@@ -1,30 +1,36 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { trackWorkflow } from '@/modules/EventsTracker/workflow-events';
+import { events } from '@/common/events/events';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { ServiceError } from '@/modules/Items/ServiceError';
-import { ERRORS, IStripeCheckoutSession } from '../types';
+import {
+  ERRORS,
+  type IStripeCheckoutSession,
+  type SubscriptionCheckoutEventPayload,
+} from '../types';
 import { StripeBillingService } from './StripeBillingService';
 import { StripePlanSyncService } from './StripePlanSyncService';
 
 @Injectable()
 export class CreateStripeCheckoutSessionService {
-  /** Prepare hosted checkout for the authenticated workspace. */
+  /**
+   * Resolve the billing workspace and publish successful checkout creation.
+   */
   constructor(
     private readonly stripeBilling: StripeBillingService,
     private readonly stripePlanSync: StripePlanSyncService,
     private readonly tenancyContext: TenancyContext,
     private readonly configService: ConfigService,
+    private readonly eventEmitter: EventEmitter2,
 
     @Inject(Plan.name)
     private readonly planModel: typeof Plan,
 
     @Inject(PlanSubscription.name)
     private readonly planSubscriptionModel: typeof PlanSubscription,
-    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -103,9 +109,16 @@ export class CreateStripeCheckoutSessionService {
       );
     }
 
-    trackWorkflow(this.eventEmitter, 'Checkout started', {
-      properties: { checkoutType: 'subscription', plan: syncedPlan.slug },
-    });
+    await this.eventEmitter.emitAsync(
+      events.subscription.onSubscriptionCheckoutCreated,
+      {
+        tenantId: tenant.id,
+        subscriptionSlug: 'main',
+        stripeCheckoutSessionId: session.id,
+        planSlug: syncedPlan.slug,
+      } satisfies SubscriptionCheckoutEventPayload,
+    );
+
     return { url: session.url, sessionId: session.id };
   }
 }

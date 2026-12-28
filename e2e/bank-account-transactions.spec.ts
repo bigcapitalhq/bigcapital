@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Keeps register references distinct from the source bank feed IDs. */
+/**
+ * Keeps register references distinct from the source bank feed IDs.
+ */
 function transaction(index: number) {
   const status = ["categorized", "matched", "manual"][index % 3];
   // The seventh ledger entry belongs to the same posting as the first.
@@ -27,7 +29,9 @@ function transaction(index: number) {
   };
 }
 
-/** Opens the All Transactions register with a paginated ledger response. */
+/**
+ * Opens the All Transactions register with a paginated ledger response.
+ */
 async function openRegister(page: Page, count: number) {
   const account = {
     id: 101,
@@ -38,22 +42,30 @@ async function openRegister(page: Page, count: number) {
   const requestedPages: number[] = [];
   await page.route(
     "**/api/banking/accounts",
-    /** Supplies the account selector. */
+    /**
+     * Supplies the account selector.
+     */
     (route) => route.fulfill({ json: [account] }),
   );
   await page.route(
     "**/api/accounts/101",
-    /** Supplies the current account. */
+    /**
+     * Supplies the current account.
+     */
     (route) => route.fulfill({ json: account }),
   );
   await page.route(
     "**/api/banking/accounts/101/summary",
-    /** Keeps the neighboring bank feed tab available. */
+    /**
+     * Keeps the neighboring bank feed tab available.
+     */
     (route) => route.fulfill({ json: { total_uncategorized_transactions: 1 } }),
   );
   await page.route(
     /\/api\/banking\/transactions\?/,
-    /** Returns the requested page using the register's transactions envelope. */
+    /**
+     * Returns the requested page using the register's transactions envelope.
+     */
     (route) => {
       const query = new URL(route.request().url()).searchParams;
       const current = Number(query.get("page"));
@@ -91,10 +103,14 @@ async function openRegister(page: Page, count: number) {
   return { card, table, rows, requestedPages };
 }
 
-/** Measures the fixed data columns independently of the trailing ghost cells. */
+/**
+ * Measures the fixed data columns independently of the trailing ghost cells.
+ */
 function widths(headers: Element[]) {
   return headers.map(
-    /** Reads the rendered width in CSS pixels. */
+    /**
+     * Reads the rendered width in CSS pixels.
+     */
     (header) => header.getBoundingClientRect().width,
   );
 }
@@ -121,10 +137,14 @@ test("the finance register fills the viewport and opens the referenced transacti
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect
     .poll(
-      /** Waits for the card to reach the viewport's bottom margin. */
+      /**
+       * Waits for the card to reach the viewport's bottom margin.
+       */
       () =>
         card.evaluate(
-          /** Reports the card's bottom edge after layout. */
+          /**
+           * Reports the card's bottom edge after layout.
+           */
           (element) => element.getBoundingClientRect().bottom,
         ),
     )
@@ -133,7 +153,9 @@ test("the finance register fills the viewport and opens the referenced transacti
 
   await page.route(
     "**/api/banking/transactions/203",
-    /** Resolves the manual posting by its ledger reference. */
+    /**
+     * Resolves the manual posting by its ledger reference.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -187,13 +209,17 @@ test("the empty register fills the card and follows account tab navigation", asy
   ).toBeVisible();
   expect(
     await table.evaluate(
-      /** Measures the grid below the account tabs, including the card's bottom inset. */
+      /**
+       * Measures the grid below the account tabs, including the card's bottom inset.
+       */
       (element) => window.innerHeight - element.getBoundingClientRect().bottom,
     ),
   ).toBeCloseTo(62, 0);
   await page.route(
     "**/api/banking/uncategorized/accounts/101*",
-    /** Provides the adjacent bank feed without accessing real transactions. */
+    /**
+     * Provides the adjacent bank feed without accessing real transactions.
+     */
     (route) =>
       route.fulfill({
         json: { data: [], pagination: { page: 1, page_size: 50, total: 0 } },
@@ -235,7 +261,9 @@ test("row menus follow the posting status and bulk uncategorization sends only e
   const requests: string[][] = [];
   await page.route(
     "**/api/banking/categorize/**",
-    /** Intercepts the confirmation without modifying any bank data. */
+    /**
+     * Intercepts the confirmation without modifying any bank data.
+     */
     (route) => {
       const url = new URL(route.request().url());
       if (

@@ -10,7 +10,9 @@ export class DeleteCashflowTransactionOnUncategorizeSubscriber {
     private readonly deleteCashflowTransactionService: DeleteCashflowTransaction,
   ) {}
 
-  /** Rolls back the feed changes if the generated cashflow cannot be removed. */
+  /**
+   * Rolls back the feed changes if the generated cashflow cannot be removed.
+   */
   @OnEvent(events.cashflow.onTransactionUncategorized, {
     suppressErrors: false,
   })

@@ -5,6 +5,7 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import { ArrowDownToTrayIcon, TrashIcon, XIcon } from '@blueprintjs/icons/next';
 import { useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './Documents.module.scss';
@@ -20,7 +21,9 @@ interface DocumentsBulkActionsProps {
   onDeleted: (deleted: Set<string>) => void;
 }
 
-/** Show actions for the checked documents, including selections from other pages. */
+/**
+ * Show actions for the checked documents, including selections from other pages.
+ */
 export function DocumentsBulkActions({
   files,
   canDelete,
@@ -31,27 +34,37 @@ export function DocumentsBulkActions({
   const { mutateAsync: remove, isPending } = useBulkDeleteAttachments();
   const { mutate: download, isPending: downloading } = useDownloadDocuments();
 
-  /** Download the current selection, including files checked on other pages. */
+  /**
+   * Download the current selection, including files checked on other pages.
+   */
   function downloadSelection() {
     download(files);
   }
 
-  /** Freeze the exact files shown for confirmation before sending any requests. */
+  /**
+   * Freeze the exact files shown for confirmation before sending any requests.
+   */
   function requestDelete() {
     setTargets(files);
   }
 
-  /** Dismiss the confirmation without changing any checked rows. */
+  /**
+   * Dismiss the confirmation without changing any checked rows.
+   */
   function cancelDelete() {
     setTargets([]);
   }
 
-  /** Remove only the confirmed files and report any that still need attention. */
+  /**
+   * Remove only the confirmed files and report any that still need attention.
+   */
   async function confirmDelete() {
     if (!canDelete || isPending || !targets.length) return;
     const deleted = await remove(
       targets.map(
-        /** Identify each file by its storage key, even when filenames coincide. */
+        /**
+         * Identify each file by its storage key, even when filenames coincide.
+         */
         (file) => file.key,
       ),
     );
@@ -80,7 +93,7 @@ export function DocumentsBulkActions({
         </span>
         <Button
           minimal
-          icon="cross"
+          icon={<XIcon />}
           aria-label={intl.get('documents.clear_selection')}
           onClick={onClear}
           disabled={isPending || downloading}
@@ -88,7 +101,7 @@ export function DocumentsBulkActions({
         <NavbarDivider />
         <Button
           minimal
-          icon="download"
+          icon={<ArrowDownToTrayIcon />}
           text={intl.get('pdf_preview.download.button')}
           onClick={downloadSelection}
           loading={downloading}
@@ -98,7 +111,7 @@ export function DocumentsBulkActions({
           <Button
             minimal
             intent={Intent.DANGER}
-            icon="trash"
+            icon={<TrashIcon />}
             text={intl.get('delete')}
             onClick={requestDelete}
             disabled={isPending || downloading}
@@ -108,7 +121,7 @@ export function DocumentsBulkActions({
       <Alert
         isOpen={canDelete && targets.length > 0}
         intent={Intent.DANGER}
-        icon="trash"
+        icon={<TrashIcon />}
         loading={isPending}
         canEscapeKeyCancel={!isPending}
         canOutsideClickCancel={!isPending}
@@ -122,7 +135,9 @@ export function DocumentsBulkActions({
         </strong>
         <ul className={styles.deleteList}>
           {targets.map(
-            /** List every confirmed filename, including files selected on other pages. */
+            /**
+             * List every confirmed filename, including files selected on other pages.
+             */
             (file) => (
               <li key={file.key}>
                 <bdi>{file.originName}</bdi>

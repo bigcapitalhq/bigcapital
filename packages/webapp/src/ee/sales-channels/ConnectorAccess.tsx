@@ -1,4 +1,5 @@
 import { Callout, Intent, Spinner } from '@blueprintjs/core';
+import { LockIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -15,12 +16,16 @@ interface ConnectorAccessProps {
   children: ReactNode;
 }
 
-/** Mounts the register and approval handlers only for an accessible connector. */
+/**
+ * Mounts the register and approval handlers only for an accessible connector.
+ */
 export function ConnectorAccess({ name, children }: ConnectorAccessProps) {
   const { data, isPending } = useDashboardMeta();
 
   const feature = data?.features?.find(
-    /** Check only the connector the administrator selected. */
+    /**
+     * Check only the connector the administrator selected.
+     */
     (entry) => entry.name === Features[name],
   );
   const track = useTrackInteraction();
@@ -48,7 +53,7 @@ export function ConnectorAccess({ name, children }: ConnectorAccessProps) {
 
   return (
     <Callout
-      icon="lock"
+      icon={<LockIcon />}
       className={styles.loading}
       data-testId="channel-locked"
     >

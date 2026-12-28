@@ -8,7 +8,9 @@ import { downloadFile } from '@/hooks/useDownloadFile';
 import { useApiFetcher } from '@/hooks/useRequest';
 import { useTrackInteraction } from '@/hooks/useTrackInteraction';
 
-/** Keep archive entries at the root and preserve files with duplicate names. */
+/**
+ * Keep archive entries at the root and preserve files with duplicate names.
+ */
 function archiveName(original: string, used: Set<string>) {
   const name =
     original
@@ -26,7 +28,9 @@ function archiveName(original: string, used: Set<string>) {
   return candidate;
 }
 
-/** Fetch one file at a time as the ZIP writer consumes the selected documents. */
+/**
+ * Fetch one file at a time as the ZIP writer consumes the selected documents.
+ */
 async function* archiveEntries(
   fetcher: ApiFetcher,
   files: AttachmentDocument[],
@@ -41,13 +45,17 @@ async function* archiveEntries(
   }
 }
 
-/** Save a single original file or one ZIP containing the complete selection. */
+/**
+ * Save a single original file or one ZIP containing the complete selection.
+ */
 export function useDownloadDocuments() {
   const track = useTrackInteraction();
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useMutation({
     retry: false,
-    /** Only start a browser download after every selected file has been read. */
+    /**
+     * Only start a browser download after every selected file has been read.
+     */
     async mutationFn(files: AttachmentDocument[]) {
       if (files.length === 1) {
         const [file] = files;
@@ -61,7 +69,9 @@ export function useDownloadDocuments() {
       downloadFile(zip, 'documents.zip', 'application/zip');
       track('Documents bulk downloaded', { count: files.length });
     },
-    /** Preserve the selection for retry if the download fails. */
+    /**
+     * Preserve the selection for retry if the download fails.
+     */
     onError() {
       AppToaster.show({
         intent: Intent.DANGER,

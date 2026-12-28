@@ -8,7 +8,9 @@ const feedPaths = {
 };
 type BankFeed = keyof typeof feedPaths;
 
-/** Opens a bank feed with predictable transaction IDs and paginated results. */
+/**
+ * Opens a bank feed with predictable transaction IDs and paginated results.
+ */
 async function openBankFeed(
   page: Page,
   count: number,
@@ -23,7 +25,9 @@ async function openBankFeed(
   };
   let transactions = Array.from(
     { length: count },
-    /** Includes both payment directions and a recognized withdrawal. */
+    /**
+     * Includes both payment directions and a recognized withdrawal.
+     */
     (_, index) => ({
       ...(feed === "recognized"
         ? {
@@ -49,17 +53,23 @@ async function openBankFeed(
   );
   await page.route(
     "**/api/banking/accounts",
-    /** Supplies the account for the selector. */
+    /**
+     * Supplies the account for the selector.
+     */
     (route) => route.fulfill({ json: [account] }),
   );
   await page.route(
     "**/api/accounts/101",
-    /** Supplies the current account details. */
+    /**
+     * Supplies the current account details.
+     */
     (route) => route.fulfill({ json: account }),
   );
   await page.route(
     "**/api/banking/accounts/101/summary",
-    /** Reflects exclusions and restores in the tab counts. */
+    /**
+     * Reflects exclusions and restores in the tab counts.
+     */
     (route) =>
       route.fulfill({
         json: {
@@ -76,7 +86,9 @@ async function openBankFeed(
   );
   await page.route(
     `**/api/banking/${feedPaths[feed]}*`,
-    /** Records each request and returns only its requested page. */
+    /**
+     * Records each request and returns only its requested page.
+     */
     (route) => {
       const query = new URL(route.request().url()).searchParams;
       const current = Number(query.get("page"));
@@ -96,12 +108,16 @@ async function openBankFeed(
   );
   await page.route(
     "**/api/banking/uncategorized/autofill*",
-    /** Prefills the categorization panel for the selected transactions. */
+    /**
+     * Prefills the categorization panel for the selected transactions.
+     */
     (route) => route.fulfill({ json: { amount: 1123, date: "2026-12-15" } }),
   );
   await page.route(
     "**/api/banking/exclude/*",
-    /** Removes the requested IDs from the current feed on exclusion or restore. */
+    /**
+     * Removes the requested IDs from the current feed on exclusion or restore.
+     */
     (route) => {
       const method = feed === "excluded" ? "DELETE" : "PUT";
       if (route.request().method() !== method) {
@@ -111,7 +127,9 @@ async function openBankFeed(
       const ids =
         id === "bulk" ? route.request().postDataJSON().ids : [Number(id)];
       transactions = transactions.filter(
-        /** Preserves transactions outside the exclusion or restore request. */
+        /**
+         * Preserves transactions outside the exclusion or restore request.
+         */
         (row) =>
           !ids.includes(
             "id" in row ? row.id : row.uncategorized_transaction_id,
@@ -141,7 +159,9 @@ async function openBankFeed(
   return { card, table, dataHeaders, requestedPages };
 }
 
-/** Reads each rendered column width in display order. */
+/**
+ * Reads each rendered column width in display order.
+ */
 function columnWidths(headers: Element[]) {
   const widths: number[] = [];
   for (const header of headers) {
@@ -150,29 +170,39 @@ function columnWidths(headers: Element[]) {
   return widths;
 }
 
-/** Measures the space between an element and the bottom of the viewport. */
+/**
+ * Measures the space between an element and the bottom of the viewport.
+ */
 function bottomGap(element: Element) {
   return window.innerHeight - element.getBoundingClientRect().bottom;
 }
 
-/** Checks the card's outer margin and the grid's inset on a short bank feed. */
+/**
+ * Checks the card's outer margin and the grid's inset on a short bank feed.
+ */
 async function expectFeedToFillViewport(card: Locator) {
   const table = card.locator(".table--finance");
   await expect
     .poll(
-      /** Waits for the card to follow the viewport. */
+      /**
+       * Waits for the card to follow the viewport.
+       */
       () => card.evaluate(bottomGap),
     )
     .toBeCloseTo(30, 0);
   await expect
     .poll(
-      /** Includes the card's bottom padding and border. */
+      /**
+       * Includes the card's bottom padding and border.
+       */
       () => table.evaluate(bottomGap),
     )
     .toBeCloseTo(30 + 32, 0);
 }
 
-/** Checks the finance header, ghost rows and formatted amounts on a short feed. */
+/**
+ * Checks the finance header, ghost rows and formatted amounts on a short feed.
+ */
 async function expectFinanceTable(table: Locator) {
   const header = table.locator(".bp6-table-column-name-text").first();
   await expect(header).toHaveCSS("text-transform", "uppercase");
@@ -262,7 +292,9 @@ test("a short bank feed fills the viewport through resizing and exclusion of its
   await expectFeedToFillViewport(card);
   await expect
     .poll(
-      /** Waits for the grid to fill the extra space with ghost cells. */
+      /**
+       * Waits for the grid to fill the extra space with ghost cells.
+       */
       () => ghostCells.count(),
     )
     .toBeGreaterThan(initialCount);
@@ -293,7 +325,9 @@ test("applying a new date range clears the previous bulk selection", async ({
   await page.getByRole("button", { name: "Filter", exact: true }).click();
   await expect
     .poll(
-      /** Waits for the newly filtered page to load. */
+      /**
+       * Waits for the newly filtered page to load.
+       */
       () => requestedPages.length,
     )
     .toBe(2);
@@ -310,7 +344,9 @@ test("switching feeds and going back keeps the active button and table in sync",
   await expect(bulk).toBeVisible();
   await page.route(
     /\/api\/banking\/(recognized|exclude|pending)\?/,
-    /** Keeps the other feeds empty to exercise their distinct empty states. */
+    /**
+     * Keeps the other feeds empty to exercise their distinct empty states.
+     */
     (route) =>
       route.fulfill({
         json: { data: [], pagination: { page: 1, page_size: 50, total: 0 } },

@@ -27,7 +27,9 @@ import { app } from './init-app-test';
 
 describe.each(['PaymentReceive', 'BillPayment'])(
   'Reconciled %s (e2e)',
-  /** Exercises the same lock and rollback behavior on incoming and outgoing payments. */
+  /**
+   * Exercises the same lock and rollback behavior on incoming and outgoing payments.
+   */
   (referenceType) => {
     const incoming = referenceType === 'PaymentReceive';
     const path = incoming ? '/payments-received' : '/bill-payments';
@@ -42,7 +44,9 @@ describe.each(['PaymentReceive', 'BillPayment'])(
     let paymentId: number;
     let reconciliationId: number;
 
-    /** Allocates a payment to our invoice or bill. */
+    /**
+     * Allocates a payment to our invoice or bill.
+     */
     const paymentBody = (paymentAmount: number) => ({
       paymentDate,
       branchId: 1,
@@ -61,7 +65,9 @@ describe.each(['PaymentReceive', 'BillPayment'])(
           }),
     });
 
-    /** Reads the stored payment, allocations, parent balance, postings and statement link. */
+    /**
+     * Reads the stored payment, allocations, parent balance, postings and statement link.
+     */
     const state = async () => {
       const document = await db(incoming ? 'sales_invoices' : 'bills')
         .where({ id: documentId })
@@ -86,7 +92,9 @@ describe.each(['PaymentReceive', 'BillPayment'])(
       };
     };
 
-    /** Issues a tenant-scoped deletion. */
+    /**
+     * Issues a tenant-scoped deletion.
+     */
     const remove = (url: string) =>
       request(app.getHttpServer()).delete(url).set(authHeaders());
 
@@ -158,7 +166,9 @@ describe.each(['PaymentReceive', 'BillPayment'])(
 
     it.each(['edit', 'delete'])(
       'blocks %s before side effects and allows it after undo',
-      /** Checks both the command guard and a lock discovered during GL reversal. */
+      /**
+       * Checks both the command guard and a lock discovered during GL reversal.
+       */
       async (operation) => {
         const saved = await state();
         expect(saved).toMatchObject({
@@ -168,7 +178,9 @@ describe.each(['PaymentReceive', 'BillPayment'])(
         });
         const url = `${path}/${paymentId}`;
         const edit = paymentBody(95);
-        /** Repeats the same request before and after reopening the reconciliation. */
+        /**
+         * Repeats the same request before and after reopening the reconciliation.
+         */
         const mutate = () =>
           operation === 'edit'
             ? request(app.getHttpServer())

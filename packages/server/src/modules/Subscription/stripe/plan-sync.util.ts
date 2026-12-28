@@ -18,11 +18,15 @@ interface StripePlanArtifacts {
   priceId: string;
 }
 
-/** Converts a catalog price to Stripe's integer cents. */
+/**
+ * Converts a catalog price to Stripe's integer cents.
+ */
 const toCents = (price: number | string): number =>
   Math.round(Number(price) * 100);
 
-/** Gets the product ID from either form of a Stripe price. */
+/**
+ * Gets the product ID from either form of a Stripe price.
+ */
 const getProductId = (price: Stripe.Price): string =>
   typeof price.product === 'string' ? price.product : price.product.id;
 
@@ -47,7 +51,9 @@ export async function ensureStripeProductAndPrice(
 
   let productId = plan.stripeProductId;
 
-  /** Verifies the amount, currency and billing period before reusing a Stripe price. */
+  /**
+   * Verifies the amount, currency and billing period before reusing a Stripe price.
+   */
   const matchesPlan = (price: Stripe.Price): boolean =>
     price.active &&
     price.unit_amount === amount &&

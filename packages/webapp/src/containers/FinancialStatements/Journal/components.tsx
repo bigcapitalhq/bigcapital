@@ -7,19 +7,14 @@ import {
   Text,
   Intent,
 } from '@blueprintjs/core';
+import { CircleInfoIcon } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import React from 'react';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { FinancialComputeAlert } from '../FinancialReportPage';
 import { useJournalSheetContext } from './JournalProvider';
 import type { JournalXlsxQuery, JournalCsvQuery } from '@bigcapital/sdk-ts';
-import {
-  AppToaster,
-  Icon,
-  If,
-  Stack,
-  FormattedMessage as T,
-} from '@/components';
+import { AppToaster, If, Stack, FormattedMessage as T } from '@/components';
 import {
   useJournalSheetCsvExport,
   useJournalSheetXlsxExport,
@@ -58,7 +53,7 @@ export function JournalSheetAlerts() {
   }
   return (
     <FinancialComputeAlert>
-      <Icon icon="info-block" iconSize={12} />
+      <CircleInfoIcon size={12} />
       <T id={'just_a_moment_we_re_calculating_your_cost_transactions'} />
 
       <Button onClick={handleRecalcReport} minimal={true} small={true}>

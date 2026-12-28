@@ -29,7 +29,9 @@ export class CreditNoteAccrualGL {
     return this;
   }
 
-  /** Sets the account from which the invoice's sales tax is reversed. */
+  /**
+   * Sets the account from which the invoice's sales tax is reversed.
+   */
   public setTaxPayableAccountId(taxPayableAccountId: number) {
     this.taxPayableAccountId = taxPayableAccountId;
     return this;

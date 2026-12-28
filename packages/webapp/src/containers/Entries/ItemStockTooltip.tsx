@@ -1,4 +1,5 @@
 import { Button, Tooltip } from '@blueprintjs/core';
+import { CalculatorIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styles from './ItemStockTooltip.module.scss';
@@ -58,7 +59,7 @@ export function ItemStockTooltip({ item }: ItemStockTooltipProps) {
       <Button
         small={true}
         minimal={true}
-        icon={'calculator'}
+        icon={<CalculatorIcon />}
         aria-label={quantityOnHandLabel}
       />
     </Tooltip>

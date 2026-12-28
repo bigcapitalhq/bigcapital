@@ -6,6 +6,13 @@ import {
   NavbarDivider,
   NavbarGroup,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React, { useState } from 'react';
 import intl from 'react-intl-universal';
@@ -17,7 +24,6 @@ import {
   Can,
   DrawerActionsBar,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import {
   AbilitySubject,
@@ -139,14 +145,14 @@ function RecurringInvoiceDetailActionsBarInner({
           >
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="pen-18" />}
+              icon={<PencilIcon />}
               text={<T id={'edit_recurring_invoice'} />}
               onClick={handleEdit}
             />
             <NavbarDivider />
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon="refresh" />}
+              icon={<ArrowsCwIcon />}
               text={<T id={'recurring_invoice.generate_now'} />}
               onClick={handleGenerate}
               loading={isGenerating}
@@ -154,7 +160,7 @@ function RecurringInvoiceDetailActionsBarInner({
             {recurringInvoice.status === 'active' && (
               <Button
                 className={Classes.MINIMAL}
-                icon={<Icon icon="pause" />}
+                icon={<PauseIcon />}
                 text={<T id={'recurring_invoice.pause'} />}
                 onClick={handlePause}
                 loading={isPausing}
@@ -163,7 +169,7 @@ function RecurringInvoiceDetailActionsBarInner({
             {recurringInvoice.status === 'paused' && (
               <Button
                 className={Classes.MINIMAL}
-                icon={<Icon icon="play" />}
+                icon={<PlayIcon />}
                 text={<T id={'recurring_invoice.resume'} />}
                 onClick={handleResume}
                 loading={isResuming}
@@ -177,7 +183,7 @@ function RecurringInvoiceDetailActionsBarInner({
             <NavbarDivider />
             <Button
               className={Classes.MINIMAL}
-              icon={<Icon icon={'trash-16'} iconSize={16} />}
+              icon={<TrashIcon />}
               text={<T id={'delete'} />}
               intent={Intent.DANGER}
               onClick={() => setDeleteOpen(true)}
@@ -189,7 +195,7 @@ function RecurringInvoiceDetailActionsBarInner({
       <Alert
         isOpen={isDeleteOpen}
         intent={Intent.DANGER}
-        icon="trash"
+        icon={<TrashIcon />}
         cancelButtonText={intl.get('cancel')}
         confirmButtonText={intl.get('delete')}
         onCancel={() => setDeleteOpen(false)}

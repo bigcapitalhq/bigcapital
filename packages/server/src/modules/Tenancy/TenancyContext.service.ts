@@ -47,7 +47,9 @@ export class TenancyContext {
     return query;
   }
 
-  /** Returns the current workspace's metadata when available. */
+  /**
+   * Returns the current workspace's metadata when available.
+   */
   async getTenantMetadata() {
     const tenant = await this.getTenant(true);
 

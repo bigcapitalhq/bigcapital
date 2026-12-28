@@ -19,7 +19,9 @@ import { createOnboardedUser } from "./_auth";
 const apiBase = process.env.PLAYWRIGHT_TEST_API_URL || "http://localhost:3000";
 const journals = `${apiBase}/api/manual-journals`;
 
-/** Sends each request in the named organization's authenticated context. */
+/**
+ * Sends each request in the named organization's authenticated context.
+ */
 function headersFor(session: Pick<ApiAuth, "accessToken" | "organizationId">) {
   return {
     authorization: `Bearer ${session.accessToken}`,
@@ -27,7 +29,9 @@ function headersFor(session: Pick<ApiAuth, "accessToken" | "organizationId">) {
   };
 }
 
-/** Checks a rejected single posting reports the exhausted allowance. */
+/**
+ * Checks a rejected single posting reports the exhausted allowance.
+ */
 async function expectLimit(response: APIResponse, limit: number) {
   expect(response.status()).toBe(400);
   expect((await response.json()).errors[0]).toMatchObject({
@@ -52,17 +56,23 @@ test("Cloud organizations enforce the configured allowance and restore slots aft
   const auth = { ...session, tenantId: String(session.tenantId) };
   const accounts = await fetchAccounts(apiBase, auth);
 
-  /** Resolves a seeded ledger account in this tenant. */
+  /**
+   * Resolves a seeded ledger account in this tenant.
+   */
   function accountId(name: string) {
     const account = accounts.find(
-      /** Matches the English chart of accounts used at setup. */
+      /**
+       * Matches the English chart of accounts used at setup.
+       */
       (entry) => entry.name === name,
     );
     if (!account) throw new Error(`Missing account ${name}`);
     return account.id;
   }
 
-  /** Balances one credit against the requested number of separate debit lines. */
+  /**
+   * Balances one credit against the requested number of separate debit lines.
+   */
   function journal(journalNumber: string, lines: number) {
     const debitAccount = accountId("Rent");
     return {
@@ -73,14 +83,18 @@ test("Cloud organizations enforce the configured allowance and restore slots aft
         { index: 1, account_id: accountId("Petty Cash"), credit: lines - 1 },
         ...Array.from(
           { length: lines - 1 },
-          /** A multi-line journal still consumes a single transaction. */
+          /**
+           * A multi-line journal still consumes a single transaction.
+           */
           (_, i) => ({ index: i + 2, account_id: debitAccount, debit: 1 }),
         ),
       ],
     };
   }
 
-  /** Reads committed usage independently of the posting response. */
+  /**
+   * Reads committed usage independently of the posting response.
+   */
   async function readUsage(organizationHeaders = headers) {
     const response = await request.get(`${apiBase}/api/subscription`, {
       headers: organizationHeaders,
@@ -93,7 +107,9 @@ test("Cloud organizations enforce the configured allowance and restore slots aft
   expect(Number.isInteger(limit)).toBe(true);
   expect(limit).toBeGreaterThanOrEqual(0);
 
-  /** Confirms every organization reports the same limit and its own usage. */
+  /**
+   * Confirms every organization reports the same limit and its own usage.
+   */
   async function expectUsage(used: number, organizationHeaders = headers) {
     expect(await readUsage(organizationHeaders)).toMatchObject({ used, limit });
   }
@@ -179,7 +195,9 @@ test("Cloud organizations enforce the configured allowance and restore slots aft
   ).toBeOK();
   await expectUsage(3);
 
-  /** Replaces a published journal's lines, preserving its identity. */
+  /**
+   * Replaces a published journal's lines, preserving its identity.
+   */
   async function resize(lines: number) {
     return request.put(journalUrl, {
       headers,

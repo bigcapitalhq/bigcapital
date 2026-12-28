@@ -26,7 +26,9 @@ export class DeleteSaleReceipt {
     private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
   ) {}
 
-  /** Locks and validates the receipt before deleting it and its entries. */
+  /**
+   * Locks and validates the receipt before deleting it and its entries.
+   */
   public async deleteSaleReceipt(
     saleReceiptId: number,
     trx?: Knex.Transaction,

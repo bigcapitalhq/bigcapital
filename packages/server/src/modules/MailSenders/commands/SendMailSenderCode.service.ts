@@ -16,14 +16,18 @@ import { getPendingMailSender } from '../queries/getPendingMailSender';
 
 @Injectable()
 export class SendMailSenderCodeService {
-  /** Uses the organization's database and the platform relay for mailbox challenges. */
+  /**
+   * Uses the organization's database and the platform relay for mailbox challenges.
+   */
   constructor(
     @Inject(MailSender.name)
     private readonly mailSenderModel: TenantModelProxy<typeof MailSender>,
     private readonly mailer: MailTransporter,
   ) {}
 
-  /** Issues a single-use code through platform SMTP and invalidates it on delivery failure. */
+  /**
+   * Issues a single-use code through platform SMTP and invalidates it on delivery failure.
+   */
   async send(id: number): Promise<void> {
     const senderModel = this.mailSenderModel();
     const sender = await getPendingMailSender(senderModel, id);

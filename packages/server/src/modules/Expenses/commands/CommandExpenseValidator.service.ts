@@ -11,10 +11,14 @@ import { CreateExpenseDto, EditExpenseDto } from '../dtos/Expense.dto';
 
 @Injectable()
 export class CommandExpenseValidator {
-  /** Provides access to the expense's existing ledger entries. */
+  /**
+   * Provides access to the expense's existing ledger entries.
+   */
   constructor(private readonly ledgerStorage: LedgerStorageService) {}
 
-  /** Rejects changes if any posting for this expense has been reconciled. */
+  /**
+   * Rejects changes if any posting for this expense has been reconciled.
+   */
   public validateExpenseNotReconciled(
     expenseId: number,
     trx: Knex.Transaction,

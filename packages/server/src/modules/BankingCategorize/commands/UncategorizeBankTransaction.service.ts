@@ -14,7 +14,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class UncategorizeBankTransactionService {
-  /** Connects the tenant feed and cashflow subscribers to a shared transaction. */
+  /**
+   * Connects the tenant feed and cashflow subscribers to a shared transaction.
+   */
   constructor(
     private readonly eventPublisher: EventEmitter2,
     private readonly uow: UnitOfWork,
@@ -25,7 +27,9 @@ export class UncategorizeBankTransactionService {
     >,
   ) {}
 
-  /** Restores all the feed rows that created one posting and returns their IDs. */
+  /**
+   * Restores all the feed rows that created one posting and returns their IDs.
+   */
   public async uncategorize(
     uncategorizedTransactionId: number,
     trx?: Knex.Transaction,

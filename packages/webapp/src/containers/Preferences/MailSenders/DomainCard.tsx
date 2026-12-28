@@ -1,4 +1,5 @@
 import { Button, Classes, Intent, Tag } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import intl from 'react-intl-universal';
 import styles from './MailSenders.module.scss';
 import type { MailActions } from './MailSendersPage';
@@ -13,7 +14,9 @@ export interface DomainProps {
   actions: MailActions;
 }
 
-/** Shows the provider's verification result without implying a partial match can send. */
+/**
+ * Shows the provider's verification result without implying a partial match can send.
+ */
 export function DomainStatus({ status }: { status: string }) {
   const failure = [
     'missing',
@@ -34,23 +37,31 @@ export function DomainStatus({ status }: { status: string }) {
   );
 }
 
-/** Lists a domain's senders and starts setup once an inbox has been verified. */
+/**
+ * Lists a domain's senders and starts setup once an inbox has been verified.
+ */
 export function DomainCard({ domain, actions }: DomainProps) {
   const connected =
     domain.status !== 'unconnected' && domain.status !== 'missing';
 
-  /** Checks whether this address has passed inbox verification. */
+  /**
+   * Checks whether this address has passed inbox verification.
+   */
   function verified(sender: MailSender) {
     return sender.verified;
   }
 
-  /** Opens the stored records or requests new ones from Resend. */
+  /**
+   * Opens the stored records or requests new ones from Resend.
+   */
   function authenticate() {
     if (connected) actions.open({ type: 'dns', id: domain.id });
     else actions.submit({ type: 'connect', id: domain.id });
   }
 
-  /** Renders each identity with its verification and primary status. */
+  /**
+   * Renders each identity with its verification and primary status.
+   */
   function renderSender(sender: MailSender) {
     return (
       <SenderRow
@@ -97,28 +108,38 @@ export function DomainCard({ domain, actions }: DomainProps) {
   );
 }
 
-/** Limits primary sender selection to verified inboxes on authenticated domains. */
+/**
+ * Limits primary sender selection to verified inboxes on authenticated domains.
+ */
 function SenderRow({
   sender,
   domain,
   actions,
 }: DomainProps & { sender: MailSender }) {
-  /** Opens the mailbox verification form for this address. */
+  /**
+   * Opens the mailbox verification form for this address.
+   */
   function verify() {
     actions.open({ type: 'verifyEmail', sender });
   }
 
-  /** Sets this sender as the organization's default. */
+  /**
+   * Sets this sender as the organization's default.
+   */
   function makePrimary() {
     actions.submit({ type: 'primary', id: sender.id });
   }
 
-  /** Opens the display name editor. */
+  /**
+   * Opens the display name editor.
+   */
   function edit() {
     actions.open({ type: 'sender', sender });
   }
 
-  /** Warns when deleting the last address will also disconnect its domain. */
+  /**
+   * Warns when deleting the last address will also disconnect its domain.
+   */
   function remove() {
     const last =
       domain.senders.length === 1 &&
@@ -175,7 +196,7 @@ function SenderRow({
         <Button
           small
           minimal
-          icon="edit"
+          icon={<PencilIcon />}
           aria-label={intl.get('edit')}
           title={intl.get('edit')}
           onClick={edit}
@@ -185,7 +206,7 @@ function SenderRow({
         <Button
           small
           minimal
-          icon="trash"
+          icon={<TrashIcon />}
           aria-label={intl.get('mail_senders.remove')}
           title={intl.get('mail_senders.remove')}
           disabled={actions.busy}

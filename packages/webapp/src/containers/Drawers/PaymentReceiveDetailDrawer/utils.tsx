@@ -6,10 +6,11 @@ import {
   MenuItem,
   Menu,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { usePaymentReceiveDetailContext } from './PaymentReceiveDetailProvider';
-import { Icon, FeatureCan } from '@/components';
+import { FeatureCan } from '@/components';
 import { Features } from '@/constants/features';
 import { getColumnWidth } from '@/utils';
 
@@ -105,7 +106,10 @@ export function PaymentReceiveMoreMenuItems({
         offset: { options: { offset: [0, 4] } },
       }}
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 }

@@ -10,7 +10,9 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class DeleteRefundVendorCreditService {
-  /** Provides the tenant refund and the ledger that protects its postings. */
+  /**
+   * Provides the tenant refund and the ledger that protects its postings.
+   */
   constructor(
     private readonly uow: UnitOfWork,
     private readonly eventPublisher: EventEmitter2,
@@ -22,7 +24,9 @@ export class DeleteRefundVendorCreditService {
     >,
   ) {}
 
-  /** Validates the locked refund before changing the vendor credit or its postings. */
+  /**
+   * Validates the locked refund before changing the vendor credit or its postings.
+   */
   public async deleteRefundVendorCreditRefund(
     refundCreditId: number,
   ): Promise<void> {

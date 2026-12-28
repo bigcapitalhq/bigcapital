@@ -11,7 +11,9 @@ import { GetAccountsQueryDto } from './dtos/GetAccountsQuery.dto';
 
 @Injectable()
 export class GetAccountsService {
-  /** Connects the tenant's account queries and hierarchy to the list transformer. */
+  /**
+   * Connects the tenant's account queries and hierarchy to the list transformer.
+   */
   constructor(
     private readonly dynamicListService: DynamicListService,
     private readonly transformerService: TransformerInjectable,
