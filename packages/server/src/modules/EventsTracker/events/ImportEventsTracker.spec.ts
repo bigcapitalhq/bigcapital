@@ -11,6 +11,8 @@ import { ImportFileProcess } from '@/modules/Import/ImportFileProcess';
 import { ImportFileProcessCommit } from '@/modules/Import/ImportFileProcessCommit';
 import { ImportFileUploadService } from '@/modules/Import/ImportFileUpload';
 import { ImportResourceApplication } from '@/modules/Import/ImportResourceApplication';
+import { ImportModel } from '@/modules/Import/models/Import';
+import { ResourceService } from '@/modules/Resource/ResourceService';
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
@@ -38,12 +40,17 @@ describe('Import tracking', () => {
   const rollback = jest.fn();
   const processFile = jest.fn();
   const withTransaction = jest.fn();
+  const saveMapping = jest.fn();
   const importId = '1740000000000-123456';
   const resource = 'Customer';
   const file = { importId, resource };
   const params = { accountId: 42, batch: 'private' };
   const mapping = [{ from: 'Private header', to: 'displayName' }];
-  const upload = { import: file, sheetColumns: ['Private header', 'Notes'] };
+  const upload = {
+    import: file,
+    sheetColumns: ['Private header', 'Notes'],
+    resourceColumns: [],
+  };
   const meta = {
     resource,
     totalCount: 3,
@@ -58,7 +65,7 @@ describe('Import tracking', () => {
   let app: ImportResourceApplication;
   let emitter: EventEmitter2;
 
-  /** Keep real preview scoping and subscriber registration while replacing file and database access. */
+  /** Exercise the import services, preview scope and listeners with isolated file and database access. */
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [
@@ -69,15 +76,35 @@ describe('Import tracking', () => {
       ],
       providers: [
         ImportResourceApplication,
+        ImportFileUploadService,
+        ImportFileMapping,
         ImportFilePreview,
         ImportFileProcessCommit,
         {
-          provide: ImportFileUploadService,
-          useValue: { import: jest.fn().mockResolvedValue(upload) },
+          provide: ResourceService,
+          useValue: {
+            getResourceFields2: jest
+              .fn()
+              .mockResolvedValue({ displayName: {} }),
+            getResourceImportableFields: jest
+              .fn()
+              .mockReturnValue({ displayName: {} }),
+          },
         },
         {
-          provide: ImportFileMapping,
-          useValue: { mapping: jest.fn().mockResolvedValue({ import: file }) },
+          provide: ImportModel.name,
+          useValue: {
+            query: jest.fn().mockReturnValue({
+              findOne: jest.fn().mockReturnThis(),
+              throwIfNotFound: jest.fn().mockResolvedValue({
+                ...file,
+                id: 1,
+                columnsParsed: upload.sheetColumns,
+              }),
+              findById: jest.fn().mockReturnThis(),
+              patch: saveMapping,
+            }),
+          },
         },
         { provide: ImportFileProcess, useValue: { import: processFile } },
         { provide: UnitOfWork, useValue: { withTransaction } },
@@ -94,11 +121,14 @@ describe('Import tracking', () => {
       .overrideProvider(POSTHOG_PROVIDER)
       .useValue({ capture })
       .useMocker(
-        /** Sample downloads and metadata lookups are outside this flow. */
+        /** File parsing, sample downloads and metadata lookups are outside this flow. */
         () => ({}),
       )
       .compile();
     await moduleRef.init();
+    jest
+      .spyOn(moduleRef.get(ImportFileUploadService), 'importUnhandled')
+      .mockResolvedValue(upload);
     app = moduleRef.get(ImportResourceApplication);
     emitter = moduleRef.get(EventEmitter2);
   });
@@ -110,6 +140,7 @@ describe('Import tracking', () => {
 
   /** Release the event listeners. */
   afterAll(async () => {
+    jest.restoreAllMocks();
     await moduleRef.close();
   });
 
@@ -194,6 +225,48 @@ describe('Import tracking', () => {
         },
       ],
     ]);
+  });
+
+  /** Direct service calls must publish the same milestones without the application facade. */
+  it('tracks upload, mapping and preview directly from their services', async () => {
+    processFile.mockResolvedValueOnce({ meta, params });
+    await run(
+      /** Call the services as an internal import workflow would. */
+      async () => {
+        await moduleRef
+          .get(ImportFileUploadService)
+          .import('customers', importId, params, 'xlsx');
+        await moduleRef.get(ImportFileMapping).mapping(importId, mapping);
+        await moduleRef.get(ImportFilePreview).preview(importId);
+      },
+    );
+    expect(capture.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          event: 'Import file uploaded',
+          properties: expect.objectContaining({ format: 'xlsx' }),
+        }),
+      ],
+      [expect.objectContaining({ event: 'Import columns mapped' })],
+      [expect.objectContaining({ event: 'Import previewed' })],
+    ]);
+  });
+
+  /** Only a saved mapping and a fully rolled-back preview can publish success. */
+  it('skips success events when saving the mapping or rolling back the preview fails', async () => {
+    saveMapping.mockRejectedValueOnce(new Error('mapping failed'));
+    processFile.mockResolvedValueOnce({ meta, params });
+    rollback.mockRejectedValueOnce(new Error('rollback failed'));
+    await run(
+      /** Preserve the original errors for the request failure interceptor. */
+      async () => {
+        await expect(app.mapping(importId, mapping)).rejects.toThrow(
+          'mapping failed',
+        );
+        await expect(app.preview(importId)).rejects.toThrow('rollback failed');
+      },
+    );
+    expect(capture).not.toHaveBeenCalled();
   });
 
   /** Link a failed request to the file without sending exception details or the import ID. */
