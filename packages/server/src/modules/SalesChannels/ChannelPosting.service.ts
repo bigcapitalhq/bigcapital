@@ -255,7 +255,7 @@ export class ChannelPostingService {
     for (const account of accounts) {
       const isClearing = account.id === sale.clearingAccountId;
       const validType = isClearing
-        ? acceptsPaymentAccount(sale.method, account.accountType)
+        ? acceptsPaymentAccount(sale.paymentKind, account.accountType)
         : [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
             account.accountType,
           );

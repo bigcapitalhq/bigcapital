@@ -1,3 +1,4 @@
+import type { ChannelRules } from '../ChannelConnector';
 import type {
   ChannelRecordDto,
   ChannelRecordsQueryDto,
@@ -18,17 +19,17 @@ function needsReview(order: ChannelRecordDto): boolean {
 }
 
 /** Searches the visible payment label as well as provider identifiers and live issues. */
-function matchesSearch(order: ChannelRecordDto, term: string): boolean {
-  const method =
-    order.method === 'cod'
-      ? 'Cash on delivery الدفع عند الاستلام'
-      : order.method === 'woocommerce_payments'
-        ? 'WooPayments'
-        : order.method;
+function matchesSearch(
+  order: ChannelRecordDto,
+  term: string,
+  rules: ChannelRules,
+): boolean {
+  const payment = rules.paymentMethods.get(order.method);
   return [
     order.number,
     order.method,
-    method,
+    payment?.label,
+    ...(payment?.searchAliases ?? []),
     order.transactionId,
     order.sourceStatus,
     ...order.issues,
@@ -53,6 +54,7 @@ const statusOrder = [
  */
 export async function reviewedPage(
   query: ChannelRecordsQueryDto,
+  rules: ChannelRules,
   load: (offset: number, limit: number) => Promise<ChannelRecordDto[]>,
 ): Promise<SalesChannelRecordsDto> {
   const { page, pageSize, status, sortBy, sortOrder } = query;
@@ -73,7 +75,7 @@ export async function reviewedPage(
         !(status === 'review' && needsReview(order))
       )
         continue;
-      if (term && !matchesSearch(order, term)) continue;
+      if (term && !matchesSearch(order, term, rules)) continue;
       total++;
       if (sortBy !== 'status') {
         if (total > start && total <= end) data.push(order);

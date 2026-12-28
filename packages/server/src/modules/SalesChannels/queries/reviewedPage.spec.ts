@@ -1,5 +1,8 @@
+import { testConnector } from '../../../../test/_utils/testConnector';
 import type { ChannelRecordDto } from '../SalesChannel.dto';
 import { reviewedPage } from './reviewedPage';
+
+const { rules } = testConnector('test-store');
 
 /** Place orders that need review on opposite sides of the 250-order batch boundary. */
 function register() {
@@ -17,7 +20,7 @@ function register() {
       total: 10,
       tax: 0,
       refundTotal: 0,
-      method: 'cod',
+      method: 'collect',
       transactionId: '',
       revision: 'test',
       issues: [],
@@ -40,18 +43,35 @@ function register() {
 async function filterAcrossBatches() {
   const { orders, load } = register();
   const result = await reviewedPage(
-    { status: 'review', search: 'CASH ON DELIVERY', page: 2, pageSize: 1 },
+    { status: 'review', search: 'PAY AT DOOR', page: 2, pageSize: 1 },
+    rules,
     load,
   );
   expect(result.pagination).toEqual({ page: 2, pageSize: 1, total: 2 });
   expect(result.data).toEqual([orders[250]]);
 }
 
+/** A store's display aliases and raw gateway keys remain independently searchable. */
+it('searches provider aliases and methods with no payment metadata', async () => {
+  const { orders, load } = register();
+  orders[0].method = 'external';
+  const page = { page: 1, pageSize: 1 };
+  const alias = await reviewedPage(
+    { ...page, search: 'UPON DELIVERY' },
+    rules,
+    load,
+  );
+  expect(alias.pagination.total).toBe(orders.length - 1);
+  const raw = await reviewedPage({ ...page, search: 'external' }, rules, load);
+  expect(raw.data).toEqual([orders[0]]);
+});
+
 /** Sort all matching statuses before taking a page and keep ties newest first. */
 async function sortAcrossBatches() {
   const { orders, load } = register();
   const result = await reviewedPage(
     { sortBy: 'status', page: 1, pageSize: 5 },
+    rules,
     load,
   );
   expect(result.pagination.total).toBe(orders.length);
@@ -64,6 +84,7 @@ async function sortAcrossBatches() {
   ]);
   const last = await reviewedPage(
     { sortBy: 'status', sortOrder: 'desc', page: 84, pageSize: 3 },
+    rules,
     load,
   );
   expect(last.data).toEqual([orders[250], orders[0], orders[251]]);

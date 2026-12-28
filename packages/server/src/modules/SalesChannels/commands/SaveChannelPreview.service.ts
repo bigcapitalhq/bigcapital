@@ -206,12 +206,11 @@ export class SaveChannelPreviewService {
       const saved: OrderSnapshot = JSON.parse(row.snapshot);
       if (saved.sourceHash !== byOrder.get(row.orderId).sourceHash) continue;
       try {
-        const reference = connector.invoiceReference(store.id, row.orderId);
         await trx.transaction(
           /**
            * Keep the credit and payment atomic without rejecting unrelated orders.
            */
-          (nested) => this.refunds.automatic(nested, row, saved, reference),
+          (nested) => this.refunds.automatic(nested, row, saved, connector),
         );
       } catch (error) {
         this.logger.warn(

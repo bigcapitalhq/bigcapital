@@ -20,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
+import { channelExternalId, channelGatewayId } from './ChannelIdentifiers';
 
 export class ChannelTargetDto {
   @ApiPropertyOptional({
@@ -195,7 +196,7 @@ export class ChannelActionDto extends ChannelTargetDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(channelExternalId)
   refundId?: string;
 
   @ApiPropertyOptional({ format: 'date' })
@@ -207,7 +208,7 @@ export class ChannelActionDto extends ChannelTargetDto {
 
 class ChannelGatewayDto {
   @ApiProperty()
-  @Matches(/^[a-zA-Z0-9_.-]{1,100}$/)
+  @Matches(channelGatewayId)
   method: string;
 
   @ApiProperty()
@@ -218,7 +219,7 @@ class ChannelGatewayDto {
 
 class ChannelTaxDto {
   @ApiProperty()
-  @Matches(/^[1-9]\d{0,15}$/)
+  @Matches(channelExternalId)
   rateId: string;
 
   @ApiProperty()

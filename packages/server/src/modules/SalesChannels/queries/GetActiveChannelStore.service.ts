@@ -1,9 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type {
-  SalesChannel,
-  SalesChannelProvider,
-} from '../models/SalesChannel';
+import type { SalesChannelProvider } from '../ChannelIdentifiers';
+import type { SalesChannel } from '../models/SalesChannel';
 import { GetChannelStoreService } from './GetChannelStore.service';
 
 @Injectable()

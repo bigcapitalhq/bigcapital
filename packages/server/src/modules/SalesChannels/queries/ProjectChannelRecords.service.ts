@@ -9,10 +9,14 @@ import {
   type ChannelContext,
   type OrderSnapshot,
 } from '../ChannelOrderPreview';
-import { paymentReference } from '../ChannelPayments';
+import { resolvePayment } from '../ChannelPayments';
 import { ChannelPostingService } from '../ChannelPosting.service';
 import { ChannelProductService } from '../ChannelProduct.service';
-import { isPosted, reviewedOrder } from '../utils/ChannelRecordReview.utils';
+import {
+  isPosted,
+  orderPostingStatus,
+  reviewedOrder,
+} from '../utils/ChannelRecordReview.utils';
 import type { SalesChannel } from '../models/SalesChannel';
 import { SalesChannelRecord } from '../models/SalesChannelRecord';
 import type { SalesChannelRefund } from '../models/SalesChannelRefund';
@@ -61,7 +65,11 @@ export class ProjectChannelRecordsService {
       transactions.add(snapshot.transactionId);
       if (isPosted(row)) continue;
       const reference = connector.invoiceReference(store.id, row.orderId);
-      const transaction = paymentReference(snapshot, reference);
+      const transaction = resolvePayment(
+        snapshot,
+        reference,
+        connector.rules,
+      ).reference;
       references.push(reference);
       if (transaction) {
         references.push(transaction);
@@ -92,7 +100,11 @@ export class ProjectChannelRecordsService {
         if (!snapshot.issues.includes(issue)) snapshot.issues.push(issue);
       }
       const reference = connector.invoiceReference(store.id, row.orderId);
-      const transaction = paymentReference(snapshot, reference);
+      const transaction = resolvePayment(
+        snapshot,
+        reference,
+        connector.rules,
+      ).reference;
       const duplicate =
         existing.has(reference) ||
         existing.has(transaction) ||
@@ -139,7 +151,8 @@ export class ProjectChannelRecordsService {
         !row.invoice?.deliveredAt ||
         row.invoice.referenceNo !== reference ||
         !row.payment ||
-        row.payment.referenceNo !== paymentReference(snapshot, reference) ||
+        row.payment.referenceNo !==
+          resolvePayment(snapshot, reference, connector.rules).reference ||
         row.invoice.paymentAmount !== snapshot.total ||
         row.payment.amount !== snapshot.total ||
         row.allocation?.paymentAmount !== snapshot.total
@@ -155,8 +168,7 @@ export class ProjectChannelRecordsService {
         issues.push(
           'An invoice, receipt or payment reference may already be in use.',
         );
-      const waiting = connector.isWaiting(snapshot.sourceStatus);
-      status = waiting ? 'waiting' : issues.length ? 'review' : 'ready';
+      status = orderPostingStatus(connector, snapshot.sourceStatus, issues);
     }
     return SalesChannelTransformer.transformRecord({
       store,

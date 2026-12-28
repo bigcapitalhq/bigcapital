@@ -6,10 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
-import {
-  SalesChannel,
-  type SalesChannelProvider,
-} from '../models/SalesChannel';
+import type { SalesChannelProvider } from '../ChannelIdentifiers';
+import { SalesChannel } from '../models/SalesChannel';
 
 @Injectable()
 export class GetChannelStoreService {

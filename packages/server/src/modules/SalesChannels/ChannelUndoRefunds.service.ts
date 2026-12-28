@@ -11,6 +11,7 @@ import { CreditNote } from '../CreditNotes/models/CreditNote';
 import { CreditNoteAppliedInvoice } from '../CreditNotesApplyInvoice/models/CreditNoteAppliedInvoice';
 import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
+import type { ChannelRules } from './ChannelConnector';
 import type { ChannelRefund, OrderSnapshot } from './ChannelOrderPreview';
 import {
   ChannelRefundService,
@@ -80,10 +81,12 @@ export class ChannelUndoRefundsService {
     reference: string,
     original: OriginalSale,
     claims: SalesChannelRefund[],
+    rules: ChannelRules,
   ): Promise<void> {
     if (!claims.length) return;
-    validateRefunds(order, claims);
-    const refunds = keyBy(order.refunds, 'id');
+    validateRefunds(order, claims, rules);
+    const refunds = new Map<string, ChannelRefund>();
+    for (const refund of order.refunds) refunds.set(refund.id, refund);
     const creditIds: number[] = [];
     const paymentIds: number[] = [];
     const references: [string, number][] = [];
@@ -140,7 +143,7 @@ export class ChannelUndoRefundsService {
       );
 
     for (const claim of claims) {
-      const refund = refunds[claim.refundId];
+      const refund = refunds.get(claim.refundId);
       const reviewed = {
         order,
         original,

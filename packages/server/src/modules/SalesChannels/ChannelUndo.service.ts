@@ -20,7 +20,7 @@ import {
   type ChannelContext,
   type OrderSnapshot,
 } from './ChannelOrderPreview';
-import { paymentReference } from './ChannelPayments';
+import { resolvePayment } from './ChannelPayments';
 import {
   ChannelRefundService,
   type OriginalSale,
@@ -215,7 +215,9 @@ export class ChannelUndoService {
       order.timezone !== context.timezone ||
       !matchesPostedSale(order, row.postedHash) ||
       row.paymentClaim !==
-        connector.transactionClaim(paymentReference(order, reference))
+        connector.transactionClaim(
+          resolvePayment(order, reference, connector.rules).reference,
+        )
     )
       throw new ConflictException(
         'Review the original sale and its linked documents before undoing this posting.',
@@ -248,11 +250,20 @@ export class ChannelUndoService {
       row,
       order,
       reference,
+      connector.rules,
     );
     if (!row.postedDocumentHash)
       await this.checkLegacyPosting(trx, row, order, original, context);
 
-    await this.undoRefunds.undo(trx, row, order, reference, original, claims);
+    await this.undoRefunds.undo(
+      trx,
+      row,
+      order,
+      reference,
+      original,
+      claims,
+      connector.rules,
+    );
     await this.payments.deletePaymentReceive(paymentId, trx);
     await this.invoices.deleteSaleInvoice(invoiceId, trx);
     await this.verifyRemoval(trx, invoiceId, paymentId);

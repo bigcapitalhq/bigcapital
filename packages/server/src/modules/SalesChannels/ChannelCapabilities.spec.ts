@@ -18,10 +18,10 @@ it('does not allow a connector to save another provider’s preview', async () =
     null,
     null,
   );
-  const connector = testConnector('woocommerce');
+  const connector = testConnector('another-store');
   const load = jest.fn();
   const store = Object.assign(new SalesChannel(), {
-    provider: 'test-store',
+    provider: testConnector('test-store').provider,
     productTrackingEnabled: true,
   });
   await expect(
@@ -46,7 +46,7 @@ it('rejects unsupported tracking before starting a sync transaction', async () =
     null,
     null,
   );
-  const connector = testConnector('woocommerce');
+  const connector = testConnector('another-store');
   const store = Object.assign(new SalesChannel(), {
     provider: connector.provider,
     productTrackingEnabled: true,
@@ -62,7 +62,7 @@ it('skips automatic posting when the connector does not support it', async () =>
   const model = jest.fn();
   const stores = new GetAutoPostStoreService(model);
   await expect(
-    stores.autoPostStore(7, testConnector('woocommerce')),
+    stores.autoPostStore(7, testConnector('another-store')),
   ).resolves.toBeUndefined();
   expect(model).not.toHaveBeenCalled();
 });
