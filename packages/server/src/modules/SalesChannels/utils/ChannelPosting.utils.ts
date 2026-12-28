@@ -1,11 +1,12 @@
 import { bignumber } from 'mathjs';
+import type { ChannelPaymentKind } from '../ChannelConnector';
 import { ledgerDecimals } from '../ChannelMoney';
 
 export interface ChannelSale {
   customerId: number;
   branchId?: number;
   clearingAccountId: number;
-  method: string;
+  paymentKind: ChannelPaymentKind;
   currency: string;
   date: string;
   reference: string;

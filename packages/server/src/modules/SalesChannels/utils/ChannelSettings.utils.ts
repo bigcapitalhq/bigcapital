@@ -1,8 +1,6 @@
 import { ConflictException } from '@nestjs/common';
-import type {
-  SalesChannel,
-  SalesChannelProvider,
-} from '../models/SalesChannel';
+import type { SalesChannelProvider } from '../ChannelIdentifiers';
+import type { SalesChannel } from '../models/SalesChannel';
 import type { ChannelMappingsDto } from '../SalesChannel.dto';
 
 /** Verifies the owner of a loaded store before any provider-specific work. */

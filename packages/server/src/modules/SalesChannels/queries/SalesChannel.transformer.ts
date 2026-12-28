@@ -1,7 +1,7 @@
 import type { Ability } from '@casl/ability';
 import { ConflictException } from '@nestjs/common';
 import { Transformer } from '@/modules/Transformer/Transformer';
-import type { ChannelConnector } from '../ChannelConnector';
+import type { ChannelConnector, ChannelRules } from '../ChannelConnector';
 import type { ChannelContext, OrderSnapshot } from '../ChannelOrderPreview';
 import { canPost } from '../ChannelPayments';
 import {
@@ -49,6 +49,7 @@ export class SalesChannelTransformer extends Transformer<SalesChannelInput> {
     claims: SalesChannelRefund[],
     issues: string[],
     posted: boolean,
+    rules: ChannelRules,
   ): ChannelRefundDto[] | undefined {
     if (!order.refunds?.length && !claims.length) return;
     const refunds = (order.refunds ?? []).map(
@@ -81,7 +82,7 @@ export class SalesChannelTransformer extends Transformer<SalesChannelInput> {
     );
     if (posted && !issues.length) {
       try {
-        validateRefunds(order, claims);
+        validateRefunds(order, claims, rules);
       } catch (error) {
         if (!(error instanceof ConflictException)) throw error;
         issues.push(error.message);
@@ -108,6 +109,7 @@ export class SalesChannelTransformer extends Transformer<SalesChannelInput> {
       claims,
       issues,
       status === 'posted',
+      context.rules,
     );
     // A pending store refund has no local documents to undo. Only integrity issues block Undo.
     const blockedReason = issues[0];

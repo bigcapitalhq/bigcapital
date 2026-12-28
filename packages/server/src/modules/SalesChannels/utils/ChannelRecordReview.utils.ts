@@ -1,4 +1,5 @@
 import type { ChannelCapabilities } from '../ChannelCapabilities';
+import type { ChannelConnector } from '../ChannelConnector';
 import {
   fingerprint,
   type ChannelContext,
@@ -7,6 +8,16 @@ import {
 import type { SalesChannel } from '../models/SalesChannel';
 import type { SalesChannelRecord } from '../models/SalesChannelRecord';
 import type { SalesChannelRefund } from '../models/SalesChannelRefund';
+
+/** Classifies an unposted, included order identically in the register and at approval. */
+export function orderPostingStatus(
+  connector: Pick<ChannelConnector, 'isWaiting'>,
+  sourceStatus: string,
+  issues: readonly string[],
+): 'waiting' | 'review' | 'ready' {
+  if (connector.isWaiting(sourceStatus)) return 'waiting';
+  return issues.length ? 'review' : 'ready';
+}
 
 /**
  * Bind the review to the store, settings and exact generation of sale and refund documents.

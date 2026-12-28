@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import type { SalesChannelProvider } from '@/modules/SalesChannels/models/SalesChannel';
+import type { SalesChannelProvider } from '@/modules/SalesChannels/ChannelIdentifiers';
 import { isMissingChannelSchema } from '@/modules/SalesChannels/utils/isMissingChannelSchema';
 import type { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';

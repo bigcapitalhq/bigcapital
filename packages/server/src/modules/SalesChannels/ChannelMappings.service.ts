@@ -13,6 +13,7 @@ import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { currencyDecimals } from './ChannelMoney';
+import { channelGatewayId, validChannelExternalId } from './ChannelIdentifiers';
 import { acceptsPaymentAccount } from './ChannelPayments';
 import type { ChannelMappingsDto } from './SalesChannel.dto';
 import type { ChannelContext } from './ChannelOrderPreview';
@@ -110,6 +111,13 @@ export class ChannelMappingsService {
     const methods = new Set<string>();
     const clearingMethods = new Map<number, string>();
     for (const gateway of mappings.gateways) {
+      if (
+        !channelGatewayId.test(gateway.method) ||
+        !rules.gatewayKey.test(gateway.method)
+      )
+        mappingIssues.push(
+          'Select a payment method from the current sales channel.',
+        );
       clearingMethods.set(gateway.clearingAccountId, gateway.method);
       methods.add(gateway.method);
     }
@@ -128,7 +136,9 @@ export class ChannelMappingsService {
       .select('id', 'accountType');
     for (const account of accounts) {
       const method = clearingMethods.get(account.id);
-      if (method && acceptsPaymentAccount(method, account.accountType))
+      // Unknown gateways may be mapped to a bank, but their orders still require review.
+      const kind = rules.paymentMethods.get(method)?.kind ?? 'clearing';
+      if (method && acceptsPaymentAccount(kind, account.accountType))
         clearingMethods.delete(account.id);
       if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
@@ -145,7 +155,7 @@ export class ChannelMappingsService {
     const sourceIds = new Set<string>();
     const taxIds = new Set<number>();
     for (const rate of mappings.taxes) {
-      if (!rules.taxKey.test(rate.rateId))
+      if (!validChannelExternalId(rate.rateId, rules.taxKey))
         mappingIssues.push('Select a tax rate from the current sales channel.');
       sourceIds.add(rate.rateId);
       taxIds.add(rate.taxRateId);

@@ -22,10 +22,10 @@ const sale: ChannelSale = {
   customerId: 42,
   branchId: 2,
   clearingAccountId: 101,
-  method: 'woocommerce_payments',
+  paymentKind: 'clearing',
   currency: 'USD',
   date: '2026-07-15',
-  reference: 'WooCommerce:1:123',
+  reference: 'Store:1:123',
   transactionId: 'pay_90',
   total: 110,
   lines: [
@@ -312,10 +312,10 @@ async function checkCashAccount() {
   rows.accounts[0].accountType = 'cash';
   await expect(service.post(sale, trx)).rejects.toThrow(/account type/);
   expect(invoices.createSaleInvoice).not.toHaveBeenCalled();
-  const cash = {
+  const cash: ChannelSale = {
     ...sale,
-    method: 'cod',
-    transactionId: 'WooCommerce 1 #123 COD',
+    paymentKind: 'cashOnDelivery',
+    transactionId: 'Store 1 #123 CASH',
   };
   await service.post(cash, trx);
   expect(payments.createPaymentReceived).toHaveBeenCalledWith(

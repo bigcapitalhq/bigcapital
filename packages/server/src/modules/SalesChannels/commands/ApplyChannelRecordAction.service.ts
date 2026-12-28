@@ -11,6 +11,7 @@ import { ClsService } from 'nestjs-cls';
 import type { Knex } from 'knex';
 import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import type { ChannelConnector } from '../ChannelConnector';
+import { validChannelExternalId } from '../ChannelIdentifiers';
 import { ChannelMappingsService } from '../ChannelMappings.service';
 import { planOrder, trackedSaleHash } from '../ChannelOrderPreview';
 import { canPost } from '../ChannelPayments';
@@ -18,6 +19,7 @@ import { ChannelPostingService } from '../ChannelPosting.service';
 import { ChannelProductService } from '../ChannelProduct.service';
 import {
   isPosted,
+  orderPostingStatus,
   reviewedOrder,
   revision,
 } from '../utils/ChannelRecordReview.utils';
@@ -69,6 +71,13 @@ export class ApplyChannelRecordActionService {
     connector: ChannelConnector,
     ability: Ability,
   ) {
+    if (
+      body.refundId !== undefined &&
+      !validChannelExternalId(body.refundId, connector.rules.refundKey)
+    )
+      throw new BadRequestException(
+        'Select a refund from the current sales channel.',
+      );
     if (body.action === 'post' && !canPost(ability))
       throw new ForbiddenException(
         'Creating invoices and payments requires both permissions.',
@@ -187,7 +196,7 @@ export class ApplyChannelRecordActionService {
             trx,
             row,
             snapshot,
-            connector.invoiceReference(current.id, row.orderId),
+            connector,
             body.action === 'confirmRefund'
               ? { refundId: body.refundId, refundDate: body.refundDate }
               : undefined,
@@ -200,6 +209,7 @@ export class ApplyChannelRecordActionService {
           );
         if (
           row.excluded ||
+          snapshot.sourceStatus !== fresh.sourceStatus ||
           snapshot.sourceHash !== fresh.sourceHash ||
           (snapshot.customerId && snapshot.guestHash !== fresh.guestHash)
         )
@@ -235,7 +245,13 @@ export class ApplyChannelRecordActionService {
           context,
           connector.invoiceReference(current.id, row.orderId),
         );
-        if (issues.length) throw new ConflictException(issues.join(' '));
+        if (
+          orderPostingStatus(connector, snapshot.sourceStatus, issues) !==
+          'ready'
+        )
+          throw new ConflictException(
+            issues.join(' ') || 'Waiting for payment confirmation.',
+          );
         const paymentClaim = connector.transactionClaim(sale.transactionId);
         if (
           await this.salesChannelRecordModel()
@@ -253,7 +269,7 @@ export class ApplyChannelRecordActionService {
           : snapshot.financialHash;
         if (snapshot.refunds?.length) {
           Object.assign(row, links, { postedHash });
-          await this.refunds.apply(trx, row, snapshot, sale.reference);
+          await this.refunds.apply(trx, row, snapshot, connector);
         }
         await this.salesChannelRecordModel()
           .query(trx)

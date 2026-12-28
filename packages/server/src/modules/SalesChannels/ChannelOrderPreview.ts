@@ -16,7 +16,8 @@ import {
   type ChannelSale,
 } from './utils/ChannelPosting.utils';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
-import { paymentReference } from './ChannelPayments';
+import { validChannelExternalId } from './ChannelIdentifiers';
+import { resolvePayment } from './ChannelPayments';
 
 export type ChannelItem = Pick<Item, 'id' | 'inventoryTracking'>;
 
@@ -141,6 +142,19 @@ export function planOrder(
     );
   if (!context.productItems && !mappings?.confirmNonInventory)
     issues.add('Confirm non-inventory sales in the channel mappings.');
+  if (
+    order.refunds?.some(
+      /** Reject invalid source IDs before creating a sale with an unpostable refund. */
+      (refund) => !validChannelExternalId(refund.id, context.rules.refundKey),
+    )
+  )
+    issues.add('Check the refund IDs for this sales channel.');
+  const payment = resolvePayment(order, reference, context.rules);
+  // Keep the connector's specific review reason when it already identified an issue.
+  if (payment.kind === 'unsupported' && !order.issues.length)
+    issues.add('This payment method requires manual review.');
+  if (!payment.reference?.trim())
+    issues.add('The payment reference is missing or invalid.');
   const gateway = mappings?.gateways.find(
     /**
      * Select the account assigned to this exact payment method.
@@ -149,7 +163,7 @@ export function planOrder(
   );
   if (!gateway)
     issues.add(
-      order.method === 'cod'
+      payment.kind === 'cashOnDelivery'
         ? 'Map cash on delivery to a cash or bank account.'
         : 'Map the payment method to a clearing account.',
     );
@@ -211,11 +225,11 @@ export function planOrder(
     customerId: order.customerId ?? mappings?.customerId,
     branchId: mappings?.branchId,
     clearingAccountId: gateway?.clearingAccountId,
-    method: order.method,
+    paymentKind: payment.kind,
     currency,
     date: order.date,
     reference,
-    transactionId: paymentReference(order, reference),
+    transactionId: payment.reference,
     total: order.total,
     lines,
   };

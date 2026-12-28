@@ -18,6 +18,7 @@ import {
   up as addStores,
   down as restoreSingleStore,
 } from '@/database/tenant/migrations/20261224190000_allow_multiple_sales_channels';
+import { wooCommerceProvider } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceRules';
 import { storeUrlHash } from '@/modules/SalesChannels/storeUrlHash';
 import type { PartialModelObject } from 'objection';
 import { AccountsSettingsService } from '@/modules/Accounts/AccountsSettings.service';
@@ -947,6 +948,12 @@ async function checkOrderPages(
   const searched = await recordPage({ search: original[2].transactionId });
   expect(searched.pagination.total).toBe(1);
   expect(searched.data).toEqual([original[2]]);
+  for (const search of ['Cash on delivery', 'الدفع عند الاستلام']) {
+    expect((await recordPage({ search })).data).toEqual([original[2]]);
+  }
+  expect((await recordPage({ search: 'WooPayments' })).data).toEqual(
+    original.slice(0, 2),
+  );
   const options = await request(app.getHttpServer())
     .get(route + '/mapping-options')
     .query({ channel_id: channelId })
@@ -2127,17 +2134,29 @@ async function undoRefundedOrder() {
   try {
     const bank = await createBankAccount();
     const customerId = await createCustomer(sale.currency);
+    const taxRateId = await createTaxRate(10);
+    const mappings = {
+      ...target,
+      ...connected.body.mappings,
+      customer_id: customerId,
+      confirm_non_inventory: true,
+      gateways: [{ method: sale.payment_method, clearing_account_id: bank }],
+      taxes: [{ rate_id: '7', tax_rate_id: taxRateId }],
+    };
+    for (const invalid of [
+      { taxes: [{ rate_id: 'tax-us', tax_rate_id: taxRateId }] },
+      { gateways: [{ method: 'test/payment', clearing_account_id: bank }] },
+    ]) {
+      await request(app.getHttpServer())
+        .put(route + '/mappings')
+        .set(authHeaders())
+        .send({ ...mappings, ...invalid })
+        .expect(400);
+    }
     await request(app.getHttpServer())
       .put(route + '/mappings')
       .set(authHeaders())
-      .send({
-        ...target,
-        ...connected.body.mappings,
-        customer_id: customerId,
-        confirm_non_inventory: true,
-        gateways: [{ method: sale.payment_method, clearing_account_id: bank }],
-        taxes: [{ rate_id: '7', tax_rate_id: await createTaxRate(10) }],
-      })
+      .send(mappings)
       .expect(200);
     const synced = await post(route + '/sync', target).expect(200);
     const [ready] = await recordsAfter(synced);
@@ -3528,6 +3547,12 @@ async function approveSale(currency = '', cashOnDelivery = false) {
         refund_id: String(manual.id),
         refund_date: credited.refunds[0].date,
       };
+      const reads = reread.mock.calls.length;
+      await post(action, {
+        ...confirmation,
+        refund_id: 'gid://test/Refund/9007199254740993',
+      }).expect(400);
+      expect(reread).toHaveBeenCalledTimes(reads);
       await post(action, { ...confirmation, confirmed: false }).expect(400);
       await post(action, { ...confirmation, refund_date: '2000-01-01' }).expect(
         409,
@@ -3623,7 +3648,7 @@ async function migrateSingleStore() {
     await addCursor(db);
     const address = storeUrl + '/' + 'a'.repeat(950);
     const original = {
-      provider: 'woocommerce' as const,
+      provider: wooCommerceProvider.id,
       name: 'Original',
       storeUrl: address,
       credentials: 'encrypted-envelope',

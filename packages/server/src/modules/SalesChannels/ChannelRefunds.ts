@@ -9,6 +9,8 @@ import {
   type OrderSnapshot,
 } from './ChannelOrderPreview';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
+import type { ChannelRules } from './ChannelConnector';
+import { validChannelExternalId } from './ChannelIdentifiers';
 import type { SalesChannelRefund } from './models/SalesChannelRefund';
 
 type RefundClaim = Pick<SalesChannelRefund, 'refundId' | 'creditHash'>;
@@ -53,7 +55,11 @@ export function creditHash(refund: ChannelRefund) {
 /**
  * Checks the complete refund history before creating any new financial document.
  */
-export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
+export function validateRefunds(
+  order: OrderSnapshot,
+  claims: RefundClaim[],
+  rules: ChannelRules,
+) {
   const refunds = order.refunds ?? [];
   const ids = new Set<string>();
   const precision = Math.min(currencyDecimals(order.currency), ledgerDecimals);
@@ -66,7 +72,7 @@ export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
   let total = bignumber(0);
   for (const refund of refunds) {
     if (
-      !refund.id ||
+      !validChannelExternalId(refund.id, rules.refundKey) ||
       ids.has(refund.id) ||
       refund.amount <= 0 ||
       !Number.isFinite(refund.amount) ||

@@ -1,7 +1,8 @@
 import type { ChannelCapabilities } from './ChannelCapabilities';
 import type { OrderSnapshot, previewWindow } from './ChannelOrderPreview';
 import type { ChannelPreviewDto, SalesChannelDto } from './SalesChannel.dto';
-import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
+import type { SalesChannelProvider } from './ChannelIdentifiers';
+import type { SalesChannel } from './models/SalesChannel';
 
 /** Restrict a posting check to a webhook order or the register rows just restored. */
 export type ChannelAutoPostSelection =
@@ -18,13 +19,32 @@ export interface ChannelProduct {
   sellDescription?: string;
 }
 
+/**
+ * Keep provider gateway IDs in snapshots and derive their accounting treatment at review time.
+ */
+export type ChannelPaymentMethod = {
+  readonly label: string;
+  readonly searchAliases?: readonly string[];
+} & (
+  | { readonly kind: 'clearing' }
+  | { readonly kind: 'cashOnDelivery'; readonly referenceSuffix: string }
+);
+
+export type ChannelPaymentKind = ChannelPaymentMethod['kind'] | 'unsupported';
+
 /** Provider-specific evidence used by both preview and locked approval. */
 export interface ChannelRules {
   readonly name: string;
   readonly taxKey: RegExp;
+  readonly refundKey: RegExp;
+  readonly gatewayKey: RegExp;
+  readonly paymentMethods: ReadonlyMap<string, ChannelPaymentMethod>;
 }
 
-/** Provides normalized evidence for previews, incremental sync and approval. */
+/**
+ * Provides normalized evidence for previews, incremental sync and approval.
+ * Flag split payments and other unsupported financial scenarios in the snapshot's issues.
+ */
 export interface ChannelOrderSource {
   /** Reads a complete channel preview before the shared register takes any locks. */
   scan(store: SalesChannel, body: ChannelPreviewDto): Promise<OrderSnapshot[]>;
@@ -50,10 +70,8 @@ export interface ChannelStockProvider {
 }
 
 /** The authenticated controller supplies a connector, never a provider selected by request data. */
-export interface ChannelConnector<
-  Provider extends string = SalesChannelProvider,
-> {
-  readonly provider: Provider;
+export interface ChannelConnector {
+  readonly provider: SalesChannelProvider;
   readonly capabilities: ChannelCapabilities;
   readonly orders: ChannelOrderSource;
   readonly products?: ChannelProductSource;

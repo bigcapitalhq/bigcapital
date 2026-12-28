@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import knex, { type Knex } from 'knex';
 import { knexSnakeCaseMappers, type Model } from 'objection';
+import { testConnector } from '../../../test/_utils/testConnector';
 import { BaseQueryBuilder } from '@/models/Model';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { MatchedBankTransaction } from '../BankingMatching/models/MatchedBankTransaction';
@@ -18,6 +19,8 @@ const config = { client: 'mysql2', ...knexSnakeCaseMappers() };
 const db = knex(config);
 const trx = knex(config) as Knex.Transaction;
 
+const { rules } = testConnector('test-store');
+
 /** Isolate each command's tenant queries. */
 afterEach(() => {
   jest.restoreAllMocks();
@@ -33,7 +36,7 @@ afterAll(async () => {
  */
 function setup() {
   const source = {
-    id: '41',
+    id: 'gid://test/Refund/9007199254740993',
     date: '2026-10-02',
     paid: false,
     amount: 22,
@@ -56,7 +59,7 @@ function setup() {
     refunds: [source],
   } as OrderSnapshot;
   const row = SalesChannelRecord.fromJson({ id: 31, channelId: 7 });
-  const reference = 'WooCommerce 7 #93';
+  const reference = 'Test 7 #93';
   const original = {
     customerId: 3,
     clearingAccountId: 10,
@@ -75,7 +78,7 @@ function setup() {
   });
   const credit = {
     id: 8,
-    referenceNo: reference + ' refund #41',
+    referenceNo: reference + ' refund #' + source.id,
     openedAt: source.date,
     creditNoteDate: source.date,
     customerId: 3,
@@ -141,7 +144,7 @@ function setup() {
    * Execute exactly the claims held by the parent order command.
    */
   function undo(claims = [claim]) {
-    return service.undo(trx, row, order, reference, original, claims);
+    return service.undo(trx, row, order, reference, original, claims, rules);
   }
   return {
     claim,

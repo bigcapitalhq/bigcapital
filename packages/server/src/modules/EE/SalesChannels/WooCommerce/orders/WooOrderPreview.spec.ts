@@ -146,6 +146,10 @@ function plan(input: WooOrder, settings = context) {
  * Covers recognition dates, line amounts, and rate identity.
  */
 function approvedSale() {
+  // Retain the pre-abstraction fingerprint for already posted WooPayments orders.
+  expect(snapshotOrder(order(), [], context.timezone).financialHash).toBe(
+    '78d76b972414a6ead85fddfdf59c588ed5ea02fd892d8c863d8120294da86569',
+  );
   const { sale, issues } = plan(order());
   expect(issues).toEqual([]);
   expect(sale.date).toBe('2026-03-14');
@@ -243,10 +247,20 @@ function cashOnDelivery() {
       gateways: [{ method: 'cod', clearingAccountId: 8 }],
     },
   };
-  const result = plan(input, settings);
+  // Historical cash sales store the raw gateway and an empty transaction ID.
+  const saved = JSON.parse(
+    JSON.stringify(snapshotOrder(input, [], context.timezone, range)),
+  );
+  expect(saved).toMatchObject({
+    method: 'cod',
+    transactionId: '',
+    financialHash:
+      '2123912209c44ad4bcd2d8ad8faab14a5d0a333b2233eef3838103b1564d1759',
+  });
+  const result = planOrder(saved, settings, 'WooCommerce 1 #123');
   expect(result.issues).toEqual([]);
   expect(result.sale).toMatchObject({
-    method: 'cod',
+    paymentKind: 'cashOnDelivery',
     clearingAccountId: 8,
     transactionId: 'WooCommerce 1 #123 COD',
   });

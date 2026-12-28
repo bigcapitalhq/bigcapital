@@ -1,6 +1,5 @@
 import { BaseModel } from '@/models/Model';
-
-export type SalesChannelProvider = 'woocommerce';
+import type { SalesChannelProvider } from '../ChannelIdentifiers';
 
 /** Stores one provider connection and its reviewed accounting settings in a tenant. */
 export class SalesChannel extends BaseModel {

@@ -79,6 +79,17 @@ function fixture() {
   return { connector, store, channels, queue, autoPostQueue, cls };
 }
 
+/** Reconnecting a store must preserve existing payment claims for both types of receipt. */
+it('keeps the original WooCommerce transaction claims', () => {
+  const { connector } = fixture();
+  expect(connector.transactionClaim('ch_verified')).toBe(
+    'd7a3e8446ddd7679fe3a1c5574b9ffa31835f5e361969dcb8ade133c415a53e5',
+  );
+  expect(connector.transactionClaim('WooCommerce 1 #123 COD')).toBe(
+    '9fe1135de8f4c6b97e265b8f29202eda97fd1b1b0d081d638dc02072a260fe5b',
+  );
+});
+
 /** No direct connector operation can consume a store owned by a different provider. */
 it('refuses foreign stores before source reads or disconnects', async () => {
   const { connector, store, channels } = fixture();

@@ -1,12 +1,31 @@
-import type { ChannelConnector } from '@/modules/SalesChannels/ChannelConnector';
+import { channelProviderId } from '@/modules/SalesChannels/ChannelIdentifiers';
+import type {
+  ChannelConnector,
+  ChannelPaymentMethod,
+} from '@/modules/SalesChannels/ChannelConnector';
 
 /** Supplies an isolated order-only adapter with no network, queues or optional features. */
-export function testConnector<Provider extends string>(
-  provider: Provider,
-): ChannelConnector<Provider> {
+export function testConnector(provider: string): ChannelConnector {
   return {
-    provider,
-    rules: { name: provider, taxKey: /^tax-[a-z]+$/ },
+    provider: channelProviderId(provider),
+    rules: {
+      name: provider,
+      taxKey: /^tax-[a-z]+$/,
+      refundKey: /^gid:\/\/test\/Refund\/\d+$/,
+      gatewayKey: /^[a-z-]+$/,
+      paymentMethods: new Map<string, ChannelPaymentMethod>([
+        ['card', { kind: 'clearing', label: 'Test Pay' }],
+        [
+          'collect',
+          {
+            kind: 'cashOnDelivery',
+            label: 'Pay at door',
+            searchAliases: ['Upon delivery'],
+            referenceSuffix: ' CASH',
+          },
+        ],
+      ]),
+    },
     capabilities: {
       webhooks: false,
       refunds: false,

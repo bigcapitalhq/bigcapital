@@ -6,7 +6,8 @@ import type {
   ChannelConnector,
 } from './ChannelConnector';
 import type { OrderSnapshot } from './ChannelOrderPreview';
-import type { SalesChannel, SalesChannelProvider } from './models/SalesChannel';
+import type { SalesChannelProvider } from './ChannelIdentifiers';
+import type { SalesChannel } from './models/SalesChannel';
 import type {
   ChannelActionDto,
   ChannelBulkActionDto,

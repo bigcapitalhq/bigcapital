@@ -103,6 +103,7 @@ export class GetSalesChannelRecordsService {
     ) {
       return reviewedPage(
         query,
+        connector.rules,
         /** Review bounded batches when the filter needs calculated values. */
         async (offset, limit) =>
           review(await records.clone().offset(offset).limit(limit)),

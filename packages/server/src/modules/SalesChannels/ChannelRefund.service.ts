@@ -25,6 +25,7 @@ import type { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
+import type { ChannelConnector, ChannelRules } from './ChannelConnector';
 import { currencyDecimals } from './ChannelMoney';
 import {
   matchesPostedSale,
@@ -34,7 +35,7 @@ import {
 import { canPostChannelLine } from './utils/ChannelPosting.utils';
 import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelTrackingService } from './ChannelTracking.service';
-import { acceptsPaymentAccount, paymentReference } from './ChannelPayments';
+import { acceptsPaymentAccount, resolvePayment } from './ChannelPayments';
 import { canRefund, creditHash, validateRefunds } from './ChannelRefunds';
 import { isMissingChannelSchema } from './utils/isMissingChannelSchema';
 import type { SalesChannelRecord } from './models/SalesChannelRecord';
@@ -132,7 +133,7 @@ export class ChannelRefundService {
     trx: Knex.Transaction,
     row: SalesChannelRecord,
     snapshot: OrderSnapshot,
-    reference: string,
+    connector: ChannelConnector,
   ) {
     if (
       !row.actionBy ||
@@ -146,7 +147,7 @@ export class ChannelRefundService {
       /**
        * Restrict the posting identity and native model bindings to this order.
        */
-      () => this.apply(trx, row, snapshot, reference),
+      () => this.apply(trx, row, snapshot, connector),
       trx,
     );
   }
@@ -158,7 +159,7 @@ export class ChannelRefundService {
     trx: Knex.Transaction,
     row: SalesChannelRecord,
     order: OrderSnapshot,
-    reference: string,
+    connector: ChannelConnector,
     confirmation?: RefundConfirmation,
   ) {
     const actor = this.cls.get<number>('userId');
@@ -178,7 +179,7 @@ export class ChannelRefundService {
       .query(trx)
       .where({ recordId: row.id, channelId: row.channelId })
       .forUpdate();
-    validateRefunds(order, claims);
+    validateRefunds(order, claims, connector.rules);
     const metadata = await this.tenancy.getTenantMetadata();
     const timezone = metadata.timezone || 'UTC';
     if (metadata.baseCurrency !== order.currency || timezone !== order.timezone)
@@ -204,7 +205,14 @@ export class ChannelRefundService {
           'Check the manual refund and the date funds were returned.',
         );
     }
-    const original = await this.originalSale(trx, row, order, reference);
+    const reference = connector.invoiceReference(row.channelId, row.orderId);
+    const original = await this.originalSale(
+      trx,
+      row,
+      order,
+      reference,
+      connector.rules,
+    );
     for (const refund of order.refunds) {
       if (confirmation && confirmation.refundId !== refund.id) continue;
       if (
@@ -336,7 +344,9 @@ export class ChannelRefundService {
     row: SalesChannelRecord,
     order: OrderSnapshot,
     reference: string,
+    rules: ChannelRules,
   ): Promise<OriginalSale> {
+    const payment = resolvePayment(order, reference, rules);
     const sale = await this.paymentReceivedEntryModel()
       .query(trx)
       .alias('allocation')
@@ -348,7 +358,7 @@ export class ChannelRefundService {
         'invoice.currencyCode': order.currency,
         'payment.id': row.paymentId,
         'payment.amount': order.total,
-        'payment.referenceNo': paymentReference(order, reference),
+        'payment.referenceNo': payment.reference,
         'payment.currencyCode': order.currency,
         'allocation.paymentAmount': order.total,
       })
@@ -422,7 +432,7 @@ export class ChannelRefundService {
     let clearing = false;
     for (const account of accounts) {
       if (account.id === sale.depositAccountId)
-        clearing = acceptsPaymentAccount(order.method, account.accountType);
+        clearing = acceptsPaymentAccount(payment.kind, account.accountType);
       else if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
           account.accountType,

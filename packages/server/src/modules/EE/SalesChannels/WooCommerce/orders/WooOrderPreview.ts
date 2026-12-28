@@ -13,6 +13,7 @@ import {
   type previewWindow,
 } from '@/modules/SalesChannels/ChannelOrderPreview';
 import type { WooOrder, WooRefund } from '../types/WooCommerce.types';
+import { wooCommerceRules } from '../WooCommerceRules';
 import { orderRefunds } from './WooOrderRefunds';
 import { wooOrderCustomer } from './WooOrderCustomer';
 
@@ -155,12 +156,13 @@ export function snapshotOrder(
   if (!['processing', 'completed', 'refunded'].includes(order.status))
     issues.add('The order is not processing, completed or refunded.');
   if (!order.date_paid_gmt) issues.add('Waiting for payment confirmation.');
-  const cashOnDelivery = order.payment_method === 'cod';
+  const payment = wooCommerceRules.paymentMethods.get(order.payment_method);
+  const cashOnDelivery = payment?.kind === 'cashOnDelivery';
   if (cashOnDelivery && !['completed', 'refunded'].includes(order.status))
     issues.add(
       'Cash on delivery requires a completed order. Verify collection in WooCommerce and sync orders again.',
     );
-  if (!cashOnDelivery && order.payment_method !== 'woocommerce_payments')
+  if (!payment)
     issues.add(
       'This payment method requires manual review. Posting supports WooPayments and cash on delivery.',
     );
