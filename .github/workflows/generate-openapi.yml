@@ -131,7 +131,7 @@ jobs:
         if: steps.check-changes.outputs.has_changes == 'true'
         uses: peter-evans/create-pull-request@v6
         env:
-          # The pre-commit hook formats and stages files across the monorepo.
+          # Skip local Git hooks for the automated SDK commit.
           HUSKY: '0'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
