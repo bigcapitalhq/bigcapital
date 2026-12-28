@@ -5,13 +5,25 @@ import { Features } from '@/common/types/Features';
 import type { TenantConnectionFactory } from '@/modules/Analytics/services/TenantConnectionFactory';
 import type { EnterpriseLicenseService } from '@/modules/EnterpriseLicense/EnterpriseLicense.service';
 import type { FeaturesManager } from '@/modules/Features/FeaturesManager';
+import type { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import type { TenantModel } from '@/modules/System/models/TenantModel';
 import { TENANCY_DB_CONNECTION } from '@/modules/Tenancy/TenancyDB/TenancyDB.constants';
 import { ChannelConnectorRegistry } from '../../ChannelConnectorRegistry';
 import { testConnector } from '../../../../../../test/_utils/testConnector';
-import { WooCommerceJobContext } from '../services/WooCommerceJobContext.service';
+import { ChannelAutoPostProcessor } from '../../shared/processors/ChannelAutoPost.processor';
+import { ChannelJobContext } from '../../shared/processors/ChannelJobContext.service';
+import { ChannelSyncProcessor } from '../../shared/processors/ChannelSync.processor';
+import { ChannelAutoPostQueue } from '../../shared/queues/ChannelAutoPostQueue.service';
+import { ChannelSyncQueue } from '../../shared/queues/ChannelSyncQueue.service';
+import type { ChannelSyncService } from '../../shared/sync/ChannelSync.service';
+import { WooCommerceAutoPostProcessor } from './WooCommerceAutoPost.processor';
 import { WooCommerceSyncProcessor } from './WooCommerceSync.processor';
-import type { WooCommerceSyncService } from '../services/WooCommerceSync.service';
+import {
+  FIND_READY_JOB,
+  POST_ORDER_JOB,
+  WooCommerceAutoPostQueue,
+  type WooCommerceAutoPostJob,
+} from '../queues/WooCommerceAutoPostQueue.service';
 import {
   DISPATCH_JOB,
   SCAN_JOB,
@@ -56,10 +68,13 @@ function fixture() {
   const createTenantKnex = jest.fn().mockReturnValue(db);
   const hasAccess = jest.fn().mockReturnValue(true);
   const accessible = jest.fn().mockResolvedValue(true);
+  const dispatch = jest.fn();
   const syncStore = jest.fn();
   const syncStock = jest.fn();
   const connector = testConnector('woocommerce');
+  const other = testConnector('orders-only');
   const registry = new ChannelConnectorRegistry([
+    { feature: Features.WORKSPACES, connector: other },
     {
       feature: Features.WOOCOMMERCE,
       connector: {
@@ -67,10 +82,12 @@ function fixture() {
         capabilities: {
           ...connector.capabilities,
           webhooks: true,
+          automaticPosting: true,
           stockSync: true,
         },
         stock: { sync: syncStock },
         requestStockSync: jest.fn(),
+        requestAutoPost: jest.fn(),
       },
     },
   ]);
@@ -78,7 +95,7 @@ function fixture() {
     query: jest.fn().mockReturnValue(query),
   } as unknown as typeof TenantModel;
   const license = { hasAccess } as unknown as EnterpriseLicenseService;
-  const context = new WooCommerceJobContext(
+  const context = new ChannelJobContext(
     tenants,
     license,
     { createTenantKnex } as unknown as TenantConnectionFactory,
@@ -86,14 +103,17 @@ function fixture() {
     { accessible } as unknown as FeaturesManager,
     registry,
   );
-  const processor = new WooCommerceSyncProcessor(
-    tenants,
-    license,
-    context,
-    queue,
-    { sync: syncStore } as unknown as WooCommerceSyncService,
-  );
+  const syncProcessor = new ChannelSyncProcessor(tenants, license, context, {
+    sync: syncStore,
+    dispatch,
+  } as unknown as ChannelSyncService);
+  const processor = new WooCommerceSyncProcessor(queue, syncProcessor);
   return {
+    context,
+    connector: registry.require(queue.provider).connector,
+    other,
+    dispatch,
+    syncProcessor,
     bull,
     queue,
     cls,
@@ -240,7 +260,8 @@ it('skips inactive, incomplete or disabled workspaces after dispatch', async () 
 
 /** Verifies request state cannot leak into worker jobs or be altered by them. */
 it('scopes the tenant connection and settings to the job with no user identity', async () => {
-  const { processor, cls, query, syncStore, db, createTenantKnex } = fixture();
+  const { processor, connector, cls, query, syncStore, db, createTenantKnex } =
+    fixture();
   syncStore.mockImplementation(
     /**
      * Inspect the application context used by both remote reads and database writes.
@@ -270,7 +291,7 @@ it('scopes the tenant connection and settings to the job with no user identity',
   );
   expect(query.findOne).toHaveBeenCalledWith({ organizationId: 'shop' });
   expect(createTenantKnex).toHaveBeenCalledWith('shop');
-  expect(syncStore).toHaveBeenCalledWith(1, change);
+  expect(syncStore).toHaveBeenCalledWith(connector, 1, change);
   expect(db.destroy).toHaveBeenCalledTimes(1);
 });
 
@@ -282,4 +303,90 @@ it('never stores provider errors or secret material in failed jobs', async () =>
     /^WooCommerce order sync failed\.$/,
   );
   expect(db.destroy).toHaveBeenCalledTimes(1);
+});
+
+/** Only trusted queue bindings may select the connector and its feature. */
+it('dispatches and authorizes each provider independently of the payload', async () => {
+  const {
+    processor,
+    syncProcessor,
+    queue,
+    dispatch,
+    connector,
+    other,
+    accessible,
+    syncStore,
+    syncStock,
+  } = fixture();
+  const data = { organizationId: 'shop', provider: other.provider };
+  const job = { name: DISPATCH_JOB, data } as Job<typeof data>;
+  await processor.process(job);
+  expect(dispatch).toHaveBeenCalledWith(connector, queue);
+  expect(accessible).toHaveBeenLastCalledWith(Features.WOOCOMMERCE);
+
+  const otherQueue = new ChannelSyncQueue(
+    {} as Queue,
+    other.provider,
+    other.rules.name,
+    true,
+  );
+  await syncProcessor.process(otherQueue, job);
+  expect(dispatch).toHaveBeenLastCalledWith(other, otherQueue);
+  expect(accessible).toHaveBeenLastCalledWith(Features.WORKSPACES);
+
+  await syncProcessor.process(otherQueue, sync);
+  await syncProcessor.process(otherQueue, {
+    ...sync,
+    name: STOCK_JOB,
+  } as Job<WooCommerceSyncJob>);
+  expect(syncStore).not.toHaveBeenCalled();
+  expect(syncStock).not.toHaveBeenCalled();
+  await syncProcessor.process(otherQueue, {
+    ...sync,
+    data: { organizationId: 'shop', channelId: 1 },
+  } as Job<WooCommerceSyncJob>);
+  expect(syncStore).toHaveBeenCalledWith(other, 1, undefined);
+});
+
+/** Resolve both discovery and posting under the queue's own tenant feature on each delivery. */
+it('only posts ready revisions on the authorized posting queue and sanitizes failures', async () => {
+  const { context, connector, other, accessible, db } = fixture();
+  const ready = [{ id: 4, revision: 'abc' }];
+  const findReady = jest.fn().mockResolvedValue(ready);
+  const postAutomatically = jest.fn();
+  const processor = new ChannelAutoPostProcessor(context, {
+    findReady,
+    postAutomatically,
+  } as unknown as SalesChannelsApplication);
+  const bull = { addBulk: jest.fn() };
+  const queue = new WooCommerceAutoPostQueue(bull as unknown as Queue);
+  const worker = new WooCommerceAutoPostProcessor(queue, processor);
+  const otherQueue = new ChannelAutoPostQueue(
+    {} as Queue,
+    other.provider,
+    other.rules.name,
+  );
+  const selection = { orderId: '83' };
+  const data = { organizationId: 'shop', channelId: 1 };
+  const discover = {
+    name: FIND_READY_JOB,
+    data: { ...data, selection },
+  } as Job<WooCommerceAutoPostJob>;
+  await processor.process(otherQueue, discover);
+  expect(accessible).toHaveBeenLastCalledWith(Features.WORKSPACES);
+  expect(findReady).not.toHaveBeenCalled();
+  await worker.process(discover);
+  expect(findReady).toHaveBeenCalledWith(1, connector, selection);
+  const [[jobs]] = bull.addBulk.mock.calls;
+  const [post] = jobs;
+  expect(post.name).toBe(POST_ORDER_JOB);
+  accessible.mockResolvedValueOnce(false);
+  await worker.process(post);
+  expect(postAutomatically).not.toHaveBeenCalled();
+  postAutomatically.mockRejectedValueOnce(new Error('private response'));
+  await expect(worker.process(post)).rejects.toThrow(
+    /^WooCommerce automatic posting failed\.$/,
+  );
+  expect(postAutomatically).toHaveBeenCalledWith(1, connector, 4, 'abc');
+  expect(db.destroy).toHaveBeenCalledTimes(4);
 });

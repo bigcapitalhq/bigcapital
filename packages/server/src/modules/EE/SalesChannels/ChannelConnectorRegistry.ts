@@ -1,5 +1,6 @@
 import type { Features } from '@/common/types/Features';
 import type { ChannelConnector } from '@/modules/SalesChannels/ChannelConnector';
+import type { SalesChannelProvider } from '@/modules/SalesChannels/ChannelIdentifiers';
 
 /** Binds an installed adapter to the Enterprise feature checked in each tenant. */
 interface ChannelRegistration {
@@ -36,6 +37,15 @@ export class ChannelConnectorRegistry {
         );
       this.entries.set(provider, registration);
     }
+  }
+
+  /** Limit inventory event fan-out to registered providers that can publish stock. */
+  get stockProviders(): SalesChannelProvider[] {
+    const providers: SalesChannelProvider[] = [];
+    for (const { connector } of this.entries.values()) {
+      if (connector.capabilities.stockSync) providers.push(connector.provider);
+    }
+    return providers;
   }
 
   /** Fails closed if a worker requests a provider that has no registration. */

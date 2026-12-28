@@ -2,6 +2,7 @@ import type { Queue } from 'bullmq';
 import {
   FIND_READY_JOB,
   POST_ORDER_JOB,
+  WOOCOMMERCE_AUTO_POST_QUEUE,
   WooCommerceAutoPostQueue,
 } from './WooCommerceAutoPostQueue.service';
 
@@ -21,6 +22,16 @@ function fixture() {
   const queue = new WooCommerceAutoPostQueue(bull as unknown as Queue);
   return { bull, queue };
 }
+
+/** Keep the existing provider binding and job names for pending checks and orders. */
+it('uses the WooCommerce posting queue and job names', () => {
+  const { queue } = fixture();
+  expect(queue.provider).toBe('woocommerce');
+  expect(queue.providerName).toBe('WooCommerce');
+  expect(WOOCOMMERCE_AUTO_POST_QUEUE).toBe('woocommerce-auto-post');
+  expect(FIND_READY_JOB).toBe('find-ready');
+  expect(POST_ORDER_JOB).toBe('post-order');
+});
 
 /** Every trigger gets a fresh check, including a second notification for the same order. */
 it('queues independent checks and limits their payloads to the selection', async () => {
@@ -61,7 +72,7 @@ it('isolates posting jobs and never forwards the record contents', async () => {
   expect(jobs[0]).toEqual({
     name: POST_ORDER_JOB,
     data: { organizationId: 'shop', channelId: 2, recordId: 7, revision },
-    opts: { ...expectedRetries, jobId: expect.any(String) },
+    opts: { ...expectedRetries, jobId: `post-shop-2-7-${revision}` },
   });
   expect(jobs[5]).toEqual(jobs[0]);
   const ids = jobs.map(

@@ -39,7 +39,7 @@ import {
 } from '../dtos/WooCommerce.dto';
 import { WooCommerceConnector } from '../WooCommerceConnector';
 import { wooCommerceProvider } from '../WooCommerceRules';
-import { WooCommerceSyncService } from '../services/WooCommerceSync.service';
+import { ChannelSyncService } from '../../shared/sync/ChannelSync.service';
 
 @Controller('sales-channels/woocommerce')
 @ApiTags('Sales channels')
@@ -57,7 +57,7 @@ export class SalesChannelsController extends ChannelOperations {
   constructor(
     channels: SalesChannelsApplication,
     private readonly woo: WooCommerceConnector,
-    private readonly orderSync: WooCommerceSyncService,
+    private readonly orderSync: ChannelSyncService,
   ) {
     super(channels, woo);
   }
@@ -81,7 +81,7 @@ export class SalesChannelsController extends ChannelOperations {
     @Req() request: ChannelRequest,
     @Body() body: ChannelTargetDto,
   ) {
-    const channelId = await this.orderSync.syncNow(body?.channelId);
+    const channelId = await this.orderSync.syncNow(this.woo, body?.channelId);
     return this.register(request, channelId);
   }
 

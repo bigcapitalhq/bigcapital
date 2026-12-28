@@ -211,12 +211,12 @@ export class WooCommerceConnector implements ChannelConnector {
     }
   }
 
-  /** Enqueue the initial stock publication in the current organization. */
-  async requestStockSync(channelId: number) {
-    await this.syncQueue.enqueueStock(
-      this.tenancy.getOrganizationId(),
-      channelId,
-    );
+  /** Enqueue stock publication for the current organization or a committed inventory change. */
+  async requestStockSync(
+    channelId: number,
+    organizationId = this.tenancy.getOrganizationId(),
+  ) {
+    await this.syncQueue.enqueueStock(organizationId, channelId);
   }
 
   /** Apply the shared consent and scheduling rules to this WooCommerce connection. */
