@@ -4,10 +4,7 @@ import { usePaymentMadeFormContext } from './PaymentMadeFormProvider';
 import { transformToNewPageEntries, type PaymentMadeFormValues } from './utils';
 import type { BillPaymentNewPageEntriesResponse } from '@bigcapital/sdk-ts';
 import { usePaymentMadeNewPageEntries } from '@/hooks/query';
-import { randomNumber } from '@/utils';
-
-// Keep the disabled query key stable and separate from real vendor IDs.
-const PLACEHOLDER_VENDOR_ID = randomNumber(Number.MIN_SAFE_INTEGER, -1);
+import { isIdAssigned, UNASSIGNED_ID } from '@/utils';
 
 interface PaymentMadeInnerContextValue {
   newPageEntries: BillPaymentNewPageEntriesResponse | undefined;
@@ -37,8 +34,8 @@ function PaymentMadeInnerProvider({
   } = useFormikContext<PaymentMadeFormValues>();
 
   // Disable `usePaymentMadeNewPageEntries` until a vendor is selected for a new payment.
-  const vendorId = Number(selectedVendorId) || PLACEHOLDER_VENDOR_ID;
-  const isEnabled = isNewMode && Number.isSafeInteger(vendorId) && vendorId > 0;
+  const vendorId = Number(selectedVendorId) || UNASSIGNED_ID;
+  const isEnabled = isNewMode && isIdAssigned(vendorId);
   const {
     data: newPageEntries,
     isLoading: isNewEntriesLoading,

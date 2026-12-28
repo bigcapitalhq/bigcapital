@@ -568,6 +568,14 @@ export function randomNumber(min, max) {
   }
 }
 
+/** Keeps disabled query keys stable and separate from assigned customer and vendor IDs. */
+export const UNASSIGNED_ID = randomNumber(Number.MIN_SAFE_INTEGER, -1);
+
+/** Returns whether the value is a positive, safe integer ID. */
+export function isIdAssigned(id: unknown): boolean {
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0;
+}
+
 export function transformResponse(response) {
   return transformToCamelCase(response);
 }

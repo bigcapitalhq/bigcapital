@@ -7,10 +7,7 @@ import {
 } from './utils';
 import type { ReceivableSaleInvoicesResponse } from '@bigcapital/sdk-ts';
 import { useDueInvoices } from '@/hooks/query';
-import { randomNumber } from '@/utils';
-
-// Keep the disabled query key stable and separate from real customer IDs.
-const PLACEHOLDER_CUSTOMER_ID = randomNumber(Number.MIN_SAFE_INTEGER, -1);
+import { isIdAssigned, UNASSIGNED_ID } from '@/utils';
 
 interface PaymentReceiveInnerContextValue {
   dueInvoices: ReceivableSaleInvoicesResponse | undefined;
@@ -38,9 +35,8 @@ function PaymentReceiveInnerProvider({
   } = useFormikContext<PaymentReceiveFormValues>();
 
   // Disable `useDueInvoices` until a customer is selected for a new payment.
-  const customerId = Number(selectedCustomerId) || PLACEHOLDER_CUSTOMER_ID;
-  const isEnabled =
-    isNewMode && Number.isSafeInteger(customerId) && customerId > 0;
+  const customerId = Number(selectedCustomerId) || UNASSIGNED_ID;
+  const isEnabled = isNewMode && isIdAssigned(customerId);
   const {
     data: dueInvoices,
     isLoading: isDueInvoicesLoading,
