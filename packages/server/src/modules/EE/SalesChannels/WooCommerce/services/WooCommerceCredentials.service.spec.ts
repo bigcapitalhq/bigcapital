@@ -1,4 +1,8 @@
 import wooCommerceConfig from '@/common/config/woocommerce';
+import { channelProviderId } from '@/modules/SalesChannels/ChannelIdentifiers';
+import { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
+import { ChannelCredentialsService } from '../../shared/credentials/ChannelCredentials.service';
+import { wooCommerceProvider } from '../WooCommerceRules';
 import { WooCommerceCredentialsService } from './WooCommerceCredentials.service';
 
 const credentials = { consumerKey: 'ck_private', consumerSecret: 'cs_private' };
@@ -10,7 +14,11 @@ const context = 'workspace1:https://store.example';
  */
 function service(value: string) {
   const config = wooCommerceConfig({ SALES_CHANNELS_ENCRYPTION_KEY: value });
-  return new WooCommerceCredentialsService(config, { secret: undefined });
+  return new WooCommerceCredentialsService(
+    config,
+    { secret: undefined },
+    new ChannelCredentialsService(),
+  );
 }
 
 /** Verifies credentials round-trip without exposing plaintext. */
@@ -22,6 +30,33 @@ it('seals the pair with a fresh IV and omits unrelated fields', () => {
   expect(sealed).not.toContain('private');
   expect(sealed).not.toEqual(vault.encrypt(input, context));
   expect(vault.decrypt(sealed, context)).toEqual(credentials);
+});
+
+/** Read an existing signed installation and opaque route issued before the shared service existed. */
+it('opens WooCommerce v1 credentials and webhook routes without reconnecting', () => {
+  const vault = service(key);
+  const route = 'JPqJUtyki3QG-JHPm5E8Zf4c-kTFfDm6kU_4z7-GzBpvzNBLnTU';
+  const store = Object.assign(new SalesChannel(), {
+    provider: wooCommerceProvider.id,
+    storeUrl: 'https://store.example',
+    credentials:
+      'v1:h2tSjq9dT8SCHnAUqkap9VWj-iJZk7KcG3M66qlrutZn-3p_hOgmfBaiwp7F0-gJNLYD8RTEjpOEpECG0umxbAGOvgYN-y_fB586xSXtCACbrLWwumqghsuvgjkaG6sTnXdTBZMNA2DUacAh50UPqAk-MNs_2E5fNrOg-OvQRH3eCbFKSZkbyuiZMIzLbaSESOSfLOKmZZpzx8BhN95F7RdzF-wrJWLsz_YSfTWnqjfXkuDcR6AQSi4O-DnXKRiYhG8cwE2Vd5gD6AjeQ9gVd0hALrDN7mZXx4pjcptxkpSSEquxq5yK59UbsymEq7jVAVh5vRVW_qY4mjpJ4hPwfZmrCiJD7E37uGsgmR9KrJSaOVX-',
+  });
+  expect(vault.webhookOrganization(route)).toBe('workspace1');
+  expect(vault.decryptStore(store, 'workspace1')).toEqual({
+    ...credentials,
+    signed: true,
+    webhooks: {
+      deliveryUrl: 'https://books.example/hooks/' + route,
+      secret: 'test-only',
+      ids: { 'order.created': 22, 'order.updated': 23 },
+    },
+  });
+  Object.assign(store, { provider: channelProviderId('test-store') });
+  expect(
+    /** Reusing an encrypted payload cannot change the connector that owns it. */
+    () => vault.decryptStore(store, 'workspace1'),
+  ).toThrow('another sales channel');
 });
 
 /** Checks authenticated scope, version and integrity. */
@@ -91,10 +126,21 @@ it('uses the existing application secret only for local development', () => {
    */
   function vault(overrides: NodeJS.ProcessEnv = {}) {
     const env = { ...settings, ...overrides };
-    return new WooCommerceCredentialsService(wooCommerceConfig(env), {
-      secret: env.APP_JWT_SECRET,
-    });
+    return new WooCommerceCredentialsService(
+      wooCommerceConfig(env),
+      {
+        secret: env.APP_JWT_SECRET,
+      },
+      new ChannelCredentialsService(),
+    );
   }
+  // Keep the original provider-specific key derivation for existing loopback stores.
+  expect(
+    vault().decrypt(
+      'v1:i72AB21DvZWoGowe72vbutxLFGv5JNIeo_8Ik6AkuoSF-efGlGpOB27L_9LOJLrupwMZwEZAJwk-GwkUKNB5Fz458Lju0RPiilwRiZ2VHwqaa45NBs4',
+      vault().storeContext('workspace1', 'https://store.example'),
+    ),
+  ).toEqual(credentials);
   const sealed = vault().encrypt(credentials, context);
   expect(vault().decrypt(sealed, context)).toEqual(credentials);
   for (const overrides of [

@@ -10,6 +10,11 @@ import { SalesChannelsModule } from '@/modules/SalesChannels/SalesChannels.modul
 import { TenancyModule } from '@/modules/Tenancy/Tenancy.module';
 import { ChannelConnectorRegistry } from './ChannelConnectorRegistry';
 import { ConnectorLicenseGuard } from './ConnectorLicenseGuard';
+import { ChannelConnectionService } from './shared/connections/ChannelConnection.service';
+import { ChannelConnectionValidator } from './shared/connections/ChannelConnectionValidator';
+import { ChannelCredentialsService } from './shared/credentials/ChannelCredentials.service';
+import { ChannelDefaultMappingsService } from './shared/mappings/ChannelDefaultMappings.service';
+import { ChannelPreferencesService } from './shared/preferences/ChannelPreferences.service';
 import { WooCommerceClient } from './WooCommerce/client/WooCommerce.client';
 import { WooCommerceCallbackController } from './WooCommerce/controllers/WooCommerceCallback.controller';
 import { SalesChannelsController } from './WooCommerce/controllers/WooCommerceChannel.controller';
@@ -28,7 +33,6 @@ import {
 } from './WooCommerce/queues/WooCommerceSyncQueue.service';
 import { WooCommerceAuthorizationService } from './WooCommerce/services/WooCommerceAuthorization.service';
 import { WooCommerceCredentialsService } from './WooCommerce/services/WooCommerceCredentials.service';
-import { WooCommerceDefaultMappings } from './WooCommerce/services/WooCommerceDefaultMappings.service';
 import { WooCommerceJobContext } from './WooCommerce/services/WooCommerceJobContext.service';
 import { WooCommerceStockService } from './WooCommerce/services/WooCommerceStock.service';
 import { WooCommerceSyncService } from './WooCommerce/services/WooCommerceSync.service';
@@ -71,7 +75,11 @@ import { wooCommerceProvider } from './WooCommerce/WooCommerceRules';
           { connector: woo, feature: wooCommerceProvider.feature },
         ]),
     },
-    WooCommerceDefaultMappings,
+    ChannelConnectionService,
+    ChannelConnectionValidator,
+    ChannelCredentialsService,
+    ChannelDefaultMappingsService,
+    ChannelPreferencesService,
     WooCommerceJobContext,
     WooCommerceAutoPostQueue,
     WooCommerceAutoPostProcessor,

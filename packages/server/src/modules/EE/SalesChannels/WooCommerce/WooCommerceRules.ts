@@ -1,5 +1,6 @@
 import { Features } from '@/common/types/Features';
 import { channelProviderId } from '@/modules/SalesChannels/ChannelIdentifiers';
+import type { ChannelDefaultNames } from '../shared/mappings/ChannelDefaultMappings.service';
 import type {
   ChannelPaymentMethod,
   ChannelRules,
@@ -10,6 +11,14 @@ export const wooCommerceProvider = {
   id: channelProviderId('woocommerce'),
   feature: Features.WOOCOMMERCE,
 } as const;
+
+/** Retain the customer and income account names shared by existing WooCommerce stores. */
+export const wooCommerceDefaultNames: ChannelDefaultNames = {
+  customer: 'WooCommerce Customers',
+  sales: 'WooCommerce Sales Income',
+  shipping: 'WooCommerce Shipping Income',
+  fee: 'WooCommerce Fee Income',
+};
 
 /** WooCommerce uses numeric tax and refund IDs and two verified payment methods. */
 export const wooCommerceRules: ChannelRules = {

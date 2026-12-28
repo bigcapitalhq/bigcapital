@@ -70,6 +70,7 @@ function fixture() {
           stockSync: true,
         },
         stock: { sync: syncStock },
+        requestStockSync: jest.fn(),
       },
     },
   ]);

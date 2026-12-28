@@ -8,6 +8,9 @@ import type { ClsService } from 'nestjs-cls';
 import type { SalesChannel } from '@/modules/SalesChannels/models/SalesChannel';
 import type { SalesChannelsApplication } from '@/modules/SalesChannels/SalesChannelsApplication.service';
 import type { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
+import { ChannelConnectionService } from '../shared/connections/ChannelConnection.service';
+import { ChannelConnectionValidator } from '../shared/connections/ChannelConnectionValidator';
+import { ChannelPreferencesService } from '../shared/preferences/ChannelPreferences.service';
 import { WooCommercePreferencesDto } from './dtos/WooCommerce.dto';
 import { WooCommerceOrderSource } from './orders/WooCommerceOrderSource';
 import { WooCommerceProductSource } from './orders/WooCommerceProductSource';
@@ -58,23 +61,29 @@ function fixture() {
   };
   const queue = { enqueueStore: jest.fn(), enqueueStock: jest.fn() };
   const autoPostQueue = { enqueueCheck: jest.fn() };
+  const application = channels as unknown as SalesChannelsApplication;
+  const tenancy = {
+    getOrganizationId: jest.fn().mockReturnValue('shop'),
+  } as unknown as TenancyContext;
   const connector = new WooCommerceConnector(
-    jest.fn(),
     new WooCommerceOrderSource(null, null, null),
     new WooCommerceProductSource(jest.fn(), null, null, null),
     null,
-    {
-      getOrganizationId: jest.fn().mockReturnValue('shop'),
-    } as unknown as TenancyContext,
+    tenancy,
     cls as unknown as ClsService,
     null,
     null,
     null,
-    channels as unknown as SalesChannelsApplication,
+    new ChannelConnectionService(jest.fn(), application, tenancy, null),
+    new ChannelConnectionValidator(jest.fn(), application),
+    new ChannelPreferencesService(
+      application,
+      tenancy,
+      cls as unknown as ClsService,
+    ),
     { retire: jest.fn() } as unknown as WooCommerceWebhooksService,
     queue as unknown as WooCommerceSyncQueue,
     autoPostQueue as unknown as WooCommerceAutoPostQueue,
-    null,
   );
   return { connector, store, channels, queue, autoPostQueue, cls };
 }

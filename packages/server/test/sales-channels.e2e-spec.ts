@@ -633,10 +633,47 @@ async function authorizeStore() {
     await post(finish, stale.approval).expect(409);
     expect(probe).toHaveBeenCalledTimes(1);
     expect((await state()).version).toBe(connected.body.version);
+
+    // A concurrent settings change after preflight must roll back the new installation.
+    const db = await getTenantDb();
+    const { id, version } = connected.body;
+    const original = await SalesChannel.query(db).findById(id);
+    const rotation = await beginAuthorization(version, storeUrl, id);
+    await deliverKeys(rotation.callback).expect(200);
+    probe.mockImplementationOnce(
+      /** Simulate another administrator pausing the store while the remote check runs. */
+      async () => {
+        await post(route + '/status', {
+          channel_id: id,
+          version,
+          status: 'paused',
+        }).expect(200);
+      },
+    );
+    const enqueue = jest.mocked(app.get(WooCommerceSyncQueue).enqueueStore);
+    enqueue.mockClear();
+    await post(finish, rotation.approval).expect(409);
+    const unchanged = await SalesChannel.query(db).findById(id);
+    expect(unchanged).toMatchObject({
+      status: 'paused',
+      version: version + 1,
+      credentials: original.credentials,
+      webhookRoute: original.webhookRoute,
+      mappings: original.mappings,
+    });
+    expect(enqueue).not.toHaveBeenCalled();
+    const replacementUrl = create.mock.calls[2][3];
+    expect(replacementUrl).not.toBe(url);
+    expect(remove).toHaveBeenCalledTimes(2);
+    for (const call of remove.mock.calls) expect(call[3]).toBe(replacementUrl);
+    // Disconnect must still retire the two original subscriptions separately.
+    remove.mockClear();
   } finally {
     await disconnectTestStore();
   }
   expect(remove).toHaveBeenCalledTimes(2);
+  for (const call of remove.mock.calls)
+    expect(call[3]).toBe(create.mock.calls[0][3]);
   expect((await state()).webhooksEnabled).toBe(false);
 }
 it(
