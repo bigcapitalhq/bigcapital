@@ -65,6 +65,7 @@ import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.modu
 import { LedgerModule } from '../Ledger/Ledger.module';
 import { BankRulesModule } from '../BankRules/BankRules.module';
 import { BankAccountsModule } from '../BankingAccounts/BankAccounts.module';
+import { BankStatementOCRImportModule } from '../BankStatementOCRImport/BankStatementOCRImport.module';
 import { BankingTransactionsExcludeModule } from '../BankingTransactionsExclude/BankingTransactionsExclude.module';
 import { BankingTransactionsRegonizeModule } from '../BankingTranasctionsRegonize/BankingTransactionsRegonize.module';
 import { BankingMatchingModule } from '../BankingMatching/BankingMatching.module';
@@ -245,6 +246,7 @@ import { IdempotencyRetentionModule } from '../Idempotency/IdempotencyRetention.
     PaymentsReceivedModule,
     LedgerModule,
     BankAccountsModule,
+    BankStatementOCRImportModule,
     BankRulesModule,
     BankingTransactionsExcludeModule,
     BankingTransactionsRegonizeModule,

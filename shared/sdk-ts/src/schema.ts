@@ -4735,6 +4735,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/accounts/{accountId}/statement-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankStatementDraftController_list"];
+        put?: never;
+        /** Upload a bank statement for background extraction. */
+        post: operations["BankStatementDraftController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankStatementDraftController_status"];
+        put?: never;
+        post?: never;
+        delete: operations["BankStatementDraftController_cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankStatementDraftController_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BankStatementDraftController_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["BankStatementDraftController_save"];
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post reviewed statement rows and return the original receipt on retry. */
+        post: operations["BankStatementDraftController_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BankStatementDraftController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/accounts/{accountId}/statement-imports/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract a PDF, JPEG or PNG bank statement for review without posting it. */
+        post: operations["BankStatementOCRImportController_extract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/exclude/bulk": {
         parameters: {
             query?: never;
@@ -17664,6 +17779,164 @@ export interface components {
              * @example Monthly Salary
              */
             assignMemo: string;
+        };
+        BankStatementOCRUsageDto: {
+            credits: number | null;
+            extractCredits: number | null;
+            parseCredits: number | null;
+        };
+        BankStatementDraftDto: {
+            bankName: string | null;
+            currencyCode: string | null;
+            /** Format: date */
+            statementStartDate: string | null;
+            /** Format: date */
+            statementEndDate: string | null;
+            openingBalance: number | null;
+            closingBalance: number | null;
+            usage: components["schemas"]["BankStatementOCRUsageDto"] | null;
+            id: number;
+            accountId: number;
+            fileName: string;
+            /** @description The same user already uploaded this file for this bank account within the retention period. */
+            isRepeatedFile: boolean;
+            /** @enum {string} */
+            status: "uploaded" | "queued" | "scanning" | "ready" | "posted" | "failed" | "cancelled" | "expired";
+            rowCount: number;
+            revision: number;
+            batch: string | null;
+            /** Format: date-time */
+            postedAt: string | null;
+            postedCount: number;
+            errorMessage: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        BankStatementOCRCellsDto: {
+            date: string | null;
+            description: string | null;
+            referenceNo: string | null;
+            deposit: string | null;
+            withdrawal: string | null;
+            credit: string | null;
+            debit: string | null;
+            amount: string | null;
+            balance: string | null;
+        };
+        BankStatementDraftRowDto: {
+            /** Format: date */
+            date: string | null;
+            description: string | null;
+            referenceNo: string | null;
+            /** @description Positive for deposits and negative for withdrawals. Unresolved amounts are null. */
+            amount: number | null;
+            balance: number | null;
+            issues: string[];
+            rawData: components["schemas"]["BankStatementOCRCellsDto"];
+            /** @description First cited page, starting at 1. */
+            pageNumber: number | null;
+            /** @description Lowest available confidence across populated cells, from 0 to 1. */
+            confidence: number | null;
+            id: number;
+            rowIndex: number;
+            isExcluded: boolean;
+            isDuplicate: boolean;
+            duplicateReasons: string[];
+            /** @description Included by default after exclusions and duplicate detection. */
+            isSelected: boolean;
+            validationErrors: string[];
+            warnings: string[];
+        };
+        BankStatementReviewSummaryDto: {
+            totalDeposits: number;
+            totalWithdrawals: number;
+            selectedCount: number;
+            skippedCount: number;
+            duplicateCount: number;
+            /** @description Opening balance plus all corrected rows minus closing balance, including skipped rows. */
+            balanceDifference: number | null;
+            errors: string[];
+            warnings: string[];
+            canPost: boolean;
+        };
+        BankStatementDraftRowsDto: {
+            revision: number;
+            rows: components["schemas"]["BankStatementDraftRowDto"][];
+            summary: components["schemas"]["BankStatementReviewSummaryDto"];
+        };
+        BankStatementRowEditDto: {
+            /** @description Omit the ID to append a missing row. */
+            id?: number;
+            /**
+             * Format: date
+             * @description Required for a new row.
+             */
+            date?: string;
+            description?: string;
+            referenceNo?: string;
+            /** @description Signed nonzero transaction amount. Required for a new row. */
+            amount?: number;
+            balance?: number;
+            isExcluded?: boolean;
+        };
+        BankStatementRowEditsDto: {
+            /** @description Revision shown when the draft was loaded. */
+            revision: number;
+            rows: components["schemas"]["BankStatementRowEditDto"][];
+        };
+        PostBankStatementDto: {
+            /** @description The exact draft revision reviewed by the uploader. */
+            revision: number;
+            /** @description Include these suspected duplicate rows. Other duplicates are skipped. */
+            confirmedDuplicateRowIds?: number[];
+        };
+        PostedStatementTransactionDto: {
+            rowId: number;
+            transactionId: number;
+        };
+        BankStatementReceiptDto: {
+            id: number;
+            accountId: number;
+            revision: number;
+            /** @enum {string} */
+            status: "posted";
+            batch: string;
+            /** Format: date-time */
+            postedAt: string;
+            postedCount: number;
+            skippedCount: number;
+            totalDeposits: number;
+            totalWithdrawals: number;
+            transactions: components["schemas"]["PostedStatementTransactionDto"][];
+        };
+        BankStatementOCRTransactionDto: {
+            /** Format: date */
+            date: string | null;
+            description: string | null;
+            referenceNo: string | null;
+            /** @description Positive for deposits and negative for withdrawals. Unresolved amounts are null. */
+            amount: number | null;
+            balance: number | null;
+            issues: string[];
+            rawData: components["schemas"]["BankStatementOCRCellsDto"];
+            /** @description First cited page, starting at 1. */
+            pageNumber: number | null;
+            /** @description Lowest available confidence across populated cells, from 0 to 1. */
+            confidence: number | null;
+        };
+        BankStatementOCRPreviewDto: {
+            bankName: string | null;
+            currencyCode: string | null;
+            /** Format: date */
+            statementStartDate: string | null;
+            /** Format: date */
+            statementEndDate: string | null;
+            openingBalance: number | null;
+            closingBalance: number | null;
+            transactions: components["schemas"]["BankStatementOCRTransactionDto"][];
+            usage: components["schemas"]["BankStatementOCRUsageDto"] | null;
         };
         GetExcludedBankTransactionResponseDto: {
             /** @description Transaction amount (positive for deposit, negative for withdrawal) */
@@ -33289,6 +33562,312 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    BankStatementDraftController_list: {
+        parameters: {
+            query?: {
+                /** @description Return drafts older than this draft ID. */
+                before?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftDto"][];
+                };
+            };
+        };
+    };
+    BankStatementDraftController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftDto"];
+                };
+            };
+        };
+    };
+    BankStatementDraftController_status: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftDto"];
+                };
+            };
+        };
+    };
+    BankStatementDraftController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankStatementDraftController_document: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    BankStatementDraftController_review: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftRowsDto"];
+                };
+            };
+        };
+    };
+    BankStatementDraftController_save: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankStatementRowEditsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftRowsDto"];
+                };
+            };
+        };
+    };
+    BankStatementDraftController_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostBankStatementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementReceiptDto"];
+                };
+            };
+            /** @description The revision, selection or draft status changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The selected rows or statement currency require review. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankStatementDraftController_retry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+                importId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementDraftDto"];
+                };
+            };
+        };
+    };
+    BankStatementOCRImportController_extract: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                accountId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementOCRPreviewDto"];
+                };
             };
         };
     };

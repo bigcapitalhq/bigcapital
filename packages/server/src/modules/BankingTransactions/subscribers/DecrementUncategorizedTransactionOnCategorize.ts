@@ -69,7 +69,9 @@ export class DecrementUncategorizedTransactionOnCategorizeSubscriber {
    * Increments uncategorized transactions count once creating a new transaction.
    * @param {ICommandCashflowCreatedPayload} payload -
    */
-  @OnEvent(events.cashflow.onTransactionUncategorizedCreated)
+  @OnEvent(events.cashflow.onTransactionUncategorizedCreated, {
+    suppressErrors: false,
+  })
   public async incrementUncategoirzedTransactionsOnCreated({
     uncategorizedTransaction,
     trx,

@@ -18,10 +18,12 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ArrowsCwIcon,
+  CaretDownIcon,
   ClockIcon,
   DotsThreeIcon,
   FileArrowInIcon,
   FileArrowOutIcon,
+  FileLinesIcon,
   GearIcon,
   GitBranchIcon,
   LinkSlashIcon,
@@ -66,6 +68,7 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useRefreshCashflowTransactions, useSaveSettings } from '@/hooks/query';
 import { useUpdateBankAccount } from '@/hooks/query/banking';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useAbilityContext } from '@/hooks/utils';
 
 interface AccountTransactionsActionsBarInnerProps
   extends Pick<WithDialogActionsProps, 'openDialog'>,
@@ -93,8 +96,21 @@ function AccountTransactionsActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { accountId, currentAccount, cashflowTransactionsSettings } =
-    useAccountTransactionsContext();
+  const {
+    accountId,
+    currentAccount,
+    cashflowTransactionsSettings,
+    isCurrentAccountLoading,
+  } = useAccountTransactionsContext();
+  const canCreate = useAbilityContext().can(
+    CashflowAction.Create,
+    AbilitySubject.Cashflow,
+  );
+  const canScan =
+    canCreate &&
+    currentAccount?.id === accountId &&
+    currentAccount.active &&
+    currentAccount.accountType === 'bank';
   const cashflowTansactionsTableSize =
     cashflowTransactionsSettings?.tableSize as string | undefined;
 
@@ -139,6 +155,32 @@ function AccountTransactionsActionsBarInner({
   const handleImportBtnClick = () => {
     history.push(`/bank-accounts/${accountId}/import`);
   };
+  /** Open the statement uploader and saved scans for this account. */
+  function openStatementImports() {
+    history.push(`/bank-accounts/${accountId}/statement-imports`);
+  }
+
+  const importOptions = (
+    <>
+      <MenuItem
+        icon={<FileArrowInIcon />}
+        disabled={isCurrentAccountLoading}
+        text={
+          canScan
+            ? intl.get('banking.statement.spreadsheet')
+            : intl.get('import')
+        }
+        onClick={handleImportBtnClick}
+      />
+      {canScan && (
+        <MenuItem
+          icon={<FileLinesIcon />}
+          text={intl.get('banking.statement.scan_statement')}
+          onClick={openStatementImports}
+        />
+      )}
+    </>
+  );
   // Handle bank rules click.
   const handleBankRulesClick = () => {
     history.push(`/bank-rules?accountId=${accountId}`);
@@ -207,8 +249,10 @@ function AccountTransactionsActionsBarInner({
   const { hideAside } = useAppShellContext();
   const isMin1350Query = useMediaQuery('(min-width: 1350px)');
 
-  // Shrink actions to dropdown if the aside is open and matched the media query,
-  // To avoid actions overflow in small screens.
+  /*
+   * Shrink actions to dropdown if the aside is open and matched the media query,
+   * To avoid actions overflow in small screens.
+   */
   const shrinkActions = !hideAside && !isMin1350Query;
 
   return (
@@ -243,12 +287,28 @@ function AccountTransactionsActionsBarInner({
             icon={<FileArrowOutIcon />}
             text={<T id={'export'} />}
           />
-          <Button
-            className={Classes.MINIMAL}
-            icon={<FileArrowInIcon />}
-            text={<T id={'import'} />}
-            onClick={handleImportBtnClick}
-          />
+          {canScan ? (
+            <Popover
+              minimal
+              position={Position.BOTTOM_LEFT}
+              content={<Menu>{importOptions}</Menu>}
+            >
+              <Button
+                minimal
+                icon={<FileArrowInIcon />}
+                endIcon={<CaretDownIcon />}
+                text={<T id="import" />}
+              />
+            </Popover>
+          ) : (
+            <Button
+              minimal
+              icon={<FileArrowInIcon />}
+              text={<T id="import" />}
+              disabled={isCurrentAccountLoading}
+              onClick={handleImportBtnClick}
+            />
+          )}
           <NavbarDivider />
         </If>
 
@@ -300,11 +360,7 @@ function AccountTransactionsActionsBarInner({
                   icon={<FileArrowOutIcon />}
                   text={<T id={'export'} />}
                 />
-                <MenuItem
-                  icon={<FileArrowInIcon />}
-                  text={<T id={'import'} />}
-                  onClick={handleImportBtnClick}
-                />
+                {importOptions}
               </Menu>
             }
           >
