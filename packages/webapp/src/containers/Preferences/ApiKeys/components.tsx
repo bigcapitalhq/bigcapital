@@ -7,9 +7,10 @@ import {
   Position,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon, TrashIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { FormattedMessage as T, Icon } from '@/components';
+import { FormattedMessage as T } from '@/components';
 import { FormatDateCell } from '@/components/Utils/FormatDate';
 import { safeCallback } from '@/utils';
 
@@ -39,7 +40,7 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         text={intl.get('api_key.revoke')}
         onClick={safeCallback(onRevoke, original)}
         intent={Intent.DANGER}
@@ -90,7 +91,7 @@ function ActionsCell(props: ActionsCellProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }

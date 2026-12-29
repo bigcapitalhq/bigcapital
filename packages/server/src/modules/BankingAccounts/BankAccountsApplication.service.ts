@@ -26,6 +26,10 @@ export class BankAccountsApplication {
     return this.getBankAccountsService.getCashflowAccounts(filterDto);
   }
 
+  getBankAccount(bankAccountId: number) {
+    return this.getBankAccountsService.getCashflowAccount(bankAccountId);
+  }
+
   /**
    * Retrieves the given bank account summary.
    * @param {number} bankAccountId

@@ -38,10 +38,10 @@ export class DeleteUncategorizedTransactionsOnAccountDeleting {
       .where('applyIfAccountId', oldAccount.id);
     const foundAssociatedRulesIds = foundAssociatedRules.map((rule) => rule.id);
 
-    // Revert the recognized transactions of the given bank rules.
+    // Include shared rules, even when this account has no rules of its own.
     await this.revertRecognizedTransactins.revertRecognizedTransactions(
-      foundAssociatedRulesIds,
-      null,
+      undefined,
+      { accountId: oldAccount.id },
       trx,
     );
     // Delete the associated uncategorized transactions.

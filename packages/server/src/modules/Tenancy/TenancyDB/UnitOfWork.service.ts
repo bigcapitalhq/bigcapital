@@ -37,7 +37,7 @@ export class UnitOfWork {
     } catch (error) {
       if (!trx) {
         try {
-          await _trx.rollback();
+          await _trx.rollback(error);
         } catch (_rollbackError) {
           // Preserve the original error.
         }

@@ -100,6 +100,8 @@ export class SaleReceiptsController {
   }
 
   @Post(':id/mail')
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission(SaleReceiptAction.Edit, AbilitySubject.SaleReceipt)
   @HttpCode(200)
   @ApiOperation({ summary: 'Send the sale receipt mail.' })
   @ApiParam({
@@ -129,6 +131,8 @@ export class SaleReceiptsController {
   }
 
   @Get(':id/mail')
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission(SaleReceiptAction.View, AbilitySubject.SaleReceipt)
   @HttpCode(200)
   @ApiOperation({ summary: 'Retrieves the sale receipt mail.' })
   @ApiParam({

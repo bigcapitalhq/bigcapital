@@ -1,3 +1,7 @@
+/**
+ * Groups rows under their parents using the configured ID fields. Each row
+ * receives a children array. Rows whose parents are absent remain at the root.
+ */
 export const flatToNestedArray = (
   data,
   config = { id: 'id', parentId: 'parent_id' },
@@ -13,11 +17,10 @@ export const flatToNestedArray = (
   data.forEach((item) => {
     const parentItemId = item[config.parentId];
 
-    if (!item[config.parentId]) {
-      nestedArray.push(item);
-    }
-    if (parentItemId) {
+    if (parentItemId && map[parentItemId]) {
       map[parentItemId].children.push(item);
+    } else {
+      nestedArray.push(item);
     }
   });
   return nestedArray;

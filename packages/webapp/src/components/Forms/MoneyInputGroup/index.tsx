@@ -69,7 +69,7 @@ export const CurrencyInput: FC<CurrencyInputProps> = ({
       ? formatValue({ value: String(defaultValue), ...formatValueOptions })
       : '';
   const [stateValue, setStateValue] = useState(_defaultValue);
-  const [cursor, setCursor] = useState(0);
+  const [cursor, setCursor] = useState<number>();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const onFocus = (): number => (stateValue ? stateValue.length : 0);
@@ -171,8 +171,8 @@ export const CurrencyInput: FC<CurrencyInputProps> = ({
 
   /* istanbul ignore next */
   useEffect(() => {
-    if (inputRef && inputRef.current) {
-      inputRef.current.setSelectionRange(cursor, cursor);
+    if (cursor !== undefined) {
+      inputRef.current?.setSelectionRange(cursor, cursor);
     }
   }, [cursor, inputRef]);
 

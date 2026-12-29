@@ -7,13 +7,26 @@ import {
   MenuDivider,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowRightFromBracketIcon,
+  BuildingIcon,
+  CaretDownIcon,
+  CheckIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from '@blueprintjs/icons/next';
 import styled, { x } from '@xstyled/emotion';
 import * as FF from 'fp-ts/function';
 import { useMemo, useState } from 'react';
 import intl from 'react-intl-universal';
-import type { ComponentType } from 'react';
-import { Icon, IconProps, FormattedMessage as T } from '@/components';
+import { useHistory } from 'react-router-dom';
+import { FormattedMessage as T, MiniBigcapitalLogo } from '@/components';
+import { UpgradeToGoMenuItem } from '@/components/Dashboard/UpgradeToGoMenuItem';
+import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
+import { Features } from '@/constants/features';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -21,16 +34,22 @@ import {
 import { useWorkspaces } from '@/ee/workspaces/hooks/query';
 import { useSwitchOrganization } from '@/ee/workspaces/hooks/useSwitchOrganization';
 import {
-  useAuthenticatedAccount,
   useCurrentOrganizationMetadata,
+  useDashboardMeta,
 } from '@/hooks/query';
-import { useAuthOrganizationId, useAuthActions } from '@/hooks/state';
+import {
+  useAuthOrganizationId,
+  useAuthActions,
+  useFeatureCan,
+} from '@/hooks/state';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 import { firstLettersArgs } from '@/utils';
 
 // Popover modifiers.
-const POPOVER_MODIFIERS = {
-  offset: { offset: '28, 8' },
-};
+const POPOVER_MODIFIERS: import('@blueprintjs/core').PopoverProps['modifiers'] =
+  {
+    offset: { options: { offset: [28, 8] } },
+  };
 
 // Minimum number of workspaces required to show the search input.
 const WORKSPACES_SEARCH_MIN_COUNT = 4;
@@ -50,32 +69,32 @@ const DashboardOrganizationMenu = styled(Menu)`
       background: rgba(255, 255, 255, 0.08);
     }
 
-    &:hover:not(.is-active):not(.bp4-disabled) {
+    &:hover:not(.is-active):not(.${NS}-disabled) {
       background: rgba(255, 255, 255, 0.05);
     }
 
-    &.bp4-disabled {
+    &.${NS}-disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
   }
 
-  .bp4-menu-divider {
+  .${NS}-menu-divider {
     margin: 8px 0;
     border-top-color: rgba(255, 255, 255, 0.1);
   }
 
-  .bp4-menu-item {
+  .${NS}-menu-item {
     color: rgba(255, 255, 255, 0.9);
     border-radius: 4px;
     line-height: 20px;
 
-    &:hover:not(.bp4-disabled) {
+    &:hover:not(.${NS}-disabled) {
       background: rgba(255, 255, 255, 0.1);
       color: #fff;
     }
 
-    .bp4-icon {
+    .${NS}-icon {
       color: rgba(255, 255, 255, 0.6);
     }
   }
@@ -87,7 +106,7 @@ const DashboardSearchInput = styled(InputGroup)`
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: none;
 
-  .bp4-input {
+  .${NS}-input {
     background: transparent;
     color: #fff;
 
@@ -96,12 +115,12 @@ const DashboardSearchInput = styled(InputGroup)`
     }
   }
 
-  .bp4-icon {
+  .${NS}-icon {
     color: rgba(255, 255, 255, 0.35);
   }
 
   &:focus-within,
-  &.bp4-active {
+  &.${NS}-active {
     border-color: rgba(17, 131, 218, 0.55);
     box-shadow: 0 0 0 1px rgba(17, 131, 218, 0.35);
   }
@@ -109,22 +128,27 @@ const DashboardSearchInput = styled(InputGroup)`
 
 interface SidebarHeadProps extends Pick<WithDrawerActionsProps, 'openDrawer'> {}
 
-// The shared `Icon` ignores the legacy `size` prop (it wants `iconSize`) and
-// renders it as a DOM attribute; accepted here to preserve the current output.
-const SidebarIcon = Icon as unknown as ComponentType<
-  IconProps & { size?: number }
->;
-
 /**
- * Sidebar head.
+ * Renders the sidebar head and organization menu with the default 16px Next icons.
  */
 function SidebarHeadJSX({
   // #withDrawerActions
   openDrawer,
 }: SidebarHeadProps) {
   const metadata = useCurrentOrganizationMetadata();
-  const { data: user } = useAuthenticatedAccount();
-  const { data: workspaces } = useWorkspaces();
+  const { data: dashboard } = useDashboardMeta();
+  const showUpgrade =
+    dashboard?.isBigcapitalCloud === false &&
+    dashboard.enterpriseLicenseActive === false;
+  const history = useHistory();
+  const canManageLicense = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
+  const { featureCan } = useFeatureCan();
+  const canUseWorkspaces = featureCan(Features.Workspaces);
+  const { data: cachedWorkspaces } = useWorkspaces();
+  const workspaces = canUseWorkspaces ? cachedWorkspaces : undefined;
   const currentOrganizationId = useAuthOrganizationId();
   const switchOrganization = useSwitchOrganization();
   const { setLogout } = useAuthActions();
@@ -148,6 +172,13 @@ function SidebarHeadJSX({
     switchOrganization(organizationId);
   };
 
+  /**
+   * Opens the license form for users who can manage preferences.
+   */
+  function openEnterprisePreferences() {
+    history.push('/preferences/enterprise');
+  }
+
   const handleLogout = () => {
     setLogout();
   };
@@ -157,7 +188,7 @@ function SidebarHeadJSX({
       <div className="sidebar__head-organization">
         <Popover
           modifiers={POPOVER_MODIFIERS}
-          boundary={'window'}
+          rootBoundary="viewport"
           content={
             <DashboardOrganizationMenu>
               <x.div
@@ -197,19 +228,22 @@ function SidebarHeadJSX({
                   {metadata?.name}
                 </x.div>
               </x.div>
-              <MenuDivider />
-
-              <MenuItem
-                icon={<SidebarIcon icon={'list'} size={16} />}
-                text={<T id={'workspaces.view_all_workspaces'} />}
-                onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
-              />
-              <MenuDivider />
+              {canUseWorkspaces && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<ListIcon />}
+                    text={<T id={'workspaces.view_all_workspaces'} />}
+                    onClick={() => openDrawer(DRAWERS.ORGANIZATIONS_LIST)}
+                  />
+                  <MenuDivider />
+                </>
+              )}
 
               {(workspaces?.length ?? 0) > WORKSPACES_SEARCH_MIN_COUNT && (
                 <x.div mb={'10px'} px={'2px'} flexShrink={0}>
                   <DashboardSearchInput
-                    leftIcon="search"
+                    leftIcon={<MagnifyingGlassIcon />}
                     placeholder={intl.get(
                       'workspaces.search_workspaces_short',
                       { fallback: 'Search...' },
@@ -281,9 +315,8 @@ function SidebarHeadJSX({
                             {name}
                           </x.span>
                           {isActive && (
-                            <Icon
-                              icon={'tick'}
-                              iconSize={14}
+                            <CheckIcon
+                              size={14}
                               color="#48aff0"
                               style={{ flexShrink: 0 }}
                             />
@@ -294,52 +327,68 @@ function SidebarHeadJSX({
                   );
                 })}
 
-                {searchQuery && filteredWorkspaces.length === 0 && (
-                  <x.div
-                    py={'12px'}
-                    px={'10px'}
-                    fontSize={13}
-                    color="rgba(255, 255, 255, 0.5)"
-                  >
-                    {intl.get('workspaces.no_workspaces_found', {
-                      fallback: 'No workspaces found.',
-                    })}
-                  </x.div>
-                )}
+                {canUseWorkspaces &&
+                  searchQuery &&
+                  filteredWorkspaces.length === 0 && (
+                    <x.div
+                      py={'12px'}
+                      px={'10px'}
+                      fontSize={13}
+                      color="rgba(255, 255, 255, 0.5)"
+                    >
+                      {intl.get('workspaces.no_workspaces_found', {
+                        fallback: 'No workspaces found.',
+                      })}
+                    </x.div>
+                  )}
               </x.div>
 
+              {canUseWorkspaces && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<PlusIcon />}
+                    text={<T id={'workspaces.create_workspace'} />}
+                    onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
+                  />
+                </>
+              )}
+              {showUpgrade && (
+                <>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<BuildingIcon />}
+                    text={<T id="enterprise.upgrade" />}
+                    {...(canManageLicense
+                      ? { onClick: openEnterprisePreferences }
+                      : {
+                          href: 'https://license.bigcapital.app/',
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                        })}
+                  />
+                </>
+              )}
               <MenuDivider />
               <MenuItem
-                icon={<SidebarIcon icon={'plus'} size={16} />}
-                text={<T id={'workspaces.create_workspace'} />}
-                onClick={() => openDrawer(DRAWERS.CREATE_WORKSPACE)}
-              />
-              <MenuDivider />
-              <MenuItem
-                icon={<SidebarIcon icon={'log-out'} size={16} />}
+                icon={<ArrowRightFromBracketIcon />}
                 text={<T id={'logout'} />}
                 onClick={handleLogout}
               />
+              <UpgradeToGoMenuItem />
             </DashboardOrganizationMenu>
           }
           position={Position.BOTTOM}
           minimal={true}
         >
-          <Button
-            className="title"
-            rightIcon={<SidebarIcon icon={'caret-down-16'} size={16} />}
-          >
+          <Button className="title" rightIcon={<CaretDownIcon />}>
             {metadata?.name}
           </Button>
         </Popover>
-        <span className="subtitle">
-          {user.firstName} {user.lastName}
-        </span>
       </div>
 
       <div className="sidebar__head-logo">
-        <Icon
-          icon={'mini-bigcapital'}
+        <MiniBigcapitalLogo
           width={28}
           height={28}
           className="bigcapital--alt"

@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import {
   Body,
   Controller,
@@ -61,16 +66,20 @@ export class VendorCreditApplyBillsController {
   }
 
   @Post(':vendorCreditId/apply-to-bills')
+  @Idempotent()
   @RequirePermission(VendorCreditAction.Edit, AbilitySubject.VendorCredit)
   @ApiOperation({ summary: 'Apply vendor credit to the given bills.' })
+  @ApiResponse({ status: 201 })
   @ApiBody({ type: ApplyVendorCreditToBillsDto })
   async applyVendorCreditToBills(
     @Param('vendorCreditId') vendorCreditId: number,
     @Body() applyCreditToBillsDTO: ApplyVendorCreditToBillsDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
   ) {
     return this.vendorCreditApplyBillsApplication.applyVendorCreditToBills(
       vendorCreditId,
       applyCreditToBillsDTO,
+      trx,
     );
   }
 

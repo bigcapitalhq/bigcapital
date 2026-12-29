@@ -24,7 +24,20 @@ export const AbilitySubject = {
   TaxRate: 'TaxRate',
   BankRule: 'BankRule',
   AuditLog: 'AuditLog',
+  Budget: 'Budget',
+  Attachment: 'Attachment',
 } as const;
+
+export const AttachmentAction = {
+  View: 'View',
+  Create: 'Create',
+  Delete: 'Delete',
+} as const;
+
+export const DOCUMENTS_VIEW_PERMISSION = {
+  ability: AttachmentAction.View,
+  subject: AbilitySubject.Attachment,
+};
 
 export const ItemAction = {
   View: 'View',
@@ -53,7 +66,7 @@ export const SaleInvoiceAction = {
   Create: 'Create',
   Edit: 'Edit',
   Delete: 'Delete',
-  Writeoff: 'bad-debt',
+  Writeoff: 'Writeoff',
   NotifyBySms: 'NotifyBySms',
 } as const;
 
@@ -159,6 +172,8 @@ export const CashflowAction = {
   View: 'View',
   Create: 'Create',
   Delete: 'Delete',
+  Reconcile: 'Reconcile',
+  UndoReconciliation: 'UndoReconciliation',
 } as const;
 
 export const ReportsAction = {
@@ -168,10 +183,12 @@ export const ReportsAction = {
   READ_PROFIT_LOSS: 'read-profit-loss',
   READ_JOURNAL: 'read-journal',
   READ_GENERAL_LEDGET: 'read-general-ledger',
+  READ_RECONCILIATION_STATUS: 'read-reconciliation-status',
   READ_CASHFLOW: 'read-cashflow',
   READ_AR_AGING_SUMMARY: 'read-ar-aging-summary',
   READ_AP_AGING_SUMMARY: 'read-ap-aging-summary',
   READ_PURCHASES_BY_ITEMS: 'read-purchases-by-items',
+  READ_EXPENSE_DETAILS: 'read-expense-details',
   READ_SALES_BY_ITEMS: 'read-sales-by-items',
   READ_CUSTOMERS_TRANSACTIONS: 'read-customers-transactions',
   READ_VENDORS_TRANSACTIONS: 'read-vendors-transactions',
@@ -180,8 +197,10 @@ export const ReportsAction = {
   READ_INVENTORY_VALUATION_SUMMARY: 'read-inventory-valuation-summary',
   READ_INVENTORY_SUMMARY: 'read-inventory-summary',
   READ_INVENTORY_ITEM_DETAILS: 'read-inventory-item-details',
+  READ_BATCH_DETAILS: 'read-batch-details',
   READ_CASHFLOW_ACCOUNT_TRANSACTION: 'read-cashflow-account-transactions',
   READ_SALES_TAX_LIABILITY_SUMMARY: 'read-sales-tax-liability-summary',
+  READ_BUDGET_VS_ACTUAL: 'read-budget-vs-actual',
 } as const;
 
 export const PreferencesAbility = {
@@ -216,3 +235,20 @@ export const BankRuleAction = {
 export const AuditLogAction = {
   View: 'View',
 } as const;
+
+export const BudgetAction = {
+  View: 'View',
+  Create: 'Create',
+  Edit: 'Edit',
+  Delete: 'Delete',
+} as const;
+
+export const BUDGET_VIEW_PERMISSION = {
+  ability: BudgetAction.View,
+  subject: AbilitySubject.Budget,
+};
+
+export const BUDGET_VS_ACTUAL_PERMISSION = {
+  ability: ReportsAction.READ_BUDGET_VS_ACTUAL,
+  subject: AbilitySubject.Report,
+};

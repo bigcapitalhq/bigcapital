@@ -1,0 +1,138 @@
+@import '@/style/_common';
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  --invite-border: var(--color-light-gray2);
+  --invite-muted: var(--color-gray1);
+  --invite-error: var(--color-red-400);
+
+  :global(.#{$ns}-dark) & {
+    --invite-border: rgba(255, 255, 255, 0.12);
+    --invite-muted: var(--color-gray4);
+    --invite-error: var(--color-red-100);
+  }
+
+  overflow: auto;
+  line-height: inherit;
+  padding: 16px 20px;
+  scroll-padding-bottom: 84px;
+}
+
+.content {
+  flex: none;
+  width: 100%;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: 10px;
+  padding-bottom: 24px;
+}
+
+.header {
+  margin-bottom: 36px;
+
+  h2 {
+    margin: 0 0 6px;
+    color: var(--invite-muted);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 0;
+    color: var(--invite-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+.fields .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26%;
+  grid-auto-columns: auto;
+  align-items: end;
+  gap: 0 10px;
+
+  & + .row {
+    margin-top: 20px;
+  }
+
+  > :global(.#{$ns}-form-group) {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  &:not(:first-child) label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .remove {
+    grid-column: 3;
+
+    &:enabled {
+      color: var(--invite-muted);
+    }
+  }
+}
+
+.addAnother {
+  margin-top: 20px;
+}
+
+.fields button.add {
+  margin-inline-start: -10px;
+
+  > :global(.#{$ns}-icon) {
+    margin-inline: 0 8px;
+  }
+}
+
+.error {
+  color: var(--invite-error);
+  font-size: 13px;
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .body {
+    padding: 12px 14px;
+  }
+
+  .fields .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :first-child {
+      grid-column: 1 / -1;
+      margin-bottom: 12px;
+    }
+
+    .remove {
+      grid-column: 2;
+    }
+
+    &:not(:first-child) {
+      border-top: 1px solid var(--invite-border);
+      padding-top: 14px;
+    }
+  }
+}
+
+@media (max-height: 620px) {
+  .header {
+    margin-bottom: 16px;
+  }
+
+  .content {
+    padding-bottom: 0;
+  }
+}

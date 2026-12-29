@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountEmailPolicy } from '@/modules/Auth/email.policy';
 import { BullModule } from '@nestjs/bullmq';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
@@ -45,6 +46,7 @@ const models = [InjectSystemModel(UserInvite), InjectSystemModel(UserTenant)];
   exports: [...models],
   providers: [
     ...models,
+    AccountEmailPolicy,
     ActivateUserService,
     DeleteUserService,
     EditUserService,

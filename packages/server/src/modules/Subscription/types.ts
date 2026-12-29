@@ -11,7 +11,9 @@ export const ERRORS = {
   SUBSCRIPTION_ALREADY_CANCELED: 'SUBSCRIPTION_ALREADY_CANCELED',
   SUBSCRIPTION_ALREADY_ACTIVE: 'SUBSCRIPTION_ALREADY_ACTIVE',
   SUBSCRIPTION_INACTIVE: 'ORGANIZATION.SUBSCRIPTION.INACTIVE',
-  TRIAL_EXPIRED: 'ORGANIZATION.SUBSCRIPTION.TRIAL_EXPIRED',
+  TRANSACTION_LIMIT_REACHED:
+    'ORGANIZATION.SUBSCRIPTION.TRANSACTION_LIMIT_REACHED',
+  PAID_REQUIRED: 'ORGANIZATION.SUBSCRIPTION.PAID_REQUIRED',
   FEATURE_NOT_AVAILABLE: 'ORGANIZATION.SUBSCRIPTION.FEATURE_NOT_AVAILABLE',
 };
 
@@ -22,4 +24,25 @@ export interface IStripeCheckoutSession {
 
 export interface IStripePortalSession {
   url: string;
+}
+
+export interface SubscriptionEventPayload {
+  tenantId: number;
+  subscriptionSlug: string;
+}
+
+export interface SubscriptionCheckoutEventPayload
+  extends SubscriptionEventPayload {
+  stripeCheckoutSessionId: string;
+  planSlug?: string;
+}
+
+export interface SubscriptionPlanChangedPayload
+  extends SubscriptionEventPayload {
+  newPlanSlug: string;
+}
+
+export interface SubscriptionPaymentEventPayload
+  extends SubscriptionEventPayload {
+  stripeInvoiceId: string;
 }

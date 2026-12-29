@@ -8,6 +8,7 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -17,8 +18,10 @@ import {
   TextOverviewTooltipCell,
   FormattedMessage as T,
   Choose,
-  Icon,
 } from '@/components';
+import { Features } from '@/constants/features';
+import { getEntryBatchAllocationsSummary } from '@/ee/batches/components';
+import { useFeatureCan } from '@/hooks/state';
 import { getColumnWidth } from '@/utils';
 
 interface BillDetailsStatusProps {
@@ -41,6 +44,8 @@ interface BillMenuItemProps {
 export const useBillReadonlyEntriesTableColumns = () => {
   const { bill } = useBillDrawerContext();
   const entries = bill?.entries ?? [];
+  const { featureCan } = useFeatureCan();
+  const isBatchTrackingEnabled = featureCan(Features.BatchTracking);
 
   return React.useMemo(
     () => [
@@ -53,6 +58,18 @@ export const useBillReadonlyEntriesTableColumns = () => {
         disableSortBy: true,
         textOverview: true,
       },
+      ...(isBatchTrackingEnabled
+        ? [
+            {
+              Header: intl.get('batch.column.batch_number'),
+              id: 'batch',
+              accessor: (entry: any) => getEntryBatchAllocationsSummary(entry),
+              width: 110,
+              disableSortBy: true,
+              textOverview: true,
+            },
+          ]
+        : []),
       {
         Header: intl.get('description'),
         accessor: 'description',
@@ -107,7 +124,7 @@ export const useBillReadonlyEntriesTableColumns = () => {
         textOverview: true,
       },
     ],
-    [entries],
+    [entries, isBatchTrackingEnabled],
   );
 };
 
@@ -157,7 +174,7 @@ export const BillMenuItem = ({
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
@@ -174,7 +191,10 @@ export const BillMenuItem = ({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

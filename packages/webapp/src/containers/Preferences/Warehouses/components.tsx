@@ -5,11 +5,19 @@ import {
   MenuDivider,
   MenuItem,
 } from '@blueprintjs/core';
+import {
+  BuildingIcon,
+  CheckIcon,
+  PencilIcon,
+  StarIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import type { Warehouse } from '@bigcapital/sdk-ts';
-import { Icon, If } from '@/components';
+import { If } from '@/components';
+import { NS } from '@/constants/classes';
 import { safeCallback } from '@/utils';
 
 const WAREHOUSES_SKELETON_N = 4;
@@ -30,13 +38,13 @@ export function WarehouseContextMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="pen-18" />}
+        icon={<PencilIcon />}
         text={intl.get('warehouses.action.edit_warehouse')}
         onClick={safeCallback(onEditClick)}
       />
       <If condition={!warehouse.primary}>
         <MenuItem
-          icon={<Icon icon={'check'} iconSize={18} />}
+          icon={<CheckIcon size={18} />}
           text={intl.get('warehouses.action.make_as_parimary')}
           onClick={safeCallback(onMarkPrimary)}
         />
@@ -44,7 +52,7 @@ export function WarehouseContextMenu({
       <MenuDivider />
       <MenuItem
         text={intl.get('warehouses.action.delete_warehouse')}
-        icon={<Icon icon="trash-16" iconSize={16} />}
+        icon={<TrashIcon />}
         intent={Intent.DANGER}
         onClick={safeCallback(onDeleteClick)}
       />
@@ -91,11 +99,11 @@ export function WarehousesGridItemBox({
     <WarehouseBoxRoot data-testId="warehouse-item">
       <WarehouseHeader>
         <WarehouseTitle>
-          {title} {primary ? <Icon icon={'star-18dp'} iconSize={16} /> : null}
+          {title} {primary ? <StarIcon /> : null}
         </WarehouseTitle>
         <WarehouseCode>{code}</WarehouseCode>
         <WarehouseIcon>
-          <Icon icon="warehouse-16" iconSize={20} />
+          <BuildingIcon size={20} />
         </WarehouseIcon>
       </WarehouseHeader>
       <WarehouseContent>
@@ -130,7 +138,7 @@ export const WarehouseBoxRoot = styled.div`
   --x-box-background-color: #fff;
   --x-box-hover-border-color: #0153cc;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-box-border-color: rgba(255, 255, 255, 0.2);
     --x-box-background-color: var(--color-dark-gray3);
     --x-box-hover-border-color: #0153cc;
@@ -163,7 +171,7 @@ export const WarehouseTitle = styled.div`
   --x-title-color: #000;
   --x-title-icon-color: #e1b31d;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-title-color: var(--color-light-gray5);
     --x-title-icon-color: #e1b31d;
   }
@@ -174,7 +182,7 @@ export const WarehouseTitle = styled.div`
   font-weight: 500;
   line-height: 1;
 
-  .bp4-icon {
+  .${NS}-icon {
     margin: 0;
     margin-left: 2px;
     vertical-align: top;
@@ -185,7 +193,7 @@ export const WarehouseTitle = styled.div`
 const WarehouseCode = styled.div`
   --x-code-color: #6b7176;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-code-color: var(--color-muted-text);
   }
   display: block;
@@ -209,7 +217,7 @@ const WarehouseContent = styled.div`
 const WarehouseItem = styled.div`
   --x-item-color: #000;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-item-color: var(--color-light-gray1);
   }
   font-size: 11px;

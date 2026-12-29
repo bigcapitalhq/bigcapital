@@ -1,5 +1,6 @@
 import { ModelObject } from 'objection';
 import { defaultTo, sumBy, get } from 'lodash';
+import * as moment from 'moment';
 import {
   IAgingPeriod,
   IAgingPeriodTotal,
@@ -48,15 +49,16 @@ export abstract class AgingSummaryReport extends AgingReport {
   protected getContactAgingPeriods(contactId: number): IAgingPeriodTotal[] {
     const unpaidInvoices = this.getUnpaidInvoicesByContactId(contactId);
     const initialAgingPeriods = this.getInitialAgingPeriodsTotal();
+    const asDate = moment(this.query.asDate).startOf('day');
 
     return unpaidInvoices.reduce(
       (agingPeriods: IAgingPeriodTotal[], unpaidInvoice) => {
-        const newAgingPeriods = this.getContactAgingDueAmount(
+        const dueDate = moment(unpaidInvoice.dueDate).startOf('day');
+        return this.getContactAgingDueAmount(
           agingPeriods,
           unpaidInvoice.dueAmountLocal,
-          unpaidInvoice.overdueDays,
+          asDate.diff(dueDate, 'days'),
         );
-        return newAgingPeriods;
       },
       initialAgingPeriods,
     );

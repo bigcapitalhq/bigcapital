@@ -9,7 +9,10 @@ node_modules/
 test-results/
 .qodo
 
-# Playwright shared auth state (regenerated per run by globalSetup)
+# New Relic agent log file (agent logs to stdout when NEW_RELIC_LOG is set)
+newrelic_agent.log
+
+# Playwright shared auth state and local session reuse marker
 e2e/.auth/
 
 

@@ -18,8 +18,10 @@ import {
 import { VendorFormContent } from './VendorFormContent';
 import { useVendorFormContext } from './VendorFormProvider';
 import type { VendorFormSubmitPayload } from './VendorFormProvider';
+import type { Vendor } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { inferDisplayNameFormat } from '@/components/Select/displayNameUtils';
+import { NS } from '@/constants/classes';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { saveInvoke } from '@/utils';
 
@@ -38,7 +40,7 @@ function VendorFormFormikBase({
     values: VendorFormValues,
     formArgs: FormikHelpers<VendorFormValues>,
     submitPayload: VendorFormSubmitPayload,
-    responseData?: unknown,
+    createdVendor?: Vendor,
   ) => void;
   onSubmitError?: (
     values: VendorFormValues,
@@ -78,7 +80,9 @@ function VendorFormFormikBase({
     return merged;
   }, [vendor, contactDuplicate, baseCurrency, initialValues]);
 
-  // Handles the form submit.
+  /**
+   * Submits the vendor form for creation or editing.
+   */
   const handleFormSubmit = (
     values: VendorFormValues,
     form: FormikHelpers<VendorFormValues>,
@@ -87,7 +91,10 @@ function VendorFormFormikBase({
 
     setSubmitting(true);
 
-    const onSuccess = () => {
+    /**
+     * Reports the created vendor to the parent when the save completes.
+     */
+    const onSuccess = (createdVendor: Vendor | void) => {
       AppToaster.show({
         message: intl.get(
           isNewMode
@@ -99,7 +106,7 @@ function VendorFormFormikBase({
       setSubmitting(false);
       resetForm();
 
-      saveInvoke(onSubmitSuccess, values, form, submitPayload);
+      saveInvoke(onSubmitSuccess, values, form, submitPayload, createdVendor);
     };
 
     const onError = () => {
@@ -137,14 +144,13 @@ function VendorFormFormikBase({
 }
 
 const VendorFormFields = styled.div`
-  .bp4-form-content,
-  .bp6-form-content {
+  .${NS}-form-content, .${NS}-form-content {
     min-width: 300px;
   }
-  .bp4-form-group {
+  .${NS}-form-group {
     margin-bottom: 20px;
   }
-  .bp4-form-group.bp4-inline label.bp4-label {
+  .${NS}-form-group.${NS}-inline label.${NS}-label {
     min-width: 140px;
   }
 `;

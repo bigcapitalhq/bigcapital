@@ -37,6 +37,7 @@ export function useCustomers(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: customersKeys.list(query),
     queryFn: () => fetchCustomers(fetcher, query),
@@ -118,15 +119,24 @@ export function useValidateBulkDeleteCustomers(
   });
 }
 
+/**
+ * Creates a customer and refreshes the customer lists used by form selects.
+ */
 export function useCreateCustomer(
-  props?: UseMutationOptions<void, Error, CreateCustomerBody>,
+  props?: UseMutationOptions<Customer, Error, CreateCustomerBody>,
 ) {
   const queryClient = useQueryClient();
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useMutation({
     ...props,
+    /**
+     * Returns the created customer to the caller for autofill.
+     */
     mutationFn: (values: CreateCustomerBody) => createCustomer(fetcher, values),
+    /**
+     * Reloads cached customer queries after creation.
+     */
     onSuccess: () => commonInvalidateQueries(queryClient),
   });
 }

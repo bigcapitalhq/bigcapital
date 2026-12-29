@@ -11,6 +11,15 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -24,7 +33,6 @@ import type { WithPaymentsReceivedActionsProps } from './withPaymentsReceivedAct
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
-  Icon,
   Can,
   DashboardFilterButton,
   AdvancedFilterPopover,
@@ -32,6 +40,7 @@ import {
   DashboardRowsHeightButton,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import {
   PaymentReceiveAction,
@@ -50,10 +59,12 @@ interface PaymentsReceivedActionsBarProps
     WithPaymentsReceivedActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   paymentFilterConditions: any[];
 }
 
 function PaymentsReceivedActionsBarInner({
+  searchKeyword = '',
   setPaymentReceivesTableState,
   paymentFilterConditions,
   paymentReceivesSelectedRows,
@@ -64,8 +75,12 @@ function PaymentsReceivedActionsBarInner({
 
   const history = useHistory();
 
-  const { paymentReceivesViews, fields, paymentReceiveSettings } =
-    usePaymentsReceivedListContext();
+  const {
+    paymentReceivesViews,
+    fields,
+    paymentReceiveSettings,
+    isPaymentReceivesFetching,
+  } = usePaymentsReceivedListContext();
   const paymentReceivesTableSize = paymentReceiveSettings?.tableSize as
     | string
     | undefined;
@@ -107,14 +122,14 @@ function PaymentsReceivedActionsBarInner({
 
   if (!isEmpty(paymentReceivesSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(paymentReceivesSelectedRows as number[]);
+      openBulkDeleteDialog(paymentReceivesSelectedRows);
     };
     return (
       <DashboardActionsBar>
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -136,7 +151,7 @@ function PaymentsReceivedActionsBarInner({
         <Can I={PaymentReceiveAction.Create} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_payment_received'} />}
             onClick={handleClickNewPaymentReceive}
           />
@@ -157,19 +172,19 @@ function PaymentsReceivedActionsBarInner({
         </AdvancedFilterPopover>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -181,12 +196,19 @@ function PaymentsReceivedActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setPaymentReceivesTableState({ searchKeyword })
+          }
+          isLoading={isPaymentReceivesFetching}
+        />
         <Popover
           minimal={true}
           interactionKind={PopoverInteractionKind.CLICK}
           position={Position.BOTTOM_RIGHT}
           modifiers={{
-            offset: { offset: '0, 4' },
+            offset: { options: { offset: [0, 4] } },
           }}
           content={
             <Menu>
@@ -197,12 +219,12 @@ function PaymentsReceivedActionsBarInner({
             </Menu>
           }
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
+          <Button icon={<GearIcon />} minimal={true} />
         </Popover>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -217,6 +239,7 @@ export const PaymentsReceivedActionsBar = FF.pipe(
   withPaymentsReceived(
     ({ paymentReceivesTableState, paymentReceivesSelectedRows }) => ({
       paymentReceivesTableState,
+      searchKeyword: paymentReceivesTableState.searchKeyword,
       paymentFilterConditions: paymentReceivesTableState.filterRoles,
       paymentReceivesSelectedRows,
     }),

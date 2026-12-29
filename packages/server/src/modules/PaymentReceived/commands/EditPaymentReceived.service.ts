@@ -91,10 +91,7 @@ export class EditPaymentReceivedService {
   }
 
   /**
-   * Validates the edit payment receive operation against the locked payment
-   * receive and invoices rows: existence, customer not modified, payment
-   * number uniqueness, deposit account and currency, entries ids, invoices
-   * existence and payment amounts.
+   * Checks reconciliation and validates the edit against the locked payment and invoices.
    * @param {number} paymentReceiveId - Payment receive id.
    * @param {EditPaymentReceivedDto} paymentReceiveDTO - Payment receive edit DTO.
    * @param {string} baseCurrency - Tenant base currency.
@@ -120,6 +117,7 @@ export class EditPaymentReceivedService {
 
     // Validates the payment existance.
     this.validators.validatePaymentExistance(oldPaymentReceive);
+    await this.validators.validatePaymentNotReconciled(paymentReceiveId, trx);
 
     // Validate customer existance.
     const customer = await this.customerModel()

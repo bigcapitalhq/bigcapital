@@ -16,7 +16,7 @@
 .preferences-page {
   --x-color-tab-list-border: #e5e5e5;
  
-  .bp4-dark & {
+  .#{$ns}-dark & {
     --x-color-tab-list-border: rgba(255, 255, 255, 0.1);
   }
   &__inside-content {
@@ -68,6 +68,10 @@
     display: flex;
     flex-direction: column;
     margin-left: 220px;
+
+    .#{$ns}-segmented-control {
+      background-color: var(--bp-palette-dark-gray-1);
+    }
 
     .dashboard__card {
       margin: 15px;

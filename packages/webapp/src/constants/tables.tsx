@@ -3,6 +3,7 @@ export const TABLES = {
   INVENTORY_ADJUSTMENTS: 'inventory_adjustment',
   ESTIMATES: 'estimates',
   INVOICES: 'invoices',
+  SALES_CHANNELS: 'sales_channels',
   RECURRING_INVOICES: 'recurring_invoices',
   RECEIPTS: 'receipts',
   PAYMENT_RECEIVES: 'payment_receives',
@@ -14,14 +15,18 @@ export const TABLES = {
   MANUAL_JOURNALS: 'manual_journal',
   RECURRING_JOURNALS: 'recurring_journals',
   EXPENSES: 'expenses',
+  DOCUMENTS: 'documents',
   CASHFLOW_ACCOUNTS: 'cashflow_accounts',
   CASHFLOW_Transactions: 'cashflow_transactions',
   UNCATEGORIZED_BANK_TRANSACTION: 'UNCATEGORIZED_BANK_TRANSACTION',
   CREDIT_NOTES: 'credit_notes',
   VENDOR_CREDITS: 'vendor_credits',
   WAREHOUSE_TRANSFERS: 'warehouse_transfers',
+  BUDGETS: 'budgets',
+  RECONCILIATIONS: 'reconciliations',
   UNCATEGORIZED_ACCOUNT_TRANSACTIONS: 'UNCATEGORIZED_ACCOUNT_TRANSACTIONS',
   EXCLUDED_BANK_TRANSACTIONS: 'EXCLUDED_BANK_TRANSACTIONS',
+  PENDING_BANK_TRANSACTIONS: 'PENDING_BANK_TRANSACTIONS',
 } as const;
 
 export const TABLE_SIZE = {
@@ -29,3 +34,18 @@ export const TABLE_SIZE = {
   SMALL: 'small',
   MEDIUM: 'medium',
 } as const;
+
+export const DEFAULT_TABLE_SIZE = TABLE_SIZE.SMALL;
+
+/**
+ * Resolves a table size to the value that should be used at runtime.
+ * A missing preference falls back to the default table size (small).
+ */
+export const getTableSize = (size?: unknown): string =>
+  size === TABLE_SIZE.MEDIUM ? TABLE_SIZE.MEDIUM : DEFAULT_TABLE_SIZE;
+
+/**
+ * Detects whether the given table size renders rows in small mode.
+ */
+export const isSmallTableSize = (size?: unknown): boolean =>
+  getTableSize(size) === TABLE_SIZE.SMALL;

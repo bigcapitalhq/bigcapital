@@ -76,7 +76,39 @@ export const ImportDateFormats = [
   'dd/MMM/yyyy',
 ];
 
-export interface IImportFileCommitedEventPayload {
-  importId: string;
+export interface ImportFileProcessResult {
   meta: ImportFilePreviewPOJO;
+  params: Record<string, unknown>;
+}
+
+export interface IImportFileCommitedEventPayload
+  extends ImportFileProcessResult {
+  importId: string;
+}
+
+export type ImportFormat = 'csv' | 'xls' | 'xlsx';
+
+export interface ImportFileUploadedPayload {
+  importId: string;
+  resource: string;
+  format: ImportFormat;
+  columnCount: number;
+}
+
+export interface ImportColumnsMappedPayload {
+  importId: string;
+  resource: string;
+  mappedColumnsCount: number;
+}
+
+export type ImportPreviewedPayload = Pick<
+  IImportFileCommitedEventPayload,
+  'importId' | 'meta'
+>;
+
+export interface ImportFailedPayload {
+  stage: 'upload' | 'mapping' | 'preview' | 'commit';
+  errorCode: string;
+  importId?: string;
+  resource?: string;
 }

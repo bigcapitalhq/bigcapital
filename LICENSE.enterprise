@@ -1,0 +1,13 @@
+Bigcapital Enterprise License notice
+
+All files in directories named EE or ee, including their subdirectories,
+are licensed exclusively under the Bigcapital Enterprise License.
+
+The same license covers database migrations, translations, and tests in
+shared directories that serve only Enterprise Edition features.
+
+The GNU Affero General Public License (AGPL) in the repository's root
+LICENSE file does not apply to these materials.
+
+The terms are provided in a separate enterprise agreement with Bigcapital.
+For licensing inquiries, see https://github.com/bigcapitalhq/bigcapital#contact-us

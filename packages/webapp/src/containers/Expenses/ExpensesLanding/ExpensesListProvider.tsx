@@ -62,7 +62,7 @@ function ExpensesListProvider({
     data: expensesData,
     isLoading: isExpensesLoading,
     isFetching: isExpensesFetching,
-  } = useExpenses(query, { keepPreviousData: true } as any);
+  } = useExpenses(query);
 
   // Fetch the expenses resource fields.
   const {

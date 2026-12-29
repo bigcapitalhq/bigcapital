@@ -5,7 +5,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Request } from 'express';
+import type { Ability } from '@casl/ability';
+import type { Request } from 'express';
 import {
   REQUIRED_PERMISSION_KEY,
   RequiredPermission,
@@ -19,18 +20,18 @@ export class PermissionGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const requiredPermission =
-      this.reflector.getAllAndOverride<RequiredPermission>(
-        REQUIRED_PERMISSION_KEY,
-        [context.getHandler(), context.getClass()],
-      );
+    const permissions = this.reflector.getAllAndOverride<RequiredPermission[]>(
+      REQUIRED_PERMISSION_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!requiredPermission) {
+    if (!permissions?.length) {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const ability = (request as any).ability;
+    const { ability } = context
+      .switchToHttp()
+      .getRequest<Request & { ability?: Ability }>();
 
     if (!ability) {
       throw new ForbiddenException(
@@ -38,12 +39,12 @@ export class PermissionGuard implements CanActivate {
       );
     }
 
-    const { ability: action, subject } = requiredPermission;
-
-    if (!ability.can(action, subject)) {
-      throw new ForbiddenException(
-        `You do not have permission to ${action} ${subject}`,
-      );
+    for (const { ability: action, subject } of permissions) {
+      if (!ability.can(action, subject)) {
+        throw new ForbiddenException(
+          `You do not have permission to ${action} ${subject}`,
+        );
+      }
     }
 
     return true;

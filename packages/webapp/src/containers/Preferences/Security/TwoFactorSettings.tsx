@@ -7,8 +7,12 @@ import {
   Spinner,
   Tag,
 } from '@blueprintjs/core';
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+} from '@simplewebauthn/browser';
 import moment from 'moment';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { AppToaster } from '@/components';
@@ -17,18 +21,24 @@ import { TwoFactorQrCode } from '@/containers/TwoFactor/TwoFactorQrCode';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
 import {
   getTwoFactorErrorMessage,
+  getTwoFactorErrorType,
   normalizeCodeInput,
+  TWO_FACTOR_ERROR_TYPES,
 } from '@/containers/TwoFactor/utils';
 import {
   useConfirmTwoFactorSetup,
   useDisableTwoFactor,
   useRegenerateTwoFactorRecoveryCodes,
   useStartTwoFactorSetup,
+  useStartWebAuthnGoogleReauth,
+  useStartWebAuthnRegisterReauth,
   useTwoFactorStatus,
+  useWebAuthnCredentials,
 } from '@/hooks/query';
 
 type Mode =
   | { kind: 'idle' }
+  | { kind: 'reauth' }
   | { kind: 'setup'; secret: string; otpauthUrl: string }
   | { kind: 'codes'; codes: string[] }
   | { kind: 'regenerate' }
@@ -46,11 +56,63 @@ const showError = (error: unknown) =>
  */
 export function TwoFactorSettings() {
   const { data: status, isLoading } = useTwoFactorStatus();
+  const { data: webauthn } = useWebAuthnCredentials();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
+  const [googleReauthToken, setGoogleReauthToken] = useState<string | null>(
+    null,
+  );
   const { mutateAsync: startSetup, isPending: isStarting } =
     useStartTwoFactorSetup();
+  const { mutateAsync: startGoogleReauth, isPending: isStartingGoogleReauth } =
+    useStartWebAuthnGoogleReauth();
+  const hasWebAuthn = (webauthn?.credentials.length ?? 0) > 0;
+  const hasPassword = webauthn?.hasPassword ?? true;
+  const googleReauthAvailable = webauthn?.googleReauthAvailable ?? false;
+  const needsGoogleReauth = !hasPassword && !hasWebAuthn;
+  const webauthnRecoveryCodesRemaining = webauthn?.recoveryCodesRemaining ?? 0;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('webauthn_reauth');
+    const err = params.get('webauthn_reauth_error');
+    if (!token && !err) return;
+
+    const target = window.sessionStorage.getItem('bc_google_reauth_target');
+    if (target !== 'totp') return;
+    window.sessionStorage.removeItem('bc_google_reauth_target');
+
+    params.delete('webauthn_reauth');
+    params.delete('webauthn_reauth_error');
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${
+      nextSearch ? `?${nextSearch}` : ''
+    }${window.location.hash}`;
+    window.history.replaceState({}, '', nextUrl);
+
+    if (token) {
+      setGoogleReauthToken(token);
+      startSetup()
+        .then((data) =>
+          setMode({
+            kind: 'setup',
+            secret: data.secret,
+            otpauthUrl: data.otpauthUrl,
+          }),
+        )
+        .catch(showError);
+    } else if (err) {
+      AppToaster.show({
+        message: intl.get('webauthn.google_reauth_failed'),
+        intent: Intent.DANGER,
+      });
+    }
+  }, [startSetup]);
 
   const handleStartSetup = () => {
+    if (needsGoogleReauth && !googleReauthToken) {
+      setMode({ kind: 'reauth' });
+      return;
+    }
     startSetup()
       .then((data) =>
         setMode({
@@ -61,7 +123,22 @@ export function TwoFactorSettings() {
       )
       .catch(showError);
   };
-  const toIdle = () => setMode({ kind: 'idle' });
+
+  const handleGoogleReauthStart = async () => {
+    try {
+      window.sessionStorage.setItem('bc_google_reauth_target', 'totp');
+      const { redirectUrl } = await startGoogleReauth();
+      window.location.assign(redirectUrl);
+    } catch (error) {
+      window.sessionStorage.removeItem('bc_google_reauth_target');
+      showError(error);
+    }
+  };
+
+  const toIdle = () => {
+    setGoogleReauthToken(null);
+    setMode({ kind: 'idle' });
+  };
 
   if (isLoading || !status) {
     return <Spinner size={30} />;
@@ -84,11 +161,44 @@ export function TwoFactorSettings() {
         <TwoFactorRecoveryCodes codes={mode.codes} onDone={toIdle} />
       )}
 
+      {mode.kind === 'reauth' && (
+        <div>
+          <Text className={Classes.TEXT_MUTED}>
+            {intl.get('two_factor.google_reauth_hint')}
+          </Text>
+          <Actions>
+            {googleReauthAvailable && (
+              <Button
+                intent={Intent.PRIMARY}
+                loading={isStartingGoogleReauth}
+                onClick={handleGoogleReauthStart}
+                data-testId="two-factor-google-reauth-start"
+              >
+                {intl.get('webauthn.google_reauth_button')}
+              </Button>
+            )}
+            <Button minimal onClick={toIdle} disabled={isStartingGoogleReauth}>
+              {intl.get('cancel')}
+            </Button>
+          </Actions>
+        </div>
+      )}
+
       {mode.kind === 'setup' && (
         <SetupStep
           secret={mode.secret}
           otpauthUrl={mode.otpauthUrl}
-          onConfirmed={(codes) => setMode({ kind: 'codes', codes })}
+          hasWebAuthn={hasWebAuthn}
+          googleReauthToken={googleReauthToken}
+          recoveryCodesRemaining={webauthnRecoveryCodesRemaining}
+          onGoogleReauthExpired={() => {
+            setGoogleReauthToken(null);
+            setMode({ kind: 'reauth' });
+          }}
+          onConfirmed={(codes) => {
+            setGoogleReauthToken(null);
+            setMode({ kind: 'codes', codes });
+          }}
           onCancel={toIdle}
         />
       )}
@@ -163,35 +273,101 @@ export function TwoFactorSettings() {
 interface SetupStepProps {
   secret: string;
   otpauthUrl: string;
+  hasWebAuthn: boolean;
+  googleReauthToken: string | null;
+  recoveryCodesRemaining: number;
+  onGoogleReauthExpired: () => void;
   onConfirmed: (codes: string[]) => void;
   onCancel: () => void;
 }
 
 /**
- * Scan the QR code, enter a code to confirm.
+ * Scan the QR code, enter a code to confirm (plus existing security key or
+ * recovery code when WebAuthn is already enrolled, or Google reauth proof on
+ * passwordless accounts).
  */
 function SetupStep({
   secret,
   otpauthUrl,
+  hasWebAuthn,
+  googleReauthToken,
+  recoveryCodesRemaining,
+  onGoogleReauthExpired,
   onConfirmed,
   onCancel,
 }: SetupStepProps) {
   const [code, setCode] = useState('');
-  const { mutateAsync: confirm, isPending } = useConfirmTwoFactorSetup();
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const { mutateAsync: startRegReauth } = useStartWebAuthnRegisterReauth();
+  const { mutateAsync: confirm } = useConfirmTwoFactorSetup();
+  const supported = browserSupportsWebAuthn();
 
-  const handleConfirm = (event: React.FormEvent) => {
+  const handleConfirm = async (event: React.FormEvent) => {
     event.preventDefault();
-    confirm({ code })
-      .then((data) => onConfirmed(data.recoveryCodes))
-      .catch((error) => {
+    if (code.length !== 6) return;
+    if (hasWebAuthn && useRecovery && !recoveryCode.trim()) return;
+    setSubmitting(true);
+    try {
+      let stepUp: {
+        reauthChallengeToken?: string;
+        reauthCredentialJson?: string;
+        recoveryCode?: string;
+        googleReauthToken?: string;
+      } = googleReauthToken ? { googleReauthToken } : {};
+
+      if (hasWebAuthn) {
+        if (useRecovery) {
+          stepUp = { recoveryCode: recoveryCode.trim() };
+        } else {
+          const reauthOpts = await startRegReauth();
+          const assertion = await startAuthentication({
+            optionsJSON: JSON.parse(reauthOpts.optionsJson),
+          });
+          stepUp = {
+            reauthChallengeToken: reauthOpts.challengeToken,
+            reauthCredentialJson: JSON.stringify(assertion),
+          };
+        }
+      }
+
+      const data = await confirm({ code, ...stepUp });
+      onConfirmed(data.recoveryCodes);
+    } catch (error: unknown) {
+      const errName = (error as { name?: string })?.name;
+      if (errName === 'NotAllowedError' || errName === 'AbortError') {
+        AppToaster.show({
+          message: intl.get('webauthn.prompt_cancelled'),
+          intent: Intent.WARNING,
+        });
+      } else {
+        if (
+          getTwoFactorErrorType(error) ===
+          TWO_FACTOR_ERROR_TYPES.WEBAUTHN_GOOGLE_REAUTH_REQUIRED
+        ) {
+          onGoogleReauthExpired();
+        }
         setCode('');
         showError(error);
-      });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleConfirm}>
       <Text>{intl.get('two_factor.setup_scan')}</Text>
+      {hasWebAuthn && (
+        <Text className={Classes.TEXT_MUTED}>
+          {intl.get(
+            useRecovery
+              ? 'two_factor.setup_reauth_recovery_hint'
+              : 'two_factor.setup_reauth_key_hint',
+          )}
+        </Text>
+      )}
       <SetupGrid>
         <TwoFactorQrCode otpauthUrl={otpauthUrl} />
         <div>
@@ -210,19 +386,51 @@ function SetupStep({
               data-testId="two-factor-code-input"
             />
           </FormGroup>
+          {hasWebAuthn && useRecovery && (
+            <FormGroup label={intl.get('two_factor.recovery_code_label')}>
+              <InputGroup
+                value={recoveryCode}
+                onChange={(event) => setRecoveryCode(event.target.value)}
+                placeholder="xxxx-xxxx-xxxx-xxxx"
+                maxLength={64}
+                data-testId="two-factor-setup-recovery-code"
+              />
+            </FormGroup>
+          )}
+          {hasWebAuthn && (recoveryCodesRemaining > 0 || useRecovery) && (
+            <Button
+              minimal
+              small
+              onClick={() => {
+                setRecoveryCode('');
+                setUseRecovery((v) => !v);
+              }}
+              disabled={submitting}
+            >
+              {intl.get(
+                useRecovery
+                  ? 'webauthn.use_existing_key_instead'
+                  : 'webauthn.use_recovery_code_instead',
+              )}
+            </Button>
+          )}
         </div>
       </SetupGrid>
       <Actions>
         <Button
           type="submit"
           intent={Intent.PRIMARY}
-          loading={isPending}
-          disabled={code.length !== 6}
+          loading={submitting}
+          disabled={
+            code.length !== 6 ||
+            (hasWebAuthn && useRecovery && !recoveryCode.trim()) ||
+            (hasWebAuthn && !useRecovery && !supported)
+          }
           data-testId="two-factor-setup-confirm"
         >
           {intl.get('two_factor.confirm_button')}
         </Button>
-        <Button minimal onClick={onCancel}>
+        <Button minimal onClick={onCancel} disabled={submitting}>
           {intl.get('cancel')}
         </Button>
       </Actions>

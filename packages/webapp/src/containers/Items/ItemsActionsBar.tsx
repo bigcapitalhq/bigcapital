@@ -4,12 +4,23 @@ import {
   Button,
   Classes,
   Intent,
+  MenuItem,
   Switch,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteItemsDialog } from './hooks/use-bulk-delete-items-dialog';
 import { useItemsListContext } from './ItemsListProvider';
@@ -21,18 +32,20 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   DashboardActionsBar,
+  DashboardPreferencesButton,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
-} from '@/components';
-import {
-  If,
   Can,
-  Icon,
   DashboardActionViewsList,
   AdvancedFilterPopover,
   DashboardFilterButton,
 } from '@/components';
-import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  ItemAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useSaveSettings } from '@/hooks/query';
@@ -43,6 +56,7 @@ interface ItemsActionsBarInnerProps
   extends Pick<WithItemsProps, 'itemsSelectedRows'>,
     WithItemsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   itemsFilterRoles: IFilterRole[];
   itemsInactiveMode: boolean | undefined;
 }
@@ -51,6 +65,7 @@ interface ItemsActionsBarInnerProps
  * Items actions bar.
  */
 function ItemsActionsBarInner({
+  searchKeyword = '',
   // #withItems
   itemsSelectedRows,
   itemsFilterRoles,
@@ -74,7 +89,8 @@ function ItemsActionsBarInner({
   ).isValidatingBulkDeleteItems;
 
   // Items list context.
-  const { itemsSettings, itemsViews, fields } = useItemsListContext();
+  const { itemsSettings, itemsViews, fields, isItemsFetching } =
+    useItemsListContext();
   const itemsTableSize = itemsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -98,7 +114,7 @@ function ItemsActionsBarInner({
 
   // Handle cancel/confirm items bulk.
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(itemsSelectedRows as number[]);
+    openBulkDeleteDialog(itemsSelectedRows);
   };
 
   // Handle inactive switch changing.
@@ -133,13 +149,20 @@ function ItemsActionsBarInner({
     downloadExportPdf({ resource: 'Item' });
   };
 
+  /**
+   * Opens item preferences from the list toolbar.
+   */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/items');
+  };
+
   if (!isEmpty(itemsSelectedRows)) {
     return (
       <DashboardActionsBar>
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -165,7 +188,7 @@ function ItemsActionsBarInner({
         <Can I={ItemAction.Create} a={AbilitySubject.Item}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'new_item'} />}
             onClick={onClickNewItem}
           />
@@ -186,24 +209,25 @@ function ItemsActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           onClick={handleImportBtnClick}
           text={<T id={'import'} />}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={itemsTableSize}
           onChange={handleTableRowSizeChange}
         />
@@ -218,9 +242,25 @@ function ItemsActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setItemsTableState({ searchKeyword })}
+          isLoading={isItemsFetching}
+        />
+        <Can I={PreferencesAbility.Mutate} a={AbilitySubject.Preferences}>
+          <DashboardPreferencesButton aria-label={intl.get('preferences')}>
+            <MenuItem
+              icon={<GearIcon />}
+              text={<T id="preferences" />}
+              onClick={handlePreferencesClick}
+            />
+          </DashboardPreferencesButton>
+        </Can>
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -235,6 +275,7 @@ export const ItemsActionsBar = FF.pipe(
   withItems(({ itemsSelectedRows, itemsTableState }) => ({
     itemsSelectedRows,
     itemsInactiveMode: itemsTableState.inactiveMode,
+    searchKeyword: itemsTableState.searchKeyword,
     itemsFilterRoles: itemsTableState.filterRoles,
   })),
 );

@@ -3,7 +3,9 @@ import * as FF from 'fp-ts/function';
 import React, { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
+import { OrganizationTwoFactorSetting } from './OrganizationTwoFactorSetting';
 import { TwoFactorSettings } from './TwoFactorSettings';
+import { WebAuthnSettings } from './WebAuthnSettings';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import { Card } from '@/components';
 import { CLASSES } from '@/constants/classes';
@@ -15,7 +17,7 @@ type SecurityPreferencesProps = Pick<
 >;
 
 /**
- * Preferences - Security (two-factor authentication of the signed-in user).
+ * Shows personal two-factor and passkey settings and the organization's two-factor policy.
  */
 function SecurityPreferences({
   // #withDashboardActions
@@ -29,6 +31,10 @@ function SecurityPreferences({
     <div className={classNames(CLASSES.PREFERENCES_PAGE_INSIDE_CONTENT)}>
       <SecurityCard>
         <TwoFactorSettings />
+        <OrganizationTwoFactorSetting />
+      </SecurityCard>
+      <SecurityCard>
+        <WebAuthnSettings />
       </SecurityCard>
     </div>
   );
@@ -37,6 +43,10 @@ function SecurityPreferences({
 const SecurityCard = styled(Card)`
   padding: 20px;
   max-width: 720px;
+
+  & + & {
+    margin-top: 16px;
+  }
 `;
 
 export const Security = FF.pipe(SecurityPreferences, withDashboardActions);

@@ -1,10 +1,13 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Ability } from '@casl/ability';
+import type { Response } from 'express';
+import { ValidationPipe } from '@/common/pipes/ClassValidation.pipe';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AttachmentsController } from './Attachments.controller';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { AttachmentAction } from './Attachments.types';
+import { GetAttachmentsQueryDto } from './dtos/Attachment.dto';
 
 describe('AttachmentsController authorization', () => {
   const reflector = new Reflector();
@@ -18,6 +21,8 @@ describe('AttachmentsController authorization', () => {
     }) as any;
 
   const cases: Array<[string, string]> = [
+    ['getAttachments', AttachmentAction.View],
+    ['getAttachmentLinks', AttachmentAction.View],
     ['uploadAttachment', AttachmentAction.Create],
     ['linkDocument', AttachmentAction.Create],
     ['unlinkDocument', AttachmentAction.Delete],
@@ -56,4 +61,45 @@ describe('AttachmentsController authorization', () => {
       ).toBe(true);
     }
   });
+});
+
+/** Checks that pagination accepts numeric query strings and enforces the table limits. */
+it('validates document page numbers and sizes', async () => {
+  const pipe = new ValidationPipe();
+  const metadata = { type: 'query', metatype: GetAttachmentsQueryDto } as const;
+  await expect(
+    pipe.transform({ page: '2', pageSize: '150' }, metadata),
+  ).resolves.toEqual({ page: 2, pageSize: 150 });
+
+  for (const query of [
+    { page: '0' },
+    { page: '1.5' },
+    { pageSize: '0' },
+    { pageSize: '151' },
+  ]) {
+    await expect(pipe.transform(query, metadata)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  }
+});
+
+/** Checks that previews receive the original file bytes and MIME type. */
+it('returns a binary preview for a tenant-prefixed key', async () => {
+  const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  const get = jest.fn().mockResolvedValue({
+    Body: { transformToByteArray: jest.fn().mockResolvedValue(bytes) },
+    ContentType: 'image/png',
+  });
+  const controller = new AttachmentsController({ get } as never, null, null);
+  const response = { attachment: jest.fn(), set: jest.fn(), send: jest.fn() };
+
+  await controller.getAttachment(response as unknown as Response, 'tenant/key');
+  expect(get).toHaveBeenCalledWith('tenant/key');
+  expect(response.attachment).toHaveBeenCalledWith('tenant/key.png');
+  expect(response.set).toHaveBeenCalledWith(
+    'X-Content-Type-Options',
+    'nosniff',
+  );
+  expect(response.set).toHaveBeenCalledWith('Content-Type', 'image/png');
+  expect(response.send).toHaveBeenCalledWith(bytes);
 });

@@ -18,6 +18,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../../useRequest';
+import { cashflowAccountsKeys } from '../../cashflow-accounts/query-keys';
+import { invalidateBankingQueries } from '../invalidate-banking';
 import { bankingKeys } from '../query-keys';
 import type {
   ExcludeBankTransactionsBulkBody,
@@ -44,15 +46,7 @@ export function useGetBankTransactionsMatches(
 const onValidateExcludeUncategorizedTransaction = (
   queryClient: QueryClient,
 ) => {
-  queryClient.invalidateQueries({
-    queryKey: bankingKeys.excludedTransactionsInfinity(),
-  });
-  queryClient.invalidateQueries({
-    queryKey: bankingKeys.summaryMeta(),
-  });
-  queryClient.invalidateQueries({
-    queryKey: bankingKeys.recognizedTransactionsInfinity(),
-  });
+  invalidateBankingQueries(queryClient);
 };
 
 export function useExcludeUncategorizedTransaction(
@@ -122,9 +116,7 @@ export function useMatchUncategorizedTransaction(
     mutationFn: (value: MatchTransactionBody) =>
       matchTransaction(fetcher, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: bankingKeys.summaryMeta(),
-      });
+      invalidateBankingQueries(queryClient);
     },
   });
 }
@@ -134,6 +126,9 @@ type UnmatchUncategorizedTransactionValues = {
   id: UnmatchMatchedTransactionParams['uncategorizedTransactionId'];
 };
 
+/**
+ * Unlinks a feed transaction and refreshes the register and open cashflow details.
+ */
 export function useUnmatchMatchedUncategorizedTransaction(
   props?: UseMutationOptions<
     void,
@@ -146,11 +141,18 @@ export function useUnmatchMatchedUncategorizedTransaction(
 
   return useMutation({
     ...props,
+    /**
+     * Sends the source feed ID to the unmatch endpoint.
+     */
     mutationFn: ({ id }: UnmatchUncategorizedTransactionValues) =>
       unmatchMatchedTransaction(fetcher, id),
+    /**
+     * Refreshes the drawer because the matched cashflow remains open after unlinking.
+     */
     onSuccess: () => {
+      invalidateBankingQueries(queryClient);
       queryClient.invalidateQueries({
-        queryKey: bankingKeys.summaryMeta(),
+        queryKey: cashflowAccountsKeys.transaction().slice(0, 1),
       });
     },
   });
@@ -171,12 +173,7 @@ export function useUncategorizeTransactionsBulkAction(
     mutationFn: (values: UncategorizeTransactionsBulkValues) =>
       uncategorizeTransactionsBulk(fetcher, values.ids),
     onSuccess: (_res, _values) => {
-      queryClient.invalidateQueries({
-        queryKey: bankingKeys.summaryMeta(),
-      });
-      queryClient.invalidateQueries({
-        queryKey: bankingKeys.recognizedTransactionsInfinity(),
-      });
+      invalidateBankingQueries(queryClient);
     },
     ...options,
   });

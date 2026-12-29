@@ -47,7 +47,9 @@ function findFiles(dir) {
 
 const TS_EXTENSIONS = ['.tsx', '.ts', '/index.tsx', '/index.ts'];
 
-/** Try to resolve a relative or alias import to an absolute file path. */
+/**
+ * Try to resolve a relative or alias import to an absolute file path.
+ */
 function resolveImport(fromFile, importPath) {
   // Handle path aliases like @/containers/...
   const aliasMatch = importPath.match(/^@\/(.+)/);

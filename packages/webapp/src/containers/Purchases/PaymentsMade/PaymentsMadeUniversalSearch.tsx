@@ -1,9 +1,10 @@
 import { MenuItem } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { BillPayment } from '@bigcapital/sdk-ts';
-import { Icon } from '@/components';
 import { AbilitySubject, PaymentMadeAction } from '@/constants/abilityOption';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 import {
@@ -66,11 +67,11 @@ export function PaymentsMadeUniversalSearchItem(
         <div>
           <div>{highlightText(text, query)}</div>
 
-          <span className="bp4-text-muted">
+          <span className={`${NS}-text-muted`}>
             {reference.paymentNumber && (
               <>
                 {highlightText(reference.paymentNumber, query)}
-                <Icon icon={'caret-right-16'} iconSize={16} />
+                <CaretRightIcon />
               </>
             )}
             {highlightText(reference.formattedPaymentDate, query)}

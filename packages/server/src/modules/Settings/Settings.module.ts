@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { SettingRepository } from './repositories/Setting.repository';
 import { SettingsStore } from './SettingsStore';
 import { SettingsApplicationService } from './SettingsApplication.service';
@@ -17,14 +18,16 @@ import { FeaturesModule } from '../Features/Features.module';
     ClsModule.forFeatureAsync({
       provide: SETTINGS_PROVIDER,
       inject: [SettingRepository],
-      useFactory: (settingRepository: SettingRepository) => async () => {
-        const settings = new SettingsStore(settingRepository);
+      useFactory:
+        (settingRepository: SettingRepository) =>
+        async (trx?: Knex.Transaction) => {
+          const settings = new SettingsStore(settingRepository);
 
-        // Load settings from database.
-        await settings.load();
+          // Load settings from database.
+          await settings.load(trx);
 
-        return settings;
-      },
+          return settings;
+        },
       global: true,
       strict: true,
       type: 'function',

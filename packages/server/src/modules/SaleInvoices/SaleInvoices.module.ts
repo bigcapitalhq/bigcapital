@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { TenancyDatabaseModule } from '../Tenancy/TenancyDB/TenancyDB.module';
+import { BatchAllocationsIntegrationModule } from '../TransactionItemEntry/integrations/BatchAllocationsIntegration.module';
 import { CreateSaleInvoice } from './commands/CreateSaleInvoice.service';
 import { DeleteSaleInvoice } from './commands/DeleteSaleInvoice.service';
 import { DeliverSaleInvoice } from './commands/DeliverSaleInvoice.service';
@@ -35,7 +36,7 @@ import { AccountsModule } from '../Accounts/Accounts.module';
 import { SaleInvoiceWriteoffSubscriber } from './subscribers/SaleInvoiceWriteoffSubscriber';
 import { SaleInvoiceWriteoffGLStorage } from './commands/writeoff/SaleInvoiceWriteoffGLStorage';
 import { InvoiceInventoryTransactions } from './commands/inventory/InvoiceInventoryTransactions';
-import { MailModule } from '../Mail/Mail.module';
+import { MailTenancyModule } from '../MailTenancy/MailTenancy.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
 import { GetSaleInvoicesService } from './queries/GetSaleInvoices';
@@ -84,12 +85,13 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
     PaymentsReceivedModule,
     LedgerModule,
     AccountsModule,
-    MailModule,
+    MailTenancyModule,
     SMSModule,
     FeaturesModule,
     MailNotificationModule,
     BullModule.registerQueue({ name: SMS_QUEUE }),
     forwardRef(() => InventoryCostModule),
+    BatchAllocationsIntegrationModule,
     forwardRef(() => PaymentLinksModule),
     DynamicListModule,
     BullModule.registerQueue({ name: SendSaleInvoiceQueue }),
@@ -150,6 +152,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
   exports: [
     GetSaleInvoice,
     CreateSaleInvoice,
+    DeleteSaleInvoice,
     SendSaleInvoiceMail,
     SaleInvoicesCost,
     SaleInvoicePdf,

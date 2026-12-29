@@ -5,17 +5,18 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import {
+  EnvelopeIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { ReceiptMoreMenuItems } from './components';
 import { useReceiptDetailDrawerContext } from './ReceiptDetailDrawerProvider';
-import {
-  Can,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import {
@@ -83,22 +84,22 @@ function ReceiptDetailActionBarInner({
         <Can I={SaleReceiptAction.Edit} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_receipt'} />}
             onClick={safeCallback(onEditReceipt)}
           />
           <NavbarDivider />
+          <Button
+            className={Classes.MINIMAL}
+            text={'Send Mail'}
+            icon={<EnvelopeIcon />}
+            onClick={handleReceiptMail}
+          />
         </Can>
         <Can I={SaleReceiptAction.View} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
-            text={'Send Mail'}
-            icon={<Icon icon="envelope" />}
-            onClick={handleReceiptMail}
-          />
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
             onClick={safeCallback(onPrintReceipt)}
           />
@@ -106,7 +107,7 @@ function ReceiptDetailActionBarInner({
         <Can I={SaleReceiptAction.Delete} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={safeCallback(onDeleteReceipt)}

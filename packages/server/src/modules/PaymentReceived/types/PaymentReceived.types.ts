@@ -105,6 +105,7 @@ export interface IPaymentReceivedCreatingPayload {
 }
 
 export interface IPaymentReceivedCreatedPayload {
+  suppressCustomerNotifications?: boolean;
   // tenantId: number;
   paymentReceive: PaymentReceived;
   paymentReceiveId: number;

@@ -30,6 +30,29 @@ describe('Expenses (e2e)', () => {
       .expect(201);
   });
 
+  it('allows a corrected expense to use a key from a failed request', async () => {
+    const key = faker.string.uuid();
+    const expense = makeExpenseRequest();
+    const post = (idempotencyKey: string) =>
+      request(app.getHttpServer())
+        .post('/expenses')
+        .set('organization-id', orgainzationId)
+        .set('Authorization', AuthorizationHeader)
+        .set('Idempotency-Key', idempotencyKey);
+
+    await post(key)
+      .send({ ...expense, paymentAccountId: 'invalid' })
+      .expect(400);
+
+    const created = await post(key).send(expense).expect(201);
+    const newExpense = await post(faker.string.uuid())
+      .send(expense)
+      .expect(201);
+
+    expect(created.body.id).toBeDefined();
+    expect(newExpense.body.id).not.toBe(created.body.id);
+  });
+
   it('/expenses/:id (PUT)', async () => {
     const response = await request(app.getHttpServer())
       .post('/expenses')

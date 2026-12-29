@@ -1,0 +1,72 @@
+.#{$ns}-table-container.table--finance {
+  --bp6-table-background-color: var(
+    --color-bank-transactions-content-background
+  );
+  --bp6-table-dark-background-color: var(--bp6-table-background-color);
+  --bp6-table-dark-cell-background-color: var(--bp6-table-background-color);
+  --bp6-table-dark-cell-border-color: var(--color-dark-gray3);
+  // Use the card background for the header in both light and dark themes.
+  --bp6-table-header-background-color: var(--bp6-table-background-color);
+  --bp6-table-dark-header-background-color: var(--bp6-table-background-color);
+  --bp6-table-column-header-min-height: 35px;
+  --bp6-table-font-size-small: 14px;
+
+  &,
+  .#{$ns}-dark & {
+    box-shadow: none;
+  }
+
+  // A partial ghost column must not create a horizontal scrollbar in auto-height mode.
+  &.#{$ns}-table-auto-height.#{$ns}-table-no-horizontal-scroll
+    .#{$ns}-table-quadrant-main
+    > .#{$ns}-table-quadrant-scroll-container {
+    overflow: clip;
+  }
+
+  .#{$ns}-table-auto-height-sticky-header {
+    @include datatable-sticky-background;
+
+    --bp6-table-background-color: transparent;
+    --bp6-table-dark-background-color: transparent;
+    --bp6-table-header-background-color: transparent;
+    --bp6-table-dark-header-background-color: transparent;
+  }
+
+  .#{$ns}-table-column-headers {
+    --bp6-table-font-size: 13px;
+    --bp6-table-column-header-text-color: var(
+      --color-datatable-constrant-head-text
+    );
+    --bp6-table-dark-column-header-text-color: var(
+      --color-datatable-constrant-head-text
+    );
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+  }
+
+  .#{$ns}-table-column-headers .#{$ns}-table-header,
+  .#{$ns}-table-row-selection-header-cell {
+    box-shadow:
+      inset 0 1px var(--color-datatable-constrant-head-border),
+      inset 0 -1px var(--color-datatable-constrant-head-border);
+  }
+
+  // Keep the sort menu clear of right-aligned amount labels.
+  .#{$ns}-table-header:is(:hover, .#{$ns}-table-header-active)
+    .#{$ns}-table-th-menu-container
+    + .#{$ns}-table-column-name-text {
+    padding-right: var(--bp6-table-column-header-min-height);
+  }
+
+  .#{$ns}-table-cell {
+    align-content: center;
+  }
+
+  .#{$ns}-table-row-selection-checkbox
+    input:not(:checked):not(:indeterminate)
+    ~ .#{$ns}-control-indicator {
+    box-shadow: inset 0 0 0 1px var(--color-datatable-checkbox-border);
+  }
+}

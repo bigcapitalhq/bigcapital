@@ -10,11 +10,12 @@ import {
   MenuDivider,
   Classes,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import {
   useEstimateDetailDrawerContext,
   EstimateDetail,
 } from './EstimateDetailDrawerProvider';
-import { Icon, T, Choose, Can, FeatureCan } from '@/components';
+import { T, Choose, Can, FeatureCan } from '@/components';
 import { AbilitySubject, SaleEstimateAction } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import {
@@ -149,10 +150,13 @@ function EstimateMoreMenuItemsInner({
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 }

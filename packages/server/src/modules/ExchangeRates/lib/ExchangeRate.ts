@@ -1,3 +1,4 @@
+import { AllRatesTodayExchangeRate } from './AllRatesTodayExchangeRate';
 import { OpenExchangeRate } from './OpenExchangeRate';
 import { ExchangeRateServiceType, IExchangeRateService } from './types';
 
@@ -22,6 +23,10 @@ export class ExchangeRate {
       this.exchangeRateServiceType === ExchangeRateServiceType.OpenExchangeRate
     ) {
       this.setExchangeRateService(new OpenExchangeRate());
+    } else if (
+      this.exchangeRateServiceType === ExchangeRateServiceType.AllRatesToday
+    ) {
+      this.setExchangeRateService(new AllRatesTodayExchangeRate());
     }
   }
 

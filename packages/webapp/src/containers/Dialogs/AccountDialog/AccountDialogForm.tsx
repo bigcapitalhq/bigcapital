@@ -20,7 +20,6 @@ import type { CreateAccountBody, EditAccountBody } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { transformToForm } from '@/utils';
-import '@/style/pages/Accounts/AccountFormDialog.scss';
 
 // Default initial form values.
 const defaultInitialValues: AccountFormValues = {

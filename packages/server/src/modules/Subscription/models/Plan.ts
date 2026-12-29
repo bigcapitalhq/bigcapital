@@ -12,8 +12,6 @@ export class Plan extends mixin(SystemModel) {
   public readonly index: number;
   public readonly invoiceInterval: 'month' | 'year';
   public readonly invoicePeriod: number;
-  public readonly trialPeriod: string;
-  public readonly trialInterval: number;
   public readonly familySlug: string;
   public readonly features: unknown;
   public readonly isFeatured: boolean;
@@ -38,7 +36,7 @@ export class Plan extends mixin(SystemModel) {
    * Defined virtual attributes.
    */
   static get virtualAttributes() {
-    return ['isFree', 'hasTrial'];
+    return ['isFree'];
   }
 
   /**
@@ -87,13 +85,5 @@ export class Plan extends mixin(SystemModel) {
    */
   isPaid() {
     return !this.isFree();
-  }
-
-  /**
-   * Check if plan has trial.
-   * @return {boolean}
-   */
-  hasTrial() {
-    return this.trialPeriod && this.trialInterval;
   }
 }

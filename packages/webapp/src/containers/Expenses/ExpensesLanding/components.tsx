@@ -10,12 +10,20 @@ import {
   Menu,
   MenuDivider,
 } from '@blueprintjs/core';
+import {
+  ArrowUpFromLinesIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
+import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
 import React, { ReactNode } from 'react';
 import intl from 'react-intl-universal';
-import type { DataTableColumn } from '@/components/Datatable/types';
 import type { Expense } from '@bigcapital/sdk-ts';
-import { FormattedMessage as T, Icon, If, Can } from '@/components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FormattedMessage as T, If, Can } from '@/components';
 import { ExpenseAction, AbilitySubject } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { safeCallback } from '@/utils';
@@ -73,7 +81,7 @@ export function DescriptionAccessor(row: ExpenseTableRow): ReactNode {
         position={Position.TOP}
         hoverOpenDelay={250}
       >
-        <Icon icon={'file-alt'} iconSize={16} />
+        <FileLinesIcon />
       </Tooltip>
     </If>
   );
@@ -89,7 +97,7 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
@@ -97,7 +105,7 @@ export function ActionsMenu({
         <MenuDivider />
         <If condition={!original.isPublished}>
           <MenuItem
-            icon={<Icon icon={'arrow-to-top'} iconSize={16} />}
+            icon={<ArrowUpFromLinesIcon />}
             text={intl.get('publish_expense')}
             onClick={safeCallback(onPublish, original)}
           />
@@ -105,7 +113,7 @@ export function ActionsMenu({
       </Can>
       <Can I={ExpenseAction.Edit} a={AbilitySubject.Expense}>
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_expense')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -113,7 +121,7 @@ export function ActionsMenu({
       <Can I={ExpenseAction.Delete} a={AbilitySubject.Expense}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           text={intl.get('delete_expense')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
@@ -132,7 +140,7 @@ export function ActionsCell(props: ActionsMenuProps) {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 }
@@ -155,74 +163,62 @@ export function PublishAccessor(row: ExpenseTableRow): ReactNode {
 /**
  * Expense account accessor.
  */
-export function ExpenseAccountAccessor(expense: ExpenseTableRow): ReactNode {
+export function ExpenseAccountAccessor(expense: ExpenseTableRow) {
   if (expense.categories.length === 1) {
     return expense.categories[0].expenseAccount?.name;
   } else if (expense.categories.length > 1) {
-    return <T id={'expense.column.multi_categories'} />;
+    return intl.get('expense.column.multi_categories');
   }
   return null;
 }
 
-/**
- * Retrieve the expenses table columns.
- */
-export function useExpensesTableColumns(): DataTableColumn<ExpenseTableRow>[] {
+const column = createColumnHelper<BP_TableFeatures, ExpenseTableRow>();
+
+export function useExpensesTableColumns() {
   return React.useMemo(
     () =>
-      [
-        {
+      column.columns([
+        column.accessor('formattedDate', {
           id: 'payment_date',
-          Header: intl.get('payment_date'),
-          accessor: 'formattedDate',
-          width: 140,
-          className: 'payment_date',
-          clickable: true,
-        },
-        {
+          header: intl.get('payment_date'),
+          size: 200,
+        }),
+        column.accessor('formattedAmount', {
           id: 'amount',
-          Header: intl.get('full_amount'),
-          accessor: 'formattedAmount',
-          align: 'right',
-          width: 150,
-          clickable: true,
-          money: true,
-          className: clsx(CLASSES.FONT_BOLD),
-        },
-        {
+          header: intl.get('full_amount'),
+          size: 200,
+          meta: {
+            textAlign: 'right',
+            bodyCellClassName: clsx('numeric-cell', CLASSES.FONT_SEMIBOLD),
+          },
+        }),
+        column.accessor((row) => row.paymentAccount?.name, {
           id: 'payment_account',
-          Header: intl.get('payment_account'),
-          accessor: 'paymentAccount.name',
-          width: 150,
-          clickable: true,
-          className: clsx(CLASSES.TEXT_MUTED),
-        },
-        {
+          header: intl.get('payment_account'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+        }),
+        column.accessor(ExpenseAccountAccessor, {
           id: 'expense_account',
-          Header: intl.get('expense_account'),
-          accessor: (row: ExpenseTableRow) => ExpenseAccountAccessor(row),
-          width: 160,
-          disableSortBy: true,
-          clickable: true,
-        },
-        {
+          header: intl.get('expense_account'),
+          size: 200,
+          meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+          enableSorting: false,
+        }),
+        column.accessor('isPublished', {
           id: 'published',
-          Header: intl.get('publish'),
-          accessor: (row: ExpenseTableRow) => PublishAccessor(row),
-          width: 100,
-          className: 'publish',
-          clickable: true,
-        },
-        {
+          header: intl.get('publish'),
+          size: 150,
+          cell: ({ row }) => PublishAccessor(row.original),
+        }),
+        column.accessor('description', {
           id: 'description',
-          Header: intl.get('description'),
-          accessor: (row: ExpenseTableRow) => DescriptionAccessor(row),
-          width: 150,
-          className: 'description',
-          disableSortBy: true,
-          clickable: true,
-        },
-      ] as DataTableColumn<ExpenseTableRow>[],
+          header: intl.get('description'),
+          size: 150,
+          cell: ({ row }) => DescriptionAccessor(row.original),
+          enableSorting: false,
+        }),
+      ]),
     [],
   );
 }

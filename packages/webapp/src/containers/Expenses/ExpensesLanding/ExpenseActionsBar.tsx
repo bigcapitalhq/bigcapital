@@ -6,6 +6,14 @@ import {
   Intent,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -21,10 +29,10 @@ import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActio
 import {
   If,
   Can,
-  Icon,
   DashboardRowsHeightButton,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardFilterButton,
   AdvancedFilterPopover,
   FormattedMessage as T,
@@ -40,6 +48,7 @@ interface ExpensesActionsBarInnerProps
   extends Pick<WithExpensesActionsProps, 'setExpensesTableState'>,
     Pick<WithDialogActionsProps, 'openDialog'>,
     Pick<WithExpensesProps, 'expensesSelectedRows'> {
+  searchKeyword?: string;
   expensesFilterConditions: IFilterRole[];
 }
 
@@ -47,6 +56,7 @@ interface ExpensesActionsBarInnerProps
  * Expenses actions bar.
  */
 function ExpensesActionsBar({
+  searchKeyword = '',
   //#withExpensesActions
   setExpensesTableState,
 
@@ -63,7 +73,8 @@ function ExpensesActionsBar({
   const history = useHistory();
 
   // Expenses list context.
-  const { expensesViews, fields, expenseSettings } = useExpensesListContext();
+  const { expensesViews, fields, expenseSettings, isExpensesFetching } =
+    useExpensesListContext();
   const expensesTableSize = expenseSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -119,7 +130,7 @@ function ExpensesActionsBar({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -144,7 +155,7 @@ function ExpensesActionsBar({
         <Can I={ExpenseAction.Create} a={AbilitySubject.Expense}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'new_expense'} />}
             onClick={onClickNewExpense}
           />
@@ -168,7 +179,7 @@ function ExpensesActionsBar({
         <If condition={false}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -177,19 +188,19 @@ function ExpensesActionsBar({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="print-16" iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -202,9 +213,15 @@ function ExpensesActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setExpensesTableState({ searchKeyword })}
+          isLoading={isExpensesFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -215,6 +232,7 @@ function ExpensesActionsBar({
 export const ExpenseActionsBar = FF.pipe(
   ExpensesActionsBar,
   withExpenses(({ expensesTableState, expensesSelectedRows }) => ({
+    searchKeyword: expensesTableState.searchKeyword,
     expensesFilterConditions: expensesTableState.filterRoles,
     expensesSelectedRows,
   })),

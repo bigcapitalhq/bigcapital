@@ -58,19 +58,24 @@ export class GetBankAccountTransactionsRepository {
   }
 
   /**
-   * Retrieve the cashflow account transactions.
-   * @param {number} tenantId -
-   * @param {ICashflowAccountTransactionsQuery} query -
+   * Retrieves the account's ledger lines and their individual reconciliation links.
    */
   async initCashflowAccountTransactions() {
     const { results, pagination } = await this.accountTransactionModel()
       .query()
-      .where('account_id', this.query.accountId)
+      .select('accounts_transactions.*', 'cleared.id as reconciledLineId')
+      // A split posting can have both cleared and outstanding lines.
+      .leftJoin(
+        'bank_reconciliation_transactions as cleared',
+        'cleared.account_transaction_id',
+        'accounts_transactions.id',
+      )
+      .where('accounts_transactions.account_id', this.query.accountId)
       // Cash-basis rows repeat the accrual bank line; the balance skips them.
       .modify('filterByBasis', AccountingBasis.Accrual)
       .orderBy([
         { column: 'date', order: 'desc' },
-        { column: 'created_at', order: 'desc' },
+        { column: 'accounts_transactions.created_at', order: 'desc' },
       ])
       .pagination(this.query.page - 1, this.query.pageSize);
 
@@ -119,7 +124,8 @@ export class GetBankAccountTransactionsRepository {
     const uncategorizedTransactions =
       await this.uncategorizedBankTransactionModel()
         .query()
-        .whereIn(['categorizeRefType', 'categorizeRefId'], refs);
+        .whereIn(['categorizeRefType', 'categorizeRefId'], refs)
+        .orderBy('id');
 
     this.uncategorizedTransactions = uncategorizedTransactions;
     this.uncategorizedTransactionsMapByRef = groupUncategorizedTransactions(
@@ -135,7 +141,8 @@ export class GetBankAccountTransactionsRepository {
 
     const matchedBankTransactions = await this.matchedBankTransactionModel()
       .query()
-      .whereIn(['referenceType', 'referenceId'], refs);
+      .whereIn(['referenceType', 'referenceId'], refs)
+      .orderBy('uncategorizedTransactionId');
     this.matchedBankTransactions = matchedBankTransactions;
     this.matchedBankTransactionsMapByRef = groupMatchedBankTransactions(
       matchedBankTransactions,

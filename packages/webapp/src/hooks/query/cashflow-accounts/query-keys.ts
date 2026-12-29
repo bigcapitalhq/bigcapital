@@ -14,6 +14,8 @@ export const cashflowAccountsKeys = {
   all: () => [CASH_FLOW_ACCOUNTS] as const,
   list: (query?: Record<string, unknown>) =>
     [CASH_FLOW_ACCOUNTS, query] as const,
+  detail: (id: number | undefined) =>
+    [CASH_FLOW_ACCOUNTS, 'detail', id] as const,
   transactions: (id?: string | number | null) =>
     [CASH_FLOW_TRANSACTIONS, id] as const,
   transaction: (id?: string | number | null) =>

@@ -1,3 +1,17 @@
+import {
+  ArrowTrendUpIcon,
+  BookIcon,
+  CartIcon,
+  ChartPieIcon,
+  ChatsIcon,
+  CreditCardIcon,
+  CubeIcon,
+  FileIcon,
+  GearIcon,
+  HouseIcon,
+  PiggyBankIcon,
+  UsersIcon,
+} from '@blueprintjs/icons/next';
 import React from 'react';
 import { DialogsName } from './dialogs';
 import { FormattedMessage as T } from '@/components';
@@ -22,6 +36,9 @@ import {
   CashflowAction,
   PreferencesAbility,
   TaxRateAction,
+  BUDGET_VIEW_PERMISSION,
+  BUDGET_VS_ACTUAL_PERMISSION,
+  DOCUMENTS_VIEW_PERMISSION,
 } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import {
@@ -36,6 +53,7 @@ export interface SidebarMenuItemPermission {
 
 export interface SidebarMenuItem {
   text: React.ReactNode;
+  icon?: React.ReactElement;
   type: ISidebarMenuItemType;
   disabled?: boolean;
   href?: string;
@@ -44,7 +62,8 @@ export interface SidebarMenuItem {
   dialogName?: DialogsName;
   divider?: boolean;
   feature?: string;
-  permission?: SidebarMenuItemPermission;
+  permission?: SidebarMenuItemPermission | SidebarMenuItemPermission[];
+  aiAssistant?: boolean;
   children?: SidebarMenuItem[];
 }
 
@@ -54,10 +73,20 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.homepage'} />,
+    icon: <HouseIcon />,
     type: ISidebarMenuItemType.Link,
     disabled: false,
     href: '/',
     matchExact: true,
+  },
+  {
+    text: <T id={'sidebar.ai_assistant'} />,
+    icon: <ChatsIcon />,
+    type: ISidebarMenuItemType.Link,
+    disabled: false,
+    href: '/ai',
+    matchExact: true,
+    aiAssistant: true,
   },
   // ---------------
   // # Sales & Inventory
@@ -68,6 +97,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
     children: [
       {
         text: <T id={'sidebar.items'} />,
+        icon: <CubeIcon />,
         type: ISidebarMenuItemType.Overlay,
         overlayId: ISidebarMenuOverlayIds.Items,
         children: [
@@ -159,6 +189,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.sales'} />,
+    icon: <ArrowTrendUpIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Sales,
     children: [
@@ -219,6 +250,30 @@ export const SidebarMenu: SidebarMenuItem[] = [
         ],
       },
       {
+        text: <T id="sales_channels.title" />,
+        type: ISidebarMenuItemType.Group,
+        children: [
+          {
+            text: <T id="sales_channels.transactions" />,
+            href: '/sales-channels',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Preferences,
+              ability: PreferencesAbility.Mutate,
+            },
+          },
+          {
+            text: <T id="sales_channels.connectors" />,
+            href: '/sales-channels/connectors',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Preferences,
+              ability: PreferencesAbility.Mutate,
+            },
+          },
+        ],
+      },
+      {
         text: <T id={'sidebar.new_tasks'} />,
         type: ISidebarMenuItemType.Group,
         children: [
@@ -272,6 +327,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.purchases'} />,
+    icon: <CartIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Purchases,
     children: [
@@ -344,6 +400,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.contacts'} />,
+    icon: <UsersIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Contacts,
     children: [
@@ -406,6 +463,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
     children: [
       {
         text: <T id={'sidebar.financial'} />,
+        icon: <BookIcon />,
         type: ISidebarMenuItemType.Overlay,
         overlayId: ISidebarMenuOverlayIds.Financial,
         children: [
@@ -430,6 +488,13 @@ export const SidebarMenu: SidebarMenuItem[] = [
                   subject: AbilitySubject.ManualJournal,
                   ability: ManualJournalAction.View,
                 },
+              },
+              {
+                text: <T id={'sidebar.budgets'} />,
+                href: '/budgets',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.Budgeting,
+                permission: BUDGET_VIEW_PERMISSION,
               },
               {
                 text: <T id={'sidebar.recurring_journals'} />,
@@ -482,6 +547,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.banking'} />,
+    icon: <PiggyBankIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Cashflow,
     children: [
@@ -491,11 +557,20 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.bank_accounts'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Link,
             permission: {
               subject: AbilitySubject.Cashflow,
               ability: CashflowAction.View,
+            },
+          },
+          {
+            text: <T id={'sidebar.reconcile'} />,
+            href: '/reconcile',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Cashflow,
+              ability: CashflowAction.Reconcile,
             },
           },
           {
@@ -512,7 +587,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
         children: [
           {
             text: <T id={'sidebar.add_money_in'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyInForm,
             permission: {
@@ -522,7 +597,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_money_out'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.MoneyOutForm,
             permission: {
@@ -532,7 +607,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_cash_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -542,7 +617,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
           },
           {
             text: <T id={'sidebar.add_bank_account'} />,
-            href: '/cashflow-accounts',
+            href: '/bank-accounts',
             type: ISidebarMenuItemType.Dialog,
             dialogName: DialogsName.AccountForm,
             permission: {
@@ -559,6 +634,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
   // ---------------
   {
     text: <T id={'sidebar.expenses'} />,
+    icon: <CreditCardIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Expenses,
     children: [
@@ -594,11 +670,19 @@ export const SidebarMenu: SidebarMenuItem[] = [
       },
     ],
   },
+  {
+    text: <T id="documents.title" />,
+    icon: <FileIcon />,
+    type: ISidebarMenuItemType.Link,
+    href: '/documents',
+    permission: DOCUMENTS_VIEW_PERMISSION,
+  },
   // ---------------
   // # Reports
   // ---------------
   {
     text: <T id={'sidebar.reports'} />,
+    icon: <ChartPieIcon />,
     type: ISidebarMenuItemType.Overlay,
     overlayId: ISidebarMenuOverlayIds.Reports,
     children: [
@@ -658,6 +742,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
             },
           },
           {
+            text: <T id="report.reconciliation_status.title" />,
+            href: '/financial-reports/reconciliation-status',
+            type: ISidebarMenuItemType.Link,
+            permission: {
+              subject: AbilitySubject.Report,
+              ability: ReportsAction.READ_RECONCILIATION_STATUS,
+            },
+          },
+          {
             text: <T id={'sidebar.profit_loss_sheet'} />,
             href: '/financial-reports/profit-loss-sheet',
             type: ISidebarMenuItemType.Link,
@@ -694,6 +787,19 @@ export const SidebarMenu: SidebarMenuItem[] = [
             },
           },
           {
+            text: <T id={'sidebar.budget_vs_actual'} />,
+            href: '/financial-reports/budget-vs-actual',
+            type: ISidebarMenuItemType.Link,
+            feature: Features.Budgeting,
+            permission: [BUDGET_VIEW_PERMISSION, BUDGET_VS_ACTUAL_PERMISSION],
+          },
+        ],
+      },
+      {
+        text: <T id={'sidebar.sales_purchases'} />,
+        type: ISidebarMenuItemType.Group,
+        children: [
+          {
             text: <T id={'sidebar.sales_purchases'} />,
             type: ISidebarMenuItemType.Group,
             children: [
@@ -704,6 +810,15 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 permission: {
                   subject: AbilitySubject.Report,
                   ability: ReportsAction.READ_PURCHASES_BY_ITEMS,
+                },
+              },
+              {
+                text: <T id="report.expense_details.title" />,
+                type: ISidebarMenuItemType.Link,
+                href: '/financial-reports/expense-details',
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_EXPENSE_DETAILS,
                 },
               },
               {
@@ -783,6 +898,16 @@ export const SidebarMenu: SidebarMenuItem[] = [
                 },
               },
               {
+                text: <T id={'sidebar.batch_details'} />,
+                href: '/financial-reports/batch-details',
+                type: ISidebarMenuItemType.Link,
+                feature: Features.BatchTracking,
+                permission: {
+                  subject: AbilitySubject.Report,
+                  ability: ReportsAction.READ_BATCH_DETAILS,
+                },
+              },
+              {
                 text: <T id={'sidebar.inventory_valuation'} />,
                 href: '/financial-reports/inventory-valuation',
                 type: ISidebarMenuItemType.Link,
@@ -812,6 +937,7 @@ export const SidebarMenu: SidebarMenuItem[] = [
     children: [
       {
         text: <T id={'sidebar.preferences'} />,
+        icon: <GearIcon />,
         href: '/preferences',
         type: ISidebarMenuItemType.Link,
         permission: {

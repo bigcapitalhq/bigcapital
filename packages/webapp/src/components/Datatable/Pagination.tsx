@@ -1,14 +1,17 @@
 import { Button, ButtonGroup, Intent, HTMLSelect } from '@blueprintjs/core';
+import { ArrowLeftIcon, ArrowRightIcon } from '@blueprintjs/icons/next';
 import { x } from '@xstyled/emotion';
 import { range } from 'lodash';
 import { useReducer, useEffect } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
-import { Icon, FormattedMessage as T } from '@/components';
+import { getPaginationRowRange } from './paginationRowRange';
+import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 
 const StyledButtonGroup = styled(ButtonGroup)`
-  .bp4-button {
+  .${NS}-button {
     background: transparent;
     padding: 5px;
   }
@@ -21,7 +24,7 @@ const StyledPaginationButton = styled(Button)`
   --x-button-active-background: #e6effb;
   --x-button-active-disabled-background: #e6effb;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-button-text-color: rgba(255, 255, 255, 0.8);
     --x-button-hover-background: var(--color-dark-gray3);
     --x-button-active-text-color: var(--color-light-gray2);
@@ -32,23 +35,23 @@ const StyledPaginationButton = styled(Button)`
   min-height: 24px;
   border-radius: 5px;
 
-  &:not([class*='bp4-intent-']).bp4-minimal {
+  &:not([class*='${NS}-intent-']).${NS}-minimal {
     color: var(--x-button-text-color);
 
     &:hover {
       background-color: var(--x-button-hover-background);
     }
-    .bp4-icon {
+    .${NS}-icon {
       margin-right: 4px;
       color: var(--x-button-text-color);
     }
   }
   &.is-active {
-    &.bp4-intent-primary.bp4-minimal:disabled,
-    &.bp4-intent-primary.bp4-minimal.bp4-disabled {
+    &.${NS}-intent-primary.${NS}-minimal:disabled,
+      &.${NS}-intent-primary.${NS}-minimal.${NS}-disabled {
       background-color: var(--x-button-active-disabled-background);
 
-      .bp4-button-text {
+      .${NS}-button-text {
         color: var(--x-button-active-text-color);
       }
     }
@@ -59,7 +62,7 @@ const StyledPreviousButton = styled(StyledPaginationButton)`
   padding-left: 10px;
   padding-right: 10px;
 
-  .bp4-icon {
+  .${NS}-icon {
     [dir='rtl'] & {
       transform: scale(-1);
     }
@@ -70,7 +73,7 @@ const StyledNextButton = styled(StyledPaginationButton)`
   padding-left: 10px;
   padding-right: 10px;
 
-  .bp4-icon {
+  .${NS}-icon {
     order: 1;
     margin-right: 0;
     margin-left: 4px;
@@ -81,29 +84,27 @@ const StyledHTMLSelect = styled(HTMLSelect)`
   --x-html-select-text-color: #666;
   --x-html-select-border-color: #e8e8e8;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-html-select-text-color: rgba(255, 255, 255, 0.8);
     --x-html-select-border-color: rgba(255, 255, 255, 0.15);
   }
-  &.bp4-html-select.bp4-minimal {
+  &.${NS}-html-select.${NS}-minimal {
     margin-left: 6px;
 
     select {
       height: 24px;
       width: auto;
       padding: 0;
-      padding-right: 14px;
+      padding-right: 20px;
       padding-left: 8px;
       border: 1px solid var(--x-html-select-border-color);
       font-size: 13px;
       border-radius: 3px;
       color: var(--x-html-select-text-color);
     }
-    &::after {
-      border-left-width: 3px;
-      border-right-width: 3px;
-      border-top-width: 4px;
-      margin-right: 6px;
+    > .${NS}-icon {
+      right: 2px;
+      top: 4px;
     }
   }
 `;
@@ -251,7 +252,7 @@ export function Pagination({
               onPageChange?.({ page, pageSize });
             }}
             minimal={true}
-            icon={<Icon icon={'arrow-back-24'} iconSize={12} />}
+            icon={<ArrowLeftIcon size={12} />}
           >
             <T id="previous" />
           </StyledPreviousButton>
@@ -286,7 +287,7 @@ export function Pagination({
               onPageChange?.({ page, pageSize });
             }}
             minimal={true}
-            icon={<Icon icon={'arrow-forward-24'} iconSize={12} />}
+            icon={<ArrowRightIcon size={12} />}
           >
             <T id="next" />
           </StyledNextButton>
@@ -334,9 +335,8 @@ export function Pagination({
         alignItems="center"
       >
         {intl.get('showing_current_page_to_total', {
-          currentPage: state.currentPage,
-          totalPages: state.totalPages,
-          total: total,
+          ...getPaginationRowRange(state.currentPage, state.size, state.total),
+          total: state.total,
         })}
       </x.div>
     </x.div>

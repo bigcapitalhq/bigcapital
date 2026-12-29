@@ -9,6 +9,8 @@ export interface IInventoryTransactionItemEntry {
   rate: number;
   costAccountId?: number;
   warehouseId?: number;
+  batchId?: number;
+  batches?: Array<{ batchId: number; quantity: number }>;
   description?: string;
 }
 
@@ -66,6 +68,7 @@ export interface IInventoryTransaction {
   costAccountId?: number;
   createdAt: Date;
   warehouseId?: number | null;
+  batchId?: number | null;
   meta: IInventoryTransactionMeta;
 }
 
@@ -81,6 +84,7 @@ export interface IInventoryTransactionRecord {
   entryId?: number;
   createdAt?: Date;
   warehouseId?: number;
+  batchId?: number;
   branchId?: number | null;
   meta?: IInventoryTransactionMeta;
 }
@@ -124,7 +128,15 @@ export interface IComputeItemCostJobStartedPayload {
   startingDate: Date | string;
   itemId: number;
 }
-export interface IComputeItemCostJobCompletedPayload {
-  startingDate: Date | string;
-  itemId: number;
+
+/** Identifies the workspace and optional initiating user for an item cost job. */
+export interface ComputeItemCostJobPayload
+  extends IInventoryItemCostScheduledPayload {
+  organizationId: string;
+  userId?: number | null;
+}
+
+export interface IComputeItemCostJobCompletedPayload
+  extends ComputeItemCostJobPayload {
+  startingDate: Date;
 }

@@ -12,6 +12,7 @@ import { events } from '@/common/events/events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { SubscriptionAccessService } from '@/modules/Subscription/access/SubscriptionAccess.service';
 import { CreateBillDto } from '../dtos/Bill.dto';
+import { BatchAllocationsBridge } from '@/modules/TransactionItemEntry/integrations/BatchAllocationsBridge';
 
 @Injectable()
 export class CreateBill {
@@ -22,6 +23,7 @@ export class CreateBill {
     private itemsEntriesService: ItemsEntriesService,
     private transformerDTO: BillDTOTransformer,
     private subscriptionAccess: SubscriptionAccessService,
+    private batchAllocationsBridge: BatchAllocationsBridge,
 
     @Inject(Bill.name)
     private billModel: TenantModelProxy<typeof Bill>,
@@ -48,7 +50,7 @@ export class CreateBill {
     billDTO: CreateBillDto,
     trx?: Knex.Transaction,
   ): Promise<Bill> {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Retrieves the given bill vendor or throw not found error.
@@ -57,8 +59,11 @@ export class CreateBill {
       .findById(billDTO.vendorId)
       .throwIfNotFound();
 
-    // Validate the bill number uniqiness on the storage.
-    await this.validators.validateBillNumberExists(billDTO.billNumber);
+    // Validate the bill number uniqiness on the storage. Bills without a
+    // number are skipped, as their number is optional.
+    if (billDTO.billNumber) {
+      await this.validators.validateBillNumberExists(billDTO.billNumber);
+    }
 
     // Validate items IDs existance.
     await this.itemsEntriesService.validateItemsIdsExistance(billDTO.entries);
@@ -66,6 +71,11 @@ export class CreateBill {
     // Validate non-purchasable items.
     await this.itemsEntriesService.validateNonPurchasableEntriesItems(
       billDTO.entries,
+    );
+    // Validate entries have an item or a description with a cost account.
+    await this.itemsEntriesService.validateEntriesItemOrAccount(
+      billDTO.entries,
+      'costAccountId',
     );
     // Validates the cost entries should be with inventory items.
     await this.validators.validateCostEntriesShouldBeInventoryItems(
@@ -86,6 +96,14 @@ export class CreateBill {
       const bill = await this.billModel()
         .query(trx)
         .upsertGraphAndFetch(billObj);
+
+      // Replaces the batch allocations of the bill entries.
+      await this.batchAllocationsBridge.syncEntriesAllocations(
+        'Bill',
+        bill.id,
+        billDTO.entries,
+        trx,
+      );
 
       // Triggers `onBillCreated` event.
       await this.eventPublisher.emitAsync(events.bill.onCreated, {

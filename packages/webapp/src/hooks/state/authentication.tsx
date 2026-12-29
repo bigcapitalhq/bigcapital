@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { clearAuthSessionCookies } from '@/services/auth-session';
 import {
   setAuthToken,
   setAuthUserId,
@@ -16,10 +17,7 @@ import { removeCookie } from '@/utils';
  * Removes the authentication cookies.
  */
 function removeAuthenticationCookies() {
-  removeCookie('token');
-  removeCookie('organization_id');
-  removeCookie('tenant_id');
-  removeCookie('authenticated_user_id');
+  clearAuthSessionCookies();
   removeCookie('locale');
 }
 

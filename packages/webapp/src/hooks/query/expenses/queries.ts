@@ -33,6 +33,7 @@ import type {
   BulkDeleteExpensesBody,
   ValidateBulkDeleteExpensesResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -54,10 +55,10 @@ const commonInvalidateQueries = (
 
   // Invalidate cashflow accounts.
   queryClient.invalidateQueries({
-    queryKey: cashflowAccountsKeys.transactions(),
+    queryKey: cashflowAccountsKeys.transactions().slice(0, 1),
   });
   queryClient.invalidateQueries({
-    queryKey: cashflowAccountsKeys.transactionsInfinity(),
+    queryKey: cashflowAccountsKeys.transactionsInfinity().slice(0, 1),
   });
 
   // Invalidate settings.
@@ -72,9 +73,13 @@ export function useCreateExpense(
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreateExpenseBody, idempotencyKey) =>
+      createExpense(fetcher, values, idempotencyKey),
+  );
   return useMutation({
     ...props,
-    mutationFn: (values: CreateExpenseBody) => createExpense(fetcher, values),
+    mutationFn,
     onSuccess: () => {
       commonInvalidateQueries(queryClient);
     },
@@ -163,6 +168,7 @@ export function useExpenses(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: expensesKeys.list(query ?? undefined),
     queryFn: () => fetchExpenses(fetcher, query ?? {}),

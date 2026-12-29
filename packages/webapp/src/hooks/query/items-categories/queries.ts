@@ -146,6 +146,7 @@ export function useItemsCategories(
     Error,
     ItemCategoriesListResponse
   >({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: [...itemsCategoriesKeys.all(), query],
     queryFn: () => fetchItemCategories(fetcher, query),

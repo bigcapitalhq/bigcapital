@@ -54,7 +54,7 @@ export class InvoiceGLEntriesSubscriber {
    * @param {ISaleInvoiceDeletePayload} payload -
    * @returns {Promise<void>}
    */
-  @OnEvent(events.saleInvoice.onDeleted)
+  @OnEvent(events.saleInvoice.onDeleted, { suppressErrors: false })
   public async handleRevertingInvoiceJournalEntriesOnDelete({
     saleInvoiceId,
     trx,

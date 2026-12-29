@@ -13,6 +13,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { events } from '@/common/events/events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { CreateCreditNoteDto } from '../dtos/CreditNote.dto';
+import { applyCreditNoteTaxes } from './CreditNoteTaxes';
 
 @Injectable()
 export class CreateCreditNoteService {
@@ -40,10 +41,13 @@ export class CreateCreditNoteService {
   /**
    * Creates a new credit note.
    * @param creditNoteDTO
+   * @param trx Transaction for the credit, its number, and its ledger.
+   * @param options Original tax percentages verified against the posted sale.
    */
   public creditCreditNote = async (
     creditNoteDTO: CreateCreditNoteDto,
     trx?: Knex.Transaction,
+    options?: { taxRates: ReadonlyMap<number, number> },
   ) => {
     // Triggers `onCreditNoteCreate` event.
     await this.eventPublisher.emitAsync(events.creditNote.onCreate, {
@@ -51,7 +55,7 @@ export class CreateCreditNoteService {
     });
     // Validate customer existance.
     const customer = await this.contactModel()
-      .query()
+      .query(trx)
       .modify('customer')
       .findById(creditNoteDTO.customerId)
       .throwIfNotFound();
@@ -64,12 +68,20 @@ export class CreateCreditNoteService {
     await this.itemsEntriesService.validateNonSellableEntriesItems(
       creditNoteDTO.entries,
     );
+    // Validate entries have an item or a description with a sell account.
+    await this.itemsEntriesService.validateEntriesItemOrAccount(
+      creditNoteDTO.entries,
+      'sellAccountId',
+    );
     // Transformes the given DTO to storage layer data.
     const creditNoteModel =
       await this.commandCreditNoteDTOTransform.transformCreateEditDTOToModel(
         creditNoteDTO,
         customer.currencyCode,
+        undefined,
+        trx,
       );
+    if (options) applyCreditNoteTaxes(creditNoteModel, options.taxRates);
     // Creates a new credit card transactions under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Triggers `onCreditNoteCreating` event.

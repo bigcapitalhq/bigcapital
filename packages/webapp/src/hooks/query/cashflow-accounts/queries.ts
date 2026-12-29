@@ -1,4 +1,5 @@
 import {
+  fetchBankingAccount,
   fetchCashflowAccounts,
   createCashflowTransaction,
   fetchCashflowTransaction,
@@ -10,6 +11,7 @@ import {
   uncategorizeTransaction,
 } from '@bigcapital/sdk-ts';
 import {
+  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -22,8 +24,8 @@ import {
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
 import { accountsKeys } from '../accounts/query-keys';
+import { invalidateBankingQueries } from '../banking/invalidate-banking';
 import { customersKeys } from '../customers/query-keys';
-import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { getNextPageFromPagination } from '../utils/infinite-pagination';
 import { vendorsKeys } from '../vendors/query-keys';
 import { cashflowAccountsKeys } from './query-keys';
@@ -41,28 +43,14 @@ import type {
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
 ) => {
-  // Invalidate cashflow accounts.
-  queryClient.invalidateQueries({ queryKey: cashflowAccountsKeys.all() });
+  // Invalidate cashflow accounts, their transaction lists, the banking tabs
+  // and the ledger side - all by key prefix.
+  invalidateBankingQueries(queryClient);
 
-  // Invalidate cashflow transactions.
-  queryClient.invalidateQueries({
-    queryKey: cashflowAccountsKeys.transactions(),
-  });
-  queryClient.invalidateQueries({
-    queryKey: cashflowAccountsKeys.transactionsInfinity(),
-  });
-  queryClient.invalidateQueries({
-    queryKey: cashflowAccountsKeys.uncategorizedInfinity(),
-  });
-
-  // Invalidate accounts.
-  queryClient.invalidateQueries({ queryKey: accountsKeys.all() });
+  // Invalidate accounts transactions.
   queryClient.invalidateQueries({
     queryKey: accountsKeys.transactions(null).slice(0, 1),
   });
-
-  // Invalidate financial reports.
-  queryClient.invalidateQueries({ queryKey: financialReportsKeys.all() });
 
   // Invalidate customers.
   queryClient.invalidateQueries({ queryKey: customersKeys.all() });
@@ -92,6 +80,16 @@ export function useCashflowAccounts(
     queryKey: cashflowAccountsKeys.list(query),
     queryFn: () =>
       fetchCashflowAccounts(fetcher, query as GetBankingAccountsQuery),
+  });
+}
+
+export function useCashflowAccount(id: number | undefined) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useQuery({
+    queryKey: cashflowAccountsKeys.detail(id),
+    queryFn:
+      id === undefined ? skipToken : () => fetchBankingAccount(fetcher, id),
   });
 }
 
@@ -246,7 +244,13 @@ export function useRefreshCashflowTransactions() {
   return {
     refresh: () => {
       queryClient.invalidateQueries({
-        queryKey: cashflowAccountsKeys.transactions(),
+        queryKey: cashflowAccountsKeys.transactions().slice(0, 1),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cashflowAccountsKeys.transactionsInfinity().slice(0, 1),
+      });
+      queryClient.invalidateQueries({
+        queryKey: cashflowAccountsKeys.uncategorizedInfinity().slice(0, 1),
       });
     },
   };

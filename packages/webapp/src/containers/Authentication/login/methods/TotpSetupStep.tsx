@@ -51,7 +51,7 @@ export function TotpSetupStep({
         // The API wire format is snake_case; the SDK types are camelCase.
         const raw = data as typeof data & { otpauth_url?: string };
         setSetup({
-          secret: data.secret,
+          secret: data.secret ?? '',
           otpauthUrl: raw.otpauthUrl ?? raw.otpauth_url ?? '',
         });
       })

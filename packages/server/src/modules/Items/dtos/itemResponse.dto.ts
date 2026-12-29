@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { DEFAULT_ITEM_UNIT, ITEM_UNITS } from '../Items.constants';
+import {
+  DEFAULT_ITEM_UNIT,
+  ITEM_UNITS,
+  INVENTORY_TRACKING,
+  type InventoryTracking,
+} from '../Items.constants';
+import { ItemImageResponseDto } from './ItemImage.dto';
 
 export class ItemResponseDto {
   @ApiProperty({
@@ -20,6 +26,13 @@ export class ItemResponseDto {
     example: 'inventory',
   })
   type: string;
+
+  @ApiProperty({
+    enum: [...INVENTORY_TRACKING],
+    default: 'none',
+    required: true,
+  })
+  inventoryTracking: InventoryTracking;
 
   @ApiProperty({
     description: 'The formatted type of the item',
@@ -244,6 +257,20 @@ export class ItemResponseDto {
       name: string;
     };
   }>;
+
+  @ApiProperty({
+    description: 'The presigned URL of the resized primary item image',
+    required: false,
+    nullable: true,
+  })
+  pictureUri?: string | null;
+
+  @ApiProperty({
+    description: 'The item images',
+    type: [ItemImageResponseDto],
+    required: false,
+  })
+  images?: ItemImageResponseDto[];
 
   @ApiProperty({
     description: 'The date when the item was created',

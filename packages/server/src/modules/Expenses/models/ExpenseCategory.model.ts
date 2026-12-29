@@ -2,6 +2,8 @@ import { Model } from 'objection';
 import { BaseModel } from '@/models/Model';
 
 export class ExpenseCategory extends BaseModel {
+  public index!: number;
+  public landedCost!: boolean;
   public amount!: number;
   public allocatedCostAmount!: number;
   public expenseAccountId!: number;

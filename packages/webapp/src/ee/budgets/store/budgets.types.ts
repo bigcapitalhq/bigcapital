@@ -1,0 +1,3 @@
+export const BUDGETS_TABLE_STATE_SET = 'BUDGETS/TABLE_STATE_SET' as const;
+export const BUDGETS_TABLE_STATE_RESET = 'BUDGETS/TABLE_STATE_RESET' as const;
+export const BUDGET_VS_ACTUAL = 'BUDGET VS ACTUAL' as const;

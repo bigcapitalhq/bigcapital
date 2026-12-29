@@ -5,6 +5,7 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import { PencilIcon, TrashIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
@@ -12,12 +13,7 @@ import { ItemDetailActionsMoreBtn } from './ItemDetailActionsMoreBtn';
 import { useItemDetailDrawerContext } from './ItemDetailDrawerProvider';
 import type { WithAlertActionsProps } from '@/containers/Alert/withAlertActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
-import {
-  Icon,
-  FormattedMessage as T,
-  Can,
-  DrawerActionsBar,
-} from '@/components';
+import { FormattedMessage as T, Can, DrawerActionsBar } from '@/components';
 import { ItemAction, AbilitySubject } from '@/constants/abilityOption';
 import { DRAWERS } from '@/constants/drawers';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
@@ -56,7 +52,7 @@ function ItemDetailActionsBarInner({
         <Can I={ItemAction.Edit} a={AbilitySubject.Item}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_item'} />}
             onClick={handleEditItem}
           />
@@ -65,7 +61,7 @@ function ItemDetailActionsBarInner({
           <NavbarDivider />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeleteItem}

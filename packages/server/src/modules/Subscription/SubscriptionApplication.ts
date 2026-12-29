@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SubscriptionPayload } from '@/interfaces/SubscriptionPlan';
 import { NewSubscriptionService } from './commands/NewSubscription.service';
-import { StartTrialSubscriptionService } from './commands/StartTrialSubscription.service';
 import { GetSubscriptionsService } from './queries/GetSubscriptions.service';
 import { GetPlansService } from './stripe/GetPlans.service';
 import { CreateStripeCheckoutSessionService } from './stripe/CreateStripeCheckoutSession.service';
@@ -15,7 +14,6 @@ import { ResumeStripeSubscriptionService } from './stripe/ResumeStripeSubscripti
 export class SubscriptionApplication {
   constructor(
     private readonly createNewSubscriptionService: NewSubscriptionService,
-    private readonly startTrialSubscriptionService: StartTrialSubscriptionService,
     private readonly getSubscriptionsService: GetSubscriptionsService,
     private readonly getPlansService: GetPlansService,
     private readonly createStripeCheckoutSessionService: CreateStripeCheckoutSessionService,
@@ -27,7 +25,7 @@ export class SubscriptionApplication {
   ) {}
 
   /**
-   * Retrieves all subscriptions of the current tenant.
+   * Retrieves the organization’s subscriptions and any free transaction usage.
    */
   public getSubscriptions() {
     return this.getSubscriptionsService.getSubscriptions();
@@ -75,13 +73,6 @@ export class SubscriptionApplication {
       subscriptionSlug,
       payload,
     );
-  }
-
-  /**
-   * Starts a full-access trial for the given Cloud tenant.
-   */
-  public startTrial(tenantId: number) {
-    return this.startTrialSubscriptionService.execute(tenantId);
   }
 
   /**

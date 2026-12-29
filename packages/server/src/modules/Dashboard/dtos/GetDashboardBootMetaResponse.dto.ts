@@ -28,6 +28,13 @@ class DashboardFeatureResponseDto {
   isAccessible: boolean;
 
   @ApiProperty({
+    description:
+      'Whether the server requires an Enterprise license to configure this feature',
+    example: false,
+  })
+  isLocked: boolean;
+
+  @ApiProperty({
     description: 'The default accessibility of the feature',
     example: false,
   })
@@ -50,8 +57,18 @@ export class GetDashboardBootMetaResponseDto {
     description: 'List of features and their accessibility',
     type: [DashboardFeatureResponseDto],
     example: [
-      { name: 'warehouses', isAccessible: true, defaultAccessible: false },
-      { name: 'branches', isAccessible: false, defaultAccessible: false },
+      {
+        name: 'warehouses',
+        isAccessible: true,
+        defaultAccessible: false,
+        isLocked: false,
+      },
+      {
+        name: 'budgeting',
+        isAccessible: false,
+        defaultAccessible: false,
+        isLocked: true,
+      },
     ],
   })
   features: DashboardFeatureResponseDto[];
@@ -61,4 +78,17 @@ export class GetDashboardBootMetaResponseDto {
     example: true,
   })
   isBigcapitalCloud: boolean;
+
+  @ApiProperty({
+    description: 'Whether this installation accepts product feedback.',
+    example: true,
+  })
+  feedbackEnabled: boolean;
+
+  @ApiProperty({
+    description:
+      'Whether this server has an active self-hosted Enterprise license',
+    example: false,
+  })
+  enterpriseLicenseActive: boolean;
 }

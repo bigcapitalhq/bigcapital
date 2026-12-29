@@ -1,6 +1,6 @@
 import { get } from 'lodash';
 import * as accounting from 'accounting';
-import * as Currencies from 'js-money/lib/currency';
+import { Currencies } from './currencies';
 
 const getNegativeFormat = (formatName) => {
   switch (formatName) {
@@ -8,6 +8,8 @@ const getNegativeFormat = (formatName) => {
       return '(%s%v)';
     case 'mines':
       return '-%s%v';
+    case 'signAfterSymbol':
+      return '%s-%v';
   }
 };
 

@@ -98,7 +98,10 @@ export class PlaidUpdateTransactions {
       institution_id: item.institution_id,
       country_codes:
         this.configService.get<CountryCode[]>('plaid.countryCodes'),
+      options: { include_optional_metadata: true },
     });
+    // Cache the institution name/logo and refresh it when it changed.
+    await this.plaidSync.syncPlaidItemInstitution(plaidItem, institution, trx);
     // Sync bank accounts.
     await this.plaidSync.syncBankAccounts(accounts, institution, item, trx);
     const removedIds = removed?.map((r) => r.transaction_id) ?? [];
@@ -151,27 +154,18 @@ export class PlaidUpdateTransactions {
     let hasMore = true;
 
     const batchSize = 100;
-    try {
-      // Iterate through each page of new transaction updates for item
-      while (hasMore) {
-        const request = {
-          access_token: plaidAccessToken,
-          cursor: cursor,
-          count: batchSize,
-        };
-        const response = await this.plaidClient.transactionsSync(request);
-        const data = response.data;
-        // Add this page of results
-        added = added.concat(data.added);
-        modified = modified.concat(data.modified);
-        removed = removed.concat(data.removed);
-        hasMore = data.has_more;
-        // Update cursor to the next cursor
-        cursor = data.next_cursor;
-      }
-    } catch (err) {
-      console.error(`Error fetching transactions: ${err.message}`);
-      cursor = lastCursor;
+    // A failed page must abort the import so the retry starts at the saved cursor.
+    while (hasMore) {
+      const { data } = await this.plaidClient.transactionsSync({
+        access_token: plaidAccessToken,
+        cursor,
+        count: batchSize,
+      });
+      added = added.concat(data.added);
+      modified = modified.concat(data.modified);
+      removed = removed.concat(data.removed);
+      hasMore = data.has_more;
+      cursor = data.next_cursor;
     }
     return { added, modified, removed, cursor, accessToken: plaidAccessToken };
   }

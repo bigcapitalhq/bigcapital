@@ -51,6 +51,7 @@ export class CreditNoteApplyToInvoices {
   public async applyCreditNoteToInvoices(
     creditNoteId: number,
     applyCreditToInvoicesDTO: ApplyCreditNoteToInvoicesDto,
+    trx?: Knex.Transaction,
   ): Promise<CreditNoteAppliedInvoice[]> {
     // Creates credit note apply to invoice transaction.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
@@ -78,7 +79,7 @@ export class CreditNoteApplyToInvoices {
       );
 
       return creditNoteAppliedInvoices;
-    });
+    }, trx);
   }
 
   /**

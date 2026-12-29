@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ChannelPostingUndone } from '@/modules/SalesChannels/ChannelUndo.service';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Knex } from 'knex';
 import { events } from '@/common/events/events';
@@ -79,10 +80,8 @@ import {
   IWarehouseTransferInitiatedPayload,
   IWarehouseTransferTransferredPayload,
 } from '@/modules/Warehouses/Warehouse.types';
-import {
-  ITransactionsLockingPartialUnlocked,
-  ITransactionsLockingCanceled,
-} from '@/modules/TransactionsLocking/types/TransactionsLocking.types';
+import type { TransactionsLockingChange } from '@/modules/TransactionsLocking/types/TransactionsLocking.types';
+import { transactionsLockingMetadata } from '@/modules/AuditLogs/subscribers/transactionsLockingMetadata';
 import {
   ISaleEstimateCreatedPayload,
   ISaleEstimateEditedPayload,
@@ -170,6 +169,18 @@ export class FinancialAuditLogSubscriber {
     metadata: Record<string, unknown>,
   ) {
     await this.auditLog.record({ trx, action, subject, subjectId, metadata });
+  }
+
+  /**
+   * Keep the order and all former document identities together after a posting is undone.
+   */
+  @OnEvent(events.salesChannel.onPostingUndone, { suppressErrors: false })
+  async onChannelPostingUndone({
+    trx,
+    recordId,
+    metadata,
+  }: ChannelPostingUndone) {
+    await this.write(trx, 'reverted', 'SalesChannelRecord', recordId, metadata);
   }
 
   // --- Bills ---
@@ -936,27 +947,20 @@ export class FinancialAuditLogSubscriber {
   }
 
   // --- Transactions locking (settings change; no trx on payload) ---
+  /**
+   * Record each saved change to a transaction lock or its temporary unlock window.
+   */
+  @OnEvent(events.transactionsLocking.locked)
+  @OnEvent(events.transactionsLocking.lockCanceled)
   @OnEvent(events.transactionsLocking.partialUnlocked)
-  async onTransactionsLockingChanged(
-    payload: ITransactionsLockingPartialUnlocked | ITransactionsLockingCanceled,
-  ) {
-    const meta: Record<string, unknown> = { module: payload.module };
-    if ('transactionLockingDTO' in payload && payload.transactionLockingDTO) {
-      meta.lockToDate = (
-        payload.transactionLockingDTO as { lockToDate?: Date }
-      ).lockToDate;
-    }
-    if ('cancelLockingDTO' in payload && payload.cancelLockingDTO) {
-      meta.cancelReason = (
-        payload.cancelLockingDTO as { reason?: string }
-      ).reason;
-    }
+  @OnEvent(events.transactionsLocking.partialUnlockCanceled)
+  async onTransactionsLockingChanged(payload: TransactionsLockingChange) {
     await this.write(
       undefined,
       'locking_changed',
       'TransactionsLocking',
       null,
-      meta,
+      transactionsLockingMetadata(payload),
     );
   }
 

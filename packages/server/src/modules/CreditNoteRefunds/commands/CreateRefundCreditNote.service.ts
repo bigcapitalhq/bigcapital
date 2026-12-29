@@ -48,6 +48,7 @@ export class CreateRefundCreditNoteService {
   public async createCreditNoteRefund(
     creditNoteId: number,
     newCreditNoteDTO: CreditNoteRefundDto,
+    trx?: Knex.Transaction,
   ): Promise<RefundCreditNote> {
     // Creates a refund credit note transaction.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
@@ -78,7 +79,7 @@ export class CreateRefundCreditNoteService {
       } as IRefundCreditNoteCreatedPayload);
 
       return refundCreditNote;
-    });
+    }, trx);
   }
 
   /**

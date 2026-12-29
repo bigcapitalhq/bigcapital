@@ -12,8 +12,8 @@ import {
   SendSaleInvoiceMailJobPayload,
 } from '../SaleInvoice.types';
 import { ISaleInvoiceMailSend } from '../SaleInvoice.types';
-import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import type { IMailAttachment } from '@/modules/Mail/Mail.types';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
 import { SendSaleInvoiceMailJob, SendSaleInvoiceQueue } from '../constants';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 
@@ -23,13 +23,13 @@ export class SendSaleInvoiceMail {
    * @param {SaleInvoicePdf} invoicePdf - Sale invoice pdf service.
    * @param {SendSaleInvoiceMailCommon} invoiceMail - Sale invoice mail service.
    * @param {EventEmitter2} eventEmitter - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {MailTenancy} mailTenancy - Organization mail delivery service.
    */
   constructor(
     private readonly invoicePdf: SaleInvoicePdf,
     private readonly invoiceMail: SendSaleInvoiceMailCommon,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly mailTenancy: MailTenancy,
     private readonly tenancyContect: TenancyContext,
 
     @InjectQueue(SendSaleInvoiceQueue) private readonly sendInvoiceQueue: Queue,
@@ -109,12 +109,7 @@ export class SendSaleInvoiceMail {
       saleInvoiceId,
       messageOptions,
     );
-    const mail = new Mail()
-      .setSubject(formattedMessageOptions.subject)
-      .setTo(formattedMessageOptions.to)
-      .setCC(formattedMessageOptions.cc)
-      .setBCC(formattedMessageOptions.bcc)
-      .setContent(formattedMessageOptions.message);
+    const attachments: IMailAttachment[] = [];
 
     // Attach invoice document.
     if (formattedMessageOptions.attachInvoice) {
@@ -122,9 +117,10 @@ export class SendSaleInvoiceMail {
       const [invoicePdfBuffer, invoiceFilename] =
         await this.invoicePdf.getSaleInvoicePdf(saleInvoiceId);
 
-      mail.setAttachments([
-        { filename: `${invoiceFilename}.pdf`, content: invoicePdfBuffer },
-      ]);
+      attachments.push({
+        filename: `${invoiceFilename}.pdf`,
+        content: invoicePdfBuffer,
+      });
     }
     const eventPayload = {
       saleInvoiceId,
@@ -139,7 +135,7 @@ export class SendSaleInvoiceMail {
     );
 
     try {
-      await this.mailTransporter.send(mail);
+      await this.mailTenancy.send(formattedMessageOptions, attachments);
     } catch (error) {
       console.error('Failed to send invoice mail:', error);
       throw error;

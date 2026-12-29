@@ -5,6 +5,7 @@ import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils
 export const MANUAL_JOURNALS_ROUTES = {
   LIST: '/api/manual-journals',
   BY_ID: '/api/manual-journals/{id}',
+  PROJECTS: '/api/manual-journals/projects',
   PUBLISH: '/api/manual-journals/{id}/publish',
   VALIDATE_BULK_DELETE: '/api/manual-journals/validate-bulk-delete',
   BULK_DELETE: '/api/manual-journals/bulk-delete',
@@ -12,6 +13,9 @@ export const MANUAL_JOURNALS_ROUTES = {
 
 export type ManualJournalsListResponse = OpResponseBody<OpForPath<typeof MANUAL_JOURNALS_ROUTES.LIST, 'get'>>;
 export type ManualJournal = OpResponseBody<OpForPath<typeof MANUAL_JOURNALS_ROUTES.BY_ID, 'get'>>;
+export type ManualJournalProjectList = OpResponseBody<
+  OpForPath<typeof MANUAL_JOURNALS_ROUTES.PROJECTS, 'get'>
+>;
 export type CreateManualJournalBody = OpRequestBody<OpForPath<typeof MANUAL_JOURNALS_ROUTES.LIST, 'post'>>;
 export type EditManualJournalBody = OpRequestBody<OpForPath<typeof MANUAL_JOURNALS_ROUTES.BY_ID, 'put'>>;
 export type BulkDeleteManualJournalsBody = OpRequestBody<OpForPath<typeof MANUAL_JOURNALS_ROUTES.BULK_DELETE, 'post'>>;
@@ -32,6 +36,14 @@ export async function fetchManualJournals(
 export async function fetchManualJournal(fetcher: ApiFetcher, id: number): Promise<ManualJournal> {
   const get = fetcher.path(MANUAL_JOURNALS_ROUTES.BY_ID).method('get').create();
   const { data } = await get({ id });
+  return data;
+}
+
+export async function fetchManualJournalProjects(
+  fetcher: ApiFetcher,
+): Promise<ManualJournalProjectList> {
+  const get = fetcher.path(MANUAL_JOURNALS_ROUTES.PROJECTS).method('get').create();
+  const { data } = await get({});
   return data;
 }
 

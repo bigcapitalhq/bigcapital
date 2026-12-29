@@ -1,46 +1,41 @@
-import {
-  CollapsibleList,
-  MenuItem,
-  Classes,
-  Boundary,
-} from '@blueprintjs/core';
+import { Menu, Popover, MenuItem, Classes } from '@blueprintjs/core';
+import { DotsThreeIcon, FolderIcon } from '@blueprintjs/icons/next';
 import React from 'react';
-import withBreadcrumbs from 'react-router-breadcrumbs-hoc';
 import { useHistory } from 'react-router-dom';
+import { useDashboardBreadcrumbs } from './useDashboardBreadcrumbs';
 
-export interface DashboardBreadcrumbItem {
-  breadcrumb: React.ReactNode;
-  match: { url: string };
-}
-
-function DashboardBreadcrumbs({
-  breadcrumbs,
-}: {
-  breadcrumbs: React.ReactNode[];
-}) {
+/**
+ * Shows the current route's breadcrumbs in the dashboard topbar menu.
+ */
+function DashboardBreadcrumbs() {
   const history = useHistory();
+  const breadcrumbs = useDashboardBreadcrumbs();
 
   return (
-    <CollapsibleList
-      className={Classes.BREADCRUMBS}
-      dropdownTarget={<span className={Classes.BREADCRUMBS_COLLAPSED} />}
-      collapseFrom={Boundary.START}
-      visibleItemCount={0}
+    <Popover
+      placement="bottom-start"
+      content={
+        <Menu>
+          {breadcrumbs.map(({ breadcrumb, match }) => (
+            <MenuItem
+              key={match.url}
+              icon={<FolderIcon />}
+              text={breadcrumb}
+              onClick={() => history.push(match.url)}
+            />
+          ))}
+        </Menu>
+      }
     >
-      {breadcrumbs.map((crumb) => {
-        const { breadcrumb, match } =
-          crumb as unknown as DashboardBreadcrumbItem;
-        return (
-          <MenuItem
-            key={match.url}
-            icon={'folder-close'}
-            text={breadcrumb}
-            onClick={() => history.push(match.url)}
-          />
-        );
-      })}
-    </CollapsibleList>
+      <button
+        type="button"
+        aria-label="Breadcrumbs"
+        className={Classes.BREADCRUMBS_COLLAPSED}
+      >
+        <DotsThreeIcon />
+      </button>
+    </Popover>
   );
 }
 
-export default withBreadcrumbs([])(DashboardBreadcrumbs);
+export default DashboardBreadcrumbs;

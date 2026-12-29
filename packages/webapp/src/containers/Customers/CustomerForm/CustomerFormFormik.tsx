@@ -14,8 +14,10 @@ import {
   transformFormToEditRequest,
   transformValuesToForm,
 } from './utils';
+import type { Customer } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
 import { inferDisplayNameFormat } from '@/components/Select/displayNameUtils';
+import { NS } from '@/constants/classes';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { saveInvoke } from '@/utils';
 
@@ -29,7 +31,7 @@ type CustomerFormFormikRootProps = {
     values: CustomerFormValues,
     formArgs: FormikHelpers<CustomerFormValues>,
     submitPayload: CustomerFormSubmitPayload,
-    responseData?: unknown,
+    createdCustomer?: Customer,
   ) => void;
   onSubmitError?: (
     values: CustomerFormValues,
@@ -43,6 +45,9 @@ type CustomerFormFormikRootProps = {
 
 const EMPTY_INITIAL_VALUES: Partial<CustomerFormValues> = {};
 
+/**
+ * Manages the customer form for new and existing records.
+ */
 function CustomerFormFormikRoot({
   initialValues: initialCustomerValues = EMPTY_INITIAL_VALUES,
   onSubmitSuccess,
@@ -82,14 +87,19 @@ function CustomerFormFormikRoot({
     return merged;
   }, [customer, contactDuplicate, baseCurrency, initialCustomerValues]);
 
-  // Handles the form submit.
+  /**
+   * Submits the customer form for creation or editing.
+   */
   const handleFormSubmit = (
     values: CustomerFormValues,
     formArgs: FormikHelpers<CustomerFormValues>,
   ) => {
     const { setSubmitting, resetForm } = formArgs;
 
-    const onSuccess = () => {
+    /**
+     * Reports the created customer to the parent when the save completes.
+     */
+    const onSuccess = (createdCustomer: Customer | void) => {
       AppToaster.show({
         message: intl.get(
           isNewMode
@@ -100,7 +110,13 @@ function CustomerFormFormikRoot({
       });
       setSubmitting(false);
       resetForm();
-      saveInvoke(onSubmitSuccess, values, formArgs, submitPayload);
+      saveInvoke(
+        onSubmitSuccess,
+        values,
+        formArgs,
+        submitPayload,
+        createdCustomer,
+      );
     };
 
     const onError = () => {
@@ -136,14 +152,13 @@ function CustomerFormFormikRoot({
 }
 
 const CustomerFormFields = styled.div`
-  .bp4-form-content,
-  .bp6-form-content {
+  .${NS}-form-content, .${NS}-form-content {
     min-width: 300px;
   }
-  .bp4-form-group {
+  .${NS}-form-group {
     margin-bottom: 20px;
   }
-  .bp4-form-group.bp4-inline label.bp4-label {
+  .${NS}-form-group.${NS}-inline label.${NS}-label {
     min-width: 140px;
   }
 `;

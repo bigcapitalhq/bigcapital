@@ -34,24 +34,8 @@
       }
 
       .sort-icon {
-        width: 0;
-        height: 0;
-        position: relative;
-        top: -2px;
-        display: inline-block;
-        margin-left: 5px;
-
-        &--desc {
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-bottom: 6px solid #666;
-        }
-
-        &--asc {
-          border-left: 4px solid transparent;
-          border-right: 4px solid transparent;
-          border-top: 6px solid #666;
-        }
+        vertical-align: middle;
+        color: inherit;
       }
     }
 
@@ -63,10 +47,6 @@
         .td {
           border-bottom-width: 0;
         }
-      }
-
-      .bp4-context-menu-popover-target {
-        z-index: 100;
       }
 
       .tr-context {
@@ -97,7 +77,7 @@
         border-right: 0;
       }
 
-      .bp4-control {
+      .#{$ns}-control {
         margin-bottom: 0;
       }
       .resizer {
@@ -121,7 +101,7 @@
         }
       }
 
-      .bp4-control.bp4-checkbox:not(.bp4-large) .bp4-control-indicator {
+      .#{$ns}-control.#{$ns}-checkbox:not(.#{$ns}-large) .#{$ns}-control-indicator {
         cursor: auto;
 
         &,
@@ -130,7 +110,7 @@
           width: 15px;
         }
       }
-      .bp4-control.bp4-checkbox input:not(:checked):not(:indeterminate) ~ .bp4-control-indicator{
+      .#{$ns}-control.#{$ns}-checkbox input:not(:checked):not(:indeterminate) ~ .#{$ns}-control-indicator{
         box-shadow: inset 0 0 0 1px var(--color-datatable-checkbox-border);
       }
 
@@ -190,7 +170,7 @@
           text-overflow: ellipsis;
         }
 
-        .bp4-form-group {
+        .#{$ns}-form-group {
           width: 100%;
         }
 
@@ -237,31 +217,19 @@
     .tr .td {
       .expand-toggle {
         cursor: auto;
-        display: inline-block;
-        padding: 4px 8px;
-        padding-left: 0;
+        display: inline-flex;
+        padding-block: 1px;
+        padding-inline-end: 4px;
         margin: auto 0;
-        margin-left: 4px;
         vertical-align: top;
 
         .expand-arrow {
-          width: 0;
-          height: 0;
-          border-top: 5px solid transparent;
-          border-bottom: 5px solid transparent;
-          border-left: 8px solid var(--color-datatable-caret);
-          display: block;
-          transition: all 0.1s cubic-bezier(0.4, 1, 0.75, 0.9);
-
-          &.is-expanded {
-            transform: rotate(90deg);
-          }
+          color: var(--color-datatable-caret);
+          transition: color 0.1s cubic-bezier(0.4, 1, 0.75, 0.9);
         }
 
-        &:hover {
-          .expand-arrow {
-            border-left-color: var(--color-datatable-caret-hover);
-          }
+        &:hover .expand-arrow {
+          color: var(--color-datatable-caret-hover);
         }
       }
     }
@@ -378,13 +346,7 @@
 .bigcapital-datatable.has-sticky-header {
   &.table-constrant .table .thead .th,
   &.table--constrant .table .thead .th {
-    background: rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-
-    body.bp4-dark & {
-      background: rgba(28, 33, 39, 0.6);
-    }
+    @include datatable-sticky-background;
   }
 }
 
@@ -392,12 +354,6 @@
 .bigcapital-datatable.has-sticky {
   &.table-constrant .table .tbody .tr:not(:hover) .td[data-sticky-td],
   &.table--constrant .table .tbody .tr:not(:hover) .td[data-sticky-td] {
-    background: rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-
-    body.bp4-dark & {
-      background: rgba(28, 33, 39, 0.6);
-    }
+    @include datatable-sticky-background;
   }
 }

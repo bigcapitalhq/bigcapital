@@ -1,4 +1,5 @@
 import { Button, Intent, Position, Tag } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { Form, Formik, FormikHelpers, useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
 import { round } from 'lodash';
@@ -28,7 +29,6 @@ import {
   FInputGroup,
   FMoneyInputGroup,
   Group,
-  Icon,
 } from '@/components';
 import { Aside } from '@/components/Aside/Aside';
 import { ContentTabs } from '@/components/ContentTabs';
@@ -195,9 +195,9 @@ function CreateReconcileTransactionContent() {
             modifiers: {
               preventOverflow: { enabled: true },
             },
-            boundary: 'viewport',
+            rootBoundary: 'viewport',
           }}
-          inputProps={{ fill: true, leftElement: <Icon icon={'date-range'} /> }}
+          inputProps={{ fill: true, leftElement: <CalendarIcon /> }}
           fill
           fastField
         />
@@ -243,7 +243,7 @@ function CreateReconcileTransactionContent() {
               modifiers: {
                 preventOverflow: { enabled: true },
               },
-              boundary: 'viewport',
+              rootBoundary: 'viewport',
             }}
             fastField
           />
@@ -275,7 +275,7 @@ function MatchingReconcileCategoryField() {
           modifiers: {
             preventOverflow: { enabled: true },
           },
-          boundary: 'viewport',
+          rootBoundary: 'viewport',
         }}
         filterByRootTypes={values.type === 'deposit' ? ['income'] : ['expense']}
         fastField

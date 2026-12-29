@@ -3,18 +3,19 @@ import { Intent } from '@blueprintjs/core';
 import accounting from 'accounting';
 import clsx from 'classnames';
 import jsCookie from 'js-cookie';
-import Currencies from 'js-money/lib/currency';
-import Currency from 'js-money/lib/currency';
 import _ from 'lodash';
 import { isEqual, castArray, isEmpty, includes, pickBy } from 'lodash';
 import moment from 'moment';
 import { createSelectorCreator, defaultMemoize } from 'reselect';
 import { deepMapKeys } from './map-key-deep';
 import type { IResourceField } from '@/components/AdvancedFilter/interfaces';
+import { currencies as Currencies } from '@/constants/currencies';
 export * from './deep';
 export * from './flatten-infinity-pages';
 
-/** Strips leading slash from a path segment to avoid double slashes when joining with a base (e.g. `/api/` + path). */
+/**
+ * Strips leading slash from a path segment to avoid double slashes when joining with a base (e.g. `/api/` + path).
+ */
 export const normalizeApiPath = (path) => (path || '').replace(/^\//, '');
 
 export const getCookie = (name, defaultValue?) =>
@@ -83,7 +84,9 @@ export const momentFormatter = (format) => {
   };
 };
 
-/** Event handler that exposes the target element's value as a boolean. */
+/**
+ * Event handler that exposes the target element's value as a boolean.
+ */
 export const handleBooleanChange = (handler) => {
   return (event) => handler(event.target.checked);
 };
@@ -102,12 +105,16 @@ export const parseBoolean = (value, defaultValue = false) => {
   return Boolean(value);
 };
 
-/** Event handler that exposes the target element's value as a string. */
+/**
+ * Event handler that exposes the target element's value as a string.
+ */
 export const handleStringChange = (handler) => {
   return (event) => handler(event.target.value);
 };
 
-/** Event handler that exposes the target element's value as a number. */
+/**
+ * Event handler that exposes the target element's value as a number.
+ */
 export const handleNumberChange = (handler) => {
   return handleStringChange((value) => handler(+value));
 };
@@ -200,7 +207,7 @@ export const defaultExpanderReducer = (tableRows, level) => {
 };
 
 export function formattedAmount(cents, currencyCode = '', props = {}) {
-  const currency = Currency[currencyCode];
+  const currency = Currencies[currencyCode];
 
   const parsedCurrency = {
     symbol: '',
@@ -605,7 +612,7 @@ function transformFilterRoles(filterRoles) {
  * Transformes the table state to url query.
  */
 export function transformTableStateToQuery(tableState: Record<string, any>) {
-  const { pageSize, pageIndex, viewSlug, sortBy } = tableState;
+  const { pageSize, pageIndex, viewSlug, sortBy, searchKeyword } = tableState;
 
   const query = {
     pageSize,
@@ -618,6 +625,7 @@ export function transformTableStateToQuery(tableState: Record<string, any>) {
         }
       : {}),
     ...(viewSlug ? { viewSlug } : {}),
+    ...(searchKeyword ? { searchKeyword } : {}),
     ...(Array.isArray(sortBy) && sortBy.length > 0
       ? {
           column_sort_by: sortBy[0].id,

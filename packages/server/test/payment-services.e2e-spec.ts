@@ -10,12 +10,15 @@ describe('Payment Services (e2e)', () => {
       .expect(200);
   });
 
-  it('/payment-services/state (GET)', () => {
-    return request(app.getHttpServer())
+  /** Verifies that the API serializes Stripe configuration as a boolean. */
+  it('/payment-services/state (GET)', async () => {
+    const { body } = await request(app.getHttpServer())
       .get('/payment-services/state')
       .set('organization-id', orgainzationId)
       .set('Authorization', AuthorizationHeader)
       .expect(200);
+
+    expect(typeof body.stripe.is_stripe_server_configured).toBe('boolean');
   });
 
   it('/payment-services/:paymentServiceId (GET)', async () => {

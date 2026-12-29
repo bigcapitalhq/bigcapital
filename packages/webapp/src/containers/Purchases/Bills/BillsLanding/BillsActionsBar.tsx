@@ -6,6 +6,14 @@ import {
   Intent,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
@@ -19,13 +27,13 @@ import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActio
 import {
   If,
   Can,
-  Icon,
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
   AdvancedFilterPopover,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { BillAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -42,10 +50,12 @@ interface BillActionsBarProps
   extends Pick<WithBillsProps, 'billsSelectedRows'>,
     WithBillsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   billsConditionsRoles: any[];
 }
 
 function BillActionsBar({
+  searchKeyword = '',
   setBillsTableState,
   billsConditionsRoles,
   billsSelectedRows,
@@ -56,7 +66,8 @@ function BillActionsBar({
   const history = useHistory();
   const { refresh } = useRefreshBills();
 
-  const { billsViews, fields, billSettings } = useBillsListContext();
+  const { billsViews, fields, billSettings, isBillsFetching } =
+    useBillsListContext();
   const billsTableSize = billSettings?.tableSize as string | undefined;
 
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
@@ -90,7 +101,7 @@ function BillActionsBar({
     useBulkDeleteBillsDialog();
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(billsSelectedRows as number[]);
+    openBulkDeleteDialog(billsSelectedRows);
   };
 
   if (!isEmpty(billsSelectedRows)) {
@@ -99,7 +110,7 @@ function BillActionsBar({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -124,7 +135,7 @@ function BillActionsBar({
         <Can I={BillAction.Create} a={AbilitySubject.Bill}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_bill'} />}
             onClick={handleClickNewBill}
           />
@@ -147,7 +158,7 @@ function BillActionsBar({
         <If condition={false}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
           />
@@ -155,19 +166,19 @@ function BillActionsBar({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -179,9 +190,15 @@ function BillActionsBar({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setBillsTableState({ searchKeyword })}
+          isLoading={isBillsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -193,6 +210,7 @@ export const BillsActionsBar = FF.pipe(
   BillActionsBar,
   withDialogActions,
   withBills(({ billsTableState, billsSelectedRows }) => ({
+    searchKeyword: billsTableState.searchKeyword,
     billsConditionsRoles: billsTableState.filterRoles,
     billsSelectedRows,
   })),

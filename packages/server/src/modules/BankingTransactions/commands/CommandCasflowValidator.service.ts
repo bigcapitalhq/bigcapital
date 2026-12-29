@@ -14,8 +14,7 @@ import { UncategorizedBankTransaction } from '../models/UncategorizedBankTransac
 @Injectable()
 export class CommandBankTransactionValidator {
   /**
-   * Validates the lines accounts type should be cash or bank account.
-   * @param {Account} accounts -
+   * Checks that the cashflow type allows the selected credit account.
    */
   public validateCreditAccountWithCashflowType = (
     creditAccount: Account,
@@ -34,9 +33,7 @@ export class CommandBankTransactionValidator {
   };
 
   /**
-   * Validates the cashflow transaction type.
-   * @param {string} transactionType
-   * @returns {string}
+   * Returns the normalized cashflow type or rejects an unknown type.
    */
   public validateCashflowTransactionType = (transactionType: string) => {
     const transformedType = upperFirst(
@@ -54,8 +51,7 @@ export class CommandBankTransactionValidator {
   };
 
   /**
-   * Validate the given transaction should be categorized.
-   * @param {CashflowTransaction} cashflowTransaction
+   * Rejects a cashflow unless it is marked as uncategorized.
    */
   public validateTransactionShouldCategorized(
     cashflowTransaction: BankTransaction,
@@ -66,13 +62,17 @@ export class CommandBankTransactionValidator {
   }
 
   /**
-   * Validate the given transcation shouldn't be categorized.
-   * @param {CashflowTransaction} cashflowTransaction
+   * Rejects a batch if any feed row is flagged as categorized or has a reference.
    */
   public validateTransactionsShouldNotCategorized(
     cashflowTransactions: Array<UncategorizedBankTransaction>,
   ) {
-    const categorized = cashflowTransactions.filter((t) => t.categorized);
+    const categorized = cashflowTransactions.filter(
+      (t) =>
+        t.categorized ||
+        t.categorizeRefId != null ||
+        t.categorizeRefType != null,
+    );
 
     if (categorized?.length > 0) {
       throw new ServiceError(ERRORS.TRANSACTION_ALREADY_CATEGORIZED, '', {
@@ -82,10 +82,7 @@ export class CommandBankTransactionValidator {
   }
 
   /**
-   * Validate the uncategorize transaction type.
-   * @param {uncategorizeTransaction}
-   * @param {string} transactionType
-   * @throws {ServiceError(ERRORS.UNCATEGORIZED_TRANSACTION_TYPE_INVALID)}
+   * Checks that the cashflow direction matches the net amount of the feed rows.
    */
   public validateUncategorizeTransactionType(
     uncategorizeTransactions: Array<UncategorizedBankTransaction>,

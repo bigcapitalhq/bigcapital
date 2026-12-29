@@ -32,6 +32,7 @@ describe('TwoFactorSigninService', () => {
       isUserLocked: jest.fn().mockResolvedValue(false),
       registerAttempt: jest.fn().mockResolvedValue(true),
       consume: jest.fn().mockResolvedValue(true),
+      invalidateSetupChallenges: jest.fn().mockResolvedValue(undefined),
       getMethods: jest.fn().mockReturnValue(['totp', 'recovery_code']),
       markMethod: jest.fn().mockResolvedValue(undefined),
     };
@@ -257,14 +258,44 @@ describe('TwoFactorSigninService', () => {
       );
     });
 
-    it('confirms the setup and returns the recovery codes', async () => {
-      const { service } = setup();
+    it('confirms the setup, returns recovery codes, and invalidates other setup challenges', async () => {
+      const { service, challengeService } = setup();
 
       await expect(service.confirmSetup('tok', '123456')).resolves.toEqual({
         user,
         rememberMe: true,
         recoveryCodes: ['code-1', 'code-2'],
       });
+      expect(challengeService.invalidateSetupChallenges).toHaveBeenCalledWith(
+        7,
+      );
+    });
+
+    it('rejects stale setup challenges in startSetup once any MFA factor is enrolled', async () => {
+      const { service, registry, challengeService, provider } = setup();
+      registry.hasAnyEnrolled.mockResolvedValue(true);
+
+      await expect(service.startSetup('tok')).rejects.toBeInstanceOf(
+        TwoFactorChallengeInvalidException,
+      );
+      expect(challengeService.invalidateSetupChallenges).toHaveBeenCalledWith(
+        7,
+      );
+      expect(provider.startSetup).not.toHaveBeenCalled();
+    });
+
+    it('rejects stale setup challenges in confirmSetup once any MFA factor is enrolled', async () => {
+      const { service, registry, challengeService, provider } = setup();
+      registry.hasAnyEnrolled.mockResolvedValue(true);
+
+      await expect(
+        service.confirmSetup('tok', '123456'),
+      ).rejects.toBeInstanceOf(TwoFactorChallengeInvalidException);
+      expect(challengeService.invalidateSetupChallenges).toHaveBeenCalledWith(
+        7,
+      );
+      expect(provider.confirmSetup).not.toHaveBeenCalled();
+      expect(challengeService.consume).not.toHaveBeenCalled();
     });
 
     it('refuses a wrong setup code', async () => {

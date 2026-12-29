@@ -6,7 +6,8 @@ import {
   MenuItem,
   Menu,
 } from '@blueprintjs/core';
-import { Icon, FormattedMessage as T } from '@/components';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
+import { FormattedMessage as T } from '@/components';
 
 export interface CustomerMoreMenuItemPayload {
   onEditOpeningBalance: () => void;
@@ -28,7 +29,7 @@ export function CustomerMoreMenuItem({
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
@@ -39,7 +40,10 @@ export function CustomerMoreMenuItem({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 }

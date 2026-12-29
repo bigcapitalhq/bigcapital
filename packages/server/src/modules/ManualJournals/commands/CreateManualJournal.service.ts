@@ -101,8 +101,8 @@ export class CreateManualJournalService {
     // Validate the contacts existance.
     await this.validator.validateContactsExistance(manualJournalDTO);
 
-    // Validate entries accounts existance.
-    await this.validator.validateAccountsExistance(manualJournalDTO);
+    // Validate the project dimensions before saving the entries.
+    await this.validator.validateEntryDimensions(manualJournalDTO.entries);
 
     // Validate manual journal number require when auto-increment not enabled.
     this.validator.validateJournalNoRequireWhenAutoNotEnabled(
@@ -148,6 +148,9 @@ export class CreateManualJournalService {
     // Creates a manual journal transactions with associated transactions
     // under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Validate entry accounts and lock them before foreign keys take shared locks.
+      await this.validator.validateAccountsExistance(manualJournalDTO, trx);
+
       // Triggers `onManualJournalCreating` event.
       await this.eventPublisher.emitAsync(events.manualJournals.onCreating, {
         manualJournalDTO,

@@ -1,4 +1,7 @@
 export const events = {
+  salesChannel: {
+    onPostingUndone: 'onSalesChannelPostingUndone',
+  },
   /**
    * Authentication service.
    */
@@ -40,9 +43,18 @@ export const events = {
     build: 'onOrganizationBuild',
     built: 'onOrganizationBuilt',
 
+    setupStarted: 'onOrganizationSetupStarted',
+    setupFailed: 'onOrganizationSetupFailed',
+
     seeded: 'onOrganizationSeeded',
 
     baseCurrencyUpdated: 'onOrganizationBaseCurrencyUpdated',
+    metadataUpdated: 'onOrganizationMetadataUpdated',
+  },
+
+  settings: {
+    accountingBasisUpdated: 'onAccountingBasisUpdated',
+    enterpriseLicenseChanged: 'onEnterpriseLicenseChanged',
   },
 
   /**
@@ -59,6 +71,10 @@ export const events = {
    * Organization subscription.
    */
   subscription: {
+    onSubscriptionCheckoutCreated: 'onSubscriptionCheckoutCreated',
+    onSubscriptionCheckoutCompleted: 'onSubscriptionCheckoutCompleted',
+    onSubscriptionCheckoutExpired: 'onSubscriptionCheckoutExpired',
+
     onSubscriptionCancel: 'onSubscriptionCancel',
     onSubscriptionCancelled: 'onSubscriptionCancelled',
 
@@ -103,6 +119,10 @@ export const events = {
     onBulkActivated: 'onAccountBulkActivated',
 
     onActivated: 'onAccountActivated',
+  },
+
+  ledger: {
+    onChanged: 'onLedgerChanged',
   },
 
   /**
@@ -392,6 +412,18 @@ export const events = {
     onInactivated: 'onItemInactivated',
   },
 
+  /** Item image batches, gallery changes and individual deletions. */
+  itemImage: {
+    onAdding: 'onItemImagesAdding',
+    onAdded: 'onItemImagesAdded',
+
+    onLinking: 'onItemImagesLinking',
+    onLinked: 'onItemImagesLinked',
+
+    onDeleting: 'onItemImageDeleting',
+    onDeleted: 'onItemImageDeleted',
+  },
+
   /**
    * Item category service.
    */
@@ -462,6 +494,17 @@ export const events = {
 
     onTransactionCategorizingAsExpense: 'onTransactionCategorizingAsExpense',
     onTransactionCategorizedAsExpense: 'onTransactionCategorizedAsExpense',
+  },
+
+  /**
+   * Bank reconciliation service events.
+   */
+  bankReconciliation: {
+    onCreated: 'onBankReconciliationCreated',
+    onUpdated: 'onBankReconciliationUpdated',
+    onFinished: 'onBankReconciliationFinished',
+    onUndone: 'onBankReconciliationUndone',
+    onDeleted: 'onBankReconciliationDeleted',
   },
 
   /**
@@ -692,6 +735,7 @@ export const events = {
 
     onEditing: 'onBankRuleEditing',
     onEdited: 'onBankRuleEdited',
+    onReordered: 'onBankRulesReordered',
 
     onDeleting: 'onBankRuleDeleting',
     onDeleted: 'onBankRuleDeleted',
@@ -730,7 +774,13 @@ export const events = {
 
   // Import files.
   import: {
+    onFileUploaded: 'onImportFileUploaded',
+    onColumnsMapped: 'onImportColumnsMapped',
+    onPreviewed: 'onImportFilePreviewed',
+    onProcessing: 'onImportFileProcessing',
+    onProcessed: 'onImportFileProcessed',
     onImportCommitted: 'onImportFileCommitted',
+    onFailed: 'onImportFileFailed',
   },
 
   // Branding templates

@@ -44,7 +44,7 @@ import { GetCreditNoteMailStateService } from './queries/GetCreditNoteMailState.
 import { GetCreditNoteMailTemplateService } from './queries/GetCreditNoteMailTemplate.service';
 import { SendCreditNoteMailProcessor } from './processors/SendCreditNoteMail.processor';
 import { MailNotificationModule } from '../MailNotification/MailNotification.module';
-import { MailModule } from '../Mail/Mail.module';
+import { MailTenancyModule } from '../MailTenancy/MailTenancy.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { SendCreditNoteMailQueue } from './types/CreditNotes.types';
 
@@ -63,7 +63,7 @@ import { SendCreditNoteMailQueue } from './types/CreditNotes.types';
     DynamicListModule,
     InventoryCostModule,
     MailNotificationModule,
-    MailModule,
+    MailTenancyModule,
     forwardRef(() => CreditNoteRefundsModule),
     forwardRef(() => CreditNotesApplyInvoiceModule),
     BullModule.registerQueue({ name: SendCreditNoteMailQueue }),

@@ -1,8 +1,10 @@
 import { Position } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import { Theme } from '@xstyled/emotion';
 import { useFormikContext } from 'formik';
+import { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { EstimateExchangeRateInputField } from './components';
@@ -14,7 +16,6 @@ import {
   FFormGroup,
   FormattedMessage as T,
   FieldRequiredHint,
-  Icon,
   CustomerDrawerLink,
   CustomersSelect,
   FInputGroup,
@@ -72,7 +73,7 @@ export function EstimateFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
             inputClassName: 'estimate-date-input',
           }}
@@ -93,7 +94,7 @@ export function EstimateFormHeader() {
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
           inputProps={{
-            leftIcon: <Icon icon={'date-range'} />,
+            leftIcon: <CalendarIcon />,
             fill: true,
             inputClassName: 'estimate-expiration-date-input',
           }}
@@ -123,6 +124,7 @@ export function EstimateFormHeader() {
 function EstimateFormCustomerSelect() {
   const { setFieldValue, values } = useFormikContext<EstimateFormValues>();
   const { customers } = useEstimateFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
 
   const updateEntries = useCustomerUpdateExRate();
 
@@ -141,6 +143,8 @@ function EstimateFormCustomerSelect() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={customersFieldShouldUpdate}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <CustomersSelect
@@ -151,7 +155,7 @@ function EstimateFormCustomerSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={customersFieldShouldUpdate}
-          shouldUpdateDeps={{ items: customers }}
+          shouldUpdateDeps={shouldUpdateDeps}
           buttonProps={{ 'data-testId': 'estimate-customer-select' }}
         />
         {values.customerId && (

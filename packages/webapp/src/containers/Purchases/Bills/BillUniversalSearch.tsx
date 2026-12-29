@@ -1,9 +1,11 @@
 import { MenuItem, Intent } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { Bill } from '@bigcapital/sdk-ts';
-import { T, Icon, Choose, If, TextStatus } from '@/components';
+import { T, Choose, If, TextStatus } from '@/components';
 import { AbilitySubject, BillAction } from '@/constants/abilityOption';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 import {
@@ -111,9 +113,8 @@ export function BillUniversalSearchItem(
       text={
         <div>
           <div>{item.text}</div>
-          <span className="bp4-text-muted">
-            {item.reference.billNumber}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+          <span className={`${NS}-text-muted`}>
+            {item.reference.billNumber} <CaretRightIcon />
             {item.reference.formattedBillDate}
           </span>
         </div>

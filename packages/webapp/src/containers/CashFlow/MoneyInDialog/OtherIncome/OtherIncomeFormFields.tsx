@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { MoneyInOutTransactionNoField } from '../../_components';
@@ -19,7 +20,6 @@ import {
   FFormGroup,
   FTextArea,
   FMoneyInputGroup,
-  Icon,
   FDateInput,
 } from '@/components';
 import { ACCOUNT_TYPE, Features } from '@/constants';
@@ -66,7 +66,7 @@ export function OtherIncomeFormFields() {
               popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
               inputProps={{
                 fill: true,
-                leftIcon: <Icon icon={'date-range'} />,
+                leftIcon: <CalendarIcon />,
               }}
             />
           </FFormGroup>
@@ -127,7 +127,7 @@ export function OtherIncomeFormFields() {
       <FFormGroup name={'description'} label={intl.get('description')}>
         <FTextArea
           name={'description'}
-          growVertically={true}
+          autoResize={true}
           large={true}
           fill={true}
         />

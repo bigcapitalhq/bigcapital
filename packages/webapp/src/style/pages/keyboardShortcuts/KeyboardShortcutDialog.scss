@@ -1,10 +1,10 @@
+@import '@/style/_common';
 .dialog--keyboard-shortcuts {
   .bigcapital-datatable {
     .table {
       max-height: 300px;
       border: 1px solid var(--color-datatable-cell-border);
       min-width: auto;
-      margin: 15px;
 
       .tbody,
       .tbody-inner {
@@ -27,12 +27,9 @@
       }
     }
   }
-  &__footer {
-    text-align: right;
-    margin: 0px 15px;
-
-    .bp4-button.bp4-small,
-    .bp4-button:not([class*='bp4-intent-']):not(.bp4-minimal).bp4-small {
+  .#{$ns}-dialog-footer-actions {
+    .#{$ns}-button.#{$ns}-small,
+    .#{$ns}-button:not([class*='#{$ns}-intent-']):not(.#{$ns}-minimal).#{$ns}-small {
       min-width: 65px;
       height: 26px;
       min-height: 26px;

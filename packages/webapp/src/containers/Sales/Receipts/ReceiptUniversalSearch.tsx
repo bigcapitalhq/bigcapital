@@ -1,10 +1,12 @@
 import { MenuItem, Intent } from '@blueprintjs/core';
+import { CaretRightIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import type { SaleReceipt } from '@bigcapital/sdk-ts';
-import { Icon, Choose, T, TextStatus } from '@/components';
+import { Choose, T, TextStatus } from '@/components';
 import { AbilitySubject, SaleReceiptAction } from '@/constants/abilityOption';
+import { NS } from '@/constants/classes';
 import { DRAWERS } from '@/constants/drawers';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
@@ -83,9 +85,8 @@ export function ReceiptUniversalSearchItem(
       text={
         <div>
           <div>{item.text}</div>
-          <span className="bp4-text-muted">
-            {item.reference.receiptNumber}{' '}
-            <Icon icon={'caret-right-16'} iconSize={16} />
+          <span className={`${NS}-text-muted`}>
+            {item.reference.receiptNumber} <CaretRightIcon />
             {item.reference.formattedReceiptDate}
           </span>
         </div>

@@ -83,12 +83,11 @@ function ReconcileCreditNoteFormInner({
       closeDialog(dialogName);
     };
     // Handle the request error.
-    const onError = ({
-      data: { errors },
-    }: {
-      data: { errors: Array<{ type: string }> };
+    const onError = (error: {
+      data?: { errors?: Array<{ type: string }> };
     }) => {
-      if (errors) {
+      const errors = error?.data?.errors;
+      if (Array.isArray(errors)) {
         transformErrors(errors, { setErrors });
       }
       setSubmitting(false);

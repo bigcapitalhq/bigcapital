@@ -14,8 +14,8 @@ export class CreditNoteAutoSerialSubscriber {
    * Auto serial increment once credit note created.
    * @param {ICreditNoteCreatedPayload} payload -
    */
-  @OnEvent(events.creditNote.onCreated)
-  async autoSerialIncrementOnceCreated({}: ICreditNoteCreatedPayload) {
-    await this.creditNoteIncrementService.incrementSerialNumber();
+  @OnEvent(events.creditNote.onCreated, { suppressErrors: false })
+  async autoSerialIncrementOnceCreated({ trx }: ICreditNoteCreatedPayload) {
+    await this.creditNoteIncrementService.incrementSerialNumber(trx);
   }
 }

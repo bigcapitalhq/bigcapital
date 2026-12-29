@@ -110,13 +110,14 @@ function ExpenseFormInner() {
       }
     };
 
-    const handleError = ({
-      data: { errors },
-    }: {
-      data: { errors: ExpenseErrorResponse[] };
+    const handleError = (error: {
+      data?: { errors?: ExpenseErrorResponse[] };
     }) => {
-      transformErrors(errors, { setErrors });
       setSubmitting(false);
+      const errors = error?.data?.errors;
+      if (errors) {
+        transformErrors(errors, { setErrors });
+      }
     };
     if (isNewMode) {
       createExpenseMutate(form as unknown as CreateExpenseBody)

@@ -7,6 +7,7 @@ import { AppToaster, FormattedMessage as T } from '@/components';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { usePublishExpense } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
 
 interface ExpensePublishAlertPayload {
   expenseId: number;
@@ -42,13 +43,7 @@ function ExpensePublishAlertInner({
           intent: Intent.SUCCESS,
         });
       })
-      .catch((error: Error) => {
-        // Bugfix: the original silently closed the alert on error without surfacing the failure.
-        AppToaster.show({
-          message: error.message,
-          intent: Intent.DANGER,
-        });
-      })
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });

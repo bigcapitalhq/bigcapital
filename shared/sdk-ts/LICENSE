@@ -1,0 +1,6 @@
+All code under src/ee/, including its compiled forms, is licensed exclusively
+under the Bigcapital Enterprise License. The ISC license and the repository's
+GNU AGPL do not apply to this code. The terms are provided in a separate
+enterprise agreement with Bigcapital.
+
+The rest of this SDK remains licensed under the ISC license.

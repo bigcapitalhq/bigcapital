@@ -1,5 +1,6 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { useEnterpriseLicense } from './_utils/enterprise';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 import { expectLegs, fetchLegs } from './_utils/gl';
 
@@ -149,6 +150,8 @@ const createBillAllocatedFixture = async (cost = 100) => {
 let vendorId: number;
 let inventoryItemId: number;
 let serviceItemId: number;
+
+useEnterpriseLicense();
 
 describe('Bill Landed Costs (e2e)', () => {
   beforeAll(async () => {
@@ -303,6 +306,9 @@ describe('Bill Landed Costs (e2e)', () => {
 
   it('should reject the landed cost endpoints when the feature is disabled', async () => {
     await enableFeature(0).expect(200);
+    await postBill(inventoryItemId, { landedCost: true }).expect(400);
+    await postExpense().expect(400);
+    await postBill(inventoryItemId).expect(201);
 
     return request(app.getHttpServer())
       .get('/landed-cost/transactions')

@@ -7,9 +7,20 @@ import {
   Switch,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useAccountsChartContext } from './AccountsChartProvider';
 import { useBulkDeleteAccountsDialog } from './hooks/use-bulk-delete-accounts-dialog';
@@ -23,12 +34,12 @@ import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActio
 import {
   AdvancedFilterPopover,
   Can,
-  Icon,
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
   DashboardRowsHeightButton,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { AccountAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
@@ -61,7 +72,14 @@ function AccountsActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
-  const { resourceViews, fields, accountsSettings } = useAccountsChartContext();
+  const {
+    resourceViews,
+    fields,
+    accountsSettings,
+    isAccountsFetching,
+    searchKeyword,
+    setSearchKeyword,
+  } = useAccountsChartContext();
   const accountsTableSize = accountsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -132,19 +150,19 @@ function AccountsActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             text={<T id={'activate'} />}
             onClick={handelBulkActivate}
           />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             text={<T id={'inactivate'} />}
             onClick={handelBulkInactive}
           />
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -169,7 +187,7 @@ function AccountsActionsBarInner({
         <Can I={AccountAction.Create} a={AbilitySubject.Account}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'new_account'} />}
             onClick={onClickNewAccount}
           />
@@ -194,19 +212,19 @@ function AccountsActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="print-16" iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -226,9 +244,16 @@ function AccountsActionsBarInner({
         </Can>
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={setSearchKeyword}
+          isLoading={isAccountsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>

@@ -32,6 +32,10 @@ export default defineConfig(({ mode }) => {
   return {
     plugins,
     root: rootDir,
+    esbuild: {
+      // Preserve BigInt literals in the lazy-loaded client-zip chunk for ZIP64 downloads.
+      supported: { bigint: true },
+    },
     resolve: {
       alias: {
         '@': path.resolve(rootDir, 'src'),

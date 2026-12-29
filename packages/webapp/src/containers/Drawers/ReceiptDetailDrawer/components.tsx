@@ -8,9 +8,10 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import type { ReceiptDetail } from './ReceiptDetailDrawerProvider';
-import { Icon, Choose, T, FeatureCan } from '@/components';
+import { Choose, T, FeatureCan } from '@/components';
 import { Features } from '@/constants/features';
 
 interface ReceiptDetailsStatusProps {
@@ -65,10 +66,13 @@ export function ReceiptMoreMenuItems({ payload }: ReceiptMoreMenuItemsProps) {
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 }

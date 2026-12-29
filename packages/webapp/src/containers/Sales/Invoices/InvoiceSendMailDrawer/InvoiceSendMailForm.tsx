@@ -13,6 +13,7 @@ import { transformToForm } from '@/utils';
 const initialValues: InvoiceSendMailFormValues = {
   subject: '',
   message: '',
+  from: [],
   to: [],
   cc: [],
   bcc: [],

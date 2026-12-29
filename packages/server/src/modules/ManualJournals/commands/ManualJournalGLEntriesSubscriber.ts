@@ -26,12 +26,11 @@ export class ManualJournalWriteGLSubscriber {
    * @param {IManualJournalEventCreatedPayload} payload -
    * @returns {Promise<void>}
    */
-  @OnEvent(events.manualJournals.onCreated)
+  @OnEvent(events.manualJournals.onCreated, { suppressErrors: false })
   public async handleWriteJournalEntriesOnCreated({
     manualJournal,
     trx,
   }: IManualJournalEventCreatedPayload) {
-    // Ingore writing manual journal journal entries in case was not published.
     if (!manualJournal.publishedAt) return;
 
     await this.manualJournalGLEntries.createManualJournalGLEntries(
@@ -51,29 +50,31 @@ export class ManualJournalWriteGLSubscriber {
   }
 
   /**
-   * Handle manual journal edited event.
+   * Reposts the editable lines and keeps cleared journal entries in place.
    * @param {IManualJournalEventEditedPayload}
    * @return {Promise<void>}
    */
-  @OnEvent(events.manualJournals.onEdited)
+  @OnEvent(events.manualJournals.onEdited, { suppressErrors: false })
   public async handleRewriteJournalEntriesOnEdited({
     manualJournal,
+    retained,
     trx,
   }: IManualJournalEventEditedPayload) {
     if (manualJournal.publishedAt) {
       await this.manualJournalGLEntries.editManualJournalGLEntries(
         manualJournal.id,
+        retained,
         trx,
       );
     }
   }
 
   /**
-   * Handles writing journal entries once the manula journal publish.
+   * Posts a manual journal when it is published.
    * @param {IManualJournalEventPublishedPayload} payload -
    * @return {Promise<void>}
    */
-  @OnEvent(events.manualJournals.onPublished)
+  @OnEvent(events.manualJournals.onPublished, { suppressErrors: false })
   public async handleWriteJournalEntriesOnPublished({
     manualJournal,
     trx,
@@ -88,7 +89,7 @@ export class ManualJournalWriteGLSubscriber {
    * Handle manual journal deleted event.
    * @param {IManualJournalEventDeletedPayload} payload -
    */
-  @OnEvent(events.manualJournals.onDeleted)
+  @OnEvent(events.manualJournals.onDeleted, { suppressErrors: false })
   public async handleRevertJournalEntries({
     manualJournalId,
     trx,

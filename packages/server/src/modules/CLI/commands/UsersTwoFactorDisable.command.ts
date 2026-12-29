@@ -52,6 +52,12 @@ export class UsersTwoFactorDisableCommand extends BaseCommand {
           await trx('users_two_factor_recovery_codes')
             .where('userId', user.id)
             .delete();
+          await trx('auth_webauthn_challenges')
+            .where('userId', user.id)
+            .delete();
+          removed += await trx('users_webauthn_credentials')
+            .where('userId', user.id)
+            .delete();
           removed += await trx('users_two_factor')
             .where('userId', user.id)
             .delete();

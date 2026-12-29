@@ -1,4 +1,5 @@
 import { Classes, Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { useFormikContext } from 'formik';
 import { isEqual } from 'lodash';
 import React from 'react';
@@ -8,7 +9,6 @@ import { useRefundVendorCreditContext } from './RefundVendorCreditFormProvider';
 import { useSetPrimaryBranchToForm } from './utils';
 import type { RefundVendorCreditFormValues } from './types';
 import {
-  Icon,
   Col,
   Row,
   If,
@@ -25,6 +25,7 @@ import {
   FFormGroup,
 } from '@/components';
 import { Features, ACCOUNT_TYPE } from '@/constants';
+import { NS } from '@/constants/classes';
 import { useAutofocus, useDateInputFormatter } from '@/hooks';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 
@@ -74,7 +75,7 @@ function RefundVendorCreditFormFieldsInner(): React.ReactElement {
               {...dateInputFormatter}
               popoverProps={{ position: Position.BOTTOM, minimal: true }}
               inputProps={{
-                leftIcon: <Icon icon={'date-range'} />,
+                leftIcon: <CalendarIcon />,
               }}
               fastField
             />
@@ -151,7 +152,7 @@ function RefundVendorCreditFormFieldsInner(): React.ReactElement {
         label={intl.get('refund_vendor_credit.dialog.description')}
         fastField
       >
-        <FTextArea name={'description'} growVertically fill fastField />
+        <FTextArea name={'description'} autoResize fill fastField />
       </FFormGroup>
     </div>
   );
@@ -162,7 +163,7 @@ export const RefundVendorCreditFormFields = RefundVendorCreditFormFieldsInner;
 export const BranchRowDivider = styled.div`
   --x-divider-color: #ebf1f6;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-divider-color: rgba(255, 255, 255, 0.1);
   }
   height: 1px;

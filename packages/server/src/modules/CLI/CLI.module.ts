@@ -15,6 +15,7 @@ import { TenantsSeedLatestCommand } from './commands/TenantsSeedLatest.command';
 import { OpenApiExportCommand } from './commands/OpenApiExport.command';
 import { AnalyticsBackfillCommand } from './commands/AnalyticsBackfill.command';
 import { UsersTwoFactorDisableCommand } from './commands/UsersTwoFactorDisable.command';
+import { UsersRevokeOrphanInvitesCommand } from './commands/UsersRevokeOrphanInvites.command';
 import { StripeSyncPlansCommand } from './commands/StripeSyncPlans.command';
 import { AnalyticsCoreModule } from '../Analytics/AnalyticsCore.module';
 
@@ -41,6 +42,7 @@ import { AnalyticsCoreModule } from '../Analytics/AnalyticsCore.module';
     OpenApiExportCommand,
     AnalyticsBackfillCommand,
     UsersTwoFactorDisableCommand,
+    UsersRevokeOrphanInvitesCommand,
     StripeSyncPlansCommand,
   ],
 })

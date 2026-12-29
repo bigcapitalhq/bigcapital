@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { CreateSaleInvoice } from './commands/CreateSaleInvoice.service';
 import { DeleteSaleInvoice } from './commands/DeleteSaleInvoice.service';
@@ -54,8 +55,11 @@ export class SaleInvoiceApplication {
    * @param {ISaleInvoiceCreateDTO} saleInvoiceDTO
    * @returns {Promise<ISaleInvoice>}
    */
-  public createSaleInvoice(saleInvoiceDTO: CreateSaleInvoiceDto) {
-    return this.createSaleInvoiceService.createSaleInvoice(saleInvoiceDTO);
+  public createSaleInvoice(
+    saleInvoiceDTO: CreateSaleInvoiceDto,
+    trx?: Knex.Transaction,
+  ) {
+    return this.createSaleInvoiceService.createSaleInvoice(saleInvoiceDTO, trx);
   }
 
   /**
@@ -119,12 +123,12 @@ export class SaleInvoiceApplication {
   }
 
   /**
-   * Retrieves sale invoice details.
-   * @param {number} saleInvoiceId -
-   * @return {Promise<ISaleInvoice>}
+   * Retrieves the invoice details and records a successful view.
+   * @param saleInvoiceId - The invoice to display.
+   * @return The requested invoice and its associated entries.
    */
   public getSaleInvoice(saleInvoiceId: number) {
-    return this.getSaleInvoiceService.getSaleInvoice(saleInvoiceId);
+    return this.getSaleInvoiceService.viewSaleInvoice(saleInvoiceId);
   }
 
   /**
@@ -189,22 +193,21 @@ export class SaleInvoiceApplication {
   };
 
   /**
-   * Retrieves the pdf buffer of the given sale invoice.
-   * @param {number} tenantId - Tenant id.
-   * @param {number} saleInvoice
-   * @returns {Promise<Buffer>}
+   * Retrieves the invoice PDF and records a successful download.
+   * @param saleInvoiceId - The invoice to download.
+   * @returns The PDF buffer and filename.
    */
   public saleInvoicePdf(saleInvoiceId: number) {
-    return this.pdfSaleInvoiceService.getSaleInvoicePdf(saleInvoiceId);
+    return this.pdfSaleInvoiceService.downloadSaleInvoicePdf(saleInvoiceId);
   }
 
   /**
-   * Retrieves the html content of the given sale invoice.
+   * Retrieves the invoice HTML and records a successful preview.
    * @param {number} saleInvoiceId - Sale invoice id.
    * @returns {Promise<string>}
    */
   public saleInvoiceHtml(saleInvoiceId: number): Promise<string> {
-    return this.pdfSaleInvoiceService.getSaleInvoiceHtml(saleInvoiceId);
+    return this.pdfSaleInvoiceService.viewSaleInvoiceHtml(saleInvoiceId);
   }
 
   /**

@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { BankTransactionStatus } from '../queries/GetBankAccountTransactions/_constants';
 import { AccountResponseDto } from '@/modules/Accounts/dtos/AccountResponse.dto';
 
 class BankTransactionDetailContactDto {
@@ -77,8 +78,17 @@ export class BankTransactionDetailResponseDto {
   })
   description?: string | null;
 
-  @ApiProperty({ example: 12, required: false, nullable: true })
-  uncategorizedTransactionId?: number | null;
+  @ApiProperty({
+    enum: BankTransactionStatus,
+    example: BankTransactionStatus.Categorized,
+  })
+  status: BankTransactionStatus;
+
+  @ApiProperty({ example: false })
+  isReconciled: boolean;
+
+  @ApiProperty({ type: Number, example: 12, nullable: true })
+  uncategorizedTransactionId: number | null;
 
   @ApiProperty({ example: 5 })
   cashflowAccountId: number;

@@ -3,8 +3,6 @@ import { createSelector } from 'reselect';
 import type { RootState } from '@/store/reducers';
 import type { AnyAction } from 'redux';
 import {
-  splashStopLoading,
-  splashStartLoading,
   dashboardPageTitle,
   openSidebarSubmenu,
   closeSidebarSubmenu,
@@ -33,16 +31,6 @@ export const useDispatchAction = <P extends unknown[], A extends AnyAction>(
 
 export const useDashboardPageTitle = () => {
   return useDispatchAction(dashboardPageTitle);
-};
-
-/**
- * Splash loading screen actions.
- */
-export const useSplashLoading = () => {
-  return [
-    useDispatchAction(splashStartLoading),
-    useDispatchAction(splashStopLoading),
-  ];
 };
 
 /**

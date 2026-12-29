@@ -37,10 +37,12 @@ export class CreatePaymentReceivedService {
    * with associated invoices payment and journal transactions.
    * @param {IPaymentReceivedCreateDTO} paymentReceiveDTO - Payment receive create DTO.
    * @param {Knex.Transaction} trx - Database transaction.
+   * @param options - Internal notification policy for imported payments.
    */
   public async createPaymentReceived(
     paymentReceiveDTO: CreatePaymentReceivedDto,
     trx?: Knex.Transaction,
+    options?: { suppressCustomerNotifications?: boolean },
   ) {
     const tenant = await this.tenancyContext.getTenant(true);
 
@@ -66,6 +68,7 @@ export class CreatePaymentReceivedService {
         });
       // Triggers `onPaymentReceiveCreated` event.
       await this.eventPublisher.emitAsync(events.paymentReceive.onCreated, {
+        suppressCustomerNotifications: options?.suppressCustomerNotifications,
         paymentReceive,
         paymentReceiveId: paymentReceive.id,
         paymentReceiveDTO,
@@ -100,14 +103,18 @@ export class CreatePaymentReceivedService {
     const paymentReceiveObj = await this.transformCreateDTOToModel(
       paymentCustomer,
       paymentReceiveDTO,
+      trx,
     );
     // Validate payment receive number uniquiness.
     await this.validators.validatePaymentReceiveNoExistance(
       paymentReceiveObj.paymentReceiveNo,
+      undefined,
+      trx,
     );
     // Validate the deposit account existance and type.
     const depositAccount = await this.validators.getDepositAccountOrThrowError(
       paymentReceiveDTO.depositAccountId,
+      trx,
     );
     // Validates the payment account currency code.
     this.validators.validatePaymentAccountCurrency(
@@ -139,10 +146,13 @@ export class CreatePaymentReceivedService {
   private transformCreateDTOToModel = async (
     customer: Customer,
     paymentReceiveDTO: IPaymentReceivedCreateDTO,
+    trx: Knex.Transaction,
   ) => {
     return this.transformer.transformPaymentReceiveDTOToModel(
       customer,
       paymentReceiveDTO,
+      undefined,
+      trx,
     );
   };
 }

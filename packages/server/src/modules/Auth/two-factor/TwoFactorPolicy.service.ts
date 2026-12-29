@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { TenantMetadata } from '@/modules/System/models/TenantMetadataModel';
 import { TenantModel } from '@/modules/System/models/TenantModel';
+import { UserTenant } from '@/modules/System/models/UserTenant.model';
 
 /**
  * How long the "require two-factor" flag of an organization is cached in
@@ -22,6 +23,10 @@ export class TwoFactorPolicyService {
 
     @Inject(TenantModel.name)
     private readonly tenantModel: typeof TenantModel,
+
+    @Optional()
+    @Inject(UserTenant.name)
+    private readonly userTenantModel?: typeof UserTenant,
   ) {}
 
   /**
@@ -54,6 +59,44 @@ export class TwoFactorPolicyService {
     }
     this.cache.set(organizationId, { value, at: Date.now() });
     return value;
+  }
+
+  /**
+   * Whether any active organization the user belongs to requires two-factor
+   * authentication (resolved server-side without relying on request headers).
+   */
+  public async isRequiredForUser(
+    userId: number,
+    fallbackTenantId?: number | null,
+  ): Promise<boolean> {
+    const tenantIds = new Set<number>();
+
+    if (this.userTenantModel) {
+      const memberships = await this.userTenantModel
+        .query()
+        .where('userId', userId)
+        .withGraphFetched('tenant');
+
+      for (const membership of memberships) {
+        if (membership.tenant?.isActive) {
+          tenantIds.add(membership.tenant.id);
+        }
+      }
+    }
+
+    if (tenantIds.size === 0 && fallbackTenantId) {
+      const tenant = await this.tenantModel.query().findById(fallbackTenantId);
+      if (tenant?.isActive) {
+        tenantIds.add(tenant.id);
+      }
+    }
+
+    for (const tenantId of tenantIds) {
+      if (await this.isRequiredForTenant(tenantId)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

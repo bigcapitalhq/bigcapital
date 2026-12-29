@@ -1,10 +1,9 @@
 import { FormGroup, Position, Classes } from '@blueprintjs/core';
-import { DateInput } from '@blueprintjs/datetime';
 import { css } from '@emotion/css';
 import { useTheme } from '@emotion/react';
 import classNames from 'classnames';
 import { FastField, ErrorMessage } from 'formik';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import { ExpensesExchangeRateInputField } from './components';
 import { SUPPORTED_EXPENSE_PAYMENT_ACCOUNT_TYPES } from './constants';
@@ -24,7 +23,7 @@ import {
   FieldRequiredHint,
   Hint,
 } from '@/components';
-import { CLASSES } from '@/constants/classes';
+import { DateInput } from '@/components/Forms/DateInput';
 import { useDateInputFormatter } from '@/hooks';
 import { tansformDateValue, inputIntent, handleDateChange } from '@/utils';
 
@@ -80,7 +79,7 @@ export function ExpenseFormHeader() {
 
       <FFormGroup
         name={'paymentAccountId'}
-        // @ts-expect-error FFormGroup does not declare `items` / `shouldUpdate` / `fastField`
+        // @ts-expect-error FFormGroup does not declare the account comparator's `items` prop.
         items={accounts}
         label={intl.get('payment_account')}
         labelInfo={<FieldRequiredHint />}
@@ -157,15 +156,17 @@ type ExpenseFormCustomerSelectProps = {
 function ExpenseFormCustomerSelect({
   customers,
 }: ExpenseFormCustomerSelectProps) {
+  const shouldUpdateDeps = useMemo(() => ({ items: customers }), [customers]);
+
   return (
-    <FormGroup
+    <FFormGroup
       label={intl.get('customer')}
       labelInfo={<Hint />}
       inline={true}
-      // @ts-expect-error FormGroup does not declare `name` / `fastField` / `shouldUpdateDeps` / `shouldUpdate`
+      // Bind the group to the payee and the refreshed customer options.
       name={'payeeId'}
       fastField={true}
-      shouldUpdateDeps={{ items: customers }}
+      shouldUpdateDeps={shouldUpdateDeps}
       shouldUpdate={customersFieldShouldUpdate}
     >
       <CustomersSelect
@@ -175,9 +176,9 @@ function ExpenseFormCustomerSelect({
         allowCreate={true}
         popoverFill={true}
         fastField={true}
-        shouldUpdateDeps={{ items: customers }}
+        shouldUpdateDeps={shouldUpdateDeps}
         shouldUpdate={customersFieldShouldUpdate}
       />
-    </FormGroup>
+    </FFormGroup>
   );
 }

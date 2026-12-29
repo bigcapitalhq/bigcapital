@@ -124,6 +124,19 @@ export const JOURNAL_COLUMN_KEYS = {
 export type JournalColumnKey =
   (typeof JOURNAL_COLUMN_KEYS)[keyof typeof JOURNAL_COLUMN_KEYS];
 
+export const EXPENSE_DETAILS_COLUMN_KEYS = {
+  DATE: 'date',
+  TRANSACTION_TYPE: 'transactionType',
+  TRANSACTION_NUMBER: 'transactionNumber',
+  REFERENCE_NUMBER: 'referenceNumber',
+  CATEGORY: 'category',
+  PAID_THROUGH: 'paidThrough',
+  AMOUNT: 'amount',
+} as const;
+
+export type ExpenseDetailsColumnKey =
+  (typeof EXPENSE_DETAILS_COLUMN_KEYS)[keyof typeof EXPENSE_DETAILS_COLUMN_KEYS];
+
 // ----------------------------------------
 // # Customers/vendors balance summary.
 // ----------------------------------------

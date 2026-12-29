@@ -1,7 +1,15 @@
-import { Button, Classes, NavbarDivider, NavbarGroup } from '@blueprintjs/core';
+import {
+  Alignment,
+  Button,
+  Classes,
+  NavbarDivider,
+  NavbarGroup,
+} from '@blueprintjs/core';
+import { ArrowsCwIcon, PlusIcon } from '@blueprintjs/icons/next';
 import { useQueryClient } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useRecurringInvoicesListContext } from './RecurringInvoicesListProvider';
 import { withRecurringInvoicesActions } from './withRecurringInvoicesActions';
@@ -11,9 +19,9 @@ import {
   Can,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardFilterButton,
   FormattedMessage as T,
-  Icon,
 } from '@/components';
 import {
   AbilitySubject,
@@ -23,16 +31,19 @@ import { recurringInvoicesKeys } from '@/hooks/query';
 
 interface RecurringInvoicesActionsBarProps
   extends WithRecurringInvoiceActionsProps {
+  searchKeyword?: string;
   recurringInvoicesFilterRoles: any[];
 }
 
 function RecurringInvoicesActionsBarInner({
+  searchKeyword = '',
   setRecurringInvoicesTableState,
   recurringInvoicesFilterRoles,
 }: RecurringInvoicesActionsBarProps) {
   const history = useHistory();
   const queryClient = useQueryClient();
-  const { recurringInvoicesViews, fields } = useRecurringInvoicesListContext();
+  const { recurringInvoicesViews, fields, isRecurringInvoicesFetching } =
+    useRecurringInvoicesListContext();
 
   const handleTabChange = (view: { slug?: string } | null) => {
     setRecurringInvoicesTableState({ viewSlug: view ? view.slug : null });
@@ -55,7 +66,7 @@ function RecurringInvoicesActionsBarInner({
         >
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_recurring_invoice'} />}
             onClick={() => history.push('/recurring-invoices/new')}
           />
@@ -76,10 +87,20 @@ function RecurringInvoicesActionsBarInner({
             conditionsCount={recurringInvoicesFilterRoles.length}
           />
         </AdvancedFilterPopover>
+      </NavbarGroup>
+      <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setRecurringInvoicesTableState({ searchKeyword })
+          }
+          isLoading={isRecurringInvoicesFetching}
+        />
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'refresh'} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={() =>
             queryClient.invalidateQueries({
               queryKey: recurringInvoicesKeys.all(),

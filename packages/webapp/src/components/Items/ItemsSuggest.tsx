@@ -1,4 +1,5 @@
 import { MenuItem } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { ItemRenderer, ItemPredicate } from '@blueprintjs/select';
 import React, { useCallback, useMemo, ComponentType } from 'react';
 import intl from 'react-intl-universal';
@@ -20,7 +21,7 @@ const createNewItemRenderer = (
 ): React.ReactElement => {
   return (
     <MenuItem
-      icon="add"
+      icon={<PlusIcon />}
       text={intl.get('list.create', { value: `"${query}"` })}
       active={active}
       shouldDismissPopover={false}
@@ -135,7 +136,7 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
     const handleCreateItemSelect = useCallback(
       (item: ItemSuggestModel | Partial<ItemSuggestModel>) => {
         if (!('id' in item) || !item.id) {
-          openDrawer(DRAWERS.QUICK_CREATE_ITEM);
+          openDrawer(DRAWERS.QUICK_CREATE_ITEM, { name: item.name });
         }
       },
       [openDrawer],
@@ -160,7 +161,7 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
       labelAccessor: 'code' as const,
       inputProps: { placeholder: defaultSelectText },
       resetOnClose: true,
-      popoverProps: { minimal: true, boundary: 'window' as const },
+      popoverProps: { minimal: true, rootBoundary: 'viewport' as const },
       createNewItemRenderer: maybeCreateNewItemRenderer,
       createNewItemFromQuery: maybeCreateNewItemFromQuery,
       createNewItemPosition: 'top' as const,

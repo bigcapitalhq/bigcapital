@@ -46,11 +46,6 @@ async function waitForVendorForm(page: Page, title: string) {
 
 /**
  * Selects the display name inside the vendor form.
- *
- * The display name Select popover cannot be opened reliably with a plain mouse
- * click, so it is retried the same way the account type select does: focus the
- * trigger, press Enter to open the popover, then immediately click the matching
- * menu item before the popover collapses.
  */
 async function selectDisplayName(
   page: Page,
@@ -59,31 +54,9 @@ async function selectDisplayName(
 ) {
   const button = page.getByTestId(selector);
 
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await button.focus();
-    await page.keyboard.press('Enter');
-
-    const clicked = await page.evaluate((name) => {
-      const items = Array.from(
-        document.querySelectorAll('[role="menuitem"]'),
-      );
-      const item = items.find(
-        (el) => (el as HTMLElement).innerText.trim() === name,
-      );
-      if (item) {
-        (item as HTMLElement).click();
-        return true;
-      }
-      return false;
-    }, displayName);
-
-    if (clicked) {
-      await expect(button).toContainText(displayName, { timeout: 5_000 });
-      return;
-    }
-    await page.keyboard.press('Escape');
-  }
-  throw new Error(`Failed to select the "${displayName}" display name.`);
+  await button.click();
+  await page.getByRole('menuitem', { name: displayName, exact: true }).first().click();
+  await expect(button).toContainText(displayName);
 }
 
 /**
@@ -130,7 +103,19 @@ async function createVendor(
  */
 async function filterVendorsBy(page: Page, displayName: string) {
   await page.getByRole('button', { name: /filter|filters applied/i }).click();
-  await page.getByPlaceholder('Value').first().fill(displayName);
+  await Promise.all([
+    page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === '/api/vendors' &&
+        !!url.searchParams
+          .get('stringified_filter_roles')
+          ?.includes(displayName) &&
+        response.ok()
+      );
+    }),
+    page.getByPlaceholder('Value').first().fill(displayName),
+  ]);
 
   const row = page
     .getByTestId('vendor-row')
@@ -154,7 +139,7 @@ async function deleteVendorViaRow(page: Page, row: Locator) {
 
   await expect(page.getByTestId('vendor-delete-alert')).toBeVisible();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .filter({ has: page.getByTestId('vendor-delete-alert') })
     .getByRole('button', { name: 'Delete' })
     .click();
@@ -207,9 +192,10 @@ test.describe('vendors', () => {
     await page.getByRole('menuitem', { name: 'Edit Vendor' }).click();
 
     await waitForVendorForm(page, 'Edit Vendor');
-    await expect(
-      page.getByTestId('vendor-display-name-select'),
-    ).toContainText(displayName, { timeout: 30_000 });
+    await expect(page.getByTestId('vendor-display-name-select')).toContainText(
+      displayName,
+      { timeout: 30_000 },
+    );
 
     await page.getByTestId('vendor-company-name-input').fill(newCompanyName);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -221,7 +207,12 @@ test.describe('vendors', () => {
     await waitForVendorsList(page);
 
     const editedRow = await filterVendorsBy(page, displayName);
-    await expect(editedRow).toContainText(newCompanyName, {
+    const id = await editedRow.getAttribute('data-vendor-id');
+    await expect(
+      page
+        .locator(`[data-vendor-id="${id}"]`)
+        .filter({ hasText: newCompanyName }),
+    ).toBeVisible({
       timeout: 15_000,
     });
   });

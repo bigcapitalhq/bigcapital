@@ -4,6 +4,10 @@ import type Stripe from 'stripe';
 import { events } from '@/common/events/events';
 import { Plan } from '../models/Plan';
 import { PlanSubscription } from '../models/PlanSubscription';
+import type {
+  SubscriptionEventPayload,
+  SubscriptionPlanChangedPayload,
+} from '../types';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 
 @Injectable()
@@ -59,6 +63,8 @@ export class SyncStripeSubscriptionService {
       .query()
       .findOne({ tenantId, slug: 'main' });
 
+    const isActiveAfter = PlanSubscription.isStripeActive(subscription.status);
+
     // Ignore stale events from an older Stripe subscription. This can happen
     // when an organization cancels and later resubscribes: the old
     // `customer.subscription.deleted` event may arrive after the new
@@ -67,10 +73,7 @@ export class SyncStripeSubscriptionService {
       previous?.stripeSubscriptionId &&
       previous.stripeSubscriptionId !== subscription.id
     ) {
-      const incomingActive = ['active', 'trialing', 'past_due'].includes(
-        subscription.status,
-      );
-      if (previous.active() || !incomingActive) {
+      if (previous.active() || !isActiveAfter) {
         this.logger.warn(
           `Ignoring stale Stripe subscription ${subscription.id} for tenant ${tenantId}.`,
         );
@@ -83,10 +86,6 @@ export class SyncStripeSubscriptionService {
         !!(previous.stripeSubscriptionId || previous.lemonSubscriptionId)
       : false;
     const cancelAtPeriodEnd = !!subscription.cancel_at_period_end;
-    const isActiveAfter = ['active', 'trialing', 'past_due'].includes(
-      subscription.status,
-    );
-
     const patch = {
       planId: plan.id,
       stripeSubscriptionId: subscription.id,
@@ -99,25 +98,19 @@ export class SyncStripeSubscriptionService {
         subscription.status === 'canceled' && subscription.canceled_at
           ? new Date(subscription.canceled_at * 1000)
           : null,
-      trialEndsAt: subscription.trial_end
-        ? new Date(subscription.trial_end * 1000)
-        : null,
     };
 
+    // Instance patchAndFetch mutates the model, so preserve the fields used to detect changes.
+    const previousState = previous && {
+      planId: previous.planId,
+      cancelAtPeriodEnd: previous.cancelAtPeriodEnd,
+    };
     let localSubscription: PlanSubscription;
     if (!previous) {
       localSubscription = await this.planSubscriptionModel.query().insert({
         tenantId,
         slug: 'main',
-        planId: plan.id,
-        stripeSubscriptionId: subscription.id,
-        stripeStatus: subscription.status,
-        stripePriceId: priceId || null,
-        cancelAtPeriodEnd,
-        startsAt: patch.startsAt,
-        endsAt: patch.endsAt,
-        canceledAt: patch.canceledAt,
-        trialEndsAt: patch.trialEndsAt,
+        ...patch,
       });
     } else {
       localSubscription = await previous.$query().patchAndFetch(patch);
@@ -132,7 +125,7 @@ export class SyncStripeSubscriptionService {
     }
 
     await this.emitSubscriptionEvents({
-      previous,
+      previous: previousState,
       next: localSubscription,
       wasProviderActive,
       isActiveAfter,
@@ -174,36 +167,46 @@ export class SyncStripeSubscriptionService {
     isActiveAfter,
     plan,
   }: {
-    previous?: PlanSubscription;
+    previous?: Pick<PlanSubscription, 'planId' | 'cancelAtPeriodEnd'>;
     next: PlanSubscription;
     wasProviderActive: boolean;
     isActiveAfter: boolean;
     plan: Plan;
   }) {
-    const subscriptionSlug = next.slug || 'main';
+    const payload: SubscriptionEventPayload = {
+      tenantId: next.tenantId,
+      subscriptionSlug: next.slug || 'main',
+    };
 
-    if (!previous || (!wasProviderActive && isActiveAfter)) {
+    if (!wasProviderActive && isActiveAfter) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionSubscribed,
-        { subscriptionSlug },
+        payload,
       );
     }
     if (previous && Number(previous.planId) !== Number(plan.id)) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionPlanChanged,
-        { newPlanSlug: plan.slug, subscriptionSlug },
+        {
+          ...payload,
+          newPlanSlug: plan.slug,
+        } satisfies SubscriptionPlanChangedPayload,
       );
     }
     if (previous && !previous.cancelAtPeriodEnd && next.cancelAtPeriodEnd) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionCancelled,
-        { subscriptionSlug },
+        payload,
       );
     }
-    if (previous && previous.cancelAtPeriodEnd && !next.cancelAtPeriodEnd) {
+    if (
+      previous?.cancelAtPeriodEnd &&
+      !next.cancelAtPeriodEnd &&
+      isActiveAfter
+    ) {
       await this.eventEmitter.emitAsync(
         events.subscription.onSubscriptionResumed,
-        { subscriptionSlug },
+        payload,
       );
     }
   }

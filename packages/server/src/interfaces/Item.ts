@@ -1,6 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Knex } from 'knex';
 import { Item } from '@/modules/Items/models/Item';
+import type { ItemImageLinkDto } from '@/modules/Items/dtos/ItemImage.dto';
+import type {
+  ItemImage,
+  ItemImageType,
+} from '@/modules/Items/models/ItemImage';
 // import { AbilitySubject } from '@/interfaces';
 // import { IFilterRole } from '@/interfaces/DynamicFilter';
 
@@ -169,6 +174,50 @@ export interface IItemEventInactivatedPayload {
   item: Item;
   itemId: number;
   trx: Knex.Transaction;
+}
+
+/** Validated upload metadata before insertion, with no item for library uploads. */
+export interface IItemImagesAddingPayload {
+  itemId: number | null;
+  item: Item | null;
+  type: ItemImageType;
+  files: ReadonlyArray<Pick<ItemImage, 'originName' | 'mimeType' | 'size'>>;
+  trx: Knex.Transaction;
+}
+
+/** Only the newly uploaded rows, including their final links for direct uploads. */
+export interface IItemImagesAddedPayload extends IItemImagesAddingPayload {
+  images: readonly ItemImage[];
+}
+
+/** A gallery edit, including reorder-only edits and implicit replacements. */
+export interface IItemImagesLinkingPayload {
+  itemId: number;
+  item: Item;
+  oldImages: readonly ItemImage[];
+  links: ReadonlyArray<Readonly<ItemImageLinkDto>>;
+  removedImageIds: readonly number[];
+  imageOrder?: readonly number[];
+  trx: Knex.Transaction;
+}
+
+/** The complete gallery in display order after the item's thumbnail is updated. */
+export interface IItemImagesLinkedPayload extends IItemImagesLinkingPayload {
+  images: readonly ItemImage[];
+}
+
+/** The image about to be permanently deleted from an item. */
+export interface IItemImageDeletingPayload {
+  itemId: number;
+  item: Item;
+  imageId: number;
+  oldImage: ItemImage;
+  trx: Knex.Transaction;
+}
+
+/** The deleted image and the remaining gallery after the thumbnail is updated. */
+export interface IItemImageDeletedPayload extends IItemImageDeletingPayload {
+  images: readonly ItemImage[];
 }
 
 export enum ItemAction {

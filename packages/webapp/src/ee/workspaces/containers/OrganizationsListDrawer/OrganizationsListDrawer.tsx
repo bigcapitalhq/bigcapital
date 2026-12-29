@@ -4,11 +4,13 @@ import * as FF from 'fp-ts/function';
 import React from 'react';
 import { OrganizationsListDrawerContent } from './OrganizationsListDrawerContent';
 import { Drawer, DrawerSuspense } from '@/components';
+import { NS } from '@/constants/classes';
+import { Features } from '@/constants/features';
 import { withDrawers, WithDrawersProps } from '@/containers/Drawer/withDrawers';
+import { useFeatureCan } from '@/hooks/state/feature';
 
 const OrganizationsDrawer = styled(Drawer)`
-  &.bp4-drawer.bp4-dark,
-  .bp4-dark &.bp4-drawer {
+  &.${NS}-drawer.${NS}-dark, .${NS}-dark &.${NS}-drawer {
     background-color: var(--color-dark-gray1);
   }
 `;
@@ -22,6 +24,9 @@ function OrganizationsListDrawerRoot({
   isOpen,
   payload,
 }: WithDrawersProps & { name: string }) {
+  const { featureCan } = useFeatureCan();
+  if (!featureCan(Features.Workspaces)) return null;
+
   return (
     <OrganizationsDrawer
       isOpen={isOpen}

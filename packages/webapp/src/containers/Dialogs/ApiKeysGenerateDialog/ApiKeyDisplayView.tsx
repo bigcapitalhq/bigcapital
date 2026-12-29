@@ -7,9 +7,10 @@ import {
   Position,
   Tooltip,
 } from '@blueprintjs/core';
+import { ClipboardIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
-import { FormattedMessage as T, Icon, Alert as AlertBase } from '@/components';
+import { FormattedMessage as T, Alert as AlertBase } from '@/components';
 import { AppToaster } from '@/components';
 import { useClipboard } from '@/hooks/utils/useClipboard';
 
@@ -64,11 +65,7 @@ export function ApiKeyDisplayView({
                 content={intl.get('api_key.copy_to_clipboard')}
                 position={Position.TOP}
               >
-                <Button
-                  onClick={handleCopy}
-                  minimal
-                  icon={<Icon icon={'clipboard'} iconSize={16} />}
-                />
+                <Button onClick={handleCopy} minimal icon={<ClipboardIcon />} />
               </Tooltip>
             }
           />

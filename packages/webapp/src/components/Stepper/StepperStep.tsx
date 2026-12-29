@@ -1,6 +1,6 @@
 // @ts-nocheck
+import { CheckIcon } from '@blueprintjs/icons/next';
 import styled from 'styled-components';
-import { Icon } from '../Icon';
 import { StepperStepState } from './types';
 
 interface StepperStepProps {
@@ -29,7 +29,7 @@ export function StepperStep({
           isActive={state === StepperStepState.Progress}
         >
           {state === StepperStepState.Completed ? (
-            <Icon icon={'done'} iconSize={24} />
+            <CheckIcon size={24} />
           ) : (
             <StepIconText>{step}</StepIconText>
           )}

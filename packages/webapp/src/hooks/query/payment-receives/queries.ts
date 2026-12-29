@@ -27,11 +27,13 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { usePdfDocument } from '../../useRequestPdf';
 import { accountsKeys } from '../accounts/query-keys';
+import { mailDraftQueryOptions } from '../base';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { creditNotesKeys } from '../credit-note/query-keys';
 import { customersKeys } from '../customers/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
 import { invoicesKeys } from '../invoices/query-keys';
+import { salesChannelRegistersKey } from '../sales-channels/query-keys';
 import { settingsKeys } from '../settings/query-keys';
 import { paymentReceivesKeys } from './query-keys';
 import type {
@@ -49,6 +51,7 @@ import type {
   SendPaymentReceiveMailResponse,
   PaymentReceiveSmsDetailsResponse,
 } from '@bigcapital/sdk-ts';
+import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 import { saveInvoke } from '@/utils';
 
 const commonInvalidateQueries = (client: ReturnType<typeof useQueryClient>) => {
@@ -87,6 +90,7 @@ export function usePaymentReceives(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: paymentReceivesKeys.list(query),
     queryFn: () => fetchPaymentsReceived(fetcher, query),
@@ -98,11 +102,14 @@ export function useCreatePaymentReceive(
 ) {
   const client = useQueryClient();
   const fetcher = useApiFetcher();
+  const mutationFn = useIdempotentMutationFn(
+    (values: CreatePaymentReceivedBody, idempotencyKey) =>
+      createPaymentReceived(fetcher, values, idempotencyKey),
+  );
 
   return useMutation({
     ...props,
-    mutationFn: (values: CreatePaymentReceivedBody) =>
-      createPaymentReceived(fetcher, values),
+    mutationFn,
     onSuccess: (data, _values) => {
       commonInvalidateQueries(client);
       client.invalidateQueries({ queryKey: settingsKeys.paymentReceives() });
@@ -138,7 +145,11 @@ export function useDeletePaymentReceive(
   return useMutation({
     ...props,
     mutationFn: (id: number) => deletePaymentReceived(fetcher, id),
+    /**
+     * Refresh the order register and other records linked to the deleted payment.
+     */
     onSuccess: (data, id) => {
+      client.invalidateQueries({ queryKey: salesChannelRegistersKey });
       client.invalidateQueries({ queryKey: paymentReceivesKeys.detail(id) });
       commonInvalidateQueries(client);
       saveInvoke(props?.onSuccess, data);
@@ -156,7 +167,13 @@ export function useBulkDeletePaymentReceives(
     ...props,
     mutationFn: (body: BulkDeletePaymentsReceivedBody) =>
       bulkDeletePaymentsReceived(fetcher, body),
-    onSuccess: () => commonInvalidateQueries(queryClient),
+    /**
+     * Refresh order links and accounting data after the batch completes.
+     */
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: salesChannelRegistersKey });
+      commonInvalidateQueries(queryClient);
+    },
   });
 }
 
@@ -276,6 +293,9 @@ export function useSendPaymentReceiveMail(
   });
 }
 
+/**
+ * Loads sender options and defaults for each new payment email draft.
+ */
 export function usePaymentReceivedMailState(
   paymentReceiveId: number,
   props?: UseQueryOptions<PaymentReceiveMailStateResponse, Error>,
@@ -283,6 +303,7 @@ export function usePaymentReceivedMailState(
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
 
   return useQuery({
+    ...mailDraftQueryOptions,
     ...props,
     queryKey: paymentReceivesKeys.mailOptions(paymentReceiveId),
     queryFn: () => fetchPaymentReceiveMail(fetcher, paymentReceiveId),

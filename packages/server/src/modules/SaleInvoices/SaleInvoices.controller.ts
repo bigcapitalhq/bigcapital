@@ -1,3 +1,8 @@
+import type { Knex } from 'knex';
+import {
+  Idempotent,
+  IdempotencyTransaction,
+} from '@/modules/Idempotency/Idempotency.decorator';
 import { Response } from 'express';
 import {
   Body,
@@ -14,11 +19,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ISaleInvoiceWriteoffDTO,
-  SaleInvoiceMailState,
-  SendInvoiceMailDTO,
-} from './SaleInvoice.types';
+import { SaleInvoiceMailState, SendInvoiceMailDTO } from './SaleInvoice.types';
 import { SaleInvoiceApplication } from './SaleInvoices.application';
 import {
   ApiBody,
@@ -55,6 +56,7 @@ import { InvoicePaymentTransactionDto } from './dtos/InvoicePaymentTransactionRe
 import { SaleInvoiceHtmlContentResponseDto } from './dtos/SaleInvoiceHtmlResponse.dto';
 import { SmsNotificationDetailsResponseDto } from '@/common/dtos/SmsNotificationDetailsResponse.dto';
 import { NotifySaleInvoiceBySmsDto } from './dtos/NotifySaleInvoiceBySms.dto';
+import { SaleInvoiceWriteoffDto } from './dtos/SaleInvoiceWriteoff.dto';
 import { SmsNotificationsFeatureGuard } from '../SMS/SmsNotificationsFeatureGuard';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
@@ -112,17 +114,22 @@ export class SaleInvoicesController {
   }
 
   @Post()
+  @Idempotent()
   @RequirePermission(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice)
   @ApiOperation({ summary: 'Create a new sale invoice.' })
   @ApiResponse({
     status: 201,
     description: 'Sale invoice created successfully',
   })
-  createSaleInvoice(@Body() saleInvoiceDTO: CreateSaleInvoiceDto) {
-    return this.saleInvoiceApplication.createSaleInvoice(saleInvoiceDTO);
+  createSaleInvoice(
+    @Body() saleInvoiceDTO: CreateSaleInvoiceDto,
+    @IdempotencyTransaction() trx?: Knex.Transaction,
+  ) {
+    return this.saleInvoiceApplication.createSaleInvoice(saleInvoiceDTO, trx);
   }
 
   @Post(':id/mail')
+  @RequirePermission(SaleInvoiceAction.Edit, AbilitySubject.SaleInvoice)
   @HttpCode(200)
   @ApiOperation({ summary: 'Send the sale invoice mail.' })
   @ApiResponse({
@@ -321,7 +328,7 @@ export class SaleInvoicesController {
   })
   writeOff(
     @Param('id', ParseIntPipe) id: number,
-    @Body() writeoffDTO: ISaleInvoiceWriteoffDTO,
+    @Body() writeoffDTO: SaleInvoiceWriteoffDto,
   ) {
     return this.saleInvoiceApplication.writeOff(id, writeoffDTO);
   }

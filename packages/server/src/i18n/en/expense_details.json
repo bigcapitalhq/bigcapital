@@ -1,0 +1,17 @@
+{
+  "sheet_name": "Expense Details",
+  "date": "Date",
+  "transactionType": "Transaction Type",
+  "transactionNumber": "Transaction Number",
+  "referenceNumber": "Reference #",
+  "category": "Category",
+  "paidThrough": "Paid Through",
+  "amount": "Amount",
+  "total": "Total",
+  "all_dates": "All dates",
+  "date_range": "From {fromDate} to {toDate}",
+  "from_date": "From {fromDate}",
+  "to_date": "To {toDate}",
+  "invalid_range": "The end date must be on or after the start date.",
+  "filename": "expense-details"
+}

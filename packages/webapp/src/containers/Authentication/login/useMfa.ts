@@ -6,6 +6,7 @@ import type {
 } from './types';
 import type { AuthSigninResponse } from '@bigcapital/sdk-ts';
 import {
+  useAuthMfaPrepare,
   useAuthMfaSetupConfirm,
   useAuthMfaSetupStart,
   useAuthMfaVerify,
@@ -25,12 +26,25 @@ export function useMfaVerify() {
         method: input.method,
         code: input.code,
         recoveryCode: input.recoveryCode,
+        credentialJson: input.credentialJson,
       }) as Promise<AuthSigninResponse>;
     },
     [mutateAsync],
   );
 
   return { ...mutation, verify };
+}
+
+export function useMfaPrepare() {
+  const { mutateAsync, ...mutation } = useAuthMfaPrepare();
+
+  const prepare = useCallback(
+    (challengeToken: string, method: MfaMethodId) =>
+      mutateAsync({ challengeToken, method }),
+    [mutateAsync],
+  );
+
+  return { ...mutation, prepare };
 }
 
 export function useMfaSetupStart() {
@@ -53,8 +67,17 @@ export function useMfaSetupConfirm() {
       challengeToken: string,
       code: string,
       method: MfaMethodId = 'totp',
+      extra?: { credentialJson?: string; name?: string },
     ): Promise<MfaSetupConfirmResult> => {
-      const data = await mutateAsync({ challengeToken, method, code });
+      const data = await mutateAsync({
+        challengeToken,
+        method,
+        ...(code ? { code } : {}),
+        ...(extra?.credentialJson
+          ? { credentialJson: extra.credentialJson }
+          : {}),
+        ...(extra?.name ? { name: extra.name } : {}),
+      });
 
       return {
         auth: data as AuthSigninResponse,

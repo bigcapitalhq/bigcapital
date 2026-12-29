@@ -7,12 +7,16 @@ import {
 import {
   useMutation,
   useQuery,
-  UseMutationOptions,
-  UseQueryOptions,
+  type UseMutationOptions,
+  type UseQueryOptions,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
 import { inviteKeys } from './query-keys';
-import type { AcceptInviteBody, BulkInviteBody } from '@bigcapital/sdk-ts';
+import type {
+  AcceptInviteBody,
+  BulkInviteBody,
+  BulkInviteResult,
+} from '@bigcapital/sdk-ts';
 
 export function useAuthInviteAccept(
   props?: UseMutationOptions<unknown, Error, [Record<string, unknown>, string]>,
@@ -49,9 +53,13 @@ export function useResendInvitation(
 }
 
 export function useBulkCreateInviteUsers(
-  props?: UseMutationOptions<unknown, Error, BulkInviteBody>,
+  organizationId: string,
+  props?: UseMutationOptions<BulkInviteResult, Error, BulkInviteBody>,
 ) {
-  const fetcher = useApiFetcher();
+  const fetcher = useApiFetcher({
+    organizationId,
+    enableCamelCaseTransform: true,
+  });
   return useMutation({
     ...props,
     mutationFn: (body: BulkInviteBody) => bulkSendInviteUsers(fetcher, body),

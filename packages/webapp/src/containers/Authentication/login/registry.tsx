@@ -1,6 +1,8 @@
 import { RecoveryCodeVerifyStep } from './methods/RecoveryCodeVerifyStep';
 import { TotpSetupStep } from './methods/TotpSetupStep';
 import { TotpVerifyStep } from './methods/TotpVerifyStep';
+import { WebAuthnSetupStep } from './methods/WebAuthnSetupStep';
+import { WebAuthnVerifyStep } from './methods/WebAuthnVerifyStep';
 import type {
   MfaMethodId,
   MfaSetupStepProps,
@@ -16,6 +18,7 @@ export const VERIFY_STEPS: Partial<
   Record<MfaMethodId, ComponentType<MfaVerifyStepProps>>
 > = {
   totp: TotpVerifyStep,
+  webauthn: WebAuthnVerifyStep,
   recovery_code: RecoveryCodeVerifyStep,
 };
 
@@ -23,4 +26,5 @@ export const SETUP_STEPS: Partial<
   Record<MfaMethodId, ComponentType<MfaSetupStepProps>>
 > = {
   totp: TotpSetupStep,
+  webauthn: WebAuthnSetupStep,
 };

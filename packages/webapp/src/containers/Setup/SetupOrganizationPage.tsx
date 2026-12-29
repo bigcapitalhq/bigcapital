@@ -1,20 +1,13 @@
 import { x } from '@xstyled/emotion';
 import { Formik, FormikHelpers } from 'formik';
-import { getSetupOrganizationValidation } from './SetupOrganization.schema';
+import {
+  getSetupOrganizationValidation,
+  initialOrganizationValues,
+} from './SetupOrganization.schema';
 import { SetupOrganizationForm } from './SetupOrganizationForm';
 import type { SetupOrganizationFormValues } from './SetupOrganization.schema';
 import { useOrganizationSetup } from '@/hooks/query';
 import { setCookie, transfromToSnakeCase } from '@/utils';
-
-// Initial values.
-const defaultValues: SetupOrganizationFormValues = {
-  name: '',
-  location: '',
-  baseCurrency: '',
-  language: 'en',
-  fiscalYear: '',
-  timezone: '',
-};
 
 export interface SetupOrganizationPageProps {
   wizard?: {
@@ -31,9 +24,6 @@ export function SetupOrganizationPage({ wizard }: SetupOrganizationPageProps) {
   // Validation schema.
   const validationSchema = getSetupOrganizationValidation();
 
-  // Initialize values.
-  const initialValues: SetupOrganizationFormValues = { ...defaultValues };
-
   // Handle the form submit.
   const handleSubmit = (
     values: SetupOrganizationFormValues,
@@ -41,8 +31,6 @@ export function SetupOrganizationPage({ wizard }: SetupOrganizationPageProps) {
   ) => {
     organizationSetupMutate({ ...transfromToSnakeCase(values) })
       .then(() => {
-        setSubmitting(false);
-
         // Sets locale cookie to next boot cycle.
         setCookie('locale', values.language);
         wizard?.next?.();
@@ -63,7 +51,7 @@ export function SetupOrganizationPage({ wizard }: SetupOrganizationPageProps) {
     >
       <Formik
         validationSchema={validationSchema}
-        initialValues={initialValues}
+        initialValues={initialOrganizationValues}
         component={SetupOrganizationForm}
         onSubmit={handleSubmit}
       />

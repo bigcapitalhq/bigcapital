@@ -32,6 +32,7 @@ import { usersReducer as users } from './users/users.reducer';
 import { vendorCreditPersistReducer as vendorCredit } from './vendor-credit/vendor-credit.reducer';
 import { vendorsPersistReducer as vendors } from './vendors/vendors.reducer';
 import { warehouseTransfersPersistReducer as warehouseTransfers } from './warehouse-transfer/warehouse-transfer.reducer';
+import { budgetsPersistReducer as budgets } from '@/ee/budgets/store/budgets.reducer';
 import { recurringJournalsPersistReducer as recurringJournals } from '@/ee/recurring-journals/store/recurring-journals.reducer';
 
 const appReducer = combineReducers({
@@ -67,6 +68,7 @@ const appReducer = combineReducers({
   creditNotes,
   vendorCredit,
   warehouseTransfers,
+  budgets,
   plaid: PlaidSlice.reducer,
 });
 

@@ -1,0 +1,9 @@
+export const SHOW_BANK_ACCOUNT_CARDS = true;
+export const SHOW_CASH_FLOW = true;
+export const SHOW_NET_PROFIT = true;
+export const SHOW_INCOME_AND_EXPENSES = true;
+export const SHOW_INVOICES_OWED_TO_YOU = false;
+export const SHOW_RECEIVABLES_SUMMARY = true;
+export const SHOW_PAYABLES_SUMMARY = true;
+export const SHOW_TASKS = false;
+export const SHOW_BILLS_YOU_OWE = false;

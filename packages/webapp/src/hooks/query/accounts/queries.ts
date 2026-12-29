@@ -34,6 +34,7 @@ import type {
   GetAccountsQuery,
   ValidateBulkDeleteResponse,
 } from '@bigcapital/sdk-ts';
+import { budgetsKeys } from '@/ee/budgets/hooks/query/query-keys';
 
 const commonInvalidateQueries = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -43,6 +44,7 @@ const commonInvalidateQueries = (
     queryKey: accountsKeys.transactions(null).slice(0, 1),
   });
   queryClient.invalidateQueries({ queryKey: cashflowAccountsKeys.all() });
+  queryClient.invalidateQueries({ queryKey: budgetsKeys.accounts() });
   queryClient.invalidateQueries({ queryKey: financialReportsKeys.all() });
 };
 

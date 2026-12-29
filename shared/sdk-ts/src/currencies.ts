@@ -26,7 +26,9 @@ export async function fetchCurrencyByCode(fetcher: ApiFetcher, currencyCode: str
   return data;
 }
 
-/** @deprecated Use fetchCurrencyByCode - schema has no get by id */
+/**
+ * @deprecated Use fetchCurrencyByCode - schema has no get by id
+ */
 export async function fetchCurrency(fetcher: ApiFetcher, id: number): Promise<Currency> {
   return fetchCurrencyByCode(fetcher, String(id));
 }

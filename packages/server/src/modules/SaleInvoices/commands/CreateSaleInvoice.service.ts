@@ -17,6 +17,7 @@ import { events } from '@/common/events/events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { SubscriptionAccessService } from '@/modules/Subscription/access/SubscriptionAccess.service';
 import { CreateSaleInvoiceDto } from '../dtos/SaleInvoice.dto';
+import { BatchAllocationsBridge } from '@/modules/TransactionItemEntry/integrations/BatchAllocationsBridge';
 
 @Injectable()
 export class CreateSaleInvoice {
@@ -39,6 +40,7 @@ export class CreateSaleInvoice {
     private readonly commandEstimateValidators: SaleEstimateValidators,
     private readonly uow: UnitOfWork,
     private readonly subscriptionAccess: SubscriptionAccessService,
+    private readonly batchAllocationsBridge: BatchAllocationsBridge,
 
     @Inject(SaleInvoice.name)
     private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
@@ -53,6 +55,7 @@ export class CreateSaleInvoice {
   /**
    * Creates a new sale invoices and store it to the storage
    * with associated to entries and journal transactions.
+   * @param options - Internal notification policy for imported sales.
    * @async
    * @param {number} tenantId - Tenant id.
    * @param {ISaleInvoice} saleInvoiceDTO - Sale invoice object DTO.
@@ -61,8 +64,9 @@ export class CreateSaleInvoice {
   public createSaleInvoice = async (
     saleInvoiceDTO: CreateSaleInvoiceDto,
     trx?: Knex.Transaction,
+    options?: { suppressCustomerNotifications?: boolean },
   ): Promise<SaleInvoice> => {
-    // Validate the organization can still write data (Cloud trial/access).
+    // Validate the organization can still write data (Cloud subscription access).
     await this.subscriptionAccess.assertCanWrite();
 
     // Validate customer existance.
@@ -89,16 +93,23 @@ export class CreateSaleInvoice {
     await this.itemsEntriesService.validateNonSellableEntriesItems(
       saleInvoiceDTO.entries,
     );
+    // Validate entries have an item or a description with a sell account.
+    await this.itemsEntriesService.validateEntriesItemOrAccount(
+      saleInvoiceDTO.entries,
+      'sellAccountId',
+    );
     // Transform DTO object to model object.
     const saleInvoiceObj = await this.transformCreateDTOToModel(
       customer,
       saleInvoiceDTO,
-      // authorizedUser,
+      trx,
     );
     // Validate sale invoice number uniquiness.
     if (saleInvoiceObj.invoiceNo) {
       await this.validators.validateInvoiceNumberUnique(
         saleInvoiceObj.invoiceNo,
+        undefined,
+        trx,
       );
     }
     // Creates a new sale invoice and associated transactions under unit of work env.
@@ -114,7 +125,16 @@ export class CreateSaleInvoice {
         .query(trx)
         .upsertGraph(saleInvoiceObj);
 
+      // Replaces the batch allocations of the invoice entries.
+      await this.batchAllocationsBridge.syncEntriesAllocations(
+        'SaleInvoice',
+        saleInvoice.id,
+        saleInvoiceDTO.entries,
+        trx,
+      );
+
       const eventPayload: ISaleInvoiceCreatedPayload = {
+        suppressCustomerNotifications: options?.suppressCustomerNotifications,
         saleInvoice,
         saleInvoiceDTO,
         saleInvoiceId: saleInvoice.id,
@@ -137,7 +157,13 @@ export class CreateSaleInvoice {
   private transformCreateDTOToModel = async (
     customer: Customer,
     saleInvoiceDTO: CreateSaleInvoiceDto,
+    trx?: Knex.Transaction,
   ) => {
-    return this.transformerDTO.transformDTOToModel(customer, saleInvoiceDTO);
+    return this.transformerDTO.transformDTOToModel(
+      customer,
+      saleInvoiceDTO,
+      undefined,
+      trx,
+    );
   };
 }

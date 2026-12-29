@@ -24,6 +24,8 @@ const defaultFormValues = flatten({
     smsNotifications: false,
     salesTax: true,
     recurringJournals: false,
+    budgeting: true,
+    batchTracking: false,
   },
 }) as FeaturesFormValues;
 
@@ -32,10 +34,14 @@ type FeaturesFormPageInnerProps = Pick<
   'changePreferencesPageTitle'
 >;
 
+/**
+ * Saves only the switches available to the current organization.
+ */
 function FeaturesFormPageInner({
   changePreferencesPageTitle,
 }: FeaturesFormPageInnerProps) {
-  const { allSettings, saveSettingMutate } = useFeaturesFormContext();
+  const { allSettings, lockedFeatures, saveSettingMutate } =
+    useFeaturesFormContext();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -47,6 +53,9 @@ function FeaturesFormPageInner({
     ...transformToForm(flatten(allSettings), defaultFormValues),
   }) as FeaturesFormValues;
 
+  /**
+   * Preserves saved choices for locked features when editing other switches.
+   */
   const handleFormSubmit = (
     values: FeaturesFormValues,
     { setSubmitting }: FormikHelpers<FeaturesFormValues>,
@@ -55,6 +64,11 @@ function FeaturesFormPageInner({
       values,
       transfromToSnakeCase,
       transferObjectOptionsToArray,
+    ).filter(
+      /**
+       * Compares the API setting key with dashboard feature names.
+       */
+      ({ key }) => !lockedFeatures.has(key),
     );
     setSubmitting(true);
 

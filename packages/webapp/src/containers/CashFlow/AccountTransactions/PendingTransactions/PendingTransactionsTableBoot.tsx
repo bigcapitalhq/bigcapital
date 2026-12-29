@@ -5,9 +5,12 @@ import { IntersectionObserver } from '@/components';
 import { usePendingBankTransactionsInfinity } from '@/hooks/query/banking';
 import { useFlattenInfinityPages } from '@/hooks/utils';
 
-type PendingTransactionRow = NonNullable<
+export type PendingTransactionRow = NonNullable<
   PendingBankTransactionsListPage['data']
->[number];
+>[number] & {
+  // The API returns the underlying transaction ID, which the SDK omits.
+  id: number;
+};
 
 export interface PendingTransactionsContextValue {
   pendingTransactions: PendingTransactionRow[];
@@ -25,7 +28,14 @@ const PendingTransactionsContext =
   );
 
 /**
- * Account pending transctions provider.
+ * Selects the pending transactions once per page update, including their runtime IDs.
+ */
+function getPendingRows(page: PendingBankTransactionsListPage) {
+  return (page.data ?? []) as PendingTransactionRow[];
+}
+
+/**
+ * Provides the current account's pending transactions.
  */
 function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
   const { accountId } = useAccountTransactionsContext();
@@ -42,12 +52,14 @@ function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
     accountId,
     pageSize: 50,
   });
-  // Memorized the cashflow account transactions.
+  // Memoize the pending transactions across pages.
   const pendingTransactions = useFlattenInfinityPages(
     isPendingTransactionsSuccess ? pendingTransactionsPage : undefined,
-    (page) => page?.data ?? [],
+    getPendingRows,
   );
-  // Handle the observer ineraction.
+  /**
+   * Loads the next page when the end of the pending feed enters the viewport.
+   */
   const handleObserverInteract = React.useCallback(() => {
     if (!isPendingTransactionFetching && hasPendingTransactionsNextPage) {
       fetchNextPendingTransactionsPage();
@@ -67,11 +79,16 @@ function PendingTransactionsBoot({ children }: PendingTransactionsBootProps) {
   return (
     <PendingTransactionsContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
+      {hasPendingTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </PendingTransactionsContext.Provider>
   );
 }
 
+/**
+ * Reads the current pending transactions and loading state.
+ */
 const usePendingTransactionsContext = () =>
   React.useContext(PendingTransactionsContext);
 

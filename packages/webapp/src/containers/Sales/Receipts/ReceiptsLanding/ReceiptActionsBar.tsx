@@ -4,16 +4,24 @@ import {
   NavbarDivider,
   NavbarGroup,
   Intent,
-  Alignment,
-  Popover,
-  PopoverInteractionKind,
-  Position,
-  Menu,
+  MenuDivider,
   MenuItem,
+  Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  GearIcon,
+  PencilIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteReceiptsDialog } from './hooks/use-bulk-delete-receipts-dialog';
 import { useReceiptsListContext } from './ReceiptsListProvider';
@@ -24,7 +32,6 @@ import type { WithReceiptsActionsProps } from './withReceiptsActions';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import type { WithDrawerActionsProps } from '@/containers/Drawer/withDrawerActions';
 import {
-  Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
   FormattedMessage as T,
@@ -34,9 +41,15 @@ import {
   Can,
   If,
   DashboardActionsBar,
+  DashboardSearchButton,
+  DashboardPreferencesButton,
   DashboardActionViewsList,
 } from '@/components';
-import { SaleReceiptAction, AbilitySubject } from '@/constants/abilityOption';
+import {
+  SaleReceiptAction,
+  AbilitySubject,
+  PreferencesAbility,
+} from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { DRAWERS } from '@/constants/drawers';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
@@ -44,12 +57,14 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
 import { useRefreshReceipts } from '@/hooks/query/receipts';
+import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 interface ReceiptActionsBarProps
   extends Pick<WithReceiptsProps, 'receiptSelectedRows'>,
     WithReceiptsActionsProps,
     WithDialogActionsProps,
     WithDrawerActionsProps {
+  searchKeyword?: string;
   receiptsFilterConditions: any[];
 }
 
@@ -57,6 +72,7 @@ interface ReceiptActionsBarProps
  * Receipts actions bar.
  */
 function ReceiptActionsBarInner({
+  searchKeyword = '',
   // #withReceiptsActions
   setReceiptsTableState,
 
@@ -73,9 +89,14 @@ function ReceiptActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const canManagePreferences = useAbilityContext().can(
+    PreferencesAbility.Mutate,
+    AbilitySubject.Preferences,
+  );
 
   // Sale receipts list context.
-  const { receiptsViews, fields, receiptSettings } = useReceiptsListContext();
+  const { receiptsViews, fields, receiptSettings, isReceiptsFetching } =
+    useReceiptsListContext();
   const receiptsTableSize = receiptSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -125,19 +146,26 @@ function ReceiptActionsBarInner({
     openDrawer(DRAWERS.BRANDING_TEMPLATES, { resource: 'SaleReceipt' });
   };
 
+  /**
+   * Opens receipt preferences from the list toolbar.
+   */
+  const handlePreferencesClick = () => {
+    history.push('/preferences/receipts');
+  };
+
   const { openBulkDeleteDialog, isValidatingBulkDeleteReceipts } =
     useBulkDeleteReceiptsDialog();
 
   if (!isEmpty(receiptSelectedRows)) {
     const handleBulkDelete = () => {
-      openBulkDeleteDialog(receiptSelectedRows as number[]);
+      openBulkDeleteDialog(receiptSelectedRows);
     };
     return (
       <DashboardActionsBar>
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -163,7 +191,7 @@ function ReceiptActionsBarInner({
         <Can I={SaleReceiptAction.Create} a={AbilitySubject.Receipt}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_receipt'} />}
             onClick={onClickNewReceipt}
           />
@@ -186,59 +214,68 @@ function ReceiptActionsBarInner({
         <If condition={false}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
           />
         </If>
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintButtonClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-import-16'} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon={'file-export-16'} iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
         <NavbarDivider />
         <DashboardRowsHeightButton
+          showMenuIcons
           initialValue={receiptsTableSize}
           onChange={handleTableRowSizeChange}
         />
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
-        <Popover
-          minimal={true}
-          interactionKind={PopoverInteractionKind.CLICK}
-          position={Position.BOTTOM_RIGHT}
-          modifiers={{
-            offset: { offset: '0, 4' },
-          }}
-          content={
-            <Menu>
-              <MenuItem
-                onClick={handleCustomizeBtnClick}
-                text={'Customize Template'}
-              />
-            </Menu>
-          }
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setReceiptsTableState({ searchKeyword })}
+          isLoading={isReceiptsFetching}
+        />
+        <DashboardPreferencesButton
+          aria-label={intl.get(
+            canManagePreferences ? 'preferences' : 'customize_templates',
+          )}
         >
-          <Button icon={<Icon icon="cog-16" iconSize={16} />} minimal={true} />
-        </Popover>
+          <MenuItem
+            icon={<PencilIcon />}
+            text={<T id="customize_templates" />}
+            onClick={handleCustomizeBtnClick}
+          />
+          {canManagePreferences && (
+            <>
+              <MenuDivider />
+              <MenuItem
+                icon={<GearIcon />}
+                text={<T id="preferences" />}
+                onClick={handlePreferencesClick}
+              />
+            </>
+          )}
+        </DashboardPreferencesButton>
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -251,6 +288,7 @@ export const ReceiptActionsBar = FF.pipe(
   withDrawerActions,
   withDialogActions,
   withReceipts(({ receiptTableState, receiptSelectedRows }) => ({
+    searchKeyword: receiptTableState.searchKeyword,
     receiptsFilterConditions: receiptTableState.filterRoles,
     receiptSelectedRows,
   })),

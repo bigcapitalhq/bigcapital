@@ -8,4 +8,10 @@ export const Features = {
   SalesTax: 'sales_tax',
   TrackingCategories: 'tracking_categories',
   RecurringJournals: 'recurring_journals',
+  BatchTracking: 'batch_tracking',
+  Budgeting: 'budgeting',
+  AuditLogs: 'audit_logs',
+  ManualJournalTemplates: 'manual_journal_templates',
+  Workspaces: 'workspaces',
+  WooCommerce: 'woocommerce',
 };

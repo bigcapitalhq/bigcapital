@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { isSelfHostedDeployment } from '@/utils/deployment';
 import { ServiceError } from '@/modules/Items/ServiceError';
 import { TenantModel } from '@/modules/System/models/TenantModel';
 import { SystemUser } from '@/modules/System/models/SystemUser';
@@ -16,17 +17,10 @@ export class StripeBillingService {
   constructor(private readonly configService: ConfigService) {}
 
   /**
-   * Whether the current deployment is Bigcapital Cloud.
-   */
-  public get isCloud(): boolean {
-    return this.configService.get<boolean>('cloud.hostedOnCloud') === true;
-  }
-
-  /**
    * Throws when billing is requested on a self-hosted installation.
    */
   public assertBillingAvailable(): void {
-    if (!this.isCloud) {
+    if (isSelfHostedDeployment()) {
       throw new ServiceError(
         ERRORS.BILLING_NOT_AVAILABLE,
         'Billing is only available on Bigcapital Cloud.',

@@ -18,6 +18,7 @@ import { ExpenseLandedCost } from './commands/ExpenseLandedCost.service';
 import { BillLandedCost as BillLandedCostService } from './commands/BillLandedCost.service';
 import { FeaturesModule } from '../../Features/Features.module';
 import { LandedCostFeatureGuard } from './LandedCostFeatureGuard';
+import { LandedCostEntriesSubscriber } from './LandedCostEntries.subscriber';
 import { RegisterTenancyModel } from '../../Tenancy/TenancyModels/Tenancy.module';
 import { BillLandedCostsIntegrationModule } from '../../Bills/integrations/BillLandedCostsIntegration.module';
 import { LandedCostsBridgeProvider } from './LandedCostsBridge.provider';
@@ -53,6 +54,7 @@ const models = [
     LandedCostInventoryTransactionsSubscriber,
     LandedCostSyncCostTransactionsSubscriber,
     LandedCostFeatureGuard,
+    LandedCostEntriesSubscriber,
     LandedCostsBridgeProvider,
   ],
   controllers: [BillAllocateLandedCostController],

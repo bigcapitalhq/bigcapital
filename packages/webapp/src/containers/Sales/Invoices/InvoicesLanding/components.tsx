@@ -1,18 +1,29 @@
-import { Intent, Tag, Menu, MenuItem, MenuDivider } from '@blueprintjs/core';
-import clsx from 'classnames';
+import {
+  Intent,
+  Tag,
+  Menu,
+  MenuItem,
+  MenuDivider,
+  Classes,
+} from '@blueprintjs/core';
+import {
+  ArrowRightIcon,
+  CreditCardIcon,
+  EnvelopeIcon,
+  FileLinesIcon,
+  PaperPlaneIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
+import { createColumnHelper } from '@tanstack/react-table';
 import React from 'react';
 import intl from 'react-intl-universal';
-import type { DataTableColumn } from '@/components/Datatable/types';
+import { InvoiceCustomerName } from '../InvoiceCustomerName';
 import type { SaleInvoicesListResponse } from '@bigcapital/sdk-ts';
-import {
-  FormatDateCell,
-  FormattedMessage as T,
-  AppToaster,
-  Choose,
-  If,
-  Icon,
-  Can,
-} from '@/components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FormatDate, AppToaster, If, Can } from '@/components';
+import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import {
   SaleInvoiceAction,
   PaymentReceiveAction,
@@ -45,51 +56,40 @@ interface DeleteError {
   type: string;
 }
 
-export function InvoiceStatus({ invoice }: { invoice: InvoiceTableRow }) {
-  return (
-    <Choose>
-      <Choose.When condition={!!(invoice.isFullyPaid && invoice.isDelivered)}>
-        <Tag intent={Intent.SUCCESS} round minimal>
-          <T id={'paid'} />
-        </Tag>
-      </Choose.When>
-
-      <Choose.When condition={!!(invoice.isDelivered && invoice.isOverdue)}>
-        <Tag intent={Intent.DANGER} round minimal>
-          {intl.get('overdue_by', { overdue: invoice.overdueDays })}
-        </Tag>
-      </Choose.When>
-
-      <Choose.When condition={!!(invoice.isDelivered && !invoice.isOverdue)}>
-        <Tag intent={Intent.WARNING} round minimal>
-          {intl.get('due_in', { due: invoice.remainingDays })}
-        </Tag>
-      </Choose.When>
-
-      <Choose.When condition={!!invoice.isPartiallyPaid}>
-        <Tag intent={Intent.PRIMARY} round minimal>
-          {intl.get('day_partially_paid', {
-            due: formattedAmount(invoice.dueAmount, invoice.currencyCode),
-          })}
-        </Tag>
-      </Choose.When>
-
-      <Choose.Otherwise>
-        <Tag round minimal>
-          <T id={'draft'} />
-        </Tag>
-      </Choose.Otherwise>
-    </Choose>
-  );
+function getInvoiceStatus(invoice: InvoiceTableRow) {
+  if (invoice.isDelivered) {
+    if (invoice.isFullyPaid)
+      return { text: intl.get('paid'), intent: Intent.SUCCESS };
+    if (invoice.isOverdue) {
+      return {
+        text: intl.get('overdue_by', { overdue: invoice.overdueDays }),
+        intent: Intent.DANGER,
+      };
+    }
+    return {
+      text: intl.get('due_in', { due: invoice.remainingDays }),
+      intent: Intent.WARNING,
+    };
+  }
+  if (invoice.isPartiallyPaid) {
+    return {
+      text: intl.get('day_partially_paid', {
+        due: formattedAmount(invoice.dueAmount, invoice.currencyCode),
+      }),
+      intent: Intent.PRIMARY,
+    };
+  }
+  return { text: intl.get('draft'), intent: Intent.NONE };
 }
 
-export const statusAccessor = (row: InvoiceTableRow) => {
+export function InvoiceStatus({ invoice }: { invoice: InvoiceTableRow }) {
+  const { text, intent } = getInvoiceStatus(invoice);
   return (
-    <div className={'status-accessor'}>
-      <InvoiceStatus invoice={row} />
-    </div>
+    <Tag intent={intent} round minimal>
+      {text}
+    </Tag>
   );
-};
+}
 
 export const handleDeleteErrors = (errors: DeleteError[]) => {
   if (
@@ -148,25 +148,25 @@ export function ActionsMenu({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_invoice')}
           onClick={safeCallback(onEdit, original)}
         />
         <MenuItem
-          icon={<Icon icon="convert_to" />}
+          icon={<ArrowRightIcon />}
           text={intl.get('invoice.convert_to_credit_note')}
           onClick={safeCallback(onConvert, original)}
         />
         <If condition={!original.isDelivered}>
           <MenuItem
-            icon={<Icon icon="send" iconSize={16} />}
+            icon={<PaperPlaneIcon />}
             text={intl.get('mark_as_delivered')}
             onClick={safeCallback(onDeliver, original)}
           />
@@ -175,20 +175,22 @@ export function ActionsMenu({
       <Can I={PaymentReceiveAction.Create} a={AbilitySubject.PaymentReceive}>
         <If condition={!!(original.isDelivered && !original.isFullyPaid)}>
           <MenuItem
-            icon={<Icon icon="quick-payment-16" iconSize={16} />}
+            icon={<CreditCardIcon />}
             text={intl.get('add_payment')}
             onClick={safeCallback(onQuick, original)}
           />
         </If>
       </Can>
-      <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
+      <Can I={SaleInvoiceAction.Edit} a={AbilitySubject.Invoice}>
         <MenuItem
-          icon={<Icon icon={'envelope'} iconSize={16} />}
+          icon={<EnvelopeIcon />}
           text={'Send Mail'}
           onClick={safeCallback(onSendMail, original)}
         />
+      </Can>
+      <Can I={SaleInvoiceAction.View} a={AbilitySubject.Invoice}>
         <MenuItem
-          icon={<Icon icon={'print-16'} iconSize={16} />}
+          icon={<PrinterIcon />}
           text={intl.get('print')}
           onClick={safeCallback(onPrint, original)}
         />
@@ -199,84 +201,74 @@ export function ActionsMenu({
           text={intl.get('delete_invoice')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>
   );
 }
 
-/**
- * Retrieve invoices table columns.
- */
-export function useInvoicesTableColumns(): DataTableColumn<InvoiceTableRow>[] {
+const column = createColumnHelper<BP_TableFeatures, InvoiceTableRow>();
+
+export function useInvoicesTableColumns() {
   return React.useMemo(
     () =>
-      [
-        {
+      column.columns([
+        column.accessor('invoiceDateFormatted', {
           id: 'invoice_date',
-          Header: intl.get('invoice_date'),
-          accessor: 'invoiceDateFormatted',
-          width: 110,
-          className: 'invoice_date',
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('invoice_date'),
+          size: 140,
+        }),
+        column.accessor((invoice) => invoice.customer?.displayName, {
           id: 'customer',
-          Header: intl.get('customer_name'),
-          accessor: 'customer.displayName',
-          width: 180,
-          className: 'customer_id',
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('customer_name'),
+          size: 225,
+          /**
+           * Preserve the text accessor for sorting and leave room for the channel logo.
+           */
+          cell: ({ getValue, row }) => (
+            <InvoiceCustomerName provider={row.original.salesChannelProvider}>
+              <span className={Classes.TEXT_OVERFLOW_ELLIPSIS}>
+                {getValue()}
+              </span>
+            </InvoiceCustomerName>
+          ),
+        }),
+        column.accessor('invoiceNo', {
           id: 'invoice_no',
-          Header: intl.get('invoice_no__'),
-          accessor: 'invoiceNo',
-          width: 100,
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('invoice_no__'),
+          size: 170,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('totalFormatted', {
           id: 'amount',
-          Header: intl.get('amount'),
-          accessor: 'totalFormatted',
-          width: 120,
-          align: 'right',
-          clickable: true,
-          textOverview: true,
-          money: true,
-          className: clsx(CLASSES.FONT_BOLD),
-        },
-        {
+          header: intl.get('amount'),
+          size: 130,
+          meta: {
+            textAlign: 'right',
+            bodyCellInnerClassName: CLASSES.FEATURED_CELL,
+          },
+          cell: ({ getValue }) => <MoneyDisplay>{getValue()}</MoneyDisplay>,
+        }),
+        column.accessor((invoice) => getInvoiceStatus(invoice).text, {
           id: 'status',
-          Header: intl.get('status'),
-          accessor: (row: InvoiceTableRow) => statusAccessor(row),
-          width: 160,
-          className: 'status',
-          clickable: true,
-        },
-        {
+          header: intl.get('status'),
+          size: 170,
+          cell: ({ row }) => <InvoiceStatus invoice={row.original} />,
+        }),
+        column.accessor('dueDate', {
           id: 'due_date',
-          Header: intl.get('due_date'),
-          accessor: 'dueDate',
-          Cell: FormatDateCell,
-          width: 110,
-          className: 'due_date',
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('due_date'),
+          size: 145,
+          cell: ({ getValue }) => <FormatDate value={getValue()} />,
+        }),
+        column.accessor('referenceNo', {
           id: 'reference_no',
-          Header: intl.get('reference_no'),
-          accessor: 'referenceNo',
-          width: 90,
-          clickable: true,
-          textOverview: true,
-        },
-      ] as DataTableColumn<InvoiceTableRow>[],
+          header: intl.get('reference_no'),
+          size: 170,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+      ]),
     [],
   );
 }

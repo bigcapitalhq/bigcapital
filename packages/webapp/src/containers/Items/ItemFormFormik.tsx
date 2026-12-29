@@ -8,20 +8,21 @@ import { CreateItemFormSchema, EditItemFormSchema } from './ItemForm.schema';
 import { ItemFormContent } from './ItemFormContent';
 import { useItemFormContext } from './ItemFormProvider';
 import {
+  transformFormValuesToRequest,
   transformSubmitRequestErrors,
   useItemFormInitialValues,
 } from './utils';
 import type { ItemFormValues, ItemFormSubmitPayload } from './types';
 import type { CreateItemBody, EditItemBody } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
-import { CLASSES } from '@/constants/classes';
+import { CLASSES, NS } from '@/constants/classes';
 import { safeInvoke } from '@/utils';
 
 type SubmitSuccessHandler = (
   values: ItemFormValues,
   form: FormikHelpers<ItemFormValues>,
   submitPayload: ItemFormSubmitPayload,
-  response: void,
+  response?: void,
 ) => void;
 
 type SubmitErrorHandler = (
@@ -55,23 +56,32 @@ export function ItemFormFormik({
     editItemMutate,
     submitPayload,
     isNewMode,
+    itemImagesEnabled,
   } = useItemFormContext();
 
   // Initial values in create and edit mode.
   const initialValues = useItemFormInitialValues(item, initialValuesComponent);
 
-  // Handles the form submit.
-  const handleFormSubmit = (
+  /**
+   * Save the item and its pending picture links in one request.
+   */
+  const handleFormSubmit = async (
     values: ItemFormValues,
     form: FormikHelpers<ItemFormValues>,
   ) => {
     const { setSubmitting, resetForm, setErrors } = form;
-    const formValues = { ...values };
 
     setSubmitting(true);
 
-    // Handle response succes.
-    const onSuccess = (response: void) => {
+    const formValues = transformFormValuesToRequest(values, {
+      itemImagesEnabled,
+      savedImages: isNewMode ? [] : item?.images,
+    });
+
+    /**
+     * Reset the form and notify the caller after a successful save.
+     */
+    const onSuccess = () => {
       AppToaster.show({
         message: intl.get(
           isNewMode
@@ -86,9 +96,11 @@ export function ItemFormFormik({
       resetForm();
       setSubmitting(false);
 
-      safeInvoke(onSubmitSuccess, values, form, submitPayload, response);
+      safeInvoke(onSubmitSuccess, values, form, submitPayload, undefined);
     };
-    // Handle response error.
+    /**
+     * Surface image and field errors without discarding the pending selection.
+     */
     const onError = (errors: unknown) => {
       setSubmitting(false);
 
@@ -100,14 +112,16 @@ export function ItemFormFormik({
       }
       safeInvoke(onSubmitError, errors, values, form, submitPayload);
     };
-    if (isNewMode) {
-      createItemMutate(formValues as unknown as CreateItemBody)
-        .then(onSuccess)
-        .catch(onError);
-    } else {
-      editItemMutate([itemId!, formValues as unknown as EditItemBody])
-        .then(onSuccess)
-        .catch(onError);
+
+    try {
+      if (isNewMode) {
+        await createItemMutate(formValues as unknown as CreateItemBody);
+      } else {
+        await editItemMutate([itemId!, formValues as unknown as EditItemBody]);
+      }
+      onSuccess();
+    } catch (error) {
+      onError(error);
     }
   };
 
@@ -136,14 +150,13 @@ export function ItemFormFormik({
 }
 
 const ItemFormFields = styled.div`
-  .bp4-form-content,
-  .bp6-form-content {
+  .${NS}-form-content, .${NS}-form-content {
     min-width: 300px;
   }
-  .bp4-form-group {
+  .${NS}-form-group {
     margin-bottom: 20px;
   }
-  .bp4-form-group.bp4-inline label.bp4-label {
+  .${NS}-form-group.${NS}-inline label.${NS}-label {
     min-width: 140px;
   }
 `;

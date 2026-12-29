@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { DeleteInventoryAdjustmentService } from './commands/DeleteInventoryAdjustment.service';
 import { PublishInventoryAdjustmentService } from './commands/PublishInventoryAdjustment.service';
@@ -40,9 +41,11 @@ export class InventoryAdjustmentsApplicationService {
    */
   public async createQuickInventoryAdjustment(
     quickAdjustmentDTO: CreateQuickInventoryAdjustmentDto,
+    trx?: Knex.Transaction,
   ): Promise<InventoryAdjustment> {
     return this.createQuickInventoryAdjustmentService.createQuickAdjustment(
       quickAdjustmentDTO,
+      trx,
     );
   }
 

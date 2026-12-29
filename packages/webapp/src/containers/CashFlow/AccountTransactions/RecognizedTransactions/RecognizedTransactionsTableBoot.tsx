@@ -26,6 +26,13 @@ const RecognizedTransactionsContext =
   );
 
 /**
+ * Selects the recognized transactions with stable row identities between page updates.
+ */
+function getRecognizedRows(page: BankTransactionsListPage) {
+  return page.data ?? [];
+}
+
+/**
  * Account recognized transactions provider.
  */
 function RecognizedTransactionsTableBootRoot({
@@ -51,14 +58,11 @@ function RecognizedTransactionsTableBootRoot({
     maxDate: uncategorizedTransactionsFilter?.toDate || undefined,
   });
   // Memorized the recognized transactions.
-  const recognizedTransactions = useFlattenInfinityPages<
-    BankTransactionsListPage,
-    RecognizedTransactionRow
-  >(
+  const recognizedTransactions = useFlattenInfinityPages(
     isRecognizedTransactionsSuccess ? recognizedTransactionsPage : undefined,
-    (page) => (page?.data ?? []) as RecognizedTransactionRow[],
+    getRecognizedRows,
   );
-  // Handle the observer ineraction.
+  // Load the next page when the end of this feed enters the viewport.
   const handleObserverInteract = React.useCallback(() => {
     if (
       !isRecognizedTransactionsFetching &&
@@ -81,7 +85,9 @@ function RecognizedTransactionsTableBootRoot({
   return (
     <RecognizedTransactionsContext.Provider value={provider}>
       {children}
-      <IntersectionObserver onIntersect={handleObserverInteract} />
+      {hasRecognizedTransactionsNextPage && (
+        <IntersectionObserver onIntersect={handleObserverInteract} />
+      )}
     </RecognizedTransactionsContext.Provider>
   );
 }

@@ -7,6 +7,8 @@ import {
   mfaPrepare,
   mfaSetupStart,
   mfaSetupConfirm,
+  passkeySigninOptions,
+  passkeySigninVerify,
   signup,
   signupConfirm,
   sendResetPassword,
@@ -28,6 +30,10 @@ import {
   type AuthMfaSetupStartResponse,
   type AuthMfaSetupConfirmBody,
   type AuthMfaSetupConfirmResponse,
+  type AuthPasskeySigninOptionsBody,
+  type AuthPasskeySigninOptionsResponse,
+  type AuthPasskeySigninVerifyBody,
+  type AuthPasskeySigninVerifyResponse,
   type AuthSignupBody,
   type AuthSignupVerifyBody,
   type AuthSendResetPasswordBody,
@@ -265,6 +271,44 @@ export function useAuthMfaSetupConfirm(
     ...props,
     mutationFn: (values: AuthMfaSetupConfirmBody) =>
       mfaSetupConfirm(fetcher, values),
+  });
+}
+
+/**
+ * Starts passwordless discoverable passkey sign-in.
+ */
+export function useAuthPasskeySigninOptions(
+  props?: UseMutationOptions<
+    AuthPasskeySigninOptionsResponse,
+    Error,
+    AuthPasskeySigninOptionsBody | undefined
+  >,
+) {
+  const fetcher = useAuthApiFetcher();
+
+  return useMutation({
+    ...props,
+    mutationFn: (values?: AuthPasskeySigninOptionsBody) =>
+      passkeySigninOptions(fetcher, values),
+  });
+}
+
+/**
+ * Verifies a passwordless passkey assertion and signs in.
+ */
+export function useAuthPasskeySigninVerify(
+  props?: UseMutationOptions<
+    AuthPasskeySigninVerifyResponse,
+    Error,
+    AuthPasskeySigninVerifyBody
+  >,
+) {
+  const fetcher = useAuthApiFetcher();
+
+  return useMutation({
+    ...props,
+    mutationFn: (values: AuthPasskeySigninVerifyBody) =>
+      passkeySigninVerify(fetcher, values),
   });
 }
 

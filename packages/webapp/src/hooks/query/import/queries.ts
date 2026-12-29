@@ -16,7 +16,7 @@ import {
 } from '@tanstack/react-query';
 import { downloadFile } from '../../useDownloadFile';
 import { useApiFetcher } from '../../useRequest';
-import { bankingKeys } from '../banking/query-keys';
+import { invalidateBankRecognitionQueries } from '../banking/invalidate-banking';
 import { billsKeys } from '../bills/query-keys';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { creditNotesKeys } from '../credit-note/query-keys';
@@ -299,14 +299,9 @@ const invalidateResourcesOnImport = (
         queryKey: cashflowAccountsKeys.transactionsInfinity().slice(0, 1),
       });
       queryClient.invalidateQueries({
-        queryKey: cashflowAccountsKeys.uncategorizedInfinity().slice(0, 1),
-      });
-      queryClient.invalidateQueries({
         queryKey: cashflowAccountsKeys.uncategorizedTransaction().slice(0, 1),
       });
-      queryClient.invalidateQueries({
-        queryKey: bankingKeys.summaryMeta().slice(0, 1),
-      });
+      invalidateBankRecognitionQueries(queryClient);
       break;
   }
 };

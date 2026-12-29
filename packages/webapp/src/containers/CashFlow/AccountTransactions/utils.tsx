@@ -4,10 +4,10 @@ import {
   MenuItem,
   Position,
 } from '@blueprintjs/core';
+import { PlusIcon } from '@blueprintjs/icons/next';
 import { Select } from '@blueprintjs/select';
 import React from 'react';
 import type { ItemRenderer } from '@blueprintjs/select';
-import { Icon } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { handleViewTransactionDetail } from '@/containers/FinancialStatements/utils/transactionDrawer';
 
@@ -50,14 +50,14 @@ export const CashFlowMenuItems = ({
         position: Position.BOTTOM_LEFT,
         interactionKind: PopoverInteractionKind.CLICK,
         modifiers: {
-          offset: { offset: '0, 4' },
+          offset: { options: { offset: [0, 4] } },
         },
       }}
       filterable={false}
     >
       <Button
         text={text}
-        icon={<Icon icon={'plus-24'} iconSize={20} />}
+        icon={<PlusIcon size={20} />}
         minimal={true}
         {...buttonProps}
       />

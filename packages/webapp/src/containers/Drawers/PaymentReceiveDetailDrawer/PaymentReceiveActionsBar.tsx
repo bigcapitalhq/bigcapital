@@ -5,17 +5,18 @@ import {
   NavbarDivider,
   Intent,
 } from '@blueprintjs/core';
+import {
+  EnvelopeIcon,
+  PencilIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useHistory } from 'react-router-dom';
 import { usePaymentReceiveDetailContext } from './PaymentReceiveDetailProvider';
 import { PaymentReceiveMoreMenuItems } from './utils';
-import {
-  Can,
-  Icon,
-  FormattedMessage as T,
-  DrawerActionsBar,
-} from '@/components';
+import { Can, FormattedMessage as T, DrawerActionsBar } from '@/components';
 import {
   PaymentReceiveAction,
   AbilitySubject,
@@ -92,22 +93,22 @@ function PaymentsReceivedActionsBar({
         <Can I={PaymentReceiveAction.Edit} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="pen-18" />}
+            icon={<PencilIcon />}
             text={<T id={'edit_payment_received'} />}
             onClick={handleEditPaymentReceive}
           />
           <NavbarDivider />
+          <Button
+            className={Classes.MINIMAL}
+            text={'Send Mail'}
+            icon={<EnvelopeIcon />}
+            onClick={handleMailPaymentReceive}
+          />
         </Can>
         <Can I={PaymentReceiveAction.View} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
-            text={'Send Mail'}
-            icon={<Icon icon="envelope" />}
-            onClick={handleMailPaymentReceive}
-          />
-          <Button
-            className={Classes.MINIMAL}
-            icon={<Icon icon="print-16" />}
+            icon={<PrinterIcon />}
             text={<T id={'print'} />}
             onClick={handlePrintPaymentReceive}
           />
@@ -116,7 +117,7 @@ function PaymentsReceivedActionsBar({
         <Can I={PaymentReceiveAction.Delete} a={AbilitySubject.PaymentReceive}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'trash-16'} iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleDeletePaymentReceive}

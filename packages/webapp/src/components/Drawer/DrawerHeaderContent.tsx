@@ -1,16 +1,11 @@
-import {
-  Classes,
-  Icon,
-  IconName,
-  IconSize,
-  H4,
-  Button,
-} from '@blueprintjs/core';
+import { Classes, H4, Button } from '@blueprintjs/core';
+import { XIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import styled from 'styled-components';
 import { useDrawerContext } from './DrawerProvider';
 import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 import {
   withDrawerActions,
   WithDrawerActionsProps,
@@ -19,7 +14,7 @@ import {
 export interface DrawerHeaderContentProps {
   /** Accepted for convenience; the active drawer name is read from context. */
   name?: string;
-  icon?: IconName;
+  icon?: React.ReactElement;
   title?: React.ReactNode;
   subTitle?: React.ReactNode;
 }
@@ -48,7 +43,7 @@ function DrawerHeaderContentRoot(props: DrawerHeaderContentInnerProps) {
 
   return (
     <div className={Classes.DRAWER_HEADER}>
-      <Icon icon={icon as IconName} iconSize={IconSize.LARGE} />
+      {icon}
       <H4>
         {title}
         <SubTitle>{subTitle}</SubTitle>
@@ -57,7 +52,7 @@ function DrawerHeaderContentRoot(props: DrawerHeaderContentInnerProps) {
       <Button
         aria-label="Close"
         className={Classes.DIALOG_CLOSE_BUTTON}
-        icon={<Icon icon="small-cross" iconSize={IconSize.LARGE} />}
+        icon={<XIcon size={20} />}
         minimal={true}
         onClick={handleClose}
       />
@@ -88,7 +83,7 @@ function SubTitle({ children }: SubTitleProps) {
 const SubTitleHead = styled.div`
   --x-color-text: #666;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --x-color-text: rgba(255, 255, 255, 0.6);
   }
   color: var(--x-color-text);

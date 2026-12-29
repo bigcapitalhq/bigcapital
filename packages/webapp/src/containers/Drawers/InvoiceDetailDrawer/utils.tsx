@@ -8,13 +8,13 @@ import {
   Intent,
   Tag,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { useInvoiceDetailDrawerContext } from './InvoiceDetailDrawerProvider';
 import type { SaleInvoice } from '@bigcapital/sdk-ts';
 import {
-  Icon,
   FormattedMessage as T,
   Choose,
   Can,
@@ -24,6 +24,8 @@ import {
 } from '@/components';
 import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
+import { getEntryBatchAllocationsSummary } from '@/ee/batches/components';
+import { useFeatureCan } from '@/hooks/state';
 import { getColumnWidth } from '@/utils';
 
 interface InvoiceDetailsStatusProps {
@@ -49,6 +51,8 @@ export const useInvoiceReadonlyEntriesColumns = () => {
   // Invoice details drawer context.
   const { invoice } = useInvoiceDetailDrawerContext();
   const entries = invoice?.entries ?? [];
+  const { featureCan } = useFeatureCan();
+  const isBatchTrackingEnabled = featureCan(Features.BatchTracking);
 
   return React.useMemo(
     () => [
@@ -60,6 +64,18 @@ export const useInvoiceReadonlyEntriesColumns = () => {
         textOverview: true,
         width: 150,
       },
+      ...(isBatchTrackingEnabled
+        ? [
+            {
+              Header: intl.get('batch.column.batch_number'),
+              id: 'batch',
+              accessor: (entry: any) => getEntryBatchAllocationsSummary(entry),
+              disableSortBy: true,
+              textOverview: true,
+              width: 110,
+            },
+          ]
+        : []),
       {
         Header: intl.get('description'),
         accessor: 'description',
@@ -113,7 +129,7 @@ export const useInvoiceReadonlyEntriesColumns = () => {
         }),
       },
     ],
-    [entries],
+    [entries, isBatchTrackingEnabled],
   );
 };
 
@@ -137,7 +153,7 @@ export const BadDebtMenuItem = ({ payload }: BadDebtMenuItemProps) => {
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
@@ -178,7 +194,10 @@ export const BadDebtMenuItem = ({ payload }: BadDebtMenuItemProps) => {
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

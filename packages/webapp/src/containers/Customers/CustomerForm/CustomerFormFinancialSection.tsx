@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import { ErrorMessage, useFormikContext } from 'formik';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -20,7 +21,6 @@ import {
   FMoneyInputGroup,
   ExchangeRateInputGroup,
   FDateInput,
-  Icon,
   Box,
 } from '@/components';
 import { Features } from '@/constants';
@@ -94,7 +94,7 @@ function CustomerOpeningBalanceAtField() {
         disabled={Boolean(customerId)}
         {...dateInputFormatter}
         inputProps={{
-          leftIcon: <Icon icon={'date-range'} />,
+          leftIcon: <CalendarIcon />,
         }}
         fill={true}
       />
@@ -114,7 +114,7 @@ function CustomerOpeningBalanceField() {
       label={intl.get('opening_balance')}
       name={'openingBalance'}
       inline
-      // @ts-expect-error shouldUpdate is forwarded to FastField at runtime; FormGroupProps type doesn't expose it
+      // Keep the opening balance prefix in sync with the selected currency.
       shouldUpdate={openingBalanceFieldShouldUpdate}
       shouldUpdateDeps={{ currencyCode: values.currencyCode }}
       fastField={true}

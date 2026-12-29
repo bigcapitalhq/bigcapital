@@ -28,7 +28,14 @@ export class GetAuditLogListTransformer extends Transformer {
     ];
   };
 
+  /**
+   * Displays the localized system label only for an explicit null user ID.
+   * If the audit row still references a user whose record is missing, the
+   * name stays null so the action retains its original attribution.
+   */
   protected userName = (item: Record<string, any>): string | null => {
+    if (item.userId === null)
+      return this.context.i18n.t('audit_log.actor.system');
     if (!item.tenantUser) return null;
     const u = item.tenantUser as Record<string, string>;
     const firstName = u.firstName || u.first_name || '';

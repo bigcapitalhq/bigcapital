@@ -7,6 +7,14 @@ import {
   Switch,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import { useHistory } from 'react-router-dom';
@@ -19,11 +27,11 @@ import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
   Can,
-  Icon,
   FormattedMessage as T,
   DashboardActionViewsList,
   DashboardFilterButton,
   DashboardActionsBar,
+  DashboardSearchButton,
   DashboardRowsHeightButton,
   AdvancedFilterPopover,
 } from '@/components';
@@ -37,7 +45,8 @@ import { useRefreshVendors } from '@/hooks/query/vendors';
 interface VendorActionsBarInnerProps
   extends WithVendorsActionsProps,
     WithDialogActionsProps {
-  vendorsSelectedRows: unknown[];
+  searchKeyword?: string;
+  vendorsSelectedRows: number[];
   vendorsFilterConditions: IFilterRole[];
   vendorsInactiveMode: boolean | undefined;
 }
@@ -46,6 +55,7 @@ interface VendorActionsBarInnerProps
  * Vendors actions bar.
  */
 function VendorActionsBarInner({
+  searchKeyword = '',
   // #withVendors
   vendorsSelectedRows = [],
   vendorsFilterConditions,
@@ -69,7 +79,8 @@ function VendorActionsBarInner({
   ).isValidatingBulkDeleteVendors;
 
   // Vendors list context.
-  const { vendorsViews, fields, vendorsSettings } = useVendorsListContext();
+  const { vendorsViews, fields, vendorsSettings, isVendorsFetching } =
+    useVendorsListContext();
   const vendorsTableSize = vendorsSettings?.tableSize as string | undefined;
 
   // Exports pdf document.
@@ -116,7 +127,7 @@ function VendorActionsBarInner({
   };
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(vendorsSelectedRows as number[]);
+    openBulkDeleteDialog(vendorsSelectedRows);
   };
 
   if (!isEmpty(vendorsSelectedRows)) {
@@ -125,7 +136,7 @@ function VendorActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -148,7 +159,7 @@ function VendorActionsBarInner({
         <Can I={VendorAction.Create} a={AbilitySubject.Vendor}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon={'plus'} />}
+            icon={<PlusIcon />}
             text={<T id={'new_vendor'} />}
             onClick={onClickNewVendor}
           />
@@ -171,19 +182,19 @@ function VendorActionsBarInner({
 
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="print-16" iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePrintBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnSuccess}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -203,9 +214,15 @@ function VendorActionsBarInner({
       </NavbarGroup>
 
       <NavbarGroup align={Alignment.RIGHT}>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) => setVendorsTableState({ searchKeyword })}
+          isLoading={isVendorsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -219,6 +236,7 @@ export const VendorActionsBar = FF.pipe(
   withVendors(({ vendorsTableState, vendorsSelectedRows }) => ({
     vendorsSelectedRows,
     vendorsInactiveMode: vendorsTableState.inactiveMode,
+    searchKeyword: vendorsTableState.searchKeyword,
     vendorsFilterConditions: vendorsTableState.filterRoles,
   })),
   withVendorsActions,

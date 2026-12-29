@@ -1,21 +1,31 @@
 import * as R from 'ramda';
 import { Inject, Injectable } from '@nestjs/common';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
+import { attachInvoiceSalesChannels } from './attachInvoiceSalesChannels';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
 import { DynamicListService } from '@/modules/DynamicListing/DynamicList.service';
 import { IFilterMeta, IPaginationMeta } from '@/interfaces/Model';
 import { SaleInvoice } from '../models/SaleInvoice';
 import { GetSaleInvoicesQueryDto } from '../dtos/GetSaleInvoicesQuery.dto';
+import { SalesChannelRecord } from '@/modules/SalesChannels/models/SalesChannelRecord';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
 @Injectable()
 export class GetSaleInvoicesService {
+  /**
+   * Loads invoice pages and their posting channels for the active tenant.
+   */
   constructor(
     private readonly dynamicListService: DynamicListService,
     private readonly transformer: TransformerInjectable,
 
     @Inject(SaleInvoice.name)
     private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
+
+    @Inject(SalesChannelRecord.name)
+    private readonly salesChannelRecordModel: TenantModelProxy<
+      typeof SalesChannelRecord
+    >,
   ) {}
 
   /**
@@ -59,6 +69,7 @@ export class GetSaleInvoicesService {
       results,
       new SaleInvoiceTransformer(),
     );
+    await attachInvoiceSalesChannels(this.salesChannelRecordModel, data);
 
     return {
       data,

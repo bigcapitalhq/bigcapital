@@ -8,12 +8,12 @@ import {
   Tag,
   Intent,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useCreditNoteDetailDrawerContext } from './CreditNoteDetailDrawerProvider';
 import type { CreditNote } from '@bigcapital/sdk-ts';
 import {
-  Icon,
   FormattedMessage as T,
   TextOverviewTooltipCell,
   Choose,
@@ -118,7 +118,7 @@ export function CreditNoteMenuItem({
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
@@ -129,7 +129,10 @@ export function CreditNoteMenuItem({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 }

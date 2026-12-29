@@ -149,6 +149,18 @@ export class TwoFactorChallengeService {
   }
 
   /**
+   * Invalidates every outstanding `setup` challenge for the user once an
+   * initial MFA factor is enrolled so pre-enrollment tokens cannot bypass MFA.
+   */
+  public async invalidateSetupChallenges(userId: number): Promise<void> {
+    await this.challengeModel
+      .query()
+      .patch({ consumedAt: new Date() })
+      .where({ userId, purpose: 'setup' })
+      .whereNull('consumedAt');
+  }
+
+  /**
    * Whether the user had too many failed codes lately, across challenges.
    * Attempts on challenges that ended in a successful sign-in do not count.
    */

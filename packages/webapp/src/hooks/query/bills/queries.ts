@@ -147,6 +147,7 @@ export function useBills(
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
+    placeholderData: (previousData) => previousData,
     ...props,
     queryKey: billsKeys.list(query),
     queryFn: () => fetchBills(fetcher, query),

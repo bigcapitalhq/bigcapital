@@ -121,6 +121,12 @@ export class BankTransactionResponseDto {
   formattedStatus: string;
 
   @ApiProperty({
+    description: 'Whether this ledger line has been reconciled',
+    example: false,
+  })
+  isReconciled: boolean;
+
+  @ApiProperty({
     description: 'ID of the uncategorized transaction',
     example: 67890,
     type: Number,

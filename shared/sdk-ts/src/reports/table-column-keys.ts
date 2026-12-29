@@ -41,6 +41,9 @@ export type SalesByItemsColumnKey =
 export type PurchasesByItemsColumnKey =
   components['schemas']['PurchasesByItemsTableColumnDto']['key'];
 
+export type ExpenseDetailsColumnKey =
+  components['schemas']['ExpenseDetailsTableColumnDto']['key'];
+
 export type InventoryValuationColumnKey =
   components['schemas']['InventoryValuationTableColumnDto']['key'];
 

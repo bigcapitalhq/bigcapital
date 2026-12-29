@@ -140,7 +140,11 @@ export class TwoFactorSigninService {
     if (!(await provider.isEnrolled(challenge.userId))) {
       throw new TwoFactorMethodUnavailableException();
     }
-    const valid = await provider.verify(challenge.userId, credential);
+    const valid = await provider.verify(
+      challenge.userId,
+      credential,
+      challengeToken,
+    );
 
     if (!valid) {
       throw new TwoFactorCodeInvalidException();
@@ -193,6 +197,10 @@ export class TwoFactorSigninService {
     if (!challenge) {
       throw new TwoFactorChallengeInvalidException();
     }
+    if (await this.methodRegistry.hasAnyEnrolled(challenge.userId)) {
+      await this.challengeService.invalidateSetupChallenges(challenge.userId);
+      throw new TwoFactorChallengeInvalidException();
+    }
     this.assertMethodOffered(challenge, method);
 
     const provider = this.methodRegistry.require(method);
@@ -200,7 +208,7 @@ export class TwoFactorSigninService {
     if (!provider.startSetup) {
       throw new TwoFactorMethodUnavailableException();
     }
-    const setup = await provider.startSetup(challenge.userId);
+    const setup = await provider.startSetup(challenge.userId, challengeToken);
 
     await this.challengeService.markMethod(challenge, method);
     return setup;
@@ -214,8 +222,13 @@ export class TwoFactorSigninService {
     challengeToken: string,
     code: string,
     method: MfaMethodId = 'totp',
+    credential?: MfaCredential,
   ): Promise<TwoFactorSigninResult> {
     const challenge = await this.openAttempt(challengeToken, 'setup');
+    if (await this.methodRegistry.hasAnyEnrolled(challenge.userId)) {
+      await this.challengeService.invalidateSetupChallenges(challenge.userId);
+      throw new TwoFactorChallengeInvalidException();
+    }
     this.assertMethodOffered(challenge, method);
 
     const provider = this.methodRegistry.require(method);
@@ -223,13 +236,18 @@ export class TwoFactorSigninService {
     if (!provider.confirmSetup) {
       throw new TwoFactorMethodUnavailableException();
     }
-    const recoveryCodes = await provider.confirmSetup(challenge.userId, code);
+    const recoveryCodes = await provider.confirmSetup(
+      challenge.userId,
+      code,
+      credential ? { ...credential, challengeToken } : { challengeToken },
+    );
 
     if (!recoveryCodes) {
       throw new TwoFactorCodeInvalidException();
     }
     await this.challengeService.markMethod(challenge, method);
     const result = await this.finish(challenge);
+    await this.challengeService.invalidateSetupChallenges(challenge.userId);
 
     return { ...result, recoveryCodes };
   }

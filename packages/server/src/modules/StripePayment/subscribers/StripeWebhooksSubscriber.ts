@@ -34,11 +34,23 @@ export class StripeWebhooksSubscriber {
    * Handles the checkout session completed webhook event.
    * @param {StripeCheckoutSessionCompletedEventPayload} payload -
    */
-  @OnEvent(events.stripeWebhooks.onCheckoutSessionCompleted)
+  @OnEvent(events.stripeWebhooks.onCheckoutSessionCompleted, {
+    suppressErrors: false,
+  })
   async handleCheckoutSessionCompleted({
     event,
-  }: StripeCheckoutSessionCompletedEventPayload) {
-    const { metadata } = event.data.object;
+  }: StripeCheckoutSessionCompletedEventPayload): Promise<void> {
+    const session = event.data.object;
+    const {
+      metadata,
+      amount_total: amount,
+      payment_intent: paymentIntent,
+    } = session;
+    if (!metadata?.tenantId || !metadata.saleInvoiceId) return;
+    if (amount == null) {
+      throw new Error('Stripe checkout session is missing the payment amount.');
+    }
+
     const tenantId = parseInt(metadata.tenantId, 10);
     const saleInvoiceId = parseInt(metadata.saleInvoiceId, 10);
 
@@ -58,17 +70,16 @@ export class StripeWebhooksSubscriber {
     this.clsService.set('organizationId', tenant.organizationId);
     this.clsService.set('userId', user.id);
 
-    // Get the amount from the event
-    const amount = event.data.object.amount_total;
-
-    // Convert from Stripe amount (cents) to normal amount (dollars)
-    const amountInDollars = amount / 100;
-
-    // Creates a new payment received transaction.
-    await this.createPaymentReceiveStripePayment.createPaymentReceived(
+    await this.createPaymentReceiveStripePayment.createPaymentReceived({
       saleInvoiceId,
-      amountInDollars,
-    );
+      paidAmount: amount / 100,
+      stripeEventId: event.id,
+      stripeCheckoutSessionId: session.id,
+      stripePaymentIntentId:
+        typeof paymentIntent === 'string'
+          ? paymentIntent
+          : (paymentIntent?.id ?? null),
+    });
   }
 
   /**

@@ -1,12 +1,14 @@
 import {
+  Classes,
   PopoverInteractionKind,
   Tooltip,
   MenuItem,
   Position,
-  PopperModifiers,
+  type PopoverProps,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
 import React from 'react';
+import styled from 'styled-components';
 import { filterAccountsOptions } from './constants';
 import {
   FFormGroup,
@@ -20,6 +22,7 @@ interface FilterItem {
   key: string;
   name: string;
   hint?: string;
+  description?: string;
 }
 
 interface FinancialStatementsFilterProps {
@@ -28,10 +31,10 @@ interface FinancialStatementsFilterProps {
   [key: string]: unknown;
 }
 
-const SUBMENU_POPOVER_MODIFIERS: PopperModifiers = {
-  flip: { boundariesElement: 'viewport', padding: 20 },
-  offset: { offset: '0, 10' },
-  preventOverflow: { boundariesElement: 'viewport' },
+const SUBMENU_POPOVER_MODIFIERS: PopoverProps['modifiers'] = {
+  flip: { options: { rootBoundary: 'viewport', padding: 20 } },
+  offset: { options: { offset: [0, 10] } },
+  preventOverflow: { options: { rootBoundary: 'viewport' } },
 };
 
 export function FinancialStatementsFilter({
@@ -40,19 +43,44 @@ export function FinancialStatementsFilter({
   ...restProps
 }: FinancialStatementsFilterProps) {
   const filterRenderer = (
-    item: FilterItem,
+    { key, name, hint, description }: FilterItem,
     { handleClick }: { handleClick: () => void },
   ) => {
+    const menuItem = (
+      <MenuItem
+        key={key}
+        onClick={handleClick}
+        multiline={Boolean(description)}
+        text={
+          description ? (
+            <>
+              {name}
+              <FilterDescription className={Classes.TEXT_MUTED}>
+                {description}
+              </FilterDescription>
+            </>
+          ) : (
+            name
+          )
+        }
+      />
+    );
+
+    if (description) {
+      return menuItem;
+    }
+
     return (
       <Tooltip
+        key={key}
         interactionKind={PopoverInteractionKind.HOVER}
         position={Position.RIGHT_TOP}
-        content={item.hint}
+        content={hint}
         modifiers={SUBMENU_POPOVER_MODIFIERS}
         minimal={true}
         className={MODIFIER.SELECT_LIST_TOOLTIP_ITEMS}
       >
-        <MenuItem text={item.name} key={item.key} onClick={handleClick} />
+        {menuItem}
       </Tooltip>
     );
   };
@@ -74,3 +102,10 @@ export function FinancialStatementsFilter({
     </FFormGroup>
   );
 }
+
+const FilterDescription = styled.small`
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+`;

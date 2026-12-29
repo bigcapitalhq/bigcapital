@@ -10,7 +10,7 @@ export class SubscriptionResponseDto {
 
   @ApiProperty({
     example: 'active',
-    enum: ['active', 'inactive', 'on_trial', 'canceled', 'past_due'],
+    enum: ['active', 'inactive', 'canceled', 'past_due'],
   })
   status: string;
 
@@ -19,9 +19,6 @@ export class SubscriptionResponseDto {
 
   @ApiProperty({ example: false })
   inactive: boolean;
-
-  @ApiProperty({ example: false })
-  onTrial: boolean;
 
   @ApiProperty({ example: false })
   canceled: boolean;
@@ -54,9 +51,6 @@ export class SubscriptionResponseDto {
   @ApiPropertyOptional({ example: null, nullable: true })
   canceledAt: Date | null;
 
-  @ApiPropertyOptional({ example: '2024-01-07T00:00:00.000Z', nullable: true })
-  trialEndsAt: Date | null;
-
   @ApiProperty({ example: 'Active' })
   statusFormatted: string;
 
@@ -68,12 +62,6 @@ export class SubscriptionResponseDto {
 
   @ApiPropertyOptional({ example: 'Jan 1, 2024', nullable: true })
   startsAtFormatted: string | null;
-
-  @ApiPropertyOptional({ example: null, nullable: true })
-  trialStartsAtFormatted: string | null;
-
-  @ApiPropertyOptional({ example: 'Jan 7, 2024', nullable: true })
-  trialEndsAtFormatted: string | null;
 
   @ApiProperty({ example: 'Standard' })
   planName: string;

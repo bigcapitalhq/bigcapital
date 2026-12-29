@@ -6,11 +6,12 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { DotsThreeIcon } from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import React from 'react';
 import { useItemDetailDrawerContext } from './ItemDetailDrawerProvider';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
-import { Can, Icon, T } from '@/components';
+import { Can, T } from '@/components';
 import {
   AbilitySubject,
   InventoryAdjustmentAction,
@@ -40,7 +41,7 @@ const ItemDetailActionsMoreBtnInner = ({
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={
         <Menu>
@@ -56,7 +57,10 @@ const ItemDetailActionsMoreBtnInner = ({
         </Menu>
       }
     >
-      <Button icon={<Icon icon="more-vert" iconSize={16} />} minimal={true} />
+      <Button
+        icon={<DotsThreeIcon style={{ transform: 'rotate(90deg)' }} />}
+        minimal={true}
+      />
     </Popover>
   );
 };

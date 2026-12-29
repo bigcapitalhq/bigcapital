@@ -109,7 +109,7 @@ const REPORTS: ReportConfig[] = [
   {
     title: 'Sales Tax Liability Summary',
     // The seeded invoice is not paid, so tax is only recognised on the
-    // accrual basis (the report page defaults to cash).
+    // accrual basis.
     path: '/financial-reports/sales-tax-liability-summary?basis=accrual',
     rowPrefix: 'sales-tax-liability',
   },
@@ -166,7 +166,7 @@ async function assertNumberFormatFields(page: Page) {
 
   for (const label of ['Negative format', 'Decimal places', 'Money format']) {
     await expect(
-      dropdown.locator('.bp4-form-group').filter({ hasText: label }),
+      dropdown.locator('.bp6-form-group').filter({ hasText: label }),
     ).toBeVisible();
   }
   for (const label of [
@@ -194,7 +194,7 @@ async function selectOptionInDropdown(
 ) {
   const dropdown = page.locator('.number-format-dropdown');
   const group = dropdown
-    .locator('.bp4-form-group')
+    .locator('.bp6-form-group')
     .filter({ hasText: fieldLabel });
 
   await group.locator('button').evaluate((el) => (el as HTMLElement).click());
@@ -291,7 +291,7 @@ function parseFormattedAmount(text: string): number {
 
 // --color-financial-sheet-negative-amount-text resolves to --color-red-500
 // (#fa999c) in the dark theme the webapp starts in (index.html sets
-// bp4-dark on <body>), and to --color-red-400 (#ac2f33) in the light theme.
+// bp6-dark on <body>), and to --color-red-400 (#ac2f33) in the light theme.
 const NEGATIVE_RED_DARK = 'rgb(250, 153, 156)';
 const NEGATIVE_RED_LIGHT = 'rgb(172, 47, 51)';
 
@@ -615,8 +615,7 @@ test.describe('number format', () => {
   test('should show negative amounts in red on the balance sheet when the switch is on.', async ({
     page,
   }) => {
-    // On the accrual basis the seeded unpaid invoice and bill give accounts
-    // with positive balances (the page defaults to cash).
+    // Accrual includes the unpaid invoice and bill in the account balances.
     await page.goto('/financial-reports/balance-sheet?basis=accrual');
     await waitForReportPage(page, 'Balance Sheet');
     await waitForReportRows(page, 'balance-sheet');
@@ -675,7 +674,7 @@ test.describe('number format', () => {
     await waitForReportRows(page, 'balance-sheet');
 
     // Switch to the light theme the way the theme hotkey does.
-    await page.evaluate(() => document.body.classList.remove('bp4-dark'));
+    await page.evaluate(() => document.body.classList.remove('bp6-dark'));
     await expect(
       accountCell(page, 'balance-sheet', 'Petty Cash', 'total'),
     ).toHaveCSS('color', NEGATIVE_RED_LIGHT, { timeout: 30_000 });

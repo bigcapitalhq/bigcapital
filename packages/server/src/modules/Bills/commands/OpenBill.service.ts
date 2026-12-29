@@ -31,13 +31,19 @@ export class OpenBillService {
     const oldBill = await this.billModel()
       .query()
       .findById(billId)
-      .withGraphFetched('entries');
+      .withGraphFetched('entries.batches');
 
     // Validates the bill existence.
     this.validators.validateBillExistance(oldBill);
 
     if (oldBill.isOpen) {
       throw new ServiceError(ERRORS.BILL_ALREADY_OPEN);
+    }
+    if (!oldBill.dueDate) {
+      throw new ServiceError(
+        ERRORS.BILL_DUE_DATE_REQUIRED,
+        'Set a due date before opening this bill.',
+      );
     }
 
     return this.uow.withTransaction(async (trx) => {

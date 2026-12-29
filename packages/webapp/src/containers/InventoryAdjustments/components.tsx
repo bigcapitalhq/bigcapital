@@ -7,13 +7,23 @@ import {
   Position,
   Button,
   Popover,
+  Classes,
 } from '@blueprintjs/core';
+import {
+  ArrowUpFromLinesIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
+import { createColumnHelper } from '@tanstack/react-table';
 import { isNumber } from 'lodash';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import type { InventoryAdjustment } from '@bigcapital/sdk-ts';
-import { Icon, Money, If, FormattedMessage as T, Can } from '@/components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { Money, If, FormattedMessage as T, Can } from '@/components';
 import {
   InventoryAdjustmentAction,
   AbilitySubject,
@@ -117,7 +127,7 @@ export const ActionsMenu = ({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={intl.get('view_details')}
         onClick={safeCallback(onViewDetails, original)}
       />
@@ -127,7 +137,7 @@ export const ActionsMenu = ({
         a={AbilitySubject.InventoryAdjustment}
       >
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_adjustment')}
           onClick={safeCallback(onEdit, original)}
         />
@@ -140,7 +150,7 @@ export const ActionsMenu = ({
         <MenuDivider />
         <If condition={!original.isPublished}>
           <MenuItem
-            icon={<Icon icon={'arrow-to-top'} iconSize={16} />}
+            icon={<ArrowUpFromLinesIcon />}
             text={intl.get('publish_adjustment')}
             onClick={safeCallback(onPublish, original)}
           />
@@ -154,7 +164,7 @@ export const ActionsMenu = ({
           text={intl.get('delete_adjustment')}
           intent={Intent.DANGER}
           onClick={safeCallback(onDelete, original)}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
         />
       </Can>
     </Menu>
@@ -167,68 +177,54 @@ export const ActionsCell = (props: ActionsMenuProps) => {
       content={<ActionsMenu {...props} />}
       position={Position.RIGHT_BOTTOM}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 };
 
-/**
- * Retrieve inventory adjustments columns.
- */
-export const useInventoryAdjustmentsColumns = () => {
+const column = createColumnHelper<BP_TableFeatures, InventoryAdjustment>();
+
+export function useInventoryAdjustmentsColumns() {
   return React.useMemo(
-    () => [
-      {
-        id: 'date',
-        Header: intl.get('date'),
-        accessor: (r: InventoryAdjustment) =>
-          moment(r.date).format('YYYY MMM DD'),
-        width: 115,
-        className: 'date',
-        clickable: true,
-      },
-      {
-        id: 'type',
-        Header: intl.get('type'),
-        accessor: TypeAccessor,
-        className: 'type',
-        width: 100,
-        clickable: true,
-      },
-      {
-        id: 'reason',
-        Header: intl.get('reason'),
-        accessor: 'reason',
-        className: 'reason',
-        width: 115,
-        clickable: true,
-      },
-      {
-        id: 'reference_no',
-        Header: intl.get('reference_no'),
-        accessor: 'referenceNo',
-        className: 'reference_no',
-        width: 100,
-        clickable: true,
-      },
-      {
-        id: 'published_at',
-        Header: intl.get('status'),
-        accessor: PublishAccessor,
-        width: 95,
-        className: 'publish',
-        clickable: true,
-      },
-      {
-        id: 'created_at',
-        Header: intl.get('created_at'),
-        accessor: (r: InventoryAdjustment) =>
-          moment(r.createdAt).format('YYYY MMM DD'),
-        width: 125,
-        className: 'created_at',
-        clickable: true,
-      },
-    ],
+    () =>
+      column.columns([
+        column.accessor('date', {
+          id: 'date',
+          header: intl.get('date'),
+          size: 170,
+          cell: ({ getValue }) => moment(getValue()).format('YYYY MMM DD'),
+        }),
+        column.accessor('formattedType', {
+          id: 'type',
+          header: intl.get('type'),
+          size: 150,
+          cell: ({ row }) => TypeAccessor(row.original),
+        }),
+        column.accessor('reason', {
+          id: 'reason',
+          header: intl.get('reason'),
+          size: 225,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('referenceNo', {
+          id: 'reference_no',
+          header: intl.get('reference_no'),
+          size: 180,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('isPublished', {
+          id: 'published_at',
+          header: intl.get('status'),
+          size: 150,
+          cell: ({ row }) => PublishAccessor(row.original),
+        }),
+        column.accessor('createdAt', {
+          id: 'created_at',
+          header: intl.get('created_at'),
+          size: 180,
+          cell: ({ getValue }) => moment(getValue()).format('YYYY MMM DD'),
+        }),
+      ]),
     [],
   );
-};
+}

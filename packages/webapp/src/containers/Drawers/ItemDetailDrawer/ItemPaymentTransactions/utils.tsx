@@ -6,10 +6,12 @@ import {
   PopoverInteractionKind,
   Position,
 } from '@blueprintjs/core';
+import { CaretDownIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import styled from 'styled-components';
 import { useItemDetailDrawerContext } from '../ItemDetailDrawerProvider';
 import { FormattedMessage as T } from '@/components';
+import { NS } from '@/constants/classes';
 import { useGetItemPaymentTransactionsMenu } from '@/constants/itemPaymentTranactionsOption';
 
 interface ItemManuTransactionProps {
@@ -38,14 +40,14 @@ export const ItemManuTransaction = ({ onChange }: ItemManuTransactionProps) => {
       interactionKind={PopoverInteractionKind.CLICK}
       position={Position.BOTTOM_LEFT}
       modifiers={{
-        offset: { offset: '0, 4' },
+        offset: { options: { offset: [0, 4] } },
       }}
       content={<Menu>{content}</Menu>}
     >
       <ItemSwitchButton
         minimal={true}
         text={<T id={'item.drawer_transactions_by'} />}
-        rightIcon={'caret-down'}
+        rightIcon={<CaretDownIcon />}
       >
         <ItemSwitchText>
           <T id={value} />
@@ -60,10 +62,10 @@ ItemManuTransaction.displayName = 'ItemManuTransaction';
 const ItemSwitchButton = styled(Button)`
   --button-text-color: #727983;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --button-text-color: rgba(255, 255, 255, 0.65);
   }
-  .bp4-button-text {
+  .${NS}-button-text {
     display: flex;
     color: var(--button-text-color);
   }
@@ -72,7 +74,7 @@ const ItemSwitchButton = styled(Button)`
 const ItemSwitchText = styled.span`
   --button-text-color: #33304a;
 
-  .bp4-dark & {
+  .${NS}-dark & {
     --button-text-color: rgba(255, 255, 255, 0.85);
   }
   font-weight: 600;

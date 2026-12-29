@@ -21,8 +21,8 @@ import {
   SaleReceiptSendMailPayload,
 } from '../types/SaleReceipts.types';
 import { SaleReceipt } from '../models/SaleReceipt';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
-import { Mail } from '@/modules/Mail/Mail';
+import { MailTenancy } from '@/modules/MailTenancy/MailTenancy.service';
+import type { IMailAttachment } from '@/modules/Mail/Mail.types';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetSaleReceiptMailTemplateService } from '../queries/GetSaleReceiptMailTemplate.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -34,14 +34,14 @@ export class SaleReceiptMailNotification {
    * @param {SaleReceiptsPdfService} receiptPdfService - Sale receipt pdf service.
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {EventEmitter2} eventEmitter - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {MailTenancy} mailTenancy - Organization mail delivery service.
    */
   constructor(
     private readonly getSaleReceiptService: GetSaleReceipt,
     private readonly receiptPdfService: SaleReceiptsPdfService,
     private readonly contactMailNotification: ContactMailNotification,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly mailTenancy: MailTenancy,
     private readonly tenancyContext: TenancyContext,
     private readonly getReceiptMailTemplateService: GetSaleReceiptMailTemplateService,
 
@@ -191,12 +191,7 @@ export class SaleReceiptMailNotification {
       saleReceiptId,
       messageOpts,
     );
-    const mail = new Mail()
-      .setSubject(formattedMessageOptions.subject)
-      .setTo(formattedMessageOptions.to)
-      .setCC(formattedMessageOptions.cc)
-      .setBCC(formattedMessageOptions.bcc)
-      .setContent(formattedMessageOptions.message);
+    const attachments: IMailAttachment[] = [];
 
     // Attaches the receipt pdf document.
     if (formattedMessageOptions.attachReceipt) {
@@ -204,9 +199,10 @@ export class SaleReceiptMailNotification {
       const [receiptPdfBuffer, filename] =
         await this.receiptPdfService.saleReceiptPdf(saleReceiptId);
 
-      mail.setAttachments([
-        { filename: `${filename}.pdf`, content: receiptPdfBuffer },
-      ]);
+      attachments.push({
+        filename: `${filename}.pdf`,
+        content: receiptPdfBuffer,
+      });
     }
     const eventPayload = {
       saleReceiptId,
@@ -216,7 +212,7 @@ export class SaleReceiptMailNotification {
       events.saleReceipt.onMailSend,
       eventPayload,
     );
-    await this.mailTransporter.send(mail);
+    await this.mailTenancy.send(formattedMessageOptions, attachments);
 
     await this.eventEmitter.emitAsync(
       events.saleReceipt.onMailSent,

@@ -34,14 +34,25 @@ export class InvoicePaymentsGLEntriesRewrite {
     paymentsIds: number[],
     trx?: Knex.Transaction,
   ) => {
-    // Initiate a new queue for accounts balance mutation.
+    // Initiate a new queue for rewriting the payments GL entries.
     const rewritePaymentGL = async.queue(this.rewritePaymentsGLEntriesTask, 10);
+    const errors: Error[] = [];
 
+    // Drop the pending payments once a rewrite fails.
+    rewritePaymentGL.error((error: Error) => {
+      errors.push(error);
+      rewritePaymentGL.remove(() => true);
+    });
     paymentsIds.forEach((paymentId: number) => {
       rewritePaymentGL.push({ paymentId, trx });
     });
     if (paymentsIds.length > 0) {
       await rewritePaymentGL.drain();
+    }
+    // Throw after the running rewrites settle, since they share
+    // the transaction that the caller rolls back.
+    if (errors.length > 0) {
+      throw errors[0];
     }
   };
 

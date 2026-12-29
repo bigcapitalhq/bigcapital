@@ -39,10 +39,15 @@
     "@playwright/test": "^1.32.3",
     "husky": "^8.0.3",
     "lerna": "^8.1.2",
+    "lint-staged": "^16.4.0",
     "pnpm": "^9.0.5"
   },
+  "lint-staged": {
+    "packages/server/{src,test}/**/*.ts": "pnpm --dir packages/server exec prettier --write",
+    "packages/webapp/src/**/*.{ts,tsx,js,jsx,json,md}": "pnpm --dir packages/webapp exec prettier --write"
+  },
   "engines": {
-    "node": "16.x || 17.x || 18.x"
+    "node": "22.x"
   },
   "husky": {
     "hooks": {

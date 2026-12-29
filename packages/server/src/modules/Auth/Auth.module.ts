@@ -8,7 +8,10 @@ import { AuthResetPasswordService } from './commands/AuthResetPassword.service';
 import { AuthSignupConfirmResendService } from './commands/AuthSignupConfirmResend.service';
 import { AuthSignupConfirmService } from './commands/AuthSignupConfirm.service';
 import { AuthSignupService } from './commands/AuthSignup.service';
+import { AccountEmailPolicy } from './email.policy';
+import { PasswordResetRateLimiter } from './PasswordResetRateLimiter';
 import { AuthSigninService } from './commands/AuthSignin.service';
+import { AuthSocketAuthorizationService } from './commands/AuthSocketAuthorization.service';
 import { PasswordReset } from './models/PasswordReset';
 import { TenantDBManagerModule } from '../TenantDBManager/TenantDBManager.module';
 import { AuthenticationMailMesssages } from './AuthMailMessages.esrvice';
@@ -52,16 +55,21 @@ import { GetApiKeysService } from './queries/GetApiKeys.service';
 import { UserTwoFactor } from './two-factor/models/UserTwoFactor.model';
 import { UserTwoFactorRecoveryCode } from './two-factor/models/UserTwoFactorRecoveryCode.model';
 import { TwoFactorChallenge } from './two-factor/models/TwoFactorChallenge.model';
+import { UserWebAuthnCredential } from './two-factor/models/UserWebAuthnCredential.model';
+import { WebAuthnChallenge } from './two-factor/models/WebAuthnChallenge.model';
 import { TwoFactorCryptoService } from './two-factor/TwoFactorCrypto.service';
 import { TwoFactorService } from './two-factor/TwoFactor.service';
 import { TwoFactorChallengeService } from './two-factor/TwoFactorChallenge.service';
 import { TwoFactorPolicyService } from './two-factor/TwoFactorPolicy.service';
 import { TwoFactorSigninService } from './two-factor/TwoFactorSignin.service';
+import { WebAuthnService } from './two-factor/WebAuthn.service';
 import { MfaMethodRegistry } from './two-factor/methods/MfaMethodRegistry.service';
 import { TotpMfaMethod } from './two-factor/methods/TotpMfaMethod';
+import { WebAuthnMfaMethod } from './two-factor/methods/WebAuthnMfaMethod';
 import { RecoveryCodeMfaMethod } from './two-factor/methods/RecoveryCodeMfaMethod';
 import { TwoFactorEnforcementGuard } from './two-factor/TwoFactorEnforcement.guard';
 import { TwoFactorController } from './two-factor/TwoFactor.controller';
+import { WebAuthnController } from './two-factor/WebAuthn.controller';
 import { OrganizationTwoFactorController } from './two-factor/OrganizationTwoFactor.controller';
 
 const models = [
@@ -71,6 +79,8 @@ const models = [
   InjectSystemModel(UserTwoFactor),
   InjectSystemModel(UserTwoFactorRecoveryCode),
   InjectSystemModel(TwoFactorChallenge),
+  InjectSystemModel(UserWebAuthnCredential),
+  InjectSystemModel(WebAuthnChallenge),
 ];
 
 @Module({
@@ -79,6 +89,7 @@ const models = [
     AuthedController,
     AuthApiKeysController,
     TwoFactorController,
+    WebAuthnController,
     OrganizationTwoFactorController,
   ],
   imports: [
@@ -122,7 +133,7 @@ const models = [
       adapter: BullMQAdapter,
     }),
   ],
-  exports: [...models, TwoFactorService],
+  exports: [...models, TwoFactorService, AuthSocketAuthorizationService],
   providers: [
     ...models,
     LocalStrategy,
@@ -135,9 +146,12 @@ const models = [
     AuthResetPasswordService,
     AuthSignupConfirmResendService,
     AuthSignupConfirmService,
+    AccountEmailPolicy,
+    PasswordResetRateLimiter,
     AuthSignupService,
     AuthGoogleSigninService,
     AuthSigninService,
+    AuthSocketAuthorizationService,
     AuthenticationMailMesssages,
     SendResetPasswordMailProcessor,
     SendSignupVerificationMailProcessor,
@@ -153,7 +167,9 @@ const models = [
     TwoFactorService,
     TwoFactorChallengeService,
     TwoFactorPolicyService,
+    WebAuthnService,
     TotpMfaMethod,
+    WebAuthnMfaMethod,
     RecoveryCodeMfaMethod,
     MfaMethodRegistry,
     TwoFactorSigninService,

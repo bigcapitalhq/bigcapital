@@ -48,10 +48,25 @@ export const ITEM_EVENT_CREATED = 'Item created';
 export const ITEM_EVENT_EDITED = 'Item edited';
 export const ITEM_EVENT_DELETED = 'Item deleted';
 export const ITEM_EVENT_VIEWED = 'Item viewed';
+export const ITEM_IMAGES_ADDED = 'Item images added';
+export const ITEM_IMAGES_LINKED = 'Item images linked';
+export const ITEM_IMAGES_UNLINKED = 'Item images unlinked';
+export const ITEM_IMAGES_REORDERED = 'Item images reordered';
+export const ITEM_IMAGE_DELETED = 'Item image deleted';
 
 export const AUTH_SIGNED_UP = 'Auth Signed-up';
+export const AUTH_SIGNED_IN = 'Auth Signed-in';
+export const AUTH_SIGNUP_CONFIRMED = 'Auth signup confirmed';
+export const AUTH_SIGNUP_CONFIRMATION_RESENT =
+  'Auth signup confirmation resent';
+export const AUTH_RESET_PASSWORD_REQUESTED = 'Auth reset password requested';
 export const AUTH_RESET_PASSWORD = 'Auth reset password';
 
+export const SUBSCRIPTION_CHECKOUT_CREATED = 'Subscription checkout created';
+export const SUBSCRIPTION_CHECKOUT_COMPLETED =
+  'Subscription checkout completed';
+export const SUBSCRIPTION_CHECKOUT_EXPIRED = 'Subscription checkout expired';
+export const SUBSCRIPTION_SUBSCRIBED = 'Subscription started';
 export const SUBSCRIPTION_CANCELLED = 'Subscription cancelled';
 export const SUBSCRIPTION_RESUMED = 'Subscription resumed';
 export const SUBSCRIPTION_PLAN_CHANGED = 'Subscription plan changed';
@@ -74,7 +89,8 @@ export const TRANSACTIONS_LOCKING_PARTIALLY_UNLOCKED =
 export const TRANSACTIONS_LOCKING_PARTIALLY_UNLOCK_CANCELLED =
   'Transactions locking partially unlock cancelled';
 
-export const BANK_TRANSACTION_MATCHED = 'Bank transaction matching deleted';
+export const BANK_TRANSACTION_MATCHED = 'Bank transaction matched';
+export const BANK_TRANSACTION_UNMATCHED = 'Bank transaction unmatched';
 export const BANK_TRANSACTION_EXCLUDED = 'Bank transaction excluded';
 export const BANK_TRANSACTION_CATEGORIZED = 'Bank transaction categorized';
 export const BANK_TRANSACTION_UNCATEGORIZED = 'Bank transaction uncategorized';
@@ -128,3 +144,17 @@ export const CUSTOMER_TRANSACTIONS_VIEWED = 'Customer transactions viewed';
 export const VENDOR_TRANSACTIONS_VIEWED = 'Vendor transactions viewed';
 export const SALES_BY_ITEM_VIEWED = 'Sales by item viewed';
 export const PURCHASES_BY_ITEM_VIEWED = 'Purchases by item viewed';
+
+// # Organization setup
+export const ORGANIZATION_SETUP_STARTED = 'Organization setup started';
+export const ORGANIZATION_SETUP_COMPLETED = 'Organization setup completed';
+export const ORGANIZATION_SETUP_FAILED = 'Organization setup failed';
+
+export const FEEDBACK_SUBMITTED = 'Feedback submitted';
+
+// # Imports
+export const IMPORT_FILE_UPLOADED = 'Import file uploaded';
+export const IMPORT_COLUMNS_MAPPED = 'Import columns mapped';
+export const IMPORT_PREVIEWED = 'Import previewed';
+export const IMPORT_COMMITTED = 'Import committed';
+export const IMPORT_FAILED = 'Import failed';

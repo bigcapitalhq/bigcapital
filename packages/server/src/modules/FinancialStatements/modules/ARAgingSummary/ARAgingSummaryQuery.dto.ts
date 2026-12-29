@@ -1,12 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
-  IsNumber,
+  IsInt,
   IsOptional,
   IsDateString,
   IsBoolean,
   ValidateNested,
   IsArray,
+  Max,
+  Min,
 } from 'class-validator';
 import { FinancialSheetBranchesQueryDto } from '../../dtos/FinancialSheetBranchesQuery.dto';
 import { ToNumber } from '@/common/decorators/Validators';
@@ -14,7 +16,7 @@ import { NumberFormatQueryDto } from '@/modules/BankingTransactions/dtos/NumberF
 import { parseBoolean } from '@/utils/parse-boolean';
 
 export class ARAgingSummaryQueryDto extends FinancialSheetBranchesQueryDto {
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsOptional()
   @ApiPropertyOptional({
     description: 'The date as of which the A/R aging summary is calculated',
@@ -23,7 +25,9 @@ export class ARAgingSummaryQueryDto extends FinancialSheetBranchesQueryDto {
   asDate: Date | string;
 
   @ToNumber()
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(500)
   @IsOptional()
   @ApiPropertyOptional({
     description: 'Number of days before the aging period starts',
@@ -32,7 +36,9 @@ export class ARAgingSummaryQueryDto extends FinancialSheetBranchesQueryDto {
   agingDaysBefore: number;
 
   @ToNumber()
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(12)
   @IsOptional()
   @ApiPropertyOptional({
     description: 'Number of aging periods to calculate',

@@ -1,0 +1,91 @@
+.card {
+  --homepage-card-top-padding: 14px;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  margin-block-start: 6px;
+  line-height: 24px;
+}
+
+.total {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.overdue {
+  color: var(--homepage-warning);
+  font-size: 12px;
+}
+
+.columnLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 13px;
+  padding-block-end: 7px;
+  border-block-end: 1px solid var(--homepage-divider);
+  color: var(--homepage-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.breakdown {
+  position: relative;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  block-size: 27px;
+  color: var(--homepage-muted);
+  font-size: 12px;
+}
+
+.rowAmount {
+  color: var(--homepage-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 100px 76px;
+  pointer-events: none;
+}
+
+.skeletonTotal {
+  display: inline-block;
+  inline-size: 84px;
+  block-size: 18px;
+  vertical-align: middle;
+}
+
+.skeletonOverdue {
+  display: inline-block;
+  inline-size: 44px;
+  block-size: 10px;
+  vertical-align: middle;
+}
+
+.skeletonAmount {
+  display: inline-block;
+  inline-size: 48px;
+  block-size: 12px;
+  vertical-align: middle;
+}
+
+@container (max-width: 380px) {
+  .chart {
+    inset-inline: 85px 64px;
+  }
+}

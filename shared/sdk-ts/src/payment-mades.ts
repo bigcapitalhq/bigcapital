@@ -1,4 +1,5 @@
 import type { ApiFetcher } from './fetch-utils';
+import { withIdempotencyKey } from './fetch-utils';
 import { paths } from './schema';
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils';
 
@@ -39,10 +40,11 @@ export async function fetchBillPayment(fetcher: ApiFetcher, billPaymentId: numbe
 
 export async function createBillPayment(
   fetcher: ApiFetcher,
-  values: CreateBillPaymentBody
+  values: CreateBillPaymentBody,
+  idempotencyKey?: string
 ): Promise<void> {
   const post = fetcher.path(BILL_PAYMENTS_ROUTES.LIST).method('post').create();
-  await post(values);
+  await post(values, withIdempotencyKey(idempotencyKey));
 }
 
 export async function editBillPayment(

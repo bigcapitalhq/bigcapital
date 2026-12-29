@@ -50,6 +50,42 @@ Run from repo root unless noted.
 | Server unit tests | `cd packages/server && pnpm run test` |
 | Server e2e tests | `cd packages/server && pnpm run test:e2e` |
 
+## Verification strategy
+
+Start with the smallest checks that exercise the change. For documentation alone, review the diff, verify any commands or links you changed, and run `git diff --check`. For code, choose the applicable checks below and substitute the affected files and packages. Use package-relative paths with `pnpm --filter`.
+
+| Change | Example from the repo root |
+|---|---|
+| Server TypeScript (ESLint includes Prettier) | `pnpm --filter @bigcapital/server exec eslint src/modules/Expenses/subscribers/ExpenseGLEntries.subscriber.ts` |
+| Webapp source | `pnpm --filter @bigcapital/webapp exec eslint src/containers/Expenses/ExpensesImport.tsx` and `pnpm --filter @bigcapital/webapp exec prettier --check src/containers/Expenses/ExpensesImport.tsx` |
+| TypeScript logic or type changes | `pnpm --filter @bigcapital/webapp run typecheck` |
+| Server logic | `pnpm --filter @bigcapital/server run test --runInBand --runTestsByPath src/modules/Expenses/subscribers/ExpenseGLEntries.subscriber.spec.ts` |
+| API or database behavior | `pnpm --filter @bigcapital/server run test:e2e --runTestsByPath test/expenses.e2e-spec.ts` |
+| UI behavior | `pnpm exec playwright test e2e/expenses.spec.ts -g 'should show the expenses page'` |
+
+- By default, pass only changed files to ESLint and Prettier. Batch files per package and run independent lightweight checks in parallel. Share results across agents and rerun passing checks only when their inputs or environment change.
+- Run affected unit tests locally. CI currently runs server e2e tests without a separate unit test step. Server e2e starts its own Nest app and workers, so use a seeded test organization and avoid competing workers on the same Redis queues.
+- Reuse healthy API and webapp processes serving the current code for Playwright. Group related specs in one run. Use a fresh organization for tests that depend on initial data or settings.
+- Widen coverage for shared code, configuration, and cross-package changes. After API schema changes, regenerate the SDK and check affected consumers. Build the server before migrations. Reserve full builds and suites for CI, explicit requests, or changes that require broad coverage.
+- Report what passed, what failed, and any relevant checks skipped or blocked. A test listing or a filter matching zero tests does not verify behavior.
+
+## Code documentation
+
+Always place a short, descriptive TSDoc comment (`/** ... */`) directly above every method and utility function, including private methods and arrow functions. Summarize its purpose or behavior in one sentence and keep the comment current when the implementation changes.
+
+Do not remove existing code comments. You may correct inaccuracies or expand comments to clarify the code's behavior or intent.
+
+## React components and forms
+
+- Use named exports for React components. Avoid default exports. For lazy-loaded components, adapt the named export inside the `React.lazy` loader.
+- Build webapp forms with Formik's `<Formik>` and `<Form>`. Bind fields by `name` using shared components such as `FSelect`, `FTextArea`, and `FInputGroup` from `@/components/Forms`. Use `useField` for custom controls and `useFormikContext` for form-wide state.
+
+## Database access
+
+Always use Objection.js ORM models for reads and writes in both the system and tenant databases. Do not use raw SQL or direct Knex table queries. If a model is missing, create it. Pass the active transaction to `Model.query(trx)` when applicable.
+
+Use the Knex schema builder for schema changes in migrations.
+
 ## Key gotchas
 
 - **Build before migrate**: `pnpm run build:server` is required before running any migration CLI commands. The server CLI entry (`src/cli.ts`) is compiled separately via `nest-cli.json` projects config.
@@ -57,11 +93,12 @@ Run from repo root unless noted.
 - **Single root `.env`**: The root `.env` (copied from root `.env.example`) is the only env file. The server and its CLI resolve it from the repo root regardless of CWD (see `packages/server/src/common/config/env.ts`). If a `packages/server/.env` exists it takes precedence over the root `.env`.
 - **Webapp env prefixes**: Only `VITE_`, `REACT_APP_`, and `PUBLIC_URL` env vars are exposed to the client (see `vite.config.ts`).
 - **Server runs on `:3000`**, webapp dev server on `:4000`. The Vite config proxies `/api` and `/socket` to the server.
-- **Playwright selectors** use `data-testId` attributes (not `data-testid`). Global setup registers + onboards a test user via API, persists auth to `e2e/.auth/user.json`.
+- **Playwright selectors** use `data-testId` attributes (not `data-testid`). Global setup registers and onboards a test user via API and persists auth to `e2e/.auth/user.json`.
+- **Playwright session reuse** — For repeated local checks that tolerate existing data, use `PLAYWRIGHT_REUSE_AUTH=1 pnpm exec playwright test e2e/expenses.spec.ts -g 'should show the expenses page'`. The first run creates an organization. Later runs validate the saved session against the same local API and webapp URLs. Omit the flag for a clean organization, including tests that depend on initial settings or balances. CI and screenshot runs always start fresh.
 - **Server path alias**: `@/*` maps to `packages/server/src/*` (both in `tsconfig.json` and Jest `moduleNameMapper`).
 - **Webapp path alias**: `@` maps to `packages/webapp/src` (Vite resolve alias).
 - **Commit linting**: Husky enforces conventional commits via `commitlint` on `commit-msg` hook.
-- **Node version**: `engines` specifies 16.x/17.x/18.x, but CONTRIBUTING.md says 18.x. Use 18.x.
+- Use Node.js 22. Run `nvm use` from the repository root to select the version in `.nvmrc`.
 
 ## Data flow: server → sdk-ts → webapp
 

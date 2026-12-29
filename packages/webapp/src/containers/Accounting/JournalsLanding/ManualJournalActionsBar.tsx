@@ -6,9 +6,19 @@ import {
   Intent,
   Alignment,
 } from '@blueprintjs/core';
+import {
+  ArrowsCwIcon,
+  FileArrowInIcon,
+  FileArrowOutIcon,
+  FileLinesIcon,
+  PlusIcon,
+  PrinterIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
 import * as FF from 'fp-ts/function';
 import { isEmpty } from 'lodash';
 import React from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { useBulkDeleteManualJournalsDialog } from './hooks/use-bulk-delete-manual-journals-dialog';
 import { useManualJournalsContext } from './ManualJournalsListProvider';
@@ -19,18 +29,20 @@ import type { WithManualJournalsActionsProps } from './withManualJournalsActions
 import type { IFilterRole } from '@/components/AdvancedFilter/interfaces';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import {
-  Icon,
   AdvancedFilterPopover,
   DashboardFilterButton,
   DashboardRowsHeightButton,
   FormattedMessage as T,
   Can,
+  FeatureCan,
   If,
   DashboardActionViewsList,
   DashboardActionsBar,
+  DashboardSearchButton,
 } from '@/components';
 import { ManualJournalAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
+import { Features } from '@/constants/features';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useSaveSettings } from '@/hooks/query';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
@@ -40,6 +52,7 @@ interface ManualJournalActionsBarInnerProps
   extends Pick<WithManualJournalsProps, 'manualJournalsSelectedRows'>,
     WithManualJournalsActionsProps,
     WithDialogActionsProps {
+  searchKeyword?: string;
   manualJournalsFilterConditions: IFilterRole[];
 }
 
@@ -47,6 +60,7 @@ interface ManualJournalActionsBarInnerProps
  * Manual journal actions bar.
  */
 function ManualJournalActionsBarInner({
+  searchKeyword = '',
   // #withManualJournalsActions
   setManualJournalsTableState,
 
@@ -63,8 +77,12 @@ function ManualJournalActionsBarInner({
   const history = useHistory();
 
   // Manual journals context.
-  const { journalsViews, fields, manualJournalsSettings } =
-    useManualJournalsContext();
+  const {
+    journalsViews,
+    fields,
+    manualJournalsSettings,
+    isManualJournalsFetching,
+  } = useManualJournalsContext();
   const manualJournalsTableSize = manualJournalsSettings?.tableSize as
     | string
     | undefined;
@@ -83,7 +101,7 @@ function ManualJournalActionsBarInner({
     useBulkDeleteManualJournalsDialog();
 
   const handleBulkDelete = () => {
-    openBulkDeleteDialog(manualJournalsSelectedRows as number[]);
+    openBulkDeleteDialog(manualJournalsSelectedRows);
   };
 
   // Handle tab change.
@@ -122,7 +140,7 @@ function ManualJournalActionsBarInner({
         <NavbarGroup>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -146,7 +164,7 @@ function ManualJournalActionsBarInner({
         <Can I={ManualJournalAction.Create} a={AbilitySubject.ManualJournal}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="plus" />}
+            icon={<PlusIcon />}
             text={<T id={'journal_entry'} />}
             onClick={onClickNewManualJournal}
           />
@@ -171,7 +189,7 @@ function ManualJournalActionsBarInner({
         <If condition={false}>
           <Button
             className={Classes.MINIMAL}
-            icon={<Icon icon="trash-16" iconSize={16} />}
+            icon={<TrashIcon />}
             text={<T id={'delete'} />}
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
@@ -181,19 +199,19 @@ function ManualJournalActionsBarInner({
         <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="print-16" iconSize={16} />}
+          icon={<PrinterIcon />}
           text={<T id={'print'} />}
           onClick={handlePdfPrintBtnSubmit}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-import-16" iconSize={16} />}
+          icon={<FileArrowInIcon />}
           text={<T id={'import'} />}
           onClick={handleImportBtnClick}
         />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="file-export-16" iconSize={16} />}
+          icon={<FileArrowOutIcon />}
           text={<T id={'export'} />}
           onClick={handleExportBtnClick}
         />
@@ -205,9 +223,29 @@ function ManualJournalActionsBarInner({
         <NavbarDivider />
       </NavbarGroup>
       <NavbarGroup align={Alignment.RIGHT}>
+        <FeatureCan feature={Features.ManualJournalTemplates}>
+          <Can I={ManualJournalAction.View} a={AbilitySubject.ManualJournal}>
+            <Button
+              minimal
+              icon={<FileLinesIcon />}
+              text={<T id="journal_template.action_label" />}
+              onClick={() => history.push('/manual-journals/templates')}
+            />
+            <NavbarDivider />
+          </Can>
+        </FeatureCan>
+        <DashboardSearchButton
+          value={searchKeyword}
+          onChange={(searchKeyword) =>
+            setManualJournalsTableState({ searchKeyword })
+          }
+          isLoading={isManualJournalsFetching}
+        />
+        <NavbarDivider />
         <Button
           className={Classes.MINIMAL}
-          icon={<Icon icon="refresh-16" iconSize={14} />}
+          icon={<ArrowsCwIcon size={14} />}
+          aria-label={intl.get('refresh')}
           onClick={handleRefreshBtnClick}
         />
       </NavbarGroup>
@@ -219,6 +257,7 @@ export const ManualJournalActionsBar = FF.pipe(
   ManualJournalActionsBarInner,
   withManualJournals(
     ({ manualJournalsTableState, manualJournalsSelectedRows }) => ({
+      searchKeyword: manualJournalsTableState.searchKeyword,
       manualJournalsFilterConditions: manualJournalsTableState.filterRoles,
       manualJournalsSelectedRows,
     }),

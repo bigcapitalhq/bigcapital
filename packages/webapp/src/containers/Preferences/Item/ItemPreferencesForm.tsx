@@ -22,6 +22,7 @@ export interface ItemPreferencesFormValues {
   reorderPointNotifications: boolean;
   reorderPointNotificationEmail: string;
   preventStockFromGoingBelowZero: boolean;
+  itemImagesEnabled: boolean;
 }
 
 export function ItemForm(): React.ReactElement {
@@ -144,7 +145,6 @@ export function ItemForm(): React.ReactElement {
         <FSwitch
           name={'reorderPointNotifications'}
           labelElement={<T id={'reorder_point_notifications'} />}
-          large={true}
         />
       </ItemFormGroup>
 
@@ -157,6 +157,18 @@ export function ItemForm(): React.ReactElement {
         <FSwitch
           name={'preventStockFromGoingBelowZero'}
           labelElement={<T id={'prevent_stock_from_going_below_zero'} />}
+        />
+      </ItemFormGroup>
+
+      {/* ----------- Item images ----------- */}
+      <ItemFormGroup
+        name={'itemImagesEnabled'}
+        helperText={<T id={'item_images_enabled_hint'} />}
+        inline={true}
+      >
+        <FSwitch
+          name={'itemImagesEnabled'}
+          labelElement={<T id={'item_images_enabled'} />}
         />
       </ItemFormGroup>
 

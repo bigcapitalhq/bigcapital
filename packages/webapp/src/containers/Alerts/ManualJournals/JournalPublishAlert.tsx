@@ -7,6 +7,7 @@ import { AppToaster, FormattedMessage as T } from '@/components';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withAlertStoreConnect } from '@/containers/Alert/withAlertStoreConnect';
 import { usePublishJournal } from '@/hooks/query';
+import { showTransactionError } from '@/utils/transaction-errors';
 
 interface JournalPublishAlertPayload {
   manualJournalId: number;
@@ -43,13 +44,7 @@ function JournalPublishAlertInner({
           intent: Intent.SUCCESS,
         });
       })
-      .catch((error: Error) => {
-        // Bugfix: the original had an empty `.catch((error) => {})` that silently swallowed failures.
-        AppToaster.show({
-          message: error.message,
-          intent: Intent.DANGER,
-        });
-      })
+      .catch(showTransactionError)
       .finally(() => {
         closeAlert(name);
       });

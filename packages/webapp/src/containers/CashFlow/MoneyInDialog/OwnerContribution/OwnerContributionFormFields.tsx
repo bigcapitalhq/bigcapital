@@ -1,4 +1,5 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon } from '@blueprintjs/icons/next';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { MoneyInOutTransactionNoField } from '../../_components';
@@ -20,7 +21,6 @@ import {
   FTextArea,
   FInputGroup,
   FDateInput,
-  Icon,
 } from '@/components';
 import { ACCOUNT_TYPE, Features } from '@/constants';
 import { useDateInputFormatter } from '@/hooks';
@@ -69,7 +69,7 @@ export function OwnerContributionFormFields() {
               }}
               inputProps={{
                 fill: true,
-                leftIcon: <Icon icon={'date-range'} />,
+                leftIcon: <CalendarIcon />,
               }}
             />
           </FFormGroup>
@@ -129,7 +129,7 @@ export function OwnerContributionFormFields() {
       <FFormGroup name={'description'} label={intl.get('description')}>
         <FTextArea
           name={'description'}
-          growVertically={true}
+          autoResize={true}
           large={true}
           fill={true}
         />

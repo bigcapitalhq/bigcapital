@@ -1,9 +1,10 @@
 import { Position, ControlGroup } from '@blueprintjs/core';
+import { CalendarIcon, GearIcon } from '@blueprintjs/icons/next';
 import { css } from '@emotion/css';
 import { Theme, useTheme } from '@emotion/react';
 import { useFormikContext } from 'formik';
 import * as FF from 'fp-ts/function';
-import React from 'react';
+import React, { useMemo } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { VendorCreditNoteExchangeRateInputField } from './components';
@@ -18,7 +19,6 @@ import {
   FFormGroup,
   FieldRequiredHint,
   InputPrependButton,
-  Icon,
   FormattedMessage as T,
   VendorDrawerLink,
   VendorsSelect,
@@ -119,7 +119,7 @@ function VendorCreditNoteFormHeaderFieldsInner({
           name={'vendorCreditDate'}
           {...dateInputFormatter}
           popoverProps={{ position: Position.BOTTOM_LEFT, minimal: true }}
-          inputProps={{ leftIcon: <Icon icon={'date-range'} />, fill: true }}
+          inputProps={{ leftIcon: <CalendarIcon />, fill: true }}
           fill
           fastField
         />
@@ -142,7 +142,7 @@ function VendorCreditNoteFormHeaderFieldsInner({
           <InputPrependButton
             buttonProps={{
               onClick: handleVendorCreditNumberChange,
-              icon: <Icon icon={'settings-18'} />,
+              icon: <GearIcon />,
             }}
             tooltip={true}
             tooltipProps={{
@@ -178,6 +178,7 @@ function VendorCreditFormVendorSelect() {
 
   // Vendor Credit form context.
   const { vendors } = useVendorCreditNoteFormContext();
+  const shouldUpdateDeps = useMemo(() => ({ items: vendors }), [vendors]);
 
   return (
     <FFormGroup
@@ -186,6 +187,8 @@ function VendorCreditFormVendorSelect() {
       inline={true}
       labelInfo={<FieldRequiredHint />}
       fastField={true}
+      shouldUpdate={vendorsFieldShouldUpdate}
+      shouldUpdateDeps={shouldUpdateDeps}
     >
       <>
         <VendorsSelect
@@ -200,7 +203,7 @@ function VendorCreditFormVendorSelect() {
           allowCreate={true}
           fastField={true}
           shouldUpdate={vendorsFieldShouldUpdate}
-          shouldUpdateDeps={{ items: vendors }}
+          shouldUpdateDeps={shouldUpdateDeps}
         />
         {values.vendorId && (
           <VendorButtonLink vendorId={Number(values.vendorId)}>

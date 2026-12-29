@@ -11,10 +11,11 @@ export class DeleteCashflowTransactionOnUncategorizeSubscriber {
   ) {}
 
   /**
-   * Deletes the cashflow transaction once uncategorize the bank transaction.
-   * @param {ICashflowTransactionUncategorizedPayload} payload
+   * Rolls back the feed changes if the generated cashflow cannot be removed.
    */
-  @OnEvent(events.cashflow.onTransactionUncategorized)
+  @OnEvent(events.cashflow.onTransactionUncategorized, {
+    suppressErrors: false,
+  })
   public async deleteCashflowTransactionOnUncategorize({
     oldMainUncategorizedTransaction,
     trx,

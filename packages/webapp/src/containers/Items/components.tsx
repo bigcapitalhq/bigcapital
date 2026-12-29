@@ -9,12 +9,23 @@ import {
   Popover,
   Classes,
 } from '@blueprintjs/core';
+import {
+  ArrowsDownUpIcon,
+  CopyIcon,
+  DotsThreeIcon,
+  FileLinesIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@blueprintjs/icons/next';
+import { createColumnHelper } from '@tanstack/react-table';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
-import type { DataTableColumn } from '@/components/Datatable/types';
 import type { Item } from '@bigcapital/sdk-ts';
-import { FormattedMessage as T, Icon, Money, If, Can } from '@/components';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import { FormattedMessage as T, If, Can } from '@/components';
 import {
   AbilitySubject,
   ItemAction,
@@ -29,11 +40,6 @@ export type ItemTableRow = Item & {
   quantityOnHand?: number;
   category?: { id?: number; name?: string };
 };
-
-interface CellProps {
-  cell: { value: unknown };
-  row?: { original: ItemTableRow };
-}
 
 interface ActionsMenuPayload {
   onEditItem: (item: ItemTableRow) => void;
@@ -84,8 +90,9 @@ export const ItemCodeAccessor = (row: ItemTableRow) =>
     ''
   );
 
-export const QuantityOnHandCell = ({ cell: { value }, row }: CellProps) => {
-  if (value === null || value === undefined || value === '') {
+export const QuantityOnHandCell = ({ item }: { item: ItemTableRow }) => {
+  const value = item.quantityOnHand;
+  if (isBlank(value)) {
     return null;
   }
   const quantityOnHand = Number(value);
@@ -94,10 +101,9 @@ export const QuantityOnHandCell = ({ cell: { value }, row }: CellProps) => {
     return null;
   }
   const reorderPoint =
-    row?.original?.reorderPoint === null ||
-    row?.original?.reorderPoint === undefined
+    item.reorderPoint === null || item.reorderPoint === undefined
       ? null
-      : Number(row.original.reorderPoint);
+      : Number(item.reorderPoint);
   const isLowStock =
     reorderPoint !== null &&
     !Number.isNaN(reorderPoint) &&
@@ -111,21 +117,9 @@ export const QuantityOnHandCell = ({ cell: { value }, row }: CellProps) => {
       })}
       title={isLowStock ? intl.get('reorder_point_reached') : undefined}
     >
-      {value as React.ReactNode}
+      {value}
     </span>
   );
-};
-
-export const CostPriceCell = ({ cell: { value } }: CellProps) => {
-  return !isBlank(value) ? (
-    <Money amount={value as number} currency={'USD'} />
-  ) : null;
-};
-
-export const SellPriceCell = ({ cell: { value } }: CellProps) => {
-  return !isBlank(value) ? (
-    <Money amount={value as number} currency={'USD'} />
-  ) : null;
 };
 
 export const ItemTypeAccessor = (row: ItemTableRow) => {
@@ -151,21 +145,21 @@ export function ItemsActionMenuList({
   return (
     <Menu>
       <MenuItem
-        icon={<Icon icon="reader-18" />}
+        icon={<FileLinesIcon />}
         text={<T id={'view_details'} />}
         onClick={safeCallback(onViewDetails, original)}
       />
       <Can I={ItemAction.Edit} a={AbilitySubject.Item}>
         <MenuDivider />
         <MenuItem
-          icon={<Icon icon="pen-18" />}
+          icon={<PencilIcon />}
           text={intl.get('edit_item')}
           onClick={safeCallback(onEditItem, original)}
         />
       </Can>
       <Can I={ItemAction.Create} a={AbilitySubject.Item}>
         <MenuItem
-          icon={<Icon icon="content-copy" iconSize={16} />}
+          icon={<CopyIcon />}
           text={intl.get('duplicate')}
           onClick={safeCallback(onDuplicate, original)}
         />
@@ -174,7 +168,7 @@ export function ItemsActionMenuList({
         <If condition={!!original.active}>
           <MenuItem
             text={intl.get('inactivate_item')}
-            icon={<Icon icon="pause-16" iconSize={16} />}
+            icon={<PauseIcon />}
             onClick={safeCallback(onInactivateItem, original)}
           />
         </If>
@@ -182,7 +176,7 @@ export function ItemsActionMenuList({
         <If condition={!original.active}>
           <MenuItem
             text={intl.get('activate_item')}
-            icon={<Icon icon="play-16" iconSize={16} />}
+            icon={<PlayIcon />}
             onClick={safeCallback(onActivateItem, original)}
           />
         </If>
@@ -194,7 +188,7 @@ export function ItemsActionMenuList({
         <If condition={original.type === 'inventory'}>
           <MenuItem
             text={intl.get('make_adjustment')}
-            icon={<Icon icon={'swap-vert'} iconSize={16} />}
+            icon={<ArrowsDownUpIcon />}
             onClick={safeCallback(onMakeAdjustment, original)}
           />
         </If>
@@ -203,7 +197,7 @@ export function ItemsActionMenuList({
         <MenuDivider />
         <MenuItem
           text={intl.get('delete_item')}
-          icon={<Icon icon="trash-16" iconSize={16} />}
+          icon={<TrashIcon />}
           onClick={safeCallback(onDeleteItem, original)}
           intent={Intent.DANGER}
         />
@@ -218,81 +212,100 @@ export const ItemsActionsTableCell = (props: ActionsMenuProps) => {
       position={Position.RIGHT_BOTTOM}
       content={<ItemsActionMenuList {...props} />}
     >
-      <Button icon={<Icon icon="more-h-16" iconSize={16} />} />
+      <Button icon={<DotsThreeIcon />} />
     </Popover>
   );
 };
 
 /**
- * Retrieve all items table columns.
+ * Resized item image thumbnail cell.
  */
-export const useItemsTableColumns = (): DataTableColumn<ItemTableRow>[] => {
+function ItemImageCell({ pictureUri }: Pick<Item, 'pictureUri'>) {
+  const thumbnailStyle: React.CSSProperties = {
+    width: 32,
+    height: 32,
+    objectFit: 'cover',
+    borderRadius: 4,
+    display: 'block',
+    background: 'rgba(128, 128, 128, 0.12)',
+  };
+
+  if (!pictureUri) {
+    return <span style={thumbnailStyle} />;
+  }
+  return <img src={pictureUri} alt="" style={thumbnailStyle} loading="lazy" />;
+}
+
+const column = createColumnHelper<BP_TableFeatures, ItemTableRow>();
+
+const imageColumn = column.display({
+  id: 'image',
+  header: '',
+  size: 52,
+  meta: { bodyCellClassName: 'item-thumbnail-cell' },
+  /**
+   * Show the item's thumbnail or a placeholder when no image is available.
+   */
+  cell: ({ row }) => <ItemImageCell pictureUri={row.original.pictureUri} />,
+  enableSorting: false,
+  enableResizing: false,
+});
+
+/**
+ * Retrieve all items table columns, including thumbnails when enabled.
+ */
+export function useItemsTableColumns(options?: {
+  itemImagesEnabled?: boolean;
+}) {
+  const itemImagesEnabled = Boolean(options?.itemImagesEnabled);
+
   return React.useMemo(
     () =>
-      [
-        {
+      column.columns([
+        ...(itemImagesEnabled ? [imageColumn] : []),
+        column.accessor('name', {
           id: 'name',
-          Header: intl.get('item_name'),
-          accessor: 'name',
-          className: 'name',
-          width: 180,
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('item_name'),
+          size: 295,
+        }),
+        column.accessor('code', {
           id: 'code',
-          Header: intl.get('item_code'),
-          accessor: 'code',
-          className: clsx(Classes.TEXT_MUTED),
-          width: 120,
-          clickable: true,
-        },
-        {
+          header: intl.get('item_code'),
+          size: 120,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('typeFormatted', {
           id: 'type',
-          Header: intl.get('item_type'),
-          accessor: ItemTypeAccessor,
-          className: 'item_type',
-          width: 120,
-          clickable: true,
-        },
-        {
+          header: intl.get('item_type'),
+          size: 95,
+          cell: ({ row }) => ItemTypeAccessor(row.original),
+        }),
+        column.accessor((row) => row.category?.name, {
           id: 'category',
-          Header: intl.get('category'),
-          accessor: 'category.name',
-          className: clsx(Classes.TEXT_MUTED),
-          width: 150,
-          clickable: true,
-          textOverview: true,
-        },
-        {
+          header: intl.get('category'),
+          size: 150,
+          meta: { bodyCellInnerClassName: Classes.TEXT_MUTED },
+        }),
+        column.accessor('sellPriceFormatted', {
           id: 'sell_price',
-          Header: intl.get('sell_price'),
-          accessor: 'sellPriceFormatted',
-          align: 'right',
-          width: 150,
-          clickable: true,
-          money: true,
-        },
-        {
+          header: intl.get('sell_price'),
+          size: 150,
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+        column.accessor('costPriceFormatted', {
           id: 'cost_price',
-          Header: intl.get('cost_price'),
-          accessor: 'costPriceFormatted',
-          align: 'right',
-          width: 150,
-          clickable: true,
-          money: true,
-        },
-        {
+          header: intl.get('cost_price'),
+          size: 150,
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+        column.accessor('quantityOnHand', {
           id: 'quantity_on_hand',
-          Header: intl.get('quantity_on_hand'),
-          accessor: 'quantityOnHand',
-          Cell: QuantityOnHandCell,
-          align: 'right',
-          width: 140,
-          clickable: true,
-          money: true,
-        },
-      ] as DataTableColumn<ItemTableRow>[],
-    [],
+          header: intl.get('quantity_on_hand'),
+          size: 140,
+          cell: ({ row }) => <QuantityOnHandCell item={row.original} />,
+          meta: { textAlign: 'right', bodyCellClassName: 'numeric-cell' },
+        }),
+      ]),
+    [itemImagesEnabled],
   );
-};
+}

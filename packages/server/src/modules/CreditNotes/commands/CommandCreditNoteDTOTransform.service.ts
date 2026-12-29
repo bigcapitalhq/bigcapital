@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { omit } from 'lodash';
 import * as moment from 'moment';
+import '@/utils/moment-mysql';
 import * as composeAsync from 'async/compose';
 import * as R from 'ramda';
 import { ERRORS } from '../constants';
@@ -45,24 +47,29 @@ export class CommandCreditNoteDTOTransform {
     creditNoteDTO: CreateCreditNoteDto | EditCreditNoteDto,
     customerCurrencyCode: string,
     oldCreditNote?: CreditNote,
+    trx?: Knex.Transaction,
   ): Promise<CreditNote> => {
     // Retrieve the total amount of the given items entries.
     const amount = this.itemsEntriesService.getTotalItemsEntries(
       creditNoteDTO.entries,
     );
+    const entriesWithDefaults =
+      await this.itemsEntriesService.setItemsEntriesDefaultAccounts(
+        creditNoteDTO.entries.map((entry: CreditNoteEntryDto) => ({
+          ...entry,
+          referenceType: 'CreditNote',
+          batches: entry.batches ?? [],
+          batchId: entry.batchId ?? null,
+        })),
+      );
     const entries = R.compose(
       // Associate the default index to each item entry.
       assocItemEntriesDefaultIndex,
-
-      // Associate the reference type to credit note entries.
-      R.map((entry: CreditNoteEntryDto) => ({
-        ...entry,
-        referenceType: 'CreditNote',
-      })),
-    )(creditNoteDTO.entries);
+    )(entriesWithDefaults);
 
     // Retrieves the next credit note number.
-    const autoNextNumber = this.creditNoteAutoIncrement.getNextCreditNumber();
+    const autoNextNumber =
+      await this.creditNoteAutoIncrement.getNextCreditNumber(trx);
 
     // Determines the credit note number.
     const creditNoteNumber =
@@ -103,14 +110,15 @@ export class CommandCreditNoteDTOTransform {
   };
 
   /**
-   * Validate the credit note remaining amount.
-   * @param {ICreditNote} creditNote
-   * @param {number} amount
+   * Requires a published credit note with enough credit for the application or refund.
    */
   public validateCreditRemainingAmount = (
     creditNote: CreditNote,
     amount: number,
   ) => {
+    if (!creditNote.isPublished) {
+      throw new ServiceError(ERRORS.CREDIT_NOTE_NOT_PUBLISHED);
+    }
     if (creditNote.creditsRemaining < amount) {
       throw new ServiceError(ERRORS.CREDIT_NOTE_HAS_NO_REMAINING_AMOUNT);
     }

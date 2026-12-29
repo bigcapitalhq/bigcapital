@@ -1,6 +1,6 @@
 import type { ApiFetcher } from './fetch-utils';
-import { paths } from './schema';
-import { OpForPath, OpRequestBody } from './utils';
+import type { paths } from './schema';
+import type { OpForPath, OpRequestBody, OpResponseBody } from './utils';
 
 export const INVITE_ROUTES = {
   INVITE: '/api/invite',
@@ -12,7 +12,9 @@ export const INVITE_ROUTES = {
 
 export type InviteUserBody = OpRequestBody<OpForPath<typeof INVITE_ROUTES.INVITE, 'patch'>>;
 export type AcceptInviteBody = OpRequestBody<OpForPath<typeof INVITE_ROUTES.ACCEPT, 'post'>>;
-export type BulkInviteBody = OpRequestBody<OpForPath<typeof INVITE_ROUTES.BULK_INVITE, 'post'>>;
+type BulkInviteOperation = OpForPath<typeof INVITE_ROUTES.BULK_INVITE, 'post'>;
+export type BulkInviteBody = OpRequestBody<BulkInviteOperation>;
+export type BulkInviteResult = OpResponseBody<BulkInviteOperation>;
 
 export async function acceptInvite(
   fetcher: ApiFetcher,
@@ -46,8 +48,8 @@ export async function resendInvite(fetcher: ApiFetcher, id: number): Promise<voi
 export async function bulkSendInviteUsers(
   fetcher: ApiFetcher,
   body: BulkInviteBody
-): Promise<unknown> {
+): Promise<BulkInviteResult> {
   const post = fetcher.path(INVITE_ROUTES.BULK_INVITE).method('post').create();
-  const { data } = await post(body as never);
+  const { data } = await post(body);
   return data;
 }
