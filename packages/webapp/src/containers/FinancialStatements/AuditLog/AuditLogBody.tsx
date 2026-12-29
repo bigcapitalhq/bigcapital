@@ -1,8 +1,8 @@
-import { Spinner } from '@blueprintjs/core';
 import React from 'react';
 import { FinancialReportBody } from '../FinancialReportPage';
 import { useAuditLogContext } from './AuditLogProvider';
 import { AuditLogTable } from './AuditLogTable';
+import { ContentLoading } from '@/components/Loading';
 
 /**
  * Audit Log Body
@@ -14,7 +14,7 @@ function AuditLogBody() {
     <FinancialReportBody>
       {isLoading ? (
         <div style={{ padding: 20 }}>
-          <Spinner size={24} />
+          <ContentLoading />
         </div>
       ) : (
         <AuditLogTable />

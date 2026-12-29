@@ -1,7 +1,7 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import type { PaymentReceiveMailStateResponse } from '@bigcapital/sdk-ts';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import { usePaymentReceivedMailState } from '@/hooks/query';
 
 interface PaymentReceivedSendMailBootValues {
@@ -34,7 +34,7 @@ export const PaymentReceivedSendMailBoot = ({
   const isLoading = isPaymentReceivedStateLoading;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   const value = {
     paymentReceivedId,

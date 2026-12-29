@@ -7,7 +7,6 @@ import {
   MenuDivider,
   MenuItem,
   Popover,
-  Spinner,
 } from '@blueprintjs/core';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -28,6 +27,7 @@ import type {
   BankReconciliationTransactionResponse,
 } from '@bigcapital/sdk-ts';
 import { AppToaster, Icon } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import {
   useFinishBankReconciliation,
   useUpdateBankReconciliation,
@@ -336,7 +336,7 @@ export function ReconciliationWorkspace({
   if (!reconciliation) {
     return (
       <LoadingWrap>
-        <Spinner size={24} />
+        <ContentLoading />
       </LoadingWrap>
     );
   }

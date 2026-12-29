@@ -1,4 +1,4 @@
-import { Spinner, Tab } from '@blueprintjs/core';
+import { Tab } from '@blueprintjs/core';
 import { lazy, Suspense } from 'react';
 import {
   ElementCustomize,
@@ -11,6 +11,7 @@ import { InvoiceCustomizeTabs } from './InvoiceCustomizeTabs';
 import { InvoiceCustomizeContentFields } from './InvoiceCutomizeContentFields';
 import { InvoiceCustomizeFormValues, InvoiceCustomizeState } from './types';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import { BrandingTemplateForm } from '@/containers/BrandingTemplates/BrandingTemplateForm';
 import { useIsTemplateNamedFilled } from '@/containers/BrandingTemplates/utils';
 import { useDrawerActions } from '@/hooks/state';
@@ -78,7 +79,7 @@ function InvoiceCustomizeFormContent() {
             id="pdf-document"
             title={'PDF document'}
             panel={
-              <Suspense fallback={<Spinner />}>
+              <Suspense fallback={<ContentLoading />}>
                 <InvoiceCustomizePdfPreview />
               </Suspense>
             }
@@ -87,7 +88,7 @@ function InvoiceCustomizeFormContent() {
             id={'payment-page'}
             title={'Payment page'}
             panel={
-              <Suspense fallback={<Spinner />}>
+              <Suspense fallback={<ContentLoading />}>
                 <InvoiceCustomizePaymentPreview />
               </Suspense>
             }
@@ -96,7 +97,7 @@ function InvoiceCustomizeFormContent() {
             id={'email-receipt'}
             title={'Email receipt'}
             panel={
-              <Suspense fallback={<Spinner />}>
+              <Suspense fallback={<ContentLoading />}>
                 <InvoiceCustomizeMailReceiptPreview mx={'auto'} />
               </Suspense>
             }

@@ -4,7 +4,6 @@ import {
   Callout,
   Classes,
   Intent,
-  Spinner,
   Tooltip,
 } from '@blueprintjs/core';
 import { useEffect, useState } from 'react';
@@ -21,6 +20,7 @@ import type {
 } from '@/hooks/query/mail-senders/queries';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster, Group, Stack } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { AbilitySubject, PreferencesAbility } from '@/constants/abilityOption';
 import { CLASSES } from '@/constants/classes';
 import { useMailSenders } from '@/hooks/query/mail-senders/queries';
@@ -166,7 +166,7 @@ function MailSenders() {
     open({ type: 'sender' });
   }
 
-  if (settings.isPending) return <Spinner size={28} />;
+  if (settings.isPending) return <ContentLoading />;
   if (!settings.data) {
     return (
       <Callout intent={Intent.DANGER}>

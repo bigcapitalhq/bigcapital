@@ -1,8 +1,8 @@
-import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React, { useEffect, Suspense } from 'react';
 import type { WithDashboardActionsProps } from '@/containers/Dashboard/withDashboardActions';
 import type { WithUniversalSearchActionsProps } from '@/containers/UniversalSearch/withUniversalSearchActions';
+import { ContentLoading } from '@/components/Loading';
 import { CLASSES } from '@/constants/classes';
 import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
 import { withUniversalSearchActions } from '@/containers/UniversalSearch/withUniversalSearchActions';
@@ -102,7 +102,7 @@ function DashboardPage({
       <Suspense
         fallback={
           <div className="dashboard__fallback-loading">
-            <Spinner size={40} />
+            <ContentLoading size="page" />
           </div>
         }
       >

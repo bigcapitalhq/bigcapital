@@ -5,7 +5,6 @@ import {
   Intent,
   NavbarDivider,
   NavbarGroup,
-  Spinner,
   Tag,
 } from '@blueprintjs/core';
 import React from 'react';
@@ -18,6 +17,7 @@ import {
   DashboardPageContent,
   Icon,
 } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { CLASSES } from '@/constants';
 import { ReconciliationTransactionsTable } from '@/containers/CashFlow/AccountTransactions/Reconciliation/ReconciliationTransactionsTable';
 import { ReconciliationTheme } from '@/containers/CashFlow/AccountTransactions/Reconciliation/styles';
@@ -172,7 +172,7 @@ export function ReconciliationDetailPage() {
       <DashboardPageContent>
         {isLoading && (
           <LoadingWrap>
-            <Spinner size={28} />
+            <ContentLoading size="page" />
           </LoadingWrap>
         )}
 

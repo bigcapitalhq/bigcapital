@@ -1,14 +1,10 @@
-import { Spinner } from '@blueprintjs/core';
 import React from 'react';
+import { ContentLoading } from '../Loading';
 
-interface TableLoadingProps {
-  spinnerProps?: Record<string, any>;
-}
-
-export default function TableLoading({ spinnerProps }: TableLoadingProps) {
+export default function TableLoading() {
   return (
     <div className="loading">
-      <Spinner {...spinnerProps} />
+      <ContentLoading />
     </div>
   );
 }

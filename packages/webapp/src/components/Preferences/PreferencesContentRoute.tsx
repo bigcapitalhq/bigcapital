@@ -1,8 +1,8 @@
 // @ts-nocheck
-import { Spinner } from '@blueprintjs/core';
 import React, { Suspense } from 'react';
 import { Route, Switch } from 'react-router-dom';
 import { Box } from '../Layout';
+import { ContentLoading } from '@/components/Loading';
 import { useFeatureCan } from '@/hooks/state';
 import { getPreferenceRoutes } from '@/routes/preferences';
 
@@ -17,7 +17,7 @@ export default function DashboardContentRoute() {
       <Suspense
         fallback={
           <Box style={{ padding: 20 }}>
-            <Spinner size={20} />
+            <ContentLoading />
           </Box>
         }
       >

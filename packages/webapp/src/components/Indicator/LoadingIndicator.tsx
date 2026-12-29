@@ -1,13 +1,8 @@
 // @ts-nocheck
-import { Spinner } from '@blueprintjs/core';
 import React, { useState, useEffect, useMemo } from 'react';
+import { ContentLoading } from '@/components/Loading';
 
-export function LoadingIndicator({
-  loading,
-  spinnerSize = 40,
-  children,
-  mount = false,
-}) {
+export function LoadingIndicator({ loading, children, mount = false }) {
   const [rendered, setRendered] = useState(mount);
 
   useEffect(() => {
@@ -22,11 +17,11 @@ export function LoadingIndicator({
 
   const loadingComponent = useMemo(
     () => (
-      <div class="dashboard__loading-indicator">
-        <Spinner size={spinnerSize} value={null} />
+      <div className="dashboard__loading-indicator">
+        <ContentLoading />
       </div>
     ),
-    [spinnerSize],
+    [],
   );
 
   // Renders children with wrapper or without wrapper, in mount mode

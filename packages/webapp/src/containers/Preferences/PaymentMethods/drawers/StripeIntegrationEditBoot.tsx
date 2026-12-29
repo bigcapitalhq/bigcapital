@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import { useAccounts } from '@/hooks/query';
 import { useGetPaymentMethod } from '@/hooks/query/payment-services';
 
@@ -58,7 +58,7 @@ export const StripeIntegrationEditBoot: React.FC<
   const isLoading = isAccountsLoading || isPaymentMethodLoading;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   return (
     <StripeIntegrationEditContext.Provider value={value}>

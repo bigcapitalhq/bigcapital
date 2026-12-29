@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import React from 'react';
 import type { AccountsList, BranchesListResponse } from '@bigcapital/sdk-ts';
+import { ContentLoading } from '@/components/Loading';
 import { Features } from '@/constants';
 import { useAccounts, useBranches } from '@/hooks/query';
 import { useFeatureCan } from '@/hooks/state';
@@ -45,7 +45,7 @@ export function MatchingReconcileTransactionBoot({
   const isLoading = isAccountsLoading || isBranchesLoading;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
 
   return (

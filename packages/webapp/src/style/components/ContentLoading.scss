@@ -1,0 +1,70 @@
+.content-loading {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  // `ContentLoading.tsx` sets the delays.
+  animation: content-loading-appear 200ms ease-out both;
+
+  &--section {
+    padding: 40px 20px;
+  }
+
+  &--page {
+    min-height: min(60vh, 520px);
+  }
+
+  &__mark {
+    width: 44px;
+    height: 32px;
+    overflow: visible;
+
+    path {
+      fill: #004dd0;
+      animation: content-loading-slide 1200ms ease-in-out infinite;
+    }
+
+    path + path {
+      fill: #2d95fd;
+    }
+
+    .bp6-dark & path {
+      fill: #2d95fd;
+    }
+
+    .bp6-dark & path + path {
+      fill: #8cc5ff;
+    }
+  }
+}
+
+@keyframes content-loading-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+// The two stripes of the logo slide along their own direction, one by one.
+@keyframes content-loading-slide {
+  0%,
+  100% {
+    transform: translate(-4px, 4px);
+    opacity: 0.35;
+  }
+
+  50% {
+    transform: translate(4px, -4px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-loading {
+    animation: none;
+  }
+
+  .content-loading__mark path {
+    animation: none;
+  }
+}

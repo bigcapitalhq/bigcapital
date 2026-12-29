@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppLoading } from '../Loading';
 import { useApplicationBoot } from '@/components';
 import { useAuthMetadata } from '@/hooks/query/authentication';
 
@@ -15,5 +16,5 @@ export function PrivatePagesProvider({ children }: PrivatePagesProviderProps) {
 
   const isLoading = isAppBootLoading || isAuthMetaLoading;
 
-  return <React.Fragment>{!isLoading ? children : null}</React.Fragment>;
+  return isLoading ? <AppLoading /> : <>{children}</>;
 }

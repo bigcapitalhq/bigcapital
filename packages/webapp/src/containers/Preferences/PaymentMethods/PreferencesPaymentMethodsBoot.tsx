@@ -1,5 +1,5 @@
-import { Spinner } from '@blueprintjs/core';
 import { createContext, ReactNode, useContext } from 'react';
+import { ContentLoading } from '@/components/Loading';
 import {
   GetPaymentServicesStateResponse,
   useGetPaymentServicesState,
@@ -25,7 +25,7 @@ const PaymentMethodsBoot = ({ children }: PaymentMethodsProviderProps) => {
   const value = { isPaymentMethodsStateLoading, paymentMethodsState };
 
   if (isPaymentMethodsStateLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   return (
     <PaymentMethodsContext.Provider value={value}>

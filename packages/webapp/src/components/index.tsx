@@ -56,6 +56,7 @@ export * from './Hint';
 export * from './ErrorMessage';
 export * from './PageForm';
 export * from './Indicator';
+export * from './Loading';
 export * from './EmptyStatus';
 export * from './Postbox';
 export * from './AppToaster';

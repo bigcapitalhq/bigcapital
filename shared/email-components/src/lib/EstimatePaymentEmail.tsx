@@ -63,7 +63,7 @@ export const EstimatePaymentEmail: React.FC<
   preview,
 
   // # Company
-  companyName = 'Bigcapital, Inc.',
+  companyName = 'SimrikBooks',
   companyLogoUri,
 
   // # Colors

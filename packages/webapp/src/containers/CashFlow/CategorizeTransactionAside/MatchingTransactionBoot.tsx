@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import { defaultTo } from 'lodash';
 import React, { createContext } from 'react';
+import { ContentLoading } from '@/components/Loading';
 import { useGetBankTransactionsMatches } from '@/hooks/query/banking';
 
 interface MatchingTransactionBootValues {
@@ -55,7 +55,7 @@ function MatchingTransactionBoot({
   const isLoading = isMatchingTransactionsLoading;
 
   if (isLoading) {
-    return <Spinner size={40} />;
+    return <ContentLoading />;
   }
   return <RuleFormBootContext.Provider value={provider} {...props} />;
 }

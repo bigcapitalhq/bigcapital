@@ -1,7 +1,7 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import type { ImportFileMeta } from './_types';
 import { Box } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { useImportFileMeta } from '@/hooks/query/import';
 
 interface ImportFileMapBootContextValue {
@@ -51,7 +51,7 @@ export const ImportFileMapBootProvider = ({
     <ImportFileMapBootContext.Provider value={value}>
       {isImportFileLoading ? (
         <Box style={{ padding: '2rem', textAlign: 'center' }}>
-          <Spinner size={26} />
+          <ContentLoading />
         </Box>
       ) : (
         <>{children}</>

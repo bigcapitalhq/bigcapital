@@ -1,5 +1,5 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext, ReactNode } from 'react';
+import { AppLoading } from '@/components/Loading';
 import {
   GetInvoicePaymentLinkResponse,
   useGetInvoicePaymentLink,
@@ -33,7 +33,7 @@ export const PaymentPortalBoot: React.FC<PaymentPortalBootProps> = ({
     isSharableLinkMetaLoading,
   };
   if (isSharableLinkMetaLoading) {
-    return <Spinner size={20} />;
+    return <AppLoading />;
   }
 
   return (

@@ -4,7 +4,6 @@ import {
   InputGroup,
   Intent,
   ProgressBar,
-  Spinner,
   Tab,
   Tabs,
 } from '@blueprintjs/core';
@@ -32,6 +31,7 @@ import {
 } from './utils';
 import type { FetchedAttachment } from './utils';
 import { AppToaster } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { useAiAssistantStatus } from '@/hooks/query/ai-assistant';
 import { useUploadAttachments } from '@/hooks/query/attachments';
 
@@ -229,7 +229,7 @@ export function GmailInvoicesPanel() {
     onBlock: handleBlockAttachment,
   };
 
-  if (isStatusLoading) return <Spinner className={styles.loading} />;
+  if (isStatusLoading) return <ContentLoading />;
 
   return (
     <>

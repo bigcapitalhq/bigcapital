@@ -93,7 +93,7 @@ export const defaultCreditNoteBrandingAttributes = {
   companyLogoUri: '',
 
   // # Company name
-  companyName: 'Bigcapital Technology, Inc.',
+  companyName: 'SimrikBooks',
 
   // # Customer address
   showCustomerAddress: true,

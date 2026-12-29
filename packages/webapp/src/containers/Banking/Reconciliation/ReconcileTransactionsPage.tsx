@@ -4,13 +4,13 @@ import {
   Callout,
   Intent,
   NavbarGroup,
-  Spinner,
 } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useHistory, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { DashboardActionsBar, DashboardPageContent, Icon } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { ReconciliationDetailPanel } from '@/containers/CashFlow/AccountTransactions/Reconciliation/ReconciliationDetailPanel';
 import { ReconciliationTheme } from '@/containers/CashFlow/AccountTransactions/Reconciliation/styles';
 import { getReconciliationErrorMessage } from '@/containers/CashFlow/AccountTransactions/Reconciliation/utils';
@@ -138,7 +138,7 @@ export function ReconcileTransactionsPage() {
       <DashboardPageContent>
         {isLoading && (
           <LoadingWrap>
-            <Spinner size={28} />
+            <ContentLoading size="page" />
           </LoadingWrap>
         )}
 

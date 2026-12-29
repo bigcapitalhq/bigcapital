@@ -1,4 +1,4 @@
-import { Button, Callout, Intent, Spinner } from '@blueprintjs/core';
+import { Button, Callout, Intent } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -9,6 +9,7 @@ import { ReconciliationStartPanel } from './ReconciliationStartPanel';
 import { ReconciliationTheme } from './styles';
 import { getReconciliationErrorMessage } from './utils';
 import { AppToaster } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import {
   useBankReconciliation,
   useBankReconciliations,
@@ -108,7 +109,7 @@ export function ReconciliationTab() {
   if (isListLoading) {
     return (
       <LoadingWrap>
-        <Spinner size={28} />
+        <ContentLoading />
       </LoadingWrap>
     );
   }
@@ -209,7 +210,7 @@ export function ReconciliationTab() {
 
       {selectedId && isDetailLoading && (
         <LoadingWrap>
-          <Spinner size={28} />
+          <ContentLoading />
         </LoadingWrap>
       )}
 

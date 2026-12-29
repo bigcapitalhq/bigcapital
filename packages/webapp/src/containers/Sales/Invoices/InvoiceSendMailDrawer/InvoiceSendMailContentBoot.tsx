@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import {
   GetSaleInvoiceDefaultOptionsResponse,
   useSaleInvoiceMailState,
@@ -31,7 +31,7 @@ export const InvoiceSendMailBoot = ({ children }: InvoiceSendMailBootProps) => {
   const isLoading = isInvoiceMailState;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   const value = {
     invoiceId,

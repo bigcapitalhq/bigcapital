@@ -1,11 +1,12 @@
 // @ts-nocheck
-import { Classes, Spinner } from '@blueprintjs/core';
+import { Classes } from '@blueprintjs/core';
 import React, { Suspense } from 'react';
+import { ContentLoading } from '@/components/Loading';
 
 function LoadingContent() {
   return (
     <div className={Classes.DIALOG_BODY}>
-      <Spinner size={30} />
+      <ContentLoading />
     </div>
   );
 }

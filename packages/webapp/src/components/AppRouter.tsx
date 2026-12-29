@@ -1,6 +1,7 @@
 import { createBrowserHistory } from 'history';
 import { lazy, Suspense, useState } from 'react';
 import { Route, Router, Switch } from 'react-router-dom';
+import { AppLoading } from './Loading';
 import { RegisterVerifyPage } from '@/containers/Authentication/RegisterVerifyPage';
 
 const DashboardPrivatePages = lazy(
@@ -26,7 +27,7 @@ export function AppRouter() {
   const [history] = useState(() => createBrowserHistory());
 
   return (
-    <Suspense fallback="Loading...">
+    <Suspense fallback={<AppLoading />}>
       <Router history={history}>
         <Switch>
           <Route

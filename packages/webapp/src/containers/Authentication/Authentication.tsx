@@ -1,4 +1,3 @@
-import { Spinner } from '@blueprintjs/core';
 import { Suspense } from 'react';
 import BodyClassName from 'react-body-classname';
 import { Route, Switch, useLocation } from 'react-router-dom';
@@ -7,6 +6,7 @@ import styled from 'styled-components';
 import { AuthMetaBootProvider } from './AuthMetaBoot';
 import { Box, Icon } from '@/components';
 import { BigcapitalAlt } from '@/components/Icons/BigcapitalAlt';
+import { ContentLoading } from '@/components/Loading';
 import { useIsDarkMode } from '@/hooks/useDarkMode';
 import authenticationRoutes from '@/routes/authentication';
 
@@ -35,7 +35,7 @@ export function Authentication() {
             <Suspense
               fallback={
                 <Box style={{ marginTop: '5rem' }}>
-                  <Spinner size={30} />
+                  <ContentLoading />
                 </Box>
               }
             >

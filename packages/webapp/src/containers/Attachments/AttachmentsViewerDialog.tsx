@@ -5,7 +5,6 @@ import {
   Dialog,
   Icon as BlueprintIcon,
   NonIdealState,
-  Spinner,
 } from '@blueprintjs/core';
 import clsx from 'classnames';
 import * as FF from 'fp-ts/function';
@@ -15,6 +14,7 @@ import styles from './AttachmentsViewerDialog.module.scss';
 import type { DialogBaseProps } from '@/components/DialogReduxConnect';
 import type { WithDialogActionsProps } from '@/containers/Dialog/withDialogActions';
 import withDialogRedux from '@/components/DialogReduxConnect';
+import { ContentLoading } from '@/components/Loading';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useAttachmentPresignedUrl } from '@/hooks/query/attachments';
 import { formatBytes } from '@/utils/format-bytes';
@@ -253,7 +253,7 @@ function AttachmentPreview({
   );
 
   if (!url && !isError) {
-    return <Spinner size={30} />;
+    return <ContentLoading />;
   }
   if (!url) {
     return (

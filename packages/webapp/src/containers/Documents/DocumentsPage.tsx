@@ -1,10 +1,11 @@
-import { Spinner, Tab, Tabs } from '@blueprintjs/core';
+import { Tab, Tabs } from '@blueprintjs/core';
 import { lazy, Suspense, useState } from 'react';
 import intl from 'react-intl-universal';
 import styles from './DocumentsPage.module.scss';
 import { DocumentsTable } from './DocumentsTable';
 import { DocumentsUploader } from './DocumentsUploader';
 import { Can, DashboardInsider, DashboardPageContent } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { AbilitySubject, AttachmentAction } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { FeatureFlags } from '@/constants/featureFlags';
@@ -57,7 +58,7 @@ function DocumentsTabs() {
         id="gmail-invoices"
         title={intl.get('gmail_invoices.title')}
         panel={
-          <Suspense fallback={<Spinner />}>
+          <Suspense fallback={<ContentLoading />}>
             {isGmailOpened && <GmailInvoicesPanel />}
           </Suspense>
         }

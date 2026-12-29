@@ -653,10 +653,6 @@ $dashboard-views-bar-height: 44px;
     flex-direction: column;
     background-color: var(--color-dashboard-fallback-loading-background);
     height: 100%;
-
-    .#{$ns}-spinner {
-      margin: auto;
-    }
   }
 
   &__page-content {

@@ -1,6 +1,7 @@
-import { Classes, Dialog, HTMLTable, Spinner } from '@blueprintjs/core';
+import { Classes, Dialog, HTMLTable } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { ContentLoading } from '@/components/Loading';
 import { useRecurringJournalJournals } from '@/ee/recurring-journals/hooks/query';
 
 export function RecurringJournalGeneratedJournalsDialog({
@@ -28,7 +29,7 @@ export function RecurringJournalGeneratedJournalsDialog({
     >
       <div className={Classes.DIALOG_BODY}>
         {isLoading ? (
-          <Spinner />
+          <ContentLoading />
         ) : (
           <HTMLTable striped interactive style={{ width: '100%' }}>
             <thead>

@@ -2,6 +2,7 @@ import { Intent } from '@blueprintjs/core';
 import { useEffect, useMemo } from 'react';
 import { useLocation, useHistory } from 'react-router-dom';
 import { AppToaster } from '@/components';
+import { AppLoading } from '@/components/Loading';
 import { useAuthSignUpVerify } from '@/hooks/query';
 
 function useQuery() {
@@ -44,5 +45,5 @@ export function EmailConfirmation() {
       });
   }, [token, email, authSignupVerify, history]);
 
-  return null;
+  return <AppLoading />;
 }

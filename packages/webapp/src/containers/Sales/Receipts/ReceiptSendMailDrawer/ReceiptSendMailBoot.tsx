@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import { useSaleReceiptMailState } from '@/hooks/query';
 
 interface ReceiptSendMailState {
@@ -56,7 +56,7 @@ export const ReceiptSendMailBoot = ({ children }: ReceiptSendMailBootProps) => {
   const isLoading = isReceiptMailState;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   const value = {
     receiptId,

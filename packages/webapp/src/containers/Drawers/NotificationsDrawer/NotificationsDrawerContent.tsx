@@ -1,15 +1,9 @@
 // @ts-nocheck
-import {
-  Button,
-  NonIdealState,
-  Spinner,
-  Intent,
-  Tab,
-  Tabs,
-} from '@blueprintjs/core';
+import { Button, NonIdealState, Intent, Tab, Tabs } from '@blueprintjs/core';
 import React, { useState } from 'react';
 import { NotificationItem } from './NotificationItem';
 import styles from './NotificationsDrawer.module.scss';
+import { ContentLoading } from '@/components/Loading';
 import {
   useNotifications,
   useMarkNotificationAsRead,
@@ -50,7 +44,7 @@ export default function NotificationsDrawerContent() {
   if (isLoading) {
     return (
       <div className={styles.loadingContainer}>
-        <Spinner />
+        <ContentLoading />
       </div>
     );
   }

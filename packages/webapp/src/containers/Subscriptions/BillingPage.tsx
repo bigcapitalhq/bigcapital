@@ -1,4 +1,3 @@
-import { Spinner } from '@blueprintjs/core';
 import { keepPreviousData } from '@tanstack/react-query';
 import * as FF from 'fp-ts/function';
 import { useEffect } from 'react';
@@ -9,6 +8,7 @@ import { BillingPageBoot } from './BillingPageBoot';
 import { BillingPageContent } from './BillingPageContent';
 import type { WithAlertActionsProps } from '../Alert/withAlertActions';
 import type { WithDashboardActionsProps } from '../Dashboard/withDashboardActions';
+import { ContentLoading } from '@/components/Loading';
 import { useDashboardMeta } from '@/hooks/query';
 
 interface BillingPageRootProps
@@ -31,7 +31,7 @@ function BillingPageRoot({
   }, [changePreferencesPageTitle]);
 
   if (isLoading) {
-    return <Spinner size={30} />;
+    return <ContentLoading size="page" />;
   }
 
   // Billing is only available on Bigcapital Cloud. Self-hosted installations

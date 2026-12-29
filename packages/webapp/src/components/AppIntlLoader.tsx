@@ -8,6 +8,7 @@ import rtlDetect from 'rtl-detect';
 import { setLocale } from 'yup';
 import { useWatchImmediate } from '../hooks';
 import { AppIntlProvider } from './AppIntlProvider';
+import { AppLoading } from './Loading';
 import { withDashboardActions } from '@/containers/Dashboard/withDashboardActions';
 import { useSplashLoading } from '@/hooks/state';
 
@@ -162,7 +163,7 @@ function AppIntlLoader({ children }) {
 
   return (
     <AppIntlProvider currentLocale={currentLocale} isRTL={isRTL}>
-      {isLoading ? null : children}
+      {isLoading ? <AppLoading /> : children}
     </AppIntlProvider>
   );
 }

@@ -10,12 +10,174 @@
       content="SimrikBooks Financial Management Software"
     />
     <link rel="manifest" href="/manifest.json" />
-    <script type="module" src="/public/preload-theme.js"></script>
     <title>SimrikBooks</title>
+    <!--
+      The startup screen. `AppLoading.tsx` uses the same classes and logo, so
+      nothing moves when the app takes over. Kept here to show before any
+      stylesheet or script of the app is ready.
+    -->
+    <style>
+      .app-loading {
+        --app-loading-text: #0045ba;
+        --app-loading-stripe: #004dd0;
+        --app-loading-track: rgba(0, 77, 208, 0.12);
+        position: fixed;
+        inset: 0;
+        z-index: 39;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        padding: 20px;
+        background: #fff;
+      }
+      .bp6-dark .app-loading {
+        --app-loading-text: #fff;
+        --app-loading-stripe: #8cc5ff;
+        --app-loading-track: rgba(255, 255, 255, 0.14);
+        background: #0c0c0d;
+      }
+      .app-loading__logo {
+        width: 228px;
+        height: 32px;
+        max-width: 100%;
+      }
+      .app-loading__a {
+        fill: var(--app-loading-stripe);
+      }
+      .app-loading__b {
+        fill: #2d95fd;
+      }
+      .app-loading__text {
+        fill: var(--app-loading-text);
+      }
+      .app-loading__track {
+        width: 140px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: var(--app-loading-track);
+      }
+      .app-loading__bar {
+        width: 40%;
+        height: 100%;
+        border-radius: inherit;
+        background: #2d95fd;
+        animation: app-loading-bar 1400ms ease-in-out infinite;
+      }
+      .app-loading__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      /* Placed out of the flow, so the logo doesn't move when it shows up. */
+      .app-loading__slow {
+        position: absolute;
+        top: calc(50% + 56px);
+        padding: 0 20px;
+        color: #737373;
+        font-size: 14px;
+        text-align: center;
+      }
+      .bp6-dark .app-loading__slow {
+        color: #9a9aa1;
+      }
+      .app-loading__slow button {
+        padding: 4px;
+        border: 0;
+        background: none;
+        color: #004dd0;
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .bp6-dark .app-loading__slow button {
+        color: #5aa9ff;
+      }
+      @keyframes app-loading-bar {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading__bar {
+          width: 100%;
+          opacity: 0.5;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <script>
+      // Runs before anything is shown, so dark mode never flashes white.
+      // Light is the default; dark applies only when explicitly saved.
+      (function () {
+        var dark = false;
+        try {
+          dark =
+            !window.location.pathname.startsWith('/payment') &&
+            localStorage.getItem('theme') === 'dark';
+        } catch (error) {
+          // Storage can be blocked.
+        }
+        document.documentElement.classList.toggle('bp6-dark', dark);
+        document.body.classList.toggle('bp6-dark', dark);
+      })();
+    </script>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="app-loading-logo" viewBox="0 0 309.09 42.89">
+        <path
+          class="app-loading__b"
+          fill-rule="evenodd"
+          d="M56,3.16,61.33,8.5,31.94,37.9l-5.35-5.35Z"
+          transform="translate(-0.14 -3.16)"
+        />
+        <path
+          class="app-loading__a"
+          fill-rule="evenodd"
+          d="M29.53,6.94l5.35,5.34L5.49,41.67.14,36.33l15.8-15.8Z"
+          transform="translate(-0.14 -3.16)"
+        />
+        <path
+          class="app-loading__text"
+          fill-rule="evenodd"
+          d="M81.11 28.39H87.59Q87.73 29.77 88.55 30.5Q89.37 31.23 90.68 31.23Q92.04 31.23 92.82 30.61Q93.6 29.99 93.6 28.88Q93.6 27.96 92.98 27.35Q92.36 26.75 91.45 26.36Q90.54 25.97 88.87 25.47Q86.45 24.72 84.92 23.97Q83.39 23.23 82.29 21.77Q81.19 20.31 81.19 17.96Q81.19 14.48 83.71 12.5Q86.24 10.53 90.29 10.53Q94.42 10.53 96.95 12.5Q99.47 14.48 99.65 18H93.07Q93 16.79 92.18 16.09Q91.36 15.4 90.08 15.4Q88.98 15.4 88.3 15.99Q87.63 16.57 87.63 17.68Q87.63 18.89 88.76 19.56Q89.9 20.24 92.32 21.02Q94.74 21.84 96.25 22.59Q97.77 23.33 98.87 24.76Q99.97 26.18 99.97 28.42Q99.97 30.56 98.89 32.3Q97.8 34.04 95.74 35.08Q93.67 36.11 90.86 36.11Q88.12 36.11 85.95 35.22Q83.78 34.33 82.48 32.58Q81.19 30.84 81.11 28.39ZM103.14 10.67Q103.14 9.25 104.15 8.3Q105.17 7.36 106.77 7.36Q108.33 7.36 109.35 8.3Q110.36 9.25 110.36 10.67Q110.36 12.06 109.35 13Q108.33 13.94 106.77 13.94Q105.17 13.94 104.15 13Q103.14 12.06 103.14 10.67ZM109.79 16.01V35.86H103.71V16.01ZM147.61 24.26V35.86H141.56V25.08Q141.56 23.16 140.55 22.11Q139.53 21.06 137.76 21.06Q135.98 21.06 134.96 22.11Q133.95 23.16 133.95 25.08V35.86H127.9V25.08Q127.9 23.16 126.89 22.11Q125.87 21.06 124.09 21.06Q122.31 21.06 121.3 22.11Q120.29 23.16 120.29 25.08V35.86H114.2V16.01H120.29V18.5Q121.21 17.25 122.71 16.52Q124.2 15.79 126.09 15.79Q128.33 15.79 130.09 16.75Q131.85 17.71 132.85 19.49Q133.88 17.86 135.66 16.82Q137.44 15.79 139.53 15.79Q143.23 15.79 145.42 18.03Q147.61 20.27 147.61 24.26ZM164.19 15.79V22.23H162.52Q160.24 22.23 159.1 23.21Q157.96 24.19 157.96 26.64V35.86H151.88V16.01H157.96V19.31Q159.03 17.68 160.63 16.73Q162.23 15.79 164.19 15.79ZM166.54 10.67Q166.54 9.25 167.55 8.3Q168.57 7.36 170.17 7.36Q171.73 7.36 172.75 8.3Q173.76 9.25 173.76 10.67Q173.76 12.06 172.75 13Q171.73 13.94 170.17 13.94Q168.57 13.94 167.55 13Q166.54 12.06 166.54 10.67ZM173.19 16.01V35.86H167.11V16.01ZM189.74 35.86 183.69 27.53V35.86H177.6V9.53H183.69V24.08L189.7 16.01H197.21L188.95 25.97L197.28 35.86Z"
+          transform="translate(-0.14 -3.16)"
+        />
+        <path
+          class="app-loading__text"
+          fill-rule="evenodd"
+          d="M219.52 29.06Q219.52 32.19 217.33 34.03Q215.14 35.86 211.23 35.86H199.59V10.88H210.83Q214.64 10.88 216.79 12.63Q218.95 14.37 218.95 17.36Q218.95 19.56 217.79 21.02Q216.63 22.48 214.71 23.05Q216.88 23.51 218.2 25.2Q219.52 26.89 219.52 29.06ZM205.68 20.99H209.66Q211.15 20.99 211.96 20.33Q212.76 19.67 212.76 18.39Q212.76 17.11 211.96 16.43Q211.15 15.76 209.66 15.76H205.68ZM213.36 28.24Q213.36 26.93 212.49 26.18Q211.62 25.43 210.09 25.43H205.68V30.95H210.16Q211.69 30.95 212.52 30.25Q213.36 29.56 213.36 28.24ZM221.83 25.93Q221.83 22.87 223.18 20.54Q224.53 18.21 226.88 16.97Q229.23 15.72 232.15 15.72Q235.06 15.72 237.41 16.97Q239.76 18.21 241.11 20.54Q242.46 22.87 242.46 25.93Q242.46 28.99 241.09 31.32Q239.72 33.65 237.36 34.9Q234.99 36.14 232.07 36.14Q229.16 36.14 226.83 34.9Q224.5 33.65 223.16 31.34Q221.83 29.03 221.83 25.93ZM236.27 25.93Q236.27 23.55 235.08 22.27Q233.89 20.99 232.15 20.99Q230.37 20.99 229.19 22.25Q228.02 23.51 228.02 25.93Q228.02 28.32 229.18 29.6Q230.33 30.88 232.07 30.88Q233.82 30.88 235.05 29.6Q236.27 28.32 236.27 25.93ZM244.49 25.93Q244.49 22.87 245.84 20.54Q247.2 18.21 249.54 16.97Q251.89 15.72 254.81 15.72Q257.73 15.72 260.08 16.97Q262.42 18.21 263.78 20.54Q265.13 22.87 265.13 25.93Q265.13 28.99 263.76 31.32Q262.39 33.65 260.02 34.9Q257.66 36.14 254.74 36.14Q251.82 36.14 249.49 34.9Q247.16 33.65 245.83 31.34Q244.49 29.03 244.49 25.93ZM258.94 25.93Q258.94 23.55 257.75 22.27Q256.55 20.99 254.81 20.99Q253.03 20.99 251.86 22.25Q250.68 23.51 250.68 25.93Q250.68 28.32 251.84 29.6Q253 30.88 254.74 30.88Q256.48 30.88 257.71 29.6Q258.94 28.32 258.94 25.93ZM280.5 35.86 274.45 27.53V35.86H268.37V9.53H274.45V24.08L280.46 16.01H287.97L279.71 25.97L288.04 35.86ZM289.29 29.35H295.3Q295.41 30.38 296.26 31.02Q297.11 31.66 298.36 31.66Q299.5 31.66 300.12 31.22Q300.74 30.77 300.74 30.06Q300.74 29.2 299.85 28.8Q298.96 28.39 296.97 27.89Q294.84 27.39 293.41 26.84Q291.99 26.29 290.96 25.1Q289.93 23.9 289.93 21.88Q289.93 20.17 290.87 18.76Q291.81 17.36 293.64 16.54Q295.48 15.72 298 15.72Q301.74 15.72 303.89 17.57Q306.04 19.42 306.36 22.48H300.74Q300.6 21.45 299.83 20.84Q299.07 20.24 297.82 20.24Q296.76 20.24 296.19 20.65Q295.62 21.06 295.62 21.77Q295.62 22.62 296.53 23.05Q297.43 23.48 299.35 23.9Q301.56 24.47 302.95 25.02Q304.34 25.58 305.38 26.8Q306.43 28.03 306.47 30.09Q306.47 31.84 305.49 33.21Q304.51 34.58 302.68 35.36Q300.85 36.14 298.43 36.14Q295.83 36.14 293.8 35.25Q291.78 34.36 290.6 32.82Q289.43 31.27 289.29 29.35Z"
+          transform="translate(-0.14 -3.16)"
+        />
+      </symbol>
+    </svg>
+    <noscript>
+      <style>
+        .app-loading {
+          display: none;
+        }
+      </style>
+      You need to enable JavaScript to run this app.
+    </noscript>
+    <div id="root">
+      <div class="app-loading" role="status">
+        <svg class="app-loading__logo" aria-hidden="true">
+          <use href="#app-loading-logo" />
+        </svg>
+        <div class="app-loading__track">
+          <div class="app-loading__bar"></div>
+        </div>
+        <span class="app-loading__label">Loading</span>
+      </div>
+    </div>
     <div id="nprogress"></div>
     <link
       rel="stylesheet"

@@ -1,4 +1,3 @@
-import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import React, { Suspense, lazy } from 'react';
 import { Redirect } from 'react-router-dom';
@@ -16,6 +15,7 @@ import { BankFeedBulkActionsProvider } from './components/BankFeedBulkAction';
 import type { WithBankingProps } from '../withBanking';
 import { DashboardPageContent } from '@/components';
 import { AppContentShell } from '@/components/AppShell';
+import { ContentLoading } from '@/components/Loading';
 import { CashFlowDrawers } from '@/containers/CashFlow/CashFlowDrawers';
 
 interface AccountTransactionsListRootProps
@@ -53,7 +53,7 @@ function AccountTransactionsMain() {
       <DashboardPageContent>
         <AccountTransactionsFilterTabs />
 
-        <Suspense fallback={<Spinner size={30} />}>
+        <Suspense fallback={<ContentLoading />}>
           <AccountTransactionsContent />
         </Suspense>
       </DashboardPageContent>

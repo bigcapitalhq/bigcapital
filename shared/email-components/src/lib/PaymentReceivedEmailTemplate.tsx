@@ -44,7 +44,7 @@ export const PaymentReceivedEmailTemplate: React.FC<
   preview,
 
   // # Company
-  companyName = 'Bigcapital, Inc.',
+  companyName = 'SimrikBooks',
   companyLogoUri,
 
   // # Payment #

@@ -5,7 +5,6 @@ export default function TablePage() {
   const {
     table: { page },
     props: {
-      spinnerProps,
       loading,
       TableRowsRenderer,
       TableLoadingRenderer,
@@ -14,7 +13,7 @@ export default function TablePage() {
   } = useContext(TableContext);
 
   if (loading) {
-    return <TableLoadingRenderer spinnerProps={spinnerProps} />;
+    return <TableLoadingRenderer />;
   }
   if (page.length === 0) {
     return <TableNoResultsRowRenderer />;

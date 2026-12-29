@@ -134,7 +134,6 @@ $ns: bp6;
   --color-app-body: var(--color-surface-grouped);
 
   // Splash screen.
-  --color-splash-screen-background: var(--color-surface-grouped);
 
   // Main Dashboard.
   --color-dashboard-insider-background: var(--color-surface-grouped);
@@ -477,7 +476,6 @@ $pt-popover-box-shadow: var(--shadow-popover);
   --color-app-body: var(--color-surface-grouped);
 
   // Splash screen.
-  --color-splash-screen-background: var(--color-surface-grouped);
 
   // Main Dashboard.
   --color-dashboard-insider-background: var(--color-surface-grouped);
@@ -755,7 +753,6 @@ $form-check-input-checked-bg-image: url("data:image/svg+xml,<svg xmlns='http://w
 $form-check-input-indeterminate-bg-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' x='0px' y='0px' viewBox='0 0 16 16' enable-background='new 0 0 16 16' xml:space='preserve'><g id='small_tick_1_'><g><path fill='#{$form-check-input-checked-color}' fill-rule='evenodd' clip-rule='evenodd' d='M11,7H5C4.45,7,4,7.45,4,8c0,0.55,0.45,1,1,1h6c0.55,0,1-0.45,1-1C12,7.45,11.55,7,11,7z'/></g></g></svg>") !default;
 
 // z-indexs
-$zindex-dashboard-splash-screen: 39;
 $zindex-toast: 40;
 
 // Controls

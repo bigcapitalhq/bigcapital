@@ -26,18 +26,18 @@ export class SendInviteUsersMailMessage {
     invite: ModelObject<UserInvite>,
   ) {
     const tenant = await this.tenancyContext.getTenant(true);
-    const root = path.join(global.__images_dirname, '/bigcapital.png');
+    const root = path.join(global.__images_dirname, '/simrikbooks.png');
     const baseURL = this.configService.get('app.baseUrl');
 
     const mail = new Mail()
-      .setSubject(`${fromUser.firstName} has invited you to join a Bigcapital`)
+      .setSubject(`${fromUser.firstName} has invited you to join SimrikBooks`)
       .setView('mail/UserInvite.html')
       .setTo(invite.email)
       .setAttachments([
         {
-          filename: 'bigcapital.png',
+          filename: 'simrikbooks.png',
           path: root,
-          cid: 'bigcapital_logo',
+          cid: 'simrikbooks_logo',
         },
       ])
       .setData({

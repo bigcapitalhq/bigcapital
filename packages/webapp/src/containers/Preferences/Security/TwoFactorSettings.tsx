@@ -4,7 +4,6 @@ import {
   FormGroup,
   InputGroup,
   Intent,
-  Spinner,
   Tag,
 } from '@blueprintjs/core';
 import {
@@ -16,6 +15,7 @@ import React, { useEffect, useState } from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import { AppToaster } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { TwoFactorManualKey } from '@/containers/TwoFactor/TwoFactorManualKey';
 import { TwoFactorQrCode } from '@/containers/TwoFactor/TwoFactorQrCode';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
@@ -141,7 +141,7 @@ export function TwoFactorSettings() {
   };
 
   if (isLoading || !status) {
-    return <Spinner size={30} />;
+    return <ContentLoading />;
   }
 
   return (

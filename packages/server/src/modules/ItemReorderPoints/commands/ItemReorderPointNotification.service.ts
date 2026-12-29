@@ -179,7 +179,7 @@ export class ItemReorderPointNotificationService {
     const itemUrl = `${baseUrl}/items/${item.id}/edit`;
     const logoPath = path.join(
       global.__images_dirname || '',
-      '/bigcapital.png',
+      '/simrikbooks.png',
     );
 
     const mail = new Mail()
@@ -188,9 +188,9 @@ export class ItemReorderPointNotificationService {
       .setTo(recipient)
       .setAttachments([
         {
-          filename: 'bigcapital.png',
+          filename: 'simrikbooks.png',
           path: logoPath,
-          cid: 'bigcapital_logo',
+          cid: 'simrikbooks_logo',
         },
       ])
       .setData({

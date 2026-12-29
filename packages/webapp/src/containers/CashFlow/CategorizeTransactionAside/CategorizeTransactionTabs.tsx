@@ -1,14 +1,15 @@
-import { Spinner, Tab, Tabs } from '@blueprintjs/core';
+import { Tab, Tabs } from '@blueprintjs/core';
 import { isEmpty } from 'lodash';
 import React from 'react';
 import { CategorizeTransactionContent } from '../CategorizeTransaction/drawers/CategorizeTransactionDrawer/CategorizeTransactionContent';
-import { useCategorizeTransactionTabsBoot } from './CategorizeTransactionTabsBoot';
 import styles from './CategorizeTransactionTabs.module.scss';
+import { useCategorizeTransactionTabsBoot } from './CategorizeTransactionTabsBoot';
 import {
   MatchingBankTransaction,
   PerfectMatchBankTransaction,
 } from './MatchingTransaction';
 import { findNearestAmountMatch } from './utils';
+import { ContentLoading } from '@/components/Loading';
 import { useGetBankTransactionsMatches } from '@/hooks/query/banking';
 
 export function CategorizeTransactionTabs() {
@@ -22,7 +23,7 @@ export function CategorizeTransactionTabs() {
   // Wait for the matches to decide the default tab, since
   // `defaultSelectedTabId` is only read on mount.
   if (isLoading) {
-    return <Spinner size={40} />;
+    return <ContentLoading />;
   }
   const matches: Array<any> = [
     ...(matchingTransactions?.perfectMatches ?? []),

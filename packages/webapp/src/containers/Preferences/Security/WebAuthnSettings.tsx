@@ -4,7 +4,6 @@ import {
   FormGroup,
   InputGroup,
   Intent,
-  Spinner,
   Tag,
 } from '@blueprintjs/core';
 import {
@@ -18,6 +17,7 @@ import intl from 'react-intl-universal';
 import styled from 'styled-components';
 import type { WebAuthnCredential } from '@bigcapital/sdk-ts';
 import { AppToaster } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { TwoFactorRecoveryCodes } from '@/containers/TwoFactor/TwoFactorRecoveryCodes';
 import {
   getTwoFactorErrorMessage,
@@ -358,7 +358,7 @@ export function WebAuthnSettings() {
   };
 
   if (isLoading) {
-    return <Spinner size={30} />;
+    return <ContentLoading />;
   }
 
   return (

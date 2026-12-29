@@ -1,5 +1,5 @@
 import { useChat } from '@ai-sdk/react';
-import { Button, Spinner } from '@blueprintjs/core';
+import { Button } from '@blueprintjs/core';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import classnames from 'classnames';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { AiAssistantThread } from './AiAssistantThread';
 import { stripHistoricalToolParts } from './utils';
 import { Icon } from '@/components';
 import { DashboardInsider } from '@/components/Dashboard';
+import { ContentLoading } from '@/components/Loading';
 import {
   useAiAssistantStatus,
   useCreateAiConversation,
@@ -179,7 +180,7 @@ export function AiAssistantPage() {
     return (
       <DashboardInsider name="ai-assistant">
         <div className={styles.loading}>
-          <Spinner size={36} />
+          <ContentLoading size="page" />
         </div>
       </DashboardInsider>
     );

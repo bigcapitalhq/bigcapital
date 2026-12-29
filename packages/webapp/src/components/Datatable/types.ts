@@ -181,7 +181,6 @@ export interface DataTableProps<D extends object = any> {
   size?: string | null;
   styleName?: string;
   className?: string;
-  spinnerProps?: Record<string, any>;
   noResults?: ReactNode;
   expandToggleColumn?: number;
   expandColumnSpace?: number;
@@ -198,7 +197,7 @@ export interface DataTableProps<D extends object = any> {
   TableTBodyRenderer?: Renderer<{ children?: ReactNode }>;
   TablePaginationRenderer?: Renderer;
   TableFooterRenderer?: Renderer;
-  TableLoadingRenderer?: Renderer<{ spinnerProps?: Record<string, any> }>;
+  TableLoadingRenderer?: Renderer<object>;
   TableRowsRenderer?: Renderer;
   TableRowRenderer?: Renderer<{
     row: Row<D>;
@@ -241,7 +240,7 @@ export type ResolvedDataTableProps<D extends object = any> = Omit<
   TableTBodyRenderer: Renderer<{ children?: ReactNode }>;
   TablePaginationRenderer: Renderer;
   TableFooterRenderer: Renderer;
-  TableLoadingRenderer: Renderer<{ spinnerProps?: Record<string, any> }>;
+  TableLoadingRenderer: Renderer<object>;
   TableRowsRenderer: Renderer;
   TableRowRenderer: Renderer<{
     row: Row<D>;

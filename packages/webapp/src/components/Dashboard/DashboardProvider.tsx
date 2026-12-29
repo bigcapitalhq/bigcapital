@@ -2,6 +2,7 @@ import { Intent } from '@blueprintjs/core';
 import React, { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import { DashboardAbilityProvider, AppToaster } from '../../components';
+import { AppLoading } from '../Loading';
 import { useDashboardMetaBoot } from './DashboardBoot';
 
 interface DashboardProviderProps {
@@ -34,7 +35,7 @@ export default function DashboardProvider({
 
   // Avoid display any dashboard component before complete booting.
   if (isLoading) {
-    return null;
+    return <AppLoading />;
   }
   return <DashboardAbilityProvider>{children}</DashboardAbilityProvider>;
 }

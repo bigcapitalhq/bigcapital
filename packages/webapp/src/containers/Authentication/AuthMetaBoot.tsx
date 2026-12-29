@@ -1,6 +1,6 @@
-import { Spinner } from '@blueprintjs/core';
 import { createContext, ReactNode, useContext } from 'react';
 import styled from 'styled-components';
+import { ContentLoading } from '@/components/Loading';
 import { useAuthMetadata } from '@/hooks/query';
 
 export interface AuthMetaBootState {
@@ -48,7 +48,7 @@ function AuthMetaBootProvider({
   if (isAuthMetaLoading) {
     return (
       <SpinnerRoot>
-        <Spinner size={30} />
+        <ContentLoading />
       </SpinnerRoot>
     );
   }

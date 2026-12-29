@@ -1,5 +1,5 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
+import { ContentLoading } from '@/components/Loading';
 import {
   GetPdfTemplateBrandingStateResponse,
   GetPdfTemplateResponse,
@@ -44,7 +44,7 @@ export const BrandingTemplateBoot = ({
     isPdfTemplateLoading || isBrandingTemplateLoading || !brandingTemplateState;
 
   if (isLoading) {
-    return <Spinner size={20} />;
+    return <ContentLoading />;
   }
   const value = {
     templateId,

@@ -1,4 +1,4 @@
-import { Intent, Spinner, Text } from '@blueprintjs/core';
+import { Intent, Text } from '@blueprintjs/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { useBillingPageBoot } from './BillingPageBoot';
 import styles from './BillingPageContent.module.scss';
 import { Subscription } from './BillingSubscription';
 import { AppToaster, Box, Group } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { NS } from '@/constants/classes';
 import {
   subscriptionKeys,
@@ -69,7 +70,7 @@ export function BillingPageContent() {
   ]);
 
   if (isLoading) {
-    return <Spinner size={30} />;
+    return <ContentLoading />;
   }
 
   return (

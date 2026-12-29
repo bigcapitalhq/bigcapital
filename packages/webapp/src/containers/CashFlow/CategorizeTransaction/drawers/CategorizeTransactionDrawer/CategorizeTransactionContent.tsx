@@ -1,10 +1,10 @@
-import { Spinner } from '@blueprintjs/core';
 import * as FF from 'fp-ts/function';
 import { Suspense } from 'react';
 import styled from 'styled-components';
 import { CategorizeTransactionBoot } from './CategorizeTransactionBoot';
 import { CategorizeTransactionForm } from './CategorizeTransactionForm';
 import type { WithBankingProps } from '@/containers/CashFlow/withBanking';
+import { ContentLoading } from '@/components/Loading';
 import { withBanking } from '@/containers/CashFlow/withBanking';
 
 interface CategorizeTransactionContentRootProps
@@ -20,7 +20,7 @@ function CategorizeTransactionContentRoot({
       )}
     >
       <CategorizeTransactionDrawerBody>
-        <Suspense fallback={<Spinner size={40} />}>
+        <Suspense fallback={<ContentLoading />}>
           <CategorizeTransactionForm />
         </Suspense>
       </CategorizeTransactionDrawerBody>

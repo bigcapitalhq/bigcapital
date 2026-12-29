@@ -1,7 +1,7 @@
-import { Spinner } from '@blueprintjs/core';
 import React, { createContext, useContext } from 'react';
 import type { ImportPreview } from './_types';
 import { Box } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { useImportFilePreview } from '@/hooks/query/import';
 
 interface ImportFilePreviewBootContextValue {
@@ -54,7 +54,7 @@ export const ImportFilePreviewBootProvider = ({
     <ImportFilePreviewBootContext.Provider value={value}>
       {isImportPreviewLoading ? (
         <Box style={{ padding: '2rem', textAlign: 'center' }}>
-          <Spinner size={26} />
+          <ContentLoading />
         </Box>
       ) : (
         <>{children}</>

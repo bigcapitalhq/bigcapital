@@ -1,8 +1,8 @@
-import { Spinner } from '@blueprintjs/core';
 import { SendMailViewPreviewPdfIframe } from '../SendMailViewDrawer/SendMailViewPreviewPdfIframe';
 import { EstimateSendMailPreviewHeader } from './EstimateSendMailPreviewHeader';
 import { Stack } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
+import { ContentLoading } from '@/components/Loading';
 import { useGetSaleEstimateHtml } from '@/hooks/query';
 
 export function EstimateSendPdfPreviewConnected() {
@@ -21,8 +21,8 @@ function EstimateSendPdfPreviewIframe() {
   const { payload } = useDrawerContext();
   const { data, isLoading } = useGetSaleEstimateHtml(payload?.estimateId);
 
-  if (isLoading && data) {
-    return <Spinner size={20} />;
+  if (isLoading) {
+    return <ContentLoading />;
   }
   const iframeSrcDoc = data?.htmlContent;
 

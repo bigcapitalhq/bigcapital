@@ -1,7 +1,8 @@
-import { Classes, Dialog, HTMLTable, Spinner } from '@blueprintjs/core';
+import { Classes, Dialog, HTMLTable } from '@blueprintjs/core';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useRecurringInvoiceFormContext } from './RecurringInvoiceFormProvider';
+import { ContentLoading } from '@/components/Loading';
 import { useRecurringInvoiceInvoices } from '@/hooks/query';
 
 export function RecurringInvoiceGeneratedInvoicesDialog({
@@ -28,7 +29,7 @@ export function RecurringInvoiceGeneratedInvoicesDialog({
     >
       <div className={Classes.DIALOG_BODY}>
         {isLoading ? (
-          <Spinner />
+          <ContentLoading />
         ) : (
           <HTMLTable striped interactive style={{ width: '100%' }}>
             <thead>

@@ -256,7 +256,6 @@ DataTable.defaultProps = {
   hideTableHeader: false,
 
   size: null,
-  spinnerProps: { size: 30 },
 
   expandToggleColumn: 1,
   expandColumnSpace: 0.8,

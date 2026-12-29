@@ -2,6 +2,7 @@ import { Tab } from '@blueprintjs/core';
 import { lazy } from 'react';
 import { Suspense } from 'react';
 import { SendMailViewPreviewTabs } from '../../Estimates/SendMailViewDrawer/SendMailViewPreviewTabs';
+import { ContentLoading } from '@/components/Loading';
 
 const CreditNoteSendPdfPreviewConnected = lazy(() =>
   import('./CreditNoteSendPdfPreviewConnected').then((module) => ({
@@ -21,7 +22,7 @@ export function CreditNoteSendMailPreviewTabs() {
         id={'email-preview'}
         title={'Email preview'}
         panel={
-          <Suspense>
+          <Suspense fallback={<ContentLoading />}>
             <CreditNoteSendMailReceiptPreview />
           </Suspense>
         }
@@ -30,7 +31,7 @@ export function CreditNoteSendMailPreviewTabs() {
         id="pdf-document"
         title={'PDF document'}
         panel={
-          <Suspense>
+          <Suspense fallback={<ContentLoading />}>
             <CreditNoteSendPdfPreviewConnected />
           </Suspense>
         }

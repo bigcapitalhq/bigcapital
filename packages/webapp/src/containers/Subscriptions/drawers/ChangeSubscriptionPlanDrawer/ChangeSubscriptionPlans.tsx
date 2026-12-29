@@ -1,10 +1,11 @@
-import { Intent, Spinner } from '@blueprintjs/core';
+import { Intent } from '@blueprintjs/core';
 import { useBillingPageBoot } from '../../BillingPageBoot';
 import {
   SubscriptionPlan,
   SubscriptionPlansPeriod,
 } from '../../component/SubscriptionPlan';
 import { AppToaster, Group } from '@/components';
+import { ContentLoading } from '@/components/Loading';
 import { DRAWERS } from '@/constants/drawers';
 import {
   useChangeSubscriptionPlan,
@@ -46,7 +47,7 @@ export function ChangeSubscriptionPlans({
   };
 
   if (isLoading) {
-    return <Spinner size={30} />;
+    return <ContentLoading />;
   }
 
   const plans = data?.plans || [];
