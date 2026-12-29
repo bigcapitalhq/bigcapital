@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
   PutObjectCommand,
@@ -51,6 +52,22 @@ export class S3StorageService {
         Body: upload.body,
         ContentType: upload.contentType,
       }),
+    );
+  }
+
+  /** Reads an object directly into memory for server-side processing. */
+  public async getObjectBuffer(key: string): Promise<Buffer> {
+    const { Body } = await this.s3Client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
+    if (!Body) throw new Error('S3 returned no object body.');
+    return Buffer.from(await Body.transformToByteArray());
+  }
+
+  /** Deletes a single object and propagates failures to callers that retry cleanup. */
+  public async deleteObject(key: string): Promise<void> {
+    await this.s3Client.send(
+      new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
     );
   }
 

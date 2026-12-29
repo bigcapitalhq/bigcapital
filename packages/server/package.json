@@ -124,6 +124,7 @@
     "passport-headerapikey": "^1.2.2",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
+    "pdf-lib": "^1.17.1",
     "plaid": "^10.3.0",
     "pluralize": "^8.0.0",
     "posthog-node": "^4.3.2",
