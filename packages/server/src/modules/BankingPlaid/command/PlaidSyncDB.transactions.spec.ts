@@ -203,6 +203,23 @@ describe('PlaidSyncDb', () => {
       });
     });
 
+    /** Verifies that only the new transaction emits a creation event. */
+    it('updates stored transactions and creates new ones in the same sync', async () => {
+      const { syncDb, transactions, createdEvents } = createSync();
+      await syncDb.syncAccountsTransactions([plaidTransaction('tx-1')]);
+
+      await syncDb.syncAccountsTransactions([
+        plaidTransaction('tx-2', { amount: 50 }),
+        plaidTransaction('tx-1', { amount: 120 }),
+      ]);
+
+      expect(transactions).toMatchObject([
+        { id: 1, plaidTransactionId: 'tx-1', amount: -120 },
+        { plaidTransactionId: 'tx-2', amount: -50 },
+      ]);
+      expect(createdEvents()).toBe(2);
+    });
+
     it('leaves categorized, matched and excluded transactions as they are', async () => {
       const { syncDb, transactions } = createSync();
 

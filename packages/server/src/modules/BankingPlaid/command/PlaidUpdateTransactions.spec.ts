@@ -6,6 +6,7 @@ const transaction = (transactionId: string) =>
 
 const createService = (syncResponse: any) => {
   const plaidSync = {
+    syncPlaidItemInstitution: jest.fn().mockResolvedValue(undefined),
     syncBankAccounts: jest.fn(() => Promise.resolve()),
     syncRemoveTransactions: jest.fn(() => Promise.resolve()),
     syncAccountsTransactions: jest.fn(() => Promise.resolve()),

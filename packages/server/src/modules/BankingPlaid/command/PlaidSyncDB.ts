@@ -174,27 +174,18 @@ export class PlaidSyncDb {
     const storedByPlaidId = keyBy(storedTransactions, 'plaidTransactionId');
 
     await bluebird.map(
-      uncategorizedTransDTOs.filter(
-        (dto) => storedByPlaidId[dto.plaidTransactionId],
-      ),
-      (uncategoriedDTO) =>
-        this.updateSyncedTransaction(
-          storedByPlaidId[uncategoriedDTO.plaidTransactionId],
-          uncategoriedDTO,
+      uncategorizedTransDTOs,
+      /** Updates a stored transaction or creates a new one in this batch. */
+      async (dto) => {
+        const storedTransaction = storedByPlaidId[dto.plaidTransactionId];
+        if (storedTransaction) {
+          return this.updateSyncedTransaction(storedTransaction, dto, trx);
+        }
+        await this.createUncategorizedTransaction.create(
+          { ...dto, batch },
           trx,
-        ),
-      { concurrency: 1 },
-    );
-    // Creating account transaction queue.
-    await bluebird.map(
-      uncategorizedTransDTOs.filter(
-        (dto) => !storedByPlaidId[dto.plaidTransactionId],
-      ),
-      (uncategoriedDTO) =>
-        this.createUncategorizedTransaction.create(
-          { ...uncategoriedDTO, batch },
-          trx,
-        ),
+        );
+      },
       { concurrency: 1 },
     );
     // Triggers `onPlaidTransactionsSynced` event.
