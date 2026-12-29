@@ -112,16 +112,17 @@ export class CommandManualJournalValidators {
   }
 
   /**
-   * Validate manual journal number unique.
-   * @param {number} tenantId
-   * @param {CreateManualJournalDto | EditManualJournalDto} manualJournalDTO
+   * Checks for duplicate journal numbers including earlier rows in this transaction.
+   * @param journalNumber - Number assigned to the journal.
+   * @param notId - Existing journal to exclude on edit.
    */
   public async validateManualJournalNoUnique(
     journalNumber: string,
     notId?: number,
+    trx?: Knex.Transaction,
   ) {
     const journals = await this.manualJournalModel()
-      .query()
+      .query(trx)
       .where('journal_number', journalNumber)
       .onBuild((builder) => {
         if (notId) {

@@ -52,7 +52,7 @@ export class CreateSaleReceipt {
   ): Promise<SaleReceipt> {
     // Retrieves the payment customer model.
     const paymentCustomer = await this.customerModel()
-      .query()
+      .query(trx)
       .findById(saleReceiptDTO.customerId)
       .throwIfNotFound();
 
@@ -60,10 +60,13 @@ export class CreateSaleReceipt {
     const saleReceiptObj = await this.transformer.transformDTOToModel(
       saleReceiptDTO,
       paymentCustomer,
+      undefined,
+      trx,
     );
     // Validate receipt deposit account existence and type.
     await this.validators.validateReceiptDepositAccountExistence(
       saleReceiptDTO.depositAccountId,
+      trx,
     );
     // Validate items IDs existence on the storage.
     await this.itemsEntriesService.validateItemsIdsExistance(
@@ -82,6 +85,8 @@ export class CreateSaleReceipt {
     if (saleReceiptDTO.receiptNumber) {
       await this.validators.validateReceiptNumberUnique(
         saleReceiptDTO.receiptNumber,
+        undefined,
+        trx,
       );
     }
     // Creates a sale receipt transaction and associated transactions under UOW env.

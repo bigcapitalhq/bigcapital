@@ -1,4 +1,3 @@
-import PromisePool from '@supercharge/promise-pool';
 import { castArray, uniq } from 'lodash';
 import { ExcludeBankTransactionService } from './ExcludeBankTransaction.service';
 import { Injectable } from '@nestjs/common';
@@ -17,14 +16,10 @@ export class ExcludeBankTransactionsService {
   public async excludeBankTransactions(
     bankTransactionIds: Array<number> | number,
   ) {
-    const _bankTransactionIds = uniq(castArray(bankTransactionIds));
-
-    await PromisePool.withConcurrency(1)
-      .for(_bankTransactionIds)
-      .process((bankTransactionId: number) => {
-        return this.excludeBankTransaction.excludeBankTransaction(
-          bankTransactionId,
-        );
-      });
+    for (const bankTransactionId of uniq(castArray(bankTransactionIds))) {
+      await this.excludeBankTransaction.excludeBankTransaction(
+        bankTransactionId,
+      );
+    }
   }
 }

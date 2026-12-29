@@ -31,7 +31,7 @@ export class SaleReceiptCostGLEntries {
     trx?: Knex.Transaction,
   ): Promise<void> => {
     const inventoryCostLotTrans = await this.inventoryCostLotTracker()
-      .query()
+      .query(trx)
       .where('direction', 'OUT')
       .where('transaction_type', 'SaleReceipt')
       .where('cost', '>', 0)

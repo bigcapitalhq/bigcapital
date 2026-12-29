@@ -59,10 +59,12 @@ export class EditSaleReceipt {
       saleReceiptDTO,
       paymentCustomer,
       oldSaleReceipt,
+      trx,
     );
     // Validate receipt deposit account existance and type.
     await this.validators.validateReceiptDepositAccountExistence(
       saleReceiptDTO.depositAccountId,
+      trx,
     );
     // Validate items IDs existance on the storage.
     await this.itemsEntriesService.validateItemsIdsExistance(
@@ -82,6 +84,7 @@ export class EditSaleReceipt {
       await this.validators.validateReceiptNumberUnique(
         saleReceiptDTO.receiptNumber,
         saleReceiptId,
+        trx,
       );
     }
     return { oldSaleReceipt, saleReceiptObj };

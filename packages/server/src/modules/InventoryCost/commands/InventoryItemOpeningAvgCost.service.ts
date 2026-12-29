@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { TenantModelProxy } from '../../System/models/TenantBaseModel';
 import { InventoryCostLotTracker } from '../models/InventoryCostLotTracker';
 
@@ -12,16 +13,22 @@ export class InventoryItemOpeningAvgCostService {
   ) {}
 
   /**
-   * Get items Average cost from specific date from inventory transactions.
+   * Calculates the item's opening quantity and average cost before the closing date.
    * @param {Date} closingDate - Closing date.
    * @param {number} itemId - Item id.
+   * @param {Knex.Transaction} trx - Transaction used to replace the cost lots.
    * @return {Promise<{
    *    averageCost: number,
    *    openingCost: number,
    *    openingQuantity: number,
    * }>}
    */
-  public async getOpeningAverageCost(closingDate: Date, itemId: number) {
+  public async getOpeningAverageCost(
+    closingDate: Date,
+    itemId: number,
+    trx?: Knex.Transaction,
+  ) {
+    /** Aggregates the item's cost lots before the closing date. */
     const commonBuilder = (builder: any) => {
       if (closingDate) {
         builder.where('date', '<', closingDate);
@@ -38,13 +45,13 @@ export class InventoryItemOpeningAvgCostService {
     }
     // Calculates the total inventory total quantity and rate `IN` transactions.
     const inInvSumationOper = this.inventoryCostLotTrackerModel()
-      .query()
+      .query(trx)
       .onBuild(commonBuilder)
       .where('direction', 'IN');
 
     // Calculates the total inventory total quantity and rate `OUT` transactions.
     const outInvSumationOper = this.inventoryCostLotTrackerModel()
-      .query()
+      .query(trx)
       .onBuild(commonBuilder)
       .where('direction', 'OUT');
 

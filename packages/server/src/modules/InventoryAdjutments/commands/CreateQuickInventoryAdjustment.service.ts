@@ -98,7 +98,8 @@ export class CreateQuickInventoryAdjustmentService {
 
   /**
    * Creates a quick inventory adjustment for specific item.
-   * @param {IQuickInventoryAdjustmentDTO} quickAdjustmentDTO - qucik adjustment DTO.
+   * @param {CreateQuickInventoryAdjustmentDto} quickAdjustmentDTO - Quick adjustment DTO.
+   * @param {Knex.Transaction} trx - Optional parent transaction.
    */
   public async createQuickAdjustment(
     quickAdjustmentDTO: CreateQuickInventoryAdjustmentDto,
@@ -106,13 +107,13 @@ export class CreateQuickInventoryAdjustmentService {
   ): Promise<InventoryAdjustment> {
     // Retrieve the adjustment account or throw not found error.
     const _adjustmentAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(quickAdjustmentDTO.adjustmentAccountId)
       .throwIfNotFound();
 
     // Retrieve the item model or throw not found service error.
     const item = await this.itemModel()
-      .query()
+      .query(trx)
       .findById(quickAdjustmentDTO.itemId)
       .throwIfNotFound();
 
@@ -123,8 +124,10 @@ export class CreateQuickInventoryAdjustmentService {
     const invAdjustmentObject =
       await this.transformQuickAdjToModel(quickAdjustmentDTO);
 
-    // Writes inventory adjustment transaction with associated transactions
-    // under unit-of-work envirment.
+    /*
+     * Writes inventory adjustment transaction with associated transactions
+     * under unit-of-work envirment.
+     */
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Triggers `onInventoryAdjustmentCreating` event.
       await this.eventEmitter.emitAsync(

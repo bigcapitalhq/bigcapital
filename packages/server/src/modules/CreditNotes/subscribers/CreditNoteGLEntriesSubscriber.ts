@@ -35,7 +35,7 @@ export class CreditNoteGLEntriesSubscriber {
    * Writes the GL entries once the vendor credit transaction opened.
    * @param {ICreditNoteOpenedPayload} payload
    */
-  @OnEvent(events.creditNote.onOpened)
+  @OnEvent(events.creditNote.onOpened, { suppressErrors: false })
   public async writeGLEntriesOnceCreditNoteOpened({
     creditNote,
     trx,
@@ -68,7 +68,7 @@ export class CreditNoteGLEntriesSubscriber {
    * Edits vendor credit associated GL entries once the transaction edited.
    * @param {ICreditNoteEditedPayload} payload -
    */
-  @OnEvent(events.creditNote.onEdited)
+  @OnEvent(events.creditNote.onEdited, { suppressErrors: false })
   public async editVendorCreditGLEntriesOnceEdited({
     creditNote,
     trx,

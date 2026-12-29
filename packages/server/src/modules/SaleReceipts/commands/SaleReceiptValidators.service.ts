@@ -61,9 +61,12 @@ export class SaleReceiptValidators {
    * Validate whether sale receipt deposit account exists on the storage.
    * @param {number} accountId - Account id.
    */
-  public async validateReceiptDepositAccountExistence(accountId: number) {
+  public async validateReceiptDepositAccountExistence(
+    accountId: number,
+    trx?: Knex.Transaction,
+  ) {
     const depositAccount = await this.accountModel()
-      .query()
+      .query(trx)
       .findById(accountId);
 
     if (!depositAccount) {
@@ -82,9 +85,10 @@ export class SaleReceiptValidators {
   public async validateReceiptNumberUnique(
     receiptNumber: string,
     notReceiptId?: number,
+    trx?: Knex.Transaction,
   ) {
     const saleReceipt = await this.saleReceiptModel()
-      .query()
+      .query(trx)
       .findOne('receipt_number', receiptNumber)
       .onBuild((builder) => {
         if (notReceiptId) {

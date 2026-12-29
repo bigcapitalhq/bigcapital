@@ -44,9 +44,11 @@ export class ManualJournalWriteGLSubscriber {
    * @param {IManualJournalEventCreatedPayload} payload -
    * @return {Promise<void>}
    */
-  @OnEvent(events.manualJournals.onCreated)
-  public async handleJournalNumberIncrement({}: IManualJournalEventCreatedPayload) {
-    await this.manualJournalAutoIncrement.incrementNextJournalNumber();
+  @OnEvent(events.manualJournals.onCreated, { suppressErrors: false })
+  public async handleJournalNumberIncrement({
+    trx,
+  }: IManualJournalEventCreatedPayload) {
+    await this.manualJournalAutoIncrement.incrementNextJournalNumber(trx);
   }
 
   /**

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { FeaturesSettingsDriver } from './FeaturesSettingsDriver';
 import { IFeatureAllItem } from '@/common/types/Features';
 
@@ -29,8 +30,8 @@ export class FeaturesManager {
    * @param {string} feature
    * @returns {Promise<boolean>}
    */
-  public async accessible(feature: string) {
-    return this.drive.accessible(feature);
+  public async accessible(feature: string, trx?: Knex.Transaction) {
+    return this.drive.accessible(feature, trx);
   }
 
   /**

@@ -14,8 +14,8 @@ export class VendorCreditAutoSerialSubscriber {
    * Auto serial increment once vendor credit created.
    * @param {IVendorCreditCreatedPayload} payload -
    */
-  @OnEvent(events.vendorCredit.onCreated)
-  async autoSerialIncrementOnceCreated({}: IVendorCreditCreatedPayload) {
-    await this.vendorCreditIncrementService.incrementSerialNumber();
+  @OnEvent(events.vendorCredit.onCreated, { suppressErrors: false })
+  async autoSerialIncrementOnceCreated({ trx }: IVendorCreditCreatedPayload) {
+    await this.vendorCreditIncrementService.incrementSerialNumber(trx);
   }
 }

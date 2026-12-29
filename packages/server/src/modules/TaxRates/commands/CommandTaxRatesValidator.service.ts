@@ -74,9 +74,13 @@ export class CommandTaxRatesValidators {
    * @param {IItemEntryDTO[]} itemEntriesDTO
    * @throws {ServiceError}
    */
-  public async validateItemEntriesTaxCode(itemEntriesDTO: ItemEntryDto[]) {
+  public async validateItemEntriesTaxCode(
+    itemEntriesDTO: ItemEntryDto[],
+    trx?: Knex.Transaction,
+  ) {
     const isSalesTaxEnabled = await this.featuresManager.accessible(
       Features.SALES_TAX,
+      trx,
     );
     if (!isSalesTaxEnabled) return;
 
@@ -87,7 +91,7 @@ export class CommandTaxRatesValidators {
     if (taxCodes.length === 0) return;
 
     const foundTaxCodes = await this.taxRateModel()
-      .query()
+      .query(trx)
       .whereIn('code', taxCodes);
     const foundCodes = foundTaxCodes.map((tax) => tax.code);
 
@@ -103,9 +107,13 @@ export class CommandTaxRatesValidators {
    * @param {ItemEntryDto[]} itemEntriesDTO
    * @throws {ServiceError}
    */
-  public async validateItemEntriesTaxCodeId(itemEntriesDTO: ItemEntryDto[]) {
+  public async validateItemEntriesTaxCodeId(
+    itemEntriesDTO: ItemEntryDto[],
+    trx?: Knex.Transaction,
+  ) {
     const isSalesTaxEnabled = await this.featuresManager.accessible(
       Features.SALES_TAX,
+      trx,
     );
     if (!isSalesTaxEnabled) return;
 
@@ -116,7 +124,7 @@ export class CommandTaxRatesValidators {
     if (taxRatesIds.length === 0) return;
 
     const foundTaxCodes = await this.taxRateModel()
-      .query()
+      .query(trx)
       .whereIn('id', taxRatesIds);
     const foundTaxRatesIds = foundTaxCodes.map((tax) => tax.id);
 

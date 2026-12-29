@@ -35,18 +35,21 @@ export class DeleteCustomer {
     customerId: number,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    // Retrieve the customer or throw not found service error.
-    const query = this.customerModel().query(trx);
-    const oldCustomer = await query.findById(customerId).throwIfNotFound();
-
-    // Triggers `onCustomerDeleting` event.
-    await this.eventPublisher.emitAsync(events.customers.onDeleting, {
-      customerId,
-      oldCustomer,
-    } as ICustomerDeletingPayload);
-
     // Deletes the customer and associated entities under UOW transaction.
     return this.uow.withTransaction(async (transaction: Knex.Transaction) => {
+      // Retrieve the customer or throw not found service error.
+      const oldCustomer = await this.customerModel()
+        .query(transaction)
+        .findById(customerId)
+        .throwIfNotFound();
+
+      // Triggers `onCustomerDeleting` event.
+      await this.eventPublisher.emitAsync(events.customers.onDeleting, {
+        customerId,
+        oldCustomer,
+        trx: transaction,
+      } as ICustomerDeletingPayload);
+
       // Delete the customer from the storage.
       await this.customerModel()
         .query(transaction)

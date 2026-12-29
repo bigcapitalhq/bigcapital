@@ -12,7 +12,7 @@ export class PaymentReceivedAutoIncrementSubscriber {
    * Handles increment next number of payment receive once be created.
    * @param {IPaymentReceivedCreatedPayload} payload -
    */
-  @OnEvent(events.paymentReceive.onCreated)
+  @OnEvent(events.paymentReceive.onCreated, { suppressErrors: false })
   private async handlePaymentNextNumberIncrement({
     trx,
   }: IPaymentReceivedCreatedPayload) {
