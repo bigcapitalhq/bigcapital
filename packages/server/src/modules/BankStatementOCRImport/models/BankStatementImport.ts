@@ -14,6 +14,14 @@ export enum BankStatementImportStatus {
   Expired = 'expired',
 }
 
+/** Keep the persisted messages stable so older drafts resolve to the same localization codes. */
+export const statementScanErrors = {
+  QUEUE_FAILED: 'Could not queue scan. Retry the statement.',
+  SCAN_FAILED:
+    'Could not scan the statement. Check the document before retrying.',
+  SAVE_SCAN_FAILED: 'Could not save the extracted statement. Retry the scan.',
+} as const;
+
 /** The committed totals and decisions remain stable even if the bank feed later changes. */
 export interface StatementPosting {
   postedCount: number;

@@ -6,11 +6,14 @@ import {
 import {
   BankStatementImport,
   BankStatementImportStatus,
+  statementScanErrors,
 } from '../models/BankStatementImport';
 import type { BankStatementImportRow } from '../models/BankStatementImportRow';
 import type { validateStatement } from '../BankStatementValidation';
 
 type Review = ReturnType<typeof validateStatement>;
+type ScanErrorCode = keyof typeof statementScanErrors;
+const scanErrorCodes = Object.keys(statementScanErrors) as ScanErrorCode[];
 
 export class BankStatementDraftDto extends OmitType(
   BankStatementOCRPreviewDto,
@@ -49,6 +52,15 @@ export class BankStatementDraftDto extends OmitType(
   @ApiProperty()
   postedCount: number;
 
+  @ApiProperty({
+    type: String,
+    enum: scanErrorCodes,
+    nullable: true,
+    description:
+      'Stable identifier for a known scan failure, for localization.',
+  })
+  errorCode: ScanErrorCode | null;
+
   @ApiProperty({ type: String, nullable: true })
   errorMessage: string | null;
 
@@ -71,6 +83,11 @@ export class BankStatementDraftDto extends OmitType(
       postedCount: draft.posting?.postedCount ?? 0,
       rowCount: draft.rowCount,
       revision: draft.revision,
+      errorCode:
+        scanErrorCodes.find(
+          /** Recognize failures recorded before the API exposed error codes. */
+          (code) => statementScanErrors[code] === draft.errorMessage,
+        ) ?? null,
       errorMessage: draft.errorMessage,
       createdAt: draft.createdAt,
       expiresAt: draft.expiresAt,

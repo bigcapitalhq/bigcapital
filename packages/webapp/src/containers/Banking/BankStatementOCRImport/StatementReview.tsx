@@ -1,11 +1,12 @@
-import { Button, Callout, Intent } from '@blueprintjs/core';
+import { Button, Callout, Intent, Tooltip } from '@blueprintjs/core';
 import { ArrowRightIcon, FileLinesIcon } from '@blueprintjs/icons/next';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import {
   errorMessage,
   errorStatus,
   formatAmount,
+  formatStatementDate,
   getSelection,
   t,
   type StatementAccount,
@@ -36,20 +37,22 @@ interface ReviewProps {
   account: StatementAccount;
   onBack: () => void;
   onList: () => void;
+  onPosted: () => void;
+  onEditingChange: (editing: boolean) => void;
   onReload: () => void;
 }
 
-/** Show the same counts and signed net amount in review and confirmation. */
+/** Show the selected counts and signed net amount before posting. */
 function SelectionTotals({ selection }: { selection: StatementSelection }) {
   return (
     <dl className={styles.totals} aria-live="polite">
       <div>
         <dt>{t('selected')}</dt>
-        <dd>{selection.count}</dd>
+        <dd>{t('count', { count: selection.count })}</dd>
       </div>
       <div>
         <dt>{t('skipped')}</dt>
-        <dd>{selection.skipped}</dd>
+        <dd>{t('count', { count: selection.skipped })}</dd>
       </div>
       <div>
         <dt>{t('deposits')}</dt>
@@ -76,7 +79,11 @@ function StatementDetails({ draft }: { draft: BankStatementDraftDto }) {
       {(draft.statementStartDate || draft.statementEndDate) && (
         <span>
           {[draft.statementStartDate, draft.statementEndDate]
-            .filter(Boolean)
+            .filter(
+              /** Keep a single known boundary when the other date is missing. */
+              (date): date is string => !!date,
+            )
+            .map(formatStatementDate)
             .join(' – ')}
         </span>
       )}
@@ -100,6 +107,8 @@ export function StatementReview({
   draft,
   onBack,
   onList,
+  onPosted,
+  onEditingChange,
   onReload,
 }: ReviewProps) {
   const history = useHistory();
@@ -115,11 +124,24 @@ export function StatementReview({
   const [confirmed, setConfirmed] = useState<Set<number>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [page, setPage] = useState<number | null>(null);
+  const editorOpen = editing !== null && !!review && !error;
+
+  useEffect(
+    /** Keep Escape and backdrop clicks from losing a pending row correction. */
+    () => {
+      if (!editorOpen) return;
+      onEditingChange(true);
+      /** Restore drawer dismissal when the row editor is no longer mounted. */
+      return () => onEditingChange(false);
+    },
+    [editorOpen, onEditingChange],
+  );
 
   if (!review || error)
     return <StatementLoading error={error} retry={refetch} back={onList} />;
   const { rows, summary, revision } = review;
   const selection = getSelection(review, confirmed);
+  const selectionHint = selection.count ? undefined : t('NO_SELECTED_ROWS');
   const failure = save.error ?? post.error;
   const status = errorStatus(failure);
   const stale =
@@ -231,7 +253,7 @@ export function StatementReview({
         intent: Intent.SUCCESS,
         message: t('receipt', { count: receipt.postedCount }),
       });
-      onBack();
+      onPosted();
     } catch {
       // The mutation error below keeps the exact request available for a manual retry.
     }
@@ -309,6 +331,7 @@ export function StatementReview({
           <div className={styles.heading}>
             <h2>{t('review_title')}</h2>
             <Button
+              small
               icon={<FileLinesIcon />}
               active={page !== null}
               onClick={toggleDocument}
@@ -316,21 +339,22 @@ export function StatementReview({
               {t(page !== null ? 'hide' : 'original')}
             </Button>
           </div>
-          <StatementDetails draft={draft} />
-          <p>{t(summary.duplicateCount ? 'duplicate_help' : 'review_help')}</p>
-          {notes}
-          {selection.errors.map(
-            /** Surface server blockers before the reviewer reaches the post step. */
-            (code) => (
-              <Callout key={code} intent={Intent.DANGER}>
-                {t(code, {
-                  account: account.currencyCode,
-                  statement: draft.currencyCode ?? '',
-                })}
-              </Callout>
-            ),
-          )}
-          {feedback}
+          <div className={styles.reviewCallouts}>
+            {notes}
+            {selection.errors.map(
+              /** Show other blockers here and explain an empty selection at the disabled action. */
+              (code) =>
+                code !== 'NO_SELECTED_ROWS' && (
+                  <Callout key={code} intent={Intent.DANGER}>
+                    {t(code, {
+                      account: account.currencyCode,
+                      statement: draft.currencyCode ?? '',
+                    })}
+                  </Callout>
+                ),
+            )}
+            {feedback}
+          </div>
         </div>
         <div className={page !== null ? styles.split : undefined}>
           <div className={styles.tablePanel}>
@@ -355,7 +379,6 @@ export function StatementReview({
             />
           )}
         </div>
-        <SelectionTotals selection={selection} />
         <div className={styles.footer}>
           <DiscardStatement
             accountId={account.id}
@@ -364,17 +387,29 @@ export function StatementReview({
             disabled={pending || stale}
           />
           <div className={styles.buttons}>
-            <Button disabled={pending || editing !== null} onClick={onBack}>
+            <Button
+              minimal
+              disabled={pending || editing !== null}
+              onClick={onBack}
+            >
               {t('leave')}
             </Button>
-            <Button
-              intent={Intent.PRIMARY}
-              endIcon={<ArrowRightIcon />}
-              disabled={blocked}
-              onClick={confirm}
+            <Tooltip
+              placement="top"
+              disabled={!selectionHint}
+              content={<span role="tooltip">{selectionHint}</span>}
             >
-              {t('next')}
-            </Button>
+              <span aria-description={selectionHint}>
+                <Button
+                  intent={Intent.PRIMARY}
+                  endIcon={<ArrowRightIcon />}
+                  disabled={blocked}
+                  onClick={confirm}
+                >
+                  {t('next')}
+                </Button>
+              </span>
+            </Tooltip>
           </div>
         </div>
       </div>

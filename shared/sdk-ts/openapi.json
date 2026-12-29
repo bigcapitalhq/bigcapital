@@ -50119,6 +50119,16 @@
           "postedCount": {
             "type": "number"
           },
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "QUEUE_FAILED",
+              "SCAN_FAILED",
+              "SAVE_SCAN_FAILED"
+            ],
+            "nullable": true,
+            "description": "Stable identifier for a known scan failure, for localization."
+          },
           "errorMessage": {
             "type": "string",
             "nullable": true
@@ -50150,6 +50160,7 @@
           "batch",
           "postedAt",
           "postedCount",
+          "errorCode",
           "errorMessage",
           "createdAt",
           "expiresAt"

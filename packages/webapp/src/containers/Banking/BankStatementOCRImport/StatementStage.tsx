@@ -1,6 +1,6 @@
 import { Alert, Button, Callout, Intent, Spinner } from '@blueprintjs/core';
 import { CheckIcon, TrashIcon } from '@blueprintjs/icons/next';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage, t, type StatementAccount } from './statement';
 import styles from './Statement.module.scss';
 import { useDiscardStatement } from '@/hooks/query/banking/statement-imports';
@@ -17,6 +17,15 @@ export function StatementStage({
   step: (typeof stages)[number];
   children: ReactNode;
 }) {
+  const activeStep = useRef<HTMLLIElement>(null);
+  useLayoutEffect(
+    /** Keep keyboard focus in the drawer when advancing removes the previous action. */
+    () => {
+      activeStep.current?.focus();
+    },
+    [step],
+  );
+
   return (
     <section className={step === 'review' ? styles.wide : styles.compact}>
       <ol className={styles.steps} aria-label={t('title')}>
@@ -27,6 +36,8 @@ export function StatementStage({
             return (
               <li
                 key={stage}
+                ref={step === stage ? activeStep : undefined}
+                tabIndex={step === stage ? -1 : undefined}
                 aria-current={step === stage ? 'step' : undefined}
                 className={done ? styles.done : undefined}
               >

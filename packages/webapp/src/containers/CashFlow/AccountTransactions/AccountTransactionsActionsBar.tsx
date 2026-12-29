@@ -63,10 +63,12 @@ import {
   getAddMoneyInOptions,
 } from '@/constants/cashflowOptions';
 import { DialogsName } from '@/constants/dialogs';
+import { DRAWERS } from '@/constants/drawers';
 import { withAlertActions } from '@/containers/Alert/withAlertActions';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { useRefreshCashflowTransactions, useSaveSettings } from '@/hooks/query';
 import { useUpdateBankAccount } from '@/hooks/query/banking';
+import { useDrawerActions } from '@/hooks/state';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useAbilityContext } from '@/hooks/utils';
 
@@ -96,6 +98,7 @@ function AccountTransactionsActionsBarInner({
   const { mutateAsync: saveSettings } = useSaveSettings();
 
   const history = useHistory();
+  const { openDrawer } = useDrawerActions();
   const {
     accountId,
     currentAccount,
@@ -157,7 +160,7 @@ function AccountTransactionsActionsBarInner({
   };
   /** Open the statement uploader and saved scans for this account. */
   function openStatementImports() {
-    history.push(`/bank-accounts/${accountId}/statement-imports`);
+    openDrawer(DRAWERS.BANK_STATEMENT_IMPORT, { accountId });
   }
 
   const importOptions = (

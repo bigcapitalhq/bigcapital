@@ -1,7 +1,12 @@
 import { Button, Intent } from '@blueprintjs/core';
 import { Form, Formik, type FormikErrors } from 'formik';
 import moment from 'moment';
-import { t } from './statement';
+import {
+  formatAmount,
+  formatAmountInput,
+  normalizeAmountInput,
+  t,
+} from './statement';
 import styles from './Statement.module.scss';
 import type {
   BankStatementDraftRowDto,
@@ -30,9 +35,9 @@ function editorValues(row: BankStatementDraftRowDto | null, adding: boolean) {
     date: row?.date ?? '',
     description: row?.description ?? '',
     referenceNo: row?.referenceNo ?? '',
-    deposit: amount > 0 ? String(amount) : '',
-    withdrawal: amount < 0 ? String(-amount) : '',
-    balance: row?.balance?.toString() ?? '',
+    deposit: amount > 0 ? formatAmountInput(amount) : '',
+    withdrawal: amount < 0 ? formatAmountInput(-amount) : '',
+    balance: row?.balance != null ? formatAmountInput(row.balance) : '',
   };
 }
 
@@ -50,9 +55,7 @@ function ScannedValues({ row }: { row: BankStatementDraftRowDto }) {
       <strong>{t('source')}</strong>
       {row.pageNumber && <span>{t('page', { number: row.pageNumber })}</span>}
       {row.confidence != null && (
-        <span>
-          {t('confidence', { percent: Math.round(row.confidence * 100) })}
-        </span>
+        <span>{t('confidence', { percent: row.confidence })}</span>
       )}
       {cells.map(
         /** Keep every original value paired with its own source column. */
@@ -82,14 +85,15 @@ export function StatementRowForm({ active, onSave, children }: RowFormProps) {
     if (!!values.deposit === !!values.withdrawal)
       errors.deposit = t('one_amount');
     for (const field of ['deposit', 'withdrawal'] as const) {
-      const value = values[field];
+      const value = normalizeAmountInput(values[field]);
       if (value && !/^\d{1,10}(?:\.\d{1,3})?$/.test(value))
         errors[field] = t('invalid_money');
       else if (value && Number(value) === 0) errors[field] = t('one_amount');
     }
     if (!values.balance && row?.balance != null)
       errors.balance = t('required_balance');
-    if (values.balance && !/^-?\d{1,10}(?:\.\d{1,3})?$/.test(values.balance))
+    const balance = normalizeAmountInput(values.balance);
+    if (balance && !/^-?\d{1,10}(?:\.\d{1,3})?$/.test(balance))
       errors.balance = t('invalid_money');
     return errors;
   }
@@ -102,9 +106,11 @@ export function StatementRowForm({ active, onSave, children }: RowFormProps) {
       description: values.description,
       referenceNo: values.referenceNo,
       amount: values.deposit
-        ? Number(values.deposit)
-        : -Number(values.withdrawal),
-      balance: values.balance ? Number(values.balance) : undefined,
+        ? Number(normalizeAmountInput(values.deposit))
+        : -Number(normalizeAmountInput(values.withdrawal)),
+      balance: values.balance
+        ? Number(normalizeAmountInput(values.balance))
+        : undefined,
     });
   }
   return (
@@ -173,7 +179,7 @@ export function StatementRowEditor({ row, saving, onCancel }: EditorProps) {
                 inputMode="decimal"
                 dir="ltr"
                 disabled={saving}
-                placeholder="0.00"
+                placeholder={formatAmount(0)}
               />
             </FFormGroup>
           ),

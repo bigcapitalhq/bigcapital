@@ -316,13 +316,19 @@ describe('Bank statement drafts', () => {
     await worker.process(first);
     const failed = await get(path).expect(200);
     expect(failed.body.status).toBe('failed');
+    expect(failed.body.error_code).toBe('SCAN_FAILED');
     expect(failed.body.error_message).toEqual(expect.any(String));
     expect(failed.text).not.toContain('private provider details');
     const retried = await request(app.getHttpServer())
       .post(path + '/retry')
       .set(authHeaders())
       .expect(202);
-    expect(retried.body).toMatchObject({ id: draftId, status: 'queued' });
+    expect(retried.body).toMatchObject({
+      id: draftId,
+      status: 'queued',
+      error_code: null,
+      error_message: null,
+    });
     const second = job('scan');
     expect(second.data.attempt).toBe(first.data.attempt + 1);
     await redeliver(second, null);
@@ -378,7 +384,11 @@ describe('Bank statement drafts', () => {
       insert.mockRestore();
     }
     const failed = await get(path).expect(200);
-    expect(failed.body).toMatchObject({ status: 'failed', row_count: 0 });
+    expect(failed.body).toMatchObject({
+      status: 'failed',
+      error_code: 'SAVE_SCAN_FAILED',
+      row_count: 0,
+    });
     expect(failed.text).not.toContain('private row details');
     expect(storage.read).toHaveBeenCalledTimes(1);
     expect(provider.extract).toHaveBeenLastCalledWith(

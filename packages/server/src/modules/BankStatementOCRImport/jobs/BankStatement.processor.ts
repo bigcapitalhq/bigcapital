@@ -12,6 +12,7 @@ import type { BankStatementOCRPreviewDto } from '../dtos/BankStatementOCRPreview
 import {
   BankStatementImport,
   BankStatementImportStatus as Status,
+  statementScanErrors,
 } from '../models/BankStatementImport';
 import { BankStatementImportRow } from '../models/BankStatementImportRow';
 import type { ExtractionLifecycle } from '../providers/LlamaExtract.provider';
@@ -135,8 +136,7 @@ export class BankStatementProcessor extends WorkerHost {
     } catch {
       await this.active(draft).patch({
         status: Status.Failed,
-        errorMessage:
-          'Could not scan the statement. Check the document before retrying.',
+        errorMessage: statementScanErrors.SCAN_FAILED,
       });
       return;
     }
@@ -147,7 +147,7 @@ export class BankStatementProcessor extends WorkerHost {
       if (job.attemptsMade + 1 < (job.opts?.attempts ?? 1)) throw error;
       await this.active(draft).patch({
         status: Status.Failed,
-        errorMessage: 'Could not save the extracted statement. Retry the scan.',
+        errorMessage: statementScanErrors.SAVE_SCAN_FAILED,
       });
     }
   }

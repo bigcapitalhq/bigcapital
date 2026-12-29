@@ -17808,6 +17808,11 @@ export interface components {
             /** Format: date-time */
             postedAt: string | null;
             postedCount: number;
+            /**
+             * @description Stable identifier for a known scan failure, for localization.
+             * @enum {string|null}
+             */
+            errorCode: "QUEUE_FAILED" | "SCAN_FAILED" | "SAVE_SCAN_FAILED" | null;
             errorMessage: string | null;
             /** Format: date-time */
             createdAt: string;

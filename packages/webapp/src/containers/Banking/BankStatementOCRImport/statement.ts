@@ -1,3 +1,4 @@
+import { get, memoize } from 'lodash';
 import intl from 'react-intl-universal';
 import type {
   Account,
@@ -9,7 +10,10 @@ export type StatementAccount = Pick<Account, 'id' | 'name' | 'currencyCode'>;
 
 /** Resolve the statement wizard's labels in the current dashboard language. */
 export function t(key: string, params?: Record<string, string | number>) {
-  return intl.get('banking.statement.' + key, params);
+  return (
+    intl.get('banking.statement.' + key, params) ||
+    intl.get('banking.statement.unknown_issue')
+  );
 }
 
 /** Read HTTP status codes from either JSON or binary SDK failures. */
@@ -30,8 +34,15 @@ export function errorMessage(error: unknown, fallback = 'problem') {
       return t('stale');
     case 413:
       return t('large');
-    case 422:
-      return t('rejected');
+    case 422: {
+      const errors: unknown = get(error, 'data.errors');
+      return t(
+        Array.isArray(errors) &&
+          errors.includes('INVALID_DUPLICATE_CONFIRMATION')
+          ? 'INVALID_DUPLICATE_CONFIRMATION'
+          : 'rejected',
+      );
+    }
     case 503:
       return t('disabled');
     default:
@@ -39,11 +50,55 @@ export function errorMessage(error: unknown, fallback = 'problem') {
   }
 }
 
+const formatters = memoize(
+  /** Reuse the dashboard locale's formatters across all visible statement rows. */
+  (locale?: string) => {
+    const amount = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 3,
+    });
+    const decimal = amount.formatToParts(0).find(
+      /** Take the separator from the same format used to display the value. */
+      (part) => part.type === 'decimal',
+    )?.value;
+    return {
+      amount,
+      decimal: decimal ?? '.',
+      date: new Intl.DateTimeFormat(locale, { timeZone: 'UTC' }),
+    };
+  },
+);
+
 /** Format account amounts without losing the third decimal allowed by the feed. */
-export const formatAmount = new Intl.NumberFormat(undefined, {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 3,
-}).format;
+export function formatAmount(value: number) {
+  return formatters(intl.getInitOptions().currentLocale).amount.format(value);
+}
+
+/** Keep editable amounts free of grouping separators and trailing zeroes. */
+export function formatAmountInput(value: number) {
+  const { decimal } = formatters(intl.getInitOptions().currentLocale);
+  return String(value).replace('.', decimal);
+}
+
+/** Normalize the local decimal mark and Arabic digits before validation and saving. */
+export function normalizeAmountInput(value: string) {
+  const { decimal } = formatters(intl.getInitOptions().currentLocale);
+  return value
+    .replace(decimal, '.')
+    .replace('٫', '.')
+    .replace(
+      /[٠-٩]/g,
+      /** Convert Arabic-Indic digits without accepting grouping separators. */
+      (digit) => String(digit.charCodeAt(0) - '٠'.charCodeAt(0)),
+    );
+}
+
+/** Display a normalized calendar date without moving it across time zones. */
+export function formatStatementDate(value: string) {
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return value;
+  return formatters(intl.getInitOptions().currentLocale).date.format(date);
+}
 
 /** Detect duplicates that still have an overlong reference even when skipped by the server. */
 export function rowErrors(row: BankStatementDraftRowDto) {

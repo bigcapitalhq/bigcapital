@@ -1,10 +1,5 @@
-import { Button, Callout, Intent } from '@blueprintjs/core';
-import {
-  ArrowRightIcon,
-  CloudArrowUpIcon,
-  FileLinesIcon,
-  XIcon,
-} from '@blueprintjs/icons/next';
+import { Button, Callout, Classes, Intent } from '@blueprintjs/core';
+import { ArrowRightIcon, FileLinesIcon, XIcon } from '@blueprintjs/icons/next';
 import { Form, Formik, useField } from 'formik';
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
@@ -16,6 +11,7 @@ import {
 import styles from './Statement.module.scss';
 import { StatementStage } from './StatementStage';
 import type { BankStatementDraftDto } from '@bigcapital/sdk-ts';
+import { DrawerBody } from '@/components';
 import {
   useStatementDrafts,
   useUploadStatement,
@@ -42,45 +38,42 @@ export function StatementUpload({ account, onOpen, onCancel }: UploadProps) {
     if (file) upload.mutate(file, { onSuccess: onOpen });
   }
   return (
-    <StatementStage account={account} step="upload">
-      <Formik<UploadValues> initialValues={{ file: null }} onSubmit={submit}>
-        <Form className={styles.card}>
-          <div className={styles.content}>
-            <h2>{t('choose')}</h2>
-            <StatementFile
+    <Formik<UploadValues> initialValues={{ file: null }} onSubmit={submit}>
+      <Form className={styles.uploadForm}>
+        <DrawerBody className={styles.body}>
+          <StatementStage account={account} step="upload">
+            <div className={styles.uploadFields}>
+              <StatementFile
+                disabled={upload.isPending}
+                onChange={upload.reset}
+              />
+              <p>{t('consent')}</p>
+              {upload.error && (
+                <Callout role="alert" intent={Intent.DANGER}>
+                  {errorMessage(
+                    upload.error,
+                    errorStatus(upload.error) === 400
+                      ? 'invalid_document'
+                      : 'problem',
+                  )}
+                </Callout>
+              )}
+            </div>
+            <StatementHistory
+              account={account}
+              onOpen={onOpen}
               disabled={upload.isPending}
-              onChange={upload.reset}
             />
-            <p>{t('consent')}</p>
-            {upload.error && (
-              <Callout role="alert" intent={Intent.DANGER}>
-                {errorMessage(
-                  upload.error,
-                  errorStatus(upload.error) === 400
-                    ? 'invalid_document'
-                    : 'problem',
-                )}
-              </Callout>
-            )}
-          </div>
-          <div className={styles.footer}>
-            <Button
-              type="button"
-              onClick={onCancel}
-              disabled={upload.isPending}
-            >
-              {t('cancel')}
-            </Button>
-            <ScanButton pending={upload.isPending} />
-          </div>
-        </Form>
-      </Formik>
-      <StatementHistory
-        account={account}
-        onOpen={onOpen}
-        disabled={upload.isPending}
-      />
-    </StatementStage>
+          </StatementStage>
+        </DrawerBody>
+        <footer className={Classes.DRAWER_FOOTER}>
+          <Button type="button" onClick={onCancel} disabled={upload.isPending}>
+            {t('cancel')}
+          </Button>
+          <ScanButton pending={upload.isPending} />
+        </footer>
+      </Form>
+    </Formik>
   );
 }
 
@@ -175,13 +168,13 @@ function StatementFile({
         onDragLeave={dragLeave}
         onDrop={drop}
       >
-        {file ? <FileLinesIcon size={36} /> : <CloudArrowUpIcon size={36} />}
-        <strong className={styles.fileName}>
+        {file && <FileLinesIcon size={36} />}
+        <strong className={file ? styles.fileName : undefined}>
           {file ? file.name : t('drop')}
         </strong>
         <span>
           {file
-            ? Math.ceil(file.size / 1024).toLocaleString() + ' KB'
+            ? t('file_size', { size: Math.ceil(file.size / 1024) })
             : t('formats')}
         </span>
         <div className={styles.buttons}>
@@ -244,7 +237,7 @@ function StatementHistory({
                 <strong className={styles.fileName}>{draft.fileName}</strong>
                 <span>
                   {t('expires', {
-                    date: new Date(draft.expiresAt).toLocaleDateString(),
+                    date: Date.parse(draft.expiresAt),
                   })}
                 </span>
               </div>

@@ -45,15 +45,17 @@ available to their owners until cancellation or expiry.
 
 ## Import from the webapp
 
-Open an active bank account's transactions and choose **Import → Scan bank
-statement**. The spreadsheet importer is still available from the same menu.
+Open an active bank account's transactions and choose **Import → AI scan bank statement**.
+The import opens in a drawer on the right. Closing it keeps
+the current feed and filters in place. The spreadsheet importer is still
+available from the same menu.
 On a narrow toolbar, both actions appear in the overflow menu.
 
 1. **Upload** one PDF, JPG or PNG. Check the destination account and currency,
-   then choose **Scan statement** to send the file for extraction.
-2. **Scan** shows the queue and processing status. You can leave after the
-   upload finishes and resume from **Recent statements**. A failed scan can
-   be retried with the same stored file.
+   then choose **Scan statement** in the drawer footer to send the file for extraction.
+2. **Scan** shows the queue and processing status. You can close the drawer
+   after the upload finishes and resume from **Recent statements** when you
+   reopen it. A failed scan can be retried with the same stored file.
 3. **Review** the table. Choose **View original** or click a description to
    see the private document. Use the pencil to compare the scanned cells
    and correct a row. Enter a positive value in either Deposit or Withdrawal.
@@ -63,8 +65,8 @@ On a narrow toolbar, both actions appear in the overflow menu.
    review and must be repeated after reloading.
 4. **Post** shows the selected totals, skipped count and any confirmed
    duplicates. **Back to review** keeps the draft open. **Post transactions**
-   sends the selection to the account's uncategorized feed and closes the
-   draft. If a different session changed the draft, reload it and review
+   closes the drawer and shows the imported transactions in the account's
+   uncategorized feed. If another session changed the draft, reload it and review
    the latest selection before posting.
 
 ## Upload and review a draft through the API
@@ -92,13 +94,17 @@ can access a draft through its original account and organization.
 | Request | Purpose |
 | --- | --- |
 | `GET /` | List up to 50 live drafts, newest first. Use `?before={id}` for the next page. |
-| `GET /{id}` | Poll while `queued` or `scanning`. Inspect `row_count` and credit usage when `ready`, `error_message` when `failed`, and `batch`, `posted_at` and `posted_count` when `posted`. |
+| `GET /{id}` | Poll while `queued` or `scanning`. Inspect `row_count` and credit usage when `ready`, `error_code` when `failed`, and `batch`, `posted_at` and `posted_count` when `posted`. |
 | `GET /{id}/document` | View the private original as PDF, JPEG or PNG. |
 | `GET /{id}/rows` | Read the ready draft's `revision`, ordered `rows` and validation `summary`. |
 | `PATCH /{id}/rows` | Save 1–500 edits together and receive the updated rows and revision. |
 | `POST /{id}/retry` | Queue a failed draft again using its stored file. |
 | `POST /{id}/post` | Post the reviewed revision in one transaction and return a receipt. |
 | `DELETE /{id}` | Cancel an active scan or discard an unposted draft and its original. |
+
+For failed scans, use `error_code` to translate `QUEUE_FAILED`, `SCAN_FAILED`
+or `SAVE_SCAN_FAILED`. Show a generic localized failure if the code is
+missing or unknown. The API retains `error_message` for existing clients.
 
 Send the revision returned with the rows. This example corrects one row,
 excludes a second and appends a missing transaction. Omitted fields on

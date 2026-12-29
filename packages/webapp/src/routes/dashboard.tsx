@@ -1569,18 +1569,18 @@ const buildDashboardRoutes = () => [
   {
     path: '/bank-accounts/:id/statement-imports/:importId?',
     component: lazy(
-      /** Load the OCR wizard only when a statement import is opened. */
+      /** Open previously saved statement links in the bank feed drawer. */
       () =>
         import(
           '@/containers/Banking/BankStatementOCRImport/BankStatementOCRImport'
         ).then(
-          /** Adapt the named page export for React.lazy. */
-          (module) => ({ default: module.BankStatementOCRImport }),
+          /** Adapt the named redirect for React.lazy. */
+          (module) => ({ default: module.StatementImportRedirect }),
         ),
     ),
     sidebarExpand: false,
     backLink: true,
-    pageTitle: intl.get('banking.statement.title'),
+    pageTitle: intl.get('banking.label_account_transactions'),
     defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
   },
   {

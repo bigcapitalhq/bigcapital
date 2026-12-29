@@ -17,6 +17,7 @@ import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import {
   BankStatementImport,
   BankStatementImportStatus as Status,
+  statementScanErrors,
 } from './models/BankStatementImport';
 import { BankStatementReviewService } from './BankStatementReview.service';
 import {
@@ -210,7 +211,7 @@ export class BankStatementDraftService {
         .where({ id: draft.id, attempt, status: Status.Queued })
         .patch({
           status: Status.Failed,
-          errorMessage: 'Could not queue scan. Retry the statement.',
+          errorMessage: statementScanErrors.QUEUE_FAILED,
         });
     }
     return BankStatementDraftDto.from(

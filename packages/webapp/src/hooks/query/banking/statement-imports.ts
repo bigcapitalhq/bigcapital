@@ -15,6 +15,7 @@ import {
 import {
   skipToken,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -29,20 +30,27 @@ import { invalidateBankingQueries } from './invalidate-banking';
 const privateRequest = { retry: false, gcTime: 0 } as const;
 
 /** Isolate private queries and mutations by workspace, uploader and destination account. */
-function useStatementScope(accountId: number) {
-  const client = useQueryClient();
+function useStatementKey(accountId: number) {
   const organizationId = useAuthOrganizationId();
   const userId = useAuthUserId();
+  return ['bank-statement-imports', organizationId, userId, accountId] as const;
+}
+
+/** Block drawer dismissal during writes while allowing background scans to continue. */
+export function useStatementWritePending(accountId: number) {
+  const mutationKey = useStatementKey(accountId);
+  return useIsMutating({ mutationKey }) > 0;
+}
+
+/** Build the request client and cache keys shared by a bank account's statement drafts. */
+function useStatementScope(accountId: number) {
+  const client = useQueryClient();
+  const scope = useStatementKey(accountId);
+  const [, organizationId, userId] = scope;
   const fetcher = useApiFetcher({
     enableCamelCaseTransform: true,
     suppressServerErrorToast: true,
   });
-  const scope = [
-    'bank-statement-imports',
-    organizationId,
-    userId,
-    accountId,
-  ] as const;
   const listKey = [...scope, 'list'] as const;
 
   /** Group the status, original and editable rows for one draft under the same key. */

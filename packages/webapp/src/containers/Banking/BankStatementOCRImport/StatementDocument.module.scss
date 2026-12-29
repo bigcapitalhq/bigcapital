@@ -2,7 +2,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
-  height: 65vh;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--color-card-border);
   border-radius: 4px;
