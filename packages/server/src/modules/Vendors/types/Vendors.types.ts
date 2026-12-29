@@ -62,8 +62,10 @@ export interface GetVendorsResponse {
   filterMeta: IFilterMeta;
 }
 
-// Vendor Events.
-// ----------------------------------
+/*
+ * Vendor Events.
+ * ----------------------------------
+ */
 export interface IVendorEventCreatingPayload {
   vendorDTO: CreateVendorDto;
   trx: Knex.Transaction;
@@ -78,6 +80,7 @@ export interface IVendorEventCreatedPayload {
 export interface IVendorEventDeletingPayload {
   vendorId: number;
   oldVendor: Vendor;
+  trx: Knex.Transaction;
 }
 
 export interface IVendorEventDeletedPayload {

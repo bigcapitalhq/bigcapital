@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { SettingsStore } from '../Settings/SettingsStore';
 import { SETTINGS_PROVIDER } from '../Settings/Settings.types';
 import { Features } from '@/common/types/Features';
@@ -7,7 +8,9 @@ import { Features } from '@/common/types/Features';
 export class WarehousesSettings {
   constructor(
     @Inject(SETTINGS_PROVIDER)
-    private readonly settingsStore: () => SettingsStore,
+    private readonly settingsStore: (
+      trx?: Knex.Transaction,
+    ) => Promise<SettingsStore>,
   ) {}
 
   /**
@@ -22,12 +25,11 @@ export class WarehousesSettings {
   };
 
   /**
-   * Determines multi-warehouses is active.
-   * @param {number} tenantId
+   * Checks whether multiple warehouses are active for the transaction.
    * @returns {boolean}
    */
-  public isMultiWarehousesActive = async () => {
-    const settings = await this.settingsStore();
+  public isMultiWarehousesActive = async (trx?: Knex.Transaction) => {
+    const settings = await this.settingsStore(trx);
 
     return settings.get({ group: 'features', key: Features.WAREHOUSES });
   };

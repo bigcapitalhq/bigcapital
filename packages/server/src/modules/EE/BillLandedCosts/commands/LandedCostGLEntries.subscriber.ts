@@ -17,7 +17,7 @@ export class LandedCostGLEntriesSubscriber {
    * Writes GL entries once landed cost transaction created.
    * @param {IAllocatedLandedCostCreatedPayload} payload -
    */
-  @OnEvent(billLandedCostEvents.onCreated)
+  @OnEvent(billLandedCostEvents.onCreated, { suppressErrors: false })
   async writeGLEntriesOnceLandedCostCreated({
     billLandedCost,
     trx,
@@ -32,7 +32,7 @@ export class LandedCostGLEntriesSubscriber {
    * Reverts GL entries associated to landed cost transaction once deleted.
    * @param {IAllocatedLandedCostDeletedPayload} payload -
    */
-  @OnEvent(billLandedCostEvents.onDeleted)
+  @OnEvent(billLandedCostEvents.onDeleted, { suppressErrors: false })
   async revertGLEntriesOnceLandedCostDeleted({
     oldBillLandedCost,
     trx,

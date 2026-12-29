@@ -7,8 +7,10 @@ import { CreateCustomerDto } from '../dtos/CreateCustomer.dto';
 import { CustomerOpeningBalanceEditDto } from '../dtos/CustomerOpeningBalanceEdit.dto';
 import { EditCustomerDto } from '../dtos/EditCustomer.dto';
 
-// Customer Interfaces.
-// ----------------------------------
+/*
+ * Customer Interfaces.
+ * ----------------------------------
+ */
 export interface ICustomerNewDTO extends IContactAddressDTO {
   customerType: string;
 
@@ -65,8 +67,10 @@ export interface GetCustomersResponse {
   pagination: IPaginationMeta;
   filterMeta: IFilterMeta;
 }
-// Customer Events.
-// ----------------------------------
+/*
+ * Customer Events.
+ * ----------------------------------
+ */
 export interface ICustomerEventCreatedPayload {
   customerId: number;
   customer: Customer;
@@ -91,6 +95,7 @@ export interface ICustomerEventEditingPayload {
 export interface ICustomerDeletingPayload {
   customerId: number;
   oldCustomer: Customer;
+  trx: Knex.Transaction;
 }
 
 export interface ICustomerEventDeletedPayload {

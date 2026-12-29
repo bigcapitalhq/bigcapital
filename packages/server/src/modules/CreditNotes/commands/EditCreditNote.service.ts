@@ -60,10 +60,10 @@ export class EditCreditNoteService {
         trx,
       } as ICreditNoteEditingPayload);
 
-      // Saves the credit note graph to the storage.
+      // Fetch the saved graph so subscribers see the original opening date on published notes.
       const creditNote = await this.creditNoteModel()
         .query(trx)
-        .upsertGraph({
+        .upsertGraphAndFetch({
           id: creditNoteId,
           ...creditNoteModel,
         });
@@ -132,9 +132,12 @@ export class EditCreditNoteService {
         creditNoteEditDTO,
         customer.currencyCode,
         oldCreditNote,
+        trx,
       );
-    // Validate the new amount is not smaller than the already refunded
-    // and applied-to-invoices amounts against the locked row.
+    /*
+     * Validate the new amount is not smaller than the already refunded
+     * and applied-to-invoices amounts against the locked row.
+     */
     this.commandCreditNoteDTOTransform.validateCreditAmountNotBelowUsed(
       oldCreditNote,
       creditNoteModel.amount,

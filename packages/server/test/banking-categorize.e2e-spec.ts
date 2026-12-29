@@ -438,6 +438,33 @@ describe('Banking Categorize (e2e)', () => {
       expect(await getCashflows()).toHaveLength(0);
     });
 
+    /** Keeps all selected withdrawals available when their shared journal fails. */
+    it('leaves the feed unclaimed when ledger posting fails', async () => {
+      const other = await createWithdrawal(-28);
+      const ids = [withdrawal.id, other.id];
+      const before = await getBankState();
+      const afterInsert = AccountTransaction.prototype.$afterInsert;
+      const entries = jest
+        .spyOn(AccountTransaction.prototype, '$afterInsert')
+        .mockImplementationOnce(afterInsert)
+        .mockRejectedValueOnce(new Error('Second journal entry failed'));
+      try {
+        await categorize(ids).expect(500);
+        expect(entries).toHaveBeenCalledTimes(2);
+        for (const id of ids) {
+          const row = await getFeedRow(id);
+          expect(row.categorized).toBeFalsy();
+          expect(row.categorizeRefId).toBeNull();
+          expect(row.categorizeRefType).toBeNull();
+        }
+        expect(await getCashflows()).toHaveLength(0);
+        expect(await getEntries()).toHaveLength(0);
+        expect(await getBankState()).toEqual(before);
+      } finally {
+        entries.mockRestore();
+      }
+    });
+
     it('rolls back the posting if a feed row can no longer be claimed', async () => {
       /**
        * Reads the stored cashflow number to verify that rollback preserves it.

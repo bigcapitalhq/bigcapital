@@ -45,21 +45,23 @@ export class CreateManualJournalService {
    */
   private async transformNewDTOToModel(
     manualJournalDTO: CreateManualJournalDto,
+    trx?: Knex.Transaction,
   ): Promise<ManualJournal> {
     const amount = sumBy(manualJournalDTO.entries, 'credit') || 0;
     const date = moment(manualJournalDTO.date).format('YYYY-MM-DD');
 
-    // Retrieve the next manual journal number.
-    const autoNextNumber = this.autoIncrement.getNextJournalNumber();
-
-    // The manual or auto-increment journal number.
-    const journalNumber = manualJournalDTO.journalNumber || autoNextNumber;
+    // Use the supplied number or read the next one in the current transaction.
+    const journalNumber =
+      manualJournalDTO.journalNumber ||
+      (await this.autoIncrement.getNextJournalNumber(trx));
 
     const tenant = await this.tenancyContext.getTenant(true);
     const authorizedUser = await this.tenancyContext.getSystemUser();
 
-    // Maps the tracking category assignments into their storage shape and
-    // associates the default index to each entry.
+    /*
+     * Maps the tracking category assignments into their storage shape and
+     * associates the default index to each entry.
+     */
     const entries = F.pipe(
       manualJournalDTO.entries,
       A.map(transformManualJournalEntry),
@@ -92,7 +94,10 @@ export class CreateManualJournalService {
    * @param {IManualJournalDTO} manualJournalDTO
    * @param {ISystemUser} authorizedUser
    */
-  private authorize = async (manualJournalDTO: CreateManualJournalDto) => {
+  private authorize = async (
+    manualJournalDTO: CreateManualJournalDto,
+    trx?: Knex.Transaction,
+  ) => {
     const tenant = await this.tenancyContext.getTenant(true);
 
     // Validate the total credit should equals debit.
@@ -112,6 +117,8 @@ export class CreateManualJournalService {
     if (manualJournalDTO.journalNumber) {
       await this.validator.validateManualJournalNoUnique(
         manualJournalDTO.journalNumber,
+        undefined,
+        trx,
       );
     }
     // Validate accounts with contact type from the given config.
@@ -140,13 +147,17 @@ export class CreateManualJournalService {
     trx?: Knex.Transaction,
   ): Promise<ManualJournal> => {
     // Authorize manual journal creating.
-    await this.authorize(manualJournalDTO);
+    await this.authorize(manualJournalDTO, trx);
     // Transformes the next DTO to model.
-    const manualJournalObj =
-      await this.transformNewDTOToModel(manualJournalDTO);
+    const manualJournalObj = await this.transformNewDTOToModel(
+      manualJournalDTO,
+      trx,
+    );
 
-    // Creates a manual journal transactions with associated transactions
-    // under unit-of-work envirement.
+    /*
+     * Creates a manual journal transactions with associated transactions
+     * under unit-of-work envirement.
+     */
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validate entry accounts and lock them before foreign keys take shared locks.
       await this.validator.validateAccountsExistance(manualJournalDTO, trx);

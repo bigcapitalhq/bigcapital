@@ -12,8 +12,10 @@ export class SaleReceiptAutoIncrementSubscriber {
    * Handles increment next number of receipt once be created.
    * @param {ISaleReceiptCreatedPayload} payload -
    */
-  @OnEvent(events.saleReceipt.onCreated)
-  private async handleReceiptNextNumberIncrement({}: ISaleReceiptCreatedPayload) {
-    await this.receiptIncrement.incrementNextReceiptNumber();
+  @OnEvent(events.saleReceipt.onCreated, { suppressErrors: false })
+  private async handleReceiptNextNumberIncrement({
+    trx,
+  }: ISaleReceiptCreatedPayload) {
+    await this.receiptIncrement.incrementNextReceiptNumber(trx);
   }
 }

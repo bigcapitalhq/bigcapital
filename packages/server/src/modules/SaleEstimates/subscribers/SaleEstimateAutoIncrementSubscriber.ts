@@ -12,8 +12,10 @@ export class SaleEstimateAutoIncrementSubscriber {
    * Handles increment next number of estimate once be created.
    * @param {ISaleEstimateCreatedPayload} payload -
    */
-  @OnEvent(events.saleEstimate.onCreated)
-  private async handleEstimateNextNumberIncrement({}: ISaleEstimateCreatedPayload) {
-    await this.estimateIncrement.incrementNextEstimateNumber();
+  @OnEvent(events.saleEstimate.onCreated, { suppressErrors: false })
+  private async handleEstimateNextNumberIncrement({
+    trx,
+  }: ISaleEstimateCreatedPayload) {
+    await this.estimateIncrement.incrementNextEstimateNumber(trx);
   }
 }

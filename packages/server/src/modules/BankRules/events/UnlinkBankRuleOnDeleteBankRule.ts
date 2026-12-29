@@ -14,12 +14,15 @@ export class UnlinkBankRuleOnDeleteBankRuleSubscriber {
    * Unlinks the bank rule out of recognized transactions.
    * @param {IBankRuleEventDeletingPayload} payload -
    */
-  @OnEvent(events.bankRules.onDeleting)
+  @OnEvent(events.bankRules.onDeleting, { suppressErrors: false })
   public async unlinkBankRuleOutRecognizedTransactionsOnRuleDeleting({
     oldBankRule,
+    trx,
   }: IBankRuleEventDeletingPayload) {
     await this.revertRecognizedTransactionsService.revertRecognizedTransactions(
       oldBankRule.id,
+      undefined,
+      trx,
     );
   }
 }

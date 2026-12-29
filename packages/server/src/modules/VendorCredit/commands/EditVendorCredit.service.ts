@@ -136,9 +136,12 @@ export class EditVendorCreditService {
         vendorCreditDTO,
         vendor.currencyCode,
         oldVendorCredit,
+        trx,
       );
-    // Validate the new amount is not smaller than the already refunded
-    // and applied-to-bills amounts against the locked row.
+    /*
+     * Validate the new amount is not smaller than the already refunded
+     * and applied-to-bills amounts against the locked row.
+     */
     this.vendorCreditDTOTransform.validateCreditAmountNotBelowUsed(
       oldVendorCredit,
       vendorCreditModel.amount,

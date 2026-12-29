@@ -14,28 +14,32 @@ export class CreditNoteWarehousesValidateSubscriber {
   ) {}
 
   /**
-   * Validate warehouse existance of sale invoice once creating.
+   * Checks the warehouse assignments before creating a credit note.
    * @param {ICreditNoteCreatingPayload}
    */
-  @OnEvent(events.creditNote.onCreating)
+  @OnEvent(events.creditNote.onCreating, { suppressErrors: false })
   async validateCreditNoteWarehouseExistanceOnCreating({
     creditNoteDTO,
+    trx,
   }: ICreditNoteCreatingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       creditNoteDTO,
+      trx,
     );
   }
 
   /**
-   * Validate warehouse existance of sale invoice once editing.
+   * Checks the warehouse assignments before editing a credit note.
    * @param {ICreditNoteEditingPayload}
    */
-  @OnEvent(events.creditNote.onEditing)
+  @OnEvent(events.creditNote.onEditing, { suppressErrors: false })
   async validateCreditNoteWarehouseExistanceOnEditing({
     creditNoteEditDTO,
+    trx,
   }: ICreditNoteEditingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       creditNoteEditDTO,
+      trx,
     );
   }
 }

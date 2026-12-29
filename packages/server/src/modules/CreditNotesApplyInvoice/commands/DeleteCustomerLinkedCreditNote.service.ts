@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { CreditNote } from '../../CreditNotes/models/CreditNote';
 import { ERRORS } from '../../CreditNotes/constants';
 import { ServiceError } from '@/modules/Items/ServiceError';
@@ -18,9 +19,12 @@ export class DeleteCustomerLinkedCreditNoteService {
    * Validate the given customer has no linked credit note transactions.
    * @param {number} customerId - The customer identifier.
    */
-  public async validateCustomerHasNoCreditTransaction(customerId: number) {
+  public async validateCustomerHasNoCreditTransaction(
+    customerId: number,
+    trx?: Knex.Transaction,
+  ) {
     const associatedCredits = await this.creditNoteModel()
-      .query()
+      .query(trx)
       .where('customerId', customerId);
 
     if (associatedCredits.length > 0) {

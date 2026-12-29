@@ -35,14 +35,14 @@ export class EditOpeningBalanceCustomer {
     customerId: number,
     openingBalanceEditDTO: CustomerOpeningBalanceEditDto,
   ): Promise<Customer> {
-    // Retrieves the old customer or throw not found error.
-    const oldCustomer = await this.customerModel()
-      .query()
-      .findById(customerId)
-      .throwIfNotFound();
-
     // Mutates the customer opening balance under unit-of-work.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Retrieves the old customer or throw not found error.
+      const oldCustomer = await this.customerModel()
+        .query(trx)
+        .findById(customerId)
+        .throwIfNotFound();
+
       // Triggers `onCustomerOpeningBalanceChanging` event.
       await this.eventPublisher.emitAsync(
         events.customers.onOpeningBalanceChanging,
@@ -54,7 +54,7 @@ export class EditOpeningBalanceCustomer {
       );
       // Mutates the customer on the storage.
       const customer = await this.customerModel()
-        .query()
+        .query(trx)
         .patchAndFetchById(customerId, {
           ...openingBalanceEditDTO,
         });

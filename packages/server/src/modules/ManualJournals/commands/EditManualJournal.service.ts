@@ -44,6 +44,7 @@ export class EditManualJournal {
     manualJournalDTO: EditManualJournalDto,
     previousAssignments: string[],
     previousCategoryIds: number[],
+    trx: Knex.Transaction,
   ) => {
     // Validates the total credit and debit to be equals.
     this.validator.valdiateCreditDebitTotalEquals(manualJournalDTO);
@@ -60,14 +61,17 @@ export class EditManualJournal {
       await this.validator.validateManualJournalNoUnique(
         manualJournalDTO.journalNumber,
         manualJournalId,
+        trx,
       );
     }
     // Validate accounts with contact type from the given config.
     await this.validator.dynamicValidateAccountsWithContactType(
       manualJournalDTO.entries,
     );
-    // Validates the tracking category assignments. Archived assignments are
-    // allowed only when they already existed on the journal.
+    /*
+     * Validates the tracking category assignments. Archived assignments are
+     * allowed only when they already existed on the journal.
+     */
     await this.trackingCategoriesValidator.validateEntries(
       manualJournalDTO.entries,
       { allowInactive: true, previousAssignments, previousCategoryIds },
@@ -120,6 +124,7 @@ export class EditManualJournal {
         manualJournalDTO,
         previousAssignments,
         previousCategoryIds,
+        trx,
       );
 
       // Triggers `onManualJournalEditing` event.

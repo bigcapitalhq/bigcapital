@@ -18,7 +18,9 @@ export class ApplyVendorCreditSyncBillsSubscriber {
    * apply transaction is created.
    * @param {IVendorCreditApplyToBillsCreatedPayload} payload -
    */
-  @OnEvent(events.vendorCredit.onApplyToInvoicesCreated)
+  @OnEvent(events.vendorCredit.onApplyToInvoicesCreated, {
+    suppressErrors: false,
+  })
   async incrementAppliedBillsOnceCreditCreated({
     vendorCreditAppliedBills,
     trx,
@@ -34,7 +36,9 @@ export class ApplyVendorCreditSyncBillsSubscriber {
    * apply transaction is deleted.
    * @param {IVendorCreditApplyToBillDeletedPayload} payload -
    */
-  @OnEvent(events.vendorCredit.onApplyToInvoicesDeleted)
+  @OnEvent(events.vendorCredit.onApplyToInvoicesDeleted, {
+    suppressErrors: false,
+  })
   async decrementAppliedBillsOnceCreditDeleted({
     oldCreditAppliedToBill,
     trx,

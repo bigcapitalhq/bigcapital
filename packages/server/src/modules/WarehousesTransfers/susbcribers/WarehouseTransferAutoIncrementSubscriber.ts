@@ -11,11 +11,13 @@ export class WarehouseTransferAutoIncrementSubscriber {
   ) {}
 
   /**
-   * Writes inventory transactions once warehouse transfer created.
-   * @param {IInventoryTransactionsCreatedPayload} -
+   * Advances the transfer number in the transaction that created the transfer.
+   * @param {IWarehouseTransferCreated} payload - Created transfer event.
    */
-  @OnEvent(events.warehouseTransfer.onCreated)
-  async incrementTransferAutoIncrementOnCreated({}: IWarehouseTransferCreated) {
-    await this.warehouseTransferAutoIncrement.incrementNextTransferNumber();
+  @OnEvent(events.warehouseTransfer.onCreated, { suppressErrors: false })
+  async incrementTransferAutoIncrementOnCreated({
+    trx,
+  }: IWarehouseTransferCreated) {
+    await this.warehouseTransferAutoIncrement.incrementNextTransferNumber(trx);
   }
 }

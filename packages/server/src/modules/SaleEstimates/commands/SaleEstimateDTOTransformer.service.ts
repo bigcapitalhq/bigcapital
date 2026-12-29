@@ -1,5 +1,6 @@
 import * as R from 'ramda';
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { omit, sumBy } from 'lodash';
 import * as composeAsync from 'async/compose';
 import { SaleEstimateValidators } from './SaleEstimateValidators.service';
@@ -41,12 +42,14 @@ export class SaleEstimateDTOTransformer {
     estimateDTO: CommandSaleEstimateDto,
     paymentCustomer: Customer,
     oldSaleEstimate?: SaleEstimate,
+    trx?: Knex.Transaction,
   ): Promise<SaleEstimate> {
     const amount = sumBy(estimateDTO.entries, (e) =>
       this.itemEntryModel().calcAmount(e),
     );
-    // Retrieve the next invoice number.
-    const autoNextNumber = await this.estimateIncrement.getNextEstimateNumber();
+    // Read the next estimate number in the current import transaction.
+    const autoNextNumber =
+      await this.estimateIncrement.getNextEstimateNumber(trx);
 
     // Retrieve the next estimate number.
     const estimateNumber =

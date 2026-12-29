@@ -55,9 +55,10 @@ export class BillsValidators {
   public async validateBillNumberExists(
     billNumber: string,
     notBillId?: number,
+    trx?: Knex.Transaction,
   ) {
     const foundBills = await this.billModel()
-      .query()
+      .query(trx)
       .where('bill_number', billNumber)
       .onBuild((builder) => {
         if (notBillId) {

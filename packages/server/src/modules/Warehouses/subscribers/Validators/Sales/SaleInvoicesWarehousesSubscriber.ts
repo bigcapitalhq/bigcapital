@@ -14,29 +14,32 @@ export class SaleInvoicesWarehousesValidateSubscriber {
   ) {}
 
   /**
-  /**
-   * Validate warehouse existance of sale invoice once creating.
+   * Checks the warehouse assignments before creating an invoice.
    * @param {ISaleInvoiceCreatingPaylaod}
    */
-  @OnEvent(events.saleInvoice.onCreating)
+  @OnEvent(events.saleInvoice.onCreating, { suppressErrors: false })
   async validateSaleInvoiceWarehouseExistanceOnCreating({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceCreatingPaylaod) {
     await this.warehousesDTOValidator.validateDTOWarehouseWhenActive(
       saleInvoiceDTO,
+      trx,
     );
   }
 
   /**
-   * Validate warehouse existance of sale invoice once editing.
+   * Checks the warehouse assignments before editing an invoice.
    * @param {ISaleInvoiceEditingPayload}
    */
-  @OnEvent(events.saleInvoice.onEditing)
+  @OnEvent(events.saleInvoice.onEditing, { suppressErrors: false })
   async validateSaleInvoiceWarehouseExistanceOnEditing({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceEditingPayload) {
     await this.warehousesDTOValidator.validateDTOWarehouseWhenActive(
       saleInvoiceDTO,
+      trx,
     );
   }
 }

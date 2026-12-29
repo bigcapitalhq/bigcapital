@@ -1,6 +1,8 @@
 import { Knex } from 'knex';
-// import { CommonMailOptions, CommonMailOptionsDTO } from './Mailable';
-// import { AttachmentLinkDTO } from './Attachments';
+/*
+ * import { CommonMailOptions, CommonMailOptionsDTO } from './Mailable';
+ * import { AttachmentLinkDTO } from './Attachments';
+ */
 import { SaleEstimate } from '../models/SaleEstimate';
 import { IItemEntryDTO } from '@/modules/TransactionItemEntry/ItemEntry.types';
 import { AttachmentLinkDTO } from '@/modules/Attachments/Attachments.types';
@@ -38,7 +40,7 @@ export interface ISaleEstimateCreatedPayload {
   saleEstimate: SaleEstimate;
   saleEstimateId: number;
   saleEstimateDTO: ISaleEstimateDTO;
-  trx?: Knex.Transaction;
+  trx: Knex.Transaction;
 }
 
 export interface ISaleEstimateCreatingPayload {

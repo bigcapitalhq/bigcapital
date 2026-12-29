@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { AutoIncrementOrdersService } from '@/modules/AutoIncrementOrders/AutoIncrementOrders.service';
 
 @Injectable()
@@ -25,19 +26,21 @@ export class AutoIncrementManualJournal {
    * Retrieve the next journal number.
    * @returns {Promise<string>}
    */
-  public getNextJournalNumber = (): Promise<string> => {
+  public getNextJournalNumber = (trx?: Knex.Transaction): Promise<string> => {
     return this.autoIncrementOrdersService.getNextTransactionNumber(
       'manual_journals',
+      trx,
     );
   };
 
   /**
    * Increment the manual journal number.
-   * @param {number} tenantId
+   * @param trx - Transaction creating the journal.
    */
-  public incrementNextJournalNumber = () => {
+  public incrementNextJournalNumber = (trx?: Knex.Transaction) => {
     return this.autoIncrementOrdersService.incrementSettingsNextNumber(
       'manual_journals',
+      trx,
     );
   };
 }
