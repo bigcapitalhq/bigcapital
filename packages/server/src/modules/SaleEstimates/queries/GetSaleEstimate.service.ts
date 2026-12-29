@@ -40,6 +40,12 @@ export class GetSaleEstimate {
       estimate,
       new SaleEstimateTransfromer(),
     );
+    return transformed;
+  }
+
+  /** Counts a requested estimate without counting internal mail or template lookups. */
+  public async viewEstimate(estimateId: number) {
+    const transformed = await this.getEstimate(estimateId);
     const eventPayload = { saleEstimateId: estimateId };
 
     // Triggers `onSaleEstimateViewed` event.

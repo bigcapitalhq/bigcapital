@@ -25,14 +25,14 @@ export class SaleInvoiceCostGLEntries {
   /**
    * Writes journal entries from sales invoices.
    * @param {Date} startingDate - Starting date.
-   * @param {boolean} override
+   * @param {Knex.Transaction} trx - Cost rebuild transaction.
    */
   public writeInventoryCostJournalEntries = async (
     startingDate: Date,
     trx?: Knex.Transaction,
   ): Promise<void> => {
     const inventoryCostLotTrans = await this.inventoryCostLotTracker()
-      .query()
+      .query(trx)
       .where('direction', 'OUT')
       .where('transaction_type', 'SaleInvoice')
       .where('cost', '>', 0)
@@ -87,9 +87,11 @@ export class SaleInvoiceCostGLEntries {
       date: inventoryCostLot.date,
       indexGroup: 20,
       costable: true,
-      // The invoice cost entries are recorded on the accrual basis,
-      // recognized once the invoice is delivered. The cash basis cost
-      // entries are recognized once the invoice payment is received.
+      /*
+       * The invoice cost entries are recorded on the accrual basis,
+       * recognized once the invoice is delivered. The cash basis cost
+       * entries are recognized once the invoice payment is received.
+       */
       basis: AccountingBasis.Accrual,
       createdAt: inventoryCostLot.createdAt,
 

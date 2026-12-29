@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import * as moment from 'moment';
 import { ERRORS } from '../constants';
 import { SaleEstimate } from '../models/SaleEstimate';
@@ -30,9 +31,10 @@ export class SaleEstimateValidators {
   public async validateEstimateNumberExistance(
     estimateNumber: string,
     notEstimateId?: number,
+    trx?: Knex.Transaction,
   ) {
     const foundSaleEstimate = await this.saleEstimateModel()
-      .query()
+      .query(trx)
       .findOne('estimate_number', estimateNumber)
       .onBuild((builder) => {
         if (notEstimateId) {

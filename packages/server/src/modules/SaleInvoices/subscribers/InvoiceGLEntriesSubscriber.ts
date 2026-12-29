@@ -3,6 +3,7 @@ import {
   ISaleInvoiceCreatedPayload,
   ISaleInvoiceDeletePayload,
   ISaleInvoiceEditedPayload,
+  ISaleInvoiceEventDeliveredPayload,
 } from '../SaleInvoice.types';
 import { OnEvent } from '@nestjs/event-emitter';
 import { SaleInvoiceGLEntries } from '../ledger/InvoiceGLEntries';
@@ -14,16 +15,16 @@ export class InvoiceGLEntriesSubscriber {
 
   /**
    * Records journal entries of the non-inventory invoice.
-   * @param {ISaleInvoiceCreatedPayload} payload -
+   * @param payload - The invoice creation or delivery event.
    * @returns {Promise<void>}
    */
-  @OnEvent(events.saleInvoice.onCreated)
-  @OnEvent(events.saleInvoice.onDelivered)
+  @OnEvent(events.saleInvoice.onCreated, { suppressErrors: false })
+  @OnEvent(events.saleInvoice.onDelivered, { suppressErrors: false })
   public async handleWriteJournalEntriesOnInvoiceCreated({
     saleInvoiceId,
     saleInvoice,
     trx,
-  }: ISaleInvoiceCreatedPayload) {
+  }: ISaleInvoiceCreatedPayload | ISaleInvoiceEventDeliveredPayload) {
     // Can't continue if the sale invoice is not delivered yet.
     if (!saleInvoice.deliveredAt) return null;
 
@@ -35,7 +36,7 @@ export class InvoiceGLEntriesSubscriber {
    * @param {ISaleInvoiceEditedPayload} payload -
    * @returns {Promise<void>}
    */
-  @OnEvent(events.saleInvoice.onEdited)
+  @OnEvent(events.saleInvoice.onEdited, { suppressErrors: false })
   public async handleRewriteJournalEntriesOnceInvoiceEdit({
     saleInvoice,
     trx,

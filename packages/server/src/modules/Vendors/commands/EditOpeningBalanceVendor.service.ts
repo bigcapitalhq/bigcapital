@@ -27,7 +27,7 @@ export class EditOpeningBalanceVendorService {
   ) {}
 
   /**
-   * Changes the opening balance of the given customer.
+   * Changes the opening balance of the given vendor.
    * @param {number} vendorId
    * @param {VendorOpeningBalanceEditDto} openingBalanceEditDTO
    * @returns {Promise<IVendor>}
@@ -36,14 +36,14 @@ export class EditOpeningBalanceVendorService {
     vendorId: number,
     openingBalanceEditDTO: VendorOpeningBalanceEditDto,
   ) {
-    // Retrieves the old vendor or throw not found error.
-    const oldVendor = await this.vendorModel()
-      .query()
-      .findById(vendorId)
-      .throwIfNotFound();
-
-    // Mutates the customer opening balance under unit-of-work.
+    // Mutates the vendor opening balance under unit-of-work.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      // Retrieves the old vendor or throws a not found error.
+      const oldVendor = await this.vendorModel()
+        .query(trx)
+        .findById(vendorId)
+        .throwIfNotFound();
+
       // Triggers `onVendorOpeingBalanceChanging` event.
       await this.eventPublisher.emitAsync(
         events.vendors.onOpeningBalanceChanging,
@@ -56,7 +56,7 @@ export class EditOpeningBalanceVendorService {
 
       // Mutates the vendor on the storage.
       const vendor = await this.vendorModel()
-        .query()
+        .query(trx)
         .patchAndFetchById(vendorId, {
           ...openingBalanceEditDTO,
         });

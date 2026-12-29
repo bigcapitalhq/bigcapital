@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -15,6 +17,7 @@ export class GenerateDueRecurringInvoices {
   private readonly logger = new Logger(GenerateDueRecurringInvoices.name);
 
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly generateRecurringInvoice: GenerateRecurringInvoice,
     private readonly tenancyContext: TenancyContext,
 
@@ -84,6 +87,10 @@ export class GenerateDueRecurringInvoices {
         failureCount,
         lastError: message,
         status: shouldPause ? RecurringInvoiceStatus.Paused : profile.status,
+      });
+    if (shouldPause && profile.status !== RecurringInvoiceStatus.Paused)
+      this.eventPublisher.emit(events.recurringInvoice.onPaused, {
+        automatic: true,
       });
   }
 }

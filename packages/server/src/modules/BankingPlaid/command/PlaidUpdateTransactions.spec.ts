@@ -44,6 +44,7 @@ const createService = (syncResponse: any) => {
     get: jest.fn(() => [CountryCode.Us]),
   };
   const service = new PlaidUpdateTransactions(
+    { emit: jest.fn() } as any,
     plaidSync as any,
     {} as any,
     plaidItemModel as any,
@@ -102,18 +103,25 @@ describe('PlaidUpdateTransactions', () => {
           : undefined,
       ),
     };
+    const emitter = { emit: jest.fn() };
     const service = new PlaidUpdateTransactions(
+      emitter as any,
       plaidSync as any,
-      {} as any,
+      {
+        withTransaction: jest.fn(
+          /** Exercise the import wrapper with a mock transaction. */
+          (work) => work(undefined),
+        ),
+      } as any,
       plaidItemModel,
       plaidClient as any,
       configService as any,
     );
-    return { service, plaidClient, plaidSync };
+    return { service, plaidClient, plaidSync, emitter };
   }
 
   it('rejects a failed page without importing partial results or advancing the cursor', async () => {
-    const { service, plaidClient, plaidSync } = setup();
+    const { service, plaidClient, plaidSync, emitter } = setup();
     const error = new Error('Plaid request failed');
     plaidClient.transactionsSync
       .mockResolvedValueOnce({
@@ -127,8 +135,9 @@ describe('PlaidUpdateTransactions', () => {
       })
       .mockRejectedValueOnce(error);
 
-    await expect(service.updateTransactionsWork('item-id')).rejects.toBe(error);
+    await expect(service.updateTransactions('item-id')).rejects.toBe(error);
 
+    expect(emitter.emit.mock.calls).toEqual([['onPlaidSyncFailed']]);
     expect(plaidClient.accountsGet).not.toHaveBeenCalled();
     expect(plaidSync.syncAccountsTransactions).not.toHaveBeenCalled();
     expect(plaidSync.syncTransactionsCursor).not.toHaveBeenCalled();
@@ -136,10 +145,13 @@ describe('PlaidUpdateTransactions', () => {
   });
 
   it('uses configured country codes for institution lookup', async () => {
-    const { service, plaidClient, plaidSync } = setup();
+    const { service, plaidClient, plaidSync, emitter } = setup();
 
-    await service.updateTransactionsWork('item-id');
+    await service.updateTransactions('item-id');
 
+    expect(emitter.emit.mock.calls).toEqual([
+      ['onPlaidSyncCompleted', { trx: undefined }],
+    ]);
     expect(plaidClient.institutionsGetById).toHaveBeenCalledWith({
       institution_id: 'ins_1',
       country_codes: [CountryCode.Us, CountryCode.Ca],

@@ -129,6 +129,76 @@ describe('EventTrackerModule', () => {
 
   /** Check listener registration and distinguish opposite operations under the same identity. */
   it.each([
+    [events.bankReconciliation.onCreated, 'Bank reconciliation started'],
+    [events.bankReconciliation.onUpdated, 'Bank reconciliation saved'],
+    [events.bankReconciliation.onFinished, 'Bank reconciliation completed'],
+    [events.bankReconciliation.onUndone, 'Bank reconciliation undone'],
+    [events.bankReconciliation.onDeleted, 'Bank reconciliation deleted'],
+    [events.cashflow.onTransactionCreated, 'Bank transaction created'],
+    [events.cashflow.onTransactionDeleted, 'Bank transaction deleted'],
+    [events.bankTransactions.onUnexcluded, 'Bank transaction restored'],
+    [events.plaid.onItemCreated, 'Bank feed connected'],
+    [events.plaid.onConnectionFailed, 'Bank feed connection failed'],
+    [events.plaid.onSyncCompleted, 'Bank feed sync completed'],
+    [events.plaid.onSyncFailed, 'Bank feed sync failed'],
+    [events.bankRules.onReordered, 'Bank rules reordered'],
+    [events.bankRecognize.onRecognized, 'Bank rule applied'],
+    [events.bankRecognize.onReverted, 'Bank rule reverted'],
+    [events.creditNote.onCreated, 'Credit note created'],
+    [events.creditNote.onEdited, 'Credit note edited'],
+    [events.creditNote.onDeleted, 'Credit note deleted'],
+    [events.creditNote.onOpened, 'Credit note opened'],
+    [
+      events.creditNote.onApplyToInvoicesCreated,
+      'Credit note applied to invoice',
+    ],
+    [
+      events.creditNote.onApplyToInvoicesDeleted,
+      'Credit note application removed',
+    ],
+    [events.creditNote.onRefundCreated, 'Credit note refunded'],
+    [events.creditNote.onRefundDeleted, 'Credit note refund deleted'],
+    [events.saleReceipt.onCreated, 'Sale receipt created'],
+    [events.saleReceipt.onEdited, 'Sale receipt edited'],
+    [events.saleReceipt.onDeleted, 'Sale receipt deleted'],
+    [events.saleReceipt.onClosed, 'Sale receipt closed'],
+    [events.recurringInvoice.onCreated, 'Recurring invoice created'],
+    [events.recurringInvoice.onEdited, 'Recurring invoice edited'],
+    [events.recurringInvoice.onDeleted, 'Recurring invoice deleted'],
+    [events.recurringInvoice.onPaused, 'Recurring invoice paused'],
+    [events.recurringInvoice.onResumed, 'Recurring invoice resumed'],
+    [events.recurringInvoice.onGenerated, 'Recurring invoice generated'],
+    [
+      events.recurringInvoice.onGenerationFailed,
+      'Recurring invoice generation failed',
+    ],
+    [events.recurringInvoice.onCompleted, 'Recurring invoice completed'],
+    [events.saleInvoice.onDelivered, 'Sale invoice delivered'],
+    [events.saleInvoice.onWrittenoff, 'Sale invoice written off'],
+    [
+      events.saleInvoice.onWrittenoffCanceled,
+      'Sale invoice write-off cancelled',
+    ],
+    [events.saleInvoice.onMailReminderSent, 'Sale invoice reminder mail sent'],
+    [events.saleEstimate.onDelivered, 'Sale estimate delivered'],
+    [events.saleEstimate.onApproved, 'Sale estimate approved'],
+    [events.saleEstimate.onRejected, 'Sale estimate rejected'],
+    [
+      events.saleEstimate.onConvertedToInvoice,
+      'Sale estimate converted to invoice',
+    ],
+    [events.bill.onOpened, 'Bill opened'],
+    [events.bill.onViewed, 'Bill viewed'],
+    [events.expenses.onPublished, 'Expense published'],
+    [events.expenses.onViewed, 'Expense viewed'],
+    [events.manualJournals.onPublished, 'Manual journal published'],
+    [events.paymentReceive.onViewed, 'Payment received viewed'],
+    [events.billPayment.onViewed, 'Payment made viewed'],
+    [events.saleReceipt.onPdfViewed, 'Sale receipt PDF viewed'],
+    [events.saleReceipt.onMailSent, 'Sale receipt mail sent'],
+    [events.creditNote.onPdfViewed, 'Credit note PDF viewed'],
+    [events.creditNote.onMailSent, 'Credit note mail sent'],
+    [events.reports.onCashflowStatementViewed, 'Cashflow statement viewed'],
     [events.bankMatch.onMatched, 'Bank transaction matched'],
     [events.bankMatch.onUnmatched, 'Bank transaction unmatched'],
     [events.transactionsLocking.locked, 'Transactions locking locked'],
@@ -170,5 +240,147 @@ describe('EventTrackerModule', () => {
       },
     );
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  /** Exercise direct saves and later edits through the production listeners. */
+  it('counts delivery and estimate conversion only on transition', async () => {
+    await cls.run(
+      /** Simulate a delivered invoice followed by an unrelated edit. */
+      async () => {
+        cls.set('userId', 11);
+        const saleInvoice = { isDelivered: true };
+        await emit(events.saleInvoice.onCreated, {
+          saleInvoice,
+          saleInvoiceDTO: { fromEstimateId: 8 },
+        });
+        await emit(events.saleInvoice.onEdited, {
+          saleInvoice,
+          oldSaleInvoice: saleInvoice,
+        });
+      },
+    );
+    expect(
+      capture.mock.calls
+        .map(
+          /** Read the captured name without depending on listener order. */
+          ([message]) => message.event,
+        )
+        .sort(),
+    ).toEqual([
+      'Sale estimate converted to invoice',
+      'Sale invoice created',
+      'Sale invoice delivered',
+      'Sale invoice edited',
+    ]);
+  });
+
+  /** A draft can become final through an edit without a separate publish command. */
+  it('counts publishing a draft once across subsequent edits', async () => {
+    await cls.run(
+      /** Apply consecutive edits under the same user. */
+      async () => {
+        cls.set('userId', 11);
+        const manualJournal = { isPublished: true };
+        await emit(events.manualJournals.onEdited, {
+          manualJournal,
+          oldManualJournal: { isPublished: false },
+        });
+        await emit(events.manualJournals.onEdited, {
+          manualJournal,
+          oldManualJournal: manualJournal,
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(3);
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Manual journal published' }),
+    );
+  });
+
+  /** Rollbacks suppress both the payment and any settlement events. */
+  it('captures only committed settlements without sending payment data', async () => {
+    await cls.run(
+      /** Simulate a failed receipt followed by a successful bill payment. */
+      async () => {
+        cls.set('userId', 11);
+        await emit(events.paymentReceive.onCreated, {
+          settledCount: 1,
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        expect(capture).not.toHaveBeenCalled();
+        await emit(events.billPayment.onEdited, {
+          settledCount: 2,
+          billPayment: { amount: 99 },
+          trx: { executionPromise: Promise.resolve() },
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(3);
+    expect(
+      capture.mock.calls.filter(
+        /** Check the event for each bill. */
+        ([message]) => message.event === 'Bill fully paid',
+      ),
+    ).toHaveLength(2);
+    for (const [message] of capture.mock.calls)
+      expect(message.properties).toEqual({ tenantId: 22, userId: 11 });
+  });
+
+  /** Never copy Plaid credentials or raw errors into analytics. */
+  it('limits bank feed events to the verified workspace identity', async () => {
+    await cls.run(
+      /** Exercise an automated feed update with a sensitive input payload. */
+      async () => {
+        cls.set('tenantId', 22);
+        await emit(events.plaid.onItemCreated, {
+          plaidAccessToken: 'secret',
+          plaidItemId: 'private',
+        });
+        await emit(events.plaid.onSyncCompleted, {
+          trx: { executionPromise: Promise.reject(new Error('rollback')) },
+        });
+        await emit(events.plaid.onSyncFailed, { error: 'private' });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(2);
+    for (const [message] of capture.mock.calls) {
+      expect(message.properties).toEqual({
+        tenantId: 22,
+        actorType: 'system',
+        $process_person_profile: false,
+      });
+    }
+    expect(capture).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: 'Bank feed sync failed' }),
+    );
+  });
+
+  /** Closed receipts and open credit notes should not transition on subsequent edits. */
+  it('distinguishes an initial publication from a routine edit', async () => {
+    await cls.run(
+      /** Create final documents and edit them without changing status. */
+      async () => {
+        cls.set('userId', 11);
+        const saleReceipt = { closedAt: new Date() };
+        const creditNote = { openedAt: new Date() };
+        await emit(events.saleReceipt.onCreated, { saleReceipt });
+        await emit(events.saleReceipt.onEdited, {
+          saleReceipt,
+          oldSaleReceipt: saleReceipt,
+        });
+        await emit(events.creditNote.onCreated, { creditNote });
+        await emit(events.creditNote.onEdited, {
+          creditNote,
+          oldCreditNote: creditNote,
+        });
+      },
+    );
+    expect(capture).toHaveBeenCalledTimes(6);
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Sale receipt closed' }),
+    );
+    expect(capture).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'Credit note opened' }),
+    );
   });
 });

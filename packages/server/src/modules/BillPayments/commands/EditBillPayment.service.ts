@@ -59,12 +59,13 @@ export class EditBillPayment {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the edit operation against the locked bill payment
       // and bills rows.
-      const { oldBillPayment, billPaymentObj } = await this.validate(
-        billPaymentId,
-        billPaymentDTO,
-        tenantMeta.metadata.baseCurrency,
-        trx,
-      );
+      const { oldBillPayment, billPaymentObj, settledCount } =
+        await this.validate(
+          billPaymentId,
+          billPaymentDTO,
+          tenantMeta.metadata.baseCurrency,
+          trx,
+        );
       // Triggers `onBillPaymentEditing` event.
       await this.eventPublisher.emitAsync(events.billPayment.onEditing, {
         oldBillPayment,
@@ -89,6 +90,7 @@ export class EditBillPayment {
 
       // Triggers `onBillPaymentEdited` event.
       await this.eventPublisher.emitAsync(events.billPayment.onEdited, {
+        settledCount,
         billPaymentId,
         billPayment,
         oldBillPayment,
@@ -106,14 +108,18 @@ export class EditBillPayment {
    * @param {EditBillPaymentDto} billPaymentDTO - Bill payment edit DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the bill payment and bill rows (FOR UPDATE).
-   * @returns {Promise<{ oldBillPayment: BillPayment, billPaymentObj: BillPayment }>}
+   * @returns The validated payment data and number of newly settled documents.
    */
   async validate(
     billPaymentId: number,
     billPaymentDTO: EditBillPaymentDto,
     baseCurrency: string,
     trx: Knex.Transaction,
-  ): Promise<{ oldBillPayment: BillPayment; billPaymentObj: BillPayment }> {
+  ): Promise<{
+    settledCount: number;
+    oldBillPayment: BillPayment;
+    billPaymentObj: BillPayment;
+  }> {
     // Retrieves the old bill payment with a row lock or throw not found error.
     const oldBillPayment = await this.billPaymentModel()
       .query(trx)
@@ -169,11 +175,11 @@ export class EditBillPayment {
       trx,
     );
     // Validates the bills due payment amount against the locked rows.
-    await this.validators.validateBillsDueAmount(
+    const settledCount = await this.validators.validateBillsDueAmount(
       billPaymentObj.entries,
       oldBillPayment.entries,
       trx,
     );
-    return { oldBillPayment, billPaymentObj };
+    return { oldBillPayment, billPaymentObj, settledCount };
   }
 }

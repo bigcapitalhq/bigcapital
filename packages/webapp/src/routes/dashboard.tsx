@@ -14,11 +14,13 @@ import {
 import { Features } from '@/constants/features';
 import { RESOURCES_TYPES } from '@/constants/resourcesTypes';
 
-// The dashboard routes are built once and cached so the `React.lazy`
-// component references stay stable across renders. Building them on every
-// call (plain factory) recreates each lazy component type, which makes React
-// unmount and remount the matched page on any re-render — e.g. query-string
-// only navigations such as bank transactions tab switches.
+/*
+ * The dashboard routes are built once and cached so the `React.lazy`
+ * component references stay stable across renders. Building them on every
+ * call (plain factory) recreates each lazy component type, which makes React
+ * unmount and remount the matched page on any re-render — e.g. query-string
+ * only navigations such as bank transactions tab switches.
+ */
 let cachedDashboardRoutes: ReturnType<typeof buildDashboardRoutes> | null =
   null;
 
@@ -1558,6 +1560,23 @@ const buildDashboardRoutes = () => [
       import(
         '@/containers/CashFlow/AccountTransactions/AccountTransactionsList'
       ).then((m) => ({ default: m.AccountTransactionsList })),
+    ),
+    sidebarExpand: false,
+    backLink: true,
+    pageTitle: intl.get('banking.label_account_transactions'),
+    defaultSearchResource: RESOURCES_TYPES.ACCOUNT,
+  },
+  {
+    path: '/bank-accounts/:id/statement-imports/:importId?',
+    component: lazy(
+      /** Open previously saved statement links in the bank feed drawer. */
+      () =>
+        import(
+          '@/containers/Banking/BankStatementOCRImport/BankStatementOCRImport'
+        ).then(
+          /** Adapt the named redirect for React.lazy. */
+          (module) => ({ default: module.StatementImportRedirect }),
+        ),
     ),
     sidebarExpand: false,
     backLink: true,

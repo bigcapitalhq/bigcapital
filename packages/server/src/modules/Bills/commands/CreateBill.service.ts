@@ -55,14 +55,20 @@ export class CreateBill {
 
     // Retrieves the given bill vendor or throw not found error.
     const vendor = await this.vendorModel()
-      .query()
+      .query(trx)
       .findById(billDTO.vendorId)
       .throwIfNotFound();
 
-    // Validate the bill number uniqiness on the storage. Bills without a
-    // number are skipped, as their number is optional.
+    /*
+     * Validate the bill number uniqiness on the storage. Bills without a
+     * number are skipped, as their number is optional.
+     */
     if (billDTO.billNumber) {
-      await this.validators.validateBillNumberExists(billDTO.billNumber);
+      await this.validators.validateBillNumberExists(
+        billDTO.billNumber,
+        undefined,
+        trx,
+      );
     }
 
     // Validate items IDs existance.

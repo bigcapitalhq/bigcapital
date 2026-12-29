@@ -24,6 +24,7 @@ export class InventoryAverageCostMethodService {
    * @param {number} itemId
    * @param {number} openingQuantity
    * @param {number} openingCost
+   * @param {Knex.Transaction} trx - Transaction used to replace the cost lots.
    * @returns {Promise<any[]>}
    */
   async getInventoryCostLots(
@@ -31,9 +32,10 @@ export class InventoryAverageCostMethodService {
     itemId: number,
     openingQuantity: number,
     openingCost: number,
+    trx?: Knex.Transaction,
   ) {
     const afterInvTransactions = await this.inventoryTransactionModel()
-      .query()
+      .query(trx)
       .modify('filterDateRange', startingDate)
       .orderBy('date', 'ASC')
       .orderByRaw("FIELD(direction, 'IN', 'OUT')")
@@ -43,8 +45,10 @@ export class InventoryAverageCostMethodService {
 
     const avgCostTracker = new InventoryAverageCostMethod();
 
-    // Tracking inventroy transactions and retrieve cost transactions based on
-    // average rate cost method.
+    /*
+     * Tracking inventroy transactions and retrieve cost transactions based on
+     * average rate cost method.
+     */
     return avgCostTracker.trackingCostTransactions(
       afterInvTransactions,
       openingQuantity,
@@ -73,6 +77,7 @@ export class InventoryAverageCostMethodService {
       await this.itemOpeningAvgCostService.getOpeningAverageCost(
         startingDate,
         itemId,
+        trx,
       );
     // Retrieves the new calculated inventory cost lots.
     const inventoryCostLots = await this.getInventoryCostLots(
@@ -80,6 +85,7 @@ export class InventoryAverageCostMethodService {
       itemId,
       openingQuantity,
       openingCost,
+      trx,
     );
     // Revert the inveout out lots transactions
     await this.storeInventoryLotsCostService.revertInventoryCostLotTransactions(

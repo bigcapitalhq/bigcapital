@@ -44,6 +44,7 @@ import { invoicesKeys } from './query-keys';
 import type {
   components,
   SaleInvoicesListResponse,
+  ReceivableSaleInvoicesResponse,
   SaleInvoice,
   CreateSaleInvoiceBody,
   EditSaleInvoiceBody,
@@ -252,18 +253,19 @@ export function useInvoiceHtml(
   });
 }
 
+/** Loads the selected customer's invoices that can receive a payment. */
 export function useDueInvoices(
-  customerId: number | string | null | undefined,
-  props?: UseQueryOptions<unknown, Error>,
+  customerId: number,
+  props?: Omit<
+    UseQueryOptions<ReceivableSaleInvoicesResponse, Error>,
+    'queryKey' | 'queryFn'
+  >,
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
     ...props,
     queryKey: invoicesKeys.due(customerId),
-    queryFn: () =>
-      fetchReceivableSaleInvoices(fetcher, customerId ?? undefined),
-    enabled:
-      customerId != null && customerId !== '' && (props?.enabled ?? true),
+    queryFn: () => fetchReceivableSaleInvoices(fetcher, customerId),
   });
 }
 

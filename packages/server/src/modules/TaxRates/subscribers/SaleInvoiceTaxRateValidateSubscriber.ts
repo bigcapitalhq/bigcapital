@@ -17,12 +17,14 @@ export class SaleInvoiceTaxRateValidateSubscriber {
    * Validate invoice entries tax rate code existance when creating.
    * @param {ISaleInvoiceCreatingPaylaod}
    */
-  @OnEvent(events.saleInvoice.onCreating)
+  @OnEvent(events.saleInvoice.onCreating, { suppressErrors: false })
   async validateSaleInvoiceEntriesTaxCodeExistanceOnCreating({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceCreatingPaylaod) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCode(
       saleInvoiceDTO.entries,
+      trx,
     );
   }
 
@@ -30,12 +32,14 @@ export class SaleInvoiceTaxRateValidateSubscriber {
    * Validate the tax rate id existance when creating.
    * @param {ISaleInvoiceCreatingPaylaod}
    */
-  @OnEvent(events.saleInvoice.onCreating)
+  @OnEvent(events.saleInvoice.onCreating, { suppressErrors: false })
   async validateSaleInvoiceEntriesTaxIdExistanceOnCreating({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceCreatingPaylaod) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCodeId(
       saleInvoiceDTO.entries,
+      trx,
     );
   }
 
@@ -43,12 +47,14 @@ export class SaleInvoiceTaxRateValidateSubscriber {
    * Validate invoice entries tax rate code existance when editing.
    * @param {ISaleInvoiceEditingPayload}
    */
-  @OnEvent(events.saleInvoice.onEditing)
+  @OnEvent(events.saleInvoice.onEditing, { suppressErrors: false })
   async validateSaleInvoiceEntriesTaxCodeExistanceOnEditing({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceEditingPayload) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCode(
       saleInvoiceDTO.entries,
+      trx,
     );
   }
 
@@ -56,12 +62,14 @@ export class SaleInvoiceTaxRateValidateSubscriber {
    * Validates the invoice entries tax rate id existance when editing.
    * @param {ISaleInvoiceEditingPayload} payload -
    */
-  @OnEvent(events.saleInvoice.onEditing)
+  @OnEvent(events.saleInvoice.onEditing, { suppressErrors: false })
   async validateSaleInvoiceEntriesTaxIdExistanceOnEditing({
     saleInvoiceDTO,
+    trx,
   }: ISaleInvoiceEditingPayload) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCodeId(
       saleInvoiceDTO.entries,
+      trx,
     );
   }
 }

@@ -15,23 +15,29 @@ export class BillTaxRateValidateSubscriber {
    * Validate bill entries tax rate code existance when creating.
    * @param {IBillCreatingPayload}
    */
-  @OnEvent(events.bill.onCreating)
+  @OnEvent(events.bill.onCreating, { suppressErrors: false })
   async validateBillEntriesTaxCodeExistanceOnCreating({
     billDTO,
+    trx,
   }: IBillCreatingPayload) {
-    await this.taxRateDTOValidator.validateItemEntriesTaxCode(billDTO.entries);
+    await this.taxRateDTOValidator.validateItemEntriesTaxCode(
+      billDTO.entries,
+      trx,
+    );
   }
 
   /**
    * Validate the tax rate id existance when creating.
    * @param {IBillCreatingPayload}
    */
-  @OnEvent(events.bill.onCreating)
+  @OnEvent(events.bill.onCreating, { suppressErrors: false })
   async validateBillEntriesTaxIdExistanceOnCreating({
     billDTO,
+    trx,
   }: IBillCreatingPayload) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCodeId(
       billDTO.entries,
+      trx,
     );
   }
 
@@ -39,23 +45,29 @@ export class BillTaxRateValidateSubscriber {
    * Validate bill entries tax rate code existance when editing.
    * @param {IBillEditingPayload}
    */
-  @OnEvent(events.bill.onEditing)
+  @OnEvent(events.bill.onEditing, { suppressErrors: false })
   async validateBillEntriesTaxCodeExistanceOnEditing({
     billDTO,
+    trx,
   }: IBillEditingPayload) {
-    await this.taxRateDTOValidator.validateItemEntriesTaxCode(billDTO.entries);
+    await this.taxRateDTOValidator.validateItemEntriesTaxCode(
+      billDTO.entries,
+      trx,
+    );
   }
 
   /**
    * Validates the bill entries tax rate id existance when editing.
    * @param {ISaleInvoiceEditingPayload} payload -
    */
-  @OnEvent(events.bill.onEditing)
+  @OnEvent(events.bill.onEditing, { suppressErrors: false })
   async validateBillEntriesTaxIdExistanceOnEditing({
     billDTO,
+    trx,
   }: IBillEditingPayload) {
     await this.taxRateDTOValidator.validateItemEntriesTaxCodeId(
       billDTO.entries,
+      trx,
     );
   }
 }

@@ -17,16 +17,18 @@ export class ManualJournalBranchValidateSubscriber {
   ) {}
 
   /**
-   * Validate branch existance on estimate creating.
+   * Checks branch assignments before creating a manual journal.
    * @param {IManualJournalCreatingPayload} payload
    */
-  @OnEvent(events.manualJournals.onCreating)
+  @OnEvent(events.manualJournals.onCreating, { suppressErrors: false })
   async validateBranchExistanceOnBillCreating({
     manualJournalDTO,
+    trx,
   }: IManualJournalCreatingPayload) {
     // Detarmines whether the multi-branches is accessible by tenant.
     const isAccessible = await this.featuresManager.accessible(
       Features.BRANCHES,
+      trx,
     );
     // Can't continue if the multi-branches feature is inactive.
     if (!isAccessible) return;
@@ -38,16 +40,18 @@ export class ManualJournalBranchValidateSubscriber {
   }
 
   /**
-   * Validate branch existance once estimate editing.
-   * @param {ISaleEstimateEditingPayload} payload
+   * Checks branch assignments before editing a manual journal.
+   * @param {IManualJournalEditingPayload} payload
    */
-  @OnEvent(events.manualJournals.onEditing)
+  @OnEvent(events.manualJournals.onEditing, { suppressErrors: false })
   async validateBranchExistanceOnBillEditing({
     manualJournalDTO,
+    trx,
   }: IManualJournalEditingPayload) {
     // Detarmines whether the multi-branches is accessible by tenant.
     const isAccessible = await this.featuresManager.accessible(
       Features.BRANCHES,
+      trx,
     );
     // Can't continue if the multi-branches feature is inactive.
     if (!isAccessible) return;

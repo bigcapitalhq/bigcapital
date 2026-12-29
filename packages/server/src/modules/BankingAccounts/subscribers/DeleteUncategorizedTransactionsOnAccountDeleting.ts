@@ -28,7 +28,7 @@ export class DeleteUncategorizedTransactionsOnAccountDeleting {
    * associated to the deleted bank account.
    * @param {IAccountEventDeletePayload}
    */
-  @OnEvent(events.accounts.onDelete)
+  @OnEvent(events.accounts.onDelete, { suppressErrors: false })
   public async handleDeleteBankRulesOnAccountDeleting({
     oldAccount,
     trx,

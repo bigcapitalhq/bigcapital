@@ -34,6 +34,7 @@ export class WriteTaxTransactionsItemEntries {
   ) {
     const isSalesTaxEnabled = await this.featuresManager.accessible(
       Features.SALES_TAX,
+      trx,
     );
     if (!isSalesTaxEnabled) return;
 
@@ -108,6 +109,7 @@ export class WriteTaxTransactionsItemEntries {
   ) {
     const isSalesTaxEnabled = await this.featuresManager.accessible(
       Features.SALES_TAX,
+      trx,
     );
     if (!isSalesTaxEnabled) return;
 

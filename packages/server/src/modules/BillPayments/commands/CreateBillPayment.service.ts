@@ -65,7 +65,7 @@ export class CreateBillPaymentService {
     // under unit-of-work envirement.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Validates the bill payment operation against the locked bills rows.
-      const { billPaymentObj } = await this.validate(
+      const { billPaymentObj, settledCount } = await this.validate(
         billPaymentDTO,
         tenantMeta.metadata.baseCurrency,
         trx,
@@ -92,6 +92,7 @@ export class CreateBillPaymentService {
 
       // Triggers `onBillPaymentCreated` event.
       await this.eventPublisher.emitAsync(events.billPayment.onCreated, {
+        settledCount,
         billPayment,
         billPaymentId: billPayment.id,
         billPaymentDTO,
@@ -109,13 +110,13 @@ export class CreateBillPaymentService {
    * @param {CreateBillPaymentDto} billPaymentDTO - Bill payment create DTO.
    * @param {string} baseCurrency - Tenant base currency.
    * @param {Knex.Transaction} trx - Locks the bill rows (FOR UPDATE).
-   * @returns {Promise<{ billPaymentObj: BillPayment }>}
+   * @returns The validated payment data and number of newly settled documents.
    */
   async validate(
     billPaymentDTO: CreateBillPaymentDto,
     baseCurrency: string,
     trx: Knex.Transaction,
-  ): Promise<{ billPaymentObj: BillPayment }> {
+  ): Promise<{ settledCount: number; billPaymentObj: BillPayment }> {
     // Retrieves the payment vendor or throw not found error.
     const vendor = await this.vendorModel()
       .query(trx)
@@ -149,11 +150,11 @@ export class CreateBillPaymentService {
       trx,
     );
     // Validates the bills due payment amount against the locked rows.
-    await this.validators.validateBillsDueAmount(
+    const settledCount = await this.validators.validateBillsDueAmount(
       billPaymentObj.entries,
       [],
       trx,
     );
-    return { billPaymentObj };
+    return { billPaymentObj, settledCount };
   }
 }

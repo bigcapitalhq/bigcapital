@@ -71,14 +71,14 @@ export class CreateSaleInvoice {
 
     // Validate customer existance.
     const customer = await this.customerModel()
-      .query()
+      .query(trx)
       .findById(saleInvoiceDTO.customerId)
       .throwIfNotFound();
 
     // Validate the from estimate id exists on the storage.
     if (saleInvoiceDTO.fromEstimateId) {
       const fromEstimate = await this.saleEstimateModel()
-        .query()
+        .query(trx)
         .findById(saleInvoiceDTO.fromEstimateId)
         .throwIfNotFound();
 

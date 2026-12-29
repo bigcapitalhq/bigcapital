@@ -6,8 +6,8 @@ import {
   validateTransactionNotExcluded,
 } from './utils';
 import {
-  IBankTransactionUnexcludedEventPayload,
-  IBankTransactionUnexcludingEventPayload,
+  IBankTransactionExcludedEventPayload,
+  IBankTransactionExcludingEventPayload,
 } from '../types/BankTransactionsExclude.types';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -32,24 +32,25 @@ export class ExcludeBankTransactionService {
    * @returns {Promise<void>}
    */
   public async excludeBankTransaction(uncategorizedTransactionId: number) {
-    const oldUncategorizedTransaction =
-      await this.uncategorizedBankTransactionModel()
-        .query()
-        .findById(uncategorizedTransactionId)
-        .throwIfNotFound();
-
-    // Validate the transaction shouldn't be excluded.
-    validateTransactionNotExcluded(oldUncategorizedTransaction);
-
-    // Validate the transaction shouldn't be categorized.
-    validateTransactionNotCategorized(oldUncategorizedTransaction);
-
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldUncategorizedTransaction =
+        await this.uncategorizedBankTransactionModel()
+          .query(trx)
+          .findById(uncategorizedTransactionId)
+          .forUpdate()
+          .throwIfNotFound();
+
+      // Validate the transaction shouldn't be excluded.
+      validateTransactionNotExcluded(oldUncategorizedTransaction);
+
+      // Validate the transaction shouldn't be categorized.
+      validateTransactionNotCategorized(oldUncategorizedTransaction);
+
       await this.eventEmitter.emitAsync(events.bankTransactions.onExcluding, {
         uncategorizedTransactionId,
         uncategorizedTransaction: oldUncategorizedTransaction,
         trx,
-      } as IBankTransactionUnexcludingEventPayload);
+      } as IBankTransactionExcludingEventPayload);
 
       await this.uncategorizedBankTransactionModel()
         .query(trx)
@@ -62,7 +63,7 @@ export class ExcludeBankTransactionService {
         uncategorizedTransactionId,
         uncategorizedTransaction: oldUncategorizedTransaction,
         trx,
-      } as IBankTransactionUnexcludedEventPayload);
+      } as IBankTransactionExcludedEventPayload);
     });
   }
 }

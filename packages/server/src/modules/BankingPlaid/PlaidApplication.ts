@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Injectable } from '@nestjs/common';
 import { PlaidLinkTokenService } from './queries/GetPlaidLinkToken.service';
 import { PlaidItemService } from './command/PlaidItem';
@@ -7,6 +9,7 @@ import { PlaidItemDto } from './dtos/PlaidItem.dto';
 @Injectable()
 export class PlaidApplication {
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly getLinkTokenService: PlaidLinkTokenService,
     private readonly plaidItemService: PlaidItemService,
     private readonly plaidWebhooks: PlaidWebooks,
@@ -25,8 +28,13 @@ export class PlaidApplication {
    * @param {PlaidItemDTO} itemDTO
    * @returns
    */
-  public exchangeToken(itemDTO: PlaidItemDto): Promise<void> {
-    return this.plaidItemService.item(itemDTO);
+  public async exchangeToken(itemDTO: PlaidItemDto): Promise<void> {
+    try {
+      await this.plaidItemService.item(itemDTO);
+    } catch (error) {
+      this.eventPublisher.emit(events.plaid.onConnectionFailed);
+      throw error;
+    }
   }
 
   /**

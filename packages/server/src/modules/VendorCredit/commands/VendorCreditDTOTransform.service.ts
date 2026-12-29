@@ -1,4 +1,5 @@
 import * as moment from 'moment';
+import type { Knex } from 'knex';
 import { omit } from 'lodash';
 import * as R from 'ramda';
 import * as composeAsync from 'async/compose';
@@ -44,6 +45,7 @@ export class VendorCreditDTOTransformService {
     vendorCreditDTO: CreateVendorCreditDto | EditVendorCreditDto,
     vendorCurrencyCode: string,
     oldVendorCredit?: VendorCredit,
+    trx?: Knex.Transaction,
   ): Promise<VendorCredit> => {
     // Calculates the total amount of items entries.
     const amount = this.itemsEntriesService.getTotalItemsEntries(
@@ -64,15 +66,12 @@ export class VendorCreditDTOTransformService {
       assocItemEntriesDefaultIndex,
     )(entriesWithDefaults);
 
-    // Retreive the next vendor credit number.
-    const autoNextNumber =
-      await this.vendorCreditAutoIncrement.getNextCreditNumber();
-
-    // Detarmines the credit note number.
+    // Keep the supplied or existing vendor credit number when available.
     const vendorCreditNumber =
       vendorCreditDTO.vendorCreditNumber ||
       oldVendorCredit?.vendorCreditNumber ||
-      autoNextNumber;
+      // Retrieve the next vendor credit number in the current transaction.
+      (await this.vendorCreditAutoIncrement.getNextCreditNumber(trx));
 
     const initialDTO = {
       ...formatDateFields(omit(vendorCreditDTO, ['open', 'attachments']), [

@@ -22,10 +22,9 @@ export class DecrementUncategorizedTransactionOnExclude {
   ) {}
 
   /**
-   * Validates the cashflow transaction whether matched with bank transaction on deleting.
-   * @param {IManualJournalDeletingPayload}
+   * Decrements the account count when a bank transaction is excluded.
    */
-  @OnEvent(events.bankTransactions.onExcluded)
+  @OnEvent(events.bankTransactions.onExcluded, { suppressErrors: false })
   public async decrementUnCategorizedTransactionsOnExclude({
     uncategorizedTransactionId,
     trx,
@@ -41,10 +40,9 @@ export class DecrementUncategorizedTransactionOnExclude {
   }
 
   /**
-   * Validates the cashflow transaction whether matched with bank transaction on deleting.
-   * @param {IManualJournalDeletingPayload}
+   * Increments the account count when a bank transaction is restored.
    */
-  @OnEvent(events.bankTransactions.onUnexcluded)
+  @OnEvent(events.bankTransactions.onUnexcluded, { suppressErrors: false })
   public async incrementUnCategorizedTransactionsOnUnexclude({
     uncategorizedTransactionId,
     trx,
@@ -52,7 +50,7 @@ export class DecrementUncategorizedTransactionOnExclude {
     const transaction = await this.uncategorizedBankTransaction()
       .query(trx)
       .findById(uncategorizedTransactionId);
-    //
+
     await this.account()
       .query(trx)
       .findById(transaction.accountId)

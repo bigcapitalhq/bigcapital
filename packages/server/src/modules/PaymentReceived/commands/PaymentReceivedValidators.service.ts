@@ -1,3 +1,4 @@
+import { countSettledDocuments } from '@/utils/count-settled-documents';
 import { Inject, Injectable } from '@nestjs/common';
 import { difference, sumBy } from 'lodash';
 import { Knex } from 'knex';
@@ -138,6 +139,7 @@ export class PaymentReceivedValidators {
    * @param {IPaymentReceivedEntryDTO[]} paymentReceiveEntries
    * @param {IPaymentReceivedEntry[]} oldPaymentEntries
    * @param {Knex.Transaction} trx - Locks the invoice rows when given (FOR UPDATE).
+   * @returns The number of outstanding documents this payment settles.
    */
   public async validateInvoicesPaymentsAmount(
     paymentReceiveEntries: IPaymentReceivedEntryDTO[],
@@ -182,6 +184,12 @@ export class PaymentReceivedValidators {
     if (hasWrongPaymentAmount.length > 0) {
       throw new ServiceError(ERRORS.INVALID_PAYMENT_AMOUNT);
     }
+    return countSettledDocuments(
+      storedInvoices,
+      paymentReceiveEntries,
+      oldPaymentEntries,
+      'invoiceId',
+    );
   }
 
   /**
