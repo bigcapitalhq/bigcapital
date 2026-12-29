@@ -64,9 +64,18 @@ export const formatNumber = (
   // Round the decimal value half-up first, after applying the optional division.
   let formattedBalance = parsedBalance;
 
+  if (divideOn1000) {
+    formattedBalance /= 1000;
+  }
   if (Number.isFinite(parsedBalance)) {
-    const decimalBalance = divideOn1000 ? bignumber(balance).div(1000) : bignumber(balance);
-    formattedBalance = parseFloat(decimalBalance.toFixed(precision));
+    // Native Number#toFixed rejects more than 100 digits, so keep that limit
+    // before calling bignumber.toFixed, which would allocate the whole string.
+    const normalizedPrecision = Math.round(Math.abs(precision));
+
+    if (normalizedPrecision <= 100) {
+      const decimalBalance = divideOn1000 ? bignumber(balance).div(1000) : bignumber(balance);
+      formattedBalance = parseFloat(decimalBalance.toFixed(normalizedPrecision));
+    }
   }
   return accounting.formatMoney(
     formattedBalance,

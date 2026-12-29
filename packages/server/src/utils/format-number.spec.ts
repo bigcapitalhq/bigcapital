@@ -22,4 +22,8 @@ describe('formatNumber', () => {
   it('rounds half-up after dividing by 1000', () => {
     expect(formatNumber(1005, { currencyCode: 'USD', divideOn1000: true })).toBe('$1.01');
   });
+
+  it('rejects precision above the native toFixed limit', () => {
+    expect(() => formatNumber(1.005, { currencyCode: 'USD', precision: 100000000 })).toThrow(RangeError);
+  });
 });
