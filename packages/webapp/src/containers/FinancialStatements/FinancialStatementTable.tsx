@@ -23,7 +23,13 @@ export type FinancialStatementTableProps = BP_TableProps<StatementRow> & {
 };
 
 /** Distinguishes each section from the closing subtotal that shares its ID. */
-function statementRowId(row: StatementRow) {
+function statementRowId(
+  row: StatementRow,
+  index: number,
+  parent?: { id: string },
+) {
+  // Cash Flow subtotals have no ID and can occur under multiple sections.
+  if (row.id == null) return `${parent?.id ?? 'root'}-subtotal-${index}`;
   return `${row.rowTypes[0]}-${row.id}`;
 }
 
@@ -31,12 +37,17 @@ function statementRowId(row: StatementRow) {
 function expandedSections(rows: readonly StatementRow[], depth: number) {
   const expanded: Record<string, boolean> = {};
   /** Collects only parents that can expose child rows. */
-  function visit(nodes: readonly StatementRow[], remaining: number) {
+  function visit(
+    nodes: readonly StatementRow[],
+    remaining: number,
+    parent?: { id: string },
+  ) {
     if (remaining <= 0) return;
-    for (const node of nodes) {
+    for (const [index, node] of nodes.entries()) {
       if (node.children?.length) {
-        expanded[statementRowId(node)] = true;
-        visit(node.children, remaining - 1);
+        const id = statementRowId(node, index, parent);
+        expanded[id] = true;
+        visit(node.children, remaining - 1, { id });
       }
     }
   }
@@ -125,8 +136,18 @@ const StatementDataTable = styled.div`
       inset 0 -1px var(--color-datatable-constrant-head-border);
   }
 
-  &:is(.balance-sheet, .profit-loss) [data-expanded]:not(.name) .cell-inner {
+  &:is(.balance-sheet, .profit-loss, .cash-flow)
+    [data-expanded]:not(.name)
+    .cell-inner {
     visibility: hidden;
+  }
+
+  &.cash-flow .row_type--ACCOUNTS {
+    border-top: 1px solid var(--color-datatable-constrant-cell-border);
+  }
+
+  &.cash-flow .row_type--NET_INCOME {
+    border-top: none;
   }
 
   .row_type--TOTAL,
@@ -138,7 +159,8 @@ const StatementDataTable = styled.div`
   }
 
   &.trial-balance .row_type--TOTAL,
-  .row_type--TOTAL.row-id--NET_INCOME,
+  &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,
+  &.cash-flow .row-id--CASH_END_PERIOD,
   .row_type--TOTAL.row-id--ASSETS,
   .row_type--TOTAL.row-id--LIABILITY_EQUITY {
     /* Keep a two-pixel gap even when the virtual row sits between pixels. */

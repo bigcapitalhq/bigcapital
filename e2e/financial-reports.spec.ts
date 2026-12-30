@@ -307,6 +307,26 @@ test.describe('financial reports', () => {
     await page.goto('/financial-reports/cash-flow');
     await waitForReportPage(page, 'Cash Flow Statement');
     await waitForReportRows(page, 'cash-flow');
+
+    const operating = page.getByTestId('cash-flow-row--AGGREGATE--OPERATING');
+    const netIncome = page.getByTestId('cash-flow-row--NET_INCOME--NET_INCOME');
+    const closingCash = page.getByTestId(
+      'cash-flow-cell--TOTAL--CASH_END_PERIOD--total',
+    );
+    await expect(closingCash).toHaveText(/\d/);
+    await expect(netIncome).toBeVisible();
+    await operating.getByTestId('expand-toggle').click();
+    await expect(netIncome).toHaveCount(0);
+    await operating.getByTestId('expand-toggle').click();
+    await expect(netIncome).toBeVisible();
+
+    // Period columns precede the overall total in the Cash Flow response.
+    const total = await closingCash.innerText();
+    await page.goto('/financial-reports/cash-flow?displayColumnsType=month');
+    await expect(
+      page.getByTestId('cash-flow-cell--TOTAL--CASH_END_PERIOD--period-1'),
+    ).toBeVisible();
+    await expect(closingCash).toHaveText(total);
   });
 
   test('should render the Receivable Aging Summary report.', async ({

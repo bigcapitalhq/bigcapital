@@ -235,7 +235,12 @@ const WHOLE_NUMBER_RE = /^\s*[^0-9]*[0-9][0-9,]*\s*$/;
  * Selects standalone Blueprint amount cells or legacy report rows.
  */
 function reportAmountSelector(prefix: string) {
-  return ['trial-balance', 'balance-sheet', 'profit-loss'].includes(prefix)
+  return [
+    'trial-balance',
+    'balance-sheet',
+    'profit-loss',
+    'cash-flow',
+  ].includes(prefix)
     ? `[data-testId^="${prefix}-cell--"]`
     : `[data-testId^="${prefix}-row--"]`;
 }

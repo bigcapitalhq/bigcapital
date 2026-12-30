@@ -98,13 +98,18 @@ const comparisonKeys = [
 
 interface FinancialColumnOptions {
   spacing: number;
+  accountWidth?: number;
   percentageKeys: (BalanceSheetColumnKey | ProfitLossColumnKey)[];
 }
 
 /**
- * Creates the column mapper for Balance Sheet and Profit & Loss.
+ * Creates the column mapper for Balance Sheet, Profit & Loss and Cash Flow.
  */
-function financialColumns({ spacing, percentageKeys }: FinancialColumnOptions) {
+function financialColumns({
+  spacing,
+  percentageKeys,
+  accountWidth,
+}: FinancialColumnOptions) {
   const sortableKeys = new Set<string>([
     'name',
     'total',
@@ -130,12 +135,15 @@ function financialColumns({ spacing, percentageKeys }: FinancialColumnOptions) {
     ): FinancialStatementColumn {
       const { cellIndex, key, label } = column;
       const account = key === 'name';
-      const size = getColumnWidth(
-        allRows,
-        `cells[${cellIndex}].value`,
-        { magicSpacing: spacing, minWidth: account ? 300 : 100 },
-        label,
-      );
+      const size =
+        account && accountWidth
+          ? accountWidth
+          : getColumnWidth(
+              allRows,
+              `cells[${cellIndex}].value`,
+              { magicSpacing: spacing, minWidth: account ? 300 : 100 },
+              label,
+            );
       return {
         id: period ? `period-${cellIndex}` : key,
         header: label,
@@ -157,10 +165,17 @@ function financialColumns({ spacing, percentageKeys }: FinancialColumnOptions) {
      * Maps the account heading, total, or selected date period.
      * Adds the comparison columns when the total has a group header.
      */
-    function mapColumn(column: ReportColumn): FinancialStatementColumn {
+    function mapColumn(
+      index: number,
+      column: ReportColumn,
+    ): FinancialStatementColumn {
       const period = column.key.startsWith('date-range');
       if (!column.children?.length) {
-        const leaf = valueColumn(column, period);
+        // Cash Flow returns flat columns in cell order without explicit indexes.
+        const leaf = valueColumn(
+          { ...column, cellIndex: column.cellIndex ?? index },
+          period,
+        );
         // Give the account header its own band so Blueprint does not repeat it.
         if (grouped && column.key === 'name') {
           return {
@@ -186,7 +201,7 @@ function financialColumns({ spacing, percentageKeys }: FinancialColumnOptions) {
       };
     }
 
-    const mapped = pipe(columns, A.map(mapColumn));
+    const mapped = pipe(columns, A.mapWithIndex(mapColumn));
     const leaves = mapped.flatMap((column) =>
       'columns' in column && column.columns ? column.columns : [column],
     );
@@ -213,4 +228,10 @@ export const profitLossColumns = financialColumns({
     'percentage_income',
     'percentage_expenses',
   ],
+});
+
+export const cashFlowColumns = financialColumns({
+  spacing: 12,
+  accountWidth: 400,
+  percentageKeys: [],
 });
