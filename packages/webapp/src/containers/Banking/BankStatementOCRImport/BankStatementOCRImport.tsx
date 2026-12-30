@@ -285,7 +285,7 @@ function StatementDraft({
     <StatementStage account={account} step="scan">
       <div className={styles.card}>
         <div className={styles.center} role="status">
-          {!failed && <Spinner size={40} intent={Intent.PRIMARY} />}
+          {!failed && <Spinner size={24} intent={Intent.PRIMARY} />}
           <h2>
             {t(
               failed

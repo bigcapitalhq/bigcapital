@@ -27,7 +27,11 @@
 .uploadFields {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
+
+  > p {
+    font-size: 12px;
+  }
 }
 
 .body {
@@ -41,7 +45,6 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  background-color: var(--color-dashboard-insider-background);
   padding: 24px;
 
   &:has(> .wide) {
@@ -57,10 +60,6 @@
   h2 {
     font-size: 19px;
     line-height: 1.35;
-    font-weight: 600;
-  }
-  h3 {
-    font-size: 15px;
     font-weight: 600;
   }
   p {
@@ -157,10 +156,10 @@
 .account {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   color: var(--muted);
-  margin-bottom: 20px;
+  margin-bottom: 8px;
   overflow-wrap: anywhere;
   strong {
     font-size: 11px;
@@ -168,12 +167,6 @@
     border: 1px solid var(--line);
     border-radius: 4px;
   }
-}
-
-.uploadForm .account,
-.wide .account {
-  justify-content: flex-start;
-  margin-bottom: 8px;
 }
 
 .compact .card {
@@ -193,6 +186,10 @@
   flex-direction: column;
   padding: 24px;
   gap: 16px;
+}
+.content > h2 {
+  font-size: 16px;
+  color: var(--color-light-gray2);
 }
 .center {
   align-items: center;
@@ -221,7 +218,10 @@
 .footer {
   padding: 14px 20px;
   border-top: 1px solid var(--line);
-  background: var(--color-dashboard-insider-background);
+}
+.content,
+.content + .footer {
+  padding-inline: 22px;
 }
 
 .drop {
@@ -234,10 +234,6 @@
   gap: 6px;
   text-align: center;
   color: var(--muted);
-  > svg {
-    color: var(--accent);
-    margin-bottom: 8px;
-  }
   .fileName {
     font-size: 16px;
     color: var(--accent);
@@ -257,6 +253,9 @@
   margin-top: 20px;
   h3 {
     padding: 16px 20px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-gray5);
   }
 }
 .historyRow {
@@ -269,6 +268,9 @@
   > div {
     display: grid;
     gap: 3px;
+  }
+  .fileName {
+    font-weight: 500;
   }
   > :global(.bp6-icon) {
     color: var(--color-gray1);
@@ -308,9 +310,11 @@
   gap: 6px 16px;
   overflow-wrap: anywhere;
   bdi {
-    color: var(--accent);
     font-weight: 500;
   }
+}
+.balance bdi {
+  color: var(--color-light-gray5);
 }
 .split {
   display: grid;
@@ -335,6 +339,14 @@
   container-type: inline-size;
 }
 .table {
+  --color-bank-transactions-content-background: transparent;
+  --bp6-table-cell-background-color: transparent;
+
+  // Clear the finance table's light and dark header tints while retaining the scroll blur.
+  :global(.bp6-table-auto-height-sticky-header) {
+    background-color: transparent !important;
+  }
+
   // Blueprint still renders resize handles when column resizing is disabled.
   :global(.bp6-table-resize-vertical) {
     display: none;
@@ -439,6 +451,9 @@
   display: flex;
   flex-wrap: wrap;
   margin-bottom: 12px;
+  bdi {
+    color: var(--accent);
+  }
 }
 .fields {
   display: grid;
@@ -455,7 +470,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  background: var(--tint);
   border: 1px solid var(--line);
   border-radius: 5px;
   margin: 0;
@@ -464,6 +478,9 @@
   div {
     flex: 1;
     min-width: fit-content;
+  }
+  .amount {
+    text-align: right;
   }
   dt {
     font-size: 12px;

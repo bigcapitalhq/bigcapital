@@ -168,7 +168,6 @@ function StatementFile({
         onDragLeave={dragLeave}
         onDrop={drop}
       >
-        {file && <FileLinesIcon size={36} />}
         <strong className={file ? styles.fileName : undefined}>
           {file ? file.name : t('drop')}
         </strong>
