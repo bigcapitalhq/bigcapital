@@ -66,6 +66,7 @@ function GeneralLedgerInner({
   return (
     <GeneralLedgerProvider query={query}>
       <GeneralLedgerActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

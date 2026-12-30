@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { VendorSummarySheetExportMenu } from './components';
 import { useVendorsBalanceSummaryContext } from './VendorsBalanceSummaryProvider';
 import { withVendorsBalanceSummary } from './withVendorsBalanceSummary';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface VendorsBalanceSummaryActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -52,6 +54,7 @@ type VendorsBalanceSummaryActionsBarProps = {
  */
 function VendorsBalanceSummaryActionsBarInner({
   //#ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 
@@ -149,6 +152,7 @@ function VendorsBalanceSummaryActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

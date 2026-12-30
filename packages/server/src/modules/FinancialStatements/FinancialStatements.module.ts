@@ -1,3 +1,4 @@
+import { CustomReportsModule } from './CustomReports/CustomReports.module';
 import { Module } from '@nestjs/common';
 import { PurchasesByItemsModule } from './modules/PurchasesByItems/PurchasesByItems.module';
 import { ExpenseDetailsModule } from './modules/ExpenseDetails/ExpenseDetails.module';
@@ -23,6 +24,7 @@ import { ReconciliationStatusModule } from './modules/ReconciliationStatus/Recon
 
 @Module({
   imports: [
+    CustomReportsModule,
     BalanceSheetModule,
     PurchasesByItemsModule,
     ExpenseDetailsModule,

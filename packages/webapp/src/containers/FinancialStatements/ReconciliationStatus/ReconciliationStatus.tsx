@@ -42,6 +42,7 @@ function ReconciliationStatusReport() {
   const params = new URLSearchParams(search);
   const today = moment().locale('en');
   const filters = {
+    dateRange: params.get('dateRange') ?? undefined,
     accountId: params.get('accountId') ?? '',
     fromDate:
       params.get('fromDate') ??
@@ -64,7 +65,12 @@ function ReconciliationStatusReport() {
     values: ReconciliationStatusFilterValues,
     mode = status,
   ) => {
-    const nextSearch = `?${new URLSearchParams({ ...values, status: mode }).toString()}`;
+    const { dateRange, ...dates } = values;
+    const next = new URLSearchParams({ ...dates, status: mode });
+    if (dateRange) next.set('dateRange', dateRange);
+    const reportId = params.get('customReportId');
+    if (reportId) next.set('customReportId', reportId);
+    const nextSearch = `?${next.toString()}`;
     if (nextSearch === search) {
       void refetch();
     } else {
@@ -82,6 +88,7 @@ function ReconciliationStatusReport() {
     <FinancialReportPage name="reconciliation-status">
       <DashboardActionsBar>
         <ReportActions
+          reportSettings={reportQuery}
           isFilterOpen={isFilterOpen}
           onToggleFilter={() => setIsFilterOpen((open) => !open)}
           onRecalculate={() => refetch()}

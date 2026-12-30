@@ -18,6 +18,7 @@ import type {
 import { Col, FormattedMessage as T, Row } from '@/components';
 
 interface FilterFormValues {
+  dateRange?: string;
   fromDate: string | Date | null;
   toDate: string | Date | null;
   transactionType: string;
@@ -27,7 +28,7 @@ interface ExpenseDetailsFiltersProps {
   query: ExpenseDetailsReportQuery;
   transactionTypes: ExpenseDetailsTableResponse['transactionTypes'];
   isOpen: boolean;
-  onApply: (query: ExpenseDetailsReportQuery) => void;
+  onApply: (query: ExpenseDetailsReportQuery & { dateRange?: string }) => void;
   onClose: () => void;
 }
 
@@ -59,10 +60,11 @@ export function ExpenseDetailsFilters({
           return {};
         }}
         onSubmit={(
-          { fromDate, toDate, transactionType },
+          { fromDate, toDate, transactionType, dateRange },
           { setSubmitting },
         ) => {
           onApply({
+            dateRange,
             fromDate: formatReportDate(fromDate),
             toDate: formatReportDate(toDate),
             transactionType,

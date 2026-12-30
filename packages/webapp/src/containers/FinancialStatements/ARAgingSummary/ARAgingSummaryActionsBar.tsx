@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { useARAgingSummaryContext } from './ARAgingSummaryProvider';
 import { ARAgingSummaryExportMenu } from './components';
 import { withARAgingSummary } from './withARAgingSummary';
@@ -34,6 +35,7 @@ import {
 import { safeInvoke } from '@/utils';
 
 interface ARAgingSummaryActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (numberFormat: Record<string, unknown>) => void;
 }
@@ -48,6 +50,7 @@ function ARAgingSummaryActionsBarInner({
   isFilterDrawerOpen,
   toggleARAgingSummaryFilterDrawer: toggleDisplayFilterDrawer,
   openDialog,
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: ARAgingSummaryActionsBarProps) {
@@ -131,6 +134,7 @@ function ARAgingSummaryActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

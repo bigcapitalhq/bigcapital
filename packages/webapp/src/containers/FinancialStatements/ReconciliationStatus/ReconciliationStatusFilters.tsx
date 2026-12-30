@@ -15,12 +15,14 @@ import type { ReconciliationStatusTableResponse } from '@bigcapital/sdk-ts';
 import { Col, FormattedMessage as T, Row } from '@/components';
 
 export interface ReconciliationStatusFilterValues {
+  dateRange?: string;
   accountId: string;
   fromDate: string;
   toDate: string;
 }
 
 interface FilterFormValues {
+  dateRange?: string;
   accountId: string;
   fromDate: string | Date;
   toDate: string | Date;
@@ -59,8 +61,12 @@ export function ReconciliationStatusFilters({
           }
           return {};
         }}
-        onSubmit={({ accountId, fromDate, toDate }, { setSubmitting }) => {
+        onSubmit={(
+          { accountId, fromDate, toDate, dateRange },
+          { setSubmitting },
+        ) => {
           onApply({
+            dateRange,
             accountId,
             fromDate: formatReportDate(fromDate),
             toDate: formatReportDate(toDate),

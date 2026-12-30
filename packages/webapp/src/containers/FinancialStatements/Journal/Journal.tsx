@@ -56,6 +56,7 @@ function JournalInner({
   return (
     <JournalSheetProvider query={query}>
       <JournalActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

@@ -56,6 +56,7 @@ function InventorySummaryInner({
   return (
     <InventorySummaryProvider query={query}>
       <InventorySummaryActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

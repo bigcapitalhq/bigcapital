@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { InventoryValuationExportMenu } from './components';
 import { useInventoryValuationContext } from './InventoryValuationProvider';
 import { withInventoryValuation } from './withInventoryValuation';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface InventoryValuationActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -58,6 +60,7 @@ function InventoryValuationActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: InventoryValuationActionsBarProps) {
@@ -145,6 +148,7 @@ function InventoryValuationActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

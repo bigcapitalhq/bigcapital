@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { GeneralLedgerSheetExportMenu } from './components';
 import { useGeneralLedgerContext } from './GeneralLedgerProvider';
 import { withGeneralLedger } from './withGeneralLedger';
@@ -30,6 +31,7 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { saveInvoke } from '@/utils';
 
 interface GeneralLedgerActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -54,6 +56,7 @@ function GeneralLedgerActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: GeneralLedgerActionsBarProps) {
@@ -143,6 +146,7 @@ function GeneralLedgerActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

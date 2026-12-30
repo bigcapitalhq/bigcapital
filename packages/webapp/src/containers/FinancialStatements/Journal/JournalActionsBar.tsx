@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { JournalSheetExportMenu } from './components';
 import { useJournalSheetContext } from './JournalProvider';
 import { withJournal } from './withJournal';
@@ -30,6 +31,7 @@ import { withDialogActions } from '@/containers/Dialog/withDialogActions';
 import { saveInvoke } from '@/utils';
 
 interface JournalActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -54,6 +56,7 @@ function JournalActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: JournalActionsBarProps) {
@@ -143,6 +146,7 @@ function JournalActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

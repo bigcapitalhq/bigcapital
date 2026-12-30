@@ -48,6 +48,7 @@ function ARAgingSummaryInner({
   return (
     <ARAgingSummaryProvider filter={query}>
       <ARAgingSummaryActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

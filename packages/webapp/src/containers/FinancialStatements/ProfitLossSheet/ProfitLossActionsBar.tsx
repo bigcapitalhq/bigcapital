@@ -17,6 +17,7 @@ import {
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
 import React from 'react';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { ProfitLossSheetExportMenu } from './components';
 import { useProfitLossSheetContext } from './ProfitLossProvider';
 import { withProfitLoss, WithProfitLossProps } from './withProfitLoss';
@@ -34,6 +35,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface ProfitLossActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -50,6 +52,7 @@ function ProfitLossActionsBarInner({
   profitLossDrawerFilter,
   toggleProfitLossFilterDrawer: toggleFilterDrawer,
   openDialog,
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: ProfitLossActionsBarProps) {
@@ -134,6 +137,7 @@ function ProfitLossActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

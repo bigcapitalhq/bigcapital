@@ -53,6 +53,7 @@ function CashFlowStatementInner({
   return (
     <CashFlowStatementProvider filter={query}>
       <CashFlowStatementActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

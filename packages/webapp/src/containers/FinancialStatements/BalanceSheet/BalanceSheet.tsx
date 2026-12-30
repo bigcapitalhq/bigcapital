@@ -58,6 +58,7 @@ function BalanceSheetInner({
   return (
     <BalanceSheetProvider filter={query} setQuery={setLocationQuery}>
       <BalanceSheetActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

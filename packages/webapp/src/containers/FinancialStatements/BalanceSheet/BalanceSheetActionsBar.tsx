@@ -16,6 +16,7 @@ import {
 } from '@blueprintjs/icons/next';
 import classNames from 'classnames';
 import * as FF from 'fp-ts/function';
+import { CustomReportActions } from '../CustomReports/CustomReportActions';
 import { useBalanceSheetContext } from './BalanceSheetProvider';
 import { BalanceSheetExportMenu } from './components';
 import { withBalanceSheet, WithBalanceSheetProps } from './withBalanceSheet';
@@ -33,6 +34,7 @@ import {
 import { saveInvoke } from '@/utils';
 
 interface BalanceSheetActionsBarOwnProps {
+  reportSettings: object;
   numberFormat: Record<string, unknown>;
   onNumberFormatSubmit: (values: Record<string, unknown>) => void;
 }
@@ -56,6 +58,7 @@ function BalanceSheetActionsBarInner({
   openDialog,
 
   // #ownProps
+  reportSettings,
   numberFormat,
   onNumberFormatSubmit,
 }: BalanceSheetActionsBarProps) {
@@ -144,6 +147,7 @@ function BalanceSheetActionsBarInner({
             text={<T id={'export'} />}
           />
         </Popover>
+        <CustomReportActions settings={reportSettings} />
       </NavbarGroup>
     </DashboardActionsBar>
   );

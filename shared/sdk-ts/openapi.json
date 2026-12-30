@@ -19993,6 +19993,245 @@
         ]
       }
     },
+    "/api/custom-reports": {
+      "get": {
+        "operationId": "CustomReportsController_list",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomReportDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Custom reports"
+        ]
+      },
+      "post": {
+        "operationId": "CustomReportsController_create",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomReportDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Custom reports"
+        ]
+      }
+    },
+    "/api/custom-reports/{id}": {
+      "get": {
+        "operationId": "CustomReportsController_get",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomReportDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Custom reports"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomReportsController_update",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomReportDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Custom reports"
+        ]
+      },
+      "delete": {
+        "operationId": "CustomReportsController_remove",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Custom reports"
+        ]
+      }
+    },
     "/api/reports/balance-sheet": {
       "get": {
         "operationId": "BalanceSheetStatementController_balanceSheet",
@@ -52214,6 +52453,168 @@
             "description": "Also void later reconciliations when this is not the latest one",
             "example": true,
             "default": false
+          }
+        }
+      },
+      "CustomReportDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization"
+            ]
+          },
+          "reportType": {
+            "type": "string",
+            "enum": [
+              "balance-sheet",
+              "trial-balance-sheet",
+              "profit-loss-sheet",
+              "cash-flow",
+              "journal-sheet",
+              "general-ledger",
+              "reconciliation-status",
+              "receivable-aging-summary",
+              "payable-aging-summary",
+              "purchases-by-items",
+              "expense-details",
+              "sales-by-items",
+              "customers-balance-summary",
+              "vendors-balance-summary",
+              "transactions-by-customers",
+              "transactions-by-vendors",
+              "inventory-item-details",
+              "inventory-valuation",
+              "inventory-summary",
+              "sales-tax-liability-summary"
+            ]
+          },
+          "configuration": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "id": {
+            "type": "number"
+          },
+          "configurationVersion": {
+            "type": "number"
+          },
+          "createdBy": {
+            "type": "number"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hasMissingFilters": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "visibility",
+          "reportType",
+          "configuration",
+          "id",
+          "configurationVersion",
+          "createdBy",
+          "ownerName",
+          "canEdit",
+          "updatedAt",
+          "isOwner"
+        ]
+      },
+      "CreateCustomReportDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization"
+            ]
+          },
+          "reportType": {
+            "type": "string",
+            "enum": [
+              "balance-sheet",
+              "trial-balance-sheet",
+              "profit-loss-sheet",
+              "cash-flow",
+              "journal-sheet",
+              "general-ledger",
+              "reconciliation-status",
+              "receivable-aging-summary",
+              "payable-aging-summary",
+              "purchases-by-items",
+              "expense-details",
+              "sales-by-items",
+              "customers-balance-summary",
+              "vendors-balance-summary",
+              "transactions-by-customers",
+              "transactions-by-vendors",
+              "inventory-item-details",
+              "inventory-valuation",
+              "inventory-summary",
+              "sales-tax-liability-summary"
+            ]
+          },
+          "configuration": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "visibility",
+          "reportType",
+          "configuration"
+        ]
+      },
+      "UpdateCustomReportDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization"
+            ]
+          },
+          "configuration": {
+            "type": "object",
+            "additionalProperties": true
           }
         }
       },

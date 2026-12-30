@@ -56,6 +56,7 @@ function SalesByItemsInner({
   return (
     <SalesByItemProvider query={query}>
       <SalesByItemsActionsBar
+        reportSettings={query}
         numberFormat={query.numberFormat ?? {}}
         onNumberFormatSubmit={handleNumberFormatSubmit}
       />

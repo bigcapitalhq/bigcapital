@@ -62,6 +62,8 @@ function ExpenseDetailsReport() {
 
   const applyFilters = (filters: ExpenseDetailsReportQuery) => {
     const next = new URLSearchParams();
+    const reportId = params.get('customReportId');
+    if (reportId) next.set('customReportId', reportId);
     for (const [key, value] of Object.entries(filters)) {
       if (value) next.set(key, value);
     }
@@ -77,6 +79,7 @@ function ExpenseDetailsReport() {
     <FinancialReportPage name="expense-details">
       <DashboardActionsBar>
         <ReportActions
+          reportSettings={query}
           isFilterOpen={isFilterOpen}
           onToggleFilter={() => setIsFilterOpen((open) => !open)}
           onRecalculate={() => refetch()}
