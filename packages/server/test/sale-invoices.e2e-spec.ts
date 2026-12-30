@@ -1,5 +1,7 @@
 import request = require('supertest');
 import { faker } from '@faker-js/faker';
+import { ChromiumlyTenancy } from '@/modules/ChromiumlyTenancy/ChromiumlyTenancy.service';
+import { authHeaders } from './_utils/gl';
 import { app, AuthorizationHeader, orgainzationId } from './init-app-test';
 
 let customerId;
@@ -88,6 +90,32 @@ describe('Sale Invoices (e2e)', () => {
       .set('Authorization', AuthorizationHeader)
       .send(requestSaleInvoiceBody())
       .expect(201);
+  });
+
+  /** Verify the download name derived from the persisted invoice number. */
+  it('serves a PDF for an Arabic invoice number', async () => {
+    const invoiceNo = `فاتورة-${faker.string.alphanumeric(8)}`;
+    const invoice = await request(app.getHttpServer())
+      .post('/sale-invoices')
+      .set(authHeaders())
+      .send(requestSaleInvoiceBody({ invoiceNo }))
+      .expect(201);
+    const render = jest
+      .spyOn(ChromiumlyTenancy.prototype, 'convertHtmlContent')
+      .mockResolvedValue(Buffer.from('%PDF-1.4'));
+    try {
+      const response = await request(app.getHttpServer())
+        .get(`/sale-invoices/${invoice.body.id}`)
+        .set(authHeaders())
+        .set('Accept', 'application/pdf')
+        .expect(200)
+        .expect('Content-Type', 'application/pdf');
+      expect(response.headers['content-disposition']).toContain(
+        `filename*=UTF-8''Invoice-${encodeURIComponent(invoiceNo)}.pdf`,
+      );
+    } finally {
+      render.mockRestore();
+    }
   });
 
   it('/sale-invoices (POST) with a description-only line', async () => {

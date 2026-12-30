@@ -3,6 +3,7 @@ import { Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { PaymentLinksApplication } from './PaymentLinksApplication';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import { GetInvoicePaymentLinkResponseWrapperDto } from './dtos/GetInvoicePaymentLinkResponse.dto';
 import { CreateStripeCheckoutSessionResponseDto } from './dtos/CreateStripeCheckoutSessionResponse.dto';
 import { PublicRoute } from '../Auth/guards/jwt.guard';
@@ -67,6 +68,7 @@ export class PaymentLinksController {
     return session;
   }
 
+  /** Downloads the invoice PDF associated with a payment link. */
   @Get('/:paymentLinkId/invoice/pdf')
   @ApiOperation({
     summary: 'Get payment link invoice PDF',
@@ -105,7 +107,7 @@ export class PaymentLinksController {
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Length': pdfContent.length,
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': attachmentContentDisposition(filename),
     });
     res.send(pdfContent);
   }

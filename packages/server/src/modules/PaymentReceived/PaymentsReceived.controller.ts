@@ -38,6 +38,7 @@ import {
   EditPaymentReceivedDto,
 } from './dtos/PaymentReceived.dto';
 import { AcceptType } from '@/constants/accept-type';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import { PaymentReceivedResponseDto } from './dtos/PaymentReceivedResponse.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { PaymentReceivedStateResponseDto } from './dtos/PaymentReceivedStateResponse.dto';
@@ -309,6 +310,7 @@ export class PaymentReceivesController {
     );
   }
 
+  /** Retrieves the payment in the requested JSON, HTML or PDF format. */
   @Get(':id')
   @RequirePermission(PaymentReceiveAction.View, AbilitySubject.PaymentReceive)
   @ApiOperation({ summary: 'Retrieves the payment received details.' })
@@ -342,7 +344,7 @@ export class PaymentReceivesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': attachmentContentDisposition(filename),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {

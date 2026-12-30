@@ -1,4 +1,5 @@
 import type { ApiFetcher } from './fetch-utils';
+import { toPdfDocument } from './fetch-utils';
 import { paths } from './schema';
 import { OpForPath, OpResponseBody, OpResponseBodyPdf } from './utils';
 
@@ -32,7 +33,8 @@ export type GetInvoicePaymentLinkResponse = GetInvoiceOp extends {
 
 export type CreateStripeCheckoutSessionResponse =
   OpResponseBody<CreateCheckoutSessionOp>;
-export type GetPaymentLinkInvoicePdfResponse = OpResponseBodyPdf<GetInvoicePdfOp>;
+export type GetPaymentLinkInvoicePdfResponse =
+  OpResponseBodyPdf<GetInvoicePdfOp>;
 
 export async function fetchGetInvoicePaymentLink(
   fetcher: ApiFetcher,
@@ -59,6 +61,7 @@ export async function fetchCreateStripeCheckoutSession(
   return data as CreateStripeCheckoutSessionResponse;
 }
 
+/** Requests a payment link's invoice as a binary PDF for preview or download. */
 export async function fetchGetPaymentLinkInvoicePdf(
   fetcher: ApiFetcher,
   paymentLinkId: string,
@@ -67,6 +70,9 @@ export async function fetchGetPaymentLinkInvoicePdf(
     .path(PAYMENT_LINKS_ROUTES.GET_INVOICE_PDF)
     .method('get')
     .create();
-  const response = await get({ paymentLinkId });
-  return (response.data as Blob) ?? response.data;
+  const response = await get(
+    { paymentLinkId },
+    { headers: { Accept: 'application/pdf' } },
+  );
+  return toPdfDocument(response).blob;
 }

@@ -32,6 +32,7 @@ import {
   ValidateBulkDeleteResponseDto,
 } from '@/common/dtos/BulkDelete.dto';
 import { AcceptType } from '@/constants/accept-type';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
 import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
@@ -126,6 +127,7 @@ export class CreditNotesController {
     return this.creditNoteApplication.getCreditNoteMailState(creditNoteId);
   }
 
+  /** Retrieves the credit note in the requested JSON, HTML or PDF format. */
   @Get(':id')
   @RequirePermission(CreditNoteAction.View, AbilitySubject.CreditNote)
   @ApiOperation({ summary: 'Get a specific credit note by ID' })
@@ -161,7 +163,7 @@ export class CreditNotesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': attachmentContentDisposition(filename),
       });
       res.status(200).send(pdfContent);
     } else if (accept.includes(AcceptType.ApplicationTextHtml)) {
