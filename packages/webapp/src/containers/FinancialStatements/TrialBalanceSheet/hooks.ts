@@ -8,10 +8,11 @@ import { useTrialBalanceSheetContext } from './TrialBalanceProvider';
 export const useTrialBalanceSheetTableColumns = () => {
   const { trialBalanceSheet } = useTrialBalanceSheetContext();
 
-  const table = (trialBalanceSheet as any)?.table;
+  const table = trialBalanceSheet?.table;
 
   return React.useMemo(
-    () => trialBalancesheetDynamicColumns(table?.columns, table?.rows),
+    () =>
+      trialBalancesheetDynamicColumns(table?.columns ?? [], table?.rows ?? []),
     [table],
   );
 };

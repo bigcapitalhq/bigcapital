@@ -107,6 +107,23 @@ test.describe('financial reports', () => {
     await page.goto('/financial-reports/trial-balance-sheet');
     await waitForReportPage(page, 'Trial Balance Sheet');
     await waitForReportRows(page, 'trial-balance');
+
+    const debit = page.getByTitle('Debit', { exact: true });
+    await debit.hover();
+    await debit.locator('[data-icon="chevron-down"]').click();
+    const sortedReport = page.waitForResponse((response) => {
+      const { pathname, searchParams } = new URL(response.url());
+      return (
+        pathname.endsWith('/reports/trial-balance-sheet') &&
+        searchParams.get('column_sort_by') === 'debit' &&
+        searchParams.get('sort_order') === 'desc'
+      );
+    });
+    await page.getByRole('menuitem', { name: 'Sort Desc' }).click();
+    expect((await sortedReport).ok()).toBe(true);
+    await expect(page).toHaveURL(/columnSortBy=debit/);
+    await expect(page).toHaveURL(/sortOrder=desc/);
+    await waitForReportRows(page, 'trial-balance');
   });
 
   test('should default trial balance to the cash preference and allow an accrual override.', async ({

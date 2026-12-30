@@ -224,17 +224,25 @@ async function submitNumberFormat(page: Page) {
 }
 
 interface MoneyCell {
-  rowTestId: string;
-  cellIndex: number;
+  testId: string;
+  cellIndex?: number;
   text: string;
 }
 
 const WHOLE_NUMBER_RE = /^\s*[^0-9]*[0-9][0-9,]*\s*$/;
 
 /**
- * Locates the first row-tagged money cell within the given report table.
- * Reports other than the balance sheet only tag rows, so the money cell is
- * resolved by scanning the `.td` cells inside each row. Percentage cells and
+ * Selects standalone Blueprint amount cells or legacy report rows.
+ */
+function reportAmountSelector(prefix: string) {
+  return prefix === 'trial-balance'
+    ? `[data-testId^="${prefix}-cell--"]`
+    : `[data-testId^="${prefix}-row--"]`;
+}
+
+/**
+ * Locates the first money cell within the given report table.
+ * Legacy tables use the `.td` cells inside each row. Percentage cells and
  * zero-value cells are skipped because they are not reformatted by the
  * number-format settings.
  */
@@ -243,7 +251,7 @@ function captureFirstMoneyCell(
   prefix: string,
   rowType?: string,
 ): Promise<MoneyCell | null> {
-  return page.locator(`[data-testId^="${prefix}-row--"]`).evaluateAll(
+  return page.locator(reportAmountSelector(prefix)).evaluateAll(
     (rows, { rowType }) => {
       const moneyCellRe = /^\s*[^0-9]*[0-9][0-9,]*\.\d+\s*$/;
       for (const row of rows) {
@@ -251,7 +259,9 @@ function captureFirstMoneyCell(
         if (rowType && !rowTestId.includes(`--${rowType}--`)) {
           continue;
         }
-        const cells = Array.from(row.querySelectorAll('.td'));
+        const cells = row.matches('.td')
+          ? [row]
+          : Array.from(row.querySelectorAll('.td'));
         for (let index = 0; index < cells.length; index++) {
           const text = (cells[index].textContent ?? '').trim();
           const cleaned = text.replace(/[^0-9.,-]/g, '').replace(/,/g, '');
@@ -262,7 +272,11 @@ function captureFirstMoneyCell(
             Number.isFinite(numeric) &&
             numeric !== 0
           ) {
-            return { rowTestId, cellIndex: index, text };
+            return {
+              testId: rowTestId,
+              cellIndex: cells[index] === row ? undefined : index,
+              text,
+            };
           }
         }
       }
@@ -273,10 +287,9 @@ function captureFirstMoneyCell(
 }
 
 const moneyCellLocator = (page: Page, cell: MoneyCell) =>
-  page
-    .locator(`[data-testId="${cell.rowTestId}"]`)
-    .locator('.td')
-    .nth(cell.cellIndex);
+  cell.cellIndex === undefined
+    ? page.getByTestId(cell.testId)
+    : page.getByTestId(cell.testId).locator('.td').nth(cell.cellIndex);
 
 /**
  * Parses a server-formatted amount like "AED1,234.56", "1,234.56" or
@@ -359,7 +372,7 @@ function auditNegativeColours(
   page: Page,
   prefix: string,
 ): Promise<{ marked: number; problems: string[] }> {
-  return page.evaluate((prefix) => {
+  return page.evaluate((selector) => {
     const problems: string[] = [];
     const token = getComputedStyle(document.body)
       .getPropertyValue('--color-financial-sheet-negative-amount-text')
@@ -374,7 +387,7 @@ function auditNegativeColours(
     const red = getComputedStyle(colourProbe).color;
     colourProbe.remove();
 
-    const firstRow = document.querySelector(`[data-testId^="${prefix}-row--"]`);
+    const firstRow = document.querySelector(selector);
     if (firstRow) {
       const cellProbe = document.createElement('div');
       cellProbe.className = 'td is-negative-amount';
@@ -392,36 +405,35 @@ function auditNegativeColours(
     }
 
     let marked = 0;
-    document
-      .querySelectorAll(`[data-testId^="${prefix}-row--"]`)
-      .forEach((row) => {
-        const rowTestId = row.getAttribute('data-testId');
-        row.querySelectorAll('.td').forEach((cell, index) => {
-          const inner = cell.querySelector('.cell-inner');
-          if (!inner) {
-            return;
-          }
-          const text = (cell.textContent ?? '').trim();
-          const isMarked = cell.classList.contains('is-negative-amount');
-          const isRed = getComputedStyle(inner).color === red;
+    document.querySelectorAll(selector).forEach((row) => {
+      const rowTestId = row.getAttribute('data-testId');
+      const cells = row.matches('.td') ? [row] : row.querySelectorAll('.td');
+      cells.forEach((cell, index) => {
+        const inner = cell.querySelector('.cell-inner');
+        if (!inner) {
+          return;
+        }
+        const text = (cell.textContent ?? '').trim();
+        const isMarked = cell.classList.contains('is-negative-amount');
+        const isRed = getComputedStyle(inner).color === red;
 
-          if (isMarked) {
-            marked += 1;
-          }
-          if (isMarked !== isRed) {
-            problems.push(
-              `${rowTestId} cell ${index} "${text}": marked=${isMarked} red=${isRed}`,
-            );
-          }
-          if (isMarked && !/^\s*[-(]/.test(text)) {
-            problems.push(
-              `${rowTestId} cell ${index} "${text}": marked without a sign`,
-            );
-          }
-        });
+        if (isMarked) {
+          marked += 1;
+        }
+        if (isMarked !== isRed) {
+          problems.push(
+            `${rowTestId} cell ${index} "${text}": marked=${isMarked} red=${isRed}`,
+          );
+        }
+        if (isMarked && !/^\s*[-(]/.test(text)) {
+          problems.push(
+            `${rowTestId} cell ${index} "${text}": marked without a sign`,
+          );
+        }
       });
+    });
     return { marked, problems };
-  }, prefix);
+  }, reportAmountSelector(prefix));
 }
 
 test.describe('number format', () => {
@@ -718,8 +730,17 @@ test.describe('number format', () => {
     await waitForReportRows(page, 'trial-balance');
 
     // Petty Cash only receives credits, and the balance is debit - credit.
-    const balance = accountCell(page, 'trial-balance', 'Petty Cash', 'total');
-    const credit = accountCell(page, 'trial-balance', 'Petty Cash', 'credit');
+    const account = page
+      .getByTestId(/^trial-balance-row--ACCOUNT--/)
+      .filter({ hasText: 'Petty Cash' });
+    const rowId = await account.getAttribute('data-testId');
+    const cellPrefix = rowId!.replace('-row--', '-cell--');
+    const balance = page
+      .getByTestId(`${cellPrefix}--total`)
+      .locator('.cell-inner');
+    const credit = page
+      .getByTestId(`${cellPrefix}--credit`)
+      .locator('.cell-inner');
     await expect(balance).toHaveText(/^\s*-/);
     await expect(credit).toHaveText(POSITIVE_AMOUNT_RE);
     const creditColour = await credit.evaluate(
