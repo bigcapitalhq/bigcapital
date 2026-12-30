@@ -58,6 +58,7 @@ import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
 import { AbilitySubject } from '@/modules/Roles/Roles.types';
 import { PaymentReceiveAction } from './types/PaymentReceived.types';
 import { SmsNotificationsFeatureGuard } from '../SMS/SmsNotificationsFeatureGuard';
+import { attachmentHeader } from '@/utils/attachment-header';
 
 @Controller('payments-received')
 @ApiTags('Payments Received')
@@ -342,7 +343,7 @@ export class PaymentReceivesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': attachmentHeader(filename),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {

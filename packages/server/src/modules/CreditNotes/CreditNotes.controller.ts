@@ -42,6 +42,7 @@ import {
 } from './types/CreditNotes.types';
 import { CreditNoteMailStateResponseDto } from './dtos/CreditNoteMailStateResponse.dto';
 import { CreditNoteHtmlContentResponseDto } from './dtos/CreditNoteHtmlResponse.dto';
+import { attachmentHeader } from '@/utils/attachment-header';
 
 @Controller('credit-notes')
 @ApiTags('Credit Notes')
@@ -161,7 +162,7 @@ export class CreditNotesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': attachmentHeader(filename),
       });
       res.status(200).send(pdfContent);
     } else if (accept.includes(AcceptType.ApplicationTextHtml)) {

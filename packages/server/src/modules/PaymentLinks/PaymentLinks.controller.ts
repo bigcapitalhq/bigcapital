@@ -6,6 +6,7 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { GetInvoicePaymentLinkResponseWrapperDto } from './dtos/GetInvoicePaymentLinkResponse.dto';
 import { CreateStripeCheckoutSessionResponseDto } from './dtos/CreateStripeCheckoutSessionResponse.dto';
 import { PublicRoute } from '../Auth/guards/jwt.guard';
+import { attachmentHeader } from '@/utils/attachment-header';
 
 @Controller('payment-links')
 @ApiTags('Payment Links')
@@ -105,7 +106,7 @@ export class PaymentLinksController {
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Length': pdfContent.length,
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': attachmentHeader(filename),
     });
     res.send(pdfContent);
   }
