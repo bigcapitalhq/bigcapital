@@ -1,6 +1,7 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import type { Knex } from 'knex';
+import { omit } from 'lodash';
 import { ClsService } from 'nestjs-cls';
 import { randomUUID } from 'node:crypto';
 import type { Transaction as PlaidTransaction } from 'plaid';
@@ -30,6 +31,7 @@ describe('Categorized bank updates (e2e)', () => {
   const date = '2034-03-10';
   let db: Knex;
   let bank: Account;
+  let transferAccount: Account;
   let plaidIds: string[];
   let postingId: number;
   let path: string;
@@ -97,7 +99,11 @@ describe('Categorized bank updates (e2e)', () => {
     return {
       body,
       keep: { ...snapshot, action: 'keep' },
-      apply: { ...snapshot, action: 'apply', posting: body.posting },
+      apply: {
+        ...snapshot,
+        action: 'apply',
+        posting: omit(body.posting, 'credit_account_name'),
+      },
     };
   }
 
@@ -184,11 +190,16 @@ describe('Categorized bank updates (e2e)', () => {
     postingId = await expectPosting(72);
   });
 
-  /** Reverses the test posting before deleting its source rows and isolated bank. */
+  /** Reverses the test posting before deleting its source rows and isolated accounts. */
   afterEach(async () => {
     jest.restoreAllMocks();
     if (!bank) return;
-    await BankReconciliation.query(db).where({ accountId: bank.id }).delete();
+    const accountIds = transferAccount
+      ? [bank.id, transferAccount.id]
+      : [bank.id];
+    await BankReconciliation.query(db)
+      .whereIn('accountId', accountIds)
+      .delete();
     const linked = await feed().where({ categorized: true }).first();
     if (linked) {
       await UncategorizedBankTransaction.query(db)
@@ -202,11 +213,14 @@ describe('Categorized bank updates (e2e)', () => {
     await UncategorizedBankTransaction.query(db)
       .where({ accountId: bank.id })
       .delete();
-    await request(app.getHttpServer())
-      .delete(`/accounts/${bank.id}`)
-      .set(authHeaders())
-      .expect(200);
+    for (const accountId of accountIds) {
+      await request(app.getHttpServer())
+        .delete(`/accounts/${accountId}`)
+        .set(authHeaders())
+        .expect(200);
+    }
     bank = undefined;
+    transferAccount = undefined;
   });
 
   /** Verifies replay safety before approval and after replacing the posting. */
@@ -214,9 +228,19 @@ describe('Categorized bank updates (e2e)', () => {
     const audit = jest.spyOn(app.get(AuditLogService), 'record');
     await sync([55]);
     const { body, apply } = await review();
+    const creditAccount = await Account.query(db)
+      .findById(1020)
+      .throwIfNotFound();
     expect(body).toMatchObject({
       account_id: bank.id,
+      account_name: bank.name,
+      reconciliation_account_id: null,
+      reconciliation_account_name: null,
       posting_id: postingId,
+      posting: {
+        credit_account_id: creditAccount.id,
+        credit_account_name: creditAccount.name,
+      },
       can_recategorize: true,
       rows: [
         {
@@ -385,6 +409,8 @@ describe('Categorized bank updates (e2e)', () => {
     );
     expect((await review()).body).toMatchObject({
       reconciliation_id: reconciliationId,
+      reconciliation_account_id: bank.id,
+      reconciliation_account_name: bank.name,
       can_recategorize: false,
     });
     await post(path, apply).expect(400);
@@ -392,6 +418,44 @@ describe('Categorized bank updates (e2e)', () => {
     await undoReconciliation(reconciliationId);
     await post(path, apply).expect(200);
     await expectPosting(77);
+  });
+
+  /** A transfer can be reconciled on the receiving bank instead of the source bank. */
+  it('names the receiving account when it owns the reconciliation', async () => {
+    transferAccount = await Account.query(db)
+      .findById(await createBankAccount())
+      .throwIfNotFound();
+    await sync([55]);
+    const { apply } = await review();
+    await post(path, {
+      ...apply,
+      posting: {
+        ...apply.posting,
+        transaction_type: 'transfer_to_account',
+        credit_account_id: transferAccount.id,
+      },
+    }).expect(200);
+    const [transfer] = await feed();
+    const reconciliationId = await reconcileEntry(
+      transferAccount.id,
+      date,
+      77,
+      'CashflowTransaction',
+      transfer.categorizeRefId,
+      2,
+    );
+    await sync([60]);
+    expect((await review()).body).toMatchObject({
+      account_id: bank.id,
+      account_name: bank.name,
+      reconciliation_id: reconciliationId,
+      reconciliation_account_id: transferAccount.id,
+      reconciliation_account_name: transferAccount.name,
+      posting: {
+        credit_account_id: transferAccount.id,
+        credit_account_name: transferAccount.name,
+      },
+    });
   });
 
   /** Simulate a period closing after the drawer opens without changing the shared tenant settings. */

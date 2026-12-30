@@ -335,6 +335,7 @@ async function prepareBankUpdate(
   const revision = { pending: true, reconciled, row };
   const requests: unknown[] = [];
   const expense = row.withdrawal > 0;
+  const creditAccountName = expense ? "Travel" : "Sales";
   const source = { date: row.date, currency_code: "USD" };
   await page.route(
     `**/api/banking/categorize/${row.uncategorized_transaction_id}/bank-update`,
@@ -348,14 +349,17 @@ async function prepareBankUpdate(
       return route.fulfill({
         json: {
           account_id: 101,
+          account_name: "Operating",
           posting_id: row.reference_id,
           is_locked: false,
           reconciliation_id: reconciled ? 51 : null,
           reconciliation_account_id: reconciled ? 101 : null,
+          reconciliation_account_name: reconciled ? "Operating" : null,
           can_recategorize: !reconciled,
           posting: {
             ...source,
             credit_account_id: 1020,
+            credit_account_name: creditAccountName,
             transaction_number: row.transaction_number,
             transaction_type: expense ? "OtherExpense" : "OtherIncome",
             description: memo,
@@ -389,7 +393,7 @@ async function prepareBankUpdate(
         json: [
           {
             id: 1020,
-            name: expense ? "Travel" : "Sales",
+            name: creditAccountName,
             account_type: expense ? "expense" : "income",
             active: true,
             currency_code: "USD",
@@ -468,6 +472,8 @@ test("a single Uber withdrawal shows the bank correction and lets the user cance
     await expect(drawer.getByText(text).first()).toBeVisible();
   }
   await expect(drawer).toContainText("-5.00 USD");
+  await expect(drawer.getByText("Operating", { exact: true })).toBeVisible();
+  await expect(drawer.getByText("Travel", { exact: true })).toBeVisible();
   const explanation = drawer.getByRole("heading", {
     name: "Why am I seeing this?",
   });
@@ -507,6 +513,7 @@ test("a bank update replaces a grouped posting only after confirmation", async (
   await alert.getByText("Apply bank update", { exact: true }).click();
   await expect(drawer).toBeHidden();
   await expect(badge).toBeHidden();
+  expect(requests[0]).not.toHaveProperty("posting.credit_account_name");
   expect(requests).toEqual([
     {
       action: "apply",

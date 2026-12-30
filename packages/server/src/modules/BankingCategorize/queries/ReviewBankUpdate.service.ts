@@ -1,7 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { isEqual, pick } from 'lodash';
+import { isEqual, keyBy, pick } from 'lodash';
 import * as moment from 'moment';
+import { Account } from '@/modules/Accounts/models/Account.model';
 import type { BankReconciliationTransaction } from '@/modules/BankingReconciliation/models/BankReconciliationTransaction';
 import { BankTransaction } from '@/modules/BankingTransactions/models/BankTransaction';
 import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/models/UncategorizedBankTransaction';
@@ -75,9 +76,13 @@ function planChanges(rows: BankUpdateRowDto[], currencyCode: string) {
 
 export interface BankUpdateReviewContext {
   uncategorizedTransactionId: number;
+  postedTransaction: BankTransaction;
   sources: UncategorizedBankTransaction[];
   changes: ReturnType<typeof planChanges>;
-  review: BankUpdateReviewDto;
+  review: Omit<
+    BankUpdateReviewDto,
+    'accountName' | 'reconciliationAccountName' | 'posting'
+  >;
 }
 
 @Injectable()
@@ -90,6 +95,8 @@ export class ReviewBankUpdateService {
     >,
     @Inject(BankTransaction.name)
     private readonly bankTransaction: TenantModelProxy<typeof BankTransaction>,
+    @Inject(Account.name)
+    private readonly account: TenantModelProxy<typeof Account>,
     private readonly locks: FinancialTransactionLocking,
     private readonly uncategorize: UncategorizeBankTransactionService,
   ) {}
@@ -98,8 +105,29 @@ export class ReviewBankUpdateService {
   public async review(
     uncategorizedTransactionId: number,
   ): Promise<BankUpdateReviewDto> {
-    const { review } = await this.loadReview(uncategorizedTransactionId);
-    return review;
+    const { review, postedTransaction } = await this.loadReview(
+      uncategorizedTransactionId,
+    );
+    const { accountId, reconciliationAccountId, ...details } = review;
+    const accounts = await this.getReviewAccounts(
+      postedTransaction,
+      reconciliationAccountId,
+    );
+
+    return {
+      accountId,
+      accountName: accounts[accountId]?.name ?? null,
+      reconciliationAccountId,
+      reconciliationAccountName:
+        reconciliationAccountId == null
+          ? null
+          : (accounts[reconciliationAccountId]?.name ?? null),
+      ...details,
+      posting: this.getPostingDetails(
+        postedTransaction,
+        accounts[postedTransaction.creditAccountId]?.name ?? null,
+      ),
+    };
   }
 
   /** Lock the group and verify that the reviewer saw every outstanding revision. */
@@ -147,6 +175,7 @@ export class ReviewBankUpdateService {
 
     return {
       uncategorizedTransactionId,
+      postedTransaction,
       sources: linkedFeedRows,
       changes: proposedChanges,
       review: {
@@ -156,7 +185,6 @@ export class ReviewBankUpdateService {
         reconciliationId: reconciliationLink?.reconciliationId ?? null,
         reconciliationAccountId: reconciliationLink?.accountId ?? null,
         canRecategorize,
-        posting: this.getPostingDetails(postedTransaction),
         rows: reviewRows,
       },
     };
@@ -253,21 +281,44 @@ export class ReviewBankUpdateService {
     return reviewRows;
   }
 
+  /** Fetch account names in one query only when displaying the review. */
+  private async getReviewAccounts(
+    postedTransaction: BankTransaction,
+    reconciliationAccountId: number | null,
+  ) {
+    const accountIds = new Set([
+      postedTransaction.cashflowAccountId,
+      postedTransaction.creditAccountId,
+    ]);
+    if (reconciliationAccountId != null)
+      accountIds.add(reconciliationAccountId);
+
+    const accounts = await this.account()
+      .query()
+      .select('id', 'name')
+      .findByIds([...accountIds]);
+    return keyBy(accounts, 'id');
+  }
+
   /** Select the original posting fields used to prefill the recategorization form. */
   private getPostingDetails(
     postedTransaction: BankTransaction,
+    creditAccountName: string | null,
   ): BankUpdateReviewDto['posting'] {
-    return pick(postedTransaction, [
-      'creditAccountId',
-      'transactionType',
-      'transactionNumber',
-      'referenceNo',
-      'exchangeRate',
-      'description',
-      'branchId',
-      'currencyCode',
-      'date',
-    ]);
+    return {
+      creditAccountId: postedTransaction.creditAccountId,
+      creditAccountName,
+      ...pick(postedTransaction, [
+        'transactionType',
+        'transactionNumber',
+        'referenceNo',
+        'exchangeRate',
+        'description',
+        'branchId',
+        'currencyCode',
+        'date',
+      ]),
+    };
   }
 
   /** Read the same financial period policy that guards deletion of the posted cashflow. */

@@ -49177,6 +49177,68 @@
           "update"
         ]
       },
+      "BankUpdatePostingDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date of the bank transaction",
+            "example": "2023-01-01"
+          },
+          "creditAccountId": {
+            "type": "number",
+            "description": "ID of the credit account associated with this transaction",
+            "example": 1001
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Optional external reference number",
+            "example": "REF-001"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "description": "Optional transaction number or reference",
+            "example": "TRX-001"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
+            "example": "deposit"
+          },
+          "exchangeRate": {
+            "type": "number",
+            "description": "Exchange rate for currency conversion",
+            "default": 1,
+            "example": 1.15
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code for the transaction",
+            "example": "USD"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the bank transaction",
+            "example": "Monthly rent payment"
+          },
+          "branchId": {
+            "type": "number",
+            "description": "ID of the branch where the transaction occurred",
+            "example": 101
+          },
+          "creditAccountName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "date",
+          "creditAccountId",
+          "transactionType",
+          "creditAccountName"
+        ]
+      },
       "BankUpdateReviewDto": {
         "type": "object",
         "properties": {
@@ -49186,12 +49248,20 @@
           "accountId": {
             "type": "number"
           },
+          "accountName": {
+            "type": "string",
+            "nullable": true
+          },
           "reconciliationId": {
             "type": "number",
             "nullable": true
           },
           "reconciliationAccountId": {
             "type": "number",
+            "nullable": true
+          },
+          "reconciliationAccountName": {
+            "type": "string",
             "nullable": true
           },
           "isLocked": {
@@ -49201,7 +49271,7 @@
             "type": "boolean"
           },
           "posting": {
-            "$ref": "#/components/schemas/CategorizeBankTransactionDto"
+            "$ref": "#/components/schemas/BankUpdatePostingDto"
           },
           "rows": {
             "type": "array",
@@ -49213,8 +49283,10 @@
         "required": [
           "postingId",
           "accountId",
+          "accountName",
           "reconciliationId",
           "reconciliationAccountId",
+          "reconciliationAccountName",
           "isLocked",
           "canRecategorize",
           "posting",

@@ -56,6 +56,11 @@ export class BankUpdateRowDto {
   update: BankUpdateValueDto | null;
 }
 
+export class BankUpdatePostingDto extends CategorizeBankTransactionDto {
+  @ApiProperty({ type: String, nullable: true })
+  creditAccountName: string | null;
+}
+
 export class BankUpdateReviewDto {
   @ApiProperty()
   postingId: number;
@@ -63,11 +68,17 @@ export class BankUpdateReviewDto {
   @ApiProperty()
   accountId: number;
 
+  @ApiProperty({ type: String, nullable: true })
+  accountName: string | null;
+
   @ApiProperty({ type: Number, nullable: true })
   reconciliationId: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
   reconciliationAccountId: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  reconciliationAccountName: string | null;
 
   @ApiProperty()
   isLocked: boolean;
@@ -75,8 +86,8 @@ export class BankUpdateReviewDto {
   @ApiProperty()
   canRecategorize: boolean;
 
-  @ApiProperty({ type: CategorizeBankTransactionDto })
-  posting: CategorizeBankTransactionDto;
+  @ApiProperty({ type: BankUpdatePostingDto })
+  posting: BankUpdatePostingDto;
 
   @ApiProperty({ type: [BankUpdateRowDto] })
   rows: BankUpdateRowDto[];

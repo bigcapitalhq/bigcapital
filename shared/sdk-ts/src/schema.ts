@@ -17134,14 +17134,66 @@ export interface components {
             currencyCode: string | null;
             update: components["schemas"]["BankUpdateValueDto"] | null;
         };
+        BankUpdatePostingDto: {
+            /**
+             * Format: date-time
+             * @description The date of the bank transaction
+             * @example 2023-01-01
+             */
+            date: string;
+            /**
+             * @description ID of the credit account associated with this transaction
+             * @example 1001
+             */
+            creditAccountId: number;
+            /**
+             * @description Optional external reference number
+             * @example REF-001
+             */
+            referenceNo?: string;
+            /**
+             * @description Optional transaction number or reference
+             * @example TRX-001
+             */
+            transactionNumber?: string;
+            /**
+             * @description Type of bank transaction (e.g., deposit, withdrawal)
+             * @example deposit
+             */
+            transactionType: string;
+            /**
+             * @description Exchange rate for currency conversion
+             * @default 1
+             * @example 1.15
+             */
+            exchangeRate: number;
+            /**
+             * @description Currency code for the transaction
+             * @example USD
+             */
+            currencyCode?: string;
+            /**
+             * @description Description of the bank transaction
+             * @example Monthly rent payment
+             */
+            description?: string;
+            /**
+             * @description ID of the branch where the transaction occurred
+             * @example 101
+             */
+            branchId?: number;
+            creditAccountName: string | null;
+        };
         BankUpdateReviewDto: {
             postingId: number;
             accountId: number;
+            accountName: string | null;
             reconciliationId: number | null;
             reconciliationAccountId: number | null;
+            reconciliationAccountName: string | null;
             isLocked: boolean;
             canRecategorize: boolean;
-            posting: components["schemas"]["CategorizeBankTransactionDto"];
+            posting: components["schemas"]["BankUpdatePostingDto"];
             rows: components["schemas"]["BankUpdateRowDto"][];
         };
         ResolveBankUpdateDto: {

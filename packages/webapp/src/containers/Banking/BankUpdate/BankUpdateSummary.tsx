@@ -9,11 +9,7 @@ import {
   type previewBankUpdate,
 } from './bankUpdate';
 import styles from './BankUpdateSummary.module.scss';
-import type {
-  AccountsList,
-  BankUpdateReviewDto,
-  BankUpdateRowDto,
-} from '@bigcapital/sdk-ts';
+import type { BankUpdateReviewDto, BankUpdateRowDto } from '@bigcapital/sdk-ts';
 import type { ReactNode } from 'react';
 import { DetailItem, DetailsMenu } from '@/components';
 import { getAddMoneyInOptions, getAddMoneyOutOptions } from '@/constants';
@@ -262,34 +258,22 @@ export function BankUpdateSummary({
 }
 
 /** Show the existing posting's accounts and the user's memo without changing them. */
-export function BankUpdateDetails({
-  data,
-  accounts,
-}: {
-  data: BankUpdateReviewDto;
-  accounts?: AccountsList;
-}) {
-  const { posting, rows, accountId } = data;
+export function BankUpdateDetails({ data }: { data: BankUpdateReviewDto }) {
+  const { posting, rows, accountName } = data;
   const categoryType = snakeCase(posting.transactionType);
   const category = [...getAddMoneyInOptions(), ...getAddMoneyOutOptions()].find(
     /** Resolve the stored category with the same labels used by the form. */
     (option) => option.value === categoryType,
   );
-  const bank = accounts?.find(
-    /** Identify the bank side of the journal. */
-    (account) => account.id === accountId,
-  );
-  const offset = accounts?.find(
-    /** Identify the account selected on categorization. */
-    (account) => account.id === posting.creditAccountId,
-  );
   const fields = [
     [intl.get('transaction_number'), posting.transactionNumber],
-    [intl.get('banking.reconciliation.bank_account'), bank?.name],
+    /** Identify the bank side of the journal. */
+    [intl.get('banking.reconciliation.bank_account'), accountName],
     [intl.get('category'), category?.name],
+    /** Identify the account selected on categorization. */
     [
       intl.get(categoryAccounts[categoryType]?.label ?? 'account'),
-      offset?.name,
+      posting.creditAccountName,
     ],
     [
       intl.get('transaction_date'),

@@ -11,10 +11,7 @@ import { IsolationLevel } from '@/modules/Tenancy/TenancyDB/TransactionsHooks';
 import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { FinancialTransactionLocking } from '@/modules/TransactionsLocking/guards/FinancialTransactionLockingGuard';
 import { ERRORS } from '@/modules/TransactionsLocking/constants';
-import type {
-  BankUpdateReviewDto,
-  ResolveBankUpdateDto,
-} from '../dtos/BankUpdate.dto';
+import type { ResolveBankUpdateDto } from '../dtos/BankUpdate.dto';
 import type { CategorizeBankTransactionDto } from '../dtos/CategorizeBankTransaction.dto';
 import {
   type BankUpdateReviewContext,
@@ -127,7 +124,9 @@ export class ResolveBankUpdateService {
   }
 
   /** Reject changes to reconciled, period-locked or incompatible postings. */
-  private assertCanReversePosting(review: BankUpdateReviewDto): void {
+  private assertCanReversePosting(
+    review: BankUpdateReviewContext['review'],
+  ): void {
     if (review.reconciliationId != null) {
       throw reconciliationLockedError(review.reconciliationId);
     }
@@ -161,7 +160,7 @@ export class ResolveBankUpdateService {
 
   /** Publish the original review and any replacement ID for auditing in the same transaction. */
   private async publishResolution(
-    review: BankUpdateReviewDto,
+    review: BankUpdateReviewContext['review'],
     action: ResolveBankUpdateDto['action'],
     replacementPostingId: number | null,
     trx: Knex.Transaction,

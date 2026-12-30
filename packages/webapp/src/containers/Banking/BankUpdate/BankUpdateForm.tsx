@@ -5,7 +5,7 @@ import { snakeCase } from 'lodash';
 import intl from 'react-intl-universal';
 import * as Yup from 'yup';
 import { categoryAccounts, t } from './bankUpdate';
-import type { BankUpdateReviewDto } from '@bigcapital/sdk-ts';
+import type { ResolveBankUpdateDto } from '@bigcapital/sdk-ts';
 import {
   AccountsSelect,
   BranchSelect,
@@ -20,35 +20,22 @@ import {
   getAddMoneyInOptions,
   getAddMoneyOutOptions,
 } from '@/constants';
-import { AbilitySubject, AccountAction } from '@/constants/abilityOption';
 import { useDateInputFormatter } from '@/hooks';
 import { useAccounts, useBranches } from '@/hooks/query';
 import { useFeatureCan } from '@/hooks/state';
-import { useAbilityContext } from '@/hooks/utils';
 
-type Posting = BankUpdateReviewDto['posting'];
+export type BankUpdatePosting = NonNullable<ResolveBankUpdateDto['posting']>;
 
-/** Share the account list across review and editing, loading branches only on edit. */
-export function useBankUpdateChoices({
-  editing,
-  hasReview,
-}: {
-  editing: boolean;
-  hasReview: boolean;
-}) {
+/** Load the account and branch selectors only when editing the posting. */
+export function useBankUpdateChoices(editing: boolean) {
   const hasBranches = useFeatureCan().featureCan(Features.Branches);
-  const canViewAccounts = useAbilityContext().can(
-    AccountAction.View,
-    AbilitySubject.Account,
-  );
-  const loadAccounts = editing || (hasReview && canViewAccounts);
   const loadBranches = editing && hasBranches;
-  const accounts = useAccounts(undefined, { enabled: loadAccounts });
+  const accounts = useAccounts(undefined, { enabled: editing });
   const branches = useBranches({}, { enabled: loadBranches });
   if (accounts.isError || (loadBranches && branches.isError)) return null;
   if (!accounts.data || (loadBranches && !branches.data)) return undefined;
   return {
-    accounts: loadAccounts ? accounts.data : [],
+    accounts: accounts.data,
     branches: loadBranches ? branches.data : undefined,
   };
 }
@@ -64,12 +51,12 @@ export function BankUpdateForm({
   accountId,
   onReview,
 }: {
-  posting: Posting;
+  posting: BankUpdatePosting;
   choices: Choices;
   date: string;
   isDeposit: boolean;
   accountId: number;
-  onReview: (values: Posting) => void;
+  onReview: (values: BankUpdatePosting) => void;
 }) {
   if (choices === undefined) return <Spinner size={24} />;
   if (choices === null)
@@ -81,8 +68,10 @@ export function BankUpdateForm({
     /** A change of sign requires a new category and account. */
     (option) => option.value === type,
   );
-  const initialValues = {
-    ...posting,
+  const initialValues: BankUpdatePosting = {
+    transactionNumber: posting.transactionNumber,
+    currencyCode: posting.currencyCode,
+    branchId: posting.branchId,
     exchangeRate: posting.exchangeRate ?? 1,
     date,
     transactionType: compatible ? type : '',
@@ -101,7 +90,7 @@ export function BankUpdateForm({
   });
 
   return (
-    <Formik<Posting>
+    <Formik<BankUpdatePosting>
       initialValues={initialValues}
       validationSchema={schema}
       onSubmit={onReview}
@@ -124,7 +113,7 @@ function PostingFields({
   options: ReturnType<typeof getAddMoneyInOptions>;
   choices: NonNullable<Choices>;
 }) {
-  const { values, setFieldValue } = useFormikContext<Posting>();
+  const { values, setFieldValue } = useFormikContext<BankUpdatePosting>();
   const formatter = useDateInputFormatter();
 
   /** Require an explicit offset account when the category changes. */

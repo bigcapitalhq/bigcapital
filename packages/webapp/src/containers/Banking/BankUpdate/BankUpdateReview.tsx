@@ -3,7 +3,11 @@ import { useState } from 'react';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import { previewBankUpdate, t } from './bankUpdate';
-import { BankUpdateForm, useBankUpdateChoices } from './BankUpdateForm';
+import {
+  BankUpdateForm,
+  type BankUpdatePosting,
+  useBankUpdateChoices,
+} from './BankUpdateForm';
 import { BankUpdateDetails, BankUpdateSummary } from './BankUpdateSummary';
 import type {
   BankUpdateReviewDto,
@@ -77,7 +81,7 @@ export function BankUpdateReview({ id }: { id: number }) {
   const [editing, setEditing] = useState(false);
   const [decision, setDecision] = useState<ResolveBankUpdateDto>();
   const { data } = review;
-  const choices = useBankUpdateChoices({ editing, hasReview: !!data });
+  const choices = useBankUpdateChoices(editing);
   const error = resolve.error ?? review.error;
   const stale =
     error &&
@@ -140,7 +144,7 @@ export function BankUpdateReview({ id }: { id: number }) {
   }
 
   /** Ask for confirmation only after validating the replacement categorization. */
-  function reviewPosting(values: BankUpdateReviewDto['posting']) {
+  function reviewPosting(values: BankUpdatePosting) {
     setDecision({ postingId, versions, action: 'apply', posting: values });
   }
 
@@ -203,7 +207,7 @@ export function BankUpdateReview({ id }: { id: number }) {
               </>
             ) : (
               <>
-                <BankUpdateDetails data={data} accounts={choices?.accounts} />
+                <BankUpdateDetails data={data} />
                 <BankUpdateNotice
                   data={data}
                   canResolve={canResolve}
