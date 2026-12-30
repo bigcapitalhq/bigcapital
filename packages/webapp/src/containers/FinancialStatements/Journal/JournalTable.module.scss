@@ -1,0 +1,46 @@
+.journal {
+  :global(.bp6-table-resize-handle-target) {
+    display: none;
+  }
+
+  // Blueprint draws grid lines with shadows. Keep the vertical dividers and
+  // close the body only after its final row, even when rows are virtualized.
+  :global(.bp6-table-cell) {
+    --bp6-table-inset-border-bottom-default: inset 0 0 0;
+
+    &:global(.bp6-table-last-in-column) {
+      border-bottom: 1px solid var(--color-dark-gray4);
+    }
+  }
+
+  // Ghost columns extend past the data cells and have no last-row marker.
+  :global(.bp6-table-quadrant-body-container:has(.bp6-table-cell-ghost)) {
+    box-shadow: inset 0 -1px var(--color-dark-gray4);
+  }
+
+  :global(.row_type--TOTAL) {
+    font-weight: 600;
+  }
+
+  .transactionLink {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.noResults {
+  padding: 18px 20px;
+  color: var(--color-datatable-no-results-text);
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+
+  :global(.bp6-dark) & {
+    border-color: var(--color-dark-gray5);
+  }
+}

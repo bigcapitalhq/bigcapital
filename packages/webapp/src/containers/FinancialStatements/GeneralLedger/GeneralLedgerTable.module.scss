@@ -1,0 +1,88 @@
+.ledger {
+  --color-table-total-text-color: #000;
+  --color-table-border-color: #ececec;
+  --color-table-total-border-color: #ddd;
+
+  :global(.bp6-dark) & {
+    --color-table-total-text-color: var(--color-light-gray4);
+    --color-table-border-color: var(--color-dark-gray4);
+    --color-table-total-border-color: var(--color-dark-gray4);
+  }
+
+  :global(.bp6-table-resize-handle-target) {
+    display: none;
+  }
+
+  // Blueprint header labels ignore pointer events by default.
+  .expandAll {
+    pointer-events: auto;
+  }
+
+  // Retain vertical dividers and draw a bottom rule only on the final row.
+  :global(.bp6-table-cell) {
+    --bp6-table-inset-border-bottom-default: inset 0 0 0;
+
+    &:global(.bp6-table-last-in-column) {
+      border-bottom: 1px solid var(--color-table-border-color);
+    }
+  }
+
+  // Ghost columns have no last-row marker. Continue the bottom rule across them.
+  :global(.bp6-table-quadrant-body-container:has(.bp6-table-cell-ghost)) {
+    box-shadow: inset 0 -1px var(--color-table-border-color);
+  }
+
+  .hiddenSummary :global(.bp6-table-truncated-text) {
+    visibility: hidden;
+  }
+
+  // Account and balance labels span the empty cells before the description.
+  :global(.bp6-table-cell.date:not(.row_type--TRANSACTION)) {
+    overflow: visible;
+    z-index: 1;
+    font-weight: 500;
+
+    > div {
+      width: max-content;
+      max-width: 580px;
+      align-items: center;
+    }
+  }
+
+  :global(.row_type--OPENING_BALANCE),
+  :global(.row_type--CLOSING_BALANCE) {
+    // Let the report's negative amount preference take precedence.
+    :global(:where(.cell-inner)) {
+      color: var(--color-table-total-text-color);
+    }
+    &:global(.amount) {
+      font-weight: 500;
+    }
+  }
+
+  :global(.row_type--CLOSING_BALANCE) {
+    border-top: 1px solid var(--color-table-total-border-color);
+  }
+
+  .transactionLink {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.noResults {
+  padding: 18px 20px;
+  color: var(--color-datatable-no-results-text);
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+
+  :global(.bp6-dark) & {
+    border-color: var(--color-dark-gray5);
+  }
+}
