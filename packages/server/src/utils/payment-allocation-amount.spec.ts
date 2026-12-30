@@ -47,6 +47,38 @@ describe('resolvePaymentAmount', () => {
     expect(resolve([0.333, 0.667], 1)).toBe(1);
   });
 
+  it('accepts the one-cent remainder produced by both payment forms', () => {
+    const remainder = 10 - 9.99;
+    expect(resolve([9.99, remainder], 10)).toBe(10);
+    expect(resolve([9.99, remainder])).toBe(10);
+    expect(() => resolve([9.99, remainder], 9.999)).toThrow(invalid);
+  });
+
+  it('tolerates a subtraction residue on the next document', () => {
+    const remainder = 0.07 - 0.01 - 0.06;
+    expect(resolve([0.01, 0.06, remainder], 0.07)).toBe(0.07);
+    expect(() => resolve([0.01, 0.06, 0.0001], 1)).toThrow(invalid);
+    expect(() => resolve([0.0001])).toThrow(invalid);
+  });
+
+  it('preserves a full discounted balance with or without a header', () => {
+    const due = 10.05 - 10.05 * 0.01;
+    expect(resolve([due], due)).toBe(due);
+    expect(resolve([due])).toBe(due);
+    expect(resolve([due], 9.95)).toBe(9.95);
+    expect(() => resolve([due], 9.949)).toThrow(invalid);
+  });
+
+  it('rejects an excess even if the header and line round alike', () => {
+    expect(() => resolve([1.0001], 1)).toThrow(invalid);
+    expect(() => resolve([0.5004, 0.5004], 1)).toThrow(invalid);
+  });
+
+  it('also checks the sum after each line rounds to column precision', () => {
+    expect(() => resolve([0.5005, 0.4995], 1)).toThrow(invalid);
+    expect(resolve([0.5005, 0.4995])).toBe(1.001);
+  });
+
   it('rejects negative offsets and sub-unit allocations', () => {
     expect(() => resolve([60, -20], 40)).toThrow(invalid);
     expect(() => resolve([0.5006, 0.5006], 1)).toThrow(invalid);
@@ -56,6 +88,11 @@ describe('resolvePaymentAmount', () => {
   it('rejects non-finite values', () => {
     expect(() => resolve([NaN], 40)).toThrow(invalid);
     expect(() => resolve([40], Infinity)).toThrow(invalid);
+  });
+
+  it('bounds rounding noise on large payments with many lines', () => {
+    const lines = [9_000_000_000, ...Array<number>(100).fill(1), 0.0001];
+    expect(() => resolve(lines, 9_000_000_100)).toThrow(invalid);
   });
 
   it('checks the combined total at the column limit', () => {

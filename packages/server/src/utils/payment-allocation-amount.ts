@@ -3,18 +3,26 @@ import { ServiceError } from '@/modules/Items/ServiceError';
 const SCALE = 1000;
 const MAX_UNITS = 9_999_999_999_999;
 
-/** Convert a DECIMAL(13, 3) amount to integer units without rounding away an excess. */
-function paymentUnits(value: number, errorType: string): number {
-  const units = Math.round(value * SCALE);
-  // Allow arithmetic noise such as 0.1 + 0.2, but never round a tiny payment to zero.
-  const tolerance = Math.min(1e-12, Number.EPSILON * Math.abs(value) * 8);
-  if (
-    !Number.isFinite(value) ||
-    value < 0 ||
-    units > MAX_UNITS ||
-    (value !== 0 && units === 0) ||
-    Math.abs(value - units / SCALE) > tolerance
-  ) {
+/** Limit accumulated floating-point noise to 1% of the smallest stored unit. */
+function allocationTolerance(value: number, count: number): number {
+  return Math.min(value * Number.EPSILON * (count + 2), 0.01 / SCALE);
+}
+
+/** Project a non-negative amount onto the DECIMAL(13, 3) column for comparison. */
+function paymentUnits(
+  value: number,
+  errorType: string,
+  subtractionNoise = 0,
+): number {
+  if (!Number.isFinite(value) || value < 0 || value > MAX_UNITS / SCALE) {
+    throw new ServiceError(errorType);
+  }
+
+  // Compare with the decimal midpoint before rounding. Multiplying 0.5005
+  // by 1000, for example, produces a value just below 500.5.
+  const lower = Math.floor(value * SCALE);
+  const units = value >= (lower + 0.5) / SCALE ? lower + 1 : lower;
+  if (value > subtractionNoise && units === 0) {
     throw new ServiceError(errorType);
   }
   return units;
@@ -26,22 +34,45 @@ export function resolvePaymentAmount(
   amount: number | null | undefined,
   errorType: string,
 ): number {
-  let allocated = 0;
+  // The forms subtract each line from the payment. A small remainder can
+  // carry rounding errors from all previous subtractions.
+  let total = 0;
+  let allocatedUnits = 0;
   for (const entry of entries) {
-    allocated += paymentUnits(entry.paymentAmount, errorType);
-    if (allocated > MAX_UNITS) {
+    allocatedUnits += paymentUnits(
+      entry.paymentAmount,
+      errorType,
+      allocationTolerance(total, entries.length),
+    );
+    if (allocatedUnits > MAX_UNITS) {
       throw new ServiceError(errorType);
     }
+    total += entry.paymentAmount;
   }
 
-  if (amount == null) {
-    return allocated / SCALE;
+  const paid = amount ?? total;
+  const paidUnits = paymentUnits(paid, errorType);
+  const tolerance = allocationTolerance(Math.max(paid, total), entries.length);
+
+  if (amount == null && paidUnits !== allocatedUnits) {
+    // Each line is stored independently. Derive the header from those lines.
+    return allocatedUnits / SCALE;
   }
 
-  // A larger payment can include an unapplied balance.
-  const paid = paymentUnits(amount, errorType);
-  if (paid < allocated) {
+  // Neither the original entries nor their stored values may exceed the header.
+  if (total - paid > tolerance || allocatedUnits > paidUnits) {
     throw new ServiceError(errorType);
   }
-  return paid / SCALE;
+
+  const stored = paidUnits / SCALE;
+  if (Math.abs(paid - stored) <= tolerance) {
+    return stored;
+  }
+
+  // A percentage discount can produce an exact balance such as 9.9495.
+  // Preserve it for full payments without silently rounding a separate surplus.
+  if (Math.abs(paid - total) > tolerance) {
+    throw new ServiceError(errorType);
+  }
+  return paid;
 }
