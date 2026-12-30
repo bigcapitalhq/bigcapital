@@ -470,6 +470,7 @@
   "quick_new": "Nuevo rápido",
   "help": "Ayuda",
   "organization_id": "ID de la organización",
+  "copy_organization_id": "Copiar ID de la organización",
   "beneficiary": "Beneficiario",
   "payment_date": "Fecha de pago",
   "ref_no": "No. de referencia",

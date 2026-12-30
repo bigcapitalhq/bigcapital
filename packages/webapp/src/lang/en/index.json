@@ -839,6 +839,7 @@
   "feedback.success": "Thanks for your feedback!",
   "feedback.error": "We couldn’t send your feedback. Please try again.",
   "organization_id": "Organization ID",
+  "copy_organization_id": "Copy organization ID",
   "beneficiary": "Beneficiary",
   "payment_date": "Payment Date",
   "ref_no": "Ref No.",

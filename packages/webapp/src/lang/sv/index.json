@@ -639,6 +639,7 @@
   "quick_new": "Snabbskapa",
   "help": "Hjälp",
   "organization_id": "Organisations-ID",
+  "copy_organization_id": "Kopiera organisations-ID",
   "beneficiary": "Mottagare",
   "payment_date": "Betalningsdatum",
   "ref_no": "Referensnr",
