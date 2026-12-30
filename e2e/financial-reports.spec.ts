@@ -445,6 +445,42 @@ test.describe('financial reports', () => {
     ).toBeVisible();
   });
 
+  test('should load the next Audit Log page and display missing IP addresses.', async ({
+    page,
+  }) => {
+    await enableEnterpriseForTests();
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const summary =
+      'Updated the payment terms on an invoice with a long description';
+    await page.route('**/api/audit-logs?*', async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const current = Number(params.get('page'));
+      const data = Array.from(
+        { length: current === 1 ? 20 : 1 },
+        (_, index) => ({
+          id: (current - 1) * 20 + index + 1,
+          created_at_formatted: '2026-01-01 10:00:00',
+          user_name: 'Audit user',
+          action: 'Updated',
+          subject: 'Invoice',
+          summary: current === 1 ? `Invoice ${index + 1}` : summary,
+          ip: current === 1 ? '127.0.0.1' : null,
+        }),
+      );
+      await route.fulfill({
+        json: { data, pagination: { total: 21, page: current, page_size: 20 } },
+      });
+    });
+
+    await page.goto('/financial-reports/audit-log');
+    await page.getByTestId('audit-log-row').first().hover();
+    await page.mouse.wheel(0, 1200);
+    await expect(page.getByTitle(summary, { exact: true })).toBeVisible();
+    await expect(
+      page.locator('.table--finance').getByText('—', { exact: true }),
+    ).toBeVisible();
+  });
+
   test('should render the Audit Log report.', async ({ page }) => {
     await enableEnterpriseForTests();
     // Only transactions created after activation produce audit entries on a fresh server.
