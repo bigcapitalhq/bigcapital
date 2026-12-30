@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Knex } from 'knex';
 import * as moment from 'moment';
@@ -32,6 +34,7 @@ export class GenerateRecurringInvoice {
   private readonly logger = new Logger(GenerateRecurringInvoice.name);
 
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly createSaleInvoice: CreateSaleInvoice,
     private readonly sendSaleInvoiceMail: SendSaleInvoiceMail,
     private readonly tenancyContext: TenancyContext,
@@ -87,8 +90,8 @@ export class GenerateRecurringInvoice {
     recurringInvoiceId: number,
     today: string,
   ): Promise<IGeneratedRecurringInvoice | null> {
-    const result = await this.uow.withTransaction(
-      async (trx: Knex.Transaction) => {
+    const result = await this.uow
+      .withTransaction(async (trx: Knex.Transaction) => {
         const recurringInvoice = await this.recurringInvoiceModel()
           .query(trx)
           .findById(recurringInvoiceId)
@@ -148,10 +151,21 @@ export class GenerateRecurringInvoice {
           invoiceId: saleInvoice.id,
           invoiceDate: occurrenceDate,
         };
-      },
-    );
+      })
+      .catch(
+        /** Report failed attempts without forwarding error details or customer data. */
+        (error: unknown) => {
+          this.eventPublisher.emit(events.recurringInvoice.onGenerationFailed, {
+            mode: 'scheduled',
+          });
+          throw error;
+        },
+      );
 
     if (result?.generated && result.invoiceId) {
+      this.eventPublisher.emit(events.recurringInvoice.onGenerated, {
+        mode: 'scheduled',
+      });
       await this.sendInvoiceEmailIfNeeded(recurringInvoiceId, result.invoiceId);
     }
 
@@ -167,8 +181,8 @@ export class GenerateRecurringInvoice {
     const tenantMetadata = await this.tenancyContext.getTenantMetadata();
     const today = getTodayDate(tenantMetadata?.timezone);
 
-    const saleInvoice = await this.uow.withTransaction(
-      async (trx: Knex.Transaction) => {
+    const saleInvoice = await this.uow
+      .withTransaction(async (trx: Knex.Transaction) => {
         const recurringInvoice = await this.recurringInvoiceModel()
           .query(trx)
           .findById(recurringInvoiceId)
@@ -188,9 +202,20 @@ export class GenerateRecurringInvoice {
         });
 
         return invoice;
-      },
-    );
+      })
+      .catch(
+        /** Report failed attempts without forwarding error details or customer data. */
+        (error: unknown) => {
+          this.eventPublisher.emit(events.recurringInvoice.onGenerationFailed, {
+            mode: 'manual',
+          });
+          throw error;
+        },
+      );
 
+    this.eventPublisher.emit(events.recurringInvoice.onGenerated, {
+      mode: 'manual',
+    });
     await this.sendInvoiceEmailIfNeeded(recurringInvoiceId, saleInvoice.id);
 
     return saleInvoice;
@@ -283,6 +308,8 @@ export class GenerateRecurringInvoice {
         failureCount: 0,
         lastError: null,
       });
+    if (isCompleted)
+      this.eventPublisher.emit(events.recurringInvoice.onCompleted, { trx });
   }
 
   /**

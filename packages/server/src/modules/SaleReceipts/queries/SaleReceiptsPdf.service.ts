@@ -48,7 +48,7 @@ export class SaleReceiptsPdfService {
   }
 
   /**
-   * Retrieves sale invoice pdf content.
+   * Renders the receipt PDF for downloads and attachments.
    * @param {number} saleReceiptId - Sale receipt identifier.
    * @returns {Promise<Buffer>}
    */
@@ -61,6 +61,12 @@ export class SaleReceiptsPdfService {
     // Renders the html content to pdf document.
     const content =
       await this.chromiumlyTenancy.convertHtmlContent(htmlContent);
+    return [content, filename];
+  }
+
+  /** Counts a successful download separately from rendering an email attachment. */
+  public async downloadSaleReceiptPdf(saleReceiptId: number) {
+    const pdf = await this.saleReceiptPdf(saleReceiptId);
     const eventPayload = { saleReceiptId };
 
     // Triggers the `onSaleReceiptPdfViewed` event.
@@ -68,7 +74,7 @@ export class SaleReceiptsPdfService {
       events.saleReceipt.onPdfViewed,
       eventPayload,
     );
-    return [content, filename];
+    return pdf;
   }
 
   /**

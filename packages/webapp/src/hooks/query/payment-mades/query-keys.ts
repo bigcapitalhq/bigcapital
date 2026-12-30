@@ -11,8 +11,11 @@ export const paymentMadesKeys = {
   detail: (id: number | null | undefined) => [PAYMENT_MADE, id] as const,
   editPage: (id: number | null | undefined) =>
     [PAYMENT_MADE_EDIT_PAGE, id] as const,
-  newEntries: (vendorId?: number | null) =>
-    [PAYMENT_MADE_NEW_ENTRIES, vendorId] as const,
+  /** Groups all vendors' payable bills for invalidation after a payment changes. */
+  allNewEntries: () => [PAYMENT_MADE_NEW_ENTRIES] as const,
+  /** Identifies the payable bills for one vendor. */
+  newEntries: (vendorId: number) =>
+    [...paymentMadesKeys.allNewEntries(), vendorId] as const,
 };
 
 // Grouped object for use in components/hooks

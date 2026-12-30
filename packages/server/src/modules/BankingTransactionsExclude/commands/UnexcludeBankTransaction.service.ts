@@ -27,27 +27,27 @@ export class UnexcludeBankTransactionService {
   ) {}
 
   /**
-   * Marks the given bank transaction as excluded.
-   * @param {number} tenantId
-   * @param {number} bankTransactionId
+   * Restores the excluded bank transaction and updates its account count.
+   * @param {number} uncategorizedTransactionId - The bank transaction to restore.
    * @returns {Promise<void>}
    */
   public async unexcludeBankTransaction(
     uncategorizedTransactionId: number,
   ): Promise<void> {
-    const oldUncategorizedTransaction =
-      await this.uncategorizedBankTransactionModel()
-        .query()
-        .findById(uncategorizedTransactionId)
-        .throwIfNotFound();
-
-    // Validate the transaction should be excludded.
-    validateTransactionShouldBeExcluded(oldUncategorizedTransaction);
-
-    // Validate the transaction shouldn't be categorized.
-    validateTransactionNotCategorized(oldUncategorizedTransaction);
-
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldUncategorizedTransaction =
+        await this.uncategorizedBankTransactionModel()
+          .query(trx)
+          .findById(uncategorizedTransactionId)
+          .forUpdate()
+          .throwIfNotFound();
+
+      // Only an excluded transaction can be restored.
+      validateTransactionShouldBeExcluded(oldUncategorizedTransaction);
+
+      // Validate the transaction shouldn't be categorized.
+      validateTransactionNotCategorized(oldUncategorizedTransaction);
+
       await this.eventEmitter.emitAsync(events.bankTransactions.onUnexcluding, {
         uncategorizedTransactionId,
         uncategorizedTransaction: oldUncategorizedTransaction,

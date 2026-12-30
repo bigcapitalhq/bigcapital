@@ -16,7 +16,7 @@ export class PaymentReceivedCostGLEntriesSubscriber {
    * scaled by the paid proportion of each invoice.
    * @param {IInventoryCostLotsGLEntriesWriteEvent}
    */
-  @OnEvent(events.inventory.onCostLotsGLEntriesWrite)
+  @OnEvent(events.inventory.onCostLotsGLEntriesWrite, { suppressErrors: false })
   async rewritePaymentsCostEntriesOnCostLotsWritten({
     trx,
     startingDate,

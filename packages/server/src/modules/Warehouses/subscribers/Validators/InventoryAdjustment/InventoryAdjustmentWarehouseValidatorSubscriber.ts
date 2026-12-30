@@ -14,28 +14,34 @@ export class InventoryAdjustmentWarehouseValidatorSubscriber {
   ) {}
 
   /**
-   * Validate warehouse existance of sale invoice once creating.
-   * @param {IBillCreatingPayload}
+   * Checks the warehouse assignments before creating an inventory adjustment.
+   * @param {IInventoryAdjustmentCreatingPayload}
    */
-  @OnEvent(events.inventoryAdjustment.onQuickCreating)
+  @OnEvent(events.inventoryAdjustment.onQuickCreating, {
+    suppressErrors: false,
+  })
   async validateAdjustmentWarehouseExistanceOnCreating({
     quickAdjustmentDTO,
+    trx,
   }: IInventoryAdjustmentCreatingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       quickAdjustmentDTO,
+      trx,
     );
   }
 
   /**
-   * Validate warehouse existance of the inventory adjustment once editing.
+   * Checks the warehouse assignments before editing an inventory adjustment.
    * @param {IInventoryAdjustmentEditingPayload} payload
    */
-  @OnEvent(events.inventoryAdjustment.onEditing)
+  @OnEvent(events.inventoryAdjustment.onEditing, { suppressErrors: false })
   async validateAdjustmentWarehouseExistanceOnEditing({
     quickAdjustmentDTO,
+    trx,
   }: IInventoryAdjustmentEditingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       quickAdjustmentDTO,
+      trx,
     );
   }
 }

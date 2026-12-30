@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import {
   ApiExtraModels,
   ApiOperation,
@@ -49,7 +51,10 @@ import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures
 @ApiExtraModels(BillPaymentTransactionDto)
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class BillsController {
-  constructor(private billsApplication: BillsApplication) {}
+  constructor(
+    private readonly eventPublisher: EventEmitter2,
+    private billsApplication: BillsApplication,
+  ) {}
 
   @Post('validate-bulk-delete')
   @RequirePermission(BillAction.Delete, AbilitySubject.Bill)
@@ -187,8 +192,10 @@ export class BillsController {
     type: Number,
     description: 'The bill id',
   })
-  getBill(@Param('id') billId: number) {
-    return this.billsApplication.getBill(billId);
+  async getBill(@Param('id') billId: number) {
+    const result = await this.billsApplication.getBill(billId);
+    await this.eventPublisher.emitAsync(events.bill.onViewed, {});
+    return result;
   }
 
   @Patch(':id/open')

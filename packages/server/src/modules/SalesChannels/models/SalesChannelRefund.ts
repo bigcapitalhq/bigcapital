@@ -15,8 +15,8 @@ export class SalesChannelRefund extends BaseModel {
   paymentBy: number | null;
   paymentDate: string | null;
 
-  creditNote?: CreditNote;
-  refundPayment?: RefundCreditNote;
+  creditNote?: CreditNote | null;
+  refundPayment?: RefundCreditNote | null;
 
   /**
    * Identifies the tenant's permanent refund claims.

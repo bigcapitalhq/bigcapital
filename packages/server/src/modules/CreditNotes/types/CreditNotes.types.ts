@@ -41,7 +41,7 @@ export interface ICreditNoteEditingPayload {
 }
 
 export interface ICreditNoteEditedPayload {
-  trx?: Knex.Transaction;
+  trx: Knex.Transaction;
   oldCreditNote: CreditNote;
   creditNote: CreditNote;
   creditNoteEditDTO: EditCreditNoteDto;

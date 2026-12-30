@@ -42,7 +42,7 @@ export class CreateSaleEstimate {
   ): Promise<SaleEstimate> {
     // Retrieve the given customer or throw not found service error.
     const customer = await this.customerModel()
-      .query()
+      .query(trx)
       .findById(estimateDTO.customerId)
       .throwIfNotFound();
 
@@ -56,10 +56,14 @@ export class CreateSaleEstimate {
     const estimateObj = await this.transformerDTO.transformDTOToModel(
       estimateDTO,
       customer,
+      undefined,
+      trx,
     );
     // Validate estimate number uniquiness on the storage.
     await this.validators.validateEstimateNumberExistance(
       estimateObj.estimateNumber,
+      undefined,
+      trx,
     );
     // Validate items IDs existance on the storage.
     await this.itemsEntriesService.validateItemsIdsExistance(

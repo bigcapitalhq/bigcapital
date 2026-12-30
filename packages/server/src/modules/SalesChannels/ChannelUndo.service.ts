@@ -1,20 +1,16 @@
-import type { Ability } from '@casl/ability';
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
 import * as moment from 'moment';
 import { events } from '@/common/events/events';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
-import { CreditNoteAction } from '../CreditNotes/types/CreditNotes.types';
 import { InventoryTransaction } from '../InventoryCost/models/InventoryTransaction';
 import { DeletePaymentReceivedService } from '../PaymentReceived/commands/DeletePaymentReceived.service';
 import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { PaymentReceivedEntry } from '../PaymentReceived/models/PaymentReceivedEntry';
-import { PaymentReceiveAction } from '../PaymentReceived/types/PaymentReceived.types';
-import { AbilitySubject } from '../Roles/Roles.types';
 import { DeleteSaleInvoice } from '../SaleInvoices/commands/DeleteSaleInvoice.service';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
-import { SaleInvoiceAction } from '../SaleInvoices/SaleInvoice.types';
+import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TaxRateTransaction } from '../TaxRates/models/TaxRateTransaction.model';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
 import type { ChannelConnector } from './ChannelConnector';
@@ -24,64 +20,16 @@ import {
   type ChannelContext,
   type OrderSnapshot,
 } from './ChannelOrderPreview';
-import { paymentReference } from './ChannelPayments';
+import { resolvePayment } from './ChannelPayments';
 import {
   ChannelRefundService,
   type OriginalSale,
 } from './ChannelRefund.service';
-import type { RefundLink } from './ChannelRefunds';
 import { ChannelUndoRefundsService } from './ChannelUndoRefunds.service';
-import type { SalesChannel } from './models/SalesChannel';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 import type { SalesChannelRefund } from './models/SalesChannelRefund';
 
 type Posting = Pick<SalesChannelRecord, 'invoiceId' | 'paymentId'>;
-
-/**
- * Require native deletion permissions only for the documents this order created.
- */
-export function canUndoPosting(
-  ability: Ability,
-  claims: Pick<SalesChannelRefund, 'refundPaymentId'>[],
-): boolean {
-  if (
-    !ability.can(SaleInvoiceAction.Delete, AbilitySubject.SaleInvoice) ||
-    !ability.can(PaymentReceiveAction.Delete, AbilitySubject.PaymentReceive)
-  )
-    return false;
-  if (!claims.length) return true;
-  if (!ability.can(CreditNoteAction.Delete, AbilitySubject.CreditNote))
-    return false;
-  for (const claim of claims)
-    if (
-      claim.refundPaymentId &&
-      !ability.can(CreditNoteAction.Refund, AbilitySubject.CreditNote)
-    )
-      return false;
-  return true;
-}
-
-/**
- * Explain known blockers without running native deletion queries for each register row.
- */
-export function undoAvailability(
-  ability: Ability,
-  store: SalesChannel,
-  row: SalesChannelRecord,
-  claims: RefundLink[],
-  blockedReason?: string,
-) {
-  if (!canUndoPosting(ability, claims)) return {};
-  if (store.status !== 'connected' || !store.credentials)
-    return { undoBlockedReason: 'Connect or resume the store first.' };
-  if (blockedReason) return { undoBlockedReason: blockedReason };
-  if (!row.invoiceId || !row.paymentId || !row.paymentClaim)
-    return {
-      undoBlockedReason:
-        'Review the original sale, invoice and payment before undoing this posting.',
-    };
-  return { canUndo: true };
-}
 
 /** Identify an undo in the audit log even after the original links have been cleared. */
 export interface ChannelPostingUndone {
@@ -111,13 +59,50 @@ export class ChannelUndoService {
     private readonly payments: DeletePaymentReceivedService,
     private readonly invoices: DeleteSaleInvoice,
     private readonly publisher: EventEmitter2,
+
+    @Inject(PaymentReceived.name)
+    private readonly paymentReceivedModel: TenantModelProxy<
+      typeof PaymentReceived
+    >,
+
+    @Inject(SaleInvoice.name)
+    private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
+
+    @Inject(PaymentReceivedEntry.name)
+    private readonly paymentReceivedEntryModel: TenantModelProxy<
+      typeof PaymentReceivedEntry
+    >,
+
+    @Inject(ItemEntry.name)
+    private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
+
+    @Inject(SalesChannelRecord.name)
+    private readonly salesChannelRecordModel: TenantModelProxy<
+      typeof SalesChannelRecord
+    >,
+
+    @Inject(AccountTransaction.name)
+    private readonly accountTransactionModel: TenantModelProxy<
+      typeof AccountTransaction
+    >,
+
+    @Inject(TaxRateTransaction.name)
+    private readonly taxRateTransactionModel: TenantModelProxy<
+      typeof TaxRateTransaction
+    >,
+
+    @Inject(InventoryTransaction.name)
+    private readonly inventoryTransactionModel: TenantModelProxy<
+      typeof InventoryTransaction
+    >,
   ) {}
 
   /**
    * Capture persisted financial fields so later mapping changes do not mask local edits.
    */
   async documentHash(trx: Knex.Transaction, { invoiceId, paymentId }: Posting) {
-    const payment = await PaymentReceived.query(trx)
+    const payment = await this.paymentReceivedModel()
+      .query(trx)
       .select(
         'customerId',
         'paymentDate',
@@ -131,7 +116,8 @@ export class ChannelUndoService {
       )
       .findById(paymentId)
       .forUpdate();
-    const invoice = await SaleInvoice.query(trx)
+    const invoice = await this.saleInvoiceModel()
+      .query(trx)
       .select(
         'customerId',
         'invoiceDate',
@@ -154,7 +140,8 @@ export class ChannelUndoService {
       )
       .findById(invoiceId)
       .forUpdate();
-    const allocations = await PaymentReceivedEntry.query(trx)
+    const allocations = await this.paymentReceivedEntryModel()
+      .query(trx)
       .where('paymentReceiveId', paymentId)
       .orWhere('invoiceId', invoiceId)
       .forUpdate();
@@ -172,7 +159,8 @@ export class ChannelUndoService {
       throw new ConflictException(
         'Check the original invoice and its payment allocations.',
       );
-    const entries = await ItemEntry.query(trx)
+    const entries = await this.itemEntryModel()
+      .query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .select(
         'index',
@@ -227,13 +215,16 @@ export class ChannelUndoService {
       order.timezone !== context.timezone ||
       !matchesPostedSale(order, row.postedHash) ||
       row.paymentClaim !==
-        connector.transactionClaim(paymentReference(order, reference))
+        connector.transactionClaim(
+          resolvePayment(order, reference, connector.rules).reference,
+        )
     )
       throw new ConflictException(
         'Review the original sale and its linked documents before undoing this posting.',
       );
 
-    const shared = await SalesChannelRecord.query(trx)
+    const shared = await this.salesChannelRecordModel()
+      .query(trx)
       .select('id')
       .whereNot('id', row.id)
       .where(
@@ -259,11 +250,20 @@ export class ChannelUndoService {
       row,
       order,
       reference,
+      connector.rules,
     );
     if (!row.postedDocumentHash)
       await this.checkLegacyPosting(trx, row, order, original, context);
 
-    await this.undoRefunds.undo(trx, row, order, reference, original, claims);
+    await this.undoRefunds.undo(
+      trx,
+      row,
+      order,
+      reference,
+      original,
+      claims,
+      connector.rules,
+    );
     await this.payments.deletePaymentReceive(paymentId, trx);
     await this.invoices.deleteSaleInvoice(invoiceId, trx);
     await this.verifyRemoval(trx, invoiceId, paymentId);
@@ -307,10 +307,12 @@ export class ChannelUndoService {
        */
       (entry) => entry.method === order.method,
     );
-    const invoice = await SaleInvoice.query(trx)
+    const invoice = await this.saleInvoiceModel()
+      .query(trx)
       .findById(row.invoiceId)
       .forUpdate();
-    const payment = await PaymentReceived.query(trx)
+    const payment = await this.paymentReceivedModel()
+      .query(trx)
       .findById(row.paymentId)
       .forUpdate();
     if (
@@ -363,18 +365,21 @@ export class ChannelUndoService {
     invoiceId: number,
     paymentId: number,
   ) {
-    const ledger = await AccountTransaction.query(trx)
+    const ledger = await this.accountTransactionModel()
+      .query(trx)
       .select('id')
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .orWhere({ referenceType: 'PaymentReceive', referenceId: paymentId })
       .forUpdate()
       .first();
-    const tax = await TaxRateTransaction.query(trx)
+    const tax = await this.taxRateTransactionModel()
+      .query(trx)
       .select('id')
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .forUpdate()
       .first();
-    const stock = await InventoryTransaction.query(trx)
+    const stock = await this.inventoryTransactionModel()
+      .query(trx)
       .select('id')
       .where({ transactionType: 'SaleInvoice', transactionId: invoiceId })
       .forUpdate()

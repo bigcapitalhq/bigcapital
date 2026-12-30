@@ -12,7 +12,7 @@ export class SaleInvoiceAutoIncrementSubscriber {
    * Handles increment next number of invoice once be created.
    * @param {ISaleInvoiceCreatedPayload} payload -
    */
-  @OnEvent(events.saleInvoice.onCreated)
+  @OnEvent(events.saleInvoice.onCreated, { suppressErrors: false })
   private async handleInvoiceNextNumberIncrement({
     trx,
   }: ISaleInvoiceCreatedPayload) {

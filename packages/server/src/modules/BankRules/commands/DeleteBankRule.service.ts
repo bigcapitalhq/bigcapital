@@ -33,12 +33,12 @@ export class DeleteBankRuleService {
     ruleId: number,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const oldBankRule = await this.bankRuleModel()
-      .query()
-      .findById(ruleId)
-      .throwIfNotFound();
-
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      const oldBankRule = await this.bankRuleModel()
+        .query(trx)
+        .findById(ruleId)
+        .throwIfNotFound();
+
       // Triggers `onBankRuleDeleting` event.
       await this.eventPublisher.emitAsync(events.bankRules.onDeleting, {
         oldBankRule,

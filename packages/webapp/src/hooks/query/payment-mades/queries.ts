@@ -32,7 +32,7 @@ import { useIdempotentMutationFn } from '@/hooks/useIdempotentMutationFn';
 
 const commonInvalidateQueries = (client: ReturnType<typeof useQueryClient>) => {
   client.invalidateQueries({ queryKey: paymentMadesKeys.all() });
-  client.invalidateQueries({ queryKey: paymentMadesKeys.newEntries() });
+  client.invalidateQueries({ queryKey: paymentMadesKeys.allNewEntries() });
   client.invalidateQueries({
     queryKey: paymentMadesKeys.editPage(null).slice(0, 1),
   });
@@ -150,22 +150,20 @@ export function usePaymentMadeEditPage(
 }
 
 /**
- * New page entries – uses vendorId param via SDK.
+ * Loads the selected vendor's payable bills for a new payment.
  */
 export function usePaymentMadeNewPageEntries(
-  vendorId: number | null | undefined,
+  vendorId: number,
   props?: Omit<
     UseQueryOptions<BillPaymentNewPageEntriesResponse, Error>,
-    'queryKey' | 'queryFn' | 'enabled'
+    'queryKey' | 'queryFn'
   >,
 ) {
   const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
   return useQuery({
     ...props,
     queryKey: paymentMadesKeys.newEntries(vendorId),
-    queryFn: () => fetchBillPaymentNewPageEntries(fetcher, vendorId!),
-    enabled: vendorId != null,
-    select: (data) => data ?? [],
+    queryFn: () => fetchBillPaymentNewPageEntries(fetcher, vendorId),
   });
 }
 

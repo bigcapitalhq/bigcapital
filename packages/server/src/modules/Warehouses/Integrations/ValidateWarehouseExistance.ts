@@ -1,4 +1,5 @@
 import { chain, difference } from 'lodash';
+import type { Knex } from 'knex';
 import { Inject, Injectable } from '@nestjs/common';
 import { ERRORS } from './constants';
 import { ServiceError } from '@/modules/Items/ServiceError';
@@ -38,8 +39,13 @@ export class ValidateWarehouseExistance {
    * Validate warehouse existance.
    * @param {number} warehouseId - Warehouse id.
    */
-  public validateWarehouseExistance = (warehouseId: number) => {
-    const warehouse = this.warehouseModel().query().findById(warehouseId);
+  public validateWarehouseExistance = async (
+    warehouseId: number,
+    trx?: Knex.Transaction,
+  ) => {
+    const warehouse = await this.warehouseModel()
+      .query(trx)
+      .findById(warehouseId);
 
     if (!warehouse) {
       throw new ServiceError(ERRORS.WAREHOUSE_ID_NOT_FOUND);
@@ -52,6 +58,7 @@ export class ValidateWarehouseExistance {
    */
   public validateItemEntriesWarehousesExistance = async (
     entries: { warehouseId?: number }[],
+    trx?: Knex.Transaction,
   ) => {
     const entriesWarehousesIds = chain(entries)
       .filter((e) => !!e.warehouseId)
@@ -60,7 +67,7 @@ export class ValidateWarehouseExistance {
       .value();
 
     const warehouses = await this.warehouseModel()
-      .query()
+      .query(trx)
       .whereIn('id', entriesWarehousesIds);
     const warehousesIds = warehouses.map((e) => e.id);
     const notFoundWarehousesIds = difference(

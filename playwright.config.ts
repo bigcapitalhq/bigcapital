@@ -13,8 +13,11 @@ const config: PlaywrightTestConfig = {
   testDir: path.join(__dirname, "e2e"),
   // Screenshot captures have a dedicated config: `playwright.screenshots.config.ts`.
   testIgnore: "**/screenshots/**",
-  // Runs once before the suite: registers + onboards a user via API and
-  // persists the authenticated session to `e2e/.auth/user.json`.
+  // Global setup registers and onboards a user via API once per suite and
+  // saves the session to `e2e/.auth/user.json` unless a local run can reuse it.
+  metadata: {
+    reuseAuth: !process.env.CI && process.env.PLAYWRIGHT_REUSE_AUTH === "1",
+  },
   globalSetup: path.join(__dirname, "e2e/global-setup.ts"),
   // If a test fails, retry it additional 2 times
   retries: 0,

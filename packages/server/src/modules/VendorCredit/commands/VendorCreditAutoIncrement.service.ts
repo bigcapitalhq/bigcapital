@@ -1,5 +1,6 @@
 import { AutoIncrementOrdersService } from '@/modules/AutoIncrementOrders/AutoIncrementOrders.service';
 import { Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 
 @Injectable()
 export class VendorCreditAutoIncrementService {
@@ -10,21 +11,23 @@ export class VendorCreditAutoIncrementService {
 
   /**
    * Retrieve the next unique credit number.
-   * @param  {number} tenantId - Tenant id.
-   * @return {string}
+   * @param trx - Transaction containing earlier counter increments.
+   * @return {Promise<string>}
    */
-  public getNextCreditNumber = (): Promise<string> => {
+  public getNextCreditNumber = (trx?: Knex.Transaction): Promise<string> => {
     return this.autoIncrementOrdersService.getNextTransactionNumber(
       'vendor_credit',
+      trx,
     );
   };
 
   /**
    * Increment the vendor credit serial next number.
    */
-  public incrementSerialNumber = () => {
+  public incrementSerialNumber = (trx?: Knex.Transaction) => {
     return this.autoIncrementOrdersService.incrementSettingsNextNumber(
       'vendor_credit',
+      trx,
     );
   };
 }

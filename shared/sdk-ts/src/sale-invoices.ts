@@ -29,6 +29,9 @@ export const SALE_INVOICES_ROUTES = {
 export type SaleInvoicesListResponse = OpResponseBody<
   OpForPath<typeof SALE_INVOICES_ROUTES.LIST, "get">
 >;
+export type ReceivableSaleInvoicesResponse = OpResponseBody<
+  OpForPath<typeof SALE_INVOICES_ROUTES.RECEIVABLE, "get">
+>;
 export type SaleInvoice = OpResponseBody<
   OpForPath<typeof SALE_INVOICES_ROUTES.BY_ID, "get">
 >;
@@ -174,19 +177,16 @@ export async function cancelWrittenOffSaleInvoice(
   await post({ id });
 }
 
+/** Retrieves open invoices for the selected customer. */
 export async function fetchReceivableSaleInvoices(
   fetcher: ApiFetcher,
-  customerId?: number | string,
-): Promise<unknown> {
+  customerId: number,
+): Promise<ReceivableSaleInvoicesResponse> {
   const get = fetcher
     .path(SALE_INVOICES_ROUTES.RECEIVABLE)
     .method("get")
     .create();
-  const { data } = await (
-    get as (params?: {
-      customerId?: number | string;
-    }) => Promise<{ data: unknown }>
-  )(customerId != null && customerId !== "" ? { customerId } : {});
+  const { data } = await get({ customerId });
   return data;
 }
 

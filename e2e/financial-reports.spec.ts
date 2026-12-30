@@ -50,7 +50,7 @@ test.describe('financial reports', () => {
     const auth = readApiAuth();
 
     // Seeds a "kitchen-sink" dataset so every report category renders rows:
-    // an expense (ledger + audit log), a customer/vendor pair, an inventory
+    // an expense for the ledger, a customer/vendor pair, an inventory
     // item, a non-zero tax rate, an opened bill (purchase + inventory IN lot)
     // and a delivered invoice (sale + inventory OUT lot + tax payable).
 
@@ -354,6 +354,11 @@ test.describe('financial reports', () => {
 
   test('should render the Audit Log report.', async ({ page }) => {
     await enableEnterpriseForTests();
+    // Only transactions created after activation produce audit entries on a fresh server.
+    await createExpenseViaApi(API_BASE, readApiAuth(), {
+      referenceNo: `AUDIT-${EXPENSE_REFERENCE}`,
+      amount: 100,
+    });
     await page.goto('/financial-reports/audit-log');
     await waitForReportPage(page, 'Audit Log');
     await expect(page.getByTestId('audit-log-row').first()).toBeVisible({

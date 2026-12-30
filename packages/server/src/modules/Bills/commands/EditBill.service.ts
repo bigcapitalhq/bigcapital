@@ -118,6 +118,7 @@ export class EditBillService {
       await this.validators.validateBillNumberExists(
         billDTO.billNumber,
         billId,
+        trx,
       );
     }
     // Validate the entries ids existance.
@@ -149,8 +150,10 @@ export class EditBillService {
       oldBill.entries,
       billObj.entries,
     );
-    // Validate bill total amount should be bigger than paid amount
-    // against the locked row.
+    /*
+     * Validate bill total amount should be bigger than paid amount
+     * against the locked row.
+     */
     this.validators.validateBillAmountBiggerPaidAmount(
       billObj.amount,
       oldBill.paymentAmount,

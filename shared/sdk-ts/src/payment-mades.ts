@@ -95,7 +95,7 @@ export async function fetchBillPaymentEditPage(
   return data;
 }
 
-
+/** Retrieves the selected vendor's open bills for a new payment. */
 export async function fetchBillPaymentNewPageEntries(
   fetcher: ApiFetcher,
   vendorId: number
@@ -104,8 +104,6 @@ export async function fetchBillPaymentNewPageEntries(
     .path(BILL_PAYMENTS_ROUTES.NEW_PAGE_ENTRIES)
     .method('get')
     .create();
-  const { data } = await (get as (params: { vendorId: number }) => Promise<{ data: BillPaymentNewPageEntriesResponse }>)(
-    { vendorId }
-  );
+  const { data } = await get({ vendorId });
   return data;
 }

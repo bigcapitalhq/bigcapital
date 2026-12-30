@@ -75,7 +75,7 @@ export class InventoryComputeCostService {
     trx?: Knex.Transaction,
   ) {
     // Fetches the item with associated item category.
-    const item = await this.itemModel().query().findById(itemId);
+    const item = await this.itemModel().query(trx).findById(itemId);
 
     // Cannot continue if the given item was not inventory item.
     if (item.type !== 'inventory') {

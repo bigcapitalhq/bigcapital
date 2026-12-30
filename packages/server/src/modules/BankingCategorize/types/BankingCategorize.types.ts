@@ -1,6 +1,18 @@
 import { BankTransaction } from '@/modules/BankingTransactions/models/BankTransaction';
 import { UncategorizedBankTransaction } from '@/modules/BankingTransactions/models/UncategorizedBankTransaction';
 import { Knex } from 'knex';
+import type {
+  BankUpdateRowDto,
+  ResolveBankUpdateDto,
+} from '../dtos/BankUpdate.dto';
+
+export interface BankUpdateResolved {
+  trx: Knex.Transaction;
+  postingId: number;
+  replacementId: number | null;
+  action: ResolveBankUpdateDto['action'];
+  rows: BankUpdateRowDto[];
+}
 
 export interface ICashflowTransactionCategorizedPayload {
   uncategorizedTransactions: Array<UncategorizedBankTransaction>;

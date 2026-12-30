@@ -16,12 +16,15 @@ import {
   ChannelActionDto,
   ChannelBulkActionDto,
   ChannelMappingsDto,
+  ChannelMappingOptionsDto,
   ChannelPreviewDto,
   ChannelQueryDto,
+  ChannelRecordsQueryDto,
   ChannelStatusDto,
   SalesChannelDto,
+  SalesChannelRecordsDto,
 } from './SalesChannel.dto';
-import { SalesChannelsService } from './SalesChannels.service';
+import { SalesChannelsApplication } from './SalesChannelsApplication.service';
 import type { ChannelConnector } from './ChannelConnector';
 
 export type ChannelRequest = Request & { ability: Ability };
@@ -31,17 +34,38 @@ export abstract class ChannelOperations {
    * Binds every inherited route to the provider selected by its controller.
    */
   protected constructor(
-    protected readonly channels: SalesChannelsService,
+    protected readonly channels: SalesChannelsApplication,
     private readonly connector: ChannelConnector,
   ) {}
 
   /**
-   * Returns the latest store preview without contacting the provider.
+   * Returns the selected connection and settings without loading its orders.
    */
   @ApiOkResponse({ type: SalesChannelDto })
   @Get()
   getChannel(@Req() request: ChannelRequest, @Query() query: ChannelQueryDto) {
     return this.register(request, query.channelId);
+  }
+
+  /**
+   * Reviews one page of saved orders without contacting the provider.
+   */
+  @ApiOkResponse({ type: SalesChannelRecordsDto })
+  @Get('records')
+  getRecords(
+    @Req() request: ChannelRequest,
+    @Query() query: ChannelRecordsQueryDto,
+  ) {
+    return this.channels.getRecords(request.ability, this.connector, query);
+  }
+
+  /**
+   * Lists the gateways and tax rates observed on any page of the current preview.
+   */
+  @ApiOkResponse({ type: ChannelMappingOptionsDto })
+  @Get('mapping-options')
+  getMappingOptions(@Query() query: ChannelQueryDto) {
+    return this.channels.getMappingOptions(this.connector, query.channelId);
   }
 
   /**

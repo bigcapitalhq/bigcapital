@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
   ICustomerEventCreatedPayload,
-  ICustomerEventDeletedPayload,
+  ICustomerDeletingPayload,
   ICustomerOpeningBalanceEditedPayload,
 } from '../types/Customers.types';
 import { events } from '@/common/events/events';
@@ -15,7 +15,7 @@ export class CustomerWriteGLOpeningBalanceSubscriber {
   /**
    * Handles the writing opening balance journal entries once the customer created.
    */
-  @OnEvent(events.customers.onCreated)
+  @OnEvent(events.customers.onCreated, { suppressErrors: false })
   public async handleWriteOpenBalanceEntries({
     customer,
     trx,
@@ -30,20 +30,20 @@ export class CustomerWriteGLOpeningBalanceSubscriber {
   }
 
   /**
-   * Handles the deleting opening balance journal entries once the customer deleted.
+   * Reverses the opening balance while the ledger can still read the customer.
    */
-  @OnEvent(events.customers.onDeleted)
+  @OnEvent(events.customers.onDeleting, { suppressErrors: false })
   public async handleRevertOpeningBalanceEntries({
     customerId,
     trx,
-  }: ICustomerEventDeletedPayload) {
+  }: ICustomerDeletingPayload) {
     await this.customerGLEntries.revertCustomerOpeningBalance(customerId, trx);
   }
 
   /**
    * Handles the rewrite opening balance entries once opening balance changed.
    */
-  @OnEvent(events.customers.onOpeningBalanceChanged)
+  @OnEvent(events.customers.onOpeningBalanceChanged, { suppressErrors: false })
   public async handleRewriteOpeningEntriesOnChanged({
     customer,
     trx,

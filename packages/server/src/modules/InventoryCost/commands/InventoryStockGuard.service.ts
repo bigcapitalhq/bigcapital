@@ -39,7 +39,7 @@ export class InventoryStockGuard {
    * @param {TenantModelProxy<typeof Item>} itemModel - Item model.
    * @param {TenantModelProxy<typeof ItemWarehouseQuantity>} itemWarehouseQuantityModel - Item warehouse quantity model.
    * @param {TenantModelProxy<typeof InventoryTransaction>} inventoryTransactionModel - Inventory transaction model.
-   * @param {() => SettingsStore} settingsStore - Settings store.
+   * @param settingsStore - Loads stock settings in the inventory transaction.
    */
   constructor(
     @Inject(Item.name)
@@ -56,7 +56,9 @@ export class InventoryStockGuard {
     >,
 
     @Inject(SETTINGS_PROVIDER)
-    private readonly settingsStore: () => SettingsStore,
+    private readonly settingsStore: (
+      trx?: Knex.Transaction,
+    ) => Promise<SettingsStore>,
   ) {}
 
   /**
@@ -70,7 +72,7 @@ export class InventoryStockGuard {
     override: boolean = false,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const settings = await this.settingsStore();
+    const settings = await this.settingsStore(trx);
 
     if (!this.isPreventStockBelowZeroEnabled(settings)) {
       return;
@@ -99,7 +101,7 @@ export class InventoryStockGuard {
     transactions: InventoryTransaction[],
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const settings = await this.settingsStore();
+    const settings = await this.settingsStore(trx);
 
     if (!this.isPreventStockBelowZeroEnabled(settings)) {
       return;

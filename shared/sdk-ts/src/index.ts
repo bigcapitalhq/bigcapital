@@ -63,6 +63,7 @@ export * from './generic-resource';
 export * from './cashflow-accounts';
 export * from './bank-rules';
 export * from './bank-reconciliations';
+export * from './bank-statement-imports';
 export * from './misc';
 export * from './notifications';
 export * from './reports';

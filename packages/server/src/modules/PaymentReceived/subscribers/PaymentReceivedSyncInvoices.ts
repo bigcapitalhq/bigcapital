@@ -36,7 +36,7 @@ export class PaymentReceivedSyncInvoicesSubscriber {
   /**
    * Handle sale invoice increment/decrement payment amount once edited.
    */
-  @OnEvent(events.paymentReceive.onEdited)
+  @OnEvent(events.paymentReceive.onEdited, { suppressErrors: false })
   private async handleInvoiceIncrementPaymentOnceEdited({
     paymentReceive,
     oldPaymentReceive,

@@ -1,7 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { BankTransaction } from '../models/BankTransaction';
 import { TransformerInjectable } from '@/modules/Transformer/TransformerInjectable.service';
-import { getBankTransactionFeedLink } from './GetBankAccountTransactions/_utils';
+import {
+  bankFeedLinkColumns,
+  getBankTransactionFeedLink,
+} from './GetBankAccountTransactions/_utils';
 import { BankTransactionTransformer } from './BankTransactionTransformer';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
@@ -30,10 +33,6 @@ export class GetBankTransactionService {
       .select(
         '*',
         cashflow
-          .relatedQuery('categorizedBankTransactions')
-          .min('id')
-          .as('categorizedFeedId'),
-        cashflow
           .relatedQuery('matchedBankTransaction')
           .min('uncategorizedTransactionId')
           .as('matchedFeedId'),
@@ -42,20 +41,30 @@ export class GetBankTransactionService {
           .min('id')
           .as('reconciledLineId'),
       )
+      .withGraphFetched('categorizedBankTransactions')
+      .modifyGraph(
+        'categorizedBankTransactions',
+        /** Use the same first source and group-wide flags as the register. */
+        (query) => query.select(...bankFeedLinkColumns).orderBy('id'),
+      )
       .withGraphFetched('entries.cashflowAccount')
       .withGraphFetched('entries.creditAccount')
       .withGraphFetched('transactions.account')
       .withGraphFetched('transactions.contact')
       .throwIfNotFound();
 
-    const { categorizedFeedId, matchedFeedId, reconciledLineId, ...detail } =
-      await this.transformer.transform(
-        transaction,
-        new BankTransactionTransformer(),
-      );
+    const {
+      categorizedBankTransactions,
+      matchedFeedId,
+      reconciledLineId,
+      ...detail
+    } = await this.transformer.transform(
+      transaction,
+      new BankTransactionTransformer(),
+    );
     return {
       ...detail,
-      ...getBankTransactionFeedLink(categorizedFeedId, matchedFeedId),
+      ...getBankTransactionFeedLink(categorizedBankTransactions, matchedFeedId),
       isReconciled: reconciledLineId != null,
     };
   }

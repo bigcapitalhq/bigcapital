@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ContextIdFactory, ModuleRef } from '@nestjs/core';
 import type { Knex } from 'knex';
+import type { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { fn, ref } from 'objection';
 import { ACCOUNT_PARENT_TYPE, ACCOUNT_TYPE } from '@/constants/accounts';
 import { Account } from '../Accounts/models/Account.model';
@@ -15,8 +16,9 @@ import type { ChannelProduct } from './ChannelConnector';
 import type { ChannelItem, OrderSnapshot } from './ChannelOrderPreview';
 import type { SalesChannel } from './models/SalesChannel';
 import { SalesChannelProduct } from './models/SalesChannelProduct';
+import { eligibleProducts } from './utils/eligibleProducts';
+import { ItemMatches } from './utils/ItemMatches';
 
-type Match = Pick<Item, 'id' | 'code' | 'name'>;
 type ItemAccounts = Pick<
   Item,
   'sellAccountId' | 'costAccountId' | 'inventoryAccountId'
@@ -29,77 +31,6 @@ const defaultAccounts = {
 };
 type AccountPreference = keyof typeof defaultAccounts;
 
-/**
- * Keep one product per store ID from eligible orders, preferring prices in the base currency.
- */
-function eligibleProducts(
-  orders: OrderSnapshot[],
-  products: ChannelProduct[],
-  baseCurrency: string,
-) {
-  const currencies = new Map<string, string>();
-  for (const order of orders) currencies.set(order.orderId, order.currency);
-  const unique = new Map<string, ChannelProduct>();
-  for (const product of products) {
-    const currency = currencies.get(product.orderId);
-    if (
-      !currency ||
-      !product.name ||
-      product.name.length > 255 ||
-      product.sku.length > 255 ||
-      // Never truncate or rewrite a product identity to fit a three-byte UTF-8 item column.
-      /[\u{10000}-\u{10ffff}]/u.test(product.name + product.sku)
-    )
-      continue;
-    // Never treat a foreign order price as a local amount.
-    if (!unique.has(product.productId) || currency === baseCurrency)
-      unique.set(
-        product.productId,
-        currency === baseCurrency
-          ? product
-          : { ...product, sellPrice: undefined },
-      );
-  }
-  return [...unique.values()];
-}
-
-/** Index full names and codes, retaining ambiguous keys so they never create duplicates. */
-class ItemMatches {
-  private readonly codes = new Map<string, Match | null>();
-  private readonly names = new Map<string, Match | null>();
-
-  /**
-   * Include newly created items immediately when matching later lines in this batch.
-   */
-  add(item: Match) {
-    const code = item.code?.trim();
-    const name = item.name?.trim().toLowerCase();
-    if (code) this.codes.set(code, this.codes.has(code) ? null : item);
-    if (name) this.names.set(name, this.names.has(name) ? null : item);
-  }
-
-  /**
-   * Prefer a unique SKU and allow a full-name match only without conflicting codes.
-   */
-  find({ sku, name }: ChannelProduct) {
-    if (sku && this.codes.has(sku)) return this.codes.get(sku);
-    const byName = this.names.get(name.toLowerCase());
-    if (byName && sku && byName.code?.trim() && byName.code.trim() !== sku)
-      return undefined;
-    return byName;
-  }
-
-  /**
-   * Keep distinct SKUs with the same product name separate in Bigcapital's unique names.
-   */
-  newName({ name, sku }: ChannelProduct) {
-    if (!this.names.has(name.toLowerCase())) return name;
-    const qualified = name + ' (' + sku + ')';
-    if (qualified.length <= 255 && !this.names.has(qualified.toLowerCase()))
-      return qualified;
-  }
-}
-
 @Injectable()
 export class ChannelProductService {
   private readonly logger = new Logger(ChannelProductService.name);
@@ -110,16 +41,30 @@ export class ChannelProductService {
   constructor(
     private readonly tracking: ChannelTrackingService,
     private readonly modules: ModuleRef,
+
+    @Inject(Item.name)
+    private readonly itemModel: TenantModelProxy<typeof Item>,
+
+    @Inject(SalesChannelProduct.name)
+    private readonly salesChannelProductModel: TenantModelProxy<
+      typeof SalesChannelProduct
+    >,
+
+    @Inject(Setting.name)
+    private readonly settingModel: TenantModelProxy<typeof Setting>,
+
+    @Inject(Account.name)
+    private readonly accountModel: TenantModelProxy<typeof Account>,
   ) {}
 
   /**
    * Resolve this store's product links in one read, retaining inactive items only for historical refunds.
    */
   async linkedItems(
-    db: Knex,
     channelId: number,
     orders: OrderSnapshot[],
     purpose: 'preview' | 'post' | 'refund',
+    trx?: Knex.Transaction,
   ): Promise<Map<string, ChannelItem>> {
     const ids = new Set<string>();
     for (const order of orders) {
@@ -127,9 +72,10 @@ export class ChannelProductService {
     }
     const items = new Map<string, ChannelItem>();
     if (!ids.size) return items;
-    const links = SalesChannelProduct.query(db)
+    const links = this.salesChannelProductModel()
+      .query(trx)
       .alias('p')
-      .join(Item.tableName + ' as i', 'i.id', 'p.itemId')
+      .join(this.itemModel().tableName + ' as i', 'i.id', 'p.itemId')
       .select('p.productId', 'i.id', 'i.inventoryTracking')
       .where('p.channelId', channelId)
       .whereIn('p.productId', [...ids])
@@ -145,7 +91,8 @@ export class ChannelProductService {
    * Lock shared item preferences to serialize concurrent imports from different stores.
    */
   async lockItemSettings(trx: Knex.Transaction) {
-    const settings = await Setting.query(trx)
+    const settings = await this.settingModel()
+      .query(trx)
       .select('key', 'value')
       .where({ group: 'items' })
       .whereIn('key', Object.keys(defaultAccounts))
@@ -168,7 +115,8 @@ export class ChannelProductService {
     mappedSalesAccount: number | undefined,
     preferred: ReadonlyMap<AccountPreference, number>,
   ): Promise<ItemAccounts | undefined> {
-    const accounts = await Account.query(trx)
+    const accounts = await this.accountModel()
+      .query(trx)
       .select('id', 'slug', 'accountType')
       .where({ active: true, currencyCode: currency })
       .where(
@@ -253,7 +201,8 @@ export class ChannelProductService {
     }
     const trimPattern = '^[[:space:]]+|[[:space:]]+$';
     // Keep expression bindings separate from the values Knex binds for each IN list.
-    const normalized = Item.query(trx)
+    const normalized = this.itemModel()
+      .query(trx)
       .select(
         'id',
         'code',
@@ -264,7 +213,8 @@ export class ChannelProductService {
         fn('REGEXP_REPLACE', ref('code'), trimPattern, '').as('matchSku'),
       )
       .as('candidates');
-    const items = await Item.query(trx)
+    const items = await this.itemModel()
+      .query(trx)
       .from(normalized)
       .select('id', 'code', 'name')
       .whereIn('matchName', [...names])
@@ -363,7 +313,7 @@ export class ChannelProductService {
         }
         matches.add({ id: itemId, name, code });
       }
-      await SalesChannelProduct.query(trx).insert({
+      await this.salesChannelProductModel().query(trx).insert({
         channelId,
         productId: product.productId,
         itemId,

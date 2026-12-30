@@ -16,6 +16,8 @@ import { BankFeedBulkActionsProvider } from './components/BankFeedBulkAction';
 import type { WithBankingProps } from '../withBanking';
 import { DashboardPageContent } from '@/components';
 import { AppContentShell } from '@/components/AppShell';
+import { DRAWERS } from '@/constants/drawers';
+import { BankStatementOCRImport } from '@/containers/Banking/BankStatementOCRImport/BankStatementOCRImport';
 import { CashFlowDrawers } from '@/containers/CashFlow/CashFlowDrawers';
 
 interface AccountTransactionsListRootProps
@@ -31,6 +33,7 @@ function AccountTransactionsListRoot({
   return (
     <AccountTransactionsProvider>
       <CashFlowDrawers />
+      <BankStatementOCRImport name={DRAWERS.BANK_STATEMENT_IMPORT} />
 
       <AppContentShell hideAside={!openMatchingTransactionAside}>
         <BankFeedBulkActionsProvider>

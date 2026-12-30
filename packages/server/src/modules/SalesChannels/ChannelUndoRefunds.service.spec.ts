@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import knex, { type Knex } from 'knex';
 import { knexSnakeCaseMappers, type Model } from 'objection';
+import { testConnector } from '../../../test/_utils/testConnector';
 import { BaseQueryBuilder } from '@/models/Model';
 import { AccountTransaction } from '../Accounts/models/AccountTransaction.model';
 import { MatchedBankTransaction } from '../BankingMatching/models/MatchedBankTransaction';
@@ -14,17 +15,20 @@ import { ChannelUndoRefundsService } from './ChannelUndoRefunds.service';
 import { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
 
-const db = knex({ client: 'mysql2', ...knexSnakeCaseMappers() });
-const trx = db as Knex.Transaction;
+const config = { client: 'mysql2', ...knexSnakeCaseMappers() };
+const db = knex(config);
+const trx = knex(config) as Knex.Transaction;
+
+const { rules } = testConnector('test-store');
 
 /** Isolate each command's tenant queries. */
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Release the connectionless tenant query builder. */
+/** Release the connectionless tenant and transaction query builders. */
 afterAll(async () => {
-  await db.destroy();
+  await Promise.all([db.destroy(), trx.destroy()]);
 });
 
 /**
@@ -32,7 +36,7 @@ afterAll(async () => {
  */
 function setup() {
   const source = {
-    id: '41',
+    id: 'gid://test/Refund/9007199254740993',
     date: '2026-10-02',
     paid: false,
     amount: 22,
@@ -55,7 +59,7 @@ function setup() {
     refunds: [source],
   } as OrderSnapshot;
   const row = SalesChannelRecord.fromJson({ id: 31, channelId: 7 });
-  const reference = 'WooCommerce 7 #93';
+  const reference = 'Test 7 #93';
   const original = {
     customerId: 3,
     clearingAccountId: 10,
@@ -74,7 +78,7 @@ function setup() {
   });
   const credit = {
     id: 8,
-    referenceNo: reference + ' refund #41',
+    referenceNo: reference + ' refund #' + source.id,
     openedAt: source.date,
     creditNoteDate: source.date,
     customerId: 3,
@@ -116,6 +120,7 @@ function setup() {
      * Compile actual Objection queries and emulate their locked results in this transaction.
      */
     async function (this: BaseQueryBuilder<Model>) {
+      expect(this.modelClass().knex()).toBe(db);
       expect(this.knex()).toBe(trx);
       queries.push(this.toKnexQuery().toSQL());
       return rows[this.modelClass().tableName];
@@ -127,12 +132,19 @@ function setup() {
     { verifyLedger: jest.fn() } as never,
     payments as never,
     credits as never,
+    jest.fn().mockReturnValue(CreditNote.bindKnex(db)),
+    jest.fn().mockReturnValue(ItemEntry.bindKnex(db)),
+    jest.fn().mockReturnValue(RefundCreditNote.bindKnex(db)),
+    jest.fn().mockReturnValue(CreditNoteAppliedInvoice.bindKnex(db)),
+    jest.fn().mockReturnValue(MatchedBankTransaction.bindKnex(db)),
+    jest.fn().mockReturnValue(AccountTransaction.bindKnex(db)),
+    jest.fn().mockReturnValue(SalesChannelRefund.bindKnex(db)),
   );
   /**
    * Execute exactly the claims held by the parent order command.
    */
   function undo(claims = [claim]) {
-    return service.undo(trx, row, order, reference, original, claims);
+    return service.undo(trx, row, order, reference, original, claims, rules);
   }
   return {
     claim,

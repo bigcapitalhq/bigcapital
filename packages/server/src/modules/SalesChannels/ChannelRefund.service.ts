@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -21,20 +22,22 @@ import { RefundCreditNote } from '../CreditNoteRefunds/models/RefundCreditNote';
 import type { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { PaymentReceivedEntry } from '../PaymentReceived/models/PaymentReceivedEntry';
 import type { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
+import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
+import type { ChannelConnector, ChannelRules } from './ChannelConnector';
 import { currencyDecimals } from './ChannelMoney';
 import {
   matchesPostedSale,
   type OrderSnapshot,
   type ChannelRefund,
 } from './ChannelOrderPreview';
-import { canPostChannelLine } from './ChannelPosting.service';
+import { canPostChannelLine } from './utils/ChannelPosting.utils';
 import { ChannelProductService } from './ChannelProduct.service';
 import { ChannelTrackingService } from './ChannelTracking.service';
-import { acceptsPaymentAccount, paymentReference } from './ChannelPayments';
+import { acceptsPaymentAccount, resolvePayment } from './ChannelPayments';
 import { canRefund, creditHash, validateRefunds } from './ChannelRefunds';
-import { isMissingChannelSchema } from './models/SalesChannel';
+import { isMissingChannelSchema } from './utils/isMissingChannelSchema';
 import type { SalesChannelRecord } from './models/SalesChannelRecord';
 import { SalesChannelRefund } from './models/SalesChannelRefund';
 
@@ -69,6 +72,35 @@ export class ChannelRefundService {
     private readonly cls: ClsService,
     private readonly products: ChannelProductService,
     private readonly tracking: ChannelTrackingService,
+
+    @Inject(SalesChannelRefund.name)
+    private readonly salesChannelRefundModel: TenantModelProxy<
+      typeof SalesChannelRefund
+    >,
+
+    @Inject(CreditNote.name)
+    private readonly creditNoteModel: TenantModelProxy<typeof CreditNote>,
+
+    @Inject(RefundCreditNote.name)
+    private readonly refundCreditNoteModel: TenantModelProxy<
+      typeof RefundCreditNote
+    >,
+
+    @Inject(PaymentReceivedEntry.name)
+    private readonly paymentReceivedEntryModel: TenantModelProxy<
+      typeof PaymentReceivedEntry
+    >,
+
+    @Inject(ItemEntry.name)
+    private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
+
+    @Inject(Account.name)
+    private readonly accountModel: TenantModelProxy<typeof Account>,
+
+    @Inject(AccountTransaction.name)
+    private readonly accountTransactionModel: TenantModelProxy<
+      typeof AccountTransaction
+    >,
   ) {}
 
   /**
@@ -80,7 +112,8 @@ export class ChannelRefundService {
     trx,
   }: ICreditNoteEditingPayload) {
     try {
-      const claim = await SalesChannelRefund.query(trx)
+      const claim = await this.salesChannelRefundModel()
+        .query(trx)
         .select('id')
         .findOne({ creditNoteId: oldCreditNote.id });
       if (claim)
@@ -100,7 +133,7 @@ export class ChannelRefundService {
     trx: Knex.Transaction,
     row: SalesChannelRecord,
     snapshot: OrderSnapshot,
-    reference: string,
+    connector: ChannelConnector,
   ) {
     if (
       !row.actionBy ||
@@ -109,13 +142,13 @@ export class ChannelRefundService {
     )
       return;
     await this.tracking.runAs(
-      trx,
       row.actionBy,
       canRefund,
       /**
        * Restrict the posting identity and native model bindings to this order.
        */
-      () => this.apply(trx, row, snapshot, reference),
+      () => this.apply(trx, row, snapshot, connector),
+      trx,
     );
   }
 
@@ -126,7 +159,7 @@ export class ChannelRefundService {
     trx: Knex.Transaction,
     row: SalesChannelRecord,
     order: OrderSnapshot,
-    reference: string,
+    connector: ChannelConnector,
     confirmation?: RefundConfirmation,
   ) {
     const actor = this.cls.get<number>('userId');
@@ -142,10 +175,11 @@ export class ChannelRefundService {
       throw new ConflictException(
         'Review the original sale and refund details before syncing.',
       );
-    const claims = await SalesChannelRefund.query(trx)
+    const claims = await this.salesChannelRefundModel()
+      .query(trx)
       .where({ recordId: row.id, channelId: row.channelId })
       .forUpdate();
-    validateRefunds(order, claims);
+    validateRefunds(order, claims, connector.rules);
     const metadata = await this.tenancy.getTenantMetadata();
     const timezone = metadata.timezone || 'UTC';
     if (metadata.baseCurrency !== order.currency || timezone !== order.timezone)
@@ -171,7 +205,14 @@ export class ChannelRefundService {
           'Check the manual refund and the date funds were returned.',
         );
     }
-    const original = await this.originalSale(trx, row, order, reference);
+    const reference = connector.invoiceReference(row.channelId, row.orderId);
+    const original = await this.originalSale(
+      trx,
+      row,
+      order,
+      reference,
+      connector.rules,
+    );
     for (const refund of order.refunds) {
       if (confirmation && confirmation.refundId !== refund.id) continue;
       if (
@@ -198,16 +239,19 @@ export class ChannelRefundService {
           original,
           order,
         );
-        claim = await SalesChannelRefund.query(trx).insert({
-          channelId: row.channelId,
-          recordId: row.id,
-          refundId: refund.id,
-          creditHash: creditHash(refund),
-          creditNoteId,
-          creditBy: actor,
-        });
+        claim = await this.salesChannelRefundModel()
+          .query(trx)
+          .insert({
+            channelId: row.channelId,
+            recordId: row.id,
+            refundId: refund.id,
+            creditHash: creditHash(refund),
+            creditNoteId,
+            creditBy: actor,
+          });
       }
-      const credit = await CreditNote.query(trx)
+      const credit = await this.creditNoteModel()
+        .query(trx)
         .select('id')
         .where({
           id: claim.creditNoteId,
@@ -226,7 +270,8 @@ export class ChannelRefundService {
           'The linked credit was changed, used or removed. Review it before syncing.',
         );
       if (claim.refundPaymentId) {
-        const paid = await RefundCreditNote.query(trx)
+        const paid = await this.refundCreditNoteModel()
+          .query(trx)
           .select('id')
           .where({
             id: claim.refundPaymentId,
@@ -246,7 +291,8 @@ export class ChannelRefundService {
       }
       if (!refund.paid && !confirmation) continue;
       if (
-        await RefundCreditNote.query(trx)
+        await this.refundCreditNoteModel()
+          .query(trx)
           .select('id')
           .limit(1)
           .findOne({ referenceNo: refundReference })
@@ -274,7 +320,8 @@ export class ChannelRefundService {
         payment.id,
         refund.amount,
       );
-      const updated = await CreditNote.query(trx)
+      const updated = await this.creditNoteModel()
+        .query(trx)
         .select('refundedAmount')
         .findById(credit.id);
       if (updated?.refundedAmount !== refund.amount)
@@ -297,8 +344,11 @@ export class ChannelRefundService {
     row: SalesChannelRecord,
     order: OrderSnapshot,
     reference: string,
+    rules: ChannelRules,
   ): Promise<OriginalSale> {
-    const sale = await PaymentReceivedEntry.query(trx)
+    const payment = resolvePayment(order, reference, rules);
+    const sale = await this.paymentReceivedEntryModel()
+      .query(trx)
       .alias('allocation')
       .joinRelated('[invoice, payment]')
       .where({
@@ -308,7 +358,7 @@ export class ChannelRefundService {
         'invoice.currencyCode': order.currency,
         'payment.id': row.paymentId,
         'payment.amount': order.total,
-        'payment.referenceNo': paymentReference(order, reference),
+        'payment.referenceNo': payment.reference,
         'payment.currencyCode': order.currency,
         'allocation.paymentAmount': order.total,
       })
@@ -335,7 +385,8 @@ export class ChannelRefundService {
       throw new ConflictException(
         'Review the original invoice and its payment before continuing.',
       );
-    const entries = await ItemEntry.query(trx)
+    const entries = await this.itemEntryModel()
+      .query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: row.invoiceId })
       .orderBy('index')
       .forUpdate();
@@ -344,7 +395,7 @@ export class ChannelRefundService {
     // Only tracked invoices used product links, even if the store has since changed its preference.
     const items =
       row.postedHash !== order.financialHash
-        ? await this.products.linkedItems(trx, row.channelId, [order], 'refund')
+        ? await this.products.linkedItems(row.channelId, [order], 'refund', trx)
         : undefined;
     const rates = new Map<number, number>();
     const income = new Set<number>();
@@ -372,7 +423,8 @@ export class ChannelRefundService {
       income.add(entry.sellAccountId);
       if (entry.taxRateId) rates.set(entry.taxRateId, rate);
     }
-    const accounts = await Account.query(trx)
+    const accounts = await this.accountModel()
+      .query(trx)
       .whereIn('id', [sale.depositAccountId, ...income])
       .where({ active: true, currencyCode: order.currency })
       .forUpdate()
@@ -380,7 +432,7 @@ export class ChannelRefundService {
     let clearing = false;
     for (const account of accounts) {
       if (account.id === sale.depositAccountId)
-        clearing = acceptsPaymentAccount(order.method, account.accountType);
+        clearing = acceptsPaymentAccount(payment.kind, account.accountType);
       else if (
         [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
           account.accountType,
@@ -412,7 +464,11 @@ export class ChannelRefundService {
     order: OrderSnapshot,
   ) {
     if (
-      await CreditNote.query(trx).select('id').limit(1).findOne({ referenceNo })
+      await this.creditNoteModel()
+        .query(trx)
+        .select('id')
+        .limit(1)
+        .findOne({ referenceNo })
     )
       throw new ConflictException(
         'A credit note already uses this refund reference.',
@@ -482,7 +538,8 @@ export class ChannelRefundService {
   ) {
     const expected = new Set([AccountingBasis.Accrual]);
     if (type === 'RefundCreditNote') expected.add(AccountingBasis.Cash);
-    const totals = await AccountTransaction.query(trx)
+    const totals = await this.accountTransactionModel()
+      .query(trx)
       .where({ referenceType: type, referenceId: id })
       .groupBy('basis')
       .select('basis')

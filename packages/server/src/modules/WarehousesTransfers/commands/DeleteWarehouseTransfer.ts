@@ -45,7 +45,7 @@ export class DeleteWarehouseTransfer {
   ): Promise<void> => {
     // Retrieve the old warehouse transfer or throw not found service error.
     const oldWarehouseTransfer = await this.warehouseTransferModel()
-      .query()
+      .query(trx)
       .findById(warehouseTransferId)
       .throwIfNotFound();
 

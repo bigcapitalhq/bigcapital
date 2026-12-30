@@ -1,4 +1,5 @@
 import { FeaturesConfigureManager } from './FeaturesConfigureManager';
+import type { Knex } from 'knex';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { SETTINGS_PROVIDER } from '../Settings/Settings.types';
 import { SettingsStore } from '../Settings/SettingsStore';
@@ -17,7 +18,9 @@ export class FeaturesSettingsDriver {
     private readonly license: EnterpriseLicenseService,
 
     @Inject(SETTINGS_PROVIDER)
-    private readonly settings: () => Promise<SettingsStore>,
+    private readonly settings: (
+      trx?: Knex.Transaction,
+    ) => Promise<SettingsStore>,
   ) {}
 
   /**
@@ -53,11 +56,11 @@ export class FeaturesSettingsDriver {
    * @param {string} feature - The feature name.
    * @returns {Promise<boolean>}
    */
-  async accessible(feature: string) {
+  async accessible(feature: string, trx?: Knex.Transaction) {
     const config = this.configure.getFeatureConfigure(feature);
     if (!config || this.isLocked(config)) return false;
 
-    return this.resolve(config, await this.settings()).isAccessible;
+    return this.resolve(config, await this.settings(trx)).isAccessible;
   }
 
   /**

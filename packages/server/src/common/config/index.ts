@@ -27,6 +27,7 @@ import bullBoard from './bull-board';
 import clickhouse from './clickhouse';
 import twoFactor from './two-factor';
 import ai from './ai';
+import wooCommerce from './woocommerce';
 
 export const config = [
   app,
@@ -58,4 +59,5 @@ export const config = [
   clickhouse,
   twoFactor,
   ai,
+  wooCommerce,
 ];

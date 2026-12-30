@@ -37,7 +37,11 @@ import {
 } from './dtos/SaleInvoice.dto';
 import { GetSaleInvoicesQueryDto } from './dtos/GetSaleInvoicesQuery.dto';
 import { AcceptType } from '@/constants/accept-type';
-import { SaleInvoiceResponseDto } from './dtos/SaleInvoiceResponse.dto';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
+import {
+  ReceivableSaleInvoiceDto,
+  SaleInvoiceResponseDto,
+} from './dtos/SaleInvoiceResponse.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { SaleInvoiceStateResponseDto } from './dtos/SaleInvoiceState.dto';
 import { GenerateSaleInvoiceSharableLinkResponseDto } from './dtos/GenerateSaleInvoiceSharableLinkResponse.dto';
@@ -189,6 +193,7 @@ export class SaleInvoicesController {
     return this.saleInvoiceApplication.deleteSaleInvoice(id);
   }
 
+  /** Lists delivered invoices with an outstanding balance for payment allocation. */
   @Get('receivable')
   @RequirePermission(SaleInvoiceAction.View, AbilitySubject.SaleInvoice)
   @ApiOperation({ summary: 'Retrieves the receivable sale invoices.' })
@@ -196,6 +201,7 @@ export class SaleInvoicesController {
     status: 200,
     description:
       'The receivable sale invoices have been successfully retrieved.',
+    type: [ReceivableSaleInvoiceDto],
   })
   @ApiResponse({ status: 404, description: 'The customer not found.' })
   @ApiQuery({
@@ -204,7 +210,9 @@ export class SaleInvoicesController {
     type: Number,
     description: 'The customer id',
   })
-  getReceivableSaleInvoices(@Query('customerId') customerId?: number) {
+  getReceivableSaleInvoices(
+    @Query('customerId') customerId?: number,
+  ): Promise<ReceivableSaleInvoiceDto[]> {
     return this.saleInvoiceApplication.getReceivableSaleInvoices(customerId);
   }
 
@@ -223,6 +231,7 @@ export class SaleInvoicesController {
     return this.saleInvoiceApplication.getSaleInvoiceState();
   }
 
+  /** Retrieves the invoice in the requested JSON, HTML or PDF format. */
   @Get(':id')
   @RequirePermission(SaleInvoiceAction.View, AbilitySubject.SaleInvoice)
   @ApiOperation({ summary: 'Retrieves the sale invoice details.' })
@@ -257,7 +266,7 @@ export class SaleInvoicesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}.pdf"`,
+        'Content-Disposition': attachmentContentDisposition(`${filename}.pdf`),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {

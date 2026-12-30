@@ -68,6 +68,12 @@ export class GetCreditNotePdf {
 
     const document =
       await this.chromiumlyTenancy.convertHtmlContent(htmlContent);
+    return [document, filename];
+  }
+
+  /** Counts a successful download separately from rendering an email attachment. */
+  public async downloadCreditNotePdf(creditNoteId: number) {
+    const pdf = await this.getCreditNotePdf(creditNoteId);
     const eventPayload = { creditNoteId };
 
     // Triggers the `onCreditNotePdfViewed` event.
@@ -75,7 +81,7 @@ export class GetCreditNotePdf {
       events.creditNote.onPdfViewed,
       eventPayload,
     );
-    return [document, filename];
+    return pdf;
   }
 
   /**

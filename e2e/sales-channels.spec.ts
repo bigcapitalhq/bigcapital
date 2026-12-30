@@ -1,10 +1,74 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 // A transaction's calendar date must survive a browser west of UTC.
 test.use({ timezoneId: "America/Los_Angeles" });
 
+const channelAndCommands =
+  /\/api\/sales-channels\/woocommerce(?:\?|\/(?:preferences|status|sync|mappings|records\/\d+\/action)$|$)/;
+const recordsUrl = /\/api\/sales-channels\/woocommerce\/records(?:\?|$)/;
+
+interface RegisterOrder {
+  status: string;
+  transaction_id: string;
+  issues: string[];
+  refund_total: number;
+}
+
+/** Apply the tested filters and sort before returning only the requested register page. */
+function fulfillOrderPage(route: Route, records: RegisterOrder[]) {
+  const params = new URL(route.request().url()).searchParams;
+  const page = Number(params.get("page"));
+  const pageSize = Number(params.get("page_size"));
+  expect(route.request().method()).toBe("GET");
+  expect(Number(params.get("channel_id"))).toBeGreaterThan(0);
+  expect(page).toBeGreaterThan(0);
+  expect(pageSize).toBeGreaterThan(0);
+  expect(pageSize).toBeLessThanOrEqual(100);
+  const status = params.get("status");
+  const search = params.get("search")?.toLowerCase();
+  const matches = records.filter(
+    /** Include posted orders with outstanding issues in the review filter. */
+    (record) => {
+      const posted = record.status === "posted";
+      if (params.get("selectable_only") === "true" && posted) return false;
+      if (
+        status &&
+        status !== "all" &&
+        record.status !== status &&
+        !(status === "review" && posted && record.issues.length)
+      )
+        return false;
+      return (
+        !search ||
+        [record.transaction_id, ...record.issues]
+          .join(" ")
+          .toLowerCase()
+          .includes(search)
+      );
+    },
+  );
+  if (params.get("sort_by") === "refundTotal") {
+    const direction = params.get("sort_order") === "desc" ? -1 : 1;
+    matches.sort(
+      /** Sort refunds across the entire register, including the last order. */
+      (left, right) => direction * (left.refund_total - right.refund_total),
+    );
+  }
+  return route.fulfill({
+    json: {
+      data: matches.slice((page - 1) * pageSize, page * pageSize),
+      pagination: { page, page_size: pageSize, total: matches.length },
+    },
+  });
+}
+
 /** Gives each store connection test an administrator with both accounting settings enabled. */
 test.beforeEach(async ({ page }) => {
+  await page.route(
+    recordsUrl,
+    /** Start with an empty register unless the test supplies orders. */
+    (route) => fulfillOrderPage(route, []),
+  );
   await page.route(
     "**/api/sales-channels/woocommerce/connections",
     /**
@@ -333,7 +397,6 @@ test("WooCommerce syncs every 15 minutes without webhooks", async ({
           store_url: storeUrl,
           name: "My shop",
           version: 4,
-          records: [],
         },
       }),
   );
@@ -395,11 +458,15 @@ test("WooCommerce automatically posts ready transactions only after opting in", 
     auto_post_enabled: false,
     stock_sync_enabled: false,
     version: 3,
-    records,
   };
+  await page.route(
+    recordsUrl,
+    /** Reflect background posting on each register read. */
+    (route) => fulfillOrderPage(route, records),
+  );
   const changes: boolean[] = [];
   await page.route(
-    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    channelAndCommands,
     /**
      * Save the preference and leave the order ready until the worker finishes.
      */
@@ -499,7 +566,6 @@ test("WooCommerce Product Tracking and Customer Tracking are opt-in per connecti
     customer_tracking_enabled: false,
     stock_sync_enabled: false,
     version: 1,
-    records: [],
   };
   const expected = {
     product_tracking_enabled: false,
@@ -599,7 +665,6 @@ test("WooCommerce tracking and automatic posting require creation permissions", 
           customer_tracking_enabled: false,
           stock_sync_enabled: false,
           version: 1,
-          records: [],
         },
       }),
   );
@@ -640,11 +705,10 @@ test("WooCommerce stock sync is opt-in and can be disabled while paused", async 
     name: "My shop",
     stock_sync_enabled: false,
     version: 3,
-    records: [],
   };
   const changes: boolean[] = [];
   await page.route(
-    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    channelAndCommands,
     /**
      * Respond with each new connection version and verify the wire format.
      */
@@ -753,10 +817,9 @@ test("WooCommerce saves a transaction start date independently of stock sync", a
     stock_sync_enabled: true,
     transaction_start_date: "2025-10-01",
     version: 4,
-    records: [],
   };
   await page.route(
-    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    channelAndCommands,
     /**
      * Check that the calendar day is preserved even for browsers west of UTC.
      */
@@ -847,7 +910,6 @@ for (const scenario of [
       version: 0,
       name: "",
       store_url: "",
-      records: [],
     };
     let finishes = 0;
     await page.route(
@@ -1059,7 +1121,6 @@ test("WooCommerce keeps the connected store when webhook replacement fails", asy
           store_url: "https://shop.example.com",
           webhooks_enabled: true,
           version: 1,
-          records: [],
         },
       }),
   );
@@ -1155,10 +1216,15 @@ test("undo a WooCommerce posting with credit notes and refund payments", async (
   let current: typeof posted | typeof excluded = posted;
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
+    /** Keep the connector settings independent of the posting revision. */
+    (route) => route.fulfill({ json: store }),
+  );
+  await page.route(
+    recordsUrl,
     /**
      * Preserve the WooCommerce refunds when only their Bigcapital documents are removed.
      */
-    (route) => route.fulfill({ json: { ...store, records: [current] } }),
+    (route) => fulfillOrderPage(route, [current]),
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/1/action",
@@ -1172,7 +1238,7 @@ test("undo a WooCommerce posting with credit notes and refund payments", async (
         body.action === "undo"
           ? excluded
           : { ...excluded, status: "ready", revision: "b".repeat(64) };
-      return route.fulfill({ json: { ...store, records: [current] } });
+      return route.fulfill({ json: store });
     },
   );
 
@@ -1252,9 +1318,7 @@ test("WooCommerce undo respects access and refreshes a changed posting", async (
   let attempts = 0;
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /**
-     * The refresh reports the new dependency from another operator.
-     */
+    /** Load the store independently of the failed confirmation. */
     (route) =>
       route.fulfill({
         json: {
@@ -1264,14 +1328,20 @@ test("WooCommerce undo respects access and refreshes a changed posting", async (
           name: "WooCommerce",
           store_url: "https://shop.example.com",
           version: 1,
-          records: [
-            restricted,
-            attempts
-              ? { ...posted, can_undo: false, undo_blocked_reason: reason }
-              : { ...posted, can_undo: true },
-          ],
         },
       }),
+  );
+  await page.route(
+    recordsUrl,
+    /**
+     * The refresh reports the new dependency from another operator.
+     */
+    (route) => {
+      const reviewed = attempts
+        ? { ...posted, can_undo: false, undo_blocked_reason: reason }
+        : { ...posted, can_undo: true };
+      return fulfillOrderPage(route, [restricted, reviewed]);
+    },
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/2/action",
@@ -1298,9 +1368,7 @@ test("WooCommerce undo respects access and refreshes a changed posting", async (
   const warning = page.getByRole("alertdialog");
   await expect(warning).toContainText("order #A2 from WooCommerce");
   await expect(warning).not.toContainText("credit note");
-  const refresh = page.waitForResponse(
-    "**/api/sales-channels/woocommerce?channel_id=1",
-  );
+  const refresh = page.waitForResponse(recordsUrl);
   await warning.getByRole("button", undo).click();
   await expect(page.getByText("The posting has changed.")).toBeVisible();
   await expect(warning).toHaveCount(0);
@@ -1330,15 +1398,19 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
     store_url: "https://shop.example.com",
     currency: "USD",
     version: 1,
-    records,
   };
   const requests: unknown[] = [];
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
+    /** Return the selected store's settings. */
+    (route) => route.fulfill({ json: store }),
+  );
+  await page.route(
+    recordsUrl,
     /**
      * Return a register with both active and excluded orders.
      */
-    (route) => route.fulfill({ json: store }),
+    (route) => fulfillOrderPage(route, records),
   );
   await page.route(
     "**/api/sales-channels/woocommerce/records/bulk-action",
@@ -1379,8 +1451,16 @@ test("exclude and unexclude selected WooCommerce orders", async ({ page }) => {
 
   // Select all eligible orders across both pages of the filtered register.
   await bar.getByRole("button", { name: "Search...", exact: true }).click();
+  const filtered = page.waitForResponse(
+    /** Wait for the server-side filter before selecting all matching rows. */
+    (response) =>
+      recordsUrl.test(response.url()) &&
+      new URL(response.url()).searchParams.get("search") === "batch_",
+  );
   await page.getByRole("searchbox", { name: "Search..." }).fill("batch_");
   await page.keyboard.press("Escape");
+  await filtered;
+  await expect(selectAll).toBeEnabled();
   await selectAll.press("Space");
   await expect(selectAll).toBeChecked();
   await expect(checkbox(2)).not.toBeChecked();
@@ -1474,13 +1554,14 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
     refund_total: 3,
     issues: ["A refund needs review."],
   });
+  const queries: Record<string, string>[] = [];
+  let settingsReads = 0;
   await page.route(
     "**/api/sales-channels/woocommerce?channel_id=1",
-    /**
-     * Return the saved orders without contacting WooCommerce.
-     */
-    (route) =>
-      route.fulfill({
+    /** Count settings reads separately from page navigation. */
+    (route) => {
+      settingsReads++;
+      return route.fulfill({
         json: {
           id: 1,
           configured: true,
@@ -1489,9 +1570,21 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
           store_url: "https://shop.example.com",
           currency: "USD",
           version: 1,
-          records,
         },
-      }),
+      });
+    },
+  );
+  await page.route(
+    recordsUrl,
+    /**
+     * Return the saved orders without contacting WooCommerce.
+     */
+    (route) => {
+      queries.push(
+        Object.fromEntries(new URL(route.request().url()).searchParams),
+      );
+      return fulfillOrderPage(route, records);
+    },
   );
 
   await page.goto("/sales-channels");
@@ -1509,6 +1602,11 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   const first = page.getByTestId("channel-order-1");
   const last = page.getByTestId("channel-order-26");
   await expect(first).toBeVisible({ timeout: 30_000 });
+  expect(queries[0]).toMatchObject({
+    channel_id: "1",
+    page: "1",
+    page_size: "25",
+  });
   await expect(
     register.getByRole("heading", { name: "Orders", exact: true }),
   ).toHaveCount(0);
@@ -1519,10 +1617,17 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   records[0].total = 12;
   await bar.getByRole("button", { name: "Refresh" }).click();
   await expect(updatedAmount).toBeVisible();
+  const readsBeforePaging = settingsReads;
 
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(first).toBeHidden();
   await expect(last).toBeVisible();
+  expect(queries.at(-1)).toMatchObject({
+    channel_id: "1",
+    page: "2",
+    page_size: "25",
+  });
+  expect(settingsReads).toBe(readsBeforePaging);
   await expect(status).toHaveText("All statuses");
   const statusList = page.getByRole("listbox", { name: "Status" });
   await bar.getByTestId("channel-sync").focus();
@@ -1537,6 +1642,7 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   await expect(status).toHaveText("Needs review");
   await expect(first).toBeVisible();
   await expect(last).toBeVisible();
+  expect(queries.at(-1)).toMatchObject({ page: "1", status: "review" });
   await expect(page.getByTestId("channel-order-2")).toBeHidden();
   await expect(
     searchButton.locator('[data-icon="magnifying-glass"]'),
@@ -1547,6 +1653,7 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   await search.fill("refund");
   await expect(first).toBeHidden();
   await expect(last).toBeVisible();
+  expect(queries.at(-1)).toMatchObject({ search: "refund", status: "review" });
   await page.keyboard.press("Escape");
   await expect(search).toBeHidden();
   await searchButton.click();
@@ -1572,6 +1679,10 @@ test("filter, refresh and sort WooCommerce orders across pages", async ({
   await refunds.locator(".bp6-table-th-menu").click();
   await page.getByText("Sort Desc", { exact: true }).click();
   await expect(last).toBeVisible();
+  expect(queries.at(-1)).toMatchObject({
+    sort_by: "refundTotal",
+    sort_order: "desc",
+  });
   const actions = page.getByRole("button", { name: "Actions for order #A26" });
   await expect(actions.locator('[data-icon="dots-three"]')).toBeVisible();
   const details = page.getByRole("menuitem", { name: "View details" });
@@ -1769,7 +1880,6 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
     version: 1,
     name: "WooCommerce",
     store_url: "https://shop.example.com",
-    records: [] as (typeof order)[],
     mappings: {
       version: 1,
       customer_id: defaultCustomer.id,
@@ -1783,10 +1893,27 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   };
   let syncs = 0;
   let posts = 0;
+  let records: (typeof order)[] = [];
   await page.route(
-    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    recordsUrl,
+    /** Refresh the register from the orders last synchronized for this store. */
+    (route) => fulfillOrderPage(route, records),
+  );
+  await page.route(
+    "**/api/sales-channels/woocommerce/mapping-options?channel_id=1",
+    /** Include mapping choices discovered outside the currently visible orders. */
+    (route) =>
+      route.fulfill({
+        json: {
+          methods: [order.method, delivery.method, "bank_transfer"],
+          rate_ids: ["23", "24"],
+        },
+      }),
+  );
+  await page.route(
+    channelAndCommands,
     /**
-     * Returns a new register for each supported action and validates every request body.
+     * Updates the register for each supported action and validates every request body.
      */
     async (route) => {
       const request = route.request();
@@ -1802,7 +1929,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
           expect(body).toEqual({ channel_id: 1 });
           syncs++;
           state.orders_changed = false;
-          state.records = [order, changed, delivery, ...foreign];
+          records = [order, changed, delivery, ...foreign];
           break;
         case "PUT/mappings":
           expect(body).toMatchObject({
@@ -1901,7 +2028,7 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   expect(syncs).toBe(1);
   await expect(register).not.toContainText("Sync pending");
   await expect(register.getByText("15/02/26", { exact: true })).toHaveCount(
-    state.records.length,
+    records.length,
   );
   await expect(register.getByText("JPY 120", { exact: true })).toBeVisible();
   await expect(register).toContainText("USD 120.00");
@@ -1963,6 +2090,8 @@ test("review WooCommerce sales and approve eligible WooPayments and cash orders"
   );
   await expect(mappingField("WooPayments")).toHaveText("Leave for review");
   await expect(mappingField("Tax ID 23")).toHaveText("Leave for review");
+  await expect(mappingField("Tax ID 24")).toHaveText("Leave for review");
+  await expect(mappingField("bank_transfer")).toHaveText("Leave for review");
   await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   await expect(dialog.locator("select")).toHaveCount(0);
   await dialog.getByText("I will post only", { exact: false }).click();
@@ -2161,11 +2290,15 @@ test("sync WooCommerce partial and full refunds on the original sale", async ({
       confirm_non_inventory: false,
       gateways: [{ method: "cod", clearing_account_id: 33 }],
     },
-    records: [order],
   };
+  await page.route(
+    recordsUrl,
+    /** Reflect changes to posted credits and refunds independently of the settings. */
+    (route) => fulfillOrderPage(route, [order]),
+  );
   const actions: string[] = [];
   await page.route(
-    /\/api\/sales-channels\/woocommerce(?:\?|\/(?!connections)|$)/,
+    channelAndCommands,
     /**
      * Model a credit first, a separately verified return, then a final provider-confirmed refund.
      */
@@ -2381,6 +2514,7 @@ test("manages multiple connectors and remembers the selected transaction registe
     },
   ];
   const reads: number[] = [];
+  const recordReads: number[] = [];
   await page.route(
     /\/api\/sales-channels\/woocommerce/,
     /**
@@ -2401,6 +2535,12 @@ test("manages multiple connectors and remembers the selected transaction registe
         (candidate) => candidate.id === id,
       );
       if (!store) throw new Error("Unknown channel");
+      if (url.pathname.endsWith("/records")) {
+        recordReads.push(id);
+        const records = registerOrders();
+        records[0].number = store.name + "-1";
+        return fulfillOrderPage(route, records);
+      }
       if (url.pathname.endsWith("/status")) {
         expect(id).toBe(8);
         expect(body.version).toBe(store.version);
@@ -2410,10 +2550,8 @@ test("manages multiple connectors and remembers the selected transaction registe
         expect(request.method()).toBe("GET");
         reads.push(id);
       }
-      const records = registerOrders();
-      records[0].number = store.name + "-1";
       return route.fulfill({
-        json: { ...settings, ...store, currency: "USD", records },
+        json: { ...settings, ...store, currency: "USD" },
       });
     },
   );
@@ -2450,10 +2588,12 @@ test("manages multiple connectors and remembers the selected transaction registe
   await page.getByText("Reconnect store", { exact: true }).click();
   await expect(page.getByLabel("Store URL")).toHaveValue(stores[0].store_url);
   await page.getByRole("button", { name: "Cancel" }).click();
+  expect(recordReads).toEqual([]);
   await page.goto("/sales-channels");
   const selector = page.getByTestId("channel-selector");
   await expect(selector).toHaveText("North");
   await expect(page.getByTestId("channel-order-1")).toContainText("North-1");
+  expect(recordReads).toEqual([7]);
   const filter = page.getByRole("combobox", { name: "Status" });
   await filter.click();
   await page
@@ -2556,15 +2696,21 @@ test("switches away from a failed register and closes a dialog on history naviga
       const settings = { configured: true, authorization_available: true };
       if (url.pathname.endsWith("/connections"))
         return route.fulfill({ json: { ...settings, connections: stores } });
-      if (url.searchParams.get("channel_id") === "5")
-        return route.fulfill({ status: 500, json: {} });
+      const unavailable = url.searchParams.get("channel_id") === "5";
+      if (url.pathname.endsWith("/records")) {
+        if (unavailable) return route.fulfill({ status: 500, json: {} });
+        return fulfillOrderPage(route, []);
+      }
       return route.fulfill({
-        json: { ...settings, ...stores[1], records: [] },
+        json: { ...settings, ...stores[unavailable ? 0 : 1] },
       });
     },
   );
   await page.goto("/sales-channels?channelId=5");
   await expect(page.getByText("Couldn’t load sales channels.")).toBeVisible();
+  const status = await openConnectionStatus(page, "Paused");
+  await expect(status.dialog).toContainText(stores[0].store_url);
+  await status.close();
   await page.getByTestId("channel-selector").click();
   await page.getByRole("option", { name: /Other/ }).click();
   await page.getByTestId("channel-connect").click();

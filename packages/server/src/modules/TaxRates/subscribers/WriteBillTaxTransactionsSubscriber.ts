@@ -16,10 +16,10 @@ export class WriteBillTaxTransactionsSubscriber {
   ) {}
 
   /**
-   * Writes the bill tax transactions on invoice created.
-   * @param {ISaleInvoiceCreatingPaylaod}
+   * Writes the tax transactions when a bill is created.
+   * @param {IBillCreatedPayload}
    */
-  @OnEvent(events.bill.onCreated)
+  @OnEvent(events.bill.onCreated, { suppressErrors: false })
   async writeInvoiceTaxTransactionsOnCreated({
     bill,
     trx,
@@ -31,10 +31,10 @@ export class WriteBillTaxTransactionsSubscriber {
   }
 
   /**
-   * Rewrites the bill tax transactions on invoice edited.
+   * Replaces the tax transactions when a bill is edited.
    * @param {IBillEditedPayload} payload -
    */
-  @OnEvent(events.bill.onEdited)
+  @OnEvent(events.bill.onEdited, { suppressErrors: false })
   async rewriteInvoiceTaxTransactionsOnEdited({
     bill,
     trx,
@@ -48,10 +48,10 @@ export class WriteBillTaxTransactionsSubscriber {
   }
 
   /**
-   * Removes the invoice tax transactions on invoice deleted.
+   * Removes the tax transactions when a bill is deleted.
    * @param {IBIllEventDeletedPayload}
    */
-  @OnEvent(events.bill.onDeleted)
+  @OnEvent(events.bill.onDeleted, { suppressErrors: false })
   async removeInvoiceTaxTransactionsOnDeleted({
     oldBill,
     trx,

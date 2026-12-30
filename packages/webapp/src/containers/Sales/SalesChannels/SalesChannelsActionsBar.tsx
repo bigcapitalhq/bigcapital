@@ -22,7 +22,7 @@ import { Select } from '@blueprintjs/select';
 import intl from 'react-intl-universal';
 import styles from './SalesChannels.module.scss';
 import { StoreMenu } from './StoreMenu';
-import type { OrderFilters } from './OrderRegister';
+import type { OrderFilters } from './useOrderRegister';
 import type {
   ChannelBulkAction,
   ChannelRecord,
@@ -38,12 +38,20 @@ import {
 } from '@/components';
 import { WooCommerceLogo } from '@/icons/WooCommerceLogo';
 
-const statuses = ['all', 'ready', 'review', 'waiting', 'posted', 'excluded'];
+const statuses: OrderFilters['status'][] = [
+  'all',
+  'ready',
+  'review',
+  'waiting',
+  'posted',
+  'excluded',
+];
 
 interface SalesChannelsActionsBarProps {
   stores: Connection[];
   selectStore: (id: number) => void;
   channel: SalesChannel;
+  hasOrders: boolean;
   busy: boolean;
   syncingOrders: boolean;
   fetching: boolean;
@@ -264,6 +272,7 @@ export function SalesChannelsActionsBar({
   stores,
   selectStore,
   channel,
+  hasOrders,
   busy,
   syncingOrders,
   fetching,
@@ -279,7 +288,6 @@ export function SalesChannelsActionsBar({
   const connected = channel.status === 'connected';
   const disabled = busy || !channel.configured;
   const cannotAuthorize = disabled || !channel.authorizationAvailable;
-  const hasOrders = channel.records.length > 0;
 
   /**
    * Searches all synced orders and resets pagination.
@@ -291,14 +299,14 @@ export function SalesChannelsActionsBar({
   /**
    * Applies a status filter to all synced orders.
    */
-  function filterOrders(status: string) {
+  function filterOrders(status: OrderFilters['status']) {
     onFiltersChange({ ...filters, status });
   }
 
   /**
    * Marks the selected status separately from the option highlighted by keyboard navigation.
    */
-  const renderStatus: ItemRenderer<string> = (
+  const renderStatus: ItemRenderer<OrderFilters['status']> = (
     status,
     { handleClick, handleFocus, id, modifiers, ref },
   ) => (

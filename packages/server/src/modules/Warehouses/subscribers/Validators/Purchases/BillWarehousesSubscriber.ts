@@ -12,25 +12,32 @@ export class BillWarehousesValidateSubscriber {
   ) {}
 
   /**
-   * Validate warehouse existance of sale invoice once creating.
+   * Checks the warehouse assignments before creating a bill.
    * @param {IBillCreatingPayload}
    */
-  @OnEvent(events.bill.onCreating)
+  @OnEvent(events.bill.onCreating, { suppressErrors: false })
   async validateBillWarehouseExistanceOnCreating({
     billDTO,
+    trx,
   }: IBillCreatingPayload) {
-    await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(billDTO);
+    await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
+      billDTO,
+      trx,
+    );
   }
 
   /**
-   * Validate warehouse existance of sale invoice once editing.
+   * Checks the warehouse assignments before editing a bill.
    * @param {IBillEditingPayload}
    */
-
-  @OnEvent(events.bill.onEditing)
+  @OnEvent(events.bill.onEditing, { suppressErrors: false })
   async validateSaleEstimateWarehouseExistanceOnEditing({
     billDTO,
+    trx,
   }: IBillEditingPayload) {
-    await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(billDTO);
+    await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
+      billDTO,
+      trx,
+    );
   }
 }

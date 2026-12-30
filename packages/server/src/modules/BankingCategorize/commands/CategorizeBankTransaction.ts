@@ -35,11 +35,12 @@ export class CategorizeBankTransaction {
   ) {}
 
   /**
-   * Posts one cashflow only if every selected feed row can be claimed.
+   * Claims every selected feed row and returns the new posting ID within the caller’s transaction.
    */
   public async categorize(
     uncategorizedTransactionId: number | Array<number>,
     categorizeDTO: CategorizeBankTransactionDto,
+    trx?: Knex.Transaction,
   ) {
     const ids = uniq(castArray(uncategorizedTransactionId));
 
@@ -112,6 +113,7 @@ export class CategorizeBankTransaction {
           trx,
         } as ICashflowTransactionCategorizedPayload,
       );
-    });
+      return cashflowTransaction.id;
+    }, trx);
   }
 }

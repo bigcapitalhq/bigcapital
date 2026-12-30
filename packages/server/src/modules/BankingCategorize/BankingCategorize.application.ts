@@ -23,13 +23,13 @@ export class BankingCategorizeApplication {
    * Categorize a bank transaction with the given ID and categorization data.
    * @param {number | Array<number>} uncategorizedTransactionId - The ID(s) of the uncategorized transaction(s) to categorize.
    * @param {CategorizeBankTransactionDto} categorizeDTO - Data for categorization.
-   * @returns {Promise<any>} The result of the categorization operation.
+   * @returns {Promise<void>} Completes without exposing the internal posting ID.
    */
-  public categorizeTransaction(
+  public async categorizeTransaction(
     uncategorizedTransactionId: number | Array<number>,
     categorizeDTO: CategorizeBankTransactionDto,
-  ) {
-    return this.categorizeBankTransaction.categorize(
+  ): Promise<void> {
+    await this.categorizeBankTransaction.categorize(
       uncategorizedTransactionId,
       categorizeDTO,
     );

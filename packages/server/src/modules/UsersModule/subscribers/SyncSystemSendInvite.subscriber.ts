@@ -37,8 +37,9 @@ export class SyncSystemSendInviteSubscriber {
     user,
     invitingUser,
   }: IUserInvitedEventPayload) {
-    const authorizedUser = await this.tenancyContext.getSystemUser();
-    const tenantId = authorizedUser.tenantId;
+    // The organization being invited to, which is not necessarily the one the
+    // inviter signed up with (`systemUser.tenantId`).
+    const { id: tenantId } = await this.tenancyContext.getTenant();
 
     // Creates a new system user.
     const systemUser = await this.systemUserModel.query().insert({
@@ -80,11 +81,10 @@ export class SyncSystemSendInviteSubscriber {
     inviteToken,
     user,
   }: IUserInviteResendEventPayload) {
-    const authorizedUser = await this.tenancyContext.getSystemUser();
-    const tenantId = authorizedUser.tenantId;
+    const { id: tenantId } = await this.tenancyContext.getTenant();
 
     // Clear all invite tokens of the given user id.
-    await this.clearInviteTokensByUserId(tenantId, user.systemUserId);
+    await this.clearInviteTokensByUserId(user.systemUserId);
 
     const _invite = await this.inviteModel.query().insert({
       email: user.email,
@@ -98,16 +98,9 @@ export class SyncSystemSendInviteSubscriber {
    * Clear invite tokens of the given user id.
    * @param {number} userId - User id.
    */
-  private clearInviteTokensByUserId = async (
-    tenantId: number,
-    userId: number,
-  ) => {
-    await this.inviteModel
-      .query()
-      .where({
-        userId,
-        tenantId,
-      })
-      .delete();
+  private clearInviteTokensByUserId = async (userId: number) => {
+    // Not filtered by tenant, so that a token stored under another
+    // organization does not stay usable after a resend.
+    await this.inviteModel.query().where({ userId }).delete();
   };
 }

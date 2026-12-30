@@ -26,7 +26,6 @@ import {
   getPaymentExcessAmountFromValues,
   type PaymentMadeFormValues,
   type PaymentMadeErrorResponse,
-  type PaymentMadeEditEntry,
 } from './utils';
 import type {
   CreateBillPaymentBody,
@@ -72,11 +71,8 @@ function PaymentMadeFormInner({ openDialog }: PaymentMadeFormRootProps) {
   // Form initial values.
   const initialValues: PaymentMadeFormValues = useMemo(
     () => ({
-      ...(!isNewMode
-        ? transformToEditForm(
-            paymentMadeEditPage ?? {},
-            (paymentEntriesEditPage ?? []) as PaymentMadeEditEntry[],
-          )
+      ...(!isNewMode && paymentMadeEditPage
+        ? transformToEditForm(paymentMadeEditPage, paymentEntriesEditPage ?? [])
         : {
             ...defaultPaymentMade,
             paymentAccountId: defaultTo(preferredPaymentAccount, ''),

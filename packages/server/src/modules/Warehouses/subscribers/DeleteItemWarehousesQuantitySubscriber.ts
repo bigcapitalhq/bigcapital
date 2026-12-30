@@ -14,7 +14,7 @@ export class DeleteItemWarehousesQuantitySubscriber {
    * Deletes the given item warehouses quantities once the item deleting.
    * @param {IItemEventDeletingPayload} payload -
    */
-  @OnEvent(events.item.onDeleting)
+  @OnEvent(events.item.onDeleting, { suppressErrors: false })
   async deleteItemWarehouseQuantitiesOnItemDelete({
     oldItem,
     trx,

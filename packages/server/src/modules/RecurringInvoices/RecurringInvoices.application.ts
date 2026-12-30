@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Injectable } from '@nestjs/common';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { CreateRecurringInvoice } from './commands/CreateRecurringInvoice.service';
@@ -21,6 +23,7 @@ import { GetRecurringInvoiceInvoicesQueryDto } from './dtos/GetRecurringInvoiceI
 @Injectable()
 export class RecurringInvoicesApplication {
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly createRecurringInvoiceService: CreateRecurringInvoice,
     private readonly editRecurringInvoiceService: EditRecurringInvoice,
     private readonly deleteRecurringInvoiceService: DeleteRecurringInvoice,
@@ -46,6 +49,7 @@ export class RecurringInvoicesApplication {
         recurringInvoiceDTO,
       );
 
+    this.eventPublisher.emit(events.recurringInvoice.onCreated);
     await this.enqueueImmediateRun();
     return recurringInvoice;
   }
@@ -63,28 +67,39 @@ export class RecurringInvoicesApplication {
         recurringInvoiceDTO,
       );
 
+    this.eventPublisher.emit(events.recurringInvoice.onEdited);
     await this.enqueueImmediateRun();
     return recurringInvoice;
   }
 
-  public deleteRecurringInvoice(recurringInvoiceId: number) {
-    return this.deleteRecurringInvoiceService.deleteRecurringInvoice(
-      recurringInvoiceId,
-    );
+  /** Records the profile change after the delete command succeeds. */
+  public async deleteRecurringInvoice(recurringInvoiceId: number) {
+    const result =
+      await this.deleteRecurringInvoiceService.deleteRecurringInvoice(
+        recurringInvoiceId,
+      );
+    this.eventPublisher.emit(events.recurringInvoice.onDeleted);
+    return result;
   }
 
-  public pauseRecurringInvoice(recurringInvoiceId: number) {
-    return this.pauseRecurringInvoiceService.pauseRecurringInvoice(
-      recurringInvoiceId,
-    );
+  /** Records the profile change after the pause command succeeds. */
+  public async pauseRecurringInvoice(recurringInvoiceId: number) {
+    const result =
+      await this.pauseRecurringInvoiceService.pauseRecurringInvoice(
+        recurringInvoiceId,
+      );
+    this.eventPublisher.emit(events.recurringInvoice.onPaused);
+    return result;
   }
 
+  /** Records a resumed schedule before queuing its next run. */
   public async resumeRecurringInvoice(recurringInvoiceId: number) {
     const recurringInvoice =
       await this.resumeRecurringInvoiceService.resumeRecurringInvoice(
         recurringInvoiceId,
       );
 
+    this.eventPublisher.emit(events.recurringInvoice.onResumed);
     await this.enqueueImmediateRun();
     return recurringInvoice;
   }

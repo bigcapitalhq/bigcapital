@@ -26,7 +26,7 @@ import { SettingsModule } from '../Settings/Settings.module';
     SalesTransactionLockingGuardSubscriber,
     QueryTransactionsLocking,
   ],
-  exports: [SalesTransactionLockingGuard],
+  exports: [FinancialTransactionLocking, SalesTransactionLockingGuard],
   controllers: [TransactionsLockingController],
 })
 export class TransactionsLockingModule {}

@@ -244,7 +244,7 @@ function connectionColumns(actions: RowActions) {
 }
 
 /**
- * Loads a full register only for status, accounting and preference dialogs.
+ * Loads connection settings for status, accounting and preference dialogs without opening the register.
  */
 function Directory() {
   const directory = useConnections();

@@ -30,18 +30,21 @@ export class DeleteVendorService {
    * @return {Promise<void>}
    */
   public async deleteVendor(vendorId: number, trx?: Knex.Transaction) {
-    // Retrieves the old vendor or throw not found service error.
-    const query = this.vendorModel().query(trx);
-    const oldVendor = await query.findById(vendorId).throwIfNotFound();
-
-    // Triggers `onVendorDeleting` event.
-    await this.eventPublisher.emitAsync(events.vendors.onDeleting, {
-      vendorId,
-      oldVendor,
-    } as IVendorEventDeletingPayload);
-
     // Deletes vendor contact under unit-of-work.
     return this.uow.withTransaction(async (transaction: Knex.Transaction) => {
+      // Retrieves the old vendor or throw not found service error.
+      const oldVendor = await this.vendorModel()
+        .query(transaction)
+        .findById(vendorId)
+        .throwIfNotFound();
+
+      // Triggers `onVendorDeleting` event.
+      await this.eventPublisher.emitAsync(events.vendors.onDeleting, {
+        vendorId,
+        oldVendor,
+        trx: transaction,
+      } as IVendorEventDeletingPayload);
+
       // Deletes the vendor contact from the storage.
       await this.vendorModel()
         .query(transaction)

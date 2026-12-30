@@ -15,85 +15,20 @@ import { PaymentReceived } from '../PaymentReceived/models/PaymentReceived';
 import { CreateSaleInvoice } from '../SaleInvoices/commands/CreateSaleInvoice.service';
 import { SaleInvoice } from '../SaleInvoices/models/SaleInvoice';
 import { SaleReceipt } from '../SaleReceipts/models/SaleReceipt';
+import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { TaxRateModel } from '../TaxRates/models/TaxRate.model';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
-import { TENANCY_DB_CONNECTION } from '../Tenancy/TenancyDB/TenancyDB.constants';
 import { Warehouse } from '../Warehouses/models/Warehouse.model';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
 import { acceptsPaymentAccount } from './ChannelPayments';
-
-export interface ChannelSale {
-  customerId: number;
-  branchId?: number;
-  clearingAccountId: number;
-  method: string;
-  currency: string;
-  date: string;
-  reference: string;
-  transactionId: string;
-  total: number;
-  lines: {
-    itemId?: number;
-    description: string;
-    quantity: number;
-    amount: number;
-    tax: number;
-    taxRateId?: number;
-    incomeAccountId: number;
-  }[];
-}
+import {
+  canPostChannelLine,
+  unitPrice,
+  validAmount,
+  type ChannelSale,
+} from './utils/ChannelPosting.utils';
 
 const importedSale = { suppressCustomerNotifications: true };
-
-/**
- * Requires an amount that fits both the currency and the native balance column.
- */
-function validAmount(value: number, precision: number): boolean {
-  return (
-    Number.isFinite(value) &&
-    Number.isInteger(precision) &&
-    value >= 0 &&
-    value < 1e10 &&
-    bignumber(value).decimalPlaces() <= Math.min(precision, ledgerDecimals)
-  );
-}
-
-/**
- * Calculates a net unit price at the precision supported by items_entries.rate.
- */
-function unitPrice(line: ChannelSale['lines'][number]) {
-  return bignumber(line.amount).div(line.quantity).toDecimalPlaces(5);
-}
-
-/**
- * Verifies that native unit prices and taxes reproduce the source line at ledger precision.
- */
-export function canPostChannelLine(
-  line: ChannelSale['lines'][number],
-  precision: number,
-  rate?: number,
-): boolean {
-  if (
-    !line.description?.trim() ||
-    line.description.length > 255 ||
-    !Number.isSafeInteger(line.quantity) ||
-    line.quantity <= 0 ||
-    line.quantity >= 1e10 ||
-    !validAmount(line.amount, precision) ||
-    !validAmount(line.tax, precision)
-  ) {
-    return false;
-  }
-  const net = unitPrice(line).times(line.quantity);
-  if (!net.toDecimalPlaces(ledgerDecimals).eq(line.amount)) return false;
-  if (!line.taxRateId) return line.tax === 0;
-
-  return (
-    Number.isFinite(rate) &&
-    rate >= 0 &&
-    net.times(rate).div(100).toDecimalPlaces(ledgerDecimals).eq(line.tax)
-  );
-}
 
 @Injectable()
 export class ChannelPostingService {
@@ -105,7 +40,34 @@ export class ChannelPostingService {
     private readonly payments: CreatePaymentReceivedService,
     private readonly tenancy: TenancyContext,
     private readonly features: FeaturesManager,
-    @Inject(TENANCY_DB_CONNECTION) private readonly tenantDb: () => Knex,
+
+    @Inject(SaleInvoice.name)
+    private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
+
+    @Inject(SaleReceipt.name)
+    private readonly saleReceiptModel: TenantModelProxy<typeof SaleReceipt>,
+
+    @Inject(PaymentReceived.name)
+    private readonly paymentReceivedModel: TenantModelProxy<
+      typeof PaymentReceived
+    >,
+
+    @Inject(Warehouse.name)
+    private readonly warehouseModel: TenantModelProxy<typeof Warehouse>,
+
+    @Inject(Customer.name)
+    private readonly customerModel: TenantModelProxy<typeof Customer>,
+
+    @Inject(Account.name)
+    private readonly accountModel: TenantModelProxy<typeof Account>,
+
+    @Inject(TaxRateModel.name)
+    private readonly taxRateModel: TenantModelProxy<typeof TaxRateModel>,
+
+    @Inject(AccountTransaction.name)
+    private readonly accountTransactionModel: TenantModelProxy<
+      typeof AccountTransaction
+    >,
   ) {}
 
   /**
@@ -115,7 +77,6 @@ export class ChannelPostingService {
     references: string[],
     trx?: Knex.Transaction,
   ): Promise<Set<string>> {
-    const db = trx ?? this.tenantDb();
     const duplicates = new Set<string>();
     if (!references.length) return duplicates;
 
@@ -130,9 +91,9 @@ export class ChannelPostingService {
         .whereIn('referenceNo', references);
       for (const match of matches) duplicates.add(match.referenceNo);
     }
-    await collect(SaleInvoice.query(db));
-    await collect(SaleReceipt.query(db));
-    await collect(PaymentReceived.query(db));
+    await collect(this.saleInvoiceModel().query(trx));
+    await collect(this.saleReceiptModel().query(trx));
+    await collect(this.paymentReceivedModel().query(trx));
     return duplicates;
   }
 
@@ -153,7 +114,8 @@ export class ChannelPostingService {
     );
     let warehouseId: number | undefined;
     if (hasItems && (await this.features.accessible(Features.WAREHOUSES))) {
-      const primary = await Warehouse.query(trx)
+      const primary = await this.warehouseModel()
+        .query(trx)
         .select('id')
         .findOne({ primary: true });
       if (!primary)
@@ -198,7 +160,9 @@ export class ChannelPostingService {
       importedSale,
     );
 
-    const issued = await SaleInvoice.query(trx).findById(invoice.id);
+    const issued = await this.saleInvoiceModel()
+      .query(trx)
+      .findById(invoice.id);
     if (
       !issued?.isDelivered ||
       issued.currencyCode !== sale.currency ||
@@ -261,7 +225,8 @@ export class ChannelPostingService {
       );
     }
 
-    const customer = await Customer.query(trx)
+    const customer = await this.customerModel()
+      .query(trx)
       .select('id')
       .forUpdate()
       .findOne({
@@ -277,7 +242,8 @@ export class ChannelPostingService {
       incomeIds.add(line.incomeAccountId);
       if (line.taxRateId) taxIds.add(line.taxRateId);
     }
-    const accounts = await Account.query(trx)
+    const accounts = await this.accountModel()
+      .query(trx)
       .findByIds([sale.clearingAccountId, ...incomeIds])
       .where({ active: true })
       .forUpdate()
@@ -289,7 +255,7 @@ export class ChannelPostingService {
     for (const account of accounts) {
       const isClearing = account.id === sale.clearingAccountId;
       const validType = isClearing
-        ? acceptsPaymentAccount(sale.method, account.accountType)
+        ? acceptsPaymentAccount(sale.paymentKind, account.accountType)
         : [ACCOUNT_TYPE.INCOME, ACCOUNT_TYPE.OTHER_INCOME].includes(
             account.accountType,
           );
@@ -305,7 +271,8 @@ export class ChannelPostingService {
       if (!(await this.features.accessible(Features.SALES_TAX))) {
         throw new ConflictException('Sales tax is disabled.');
       }
-      const taxes = await TaxRateModel.query(trx)
+      const taxes = await this.taxRateModel()
+        .query(trx)
         .findByIds([...taxIds])
         .where({ active: true, isCompound: false })
         .whereNull('deletedAt')
@@ -342,7 +309,8 @@ export class ChannelPostingService {
     paymentId: number,
     trx: Knex.Transaction,
   ) {
-    const invoice = await SaleInvoice.query(trx)
+    const invoice = await this.saleInvoiceModel()
+      .query(trx)
       .findById(invoiceId)
       .withGraphFetched('taxes');
     const rates = new Set<number>();
@@ -356,7 +324,8 @@ export class ChannelPostingService {
       );
     }
 
-    const totals = await AccountTransaction.query(trx)
+    const totals = await this.accountTransactionModel()
+      .query(trx)
       .where({ referenceType: 'SaleInvoice', referenceId: invoiceId })
       .orWhere({ referenceType: 'PaymentReceive', referenceId: paymentId })
       .groupBy('referenceType', 'basis')

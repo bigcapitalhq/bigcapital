@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { groupBy, keyBy } from 'lodash';
 import * as moment from 'moment';
@@ -9,7 +9,9 @@ import { RefundCreditNote } from '../CreditNoteRefunds/models/RefundCreditNote';
 import { DeleteCreditNoteService } from '../CreditNotes/commands/DeleteCreditNote.service';
 import { CreditNote } from '../CreditNotes/models/CreditNote';
 import { CreditNoteAppliedInvoice } from '../CreditNotesApplyInvoice/models/CreditNoteAppliedInvoice';
+import type { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { ItemEntry } from '../TransactionItemEntry/models/ItemEntry';
+import type { ChannelRules } from './ChannelConnector';
 import type { ChannelRefund, OrderSnapshot } from './ChannelOrderPreview';
 import {
   ChannelRefundService,
@@ -36,6 +38,37 @@ export class ChannelUndoRefundsService {
     private readonly refunds: ChannelRefundService,
     private readonly payments: DeleteRefundCreditNoteService,
     private readonly credits: DeleteCreditNoteService,
+
+    @Inject(CreditNote.name)
+    private readonly creditNoteModel: TenantModelProxy<typeof CreditNote>,
+
+    @Inject(ItemEntry.name)
+    private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
+
+    @Inject(RefundCreditNote.name)
+    private readonly refundCreditNoteModel: TenantModelProxy<
+      typeof RefundCreditNote
+    >,
+
+    @Inject(CreditNoteAppliedInvoice.name)
+    private readonly creditNoteAppliedInvoiceModel: TenantModelProxy<
+      typeof CreditNoteAppliedInvoice
+    >,
+
+    @Inject(MatchedBankTransaction.name)
+    private readonly matchedBankTransactionModel: TenantModelProxy<
+      typeof MatchedBankTransaction
+    >,
+
+    @Inject(AccountTransaction.name)
+    private readonly accountTransactionModel: TenantModelProxy<
+      typeof AccountTransaction
+    >,
+
+    @Inject(SalesChannelRefund.name)
+    private readonly salesChannelRefundModel: TenantModelProxy<
+      typeof SalesChannelRefund
+    >,
   ) {}
 
   /**
@@ -48,10 +81,12 @@ export class ChannelUndoRefundsService {
     reference: string,
     original: OriginalSale,
     claims: SalesChannelRefund[],
+    rules: ChannelRules,
   ): Promise<void> {
     if (!claims.length) return;
-    validateRefunds(order, claims);
-    const refunds = keyBy(order.refunds, 'id');
+    validateRefunds(order, claims, rules);
+    const refunds = new Map<string, ChannelRefund>();
+    for (const refund of order.refunds) refunds.set(refund.id, refund);
     const creditIds: number[] = [];
     const paymentIds: number[] = [];
     const references: [string, number][] = [];
@@ -66,24 +101,28 @@ export class ChannelUndoRefundsService {
       }
     }
 
-    const credits = await CreditNote.query(trx)
+    const credits = await this.creditNoteModel()
+      .query(trx)
       .findByIds(creditIds)
       .orderBy('id')
       .forUpdate();
     const byId = keyBy(credits, 'id');
-    const entries = await ItemEntry.query(trx)
+    const entries = await this.itemEntryModel()
+      .query(trx)
       .where('referenceType', 'CreditNote')
       .whereIn('referenceId', creditIds.map(String))
       .orderBy('index')
       .forUpdate();
     const lines = groupBy(entries, 'referenceId');
     // Read all payments on the credits so an extra manual refund cannot be removed.
-    const payments = await RefundCreditNote.query(trx)
+    const payments = await this.refundCreditNoteModel()
+      .query(trx)
       .whereIn('creditNoteId', creditIds)
       .orderBy('id')
       .forUpdate();
     const returned = groupBy(payments, 'creditNoteId');
-    const applied = await CreditNoteAppliedInvoice.query(trx)
+    const applied = await this.creditNoteAppliedInvoiceModel()
+      .query(trx)
       .select('id')
       .whereIn('creditNoteId', creditIds)
       .forUpdate()
@@ -92,7 +131,8 @@ export class ChannelUndoRefundsService {
       throw new ConflictException(
         'Remove the credit note application before undoing this sale.',
       );
-    const matched = await MatchedBankTransaction.query(trx)
+    const matched = await this.matchedBankTransactionModel()
+      .query(trx)
       .select('id')
       .whereInComposite(['referenceType', 'referenceId'], references)
       .forUpdate()
@@ -103,7 +143,7 @@ export class ChannelUndoRefundsService {
       );
 
     for (const claim of claims) {
-      const refund = refunds[claim.refundId];
+      const refund = refunds.get(claim.refundId);
       const reviewed = {
         order,
         original,
@@ -136,14 +176,16 @@ export class ChannelUndoRefundsService {
     for (const id of paymentIds)
       await this.payments.deleteCreditNoteRefund(id, trx);
     for (const id of creditIds) await this.credits.deleteCreditNote(id, trx);
-    const outstanding = await AccountTransaction.query(trx)
+    const outstanding = await this.accountTransactionModel()
+      .query(trx)
       .select('id')
       .whereInComposite(['referenceType', 'referenceId'], references)
       .forUpdate()
       .first();
     if (outstanding)
       throw new ConflictException('The refund ledger could not be reversed.');
-    const removed = await SalesChannelRefund.query(trx)
+    const removed = await this.salesChannelRefundModel()
+      .query(trx)
       .where({ channelId: row.channelId, recordId: row.id })
       .whereIn('creditNoteId', creditIds)
       .delete();

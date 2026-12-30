@@ -30,6 +30,7 @@ import intl from 'react-intl-universal';
 import { OrderRefunds } from './OrderRefunds';
 import { paymentMethodLabel } from './paymentMethods';
 import styles from './SalesChannels.module.scss';
+import { isPosted, type useOrderRegister } from './useOrderRegister';
 import type { ChannelDialogProps } from './SalesChannelsPage';
 import type { ChannelRecord } from '@/hooks/query/sales-channels/queries';
 import type {
@@ -37,12 +38,11 @@ import type {
   BP_TableFeatures,
 } from '@bigcapitalhq/blueprintjs-react-table';
 import type { ChangeEvent } from 'react';
-import { AppToaster, DashboardContentTable, EmptyStatus } from '@/components';
+import { DashboardContentTable, EmptyStatus } from '@/components';
 import {
   getDashboardTableProps,
   getRowId,
   onCellDetailClick,
-  useTableRowSelection,
 } from '@/components/Datatable/blueprintTable';
 import {
   AbilitySubject,
@@ -60,8 +60,6 @@ import { useAbilityContext } from '@/hooks/utils/useAbilityContext';
 
 const OrderTable = withPagination<ChannelRecord>(BP_Table);
 const column = createColumnHelper<BP_TableFeatures, ChannelRecord>();
-const maxSelection = 100;
-const pageSizes = [25, 50, maxSelection];
 
 // Match the catalog precision requested from WooCommerce, including amounts held for review.
 const sourceDigits = Math.max(
@@ -131,7 +129,7 @@ function needsReview(order: ChannelRecord) {
 }
 
 /**
- * Uses the displayed status for sorting and distinguishes subsequent changes.
+ * Uses the displayed status for copying and distinguishes subsequent changes.
  */
 function orderStatusLabel(order: ChannelRecord) {
   return intl.get(
@@ -159,28 +157,13 @@ function OrderStatus({ order }: { order: ChannelRecord }) {
   );
 }
 
-export interface OrderFilters {
-  search: string;
-  status: string;
-}
-
 interface RegisterProps {
-  records: ChannelRecord[];
+  table: ReturnType<typeof useOrderRegister>['table'];
   active: boolean;
   busy: boolean;
-  selected: ChannelRecord[];
-  onSelect: (orders: ChannelRecord[]) => void;
-  filters: OrderFilters;
   compact: boolean;
   open: (record: ChannelRecord) => void;
   undo: (record: ChannelRecord) => void;
-}
-
-/**
- * Protect an order as soon as either accounting document is linked.
- */
-function isPosted(order: ChannelRecord) {
-  return order.status === 'posted' || !!order.invoiceId || !!order.paymentId;
 }
 
 /**
@@ -190,44 +173,6 @@ function showUndo(order: ChannelRecord) {
   return (
     order.status === 'posted' && (order.canUndo || !!order.undoBlockedReason)
   );
-}
-
-/**
- * Filters synced orders by status and search text across all pages.
- */
-function filterOrders(
-  records: ChannelRecord[],
-  { search, status }: OrderFilters,
-) {
-  const term = search.trim().toLowerCase();
-  const rows: ChannelRecord[] = [];
-
-  for (const order of records) {
-    if (
-      status !== 'all' &&
-      order.status !== status &&
-      !(status === 'review' && needsReview(order))
-    )
-      continue;
-    if (
-      term &&
-      ![
-        order.number,
-        order.method,
-        paymentMethodLabel(order.method),
-        order.transactionId,
-        order.sourceStatus,
-        ...order.issues,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term)
-    )
-      continue;
-    rows.push(order);
-  }
-
-  return rows;
 }
 
 /**
@@ -259,7 +204,7 @@ function orderColumns(
     }),
     column.accessor(
       /**
-       * Sorts and copies the displayed payment method.
+       * Copies the displayed payment method.
        */
       (order) => paymentMethodLabel(order.method),
       {
@@ -376,12 +321,9 @@ const pageButtonProps: BP_PaginatedTableProps<ChannelRecord>['paginationButtonPr
  * Sorts and pages the orders matching the current filters.
  */
 export function OrderRegister({
-  records,
+  table,
   active,
   busy,
-  selected,
-  onSelect,
-  filters,
   compact,
   open,
   undo,
@@ -397,49 +339,6 @@ export function OrderRegister({
     () => orderColumns(open, undo, active && !busy, formatOrderDate),
     [open, undo, active, busy, formatOrderDate],
   );
-  const rows = useMemo(
-    /**
-     * Preserves the current page when unrelated store controls change.
-     */
-    () => filterOrders(records, filters),
-    [records, filters],
-  );
-
-  /**
-   * Retain the original order revisions while selecting across pages.
-   */
-  function selectOrders(ids: number[]) {
-    if (busy || !active) return;
-    if (ids.length > maxSelection) {
-      AppToaster.show({
-        intent: Intent.WARNING,
-        message: intl.get('sales_channels.selection_limit', {
-          count: maxSelection,
-        }),
-      });
-      return;
-    }
-    const checked = new Set(ids);
-    onSelect(
-      rows.filter(
-        /**
-         * Ignore any posted order even if a range selection includes its row.
-         */
-        (order) => checked.has(order.id) && !isPosted(order),
-      ),
-    );
-  }
-
-  const selection = useTableRowSelection(
-    selected.map(
-      /**
-       * Match the stable order IDs used by the table.
-       */
-      (order) => order.id,
-    ),
-    selectOrders,
-  );
-
   /**
    * Apply the same exclusion rules as the single-order dialog.
    */
@@ -471,26 +370,26 @@ export function OrderRegister({
     <DashboardContentTable>
       <OrderTable
         columns={columns}
-        data={rows}
+        {...table}
         getRowId={getRowId}
         getCellProps={getCellProps}
         {...getDashboardTableProps(compact)}
-        {...selection}
         enableRowSelection={canSelect}
         showRowSelectionCheckboxes={active}
         enableRowHeader={false}
         enableSorting
         enableGhostCells
-        state={{ columnSizing }}
+        manualSorting
+        enableMultiSort={false}
+        manualPagination
+        state={{ ...table.state, columnSizing }}
         onColumnSizingChange={setColumnSizing}
-        initialPageSize={pageSizes[0]}
-        pageSizeOptions={pageSizes}
         paginationWithEdges={false}
         paginationButtonProps={pageButtonProps}
         pageSizeButtonProps={{ small: true }}
-        showPaginationBar={rows.length > 0}
+        showPaginationBar={table.rowCount > 0}
       />
-      {!rows.length && (
+      {!table.rowCount && (
         <EmptyStatus title={intl.get('sales_channels.no_matches')} />
       )}
     </DashboardContentTable>

@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import { Knex } from 'knex';
 import { PlaidSyncDb } from './PlaidSyncDB';
 import { PlaidFetchedTransactionsUpdates } from '../types/BankingPlaid.types';
@@ -25,6 +27,7 @@ export class PlaidUpdateTransactions {
    * @param {ConfigService} configService - Config service.
    */
   constructor(
+    private readonly eventPublisher: EventEmitter2,
     private readonly plaidSync: PlaidSyncDb,
     private readonly uow: UnitOfWork,
 
@@ -43,9 +46,16 @@ export class PlaidUpdateTransactions {
    * @returns {Promise<{ addedCount: number; modifiedCount: number; removedCount: number; }>}
    */
   public async updateTransactions(plaidItemId: string) {
-    return this.uow.withTransaction((trx: Knex.Transaction) => {
-      return this.updateTransactionsWork(plaidItemId, trx);
-    });
+    try {
+      return await this.uow.withTransaction(
+        /** Serialize the import and defer its success event until commit. */
+        (trx: Knex.Transaction) =>
+          this.updateTransactionsWork(plaidItemId, trx),
+      );
+    } catch (error) {
+      this.eventPublisher.emit(events.plaid.onSyncFailed);
+      throw error;
+    }
   }
 
   /**
@@ -104,13 +114,18 @@ export class PlaidUpdateTransactions {
     await this.plaidSync.syncPlaidItemInstitution(plaidItem, institution, trx);
     // Sync bank accounts.
     await this.plaidSync.syncBankAccounts(accounts, institution, item, trx);
+    const removedIds = removed?.map((r) => r.transaction_id) ?? [];
+
     // Sync removed transactions.
-    await this.plaidSync.syncRemoveTransactions(
-      removed?.map((r) => r.transaction_id),
+    await this.plaidSync.syncRemoveTransactions(removedIds, trx);
+    // Sync bank account transactions, new and modified ones; a transaction
+    // removed in the same update stays deleted.
+    await this.plaidSync.syncAccountsTransactions(
+      added
+        .concat(modified)
+        .filter((t) => !removedIds.includes(t.transaction_id)),
       trx,
     );
-    // Sync bank account transactions.
-    await this.plaidSync.syncAccountsTransactions(added.concat(modified), trx);
     // Sync transactions cursor.
     await this.plaidSync.syncTransactionsCursor(plaidItemId, cursor, trx);
     // Update the last feeds updated at of the updated accounts.
@@ -120,6 +135,7 @@ export class PlaidUpdateTransactions {
     // Refresh the bank balance of the updated accounts.
     await this.plaidSync.updateAccountsBankBalance(accounts, trx);
 
+    this.eventPublisher.emit(events.plaid.onSyncCompleted, { trx });
     return {
       addedCount: added.length,
       modifiedCount: modified.length,

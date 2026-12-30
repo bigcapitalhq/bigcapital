@@ -21,7 +21,7 @@ export class BankingTransactionGLEntriesSubscriber {
   /**
    * Posts journal entries for a newly created cashflow if it is published.
    */
-  @OnEvent(events.cashflow.onTransactionCreated)
+  @OnEvent(events.cashflow.onTransactionCreated, { suppressErrors: false })
   public async writeJournalEntriesOnceTransactionCreated({
     cashflowTransaction,
     trx,
@@ -38,7 +38,7 @@ export class BankingTransactionGLEntriesSubscriber {
   /**
    * Advances the cashflow number in the same transaction as the new cashflow.
    */
-  @OnEvent(events.cashflow.onTransactionCreated)
+  @OnEvent(events.cashflow.onTransactionCreated, { suppressErrors: false })
   public async incrementTransactionNumberOnceTransactionCreated({
     trx,
   }: ICommandCashflowCreatedPayload) {

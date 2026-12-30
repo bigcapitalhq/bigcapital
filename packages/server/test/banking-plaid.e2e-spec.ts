@@ -259,7 +259,7 @@ describe('Plaid sync workspace resolution', () => {
       expect(cls.get('userId')).toBeUndefined();
       expect(cls.getProxy(TENANCY_DB_CONNECTION)).toBeDefined();
       await subscriber.handleRecognizeSyncedBankTransactions({
-        plaidAccountId: 1,
+        plaidAccountId: 'plaid-account-1',
         batch: 'import-batch',
         trx: sync,
       });

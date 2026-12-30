@@ -14,7 +14,12 @@ import { itemsKeys } from '../items/query-keys';
 import { organizationKeys } from '../organization/query-keys';
 import { paymentReceivesKeys } from '../payment-receives/query-keys';
 import { salesChannelRegistersKey } from './query-keys';
-import type { ApiFetcher, components } from '@bigcapital/sdk-ts';
+import type {
+  ApiFetcher,
+  components,
+  OpForPath,
+  OpQueryParams,
+} from '@bigcapital/sdk-ts';
 import type { ApiResponse } from 'openapi-typescript-fetch';
 import {
   connectWooCommerce,
@@ -26,7 +31,13 @@ import { useApiFetcher } from '@/hooks/useRequest';
 export type Connections = components['schemas']['SalesChannelConnectionsDto'];
 export type Connection = Connections['connections'][number];
 export type SalesChannel = components['schemas']['SalesChannelDto'];
-export type ChannelRecord = SalesChannel['records'][number];
+export type ChannelRecord = components['schemas']['ChannelRecordDto'];
+type ChannelRecords = components['schemas']['SalesChannelRecordsDto'];
+const recordsPath = '/api/sales-channels/woocommerce/records';
+export type ChannelRecordsParams = Omit<
+  OpQueryParams<OpForPath<typeof recordsPath, 'get'>>,
+  'channelId' | 'selectableOnly'
+>;
 export type ChannelRefund = NonNullable<ChannelRecord['refunds']>[number];
 export type ChannelMappings = NonNullable<SalesChannel['mappings']>;
 export type ChannelBulkAction = components['schemas']['ChannelBulkActionDto'];
@@ -124,16 +135,17 @@ function sendAction(
 /**
  * Detect sales posted, undone or reposted between register reads, including from another tab.
  */
-function postingChanges(data: SalesChannel, previous?: SalesChannel) {
+function postingChanges(data: ChannelRecords, previous: ChannelRecords) {
   const prior = new Map<number, ChannelRecord>();
-  for (const record of previous?.records ?? []) {
+  for (const record of previous.data) {
     if (record.status === 'posted') prior.set(record.id, record);
   }
   let posted = false;
   let reversed = false;
-  for (const record of data.records) {
+  for (const record of data.data) {
     // Durable register IDs distinguish new postings from already imported sales.
     const original = prior.get(record.id);
+    prior.delete(record.id);
     if (!original) {
       if (record.status === 'posted') posted = true;
     } else if (
@@ -144,21 +156,22 @@ function postingChanges(data: SalesChannel, previous?: SalesChannel) {
       reversed = true;
     }
   }
-  return { posted, reversed };
+  // Undoing a sale can remove it from the current filtered page entirely.
+  return { posted, reversed: reversed || prior.size > 0 };
 }
 
 /**
  * Detects newly linked credits and payments without refreshing ledgers on every poll.
  */
-function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
+function hasNewRefunds(data: ChannelRecords, previous: ChannelRecords) {
   const links = new Map<number, number | undefined>();
-  for (const record of previous?.records ?? []) {
+  for (const record of previous.data) {
     for (const refund of record.refunds ?? []) {
       if (refund.creditNoteId)
         links.set(refund.creditNoteId, refund.refundPaymentId);
     }
   }
-  for (const record of data.records) {
+  for (const record of data.data) {
     for (const { creditNoteId, refundPaymentId } of record.refunds ?? []) {
       if (
         creditNoteId &&
@@ -176,13 +189,20 @@ function hasNewRefunds(data: SalesChannel, previous?: SalesChannel) {
  */
 function useChannelKeys() {
   const scope = [useAuthOrganizationId(), 'woocommerce'] as const;
+  /** Group every page and filter under the same store for invalidation. */
+  const register = (channelId: number) =>
+    [...salesChannelRegistersKey, ...scope, channelId] as const;
   return {
     connections: ['sales-channels', ...scope, 'connections'] as const,
+    register,
     /**
-     * Keeps every register independent, including paused and disconnected stores.
+     * Keep page reads independent from the store settings and connection status.
      */
-    register: (channelId: number) =>
-      [...salesChannelRegistersKey, ...scope, channelId] as const,
+    records: (channelId: number) =>
+      [...register(channelId), 'records'] as const,
+    /** Read mapping suggestions only when the dialog is open. */
+    options: (channelId: number) =>
+      [...register(channelId), 'mapping-options'] as const,
   };
 }
 
@@ -213,18 +233,14 @@ export function useConnections() {
  */
 function refreshDocuments(
   queryClient: QueryClient,
-  queryKey: readonly unknown[],
   data: SalesChannel,
-  command?: RecordCommand['action'],
+  { posted = false, reversed = false, refunded = false, synced = false },
 ) {
-  const previous = queryClient.getQueryData<SalesChannel>(queryKey);
-  const { posted, reversed } = postingChanges(data, previous);
-  const undo = command === 'undo' || reversed;
-  const salesChanged = command === 'post' || posted || undo;
-  const synced = data.lastSyncAt !== previous?.lastSyncAt;
-  if (undo || (data.productTrackingEnabled && (salesChanged || synced)))
+  // Automatic postings and refund imports may affect orders outside the visible page.
+  const salesChanged = posted || reversed || (synced && data.autoPostEnabled);
+  if (reversed || (data.productTrackingEnabled && (salesChanged || synced)))
     void queryClient.invalidateQueries({ queryKey: itemsKeys.all() });
-  if (undo || (data.productTrackingEnabled && salesChanged)) {
+  if (reversed || (data.productTrackingEnabled && salesChanged)) {
     for (const key of [
       itemsKeys.detail(null),
       itemsKeys.associatedInvoices(null),
@@ -234,11 +250,7 @@ function refreshDocuments(
       void queryClient.invalidateQueries({ queryKey: key.slice(0, 1) });
     }
   }
-  if (!salesChanged && !hasNewRefunds(data, previous)) {
-    if (data.customerTrackingEnabled && synced)
-      void queryClient.invalidateQueries({ queryKey: customersKeys.all() });
-    return;
-  }
+  if (!salesChanged && !refunded && !synced) return;
   for (const key of [
     invoicesKeys.all(),
     invoicesKeys.detail(null).slice(0, 1),
@@ -269,7 +281,7 @@ function refreshDocuments(
 }
 
 /**
- * Caches the organization’s register and pauses background reads during review.
+ * Caches the selected connection and pauses background reads during review.
  */
 export function useSalesChannel(
   channelId: number | undefined,
@@ -293,7 +305,7 @@ export function useSalesChannel(
         ? 30_000
         : false,
     /**
-     * Loads the latest visible register without contacting WooCommerce.
+     * Loads current connector settings without requesting any order data.
      */
     async queryFn({ signal }): Promise<SalesChannel> {
       const get = api
@@ -303,7 +315,82 @@ export function useSalesChannel(
       const { data } = await get({ channelId }, { signal });
       if (data.id !== channelId)
         throw new Error('Unexpected store connection.');
-      if (!signal.aborted) refreshDocuments(queryClient, queryKey, data);
+      const previous = queryClient.getQueryData<SalesChannel>(queryKey);
+      if (!signal.aborted && data.lastSyncAt !== previous?.lastSyncAt)
+        refreshDocuments(queryClient, data, { synced: true });
+      return data;
+    },
+  });
+}
+
+/** Caches and polls only the visible page of the selected store's register. */
+export function useSalesChannelRecords(
+  channelId: number,
+  params: ChannelRecordsParams,
+  canRefresh: boolean,
+) {
+  const api = useApiFetcher({ enableCamelCaseTransform: true });
+  const queryClient = useQueryClient();
+  const keys = useChannelKeys();
+  const queryKey = [...keys.records(channelId), params] as const;
+  const get = api.path(recordsPath).method('get').create();
+  const query = useQuery({
+    queryKey,
+    // Fetch current revisions on return instead of retaining every page and search.
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: canRefresh,
+    refetchInterval: canRefresh ? 30_000 : false,
+    refetchIntervalInBackground: false,
+    /** Compare the same page across refreshes so navigation does not invalidate ledgers. */
+    async queryFn({ signal }): Promise<ChannelRecords> {
+      const { data } = await get({ channelId, ...params }, { signal });
+      const previous = queryClient.getQueryData<ChannelRecords>(queryKey);
+      const channel = queryClient.getQueryData<SalesChannel>(
+        keys.register(channelId),
+      );
+      if (!signal.aborted && channel && previous)
+        refreshDocuments(queryClient, channel, {
+          ...postingChanges(data, previous),
+          refunded: hasNewRefunds(data, previous),
+        });
+      return data;
+    },
+  });
+
+  /** Fetch at most the bulk action limit, using the total to detect a larger selection. */
+  async function fetchSelectable(): Promise<ChannelRecords> {
+    const { data } = await get({
+      channelId,
+      ...params,
+      page: 1,
+      pageSize: 100,
+      selectableOnly: true,
+    });
+    return data;
+  }
+
+  return { ...query, fetchSelectable };
+}
+
+/** Loads observed tax IDs and payment methods independently of the visible register page. */
+export function useChannelMappingOptions(channelId: number | undefined) {
+  const api = useApiFetcher({ enableCamelCaseTransform: true });
+  const keys = useChannelKeys();
+  return useQuery({
+    queryKey: keys.options(channelId ?? 0),
+    enabled: !!channelId,
+    // Keep choices stable during edits and discover new IDs on the next open.
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    /** Request only the identifiers used by the mappings dialog. */
+    async queryFn({ signal }) {
+      const { data } = await api
+        .path('/api/sales-channels/woocommerce/mapping-options')
+        .method('get')
+        .create()({ channelId }, { signal });
       return data;
     },
   });
@@ -339,13 +426,15 @@ export function useChannelCommands() {
         throw new Error('Unexpected store connection.');
       const queryKey = keys.register(data.id);
       await queryClient.cancelQueries({ queryKey });
-      refreshDocuments(
-        queryClient,
-        queryKey,
-        data,
-        action.type === 'record' ? action.action : undefined,
-      );
+      const command = action.type === 'record' ? action.action : undefined;
+      refreshDocuments(queryClient, data, {
+        synced: action.type === 'sync',
+        posted: command === 'post',
+        reversed: command === 'undo',
+        refunded: command === 'syncRefunds' || command === 'confirmRefund',
+      });
       queryClient.setQueryData(queryKey, data);
+      await queryClient.invalidateQueries({ queryKey: keys.records(data.id) });
       // A directory read started before approval can still be in flight on the first visit.
       if (action.type === 'finish') {
         await queryClient.cancelQueries({ queryKey: keys.connections });

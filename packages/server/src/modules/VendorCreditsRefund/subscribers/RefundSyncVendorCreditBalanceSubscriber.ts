@@ -18,7 +18,7 @@ export class RefundSyncVendorCreditBalanceSubscriber {
    * transaction is created.
    * @param {IRefundVendorCreditCreatedPayload} payload -
    */
-  @OnEvent(events.vendorCredit.onRefundCreated)
+  @OnEvent(events.vendorCredit.onRefundCreated, { suppressErrors: false })
   async incrementRefundedAmountOnceRefundCreated({
     refundVendorCredit,
     trx,
@@ -35,7 +35,7 @@ export class RefundSyncVendorCreditBalanceSubscriber {
    * transaction is deleted.
    * @param {IRefundVendorCreditDeletedPayload} payload -
    */
-  @OnEvent(events.vendorCredit.onRefundDeleted)
+  @OnEvent(events.vendorCredit.onRefundDeleted, { suppressErrors: false })
   async decrementRefundedAmountOnceRefundDeleted({
     oldRefundCredit,
     trx,

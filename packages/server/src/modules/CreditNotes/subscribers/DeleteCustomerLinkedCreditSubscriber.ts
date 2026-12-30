@@ -4,10 +4,8 @@ import { DeleteCustomerLinkedCreditNoteService } from '@/modules/CreditNotesAppl
 import { events } from '@/common/events/events';
 import { ICustomerDeletingPayload } from '@/modules/Customers/types/Customers.types';
 import { ServiceError } from '@/modules/Items/ServiceError';
-
-const ERRORS = {
-  CUSTOMER_HAS_TRANSACTIONS: 'CUSTOMER_HAS_TRANSACTIONS',
-};
+import { ERRORS as CUSTOMER_ERRORS } from '@/modules/Customers/constants';
+import { ERRORS } from '../constants';
 
 @Injectable()
 export class DeleteCustomerLinkedCreditSubscriber {
@@ -16,19 +14,27 @@ export class DeleteCustomerLinkedCreditSubscriber {
   ) {}
 
   /**
-   * Validate vendor has no associated credit transaction once the vendor deleting.
-   * @param {IVendorEventDeletingPayload} payload -
+   * Rejects customer deletion when credit notes are still linked.
+   * @param {ICustomerDeletingPayload} payload - The customer being deleted.
    */
-  @OnEvent(events.customers.onDeleting)
+  @OnEvent(events.customers.onDeleting, { suppressErrors: false })
   public async validateCustomerHasNoLinkedCreditsOnDeleting({
     customerId,
+    trx,
   }: ICustomerDeletingPayload) {
     try {
       await this.deleteCustomerLinkedCredit.validateCustomerHasNoCreditTransaction(
         customerId,
+        trx,
       );
-    } catch (_error) {
-      throw new ServiceError(ERRORS.CUSTOMER_HAS_TRANSACTIONS);
+    } catch (error) {
+      if (
+        error instanceof ServiceError &&
+        error.errorType === ERRORS.CUSTOMER_HAS_LINKED_CREDIT_NOTES
+      ) {
+        throw new ServiceError(CUSTOMER_ERRORS.CUSTOMER_HAS_TRANSACTIONS);
+      }
+      throw error;
     }
   }
 }

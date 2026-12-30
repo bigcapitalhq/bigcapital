@@ -763,10 +763,17 @@ $dashboard-views-bar-height: 44px;
 }
 
 .menu--logged-user-dropdown {
-  .menu-item--profile {
-    .org {
-      font-size: 12px;
-      color: #777;
+  .person {
+    padding: 4px 8px 0;
+    line-height: 22px;
+  }
+
+  .org {
+    padding-top: 0;
+    font-size: 12px;
+
+    > .#{$ns}-fill {
+      margin-inline: 0 8px;
     }
   }
 }

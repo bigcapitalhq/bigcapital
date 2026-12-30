@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
@@ -8,6 +9,10 @@ import {
 import { EventTrackerService } from '../EventTracker.service';
 import {
   SALE_ESTIMATE_CREATED,
+  SALE_ESTIMATE_DELIVERED,
+  SALE_ESTIMATE_APPROVED,
+  SALE_ESTIMATE_REJECTED,
+  SALE_ESTIMATE_CONVERTED_TO_INVOICE,
   SALE_ESTIMATE_EDITED,
   SALE_ESTIMATE_DELETED,
   SALE_ESTIMATE_PDF_VIEWED,
@@ -20,25 +25,34 @@ import { events } from '@/common/events/events';
 export class SaleEstimateEventsTracker {
   constructor(public readonly posthog: EventTrackerService) {}
 
+  /** Records the sale estimate created event after commit. */
   @OnEvent(events.saleEstimate.onCreated)
-  public handleTrackEstimateCreatedEvent({}: ISaleEstimateCreatedPayload) {
-    this.posthog.trackEvent({
+  public handleTrackEstimateCreatedEvent(payload: ISaleEstimateCreatedPayload) {
+    this.posthog.trackEventAfterCommit(payload.trx, {
       event: SALE_ESTIMATE_CREATED,
       properties: {},
     });
+    if (payload.saleEstimate?.isDelivered) this.trackDelivered(payload);
   }
 
+  /** Records the sale estimate edited event after commit. */
   @OnEvent(events.saleEstimate.onEdited)
-  public handleTrackEditedEstimateEvent({}: ISaleEstimateEditedPayload) {
-    this.posthog.trackEvent({
+  public handleTrackEditedEstimateEvent(payload: ISaleEstimateEditedPayload) {
+    this.posthog.trackEventAfterCommit(payload.trx, {
       event: SALE_ESTIMATE_EDITED,
       properties: {},
     });
+    if (
+      payload.saleEstimate?.isDelivered &&
+      !payload.oldSaleEstimate?.isDelivered
+    )
+      this.trackDelivered(payload);
   }
 
+  /** Records the sale estimate deleted event after commit. */
   @OnEvent(events.saleEstimate.onDeleted)
-  public handleTrackDeletedEstimateEvent({}: ISaleEstimateDeletedPayload) {
-    this.posthog.trackEvent({
+  public handleTrackDeletedEstimateEvent(payload: ISaleEstimateDeletedPayload) {
+    this.posthog.trackEventAfterCommit(payload.trx, {
       event: SALE_ESTIMATE_DELETED,
       properties: {},
     });
@@ -64,6 +78,42 @@ export class SaleEstimateEventsTracker {
   public handleTrackMailSentEstimateEvent({}) {
     this.posthog.trackEvent({
       event: SALE_ESTIMATE_MAIL_SENT,
+      properties: {},
+    });
+  }
+
+  /** Records the sale estimate delivered event. */
+  @OnEvent(events.saleEstimate.onDelivered)
+  trackDelivered({ trx }: { trx?: Knex.Transaction }) {
+    this.posthog.trackEventAfterCommit(trx, {
+      event: SALE_ESTIMATE_DELIVERED,
+      properties: {},
+    });
+  }
+
+  /** Records the sale estimate approved event. */
+  @OnEvent(events.saleEstimate.onApproved)
+  trackApproved({ trx }: { trx?: Knex.Transaction }) {
+    this.posthog.trackEventAfterCommit(trx, {
+      event: SALE_ESTIMATE_APPROVED,
+      properties: {},
+    });
+  }
+
+  /** Records the sale estimate rejected event. */
+  @OnEvent(events.saleEstimate.onRejected)
+  trackRejected({ trx }: { trx?: Knex.Transaction }) {
+    this.posthog.trackEventAfterCommit(trx, {
+      event: SALE_ESTIMATE_REJECTED,
+      properties: {},
+    });
+  }
+
+  /** Records the sale estimate converted to invoice event. */
+  @OnEvent(events.saleEstimate.onConvertedToInvoice)
+  trackConvertedToInvoice({ trx }: { trx?: Knex.Transaction }) {
+    this.posthog.trackEventAfterCommit(trx, {
+      event: SALE_ESTIMATE_CONVERTED_TO_INVOICE,
       properties: {},
     });
   }

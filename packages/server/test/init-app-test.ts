@@ -3,7 +3,7 @@ import { WorkerHost } from '@nestjs/bullmq';
 import { Scope } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { useWooCommerceWebhookBody } from '@/modules/EE/SalesChannels/WooCommerce/WooCommerceWebhookBody';
+import { useWooCommerceWebhookBody } from '@/modules/EE/SalesChannels/WooCommerce/utils/WooCommerceWebhookBody';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/modules/App/App.module';
 

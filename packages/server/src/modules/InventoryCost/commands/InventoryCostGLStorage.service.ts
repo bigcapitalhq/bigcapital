@@ -27,7 +27,7 @@ export class InventoryCostGLStorage {
   ): Promise<void> {
     // Retrieve transactions from specific date range and costable transactions only.
     const transactions = await this.accountTransactionModel()
-      .query()
+      .query(trx)
       .where('costable', true)
       .modify('filterDateRange', startingDate)
       .withGraphFetched('account');

@@ -9,20 +9,30 @@ import {
   type OrderSnapshot,
 } from './ChannelOrderPreview';
 import { currencyDecimals, ledgerDecimals } from './ChannelMoney';
+import type { ChannelRules } from './ChannelConnector';
+import { validChannelExternalId } from './ChannelIdentifiers';
 import type { SalesChannelRefund } from './models/SalesChannelRefund';
-import type { ChannelRefundDto } from './SalesChannel.dto';
 
 type RefundClaim = Pick<SalesChannelRefund, 'refundId' | 'creditHash'>;
 
-/** Native amounts are read alongside permanent claims, even after a document is removed. */
-export interface RefundLink
-  extends RefundClaim,
-    Pick<SalesChannelRefund, 'recordId' | 'creditNoteId' | 'refundPaymentId'> {
-  creditAmount: number | null;
-  refundedAmount: number | null;
-  invoicesAmount: number | null;
-  returnedAmount: number | null;
-  returnedCreditId: number | null;
+/**
+ * Checks native amounts alongside permanent claims, even after a document is removed.
+ */
+export function matchesRefundDocuments(
+  claim: SalesChannelRefund,
+  amount: number,
+): boolean {
+  const { creditNote, refundPayment, refundPaymentId } = claim;
+  return (
+    !!creditNote &&
+    creditNote.amount === amount &&
+    creditNote.invoicesAmount === 0 &&
+    creditNote.refundedAmount === (refundPaymentId ? amount : 0) &&
+    (!refundPaymentId ||
+      (!!refundPayment &&
+        refundPayment.amount === amount &&
+        refundPayment.creditNoteId === claim.creditNoteId))
+  );
 }
 
 /**
@@ -45,7 +55,11 @@ export function creditHash(refund: ChannelRefund) {
 /**
  * Checks the complete refund history before creating any new financial document.
  */
-export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
+export function validateRefunds(
+  order: OrderSnapshot,
+  claims: RefundClaim[],
+  rules: ChannelRules,
+) {
   const refunds = order.refunds ?? [];
   const ids = new Set<string>();
   const precision = Math.min(currencyDecimals(order.currency), ledgerDecimals);
@@ -58,7 +72,7 @@ export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
   let total = bignumber(0);
   for (const refund of refunds) {
     if (
-      !refund.id ||
+      !validChannelExternalId(refund.id, rules.refundKey) ||
       ids.has(refund.id) ||
       refund.amount <= 0 ||
       !Number.isFinite(refund.amount) ||
@@ -108,61 +122,4 @@ export function validateRefunds(order: OrderSnapshot, claims: RefundClaim[]) {
         'A previously credited refund changed or disappeared. Review the linked credit note.',
       );
   }
-}
-
-/**
- * Projects only source amounts and verified document links into the order dialog.
- */
-export function presentRefunds(
-  order: OrderSnapshot,
-  claims: RefundLink[],
-  issues: string[],
-  posted: boolean,
-): ChannelRefundDto[] | undefined {
-  if (!order.refunds?.length && !claims.length) return;
-  const refunds = (order.refunds ?? []).map(
-    /**
-     * Hide private allocations and the user who approved each claim.
-     */
-    ({ id, date, amount, paid }) => {
-      const claim = claims.find(
-        /**
-         * Match the store refund across all scan windows.
-         */
-        (entry) => entry.refundId === id,
-      );
-      if (
-        claim &&
-        (claim.creditAmount !== amount ||
-          claim.invoicesAmount !== 0 ||
-          claim.refundedAmount !== (claim.refundPaymentId ? amount : 0) ||
-          (claim.refundPaymentId &&
-            (claim.returnedAmount !== amount ||
-              claim.returnedCreditId !== claim.creditNoteId)))
-      ) {
-        issues.push(
-          'The linked credit or payment for refund #' +
-            id +
-            ' changed or was removed. Review the original documents.',
-        );
-      }
-      return {
-        id,
-        date,
-        amount,
-        paid,
-        creditNoteId: claim?.creditNoteId,
-        refundPaymentId: claim?.refundPaymentId ?? undefined,
-      };
-    },
-  );
-  if (posted && !issues.length) {
-    try {
-      validateRefunds(order, claims);
-    } catch (error) {
-      if (!(error instanceof ConflictException)) throw error;
-      issues.push(error.message);
-    }
-  }
-  return refunds;
 }

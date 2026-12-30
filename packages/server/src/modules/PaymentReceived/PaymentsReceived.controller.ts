@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { events } from '@/common/events/events';
 import type { Knex } from 'knex';
 import {
   Idempotent,
@@ -36,6 +38,7 @@ import {
   EditPaymentReceivedDto,
 } from './dtos/PaymentReceived.dto';
 import { AcceptType } from '@/constants/accept-type';
+import { attachmentContentDisposition } from '@/utils/attachment-content-disposition';
 import { PaymentReceivedResponseDto } from './dtos/PaymentReceivedResponse.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { PaymentReceivedStateResponseDto } from './dtos/PaymentReceivedStateResponse.dto';
@@ -72,7 +75,10 @@ import { SmsNotificationsFeatureGuard } from '../SMS/SmsNotificationsFeatureGuar
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class PaymentReceivesController {
-  constructor(private paymentReceivesApplication: PaymentReceivesApplication) {}
+  constructor(
+    private readonly eventPublisher: EventEmitter2,
+    private paymentReceivesApplication: PaymentReceivesApplication,
+  ) {}
 
   @Post(':id/mail')
   @RequirePermission(PaymentReceiveAction.Edit, AbilitySubject.PaymentReceive)
@@ -304,6 +310,7 @@ export class PaymentReceivesController {
     );
   }
 
+  /** Retrieves the payment in the requested JSON, HTML or PDF format. */
   @Get(':id')
   @RequirePermission(PaymentReceiveAction.View, AbilitySubject.PaymentReceive)
   @ApiOperation({ summary: 'Retrieves the payment received details.' })
@@ -337,7 +344,7 @@ export class PaymentReceivesController {
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': attachmentContentDisposition(filename),
       });
       res.send(pdfContent);
     } else if (acceptHeader?.includes(AcceptType.ApplicationTextHtml)) {
@@ -347,9 +354,12 @@ export class PaymentReceivesController {
         );
       return { htmlContent };
     } else {
-      return this.paymentReceivesApplication.getPaymentReceive(
-        paymentReceiveId,
-      );
+      const result =
+        await this.paymentReceivesApplication.getPaymentReceive(
+          paymentReceiveId,
+        );
+      await this.eventPublisher.emitAsync(events.paymentReceive.onViewed, {});
+      return result;
     }
   }
 }

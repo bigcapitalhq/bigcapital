@@ -101,6 +101,24 @@ export interface PdfDocument {
   filename: string;
 }
 
+/** Prefers the UTF-8 filename and falls back to the quoted name for older servers. */
+function getPdfFilename(disposition: string): string {
+  const encoded = disposition.match(
+    /(?:^|;)\s*filename\*\s*=\s*UTF-8'[^']*'([^;\s]+)/i,
+  )?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      // A malformed filename* should not prevent a valid PDF from opening.
+    }
+  }
+  return (
+    disposition.match(/(?:^|;)\s*filename\s*=\s*"([^"]+)"/i)?.[1] ??
+    "default.pdf"
+  );
+}
+
 /**
  * Extracts a PDF document (blob + filename) from an ApiResponse produced with
  * an `Accept: application/pdf` header. The raw-response middleware returns the
@@ -109,11 +127,10 @@ export interface PdfDocument {
  */
 export function toPdfDocument<T>(response: ApiResponse<T>): PdfDocument {
   const contentDisposition = response.headers.get("Content-Disposition") ?? "";
-  const filenameMatch = contentDisposition.match(/filename="(.+)"/);
 
   return {
     blob: response.data as unknown as Blob,
-    filename: filenameMatch?.[1] ?? "default.pdf",
+    filename: getPdfFilename(contentDisposition),
   };
 }
 

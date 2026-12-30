@@ -12,28 +12,32 @@ export class VendorCreditWarehousesValidateSubscriber {
   ) {}
 
   /**
-   * Validate warehouse existance of sale invoice once creating.
+   * Checks the warehouse assignments before creating a vendor credit.
    * @param {IVendorCreditCreatingPayload}
    */
-  @OnEvent(events.vendorCredit.onCreating)
+  @OnEvent(events.vendorCredit.onCreating, { suppressErrors: false })
   async validateVendorCreditWarehouseExistanceOnCreating({
     vendorCreditCreateDTO,
+    trx,
   }: IVendorCreditCreatingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       vendorCreditCreateDTO,
+      trx,
     );
   }
 
   /**
-   * Validate warehouse existance of sale invoice once editing.
+   * Checks the warehouse assignments before editing a vendor credit.
    * @param {IVendorCreditEditingPayload}
    */
-  @OnEvent(events.vendorCredit.onEditing)
+  @OnEvent(events.vendorCredit.onEditing, { suppressErrors: false })
   async validateSaleEstimateWarehouseExistanceOnEditing({
     vendorCreditDTO,
+    trx,
   }: IVendorCreditEditingPayload) {
     await this.warehouseDTOValidator.validateDTOWarehouseWhenActive(
       vendorCreditDTO,
+      trx,
     );
   }
 }

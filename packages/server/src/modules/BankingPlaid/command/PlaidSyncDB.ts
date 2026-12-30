@@ -1,7 +1,6 @@
-import * as R from 'ramda';
 import * as bluebird from 'bluebird';
 import * as uniqid from 'uniqid';
-import { entries, groupBy, isEmpty } from 'lodash';
+import { groupBy, isEmpty } from 'lodash';
 import {
   AccountBase as PlaidAccountBase,
   Item as PlaidItem,
@@ -14,6 +13,11 @@ import {
 } from '../utils';
 import { Knex } from 'knex';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ExcludeBankTransactionService } from '@/modules/BankingTransactionsExclude/commands/ExcludeBankTransaction.service';
+import {
+  categorizedBankChanges,
+  openBankChanges,
+} from './PlaidTransactionChanges';
 import { RemovePendingUncategorizedTransaction } from '../../BankingTransactions/commands/RemovePendingUncategorizedTransaction.service';
 import { CreateAccountService } from '../../Accounts/CreateAccount.service';
 import { Account } from '../../Accounts/models/Account.model';
@@ -21,6 +25,7 @@ import { events } from '@/common/events/events';
 import { PlaidItem as PlaidItemModel } from '../models/PlaidItem';
 import { IAccountCreateDTO } from '@/interfaces/Account';
 import { IPlaidTransactionsSyncedEventPayload } from '../types/BankingPlaid.types';
+import { CreateUncategorizedTransactionDTO } from '../../BankingCategorize/types/BankingCategorize.types';
 import { UncategorizedBankTransaction } from '../../BankingTransactions/models/UncategorizedBankTransaction';
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateUncategorizedTransactionService } from '@/modules/BankingCategorize/commands/CreateUncategorizedTransaction.service';
@@ -34,6 +39,7 @@ export class PlaidSyncDb {
     private readonly createAccountService: CreateAccountService,
     private readonly createUncategorizedTransaction: CreateUncategorizedTransactionService,
     private readonly removePendingTransaction: RemovePendingUncategorizedTransaction,
+    private readonly excludeTransaction: ExcludeBankTransactionService,
     private readonly eventPublisher: EventEmitter2,
 
     @Inject(Account.name)
@@ -82,14 +88,14 @@ export class PlaidSyncDb {
     item: PlaidItem,
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const transformToPlaidAccounts = R.curry(
-      transformPlaidAccountToCreateAccount,
-    )(item, institution);
-    const accountCreateDTOs = R.map(transformToPlaidAccounts)(plaidAccounts);
-
     await bluebird.map(
-      accountCreateDTOs,
-      (createAccountDTO: any) => this.syncBankAccount(createAccountDTO, trx),
+      plaidAccounts,
+      /** Sync each linked account within the item transaction. */
+      (account) =>
+        this.syncBankAccount(
+          transformPlaidAccountToCreateAccount(item, institution, account),
+          trx,
+        ),
       { concurrency: CONCURRENCY_ASYNC },
     );
   }
@@ -133,14 +139,41 @@ export class PlaidSyncDb {
   }
 
   /**
-   * Synsc the Plaid transactions to the system GL entries.
-   * @param {number} plaidAccountId - Plaid account ID.
-   * @param {PlaidTransaction[]} plaidTranasctions - Plaid transactions
-   * @return {Promise<void>}
+   * Lock rows before checking for categorization, exclusion and matching so a concurrent
+   * decision cannot be overwritten by the bank. Keep ambiguous legacy IDs untouched.
    */
-  public async syncAccountTranactions(
-    plaidAccountId: number,
-    plaidTranasctions: PlaidTransaction[],
+  private async lockTransactions(
+    ids: string[],
+    trx?: Knex.Transaction,
+  ): Promise<Map<string, UncategorizedBankTransaction | null>> {
+    const rows = await this.uncategorizedBankTransactionModel()
+      .query(trx)
+      .whereIn('plaidTransactionId', ids)
+      .orderBy('id')
+      .forUpdate()
+      .withGraphFetched('matchedBankTransactions')
+      .modifyGraph(
+        'matchedBankTransactions',
+        /** Read committed match links under the same lock as the feed. */
+        (matches) => matches.forUpdate(),
+      );
+    const byId = new Map<string, UncategorizedBankTransaction | null>();
+    for (const row of rows) {
+      const id = row.plaidTransactionId;
+      byId.set(id, byId.has(id) ? null : row);
+    }
+    return byId;
+  }
+
+  /**
+   * Syncs new and changed bank transactions for one Plaid account.
+   * @param plaidAccountId - Plaid account ID.
+   * @param plaidTransactions - Plaid transactions.
+   * @param trx - The transaction holding the Plaid item lock.
+   */
+  private async syncAccountTransactions(
+    plaidAccountId: string,
+    plaidTransactions: PlaidTransaction[],
     trx?: Knex.Transaction,
   ): Promise<void> {
     const batch = uniqid();
@@ -149,80 +182,134 @@ export class PlaidSyncDb {
       .findOne({ plaidAccountId })
       .throwIfNotFound();
 
-    // Transformes the Plaid transactions to cashflow create DTOs.
-    const transformTransaction = R.curry(transformPlaidTrxsToCashflowCreate)(
-      cashflowAccount.id,
-    );
-    const uncategorizedTransDTOs =
-      R.map(transformTransaction)(plaidTranasctions);
-
-    // Creating account transaction queue.
-    await bluebird.map(
-      uncategorizedTransDTOs,
-      (uncategoriedDTO) =>
-        this.createUncategorizedTransaction.create(
-          { ...uncategoriedDTO, batch },
+    /*
+     * Transform the Plaid transactions to cashflow create DTOs, one per Plaid
+     * transaction id. The last one wins, since modified transactions come after
+     * the added ones.
+     */
+    const incoming = new Map<string, CreateUncategorizedTransactionDTO>();
+    for (const transaction of plaidTransactions) {
+      incoming.set(
+        transaction.transaction_id,
+        transformPlaidTrxsToCashflowCreate(cashflowAccount.id, transaction),
+      );
+    }
+    /*
+     * Plaid delivers a transaction again when it is modified, and also when
+     * its cursor did not move yet, so the stored ones are updated in place.
+     */
+    const stored = await this.lockTransactions([...incoming.keys()], trx);
+    let inserted = false;
+    for (const [id, dto] of incoming) {
+      const row = stored.get(id);
+      if (row === undefined) {
+        const created = await this.createUncategorizedTransaction.create(
+          { ...dto, batch },
           trx,
-        ),
-      { concurrency: 1 },
-    );
-    // Triggers `onPlaidTransactionsSynced` event.
-    await this.eventPublisher.emitAsync(events.plaid.onTransactionsSynced, {
-      plaidAccountId,
-      batch,
-      trx,
-    } as IPlaidTransactionsSyncedEventPayload);
+        );
+        // A concurrent insert may have returned a row belonging to another batch.
+        if (created.batch === batch) {
+          inserted = true;
+        }
+      } else if (row?.accountId === cashflowAccount.id) {
+        await this.updateSyncedTransaction(row, dto, trx);
+      }
+    }
+    // Trigger `onPlaidTransactionsSynced` only when there is a new batch to recognize.
+    if (inserted) {
+      await this.eventPublisher.emitAsync(events.plaid.onTransactionsSynced, {
+        plaidAccountId,
+        batch,
+        trx,
+      } satisfies IPlaidTransactionsSyncedEventPayload);
+    }
   }
 
   /**
-   * Syncs the accounts transactions in paraller under controlled concurrency.
-   * @param {PlaidTransaction[]} plaidTransactions
-   * @return {Promise<void>}
+   * Update an open transaction or record a correction alongside a categorized
+   * transaction, leaving matched and excluded transactions untouched.
+   * @param stored - Locked feed row.
+   * @param incoming - Latest values, or null when removed by Plaid.
+   * @param trx - Knex transaction.
+   */
+  private async updateSyncedTransaction(
+    stored: UncategorizedBankTransaction,
+    incoming: CreateUncategorizedTransactionDTO | null,
+    trx?: Knex.Transaction,
+  ): Promise<void> {
+    if (stored.excludedAt || stored.matchedBankTransactions?.length) return;
+
+    const categorized =
+      stored.categorized ||
+      stored.categorizeRefId != null ||
+      stored.categorizeRefType != null;
+    if (!categorized && !incoming) {
+      if (stored.pending) {
+        await this.removePendingTransaction.removePendingTransaction(
+          stored.id,
+          trx,
+        );
+      } else {
+        await this.excludeTransaction.excludeBankTransaction(stored.id, trx);
+      }
+      return;
+    }
+
+    const changes = categorized
+      ? categorizedBankChanges(stored, incoming)
+      : openBankChanges(stored, incoming);
+    if (isEmpty(changes)) return;
+
+    await this.uncategorizedBankTransactionModel()
+      .query(trx)
+      .findById(stored.id)
+      .patch(changes);
+    /*
+     * Pending transactions are not counted in the account's uncategorized
+     * transactions, so a change of the pending flag changes the count.
+     */
+    if (changes.pending !== undefined && changes.pending !== !!stored.pending) {
+      await this.accountModel()
+        .query(trx)
+        .findById(stored.accountId)
+        .increment('uncategorizedTransactions', changes.pending ? -1 : 1);
+    }
+  }
+
+  /**
+   * Syncs the accounts transactions in parallel under controlled concurrency.
+   * @param plaidAccountsTransactions - Plaid transactions.
    */
   public async syncAccountsTransactions(
     plaidAccountsTransactions: PlaidTransaction[],
     trx?: Knex.Transaction,
   ): Promise<void> {
-    const groupedTrnsxByAccountId = entries(
-      groupBy(plaidAccountsTransactions, 'account_id'),
-    );
+    const byAccount = groupBy(plaidAccountsTransactions, 'account_id');
     await bluebird.map(
-      groupedTrnsxByAccountId,
-      ([plaidAccountId, plaidTransactions]: [number, PlaidTransaction[]]) => {
-        return this.syncAccountTranactions(
-          plaidAccountId,
-          plaidTransactions,
-          trx,
-        );
-      },
+      Object.entries(byAccount),
+      /** Process one group within the item sync transaction. */
+      ([plaidAccountId, plaidTransactions]) =>
+        this.syncAccountTransactions(plaidAccountId, plaidTransactions, trx),
       { concurrency: CONCURRENCY_ASYNC },
     );
   }
 
   /**
-   * Syncs the removed Plaid transactions ids from the cashflow system transactions.
-   * @param {string[]} plaidTransactionsIds - Plaid Transactions IDs.
+   * Apply Plaid removals under the same eligibility checks as modified rows.
+   * @param plaidTransactionIds - Plaid transaction IDs.
    */
   public async syncRemoveTransactions(
-    plaidTransactionsIds: string[],
+    plaidTransactionIds: string[],
     trx?: Knex.Transaction,
   ) {
-    const uncategorizedTransactions =
-      await this.uncategorizedBankTransactionModel()
-        .query(trx)
-        .whereIn('plaidTransactionId', plaidTransactionsIds);
-    const uncategorizedTransactionsIds = uncategorizedTransactions.map(
-      (trans) => trans.id,
-    );
-    await bluebird.map(
-      uncategorizedTransactionsIds,
-      (uncategorizedTransactionId: number) =>
-        this.removePendingTransaction.removePendingTransaction(
-          uncategorizedTransactionId,
-          trx,
-        ),
-      { concurrency: CONCURRENCY_ASYNC },
-    );
+    if (!plaidTransactionIds.length) return;
+    const ids = [...new Set(plaidTransactionIds)];
+    const stored = await this.lockTransactions(ids, trx);
+    for (const id of ids) {
+      // MariaDB can return extra rows when IDs differ only by trailing spaces.
+      const row = stored.get(id);
+      if (row) await this.updateSyncedTransaction(row, null, trx);
+    }
   }
 
   /**

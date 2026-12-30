@@ -4810,7 +4810,17 @@
         ],
         "responses": {
           "200": {
-            "description": "The receivable sale invoices have been successfully retrieved."
+            "description": "The receivable sale invoices have been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceivableSaleInvoiceDto"
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "The customer not found."
@@ -16972,6 +16982,112 @@
         ]
       }
     },
+    "/api/banking/categorize/{uncategorizedTransactionId}/bank-update": {
+      "get": {
+        "operationId": "BankUpdateController_review",
+        "summary": "Review bank changes to a categorized transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uncategorizedTransactionId",
+            "required": true,
+            "in": "path",
+            "description": "ID of any bank feed row linked to the categorized posting.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankUpdateReviewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      },
+      "post": {
+        "operationId": "BankUpdateController_resolve",
+        "summary": "Keep the original posting or apply the reviewed corrections.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uncategorizedTransactionId",
+            "required": true,
+            "in": "path",
+            "description": "ID of any bank feed row linked to the categorized posting.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveBankUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The bank changes were resolved."
+          },
+          "409": {
+            "description": "The posting or bank update changed during review."
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      }
+    },
     "/api/banking/transactions": {
       "get": {
         "operationId": "BankingTransactionsController_getBankAccountTransactions",
@@ -17047,8 +17163,11 @@
                       "$ref": "#/components/schemas/PaginatedResponseDto"
                     },
                     {
+                      "required": [
+                        "transactions"
+                      ],
                       "properties": {
-                        "data": {
+                        "transactions": {
                           "type": "array",
                           "items": {
                             "$ref": "#/components/schemas/BankTransactionResponseDto"
@@ -17902,6 +18021,631 @@
         },
         "tags": [
           "Bank Rules"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports": {
+      "post": {
+        "operationId": "BankStatementDraftController_upload",
+        "summary": "Upload a bank statement for background extraction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      },
+      "get": {
+        "operationId": "BankStatementDraftController_list",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Return drafts older than this draft ID.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankStatementDraftDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}": {
+      "get": {
+        "operationId": "BankStatementDraftController_status",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      },
+      "delete": {
+        "operationId": "BankStatementDraftController_cancel",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/document": {
+      "get": {
+        "operationId": "BankStatementDraftController_document",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/rows": {
+      "get": {
+        "operationId": "BankStatementDraftController_review",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementDraftRowsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      },
+      "patch": {
+        "operationId": "BankStatementDraftController_save",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankStatementRowEditsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementDraftRowsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/post": {
+      "post": {
+        "operationId": "BankStatementDraftController_post",
+        "summary": "Post reviewed statement rows and return the original receipt on retry.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostBankStatementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementReceiptDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The revision, selection or draft status changed."
+          },
+          "422": {
+            "description": "The selected rows or statement currency require review."
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/{importId}/retry": {
+      "post": {
+        "operationId": "BankStatementDraftController_retry",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
+        ]
+      }
+    },
+    "/api/banking/accounts/{accountId}/statement-imports/extract": {
+      "post": {
+        "operationId": "BankStatementOCRImportController_extract",
+        "summary": "Extract a PDF, JPEG or PNG bank statement for review without posting it.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementOCRPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bank Statement OCR Import"
         ]
       }
     },
@@ -29501,6 +30245,188 @@
         ]
       }
     },
+    "/api/sales-channels/woocommerce/records": {
+      "get": {
+        "operationId": "SalesChannelsController_getRecords",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "required": false,
+            "in": "query",
+            "description": "Required when more than one store exists.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "ready",
+                "waiting",
+                "review",
+                "posted",
+                "excluded"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "number",
+                "date",
+                "method",
+                "total",
+                "refundTotal",
+                "status"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "selectableOnly",
+            "required": false,
+            "in": "query",
+            "description": "Limit bulk selection to unposted orders.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesChannelRecordsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
+    "/api/sales-channels/woocommerce/mapping-options": {
+      "get": {
+        "operationId": "SalesChannelsController_getMappingOptions",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "required": false,
+            "in": "query",
+            "description": "Required when more than one store exists.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelMappingOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sales channels"
+        ]
+      }
+    },
     "/api/sales-channels/woocommerce/status": {
       "post": {
         "operationId": "SalesChannelsController_changeStatus",
@@ -37709,6 +38635,66 @@
           "dueDate",
           "entries",
           "attachments"
+        ]
+      },
+      "ReceivableSaleInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "The unique identifier of the sale invoice",
+            "example": 1
+          },
+          "invoiceNo": {
+            "type": "string",
+            "description": "The invoice number",
+            "example": "INV-001"
+          },
+          "customerId": {
+            "type": "number",
+            "description": "The ID of the customer",
+            "example": 1
+          },
+          "balance": {
+            "type": "number",
+            "description": "The balance of the invoice",
+            "example": 1000
+          },
+          "paymentAmount": {
+            "type": "number",
+            "description": "The amount paid",
+            "example": 500
+          },
+          "dueAmount": {
+            "type": "number",
+            "description": "The due amount remaining to be paid",
+            "example": 500
+          },
+          "invoiceDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2023-01-01"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "branchId": {
+            "type": "number",
+            "nullable": true,
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "invoiceNo",
+          "customerId",
+          "balance",
+          "paymentAmount",
+          "dueAmount",
+          "invoiceDate",
+          "currencyCode",
+          "branchId"
         ]
       },
       "SaleInvoiceWriteoffDto": {
@@ -48060,6 +49046,283 @@
           "uncategorizedTransactionIds"
         ]
       },
+      "CategorizeBankTransactionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date of the bank transaction",
+            "example": "2023-01-01"
+          },
+          "creditAccountId": {
+            "type": "number",
+            "description": "ID of the credit account associated with this transaction",
+            "example": 1001
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Optional external reference number",
+            "example": "REF-001"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "description": "Optional transaction number or reference",
+            "example": "TRX-001"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
+            "example": "deposit"
+          },
+          "exchangeRate": {
+            "type": "number",
+            "description": "Exchange rate for currency conversion",
+            "default": 1,
+            "example": 1.15
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code for the transaction",
+            "example": "USD"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the bank transaction",
+            "example": "Monthly rent payment"
+          },
+          "branchId": {
+            "type": "number",
+            "description": "ID of the branch where the transaction occurred",
+            "example": 101
+          }
+        },
+        "required": [
+          "date",
+          "creditAccountId",
+          "transactionType"
+        ]
+      },
+      "BankUpdateValueDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Signed bank amount, negative for withdrawals."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "resolved": {
+            "type": "boolean",
+            "description": "The user kept the original posting for this revision."
+          }
+        },
+        "required": [
+          "version",
+          "amount",
+          "date",
+          "currencyCode",
+          "removed",
+          "resolved"
+        ]
+      },
+      "BankUpdateRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "update": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankUpdateValueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "date",
+          "amount",
+          "currencyCode",
+          "update"
+        ]
+      },
+      "BankUpdatePostingDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date of the bank transaction",
+            "example": "2023-01-01"
+          },
+          "creditAccountId": {
+            "type": "number",
+            "description": "ID of the credit account associated with this transaction",
+            "example": 1001
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Optional external reference number",
+            "example": "REF-001"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "description": "Optional transaction number or reference",
+            "example": "TRX-001"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
+            "example": "deposit"
+          },
+          "exchangeRate": {
+            "type": "number",
+            "description": "Exchange rate for currency conversion",
+            "default": 1,
+            "example": 1.15
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code for the transaction",
+            "example": "USD"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the bank transaction",
+            "example": "Monthly rent payment"
+          },
+          "branchId": {
+            "type": "number",
+            "description": "ID of the branch where the transaction occurred",
+            "example": 101
+          },
+          "creditAccountName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "date",
+          "creditAccountId",
+          "transactionType",
+          "creditAccountName"
+        ]
+      },
+      "BankUpdateReviewDto": {
+        "type": "object",
+        "properties": {
+          "postingId": {
+            "type": "number"
+          },
+          "accountId": {
+            "type": "number"
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true
+          },
+          "reconciliationId": {
+            "type": "number",
+            "nullable": true
+          },
+          "reconciliationAccountId": {
+            "type": "number",
+            "nullable": true
+          },
+          "reconciliationAccountName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "canRecategorize": {
+            "type": "boolean"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/BankUpdatePostingDto"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankUpdateRowDto"
+            }
+          }
+        },
+        "required": [
+          "postingId",
+          "accountId",
+          "accountName",
+          "reconciliationId",
+          "reconciliationAccountId",
+          "reconciliationAccountName",
+          "isLocked",
+          "canRecategorize",
+          "posting",
+          "rows"
+        ]
+      },
+      "ResolveBankUpdateDto": {
+        "type": "object",
+        "properties": {
+          "postingId": {
+            "type": "number"
+          },
+          "versions": {
+            "description": "Unresolved revisions in feed row order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "apply"
+            ]
+          },
+          "posting": {
+            "$ref": "#/components/schemas/CategorizeBankTransactionDto"
+          }
+        },
+        "required": [
+          "postingId",
+          "versions",
+          "action"
+        ]
+      },
       "BankTransactionResponseDto": {
         "type": "object",
         "properties": {
@@ -48154,10 +49417,19 @@
             "description": "Whether this ledger line has been reconciled",
             "example": false
           },
+          "hasBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
+          "hasAcknowledgedBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
-            "description": "ID of the uncategorized transaction",
-            "example": 67890
+            "description": "Source feed row ID, or null for a manual entry",
+            "example": 67890,
+            "nullable": true
           }
         },
         "required": [
@@ -48179,6 +49451,8 @@
           "status",
           "formattedStatus",
           "isReconciled",
+          "hasBankUpdate",
+          "hasAcknowledgedBankUpdate",
           "uncategorizedTransactionId"
         ]
       },
@@ -48309,6 +49583,14 @@
             "type": "boolean",
             "example": false
           },
+          "hasBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
+          "hasAcknowledgedBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "example": 12,
@@ -48349,6 +49631,8 @@
           "transactionNumber",
           "status",
           "isReconciled",
+          "hasBankUpdate",
+          "hasAcknowledgedBankUpdate",
           "uncategorizedTransactionId",
           "cashflowAccountId",
           "creditAccountId",
@@ -49137,6 +50421,640 @@
           "assignAccountId",
           "assignPayee",
           "assignMemo"
+        ]
+      },
+      "BankStatementOCRUsageDto": {
+        "type": "object",
+        "properties": {
+          "credits": {
+            "type": "number",
+            "nullable": true
+          },
+          "extractCredits": {
+            "type": "number",
+            "nullable": true
+          },
+          "parseCredits": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "credits",
+          "extractCredits",
+          "parseCredits"
+        ]
+      },
+      "BankStatementDraftDto": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "statementStartDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "statementEndDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "openingBalance": {
+            "type": "number",
+            "nullable": true
+          },
+          "closingBalance": {
+            "type": "number",
+            "nullable": true
+          },
+          "usage": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankStatementOCRUsageDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "accountId": {
+            "type": "number"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "isRepeatedFile": {
+            "type": "boolean",
+            "description": "The same user already uploaded this file for this bank account within the retention period."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploaded",
+              "queued",
+              "scanning",
+              "ready",
+              "posted",
+              "failed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "rowCount": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "batch": {
+            "type": "string",
+            "nullable": true
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "postedCount": {
+            "type": "number"
+          },
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "QUEUE_FAILED",
+              "SCAN_FAILED",
+              "SAVE_SCAN_FAILED"
+            ],
+            "nullable": true,
+            "description": "Stable identifier for a known scan failure, for localization."
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bankName",
+          "currencyCode",
+          "statementStartDate",
+          "statementEndDate",
+          "openingBalance",
+          "closingBalance",
+          "usage",
+          "id",
+          "accountId",
+          "fileName",
+          "isRepeatedFile",
+          "status",
+          "rowCount",
+          "revision",
+          "batch",
+          "postedAt",
+          "postedCount",
+          "errorCode",
+          "errorMessage",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "BankStatementOCRCellsDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "referenceNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "deposit": {
+            "type": "string",
+            "nullable": true
+          },
+          "withdrawal": {
+            "type": "string",
+            "nullable": true
+          },
+          "credit": {
+            "type": "string",
+            "nullable": true
+          },
+          "debit": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "date",
+          "description",
+          "referenceNo",
+          "deposit",
+          "withdrawal",
+          "credit",
+          "debit",
+          "amount",
+          "balance"
+        ]
+      },
+      "BankStatementDraftRowDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "referenceNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Positive for deposits and negative for withdrawals. Unresolved amounts are null."
+          },
+          "balance": {
+            "type": "number",
+            "nullable": true
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rawData": {
+            "$ref": "#/components/schemas/BankStatementOCRCellsDto"
+          },
+          "pageNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "First cited page, starting at 1."
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "Lowest available confidence across populated cells, from 0 to 1."
+          },
+          "id": {
+            "type": "number"
+          },
+          "rowIndex": {
+            "type": "number"
+          },
+          "isExcluded": {
+            "type": "boolean"
+          },
+          "isDuplicate": {
+            "type": "boolean"
+          },
+          "duplicateReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isSelected": {
+            "type": "boolean",
+            "description": "Included by default after exclusions and duplicate detection."
+          },
+          "validationErrors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "description",
+          "referenceNo",
+          "amount",
+          "balance",
+          "issues",
+          "rawData",
+          "pageNumber",
+          "confidence",
+          "id",
+          "rowIndex",
+          "isExcluded",
+          "isDuplicate",
+          "duplicateReasons",
+          "isSelected",
+          "validationErrors",
+          "warnings"
+        ]
+      },
+      "BankStatementReviewSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalDeposits": {
+            "type": "number"
+          },
+          "totalWithdrawals": {
+            "type": "number"
+          },
+          "selectedCount": {
+            "type": "number"
+          },
+          "skippedCount": {
+            "type": "number"
+          },
+          "duplicateCount": {
+            "type": "number"
+          },
+          "balanceDifference": {
+            "type": "number",
+            "nullable": true,
+            "description": "Opening balance plus all corrected rows minus closing balance, including skipped rows."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canPost": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "totalDeposits",
+          "totalWithdrawals",
+          "selectedCount",
+          "skippedCount",
+          "duplicateCount",
+          "balanceDifference",
+          "errors",
+          "warnings",
+          "canPost"
+        ]
+      },
+      "BankStatementDraftRowsDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankStatementDraftRowDto"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/BankStatementReviewSummaryDto"
+          }
+        },
+        "required": [
+          "revision",
+          "rows",
+          "summary"
+        ]
+      },
+      "BankStatementRowEditDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Omit the ID to append a missing row."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Required for a new row."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 16000
+          },
+          "referenceNo": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "amount": {
+            "type": "number",
+            "description": "Signed nonzero transaction amount. Required for a new row.",
+            "multipleOf": 0.001
+          },
+          "balance": {
+            "type": "number",
+            "multipleOf": 0.001
+          },
+          "isExcluded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BankStatementRowEditsDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "Revision shown when the draft was loaded."
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankStatementRowEditDto"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "rows"
+        ]
+      },
+      "PostBankStatementDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The exact draft revision reviewed by the uploader."
+          },
+          "confirmedDuplicateRowIds": {
+            "uniqueItems": true,
+            "description": "Include these suspected duplicate rows. Other duplicates are skipped.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "PostedStatementTransactionDto": {
+        "type": "object",
+        "properties": {
+          "rowId": {
+            "type": "number"
+          },
+          "transactionId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rowId",
+          "transactionId"
+        ]
+      },
+      "BankStatementReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "accountId": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "posted"
+            ]
+          },
+          "batch": {
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "postedCount": {
+            "type": "number"
+          },
+          "skippedCount": {
+            "type": "number"
+          },
+          "totalDeposits": {
+            "type": "number"
+          },
+          "totalWithdrawals": {
+            "type": "number"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostedStatementTransactionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "revision",
+          "status",
+          "batch",
+          "postedAt",
+          "postedCount",
+          "skippedCount",
+          "totalDeposits",
+          "totalWithdrawals",
+          "transactions"
+        ]
+      },
+      "BankStatementOCRTransactionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "referenceNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Positive for deposits and negative for withdrawals. Unresolved amounts are null."
+          },
+          "balance": {
+            "type": "number",
+            "nullable": true
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rawData": {
+            "$ref": "#/components/schemas/BankStatementOCRCellsDto"
+          },
+          "pageNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "First cited page, starting at 1."
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "Lowest available confidence across populated cells, from 0 to 1."
+          }
+        },
+        "required": [
+          "date",
+          "description",
+          "referenceNo",
+          "amount",
+          "balance",
+          "issues",
+          "rawData",
+          "pageNumber",
+          "confidence"
+        ]
+      },
+      "BankStatementOCRPreviewDto": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "statementStartDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "statementEndDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "openingBalance": {
+            "type": "number",
+            "nullable": true
+          },
+          "closingBalance": {
+            "type": "number",
+            "nullable": true
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankStatementOCRTransactionDto"
+            }
+          },
+          "usage": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankStatementOCRUsageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bankName",
+          "currencyCode",
+          "statementStartDate",
+          "statementEndDate",
+          "openingBalance",
+          "closingBalance",
+          "transactions",
+          "usage"
         ]
       },
       "GetExcludedBankTransactionResponseDto": {
@@ -59195,164 +61113,6 @@
           "confirmNonInventory"
         ]
       },
-      "ChannelRefundDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "paid": {
-            "type": "boolean",
-            "description": "The provider confirms a return of funds."
-          },
-          "creditNoteId": {
-            "type": "number"
-          },
-          "refundPaymentId": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "date",
-          "amount",
-          "paid"
-        ]
-      },
-      "ChannelLineDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "rateId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "description",
-          "quantity",
-          "amount",
-          "tax"
-        ]
-      },
-      "ChannelRecordDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "customerId": {
-            "type": "number",
-            "description": "Customer matched for this order instead of the shared mapping."
-          },
-          "orderId": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string"
-          },
-          "sourceStatus": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "total": {
-            "type": "number"
-          },
-          "tax": {
-            "type": "number"
-          },
-          "refundTotal": {
-            "type": "number"
-          },
-          "refunds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRefundDto"
-            }
-          },
-          "method": {
-            "type": "string"
-          },
-          "transactionId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          },
-          "issues": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelLineDto"
-            }
-          },
-          "invoiceId": {
-            "type": "number"
-          },
-          "paymentId": {
-            "type": "number"
-          },
-          "canUndo": {
-            "type": "boolean",
-            "description": "The operator may undo this posting after confirmation."
-          },
-          "undoBlockedReason": {
-            "type": "string",
-            "description": "A known reason this posting cannot be undone."
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "number",
-          "sourceStatus",
-          "status",
-          "date",
-          "currency",
-          "total",
-          "tax",
-          "refundTotal",
-          "method",
-          "transactionId",
-          "revision",
-          "issues",
-          "lines"
-        ]
-      },
       "SalesChannelDto": {
         "type": "object",
         "properties": {
@@ -59428,12 +61188,6 @@
           },
           "mappings": {
             "$ref": "#/components/schemas/ChannelMappingsDto"
-          },
-          "records": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChannelRecordDto"
-            }
           }
         },
         "required": [
@@ -59448,8 +61202,7 @@
           "name",
           "currency",
           "canPost",
-          "version",
-          "records"
+          "version"
         ]
       },
       "WooCommercePreferencesDto": {
@@ -59544,6 +61297,215 @@
           "flowId",
           "verifier",
           "approved"
+        ]
+      },
+      "ChannelRefundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "The provider confirms a return of funds."
+          },
+          "creditNoteId": {
+            "type": "number"
+          },
+          "refundPaymentId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "paid"
+        ]
+      },
+      "ChannelLineDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "rateId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description",
+          "quantity",
+          "amount",
+          "tax"
+        ]
+      },
+      "ChannelRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "customerId": {
+            "type": "number",
+            "description": "Customer matched for this order instead of the shared mapping."
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "waiting",
+              "review",
+              "posted",
+              "excluded"
+            ]
+          },
+          "date": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "refundTotal": {
+            "type": "number"
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRefundDto"
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelLineDto"
+            }
+          },
+          "invoiceId": {
+            "type": "number"
+          },
+          "paymentId": {
+            "type": "number"
+          },
+          "canUndo": {
+            "type": "boolean",
+            "description": "The operator may undo this posting after confirmation."
+          },
+          "undoBlockedReason": {
+            "type": "string",
+            "description": "A known reason this posting cannot be undone."
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "sourceStatus",
+          "status",
+          "date",
+          "currency",
+          "total",
+          "tax",
+          "refundTotal",
+          "method",
+          "transactionId",
+          "revision",
+          "issues",
+          "lines"
+        ]
+      },
+      "SalesChannelRecordsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "description": "Pagination metadata",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Pagination"
+              }
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRecordDto"
+            }
+          }
+        },
+        "required": [
+          "pagination",
+          "data"
+        ]
+      },
+      "ChannelMappingOptionsDto": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rateIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "methods",
+          "rateIds"
         ]
       },
       "ChannelStatusDto": {

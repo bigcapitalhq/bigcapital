@@ -19,7 +19,10 @@ for (const [form, contact] of [
       name,
     );
     await drawer.getByTestId(`${contact}-display-name-select`).click();
-    await page.getByRole('menuitem', { name, exact: true }).click();
+    const displayNameOption = page.getByRole('menuitem', { name, exact: true });
+    await displayNameOption.click();
+    // The drawer's menu can linger in its portal and match the form's contact option.
+    await expect(displayNameOption).toBeHidden();
 
     await page.route(
       `**/api/${contact}s?*`,

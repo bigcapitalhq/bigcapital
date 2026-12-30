@@ -21,6 +21,10 @@ export class SalesChannelRecord extends BaseModel {
   actionBy: number | null;
   actionAt: Date | null;
 
+  invoice?: SaleInvoice | null;
+  payment?: PaymentReceived | null;
+  allocation?: PaymentReceivedEntry | null;
+
   /**
    * Identifies the tenant's order register table.
    */

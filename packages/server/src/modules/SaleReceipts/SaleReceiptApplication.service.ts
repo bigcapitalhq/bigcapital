@@ -160,7 +160,7 @@ export class SaleReceiptApplication {
    * @param {number} saleReceiptId
    */
   public getSaleReceiptPdf(saleReceiptId: number) {
-    return this.getSaleReceiptPdfService.saleReceiptPdf(saleReceiptId);
+    return this.getSaleReceiptPdfService.downloadSaleReceiptPdf(saleReceiptId);
   }
 
   /**

@@ -51,7 +51,7 @@ export class CreateVendorCreditService {
     });
     // Retrieve the given vendor or throw not found service error.
     const vendor = await this.vendorModel()
-      .query()
+      .query(trx)
       .findById(vendorCreditCreateDTO.vendorId)
       .throwIfNotFound();
 
@@ -69,6 +69,8 @@ export class CreateVendorCreditService {
       await this.vendorCreditDTOTransformService.transformCreateEditDTOToModel(
         vendorCreditCreateDTO,
         vendor.currencyCode,
+        undefined,
+        trx,
       );
     // Saves the vendor credit transactions under UOW environment.
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
