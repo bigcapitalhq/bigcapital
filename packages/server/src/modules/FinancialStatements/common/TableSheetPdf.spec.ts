@@ -198,16 +198,28 @@ const closingRowsTable = (): ITableData => ({
  */
 const readBodyRows = (html: string): string[][] =>
   [...html.matchAll(/<tr class="(row-[^"]*)"[^>]*>(.*?)<\/tr>/gs)].map(
+    /**
+     * Reads the row classes and the cell values of the matched body row.
+     */
     ([, rowClass, cells]) => [
       rowClass
         .split(' ')
-        .filter((name) => name.startsWith('row-'))
+        .filter(
+          /**
+           * Keeps only the row type and row id classes.
+           */
+          (name) => name.startsWith('row-'),
+        )
         .join(' '),
       ...[
         ...cells.matchAll(
           /<td class="([^"]*)"[^>]*><span>(.*?)<\/span><\/td>/gs,
         ),
       ].map(
+        /**
+         * Reads the cell value, with indentation spans as "> " and a "red:"
+         * prefix for negative amounts.
+         */
         ([, cellClass, value]) =>
           (cellClass.includes('is-negative-amount') ? 'red:' : '') +
           value.replaceAll('<span style="padding-left: 15px;"></span>', '> '),
@@ -452,6 +464,9 @@ describe('TableSheetPdf', () => {
     });
   });
 
+  /**
+   * Verifies that the PDF blanks the parent amounts a closing row repeats.
+   */
   describe('parent amounts repeated by a closing row', () => {
     /** Only the repeated amounts go; classes, order and labels stay. */
     it('blanks them and keeps the row classes, cells and indentation', async () => {
@@ -475,7 +490,14 @@ describe('TableSheetPdf', () => {
     it('marks only the remaining negative amounts in red', async () => {
       const html = await renderPdfHtml(undefined, true, closingRowsTable());
 
-      expect(readBodyRows(html).map(([, , ...amounts]) => amounts)).toEqual([
+      expect(
+        readBodyRows(html).map(
+          /**
+           * Drops the row class and the label, keeping the amount cells.
+           */
+          ([, , ...amounts]) => amounts,
+        ),
+      ).toEqual([
         ['red:-$10.00', ''],
         ['red:-$20.00', 'red:-$30.00'],
         ['', ''],

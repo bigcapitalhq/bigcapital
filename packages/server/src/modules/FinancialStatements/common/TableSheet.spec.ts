@@ -12,7 +12,12 @@ const row = (
   children?: ITableRow[],
 ): ITableRow => ({
   rowTypes,
-  cells: values.map((value, index) => ({ key: `column-${index}`, value })),
+  cells: values.map(
+    /**
+     * Builds the cell of the value, keyed by its column position.
+     */
+    (value, index) => ({ key: `column-${index}`, value }),
+  ),
   ...(children ? { children } : {}),
 });
 
@@ -20,7 +25,12 @@ const row = (
  * Builds a report table with a column for each cell of its first row.
  */
 const tableOf = (rows: ITableRow[]): ITableData => ({
-  columns: rows[0].cells.map(({ key }) => ({ key, label: key })),
+  columns: rows[0].cells.map(
+    /**
+     * Builds a column labelled by the key of the cell.
+     */
+    ({ key }) => ({ key, label: key }),
+  ),
   rows,
 });
 
@@ -33,7 +43,12 @@ const exportCsvRows = (rows: ITableRow[]): string[][] =>
     .trimEnd()
     .split('\n')
     .slice(1)
-    .map((line) => line.split(','));
+    .map(
+      /**
+       * Splits the CSV line into its cells.
+       */
+      (line) => line.split(','),
+    );
 
 /**
  * Builds a nested statement with two periods and a percentage column, whose
@@ -128,6 +143,9 @@ describe('TableSheet', () => {
     expect(header).toEqual('Account,Debit');
   });
 
+  /**
+   * Verifies that the exports blank the parent amounts a closing row repeats.
+   */
   describe('parent amounts repeated by a closing row', () => {
     /** Every depth and amount column is blanked, and nothing else changes. */
     it('blanks them at every depth and in every amount column', () => {
@@ -238,17 +256,27 @@ describe('TableSheet', () => {
       const rows = exportCsvRows([
         {
           rowTypes: ['ACCOUNTS'],
-          cells: ['Income', '20.00', '20.00'].map((value, index) => ({
-            key: keys[index],
-            value,
-          })),
+          cells: ['Income', '20.00', '20.00'].map(
+            /**
+             * Builds the cell of the value under the key of its column.
+             */
+            (value, index) => ({
+              key: keys[index],
+              value,
+            }),
+          ),
           children: [
             {
               rowTypes: ['TOTAL'],
-              cells: ['Total Income', '20.00', '40.00'].map((value, index) => ({
-                key: keys[index],
-                value,
-              })),
+              cells: ['Total Income', '20.00', '40.00'].map(
+                /**
+                 * Builds the cell of the value under the key of its column.
+                 */
+                (value, index) => ({
+                  key: keys[index],
+                  value,
+                }),
+              ),
             },
           ],
         },

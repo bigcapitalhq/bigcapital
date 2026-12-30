@@ -30,7 +30,12 @@ const CLOSING_ROW_TYPES = ['TOTAL', 'CLOSING_BALANCE', 'CLOSING_ENTRY'];
  * Detects whether the row closes its parent group, such as a total row.
  */
 const isClosingRow = (row: ITableRow): boolean =>
-  !!row.rowTypes?.some((rowType) => CLOSING_ROW_TYPES.includes(rowType));
+  !!row.rowTypes?.some(
+    /**
+     * Detects whether the row type closes a group.
+     */
+    (rowType) => CLOSING_ROW_TYPES.includes(rowType),
+  );
 
 /**
  * Blanks the parent amounts that a closing row repeats in the same column, as
@@ -38,24 +43,38 @@ const isClosingRow = (row: ITableRow): boolean =>
  * given rows are not modified.
  */
 export const blankRepeatedParentAmounts = (rows: ITableRow[]): ITableRow[] =>
-  rows.map((row) => {
-    if (isEmpty(row.children)) return row;
+  rows.map(
+    /**
+     * Blanks the repeated amounts of the row and of its children.
+     */
+    (row) => {
+      if (isEmpty(row.children)) return row;
 
-    const closingRows = row.children.filter(isClosingRow);
+      const closingRows = row.children.filter(isClosingRow);
 
-    return {
-      ...row,
-      // The first cell is the row label. Cells are matched by position because
-      // comparison columns can share the same key.
-      cells: row.cells.map((cell, index) =>
-        index > 0 &&
-        closingRows.some(({ cells }) => cells[index]?.value === cell.value)
-          ? { ...cell, value: '' }
-          : cell,
-      ),
-      children: blankRepeatedParentAmounts(row.children),
-    };
-  });
+      return {
+        ...row,
+        // The first cell is the row label. Cells are matched by position because
+        // comparison columns can share the same key.
+        cells: row.cells.map(
+          /**
+           * Blanks the amount cell when a closing row repeats its value.
+           */
+          (cell, index) =>
+            index > 0 &&
+            closingRows.some(
+              /**
+               * Detects whether the closing row has the same value in this column.
+               */
+              ({ cells }) => cells[index]?.value === cell.value,
+            )
+              ? { ...cell, value: '' }
+              : cell,
+        ),
+        children: blankRepeatedParentAmounts(row.children),
+      };
+    },
+  );
 
 /**
  * Keep text fields literal when a spreadsheet opens the CSV.

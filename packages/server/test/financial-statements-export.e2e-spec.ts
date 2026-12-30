@@ -4,6 +4,10 @@ import { read, utils } from 'xlsx';
 import { app } from './init-app-test';
 import { authHeaders, cancelTransactionsLock } from './_utils/gl';
 
+/**
+ * Verifies that report exports show parent account amounts only in their
+ * closing rows.
+ */
 describe('Financial statement exports (e2e)', () => {
   const suffix = faker.string.alphanumeric(10);
   const parentName = `Office ${suffix}`;
@@ -48,8 +52,18 @@ describe('Financial statement exports (e2e)', () => {
     );
 
     return rows
-      .map(([label, ...cells]) => [label.trim(), ...cells])
-      .filter(([label]) => label.includes(suffix));
+      .map(
+        /**
+         * Trims the indentation from the row label.
+         */
+        ([label, ...cells]) => [label.trim(), ...cells],
+      )
+      .filter(
+        /**
+         * Keeps only the rows that name one of the test accounts.
+         */
+        ([label]) => label.includes(suffix),
+      );
   };
 
   /**
@@ -91,7 +105,12 @@ describe('Financial statement exports (e2e)', () => {
   /** Each account balance appears in its closing rows, not beside its name. */
   it('general ledger CSV shows the account balances only in closing rows', async () => {
     const rows = await fetchTestAccountRows('/reports/general-ledger');
-    const balances = rows.map((cells) => [cells[0], cells[cells.length - 1]]);
+    const balances = rows.map(
+      /**
+       * Picks the label and the last cell of the row.
+       */
+      (cells) => [cells[0], cells[cells.length - 1]],
+    );
 
     expect(balances).toEqual([
       [parentName, ''],
