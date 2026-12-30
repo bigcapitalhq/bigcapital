@@ -163,6 +163,20 @@ test.describe('financial reports', () => {
     await page.goto('/financial-reports/general-ledger');
     await waitForReportPage(page, 'General Ledger');
     await waitForReportRows(page, 'general-ledger');
+
+    const account = page.getByTestId('general-ledger-row--ACCOUNT').first();
+    const toggle = account.getByRole('button');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // The closing balance can be outside the virtualized window on busy accounts.
+    await expect(
+      page
+        .getByTestId(/^general-ledger-row--(OPENING|CLOSING)_BALANCE/)
+        .first(),
+    ).toBeVisible();
   });
 
   test('Expense Details filters by date and type and opens the expense', async ({

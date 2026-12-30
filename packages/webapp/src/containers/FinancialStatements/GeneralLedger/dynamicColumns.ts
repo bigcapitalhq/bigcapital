@@ -1,235 +1,156 @@
 import * as FA from 'fp-ts/Array';
 import * as FF from 'fp-ts/function';
 import * as FO from 'fp-ts/Option';
-import React from 'react';
-import { useGeneralLedgerContext } from './GeneralLedgerProvider';
-import type { GeneralLedgerColumnKey } from '@bigcapital/sdk-ts';
-import { Align, CLASSES } from '@/constants';
-import { getColumnWidth } from '@/utils';
+import React, { useMemo } from 'react';
+import type {
+  GeneralLedgerColumnKey,
+  GeneralLedgerTableResponse,
+} from '@bigcapital/sdk-ts';
+import type { BP_TableFeatures } from '@bigcapitalhq/blueprintjs-react-table';
+import type { ColumnDef } from '@tanstack/react-table';
+import { CLASSES } from '@/constants';
+import { getColumnWidth, treeToList } from '@/utils';
 import { firstMatch, when } from '@/utils/fp';
 
-interface CellProps {
-  cell: { value: React.ReactNode };
-}
-
-interface ColumnDef {
-  key: string;
-  label: string;
-  cellIndex: number;
-  [key: string]: unknown;
-}
-
-type CommonTableColumn = {
-  key: string;
-  Header: string;
-  accessor: string;
-  className: string;
-  textOverview: boolean;
+type GeneralLedgerData = GeneralLedgerTableResponse['table'];
+type ServerColumn = GeneralLedgerData['columns'][number];
+// The SDK leaves transaction metadata unspecified on shared financial rows.
+export type GeneralLedgerRow = Omit<
+  GeneralLedgerData['rows'][number],
+  'meta'
+> & {
+  meta?: { referenceType?: string; referenceId?: number };
 };
+type GeneralLedgerColumn = ColumnDef<
+  BP_TableFeatures,
+  GeneralLedgerRow,
+  unknown
+>;
+type ColumnOptions = Pick<GeneralLedgerColumn, 'size' | 'cell' | 'meta'>;
+type ViewDetail = (referenceType: string, referenceId: number) => void;
+type IndexedColumn = ServerColumn & { cellIndex: number };
+type ColumnMatcher = (column: IndexedColumn) => FO.Option<ColumnOptions>;
 
-type ColumnMapper = (
-  data: unknown[],
-) => (column: ColumnDef) => CommonTableColumn;
+/** Matches a server column by its general ledger key. */
+const isColumnKey = (key: GeneralLedgerColumnKey) => (column: IndexedColumn) =>
+  column.key === key;
 
-type ColumnDecorator = (column: Record<string, any>) => Record<string, any>;
-
-type ColumnMatcher = (
-  column: Record<string, any>,
-) => FO.Option<Record<string, any>>;
-
-/**
- * Description cell - wraps value in a div with muted text class.
- */
-function DescriptionCell({ cell: { value } }: CellProps) {
-  return React.createElement(
-    'div',
-    { className: `cell ${CLASSES.TEXT_MUTED}` },
-    value,
-  );
-}
-
-const getTableCellValueAccessor = (index: number) => `cells[${index}].value`;
-
-const isColumnKey =
-  (key: GeneralLedgerColumnKey): FF.Predicate<Record<string, any>> =>
-  (column) =>
-    column.key === key;
-
-const getReportColWidth = (
-  data: unknown[],
-  accessor: string,
-  headerText: string,
-) => {
-  return getColumnWidth(
-    data,
-    accessor,
-    { magicSpacing: 10, minWidth: 100 },
-    headerText,
-  );
-};
-
-/**
- * Account name column mapper.
- */
-const commonColumnMapper: ColumnMapper = (data) => (column) => {
-  const accessor = getTableCellValueAccessor(column.cellIndex);
-
-  return {
-    key: column.key,
-    Header: column.label,
-    accessor,
-    className: column.key,
-    textOverview: true,
-  };
-};
-
-/**
- * Numeric columns accessor.
- */
-const numericColumnAccessor =
-  (data: unknown[]): ColumnDecorator =>
-  (column) => {
-    const accessor = getTableCellValueAccessor(column.cellIndex);
-    const width = getReportColWidth(data, accessor, column.label);
-
-    return {
-      ...column,
-      align: Align.Right,
-      width,
-      money: true,
-    };
-  };
-
-/**
- * Date column accessor.
- */
-const dateColumnAccessor: ColumnDecorator = (column) => {
-  return {
-    ...column,
-    width: 120,
-  };
-};
-
-/**
- * Transaction type column accessor.
- */
-const transactionTypeColumnAccessor =
-  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
-  (column: Record<string, any>): Record<string, any> => {
-    return {
-      ...column,
-      width: 125,
-      Cell: createTransactionLinkCell(onViewDetail),
-    };
-  };
-
-/**
- * Transaction number cell - renders the reference number as a link that opens
- * the underlying transaction detail drawer.
- */
-const createTransactionLinkCell = (
-  onViewDetail?: (referenceType: string, referenceId: number) => void,
-) => {
-  return function TransactionLinkCell({ cell }: any) {
-    const { value, row } = cell;
-    const { referenceType, referenceId } = row?.original?.meta ?? {};
-
+/** Renders the transaction type or number as a link to the detail drawer. */
+function createTransactionLinkCell(
+  onViewDetail: ViewDetail,
+): GeneralLedgerColumn['cell'] {
+  /** Keeps rows without a transaction reference as plain text. */
+  return function TransactionLinkCell({ getValue, row }) {
+    const { referenceType, referenceId } = row.original.meta ?? {};
     if (!referenceType || !referenceId) {
-      return React.createElement('span', null, value);
+      return getValue<string>();
     }
+
+    /** Opens the referenced transaction without selecting the cell. */
     const handleClick = (event: React.MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      onViewDetail?.(referenceType, referenceId);
+      onViewDetail(referenceType, referenceId);
     };
 
     return React.createElement(
       'a',
       { className: CLASSES.TEXT_LINK, onClick: handleClick },
-      value,
+      getValue<string>(),
     );
   };
-};
+}
 
-/**
- * Transaction number column accessor.
- */
-const transactionIdColumnAccessor =
-  (onViewDetail?: (referenceType: string, referenceId: number) => void) =>
-  (column: Record<string, any>): Record<string, any> => {
+/** Builds the presentation rules for the dynamic general ledger columns. */
+function dynamicColumnMatchers(
+  onViewDetail: ViewDetail,
+  rows: GeneralLedgerRow[],
+): ColumnMatcher[] {
+  const transactionLink = createTransactionLinkCell(onViewDetail);
+
+  // Include nested transactions and balances, which have cells but no row ID.
+  const allRows = treeToList(rows, { idFieldKey: 'cells' });
+
+  /** Sizes each numeric column from its header and formatted ledger values. */
+  const numericColumnAccessor = ({
+    cellIndex,
+    label,
+  }: IndexedColumn): ColumnOptions => ({
+    size: getColumnWidth(
+      allRows,
+      `cells[${cellIndex}].value`,
+      { magicSpacing: 10, minWidth: 100 },
+      label,
+    ),
+    meta: { textAlign: 'right', tabularNums: true },
+  });
+
+  return [
+    // Date column accessor.
+    when(isColumnKey('date'), () => ({ size: 160 })),
+    // Transaction type column accessor.
+    when(isColumnKey('reference_type'), () => ({
+      size: 160,
+      cell: transactionLink,
+    })),
+    // Transaction number column accessor.
+    when(isColumnKey('reference_number'), () => ({
+      size: 120,
+      cell: transactionLink,
+    })),
+    // Description column accessor (muted text in wrapped cell).
+    when(isColumnKey('description'), () => ({
+      size: 200,
+      meta: { bodyCellInnerClassName: CLASSES.TEXT_MUTED },
+    })),
+    when(isColumnKey('account_name'), () => ({ size: 225 })),
+    when(isColumnKey('credit'), numericColumnAccessor),
+    when(isColumnKey('debit'), numericColumnAccessor),
+    when(isColumnKey('amount'), numericColumnAccessor),
+    when(isColumnKey('running_balance'), numericColumnAccessor),
+  ];
+}
+
+/** Composes the fetched dynamic columns in the order supplied by the server. */
+export function dynamicColumns(
+  onViewDetail: ViewDetail,
+  columns: ServerColumn[],
+  rows: GeneralLedgerRow[],
+) {
+  const matchColumn = firstMatch(dynamicColumnMatchers(onViewDetail, rows));
+
+  /** Maps the common accessor and applies the first matching column rule. */
+  const dynamicColumnMapper = (
+    index: number,
+    column: ServerColumn,
+  ): GeneralLedgerColumn => {
+    const cellIndex = column.cellIndex ?? index;
+    const options = FF.pipe(
+      matchColumn({ ...column, cellIndex }),
+      FO.getOrElse((): ColumnOptions => ({})),
+    );
     return {
-      ...column,
-      width: 80,
-      Cell: createTransactionLinkCell(onViewDetail),
+      id: column.key,
+      header: column.label,
+      accessorFn: (row) => row.cells[cellIndex]?.value ?? '',
+      ...options,
+      meta: {
+        bodyCellClassName: column.key,
+        verticalAlign: 'middle',
+        ...options.meta,
+      },
     };
   };
+  return FF.pipe(columns, FA.mapWithIndex(dynamicColumnMapper));
+}
 
-/**
- * Description column accessor (muted text in wrapped cell).
- */
-const descriptionColumnAccessor: ColumnDecorator = (column) => {
-  return {
-    ...column,
-    Cell: DescriptionCell,
-  };
-};
-
-const dynamicColumnMatchers = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-  data: unknown[],
-): ColumnMatcher[] => [
-  when(isColumnKey('date'), dateColumnAccessor),
-  when(
-    isColumnKey('reference_type'),
-    transactionTypeColumnAccessor(onViewDetail),
-  ),
-  when(
-    isColumnKey('reference_number'),
-    transactionIdColumnAccessor(onViewDetail),
-  ),
-  when(isColumnKey('description'), descriptionColumnAccessor),
-  when(isColumnKey('credit'), numericColumnAccessor(data)),
-  when(isColumnKey('debit'), numericColumnAccessor(data)),
-  when(isColumnKey('amount'), numericColumnAccessor(data)),
-  when(isColumnKey('running_balance'), numericColumnAccessor(data)),
-];
-
-const dynamiColumnMapper =
-  (onViewDetail: (referenceType: string, referenceId: number) => void) =>
-  (data: unknown[]) =>
-  (column: ColumnDef): Record<string, any> => {
-    const fallback = commonColumnMapper(data)(column);
-
-    return FF.pipe(
-      fallback,
-      firstMatch(dynamicColumnMatchers(onViewDetail, data)),
-      FO.match(() => fallback, FF.identity),
-    );
-  };
-
-/**
- * Composes the dynamic columns that fetched from request to columns to table component.
- */
-export const dynamicColumns = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-  data: unknown[],
-  columns: ColumnDef[],
-) => {
-  return FF.pipe(columns, FA.map(dynamiColumnMapper(onViewDetail)(data)));
-};
-
-/**
- * Retrieves the G/L sheet table columns for table component.
- */
-export const useGeneralLedgerTableColumns = (
-  onViewDetail: (referenceType: string, referenceId: number) => void,
-) => {
-  const { generalLedger } = useGeneralLedgerContext();
-
-  if (!generalLedger) {
-    throw new Error('General ledger data is not available');
-  }
-  const table = (generalLedger as any)?.table;
-
-  return dynamicColumns(onViewDetail, table.rows, table.columns);
-};
+/** Retrieves the table columns of the general ledger sheet. */
+export function useGeneralLedgerTableColumns(
+  table: GeneralLedgerData | undefined,
+  onViewDetail: ViewDetail,
+) {
+  return useMemo(
+    () => dynamicColumns(onViewDetail, table?.columns ?? [], table?.rows ?? []),
+    [table?.columns, table?.rows, onViewDetail],
+  );
+}
