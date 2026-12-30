@@ -1,9 +1,30 @@
 import { Intent } from '@blueprintjs/core';
 import intl from 'react-intl-universal';
+import type { BankingTransactionResponse } from '@bigcapital/sdk-ts';
 import type { ApiError } from 'openapi-typescript-fetch';
 import { AppToaster } from '@/components';
 import { useUnmatchMatchedUncategorizedTransaction } from '@/hooks/query/banking';
 import { isReconciliationLockError } from '@/utils/transaction-errors';
+
+export interface BankFeedAction {
+  type: 'uncategorize' | 'unmatch';
+  id: number;
+}
+
+/** Require review of a pending correction before the register or drawer can undo the feed link. */
+export function getBankFeedAction({
+  status,
+  uncategorizedTransactionId: id,
+  hasBankUpdate,
+}: Pick<
+  BankingTransactionResponse,
+  'status' | 'uncategorizedTransactionId' | 'hasBankUpdate'
+>): BankFeedAction | null {
+  if (id == null || hasBankUpdate) return null;
+  if (status === 'categorized') return { type: 'uncategorize', id };
+  if (status === 'matched') return { type: 'unmatch', id };
+  return null;
+}
 
 const transactionErrors: Record<string, string> = {
   CANNOT_DELETE_TRANSACTION_CONVERTED_FROM_UNCATEGORIZED:

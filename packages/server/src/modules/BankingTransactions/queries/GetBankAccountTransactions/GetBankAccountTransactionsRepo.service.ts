@@ -1,6 +1,7 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { ICashflowAccountTransactionsQuery } from '../../types/BankingTransactions.types';
 import {
+  bankFeedLinkColumns,
   groupMatchedBankTransactions,
   groupUncategorizedTransactions,
 } from './_utils';
@@ -13,13 +14,11 @@ import { MatchedBankTransaction } from '@/modules/BankingMatching/models/Matched
 @Injectable({ scope: Scope.REQUEST })
 export class GetBankAccountTransactionsRepository {
   public query: ICashflowAccountTransactionsQuery;
-  public transactions: any;
-  public uncategorizedTransactions: any;
-  public uncategorizedTransactionsMapByRef: Map<string, any>;
-  public matchedBankTransactions: any;
-  public matchedBankTransactionsMapByRef: Map<string, any>;
+  public transactions: AccountTransaction[];
+  public sourcesByRef: ReturnType<typeof groupUncategorizedTransactions>;
+  public matchesByRef: ReturnType<typeof groupMatchedBankTransactions>;
   public pagination: any;
-  public openingBalance: any;
+  public openingBalance: number;
 
   /**
    * @param {TenantModelProxy<typeof AccountTransaction>} accountTransactionModel - Account transaction model.
@@ -43,18 +42,26 @@ export class GetBankAccountTransactionsRepository {
     >,
   ) {}
 
+  /** Sets the account and page to read from the ledger. */
   setQuery(query: ICashflowAccountTransactionsQuery) {
     this.query = query;
   }
 
   /**
-   * Async initalize the resources.
+   * Loads the register page and the bank feed links for its postings.
    */
   async asyncInit() {
     await this.initCashflowAccountTransactions();
     await this.initCashflowAccountOpeningBalance();
-    await this.initCategorizedTransactions();
-    await this.initMatchedTransactions();
+    const refs = this.transactions.map(
+      /** Identify postings by both model and ID across the two feed queries. */
+      ({ referenceType, referenceId }): [string, number] => [
+        referenceType,
+        referenceId,
+      ],
+    );
+    await this.initCategorizedTransactions(refs);
+    await this.initMatchedTransactions(refs);
   }
 
   /**
@@ -119,16 +126,15 @@ export class GetBankAccountTransactionsRepository {
   /**
    * Initialize the uncategorized transactions of the bank account.
    */
-  async initCategorizedTransactions() {
-    const refs = this.transactions.map((t) => [t.referenceType, t.referenceId]);
+  private async initCategorizedTransactions(refs: [string, number][]) {
     const uncategorizedTransactions =
       await this.uncategorizedBankTransactionModel()
         .query()
-        .whereIn(['categorizeRefType', 'categorizeRefId'], refs)
+        .select(...bankFeedLinkColumns, 'categorizeRefType', 'categorizeRefId')
+        .whereInComposite(['categorizeRefType', 'categorizeRefId'], refs)
         .orderBy('id');
 
-    this.uncategorizedTransactions = uncategorizedTransactions;
-    this.uncategorizedTransactionsMapByRef = groupUncategorizedTransactions(
+    this.sourcesByRef = groupUncategorizedTransactions(
       uncategorizedTransactions,
     );
   }
@@ -136,16 +142,14 @@ export class GetBankAccountTransactionsRepository {
   /**
    * Initialize the matched bank transactions of the bank account.
    */
-  async initMatchedTransactions(): Promise<void> {
-    const refs = this.transactions.map((t) => [t.referenceType, t.referenceId]);
-
+  private async initMatchedTransactions(
+    refs: [string, number][],
+  ): Promise<void> {
     const matchedBankTransactions = await this.matchedBankTransactionModel()
       .query()
-      .whereIn(['referenceType', 'referenceId'], refs)
+      .select('referenceType', 'referenceId', 'uncategorizedTransactionId')
+      .whereInComposite(['referenceType', 'referenceId'], refs)
       .orderBy('uncategorizedTransactionId');
-    this.matchedBankTransactions = matchedBankTransactions;
-    this.matchedBankTransactionsMapByRef = groupMatchedBankTransactions(
-      matchedBankTransactions,
-    );
+    this.matchesByRef = groupMatchedBankTransactions(matchedBankTransactions);
   }
 }

@@ -1,4 +1,4 @@
-import * as R from 'ramda';
+import type { AccountTransaction } from '@/modules/Accounts/models/AccountTransaction.model';
 
 import {
   ICashflowAccountTransaction,
@@ -13,8 +13,10 @@ import { GetBankAccountTransactionsRepository } from './GetBankAccountTransactio
 import { runningBalance } from '@/utils/running-balance';
 import { I18nService } from 'nestjs-i18n';
 
+type RegisterLine = AccountTransaction & { reconciledLineId?: number | null };
+
 export class GetBankAccountTransactions extends FinancialSheet {
-  private runningBalance: any;
+  private runningBalance: ReturnType<typeof runningBalance>;
   private query: ICashflowAccountTransactionsQuery;
   private repo: GetBankAccountTransactionsRepository;
   private i18n: I18nService;
@@ -45,12 +47,13 @@ export class GetBankAccountTransactions extends FinancialSheet {
   /**
    * Formats a ledger row with its reconciliation status and the underlying transaction's feed action.
    */
-  private transactionNode = (transaction: any): ICashflowAccountTransaction => {
+  private transactionNode = (
+    transaction: RegisterLine,
+  ): ICashflowAccountTransaction => {
     const ref = `${transaction.referenceType}-${transaction.referenceId}`;
-    const { status, uncategorizedTransactionId } = getBankTransactionFeedLink(
-      this.repo.uncategorizedTransactionsMapByRef.get(ref)?.[0]?.id,
-      this.repo.matchedBankTransactionsMapByRef.get(ref)?.[0]
-        ?.uncategorizedTransactionId,
+    const feed = getBankTransactionFeedLink(
+      this.repo.sourcesByRef[ref],
+      this.repo.matchesByRef[ref]?.[0]?.uncategorizedTransactionId,
     );
 
     return {
@@ -76,10 +79,9 @@ export class GetBankAccountTransactions extends FinancialSheet {
 
       balance: 0,
       formattedBalance: '',
-      status,
-      formattedStatus: formatBankTransactionsStatus(status),
+      ...feed,
+      formattedStatus: formatBankTransactionsStatus(feed.status),
       isReconciled: transaction.reconciledLineId != null,
-      uncategorizedTransactionId,
     };
   };
 
@@ -95,13 +97,8 @@ export class GetBankAccountTransactions extends FinancialSheet {
 
     const amount = transaction.deposit - transaction.withdrawal;
 
-    const biggerThanZero = R.lt(0, amount);
-    const lowerThanZero = R.gt(0, amount);
-
-    const absAmount = Math.abs(amount);
-
-    R.when(R.always(biggerThanZero), this.runningBalance.decrement)(absAmount);
-    R.when(R.always(lowerThanZero), this.runningBalance.increment)(absAmount);
+    if (amount > 0) this.runningBalance.decrement(amount);
+    if (amount < 0) this.runningBalance.increment(-amount);
 
     return {
       ...transaction,
@@ -128,18 +125,15 @@ export class GetBankAccountTransactions extends FinancialSheet {
   };
 
   /**
-   * Transformes the given account transaction to cashflow report transaction.
-   * @param {ICashflowAccountTransaction} transaction
+   * Transforms a ledger line into a register row with its balance.
+   * @param {RegisterLine} transaction
    * @returns {ICashflowAccountTransaction}
    */
   private transactionTransformer = (
-    transaction: ICashflowAccountTransaction,
+    transaction: RegisterLine,
   ): ICashflowAccountTransaction => {
-    return R.compose(
-      this.transactionBalance,
-      this.transactionRunningBalance,
-      this.transactionNode,
-    )(transaction);
+    const row = this.transactionNode(transaction);
+    return this.transactionBalance(this.transactionRunningBalance(row));
   };
 
   /**
@@ -148,13 +142,13 @@ export class GetBankAccountTransactions extends FinancialSheet {
    * @returns {ICashflowAccountTransaction[]}
    */
   private transactionsNode = (
-    transactions: ICashflowAccountTransaction[],
+    transactions: RegisterLine[],
   ): ICashflowAccountTransaction[] => {
-    return R.map(this.transactionTransformer)(transactions);
+    return transactions.map(this.transactionTransformer);
   };
 
   /**
-   * Retrieve the reprot data node.
+   * Returns the register rows in ledger order.
    * @returns {ICashflowAccountTransaction[]}
    */
   public reportData(): ICashflowAccountTransaction[] {

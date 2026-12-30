@@ -1,5 +1,5 @@
 import type { ApiFetcher } from './fetch-utils';
-import { paths } from './schema';
+import type { components, paths } from './schema';
 import { OpForPath, OpQueryParams, OpRequestBody, OpResponseBody } from './utils';
 
 export const BANKING_ACCOUNTS_ROUTES = {
@@ -11,8 +11,34 @@ export const BANKING_ACCOUNTS_ROUTES = {
   UNCATEGORIZED_BY_ACCOUNT: '/api/banking/uncategorized/accounts/{accountId}',
   UNCATEGORIZED_BY_ID: '/api/banking/uncategorized/{uncategorizedTransactionId}',
   CATEGORIZE: '/api/banking/categorize',
+  BANK_UPDATE: '/api/banking/categorize/{uncategorizedTransactionId}/bank-update',
   UNCATEGORIZE: '/api/banking/categorize/{id}',
 } as const satisfies Record<string, keyof paths>;
+
+export type BankUpdateReviewDto = components['schemas']['BankUpdateReviewDto'];
+export type BankUpdateRowDto = components['schemas']['BankUpdateRowDto'];
+export type ResolveBankUpdateDto = components['schemas']['ResolveBankUpdateDto'];
+
+/** Fetch all source rows and the original posting for a bank correction. */
+export async function fetchBankUpdateReview(
+  fetcher: ApiFetcher,
+  uncategorizedTransactionId: number,
+  signal?: AbortSignal,
+): Promise<BankUpdateReviewDto> {
+  const get = fetcher.path(BANKING_ACCOUNTS_ROUTES.BANK_UPDATE).method('get').create();
+  const { data } = await get({ uncategorizedTransactionId }, { signal });
+  return data;
+}
+
+/** Resolve only the versions of the bank changes shown to the reviewer. */
+export async function resolveBankUpdate(
+  fetcher: ApiFetcher,
+  uncategorizedTransactionId: number,
+  body: ResolveBankUpdateDto,
+): Promise<void> {
+  const post = fetcher.path(BANKING_ACCOUNTS_ROUTES.BANK_UPDATE).method('post').create();
+  await post({ ...body, uncategorizedTransactionId });
+}
 
 export type BankingAccountsListResponse = OpResponseBody<OpForPath<typeof BANKING_ACCOUNTS_ROUTES.LIST, 'get'>>;
 
@@ -25,10 +51,13 @@ export type GetBankingAccountsQuery = OpQueryParams<
   OpForPath<typeof BANKING_ACCOUNTS_ROUTES.LIST, 'get'>
 >;
 
+/** The register returns { transactions, pagination } for the requested account. */
+export type BankingTransactionsListResponse = OpResponseBody<
+  OpForPath<typeof BANKING_ACCOUNTS_ROUTES.TRANSACTIONS, 'get'>
+>;
+
 /** List row for GET /api/banking/transactions. */
-export type BankingTransactionResponse = NonNullable<
-  OpResponseBody<OpForPath<typeof BANKING_ACCOUNTS_ROUTES.TRANSACTIONS, 'get'>>['data']
->[number];
+export type BankingTransactionResponse = BankingTransactionsListResponse['transactions'][number];
 
 /** Response for GET /api/banking/transactions/{id}. */
 export type BankingTransactionDetailResponse = OpResponseBody<
@@ -78,12 +107,6 @@ export async function fetchBankingAccountSummary(
 export type GetBankingTransactionsQuery = OpQueryParams<
   OpForPath<typeof BANKING_ACCOUNTS_ROUTES.TRANSACTIONS, 'get'>
 >;
-
-/** Server returns { transactions, pagination } (OpenAPI schema says data). */
-export type BankingTransactionsListResponse = {
-  transactions?: unknown[];
-  pagination: { total: number; page: number; pageSize: number };
-};
 
 /** Query params for GET /api/banking/uncategorized/accounts/{accountId}. */
 export type GetUncategorizedTransactionsQuery = OpQueryParams<

@@ -1,4 +1,5 @@
 import { Knex } from 'knex';
+import { DBError, UniqueViolationError } from 'objection';
 import {
   IUncategorizedTransactionCreatedEventPayload,
   IUncategorizedTransactionCreatingEventPayload,
@@ -10,6 +11,9 @@ import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { events } from '@/common/events/events';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { UncategorizedBankTransactionDto } from '../dtos/CreateUncategorizedBankTransaction.dto';
+
+const PLAID_ID_CONSTRAINT =
+  'uncategorized_cashflow_trans_plaid_trans_id_unique';
 
 @Injectable()
 export class CreateUncategorizedTransactionService {
@@ -25,83 +29,86 @@ export class CreateUncategorizedTransactionService {
 
   /**
    * Creates an uncategorized cashflow transaction.
-   * @param {CreateUncategorizedTransactionDTO} createDTO - Create uncategorized transaction DTO.
+   * @param {UncategorizedBankTransactionDto} createDTO - Create uncategorized transaction DTO.
    * @param {Knex.Transaction} trx - Knex transaction.
    * @returns {Promise<UncategorizedBankTransaction>}
    */
   public create(
-    createUncategorizedTransactionDTO: UncategorizedBankTransactionDto,
+    createDTO: UncategorizedBankTransactionDto,
     trx?: Knex.Transaction,
   ) {
-    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
-      await this.eventPublisher.emitAsync(
-        events.cashflow.onTransactionUncategorizedCreating,
-        {
-          createUncategorizedTransactionDTO,
-          trx,
-        } as IUncategorizedTransactionCreatingEventPayload,
-      );
+    return this.uow.withTransaction(
+      /** Publish a creation event only for the writer that inserted the feed row. */
+      async (trx: Knex.Transaction) => {
+        await this.eventPublisher.emitAsync(
+          events.cashflow.onTransactionUncategorizedCreating,
+          {
+            createUncategorizedTransactionDTO: createDTO,
+            trx,
+          } as IUncategorizedTransactionCreatingEventPayload,
+        );
 
-      let uncategorizedTransaction;
-      try {
-        uncategorizedTransaction = await this.uncategorizedBankTransaction()
-          .query(trx)
-          .insertAndFetch({
-            ...createUncategorizedTransactionDTO,
-          });
-      } catch (error) {
-        // A duplicated Plaid transaction id means the transaction was already
-        // synced (e.g. by a concurrent sync run), so treat it as a no-op and
-        // return the existing row to keep the sync idempotent. It is not
-        // announced as created again, which would count it twice.
-        if (
-          this.isDuplicatePlaidTransactionError(
-            error,
-            createUncategorizedTransactionDTO,
-          )
-        ) {
-          return this.uncategorizedBankTransaction()
+        const feed = this.uncategorizedBankTransaction();
+        let uncategorizedTransaction: UncategorizedBankTransaction;
+        try {
+          uncategorizedTransaction = await feed
             .query(trx)
-            .findOne({
-              plaidTransactionId:
-                createUncategorizedTransactionDTO.plaidTransactionId,
-            })
-            .throwIfNotFound();
+            .insertAndFetch(createDTO);
+        } catch (error: unknown) {
+          // A duplicated Plaid transaction id means the transaction was already
+          // synced (e.g. by a concurrent sync run), so treat it as a no-op and
+          // return the existing row to keep the sync idempotent. It is not
+          // announced as created again, which would count it twice.
+          const { plaidTransactionId, accountId } = createDTO;
+          if (
+            !plaidTransactionId ||
+            !this.isDuplicatePlaidTransactionError(error)
+          ) {
+            throw error;
+          }
+          const existing = await feed
+            .query(trx)
+            .findOne({ plaidTransactionId, accountId })
+            .forUpdate();
+          if (existing?.plaidTransactionId !== plaidTransactionId) throw error;
+          return existing;
         }
-        throw error;
-      }
 
-      await this.eventPublisher.emitAsync(
-        events.cashflow.onTransactionUncategorizedCreated,
-        {
-          uncategorizedTransaction,
-          createUncategorizedTransactionDTO,
-          trx,
-        } as IUncategorizedTransactionCreatedEventPayload,
-      );
-      return uncategorizedTransaction;
-    }, trx);
+        await this.eventPublisher.emitAsync(
+          events.cashflow.onTransactionUncategorizedCreated,
+          {
+            uncategorizedTransaction,
+            createUncategorizedTransactionDTO: createDTO,
+            trx,
+          } as IUncategorizedTransactionCreatedEventPayload,
+        );
+        return uncategorizedTransaction;
+      },
+      trx,
+    );
   }
 
   /**
    * Determines whether the given error is a duplicate key violation on the
-   * unique `plaid_transaction_id` index for the given create DTO.
-   * @param {any} error - The insert error.
-   * @param {UncategorizedBankTransactionDto} createDTO - Create DTO.
+   * unique `plaid_transaction_id` index.
+   * @param error - The insert error.
    * @returns {boolean}
    */
-  private isDuplicatePlaidTransactionError(
-    error: any,
-    createDTO: UncategorizedBankTransactionDto,
-  ): boolean {
+  private isDuplicatePlaidTransactionError(error: unknown): boolean {
     // Objection wraps the driver error (UniqueViolationError), the MySQL code
     // is on its native error.
-    const nativeError = error?.nativeError ?? error;
+    if (!(error instanceof Error)) return false;
+    const nativeError: NodeJS.ErrnoException & { sqlMessage?: string } =
+      error instanceof DBError ? error.nativeError : error;
+    const constraint =
+      error instanceof UniqueViolationError
+        ? error.constraint
+        : nativeError.sqlMessage?.match(/for key '([^']+)'$/i)?.[1];
 
     return (
-      !!createDTO.plaidTransactionId &&
-      nativeError?.code === 'ER_DUP_ENTRY' &&
-      nativeError?.errno === 1062
+      nativeError.code === 'ER_DUP_ENTRY' &&
+      nativeError.errno === 1062 &&
+      constraint?.split('.').pop() === PLAID_ID_CONSTRAINT
     );
   }
 }

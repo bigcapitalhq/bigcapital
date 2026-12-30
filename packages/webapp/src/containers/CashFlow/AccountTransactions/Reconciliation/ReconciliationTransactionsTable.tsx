@@ -11,6 +11,11 @@ import type { DataTableColumn } from '@/components/Datatable/types';
 import type { BankReconciliationTransactionResponse } from '@bigcapital/sdk-ts';
 import { DataTable } from '@/components';
 import { TableStyle } from '@/constants';
+import { AbilitySubject, CashflowAction } from '@/constants/abilityOption';
+import { DRAWERS } from '@/constants/drawers';
+import { index as CashflowTransactionDetailDrawer } from '@/containers/Drawers/CashflowTransactionDetailDrawer';
+import { useDrawerActions } from '@/hooks/state';
+import { useAbilityContext } from '@/hooks/utils';
 
 interface ReconciliationTransactionsTableProps {
   transactions: BankReconciliationTransactionResponse[];
@@ -32,6 +37,38 @@ const statusIntent: Record<string, 'none' | 'primary' | 'success' | 'warning'> =
     manual: 'none',
   };
 
+/** Let reviewers inspect a categorized posting and its saved bank differences. */
+function PostingLink({
+  transaction,
+  label,
+}: {
+  transaction: BankReconciliationTransactionResponse;
+  label: string;
+}) {
+  const { openDrawer } = useDrawerActions();
+
+  /** Keep opening the posting independent of clearing the reconciliation row. */
+  function showPosting(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    openDrawer(DRAWERS.CASHFLOW_TRNASACTION_DETAILS, {
+      referenceId: transaction.referenceId,
+    });
+  }
+
+  return (
+    <PostingButton
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`${label} ${transaction.referenceNumber || transaction.transactionNumber || transaction.formattedDate}`}
+      data-testId="reconciliation-transaction-detail"
+      onClick={showPosting}
+    >
+      {label}
+    </PostingButton>
+  );
+}
+
+/** Show the current reconciliation or its saved statement with optional clearing controls. */
 export function ReconciliationTransactionsTable({
   transactions,
   selectedKeys,
@@ -44,6 +81,10 @@ export function ReconciliationTransactionsTable({
   onToggle,
   onToggleAll,
 }: ReconciliationTransactionsTableProps) {
+  const canViewPosting = useAbilityContext().can(
+    CashflowAction.View,
+    AbilitySubject.Cashflow,
+  );
   const rows = React.useMemo(
     () => filterTransactions(transactions, filter),
     [transactions, filter],
@@ -78,17 +119,30 @@ export function ReconciliationTransactionsTable({
         Header: intl.get('type'),
         width: 150,
         textOverview: true,
-        Cell: ({ row }) => (
-          <TypeCell>
-            {row.original.transactionTypeLabel ||
-              intl.get('banking.reconciliation.unknown_type')}
-            {row.original.isPreviousOutstanding && (
-              <Tag minimal intent="warning">
-                {intl.get('banking.reconciliation.previous_period')}
-              </Tag>
-            )}
-          </TypeCell>
-        ),
+        /** Keep non-cashflow types and previous-period markers as plain labels. */
+        Cell: ({ row: { original } }) => {
+          const label =
+            original.transactionTypeLabel ||
+            intl.get('banking.reconciliation.unknown_type');
+          const linked =
+            canViewPosting &&
+            original.status === 'categorized' &&
+            original.referenceType === 'CashflowTransaction';
+          return (
+            <TypeCell>
+              {linked ? (
+                <PostingLink transaction={original} label={label} />
+              ) : (
+                label
+              )}
+              {original.isPreviousOutstanding && (
+                <Tag minimal intent="warning">
+                  {intl.get('banking.reconciliation.previous_period')}
+                </Tag>
+              )}
+            </TypeCell>
+          );
+        },
       },
       {
         id: 'reference',
@@ -180,6 +234,7 @@ export function ReconciliationTransactionsTable({
     return cols;
   }, [
     allChecked,
+    canViewPosting,
     onToggle,
     onToggleAll,
     readOnly,
@@ -195,6 +250,11 @@ export function ReconciliationTransactionsTable({
       $card={card}
       data-testId="reconciliation-transactions-table"
     >
+      {canViewPosting && (
+        <CashflowTransactionDetailDrawer
+          name={DRAWERS.CASHFLOW_TRNASACTION_DETAILS}
+        />
+      )}
       <DataTable
         columns={columns}
         data={rows}
@@ -235,4 +295,24 @@ const TypeCell = styled.div`
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+`;
+
+const PostingButton = styled.button`
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -1px;
+  }
+
+  @media print {
+    text-decoration: none;
+  }
 `;

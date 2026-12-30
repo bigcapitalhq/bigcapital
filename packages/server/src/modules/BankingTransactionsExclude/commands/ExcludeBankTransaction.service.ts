@@ -29,9 +29,13 @@ export class ExcludeBankTransactionService {
   /**
    * Marks the given bank transaction as excluded.
    * @param {number} uncategorizedTransactionId - Uncategorized bank transaction identifier.
+   * @param trx - Share the review transaction when the bank removed this row.
    * @returns {Promise<void>}
    */
-  public async excludeBankTransaction(uncategorizedTransactionId: number) {
+  public async excludeBankTransaction(
+    uncategorizedTransactionId: number,
+    trx?: Knex.Transaction,
+  ) {
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       const oldUncategorizedTransaction =
         await this.uncategorizedBankTransactionModel()
@@ -64,6 +68,6 @@ export class ExcludeBankTransactionService {
         uncategorizedTransaction: oldUncategorizedTransaction,
         trx,
       } as IBankTransactionExcludedEventPayload);
-    });
+    }, trx);
   }
 }

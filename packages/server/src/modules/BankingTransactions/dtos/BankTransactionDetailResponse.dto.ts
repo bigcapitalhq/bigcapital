@@ -87,6 +87,12 @@ export class BankTransactionDetailResponseDto {
   @ApiProperty({ example: false })
   isReconciled: boolean;
 
+  @ApiProperty({ example: false })
+  hasBankUpdate: boolean;
+
+  @ApiProperty({ example: false })
+  hasAcknowledgedBankUpdate: boolean;
+
   @ApiProperty({ type: Number, example: 12, nullable: true })
   uncategorizedTransactionId: number | null;
 

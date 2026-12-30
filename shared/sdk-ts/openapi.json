@@ -16982,6 +16982,112 @@
         ]
       }
     },
+    "/api/banking/categorize/{uncategorizedTransactionId}/bank-update": {
+      "get": {
+        "operationId": "BankUpdateController_review",
+        "summary": "Review bank changes to a categorized transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uncategorizedTransactionId",
+            "required": true,
+            "in": "path",
+            "description": "ID of any bank feed row linked to the categorized posting.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankUpdateReviewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      },
+      "post": {
+        "operationId": "BankUpdateController_resolve",
+        "summary": "Keep the original posting or apply the reviewed corrections.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uncategorizedTransactionId",
+            "required": true,
+            "in": "path",
+            "description": "ID of any bank feed row linked to the categorized posting.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveBankUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The bank changes were resolved."
+          },
+          "409": {
+            "description": "The posting or bank update changed during review."
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      }
+    },
     "/api/banking/transactions": {
       "get": {
         "operationId": "BankingTransactionsController_getBankAccountTransactions",
@@ -17057,8 +17163,11 @@
                       "$ref": "#/components/schemas/PaginatedResponseDto"
                     },
                     {
+                      "required": [
+                        "transactions"
+                      ],
                       "properties": {
-                        "data": {
+                        "transactions": {
                           "type": "array",
                           "items": {
                             "$ref": "#/components/schemas/BankTransactionResponseDto"
@@ -48937,6 +49046,211 @@
           "uncategorizedTransactionIds"
         ]
       },
+      "CategorizeBankTransactionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date of the bank transaction",
+            "example": "2023-01-01"
+          },
+          "creditAccountId": {
+            "type": "number",
+            "description": "ID of the credit account associated with this transaction",
+            "example": 1001
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Optional external reference number",
+            "example": "REF-001"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "description": "Optional transaction number or reference",
+            "example": "TRX-001"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
+            "example": "deposit"
+          },
+          "exchangeRate": {
+            "type": "number",
+            "description": "Exchange rate for currency conversion",
+            "default": 1,
+            "example": 1.15
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code for the transaction",
+            "example": "USD"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the bank transaction",
+            "example": "Monthly rent payment"
+          },
+          "branchId": {
+            "type": "number",
+            "description": "ID of the branch where the transaction occurred",
+            "example": 101
+          }
+        },
+        "required": [
+          "date",
+          "creditAccountId",
+          "transactionType"
+        ]
+      },
+      "BankUpdateValueDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Signed bank amount, negative for withdrawals."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "resolved": {
+            "type": "boolean",
+            "description": "The user kept the original posting for this revision."
+          }
+        },
+        "required": [
+          "version",
+          "amount",
+          "date",
+          "currencyCode",
+          "removed",
+          "resolved"
+        ]
+      },
+      "BankUpdateRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "update": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankUpdateValueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "date",
+          "amount",
+          "currencyCode",
+          "update"
+        ]
+      },
+      "BankUpdateReviewDto": {
+        "type": "object",
+        "properties": {
+          "postingId": {
+            "type": "number"
+          },
+          "accountId": {
+            "type": "number"
+          },
+          "reconciliationId": {
+            "type": "number",
+            "nullable": true
+          },
+          "reconciliationAccountId": {
+            "type": "number",
+            "nullable": true
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "canRecategorize": {
+            "type": "boolean"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/CategorizeBankTransactionDto"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankUpdateRowDto"
+            }
+          }
+        },
+        "required": [
+          "postingId",
+          "accountId",
+          "reconciliationId",
+          "reconciliationAccountId",
+          "isLocked",
+          "canRecategorize",
+          "posting",
+          "rows"
+        ]
+      },
+      "ResolveBankUpdateDto": {
+        "type": "object",
+        "properties": {
+          "postingId": {
+            "type": "number"
+          },
+          "versions": {
+            "description": "Unresolved revisions in feed row order.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "apply"
+            ]
+          },
+          "posting": {
+            "$ref": "#/components/schemas/CategorizeBankTransactionDto"
+          }
+        },
+        "required": [
+          "postingId",
+          "versions",
+          "action"
+        ]
+      },
       "BankTransactionResponseDto": {
         "type": "object",
         "properties": {
@@ -49031,10 +49345,19 @@
             "description": "Whether this ledger line has been reconciled",
             "example": false
           },
+          "hasBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
+          "hasAcknowledgedBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
-            "description": "ID of the uncategorized transaction",
-            "example": 67890
+            "description": "Source feed row ID, or null for a manual entry",
+            "example": 67890,
+            "nullable": true
           }
         },
         "required": [
@@ -49056,6 +49379,8 @@
           "status",
           "formattedStatus",
           "isReconciled",
+          "hasBankUpdate",
+          "hasAcknowledgedBankUpdate",
           "uncategorizedTransactionId"
         ]
       },
@@ -49186,6 +49511,14 @@
             "type": "boolean",
             "example": false
           },
+          "hasBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
+          "hasAcknowledgedBankUpdate": {
+            "type": "boolean",
+            "example": false
+          },
           "uncategorizedTransactionId": {
             "type": "number",
             "example": 12,
@@ -49226,6 +49559,8 @@
           "transactionNumber",
           "status",
           "isReconciled",
+          "hasBankUpdate",
+          "hasAcknowledgedBankUpdate",
           "uncategorizedTransactionId",
           "cashflowAccountId",
           "creditAccountId",

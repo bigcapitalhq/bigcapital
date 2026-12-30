@@ -1,0 +1,26 @@
+h4.transactionTitle {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.negative {
+  color: var(--color-financial-sheet-negative-amount-text);
+}
+
+.positive {
+  color: var(--color-green-400);
+
+  :global(.bp6-dark) & {
+    color: var(--color-green-500);
+  }
+}
+
+.comparisonTable {
+  tr > :first-child {
+    padding-inline-start: 0;
+  }
+
+  tr > :last-child {
+    padding-inline-end: 0;
+  }
+}

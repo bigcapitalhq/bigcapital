@@ -15,6 +15,7 @@ import { PlaidModule } from '../Plaid/Plaid.module';
 import { AccountsModule } from '../Accounts/Accounts.module';
 import { BankingCategorizeModule } from '../BankingCategorize/BankingCategorize.module';
 import { BankingTransactionsModule } from '../BankingTransactions/BankingTransactions.module';
+import { BankingTransactionsExcludeModule } from '../BankingTransactionsExclude/BankingTransactionsExclude.module';
 import { PlaidItemService } from './command/PlaidItem';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
 import { InjectSystemModel } from '../System/SystemModels/SystemModels.module';
@@ -38,6 +39,7 @@ const models = [RegisterTenancyModel(PlaidItem)];
     AccountsModule,
     BankingCategorizeModule,
     BankingTransactionsModule,
+    BankingTransactionsExcludeModule,
     BankingTransactionsRegonizeModule,
     BullModule.registerQueue({
       name: UpdateBankingPlaidTransitionsQueueJob,

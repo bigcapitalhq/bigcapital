@@ -1,5 +1,6 @@
 import { functionalUpdate } from '@tanstack/react-table';
 import { useMemo } from 'react';
+import { getBankFeedAction } from '../transactionActions';
 import type { AccountTransactionRow } from './components';
 import type {
   BP_RowSelectionState,
@@ -31,14 +32,9 @@ export function useAccountTransactionSelection(
       const ids = new Map<string, number>();
       for (const [index, transaction] of transactions.entries()) {
         // Restrict bulk uncategorization to rows created from bank feed entries.
-        if (
-          transaction.status === 'categorized' &&
-          transaction.uncategorizedTransactionId != null
-        ) {
-          ids.set(
-            getRowId(transaction, index),
-            transaction.uncategorizedTransactionId,
-          );
+        const action = getBankFeedAction(transaction);
+        if (action?.type === 'uncategorize') {
+          ids.set(getRowId(transaction, index), action.id);
         }
       }
       return ids;
@@ -83,7 +79,7 @@ export function useAccountTransactionSelection(
   };
 
   /**
-   * Disables checkboxes for manual entries and matches.
+   * Disables checkboxes for manual entries, matches and postings awaiting review.
    */
   const enableRowSelection: RegisterProps['enableRowSelection'] = (row) =>
     links.has(row.id);

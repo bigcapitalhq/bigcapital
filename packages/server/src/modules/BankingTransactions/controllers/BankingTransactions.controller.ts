@@ -51,8 +51,9 @@ export class BankingTransactionsController {
           $ref: getSchemaPath(PaginatedResponseDto),
         },
         {
+          required: ['transactions'],
           properties: {
-            data: {
+            transactions: {
               type: 'array',
               items: { $ref: getSchemaPath(BankTransactionResponseDto) },
             },
