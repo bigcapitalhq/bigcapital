@@ -8,7 +8,6 @@ import {
 } from '@blueprintjs/core';
 import classNames from 'classnames';
 import React from 'react';
-import { agingSummaryDynamicColumns } from '../AgingSummary/dynamicColumns';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useARAgingSummaryContext } from './ARAgingSummaryProvider';
 import type {
@@ -20,15 +19,6 @@ import {
   useARAgingSheetCsvExport,
   useARAgingSheetXlsxExport,
 } from '@/hooks/query';
-
-export const useARAgingSummaryColumns = () => {
-  const { ARAgingSummary } = useARAgingSummaryContext();
-
-  return agingSummaryDynamicColumns(
-    (ARAgingSummary as any)?.table?.columns ?? [],
-    (ARAgingSummary as any)?.table?.rows ?? [],
-  );
-};
 
 export function ARAgingSummarySheetLoadingBar() {
   const { isARAgingFetching } = useARAgingSummaryContext();

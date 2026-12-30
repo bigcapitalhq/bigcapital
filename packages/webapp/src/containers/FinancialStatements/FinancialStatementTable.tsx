@@ -28,8 +28,9 @@ function statementRowId(
   index: number,
   parent?: { id: string },
 ) {
-  // Cash Flow subtotals have no ID and can occur under multiple sections.
-  if (row.id == null) return `${parent?.id ?? 'root'}-subtotal-${index}`;
+  // Cash Flow subtotals and aging contacts have no ID in the response.
+  if (row.id == null)
+    return `${parent?.id ?? 'root'}-${row.rowTypes[0]}-${index}`;
   return `${row.rowTypes[0]}-${row.id}`;
 }
 
@@ -150,6 +151,7 @@ const StatementDataTable = styled.div`
     border-top: none;
   }
 
+  .row_type--total,
   .row_type--TOTAL,
   .row_type--NET_INCOME {
     --bp6-table-dark-cell-text-color: var(--color-light-gray4);
@@ -158,6 +160,7 @@ const StatementDataTable = styled.div`
     border-top: 1px solid var(--color-datatable-constrant-cell-border);
   }
 
+  .row_type--total,
   &.trial-balance .row_type--TOTAL,
   &.profit-loss .row_type--TOTAL.row-id--NET_INCOME,
   &.cash-flow .row-id--CASH_END_PERIOD,

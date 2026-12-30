@@ -329,19 +329,37 @@ test.describe('financial reports', () => {
     await expect(closingCash).toHaveText(total);
   });
 
-  test('should render the Receivable Aging Summary report.', async ({
-    page,
-  }) => {
-    await page.goto('/financial-reports/receivable-aging-summary');
-    await waitForReportPage(page, 'Receivable Aging Summary');
-    await waitForReportRows(page, 'ar-aging');
-  });
+  for (const [title, path, prefix] of [
+    ['Receivable Aging Summary', 'receivable-aging-summary', 'ar-aging'],
+    ['Payable Aging Summary', 'payable-aging-summary', 'ap-aging'],
+  ]) {
+    test(`should render the ${title} report.`, async ({ page }) => {
+      await page.goto(`/financial-reports/${path}`);
+      await waitForReportPage(page, title);
+      await waitForReportRows(page, prefix);
+      const total = page.getByTestId(`${prefix}-cell--total--total`);
+      await expect(total).toHaveText(/\d/);
+      const balance = await total.innerText();
 
-  test('should render the Payable Aging Summary report.', async ({ page }) => {
-    await page.goto('/financial-reports/payable-aging-summary');
-    await waitForReportPage(page, 'Payable Aging Summary');
-    await waitForReportRows(page, 'ap-aging');
-  });
+      await page.goto(
+        `/financial-reports/${path}?agingPeriods=5&agingDaysBefore=15`,
+      );
+      await expect(page.getByTitle('16 - 30', { exact: true })).toBeVisible();
+      await expect(
+        page.getByTestId(`${prefix}-cell--total--aging_period-6`),
+      ).toBeVisible();
+      await expect(total).toHaveText(balance);
+
+      // Sorting contacts must leave the combined balance below them.
+      const header = page.getByTitle('Total', { exact: true });
+      await header.hover();
+      await header.locator('[data-icon="chevron-down"]').click();
+      await page.getByRole('menuitem', { name: 'Sort Desc' }).click();
+      await expect(
+        page.getByTestId(new RegExp(`^${prefix}-row--`)).last(),
+      ).toHaveAttribute('data-testid', `${prefix}-row--total`);
+    });
+  }
 
   test('should render the Customers Balance Summary report.', async ({
     page,

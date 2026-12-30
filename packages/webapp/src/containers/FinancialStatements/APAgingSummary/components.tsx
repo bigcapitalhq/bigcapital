@@ -7,7 +7,6 @@ import {
   Text,
 } from '@blueprintjs/core';
 import classNames from 'classnames';
-import { agingSummaryDynamicColumns } from '../AgingSummary/dynamicColumns';
 import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useAPAgingSummaryContext } from './APAgingSummaryProvider';
 import type {
@@ -19,15 +18,6 @@ import {
   useAPAgingSheetCsvExport,
   useAPAgingSheetXlsxExport,
 } from '@/hooks/query';
-
-export const useAPAgingSummaryColumns = () => {
-  const { APAgingSummary } = useAPAgingSummaryContext();
-
-  return agingSummaryDynamicColumns(
-    (APAgingSummary as any)?.table?.columns ?? [],
-    (APAgingSummary as any)?.table?.rows ?? [],
-  );
-};
 
 export function APAgingSummarySheetLoadingBar() {
   const { isAPAgingFetching } = useAPAgingSummaryContext();

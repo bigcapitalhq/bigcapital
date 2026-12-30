@@ -240,6 +240,8 @@ function reportAmountSelector(prefix: string) {
     'balance-sheet',
     'profit-loss',
     'cash-flow',
+    'ar-aging',
+    'ap-aging',
   ].includes(prefix)
     ? `[data-testId^="${prefix}-cell--"]`
     : `[data-testId^="${prefix}-row--"]`;
