@@ -3,6 +3,7 @@ import { FinancialStatementTable } from '../FinancialStatementTable';
 import { balanceSheetColumns, useStatementColumns } from '../statementColumns';
 import { useFinancialReportSorting } from '../useReportSorting';
 import { useBalanceSheetContext } from './BalanceSheetProvider';
+import { FinancialSheet } from '@/components';
 
 interface BalanceSheetTableProps {
   companyName: string;
@@ -14,14 +15,13 @@ interface BalanceSheetTableProps {
 export function BalanceSheetTable({ companyName }: BalanceSheetTableProps) {
   const { balanceSheet, pageQuery, setPageQuery } = useBalanceSheetContext();
   const columns = useStatementColumns(balanceSheet?.table, balanceSheetColumns);
-  const { sortableTableProps } = useFinancialReportSorting({
+  const sortingProps = useFinancialReportSorting({
     pageQuery,
     setPageQuery,
   });
 
   return (
-    <FinancialStatementTable
-      reportId="balance-sheet"
+    <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('balance_sheet')}
       dateText={
@@ -29,10 +29,15 @@ export function BalanceSheetTable({ companyName }: BalanceSheetTableProps) {
         balanceSheet?.meta?.formattedAsDate
       }
       basis={balanceSheet?.query.basis}
-      columns={columns}
-      rows={balanceSheet?.table?.rows}
-      sorting={sortableTableProps}
-      headerLoading={true}
-    />
+    >
+      <FinancialStatementTable
+        reportId="balance-sheet"
+        initialExpansionDepth={3}
+        numFrozenColumns={1}
+        columns={columns}
+        data={balanceSheet?.table?.rows ?? []}
+        {...sortingProps}
+      />
+    </FinancialSheet>
   );
 }

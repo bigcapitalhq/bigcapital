@@ -2,11 +2,15 @@ import * as A from 'fp-ts/Array';
 import { pipe } from 'fp-ts/function';
 import { useMemo } from 'react';
 import type {
+  FinancialStatementColumn,
+  StatementRow,
+} from './FinancialStatementTable';
+import type {
   BalanceSheetColumnKey,
   ProfitLossColumnKey,
 } from '@bigcapital/sdk-ts';
 import { Align } from '@/constants';
-import { getColumnWidth } from '@/utils';
+import { getColumnWidth, treeToList } from '@/utils';
 
 export interface ReportColumn {
   key: string;
@@ -35,9 +39,9 @@ type ColumnMapper = (column: ReportColumn) => StatementColumn;
 /**
  * Keeps column construction in sync with the current report table.
  */
-export function useStatementColumns<Row>(
+export function useStatementColumns<Row, Column>(
   table: { columns: ReportColumn[]; rows: Row[] } | undefined,
-  buildColumns: (columns: ReportColumn[], rows: Row[]) => StatementColumn[],
+  buildColumns: (columns: ReportColumn[], rows: Row[]) => Column[],
 ) {
   return useMemo(
     () => buildColumns(table?.columns ?? [], table?.rows ?? []),
@@ -95,110 +99,110 @@ const comparisonKeys = [
 interface FinancialColumnOptions {
   spacing: number;
   percentageKeys: (BalanceSheetColumnKey | ProfitLossColumnKey)[];
-  fallback: ColumnMapper;
 }
 
 /**
  * Creates the column mapper for Balance Sheet and Profit & Loss.
  */
-function financialColumns({
-  spacing,
-  percentageKeys,
-  fallback,
-}: FinancialColumnOptions) {
-  const moneyKeys = new Set<string>([...comparisonKeys, ...percentageKeys]);
+function financialColumns({ spacing, percentageKeys }: FinancialColumnOptions) {
+  const sortableKeys = new Set<string>([
+    'name',
+    'total',
+    ...comparisonKeys,
+    ...percentageKeys,
+  ]);
 
-  return (columns: ReportColumn[], rows: unknown[]): StatementColumn[] => {
+  return (
+    columns: ReportColumn[],
+    rows: StatementRow[],
+  ): FinancialStatementColumn[] => {
+    const allRows = treeToList(rows, { idFieldKey: 'cells' });
+    const grouped = columns.some((column) => column.children?.length);
+
     /**
      * Sizes a value column using its displayed amounts and optional label.
+     * Uses the server key for sortable totals and comparisons and the cell
+     * index as the unique ID for repeated values within date groups.
      */
-    const valueColumn = (column: ReportColumn, label = column.label) => {
-      const cell = statementCellColumn(column);
-
+    function valueColumn(
+      column: ReportColumn,
+      period: boolean,
+    ): FinancialStatementColumn {
+      const { cellIndex, key, label } = column;
+      const account = key === 'name';
+      const size = getColumnWidth(
+        allRows,
+        `cells[${cellIndex}].value`,
+        { magicSpacing: spacing, minWidth: account ? 300 : 100 },
+        label,
+      );
       return {
-        ...cell,
-        width: getColumnWidth(
-          rows,
-          cell.accessor,
-          { magicSpacing: spacing, minWidth: 100 },
-          label,
-        ),
-        align: Align.Right,
-        textOverview: true,
-        money: true,
+        id: period ? `period-${cellIndex}` : key,
+        header: label,
+        accessorFn: (row) =>
+          cellIndex == null ? '' : (row.cells[cellIndex]?.value ?? ''),
+        size,
+        enableSorting: !period && sortableKeys.has(key),
+        meta: {
+          bodyCellClassName: `td ${key}`,
+          bodyCellInnerClassName: 'cell-inner',
+          textAlign: account ? 'left' : 'right',
+          tabularNums: !account,
+          verticalAlign: 'middle',
+        },
       };
-    };
-
-    /**
-     * Uses the server key for sortable totals and comparisons.
-     */
-    const sortableValue: ColumnMapper = (column) => ({
-      ...valueColumn(column),
-      id: column.key,
-    });
-
-    /**
-     * Uses the cell accessor as the unique ID within date groups.
-     */
-    const datePeriodValue: ColumnMapper = (column) => ({
-      ...valueColumn(column),
-      disableSortBy: true,
-    });
-
-    /**
-     * Adds the comparison columns when the total has a group header.
-     */
-    const totalColumn: ColumnMapper = (column) =>
-      column.children?.length
-        ? {
-            ...valueColumn(column),
-            ...statementColumnGroup(column, totalChild),
-          }
-        : { ...sortableValue(column), disableSortBy: false };
-
-    /**
-     * Maps totals and the supported comparison or percentage columns.
-     */
-    const totalChild: ColumnMapper = (column) =>
-      column.key === 'total' || moneyKeys.has(column.key)
-        ? sortableValue(column)
-        : fallback(column);
+    }
 
     /**
      * Maps the account heading, total, or selected date period.
+     * Adds the comparison columns when the total has a group header.
      */
-    const mapColumn: ColumnMapper = (column) => {
-      if (column.key === 'name') {
-        return {
-          ...statementAccountColumn(column),
-          id: column.key,
-          className: column.key,
-          width: Math.max(valueColumn(column).width, 300),
-        };
+    function mapColumn(column: ReportColumn): FinancialStatementColumn {
+      const period = column.key.startsWith('date-range');
+      if (!column.children?.length) {
+        const leaf = valueColumn(column, period);
+        // Give the account header its own band so Blueprint does not repeat it.
+        if (grouped && column.key === 'name') {
+          return {
+            id: 'group-name',
+            header: '',
+            columns: [leaf],
+            enableSorting: false,
+          };
+        }
+        return leaf;
       }
-      if (column.key === 'total') {
-        return totalColumn(column);
-      }
-      if (column.key.startsWith('date-range')) {
-        return column.children?.length
-          ? {
-              ...statementColumnGroup(column, datePeriodValue),
-              textOverview: true,
-              money: true,
-            }
-          : { ...valueColumn(column, ''), disableSortBy: true };
-      }
-      return fallback(column);
-    };
 
-    return pipe(columns, A.map(mapColumn));
+      // Map totals and the supported comparison or percentage columns.
+      return {
+        id: `group-${column.key}`,
+        header: column.label,
+        columns: pipe(
+          column.children,
+          A.map((child) => valueColumn(child, period)),
+        ),
+        enableSorting: false,
+        meta: { textAlign: 'center', verticalAlign: 'middle' },
+      };
+    }
+
+    const mapped = pipe(columns, A.map(mapColumn));
+    const leaves = mapped.flatMap((column) =>
+      'columns' in column && column.columns ? column.columns : [column],
+    );
+    const account = leaves.find((column) => column.id === 'name');
+    if (account) {
+      // Fill the 600px content area of the smallest financial sheet.
+      const width = leaves.reduce((sum, column) => sum + (column.size ?? 0), 0);
+      account.size = (account.size ?? 0) + Math.max(0, 600 - width);
+    }
+    return mapped;
   };
 }
 
 export const balanceSheetColumns = financialColumns({
   spacing: 12,
   percentageKeys: ['percentage_of_column', 'percentage_of_row'],
-  fallback: statementCellColumn,
 });
 
 export const profitLossColumns = financialColumns({
@@ -209,5 +213,4 @@ export const profitLossColumns = financialColumns({
     'percentage_income',
     'percentage_expenses',
   ],
-  fallback: (column) => column,
 });

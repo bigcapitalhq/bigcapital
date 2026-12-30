@@ -236,6 +236,30 @@ test.describe('financial reports', () => {
     await waitForReportRows(page, 'profit-loss');
   });
 
+  for (const [path, prefix, total] of [
+    ['balance-sheet', 'balance-sheet', 'ASSETS'],
+    ['profit-loss-sheet', 'profit-loss', 'NET_INCOME'],
+  ]) {
+    test(`should keep quarterly comparisons distinct in ${path}.`, async ({
+      page,
+    }) => {
+      await page.goto(
+        `/financial-reports/${path}?displayColumnsType=quarter&previousYear=true`,
+      );
+      await waitForReportRows(page, prefix);
+      await expect(
+        page.getByTitle('Account name', { exact: true }),
+      ).toHaveCount(1);
+
+      // Each quarter reuses the same total and previous-year keys.
+      for (const index of [1, 2, 3, 4]) {
+        await expect(
+          page.getByTestId(`${prefix}-cell--TOTAL--${total}--period-${index}`),
+        ).toBeVisible();
+      }
+    });
+  }
+
   test('should render the Journal Sheet report.', async ({ page }) => {
     await page.goto('/financial-reports/journal-sheet');
     await waitForReportPage(page, 'Journal Sheet');

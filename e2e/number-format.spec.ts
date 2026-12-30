@@ -235,7 +235,7 @@ const WHOLE_NUMBER_RE = /^\s*[^0-9]*[0-9][0-9,]*\s*$/;
  * Selects standalone Blueprint amount cells or legacy report rows.
  */
 function reportAmountSelector(prefix: string) {
-  return prefix === 'trial-balance'
+  return ['trial-balance', 'balance-sheet', 'profit-loss'].includes(prefix)
     ? `[data-testId^="${prefix}-cell--"]`
     : `[data-testId^="${prefix}-row--"]`;
 }
@@ -315,44 +315,34 @@ const POSITIVE_AMOUNT_RE = /^\s*[^-(\s\d]*\d/;
  * Locates the inner element of a column's cell in the account row whose text
  * contains the given account name.
  */
-const accountCell = (
+async function accountCell(
   page: Page,
   prefix: string,
   accountName: string,
   columnId: string,
-): Locator =>
-  page
-    .getByTestId(new RegExp(`^${prefix}-row--ACCOUNT`))
-    .filter({ hasText: accountName })
-    .locator(`.td-${columnId} .cell-inner`);
+): Promise<Locator> {
+  const account = page
+    .getByTestId(new RegExp(`^${prefix}-row--ACCOUNT--`))
+    .filter({ hasText: accountName });
+  const rowId = await account.getAttribute('data-testId');
+  const cellPrefix = rowId!.replace('-row--', '-cell--');
+  return page.getByTestId(`${cellPrefix}--${columnId}`).locator('.cell-inner');
+}
 
 /**
  * Locates the inner element of the first account row cell in the given
  * column that holds a non-negative amount.
  */
-async function firstPositiveAccountCell(
+function firstPositiveAccountCell(
   page: Page,
   prefix: string,
   columnId: string,
-): Promise<Locator | null> {
-  const rowTestId = await page
-    .getByTestId(new RegExp(`^${prefix}-row--ACCOUNT`))
-    .evaluateAll(
-      (rows, { columnId, source }) => {
-        const positiveRe = new RegExp(source);
-        for (const row of rows) {
-          const text = row.querySelector(`.td-${columnId}`)?.textContent ?? '';
-          if (positiveRe.test(text)) {
-            return row.getAttribute('data-testId');
-          }
-        }
-        return null;
-      },
-      { columnId, source: POSITIVE_AMOUNT_RE.source },
-    );
-  return rowTestId
-    ? page.locator(`[data-testId="${rowTestId}"] .td-${columnId} .cell-inner`)
-    : null;
+) {
+  return page
+    .getByTestId(new RegExp(`^${prefix}-cell--ACCOUNT--.+--${columnId}$`))
+    .filter({ hasText: POSITIVE_AMOUNT_RE })
+    .locator('.cell-inner')
+    .first();
 }
 
 /**
@@ -633,20 +623,21 @@ test.describe('number format', () => {
     await waitForReportRows(page, 'balance-sheet');
 
     // Expenses are paid from Petty Cash, so its balance is negative.
-    const pettyCash = accountCell(page, 'balance-sheet', 'Petty Cash', 'total');
-    await expect(pettyCash).toHaveText(/^\s*-/);
-    const positive = await firstPositiveAccountCell(
+    const pettyCash = await accountCell(
       page,
       'balance-sheet',
+      'Petty Cash',
       'total',
     );
-    expect(positive).not.toBeNull();
+    await expect(pettyCash).toHaveText(/^\s*-/);
+    const positive = firstPositiveAccountCell(page, 'balance-sheet', 'total');
+    await expect(positive).toBeVisible();
 
     // While the switch is off, the negative cell has the normal colour.
     const normalColour = await pettyCash.evaluate(
       (el) => getComputedStyle(el).color,
     );
-    const positiveColour = await positive!.evaluate(
+    const positiveColour = await positive.evaluate(
       (el) => getComputedStyle(el).color,
     );
     expect(normalColour).toBe(positiveColour);
@@ -660,7 +651,7 @@ test.describe('number format', () => {
     await expect(pettyCash).toHaveCSS('color', NEGATIVE_RED_DARK, {
       timeout: 30_000,
     });
-    await expect(positive!).toHaveCSS('color', positiveColour);
+    await expect(positive).toHaveCSS('color', positiveColour);
 
     const audit = await auditNegativeColours(page, 'balance-sheet');
     expect(audit.problems).toEqual([]);
@@ -688,7 +679,7 @@ test.describe('number format', () => {
     // Switch to the light theme the way the theme hotkey does.
     await page.evaluate(() => document.body.classList.remove('bp6-dark'));
     await expect(
-      accountCell(page, 'balance-sheet', 'Petty Cash', 'total'),
+      await accountCell(page, 'balance-sheet', 'Petty Cash', 'total'),
     ).toHaveCSS('color', NEGATIVE_RED_LIGHT, { timeout: 30_000 });
 
     // The switch reflects the setting carried by the link.
@@ -717,7 +708,12 @@ test.describe('number format', () => {
     );
     await expect(page).toHaveURL(/numberFormat%5BshowInRed%5D=true/);
 
-    const pettyCash = accountCell(page, 'balance-sheet', 'Petty Cash', 'total');
+    const pettyCash = await accountCell(
+      page,
+      'balance-sheet',
+      'Petty Cash',
+      'total',
+    );
     await expect(pettyCash).toHaveText(/^\s*\(.*\)\s*$/, { timeout: 30_000 });
     await expect(pettyCash).toHaveCSS('color', NEGATIVE_RED_DARK);
   });
@@ -730,17 +726,18 @@ test.describe('number format', () => {
     await waitForReportRows(page, 'trial-balance');
 
     // Petty Cash only receives credits, and the balance is debit - credit.
-    const account = page
-      .getByTestId(/^trial-balance-row--ACCOUNT--/)
-      .filter({ hasText: 'Petty Cash' });
-    const rowId = await account.getAttribute('data-testId');
-    const cellPrefix = rowId!.replace('-row--', '-cell--');
-    const balance = page
-      .getByTestId(`${cellPrefix}--total`)
-      .locator('.cell-inner');
-    const credit = page
-      .getByTestId(`${cellPrefix}--credit`)
-      .locator('.cell-inner');
+    const balance = await accountCell(
+      page,
+      'trial-balance',
+      'Petty Cash',
+      'total',
+    );
+    const credit = await accountCell(
+      page,
+      'trial-balance',
+      'Petty Cash',
+      'credit',
+    );
     await expect(balance).toHaveText(/^\s*-/);
     await expect(credit).toHaveText(POSITIVE_AMOUNT_RE);
     const creditColour = await credit.evaluate(

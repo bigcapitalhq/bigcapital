@@ -1,6 +1,6 @@
 import { useBudgetVsActualContext } from './BudgetVsActualBoot';
 import { budgetVsActualDynamicColumns } from './dynamicColumns';
-import { FinancialStatementTable } from '@/containers/FinancialStatements/FinancialStatementTable';
+import { LegacyFinancialStatementTable } from '@/containers/FinancialStatements/LegacyFinancialStatementTable';
 import { useStatementColumns } from '@/containers/FinancialStatements/statementColumns';
 import { useCurrentOrganizationName } from '@/hooks/query';
 
@@ -15,7 +15,7 @@ export function BudgetVsActualTable() {
   const columns = useStatementColumns(table, budgetVsActualDynamicColumns);
 
   return (
-    <FinancialStatementTable
+    <LegacyFinancialStatementTable
       reportId="budget-vs-actual"
       companyName={organizationName}
       sheetType={meta?.sheetName ?? 'Budget vs Actual'}
