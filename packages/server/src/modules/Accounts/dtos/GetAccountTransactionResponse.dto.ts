@@ -1,6 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class GetAccountTransactionResponseDto {
+  @ApiProperty({
+    description: 'Unique ID of this account posting',
+    example: 456,
+  })
+  id: number;
+
   /**
    * The transaction date (ISO string or Date).
    */

@@ -1,9 +1,9 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@blueprintjs/icons/next';
 import { isEmpty } from 'lodash';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useAccountDrawerContext } from './AccountDrawerProvider';
 import { DetailsMenu, DetailItem } from '@/components';
+import { NormalCell } from '@/containers/Accounts/components';
 
 /**
  *  Account drawer header.
@@ -30,12 +30,8 @@ export function AccountDrawerHeader() {
         </DetailItem>
 
         <DetailItem name={'account-normal'} label={intl.get('account_normal')}>
-          {account?.accountNormalFormatted}
-          {account?.accountNormal === 'credit' ? (
-            <ArrowDownIcon size={14} />
-          ) : (
-            <ArrowUpIcon size={14} />
-          )}
+          {account.accountNormalFormatted}
+          <NormalCell value={account.accountNormal} />
         </DetailItem>
 
         <DetailItem name={'code'} label={intl.get('code')}>

@@ -29,6 +29,7 @@ import { GetAccountTransactionResponseDto } from './dtos/GetAccountTransactionRe
 import { GetAccountTransactionsQueryDto } from './dtos/GetAccountTransactionsQuery.dto';
 import { GetAccountsQueryDto } from './dtos/GetAccountsQuery.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import {
   BulkDeleteDto,
   ValidateBulkDeleteResponseDto,
@@ -47,7 +48,7 @@ import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures
 @RequireSubscriptionFeature(SubscriptionFeature.Accounts)
 @ApiExtraModels(AccountResponseDto)
 @ApiExtraModels(AccountTypeResponseDto)
-@ApiExtraModels(GetAccountTransactionResponseDto)
+@ApiExtraModels(GetAccountTransactionResponseDto, PaginatedResponseDto)
 @ApiExtraModels(ValidateBulkDeleteResponseDto)
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
@@ -226,17 +227,27 @@ export class AccountsController {
     return this.accountsApplication.getAccountTypes();
   }
 
+  /** Retrieves one page of account postings and the filtered total. */
   @Get('transactions')
   @RequirePermission(AccountAction.VIEW, AbilitySubject.Account)
   @ApiOperation({ summary: 'Retrieves the account transactions.' })
   @ApiResponse({
     status: 200,
-    description: 'The account transactions have been successfully retrieved.',
+    description: 'A page of account transactions with pagination metadata.',
     schema: {
-      type: 'array',
-      items: {
-        $ref: getSchemaPath(GetAccountTransactionResponseDto),
-      },
+      allOf: [
+        { $ref: getSchemaPath(PaginatedResponseDto) },
+        {
+          type: 'object',
+          required: ['data'],
+          properties: {
+            data: {
+              type: 'array',
+              items: { $ref: getSchemaPath(GetAccountTransactionResponseDto) },
+            },
+          },
+        },
+      ],
     },
   })
   async getAccountTransactions(

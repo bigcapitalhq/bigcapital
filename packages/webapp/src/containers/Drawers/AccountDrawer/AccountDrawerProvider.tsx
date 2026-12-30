@@ -1,8 +1,8 @@
 import React from 'react';
 import type { Account, AccountTransactionsList } from '@bigcapital/sdk-ts';
 import { DrawerHeaderContent, DrawerLoading } from '@/components';
-import { DRAWERS } from '@/constants/drawers';
-import { useAccount, useAccountTransactions } from '@/hooks/query';
+import { useAccount, useAccountTransactionsInfinityQuery } from '@/hooks/query';
+import { useFlattenInfinityPages } from '@/hooks/utils';
 
 export interface AccountDetail extends Account {
   description?: string;
@@ -11,8 +11,8 @@ export interface AccountDetail extends Account {
 interface AccountDrawerContextValue {
   accountId: number | undefined;
   account: AccountDetail | undefined;
-  accounts: AccountTransactionsList | undefined;
-  drawerName: string;
+  transactions: AccountTransactionsList;
+  transactionsQuery: ReturnType<typeof useAccountTransactionsInfinityQuery>;
 }
 
 const AccountDrawerContext =
@@ -39,10 +39,8 @@ function AccountDrawerProvider({
   const account = data as AccountDetail | undefined;
 
   // Load the specific account transactions.
-  const { data: accounts, isLoading: isAccountsLoading } =
-    useAccountTransactions(accountId, {
-      enabled: !!accountId,
-    });
+  const transactionsQuery = useAccountTransactionsInfinityQuery(accountId);
+  const transactions = useFlattenInfinityPages(transactionsQuery.data);
 
   // Drawer title.
   const drawerTitle = `${account?.name ?? ''} ${account?.code ?? ''}`.trim();
@@ -51,16 +49,16 @@ function AccountDrawerProvider({
   const provider: AccountDrawerContextValue = {
     accountId,
     account,
-    accounts,
-    drawerName: name,
+    transactions,
+    transactionsQuery,
   };
 
   return (
     <DrawerLoading
-      loading={isAccountLoading || isAccountsLoading}
+      loading={isAccountLoading || transactionsQuery.isLoading}
       mount={false}
     >
-      <DrawerHeaderContent name={DRAWERS.ACCOUNT_DETAILS} title={drawerTitle} />
+      <DrawerHeaderContent name={name} title={drawerTitle} />
       <AccountDrawerContext.Provider value={provider}>
         {children}
       </AccountDrawerContext.Provider>
@@ -68,6 +66,7 @@ function AccountDrawerProvider({
   );
 }
 
+/** Reads the account details and paginated transactions for this drawer. */
 const useAccountDrawerContext = () => {
   const ctx = React.useContext(AccountDrawerContext);
   if (!ctx)

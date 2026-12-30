@@ -16,6 +16,7 @@ import {
   AccountTransactionsList,
 } from '@bigcapital/sdk-ts';
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,6 +26,7 @@ import {
 import { useApiFetcher } from '../../useRequest';
 import { cashflowAccountsKeys } from '../cashflow-accounts/query-keys';
 import { financialReportsKeys } from '../FinancialReports/query-keys';
+import { getNextPageFromPagination } from '../utils/infinite-pagination';
 import { accountsKeys } from './query-keys';
 import type {
   Account,
@@ -203,6 +205,7 @@ export function useValidateBulkDeleteAccounts(
   });
 }
 
+/** Retrieves an account's recent transactions as a single list. */
 export function useAccountTransactions(
   id: number | null | undefined,
   props?: Omit<
@@ -214,8 +217,26 @@ export function useAccountTransactions(
   return useQuery({
     ...props,
     queryKey: accountsKeys.transactions(id),
-    queryFn: () => fetchAccountTransactions(fetcher, id!),
+    /** Keep the regular query's list result by reading the default page's rows. */
+    queryFn: async () => (await fetchAccountTransactions(fetcher, id!)).data,
     enabled: id != null && (props?.enabled ?? true),
+  });
+}
+
+/** Loads an account's transaction history one numbered page at a time. */
+export function useAccountTransactionsInfinityQuery(
+  id: number | null | undefined,
+  { pageSize = 50 } = {},
+) {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  return useInfiniteQuery({
+    queryKey: accountsKeys.transactionsInfinity(id, pageSize),
+    enabled: !!id,
+    initialPageParam: 1,
+    /** Fetch the requested page with its total and page size. */
+    queryFn: ({ pageParam }) =>
+      fetchAccountTransactions(fetcher, id!, { page: pageParam, pageSize }),
+    getNextPageParam: getNextPageFromPagination,
   });
 }
 

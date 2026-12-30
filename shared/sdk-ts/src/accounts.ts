@@ -18,7 +18,10 @@ export const ACCOUNTS_ROUTES = {
 export type AccountsList = OpResponseBody<OpForPath<typeof ACCOUNTS_ROUTES.LIST, 'get'>>;
 export type Account = OpResponseBody<OpForPath<typeof ACCOUNTS_ROUTES.BY_ID, 'get'>>;
 export type AccountTypesList = OpResponseBody<OpForPath<typeof ACCOUNTS_ROUTES.TYPES, 'get'>>;
-export type AccountTransactionsList = OpResponseBody<OpForPath<typeof ACCOUNTS_ROUTES.TRANSACTIONS, 'get'>>;
+type AccountTransactionsOperation = OpForPath<typeof ACCOUNTS_ROUTES.TRANSACTIONS, 'get'>;
+export type AccountTransactionsPage = OpResponseBody<AccountTransactionsOperation>;
+export type AccountTransactionsList = AccountTransactionsPage['data'];
+export type AccountTransactionsPageQuery = Omit<OpQueryParams<AccountTransactionsOperation>, 'accountId'>;
 export type CreateAccountBody = OpRequestBody<OpForPath<typeof ACCOUNTS_ROUTES.LIST, 'post'>>;
 export type EditAccountBody = OpRequestBody<OpForPath<typeof ACCOUNTS_ROUTES.BY_ID, 'put'>>;
 export type BulkDeleteBody = OpRequestBody<OpForPath<typeof ACCOUNTS_ROUTES.BULK_DELETE, 'post'>>;
@@ -59,12 +62,14 @@ export async function fetchAccountTypes(
   return data;
 }
 
+/** Fetches a page of account postings, defaulting to the first 50 with pagination metadata. */
 export async function fetchAccountTransactions(
   fetcher: ApiFetcher,
-  id: number
-): Promise<AccountTransactionsList> {
+  id: number,
+  query?: AccountTransactionsPageQuery
+): Promise<AccountTransactionsPage> {
   const getAccountTransactions = fetcher.path(ACCOUNTS_ROUTES.TRANSACTIONS).method('get').create();
-  const { data } = await getAccountTransactions({ accountId: id });
+  const { data } = await getAccountTransactions({ ...query, accountId: id });
   return data;
 }
 

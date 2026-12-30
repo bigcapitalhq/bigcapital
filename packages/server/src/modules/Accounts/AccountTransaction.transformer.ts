@@ -3,11 +3,12 @@ import { AccountTransaction } from './models/AccountTransaction.model';
 
 export class AccountTransactionTransformer extends Transformer {
   /**
-   * Include these attributes to sale invoice object.
+   * Include these attributes in each account transaction.
    * @returns {Array}
    */
   public includeAttributes = (): string[] => {
     return [
+      'id',
       'date',
       'formattedDate',
       'transactionType',

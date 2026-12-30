@@ -4127,25 +4127,53 @@
             }
           },
           {
-            "name": "limit",
+            "name": "page",
             "required": false,
             "in": "query",
-            "description": "Maximum number of transactions to return",
+            "description": "Page number, starting at 1",
             "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Number of transactions per page",
+            "schema": {
+              "minimum": 1,
+              "default": 50,
               "type": "number"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "The account transactions have been successfully retrieved.",
+            "description": "A page of account transactions with pagination metadata.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GetAccountTransactionResponseDto"
-                  }
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponseDto"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/GetAccountTransactionResponseDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -36851,6 +36879,11 @@
       "GetAccountTransactionResponseDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique ID of this account posting",
+            "example": 456
+          },
           "date": {
             "type": "object",
             "description": "The transaction date (ISO string or Date)",
@@ -36918,6 +36951,7 @@
           }
         },
         "required": [
+          "id",
           "date",
           "formattedDate",
           "transactionType",

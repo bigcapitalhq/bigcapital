@@ -46,10 +46,7 @@ export enum AccountNormal {
   CREDIT = 'credit',
 }
 
-export interface IAccountsTransactionsFilter {
-  accountId?: number;
-  limit?: number;
-}
+export type { IAccountsTransactionsFilter } from '@/modules/Accounts/Accounts.types';
 
 export interface IAccountTransaction {
   id?: number;
