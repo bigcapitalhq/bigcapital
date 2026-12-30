@@ -54,15 +54,15 @@ function SelectionTotals({ selection }: { selection: StatementSelection }) {
         <dt>{t('skipped')}</dt>
         <dd>{t('count', { count: selection.skipped })}</dd>
       </div>
-      <div>
+      <div className={styles.amount}>
         <dt>{t('deposits')}</dt>
         <dd dir="ltr">{formatAmount(selection.deposits)}</dd>
       </div>
-      <div>
+      <div className={styles.amount}>
         <dt>{t('withdrawals')}</dt>
         <dd dir="ltr">{formatAmount(selection.withdrawals)}</dd>
       </div>
-      <div>
+      <div className={styles.amount}>
         <dt>{t('net')}</dt>
         <dd dir="ltr">{formatAmount(selection.net)}</dd>
       </div>
@@ -88,12 +88,12 @@ function StatementDetails({ draft }: { draft: BankStatementDraftDto }) {
         </span>
       )}
       {draft.openingBalance != null && (
-        <span>
+        <span className={styles.balance}>
           {t('opening')} <bdi>{formatAmount(draft.openingBalance)}</bdi>
         </span>
       )}
       {draft.closingBalance != null && (
-        <span>
+        <span className={styles.balance}>
           {t('closing')} <bdi>{formatAmount(draft.closingBalance)}</bdi>
         </span>
       )}
