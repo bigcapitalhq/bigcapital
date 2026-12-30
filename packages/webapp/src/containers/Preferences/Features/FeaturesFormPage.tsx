@@ -26,6 +26,7 @@ const defaultFormValues = flatten({
     recurringJournals: false,
     budgeting: true,
     batchTracking: false,
+    bankCategorizationSuggestions: false,
   },
 }) as FeaturesFormValues;
 

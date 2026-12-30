@@ -1,4 +1,12 @@
-import { Body, Controller, Delete, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { castArray, omit } from 'lodash';
 import { BankingCategorizeApplication } from './BankingCategorize.application';
 import { CategorizeBankTransactionRouteDto } from './dtos/CategorizeBankTransaction.dto';
@@ -11,6 +19,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
+import { CashflowAction } from '@/modules/BankingTransactions/types/BankingTransactions.types';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { RequirePermissions } from '@/modules/Roles/RequirePermission.decorator';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 
 @Controller('banking/categorize')
 @ApiTags('Banking Categorization')
@@ -20,8 +33,18 @@ export class BankingCategorizeController {
     private readonly bankingCategorizeApplication: BankingCategorizeApplication,
   ) {}
 
+  /** Posts the reviewed values through the normal categorization command. */
   @Post()
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermissions(
+    { ability: CashflowAction.View, subject: AbilitySubject.Cashflow },
+    { ability: CashflowAction.Create, subject: AbilitySubject.Cashflow },
+  )
   @ApiOperation({ summary: 'Categorize bank transactions.' })
+  @ApiResponse({
+    status: 409,
+    description: 'The suggestion is no longer current.',
+  })
   @ApiBody({ type: CategorizeBankTransactionRouteDto })
   @ApiResponse({
     status: 200,

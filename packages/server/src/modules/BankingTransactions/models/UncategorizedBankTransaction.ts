@@ -1,5 +1,6 @@
 import * as moment from 'moment';
 import { Model } from 'objection';
+import type { MatchedBankTransaction } from '@/modules/BankingMatching/models/MatchedBankTransaction';
 import { TenantBaseModel } from '@/modules/System/models/TenantBaseModel';
 import { UncategorizedBankTransactionMeta } from './UncategorizedBankTransaction.meta';
 import { InjectModelMeta } from '@/modules/Tenancy/TenancyModels/decorators/InjectModelMeta.decorator';

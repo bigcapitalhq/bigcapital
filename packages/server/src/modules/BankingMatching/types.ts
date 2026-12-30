@@ -37,6 +37,7 @@ export interface IMatchTransactionsDTO {
 }
 
 export interface GetMatchedTransactionsFilter {
+  accountId?: number;
   fromDate: string;
   toDate: string;
   minAmount: number;

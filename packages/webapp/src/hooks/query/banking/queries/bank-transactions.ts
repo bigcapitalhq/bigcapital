@@ -1,8 +1,10 @@
 import {
+  dismissBankCategorizationSuggestion,
   excludeBankTransaction,
   excludeBankTransactionsBulk,
   fetchMatchedTransactions,
   matchTransaction,
+  suggestBankTransactionCategory,
   uncategorizeTransactionsBulk,
   unexcludeBankTransaction,
   unexcludeBankTransactionsBulk,
@@ -28,6 +30,27 @@ import type {
   UnmatchMatchedTransactionParams,
 } from '@bigcapital/sdk-ts';
 import type { QueryClient } from '@tanstack/react-query';
+
+/** Requests a suggestion only when the bookkeeper chooses to review one. */
+export function useSuggestBankTransactionCategory() {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  return useMutation({
+    /** Sends the source row ID without transmitting form edits. */
+    mutationFn: (id: number) => suggestBankTransactionCategory(fetcher, id),
+    retry: false,
+  });
+}
+
+/** Records a dismissal without invalidating balances or posting a transaction. */
+export function useDismissBankCategorizationSuggestion() {
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+  return useMutation({
+    /** Dismisses only this version of the suggestion. */
+    mutationFn: (id: number) =>
+      dismissBankCategorizationSuggestion(fetcher, id),
+    retry: false,
+  });
+}
 
 export function useGetBankTransactionsMatches(
   uncategorizedTransactionIds: number[],

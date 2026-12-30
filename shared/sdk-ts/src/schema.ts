@@ -7163,6 +7163,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/categorization-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest a category for one bank transaction. */
+        post: operations["BankCategorizationSuggestionsController_suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/categorization-suggestions/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss a bank transaction suggestion. */
+        post: operations["BankCategorizationSuggestionsController_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16990,6 +17024,8 @@ export interface components {
             webhookCode: string;
         };
         CategorizeBankTransactionRouteDto: {
+            /** @description Suggestion used to prepare this single-row posting. */
+            suggestionId?: number;
             /**
              * Format: date-time
              * @description The date of the bank transaction
@@ -23214,6 +23250,22 @@ export interface components {
              * @example whsec_123456
              */
             secret?: string;
+        };
+        BankCategorizationSuggestionRequestDto: {
+            /** @description One bank feed row to review. */
+            uncategorizedTransactionId: number;
+        };
+        BankCategorizationSuggestionResponseDto: {
+            /** @enum {string} */
+            status: "suggested" | "review_match" | "unavailable" | "dismissed";
+            suggestionId?: number;
+            /** @enum {string} */
+            source?: "history" | "ai";
+            /** @enum {string} */
+            transactionType?: "other_expense" | "other_income";
+            creditAccountId?: number;
+            /** @description Number of consistent prior bookings for this merchant. */
+            historyCount?: number;
         };
     };
     responses: never;
@@ -33006,6 +33058,13 @@ export interface operations {
         responses: {
             /** @description The bank transactions have been categorized successfully. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The suggestion is no longer current. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -43369,6 +43428,66 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    BankCategorizationSuggestionsController_suggest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankCategorizationSuggestionRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCategorizationSuggestionResponseDto"];
+                };
+            };
+            /** @description The suggestion provider is temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankCategorizationSuggestionsController_dismiss: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestion dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

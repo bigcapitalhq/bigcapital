@@ -6,5 +6,6 @@ export interface FeaturesFormValues {
     recurringJournals: boolean;
     budgeting: boolean;
     batchTracking: boolean;
+    bankCategorizationSuggestions: boolean;
   };
 }

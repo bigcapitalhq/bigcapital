@@ -99,6 +99,8 @@ export function FeaturesForm() {
       {/* ----------- Batch Tracking ----------- */}
       <FeatureSwitch name="batchTracking" />
 
+      <FeatureSwitch name="bankCategorizationSuggestions" />
+
       <CardFooterActions>
         <Button intent={Intent.PRIMARY} loading={isSubmitting} type="submit">
           <T id={'save'} />

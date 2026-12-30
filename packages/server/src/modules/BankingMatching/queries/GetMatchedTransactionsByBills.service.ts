@@ -37,13 +37,17 @@ export class GetMatchedTransactionsByBills extends GetMatchedTransactionsByType 
    * @param {number} tenantId -
    * @param {GetMatchedTransactionsFilter} filter -
    */
-  public async getMatchedTransactions(filter: GetMatchedTransactionsFilter) {
+  public async getMatchedTransactions(
+    filter: Partial<GetMatchedTransactionsFilter>,
+    trx?: Knex.Transaction,
+  ) {
     // Retrieves the bill matches.
     const bills = await this.billModel()
-      .query()
+      .query(trx)
       .onBuild((q) => {
-        q.withGraphJoined('matchedBankTransaction');
-        q.whereNull('matchedBankTransaction.id');
+        q.whereNotExists(
+          this.billModel().relatedQuery('matchedBankTransaction', trx),
+        );
         q.modify('published');
 
         if (filter.fromDate) {
