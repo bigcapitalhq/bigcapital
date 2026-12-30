@@ -17088,6 +17088,304 @@
         ]
       }
     },
+    "/api/banking/exclude/bulk": {
+      "put": {
+        "operationId": "BankingTransactionsExcludeController_excludeBankTransactions",
+        "summary": "Exclude the given bank transactions.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcludeBankTransactionsBulkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bank transactions excluded successfully."
+          }
+        },
+        "tags": [
+          "Banking Transactions"
+        ]
+      },
+      "delete": {
+        "operationId": "BankingTransactionsExcludeController_unexcludeBankTransactions",
+        "summary": "Unexclude the given bank transactions.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcludeBankTransactionsBulkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bank transactions unexcluded successfully."
+          }
+        },
+        "tags": [
+          "Banking Transactions"
+        ]
+      }
+    },
+    "/api/banking/exclude": {
+      "get": {
+        "operationId": "BankingTransactionsExcludeController_getExcludedBankTransactions",
+        "summary": "Retrieves the excluded bank transactions.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "Page size",
+            "schema": {
+              "example": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by bank account ID",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minDate",
+            "required": false,
+            "in": "query",
+            "description": "Minimum date (ISO)",
+            "schema": {
+              "example": "2024-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxDate",
+            "required": false,
+            "in": "query",
+            "description": "Maximum date (ISO)",
+            "schema": {
+              "example": "2024-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minAmount",
+            "required": false,
+            "in": "query",
+            "description": "Minimum amount",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxAmount",
+            "required": false,
+            "in": "query",
+            "description": "Maximum amount",
+            "schema": {
+              "example": 10000,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The excluded bank transactions has been retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/GetExcludedBankTransactionResponseDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Banking Transactions"
+        ]
+      }
+    },
+    "/api/banking/exclude/{id}": {
+      "put": {
+        "operationId": "BankingTransactionsExcludeController_excludeBankTransaction",
+        "summary": "Exclude the given bank transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Banking Transactions"
+        ]
+      },
+      "delete": {
+        "operationId": "BankingTransactionsExcludeController_unexcludeBankTransaction",
+        "summary": "Unexclude the given bank transaction.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Banking Transactions"
+        ]
+      }
+    },
     "/api/banking/transactions": {
       "get": {
         "operationId": "BankingTransactionsController_getBankAccountTransactions",
@@ -17619,6 +17917,413 @@
         },
         "tags": [
           "Banking Pending Transactions"
+        ]
+      }
+    },
+    "/api/transactions-locking/lock": {
+      "put": {
+        "operationId": "TransactionsLockingController_commandTransactionsLocking",
+        "summary": "Lock all transactions for a module or all modules",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionsLockingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The transactions have been successfully locked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/transactions-locking/cancel-lock": {
+      "put": {
+        "operationId": "TransactionsLockingController_cancelTransactionLocking",
+        "summary": "Cancel all transactions locking for a module or all modules",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTransactionsLockingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The transactions locking has been successfully canceled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/transactions-locking/unlock-partial": {
+      "put": {
+        "operationId": "TransactionsLockingController_unlockTransactionsLockingBetweenPeriod",
+        "summary": "Partial unlock all transactions locking for a module or all modules",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transactions have been successfully partially unlocked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/transactions-locking/cancel-unlock-partial": {
+      "put": {
+        "operationId": "TransactionsLockingController_cancelPartialUnlocking",
+        "summary": "Cancel partial unlocking all transactions locking for a module or all modules",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The partial transaction unlocking has been successfully canceled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/transactions-locking": {
+      "get": {
+        "operationId": "TransactionsLockingController_getTransactionLockingMetaList",
+        "summary": "Get all transactions locking meta",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transactions locking meta has been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/transactions-locking/{module}": {
+      "get": {
+        "operationId": "TransactionsLockingController_getTransactionLockingMeta",
+        "summary": "Get transactions locking meta for a module",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "module",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The module transactions locking meta has been successfully retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Transactions Locking"
+        ]
+      }
+    },
+    "/api/settings": {
+      "put": {
+        "operationId": "SettingsController_saveSettings",
+        "summary": "Save the given settings.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      },
+      "get": {
+        "operationId": "SettingsController_getSettings",
+        "summary": "Retrieves the settings.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The settings list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettingItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/settings/sms-notifications": {
+      "get": {
+        "operationId": "SettingsController_getSmsNotifications",
+        "summary": "Retrieves SMS notifications settings.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The SMS notifications settings list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/settings/sms-notification/{key}": {
+      "get": {
+        "operationId": "SettingsController_getSmsNotification",
+        "summary": "Retrieves a single SMS notification setting.",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The SMS notification key.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The SMS notification setting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/settings/sms-notification": {
+      "post": {
+        "operationId": "SettingsController_editSmsNotification",
+        "summary": "Edits a single SMS notification setting.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSmsNotificationBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The SMS notification setting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Settings"
         ]
       }
     },
@@ -18649,304 +19354,6 @@
         ]
       }
     },
-    "/api/banking/exclude/bulk": {
-      "put": {
-        "operationId": "BankingTransactionsExcludeController_excludeBankTransactions",
-        "summary": "Exclude the given bank transactions.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExcludeBankTransactionsBulkDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Bank transactions excluded successfully."
-          }
-        },
-        "tags": [
-          "Banking Transactions"
-        ]
-      },
-      "delete": {
-        "operationId": "BankingTransactionsExcludeController_unexcludeBankTransactions",
-        "summary": "Unexclude the given bank transactions.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExcludeBankTransactionsBulkDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Bank transactions unexcluded successfully."
-          }
-        },
-        "tags": [
-          "Banking Transactions"
-        ]
-      }
-    },
-    "/api/banking/exclude": {
-      "get": {
-        "operationId": "BankingTransactionsExcludeController_getExcludedBankTransactions",
-        "summary": "Retrieves the excluded bank transactions.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number",
-            "schema": {
-              "example": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "pageSize",
-            "required": false,
-            "in": "query",
-            "description": "Page size",
-            "schema": {
-              "example": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "accountId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by bank account ID",
-            "schema": {
-              "example": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "minDate",
-            "required": false,
-            "in": "query",
-            "description": "Minimum date (ISO)",
-            "schema": {
-              "example": "2024-01-01",
-              "type": "string"
-            }
-          },
-          {
-            "name": "maxDate",
-            "required": false,
-            "in": "query",
-            "description": "Maximum date (ISO)",
-            "schema": {
-              "example": "2024-12-31",
-              "type": "string"
-            }
-          },
-          {
-            "name": "minAmount",
-            "required": false,
-            "in": "query",
-            "description": "Minimum amount",
-            "schema": {
-              "example": 0,
-              "type": "number"
-            }
-          },
-          {
-            "name": "maxAmount",
-            "required": false,
-            "in": "query",
-            "description": "Maximum amount",
-            "schema": {
-              "example": 10000,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The excluded bank transactions has been retrieved successfully.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/PaginatedResponseDto"
-                    },
-                    {
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/GetExcludedBankTransactionResponseDto"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Banking Transactions"
-        ]
-      }
-    },
-    "/api/banking/exclude/{id}": {
-      "put": {
-        "operationId": "BankingTransactionsExcludeController_excludeBankTransaction",
-        "summary": "Exclude the given bank transaction.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Banking Transactions"
-        ]
-      },
-      "delete": {
-        "operationId": "BankingTransactionsExcludeController_unexcludeBankTransaction",
-        "summary": "Unexclude the given bank transaction.",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Banking Transactions"
-        ]
-      }
-    },
     "/api/banking/matching/matched": {
       "get": {
         "operationId": "BankingMatchingController_getMatchedTransactions",
@@ -19555,413 +19962,6 @@
         },
         "tags": [
           "Banking Reconciliation"
-        ]
-      }
-    },
-    "/api/transactions-locking/lock": {
-      "put": {
-        "operationId": "TransactionsLockingController_commandTransactionsLocking",
-        "summary": "Lock all transactions for a module or all modules",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransactionsLockingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The transactions have been successfully locked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/transactions-locking/cancel-lock": {
-      "put": {
-        "operationId": "TransactionsLockingController_cancelTransactionLocking",
-        "summary": "Cancel all transactions locking for a module or all modules",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CancelTransactionsLockingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The transactions locking has been successfully canceled.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/transactions-locking/unlock-partial": {
-      "put": {
-        "operationId": "TransactionsLockingController_unlockTransactionsLockingBetweenPeriod",
-        "summary": "Partial unlock all transactions locking for a module or all modules",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The transactions have been successfully partially unlocked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/transactions-locking/cancel-unlock-partial": {
-      "put": {
-        "operationId": "TransactionsLockingController_cancelPartialUnlocking",
-        "summary": "Cancel partial unlocking all transactions locking for a module or all modules",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The partial transaction unlocking has been successfully canceled.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/transactions-locking": {
-      "get": {
-        "operationId": "TransactionsLockingController_getTransactionLockingMetaList",
-        "summary": "Get all transactions locking meta",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The transactions locking meta has been successfully retrieved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/transactions-locking/{module}": {
-      "get": {
-        "operationId": "TransactionsLockingController_getTransactionLockingMeta",
-        "summary": "Get transactions locking meta for a module",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "Bearer bc_1234567890abcdef"
-            }
-          },
-          {
-            "name": "organization-id",
-            "in": "header",
-            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "module",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The module transactions locking meta has been successfully retrieved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransactionLockingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Transactions Locking"
-        ]
-      }
-    },
-    "/api/settings": {
-      "put": {
-        "operationId": "SettingsController_saveSettings",
-        "summary": "Save the given settings.",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Settings"
-        ]
-      },
-      "get": {
-        "operationId": "SettingsController_getSettings",
-        "summary": "Retrieves the settings.",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The settings list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SettingItemDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Settings"
-        ]
-      }
-    },
-    "/api/settings/sms-notifications": {
-      "get": {
-        "operationId": "SettingsController_getSmsNotifications",
-        "summary": "Retrieves SMS notifications settings.",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The SMS notifications settings list.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Settings"
-        ]
-      }
-    },
-    "/api/settings/sms-notification/{key}": {
-      "get": {
-        "operationId": "SettingsController_getSmsNotification",
-        "summary": "Retrieves a single SMS notification setting.",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "description": "The SMS notification key.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The SMS notification setting.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Settings"
-        ]
-      }
-    },
-    "/api/settings/sms-notification": {
-      "post": {
-        "operationId": "SettingsController_editSmsNotification",
-        "summary": "Edits a single SMS notification setting.",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditSmsNotificationBodyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The SMS notification setting.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SmsNotificationSettingResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Settings"
         ]
       }
     },
@@ -49046,7 +49046,7 @@
           "uncategorizedTransactionIds"
         ]
       },
-      "CategorizeBankTransactionDto": {
+      "BankUpdatePostingDto": {
         "type": "object",
         "properties": {
           "date": {
@@ -49095,12 +49095,17 @@
             "type": "number",
             "description": "ID of the branch where the transaction occurred",
             "example": 101
+          },
+          "creditAccountName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "date",
           "creditAccountId",
-          "transactionType"
+          "transactionType",
+          "creditAccountName"
         ]
       },
       "BankUpdateValueDto": {
@@ -49177,68 +49182,6 @@
           "update"
         ]
       },
-      "BankUpdatePostingDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "format": "date-time",
-            "type": "string",
-            "description": "The date of the bank transaction",
-            "example": "2023-01-01"
-          },
-          "creditAccountId": {
-            "type": "number",
-            "description": "ID of the credit account associated with this transaction",
-            "example": 1001
-          },
-          "referenceNo": {
-            "type": "string",
-            "description": "Optional external reference number",
-            "example": "REF-001"
-          },
-          "transactionNumber": {
-            "type": "string",
-            "description": "Optional transaction number or reference",
-            "example": "TRX-001"
-          },
-          "transactionType": {
-            "type": "string",
-            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
-            "example": "deposit"
-          },
-          "exchangeRate": {
-            "type": "number",
-            "description": "Exchange rate for currency conversion",
-            "default": 1,
-            "example": 1.15
-          },
-          "currencyCode": {
-            "type": "string",
-            "description": "Currency code for the transaction",
-            "example": "USD"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of the bank transaction",
-            "example": "Monthly rent payment"
-          },
-          "branchId": {
-            "type": "number",
-            "description": "ID of the branch where the transaction occurred",
-            "example": 101
-          },
-          "creditAccountName": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "date",
-          "creditAccountId",
-          "transactionType",
-          "creditAccountName"
-        ]
-      },
       "BankUpdateReviewDto": {
         "type": "object",
         "properties": {
@@ -49293,6 +49236,63 @@
           "rows"
         ]
       },
+      "CategorizeBankTransactionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date of the bank transaction",
+            "example": "2023-01-01"
+          },
+          "creditAccountId": {
+            "type": "number",
+            "description": "ID of the credit account associated with this transaction",
+            "example": 1001
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Optional external reference number",
+            "example": "REF-001"
+          },
+          "transactionNumber": {
+            "type": "string",
+            "description": "Optional transaction number or reference",
+            "example": "TRX-001"
+          },
+          "transactionType": {
+            "type": "string",
+            "description": "Type of bank transaction (e.g., deposit, withdrawal)",
+            "example": "deposit"
+          },
+          "exchangeRate": {
+            "type": "number",
+            "description": "Exchange rate for currency conversion",
+            "default": 1,
+            "example": 1.15
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Currency code for the transaction",
+            "example": "USD"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the bank transaction",
+            "example": "Monthly rent payment"
+          },
+          "branchId": {
+            "type": "number",
+            "description": "ID of the branch where the transaction occurred",
+            "example": 101
+          }
+        },
+        "required": [
+          "date",
+          "creditAccountId",
+          "transactionType"
+        ]
+      },
       "ResolveBankUpdateDto": {
         "type": "object",
         "properties": {
@@ -49321,6 +49321,152 @@
           "postingId",
           "versions",
           "action"
+        ]
+      },
+      "GetExcludedBankTransactionResponseDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Transaction amount (positive for deposit, negative for withdrawal)"
+          },
+          "date": {
+            "type": "object",
+            "description": "Transaction date (ISO string or Date)"
+          },
+          "accountId": {
+            "type": "number",
+            "description": "ID of the associated bank account"
+          },
+          "referenceNo": {
+            "type": "string",
+            "description": "Reference number for the transaction"
+          },
+          "payee": {
+            "type": "string",
+            "description": "Payee name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Transaction description"
+          },
+          "plaidTransactionId": {
+            "type": "string",
+            "description": "Plaid transaction ID"
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "Whether the transaction is pending"
+          },
+          "recognizedTransactionId": {
+            "type": "number",
+            "description": "ID of the recognized transaction, if any"
+          },
+          "categorizeRefType": {
+            "type": "string",
+            "description": "Categorization reference type"
+          },
+          "categorizeRefId": {
+            "type": "number",
+            "description": "Categorization reference ID"
+          },
+          "formattedAmount": {
+            "type": "string",
+            "description": "Formatted amount (localized string)"
+          },
+          "formattedDate": {
+            "type": "string",
+            "description": "Formatted transaction date"
+          },
+          "formattedDepositAmount": {
+            "type": "string",
+            "description": "Formatted deposit amount"
+          },
+          "formattedWithdrawalAmount": {
+            "type": "string",
+            "description": "Formatted withdrawal amount"
+          },
+          "withdrawal": {
+            "type": "number",
+            "description": "Withdrawal amount"
+          },
+          "deposit": {
+            "type": "number",
+            "description": "Deposit amount"
+          },
+          "isDepositTransaction": {
+            "type": "boolean",
+            "description": "True if deposit transaction"
+          },
+          "isWithdrawalTransaction": {
+            "type": "boolean",
+            "description": "True if withdrawal transaction"
+          },
+          "isRecognized": {
+            "type": "boolean",
+            "description": "True if transaction is recognized"
+          },
+          "isExcluded": {
+            "type": "boolean",
+            "description": "True if transaction is excluded"
+          },
+          "isPending": {
+            "type": "boolean",
+            "description": "True if transaction is pending"
+          },
+          "assignedAccountId": {
+            "type": "number",
+            "description": "Assigned account ID from recognized transaction"
+          },
+          "assignedAccountName": {
+            "type": "string",
+            "description": "Assigned account name from recognized transaction"
+          },
+          "assignedAccountCode": {
+            "type": "string",
+            "description": "Assigned account code from recognized transaction"
+          },
+          "assignedPayee": {
+            "type": "string",
+            "description": "Assigned payee from recognized transaction"
+          },
+          "assignedMemo": {
+            "type": "string",
+            "description": "Assigned memo from recognized transaction"
+          },
+          "assignedCategory": {
+            "type": "string",
+            "description": "Assigned category from recognized transaction"
+          },
+          "assignedCategoryFormatted": {
+            "type": "string",
+            "description": "Assigned formatted category from recognized transaction"
+          }
+        },
+        "required": [
+          "amount",
+          "date",
+          "accountId"
+        ]
+      },
+      "ExcludeBankTransactionsBulkDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "IDs of uncategorized bank transactions to exclude or unexclude",
+            "example": [
+              1,
+              2,
+              3
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "BankTransactionResponseDto": {
@@ -49953,6 +50099,217 @@
           "formattedDate",
           "formattedDepositAmount",
           "formattedWithdrawalAmount"
+        ]
+      },
+      "TransactionLockingResponseDto": {
+        "type": "object",
+        "properties": {
+          "isEnabled": {
+            "type": "boolean",
+            "description": "Indicates whether transaction locking is enabled",
+            "example": true
+          },
+          "isPartialUnlock": {
+            "type": "boolean",
+            "description": "Indicates whether partial unlock is enabled",
+            "example": false
+          },
+          "lockToDate": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The date until which transactions are locked",
+            "example": "2024-12-31"
+          },
+          "unlockFromDate": {
+            "type": "string",
+            "description": "The start date of the unlock period",
+            "example": "2025-01-01"
+          },
+          "unlockToDate": {
+            "type": "string",
+            "description": "The end date of the unlock period",
+            "example": "2025-01-31"
+          },
+          "lockReason": {
+            "type": "string",
+            "description": "The reason for locking transactions",
+            "example": "Year-end closing"
+          },
+          "unlockReason": {
+            "type": "string",
+            "description": "The reason for unlocking transactions",
+            "example": "New fiscal year"
+          },
+          "partialUnlockReason": {
+            "type": "string",
+            "description": "The reason for partial unlock of transactions",
+            "example": "Special adjustment period"
+          }
+        },
+        "required": [
+          "isEnabled",
+          "isPartialUnlock",
+          "lockToDate",
+          "unlockFromDate",
+          "unlockToDate",
+          "lockReason",
+          "unlockReason",
+          "partialUnlockReason"
+        ]
+      },
+      "TransactionsLockingDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CancelTransactionsLockingDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SettingItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The setting key",
+            "example": "invoices_from_name"
+          },
+          "value": {
+            "type": "object",
+            "description": "The setting value",
+            "example": "My Company"
+          },
+          "group": {
+            "type": "string",
+            "description": "The settings group",
+            "example": "sale_invoices"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "group"
+        ]
+      },
+      "SmsNotificationAllowedVariableDto": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "string",
+            "description": "The template variable name without braces.",
+            "example": "CustomerName"
+          },
+          "description": {
+            "type": "string",
+            "description": "The template variable description.",
+            "example": "Customer name"
+          }
+        },
+        "required": [
+          "variable",
+          "description"
+        ]
+      },
+      "SmsNotificationSettingResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The SMS notification key.",
+            "example": "sale-invoice-details"
+          },
+          "notificationLabel": {
+            "type": "string",
+            "description": "The notification label.",
+            "example": "Sale Invoice Details"
+          },
+          "notificationDescription": {
+            "type": "string",
+            "description": "The notification description.",
+            "example": "Sent to the customer when a sale invoice is created."
+          },
+          "module": {
+            "type": "string",
+            "description": "The module the notification belongs to.",
+            "example": "Sales Invoices"
+          },
+          "moduleFormatted": {
+            "type": "string",
+            "description": "The formatted module name.",
+            "example": "Invoice"
+          },
+          "defaultSmsMessage": {
+            "type": "string",
+            "description": "The default SMS message template.",
+            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}"
+          },
+          "allowedVariables": {
+            "description": "The variables allowed in the SMS message template.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmsNotificationAllowedVariableDto"
+            }
+          },
+          "smsMessage": {
+            "type": "string",
+            "description": "The current SMS message template.",
+            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}"
+          },
+          "isNotificationEnabled": {
+            "type": "boolean",
+            "description": "Whether the auto SMS notification is enabled.",
+            "example": false
+          }
+        },
+        "required": [
+          "key",
+          "notificationLabel",
+          "notificationDescription",
+          "module",
+          "moduleFormatted",
+          "defaultSmsMessage",
+          "allowedVariables",
+          "smsMessage",
+          "isNotificationEnabled"
+        ]
+      },
+      "EditSmsNotificationBodyDto": {
+        "type": "object",
+        "properties": {
+          "messageText": {
+            "type": "string",
+            "description": "The SMS message template.",
+            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due. - {CompanyName}"
+          },
+          "smsMessage": {
+            "type": "string",
+            "description": "Deprecated alias of `messageText`.",
+            "deprecated": true
+          },
+          "isNotificationEnabled": {
+            "type": "boolean",
+            "description": "Whether the auto SMS notification is enabled.",
+            "example": true
+          },
+          "message_text": {
+            "type": "string",
+            "deprecated": true
+          },
+          "sms_message": {
+            "type": "string",
+            "deprecated": true
+          },
+          "is_notification_enabled": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "key": {
+            "type": "string",
+            "description": "The SMS notification key.",
+            "example": "sale-invoice-details"
+          }
+        },
+        "required": [
+          "key"
         ]
       },
       "GetRecognizedTransactionResponseDto": {
@@ -51057,152 +51414,6 @@
           "usage"
         ]
       },
-      "GetExcludedBankTransactionResponseDto": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "description": "Transaction amount (positive for deposit, negative for withdrawal)"
-          },
-          "date": {
-            "type": "object",
-            "description": "Transaction date (ISO string or Date)"
-          },
-          "accountId": {
-            "type": "number",
-            "description": "ID of the associated bank account"
-          },
-          "referenceNo": {
-            "type": "string",
-            "description": "Reference number for the transaction"
-          },
-          "payee": {
-            "type": "string",
-            "description": "Payee name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Transaction description"
-          },
-          "plaidTransactionId": {
-            "type": "string",
-            "description": "Plaid transaction ID"
-          },
-          "pending": {
-            "type": "boolean",
-            "description": "Whether the transaction is pending"
-          },
-          "recognizedTransactionId": {
-            "type": "number",
-            "description": "ID of the recognized transaction, if any"
-          },
-          "categorizeRefType": {
-            "type": "string",
-            "description": "Categorization reference type"
-          },
-          "categorizeRefId": {
-            "type": "number",
-            "description": "Categorization reference ID"
-          },
-          "formattedAmount": {
-            "type": "string",
-            "description": "Formatted amount (localized string)"
-          },
-          "formattedDate": {
-            "type": "string",
-            "description": "Formatted transaction date"
-          },
-          "formattedDepositAmount": {
-            "type": "string",
-            "description": "Formatted deposit amount"
-          },
-          "formattedWithdrawalAmount": {
-            "type": "string",
-            "description": "Formatted withdrawal amount"
-          },
-          "withdrawal": {
-            "type": "number",
-            "description": "Withdrawal amount"
-          },
-          "deposit": {
-            "type": "number",
-            "description": "Deposit amount"
-          },
-          "isDepositTransaction": {
-            "type": "boolean",
-            "description": "True if deposit transaction"
-          },
-          "isWithdrawalTransaction": {
-            "type": "boolean",
-            "description": "True if withdrawal transaction"
-          },
-          "isRecognized": {
-            "type": "boolean",
-            "description": "True if transaction is recognized"
-          },
-          "isExcluded": {
-            "type": "boolean",
-            "description": "True if transaction is excluded"
-          },
-          "isPending": {
-            "type": "boolean",
-            "description": "True if transaction is pending"
-          },
-          "assignedAccountId": {
-            "type": "number",
-            "description": "Assigned account ID from recognized transaction"
-          },
-          "assignedAccountName": {
-            "type": "string",
-            "description": "Assigned account name from recognized transaction"
-          },
-          "assignedAccountCode": {
-            "type": "string",
-            "description": "Assigned account code from recognized transaction"
-          },
-          "assignedPayee": {
-            "type": "string",
-            "description": "Assigned payee from recognized transaction"
-          },
-          "assignedMemo": {
-            "type": "string",
-            "description": "Assigned memo from recognized transaction"
-          },
-          "assignedCategory": {
-            "type": "string",
-            "description": "Assigned category from recognized transaction"
-          },
-          "assignedCategoryFormatted": {
-            "type": "string",
-            "description": "Assigned formatted category from recognized transaction"
-          }
-        },
-        "required": [
-          "amount",
-          "date",
-          "accountId"
-        ]
-      },
-      "ExcludeBankTransactionsBulkDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "description": "IDs of uncategorized bank transactions to exclude or unexclude",
-            "example": [
-              1,
-              2,
-              3
-            ],
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "ids"
-        ]
-      },
       "MatchedTransactionItemDto": {
         "type": "object",
         "properties": {
@@ -51971,217 +52182,6 @@
             "default": false
           }
         }
-      },
-      "TransactionLockingResponseDto": {
-        "type": "object",
-        "properties": {
-          "isEnabled": {
-            "type": "boolean",
-            "description": "Indicates whether transaction locking is enabled",
-            "example": true
-          },
-          "isPartialUnlock": {
-            "type": "boolean",
-            "description": "Indicates whether partial unlock is enabled",
-            "example": false
-          },
-          "lockToDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "The date until which transactions are locked",
-            "example": "2024-12-31"
-          },
-          "unlockFromDate": {
-            "type": "string",
-            "description": "The start date of the unlock period",
-            "example": "2025-01-01"
-          },
-          "unlockToDate": {
-            "type": "string",
-            "description": "The end date of the unlock period",
-            "example": "2025-01-31"
-          },
-          "lockReason": {
-            "type": "string",
-            "description": "The reason for locking transactions",
-            "example": "Year-end closing"
-          },
-          "unlockReason": {
-            "type": "string",
-            "description": "The reason for unlocking transactions",
-            "example": "New fiscal year"
-          },
-          "partialUnlockReason": {
-            "type": "string",
-            "description": "The reason for partial unlock of transactions",
-            "example": "Special adjustment period"
-          }
-        },
-        "required": [
-          "isEnabled",
-          "isPartialUnlock",
-          "lockToDate",
-          "unlockFromDate",
-          "unlockToDate",
-          "lockReason",
-          "unlockReason",
-          "partialUnlockReason"
-        ]
-      },
-      "TransactionsLockingDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "CancelTransactionsLockingDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "SettingItemDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "The setting key",
-            "example": "invoices_from_name"
-          },
-          "value": {
-            "type": "object",
-            "description": "The setting value",
-            "example": "My Company"
-          },
-          "group": {
-            "type": "string",
-            "description": "The settings group",
-            "example": "sale_invoices"
-          }
-        },
-        "required": [
-          "key",
-          "value",
-          "group"
-        ]
-      },
-      "SmsNotificationAllowedVariableDto": {
-        "type": "object",
-        "properties": {
-          "variable": {
-            "type": "string",
-            "description": "The template variable name without braces.",
-            "example": "CustomerName"
-          },
-          "description": {
-            "type": "string",
-            "description": "The template variable description.",
-            "example": "Customer name"
-          }
-        },
-        "required": [
-          "variable",
-          "description"
-        ]
-      },
-      "SmsNotificationSettingResponseDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "The SMS notification key.",
-            "example": "sale-invoice-details"
-          },
-          "notificationLabel": {
-            "type": "string",
-            "description": "The notification label.",
-            "example": "Sale Invoice Details"
-          },
-          "notificationDescription": {
-            "type": "string",
-            "description": "The notification description.",
-            "example": "Sent to the customer when a sale invoice is created."
-          },
-          "module": {
-            "type": "string",
-            "description": "The module the notification belongs to.",
-            "example": "Sales Invoices"
-          },
-          "moduleFormatted": {
-            "type": "string",
-            "description": "The formatted module name.",
-            "example": "Invoice"
-          },
-          "defaultSmsMessage": {
-            "type": "string",
-            "description": "The default SMS message template.",
-            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}"
-          },
-          "allowedVariables": {
-            "description": "The variables allowed in the SMS message template.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SmsNotificationAllowedVariableDto"
-            }
-          },
-          "smsMessage": {
-            "type": "string",
-            "description": "The current SMS message template.",
-            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}"
-          },
-          "isNotificationEnabled": {
-            "type": "boolean",
-            "description": "Whether the auto SMS notification is enabled.",
-            "example": false
-          }
-        },
-        "required": [
-          "key",
-          "notificationLabel",
-          "notificationDescription",
-          "module",
-          "moduleFormatted",
-          "defaultSmsMessage",
-          "allowedVariables",
-          "smsMessage",
-          "isNotificationEnabled"
-        ]
-      },
-      "EditSmsNotificationBodyDto": {
-        "type": "object",
-        "properties": {
-          "messageText": {
-            "type": "string",
-            "description": "The SMS message template.",
-            "example": "Hi {CustomerName}, invoice {InvoiceNumber} is due. - {CompanyName}"
-          },
-          "smsMessage": {
-            "type": "string",
-            "description": "Deprecated alias of `messageText`.",
-            "deprecated": true
-          },
-          "isNotificationEnabled": {
-            "type": "boolean",
-            "description": "Whether the auto SMS notification is enabled.",
-            "example": true
-          },
-          "message_text": {
-            "type": "string",
-            "deprecated": true
-          },
-          "sms_message": {
-            "type": "string",
-            "deprecated": true
-          },
-          "is_notification_enabled": {
-            "type": "boolean",
-            "deprecated": true
-          },
-          "key": {
-            "type": "string",
-            "description": "The SMS notification key.",
-            "example": "sale-invoice-details"
-          }
-        },
-        "required": [
-          "key"
-        ]
       },
       "BalanceSheetQueryResponseDto": {
         "type": "object",

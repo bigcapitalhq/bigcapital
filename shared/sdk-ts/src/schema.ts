@@ -4561,6 +4561,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/exclude/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Exclude the given bank transactions. */
+        put: operations["BankingTransactionsExcludeController_excludeBankTransactions"];
+        post?: never;
+        /** Unexclude the given bank transactions. */
+        delete: operations["BankingTransactionsExcludeController_unexcludeBankTransactions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the excluded bank transactions. */
+        get: operations["BankingTransactionsExcludeController_getExcludedBankTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/exclude/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Exclude the given bank transaction. */
+        put: operations["BankingTransactionsExcludeController_excludeBankTransaction"];
+        post?: never;
+        /** Unexclude the given bank transaction. */
+        delete: operations["BankingTransactionsExcludeController_unexcludeBankTransaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/transactions": {
         parameters: {
             query?: never;
@@ -4659,6 +4712,177 @@ export interface paths {
         get: operations["BankingPendingTransactionsController_getPendingTransactions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock all transactions for a module or all modules */
+        put: operations["TransactionsLockingController_commandTransactionsLocking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking/cancel-lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cancel all transactions locking for a module or all modules */
+        put: operations["TransactionsLockingController_cancelTransactionLocking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking/unlock-partial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Partial unlock all transactions locking for a module or all modules */
+        put: operations["TransactionsLockingController_unlockTransactionsLockingBetweenPeriod"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking/cancel-unlock-partial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cancel partial unlocking all transactions locking for a module or all modules */
+        put: operations["TransactionsLockingController_cancelPartialUnlocking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get all transactions locking meta */
+        get: operations["TransactionsLockingController_getTransactionLockingMetaList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions-locking/{module}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get transactions locking meta for a module */
+        get: operations["TransactionsLockingController_getTransactionLockingMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves the settings. */
+        get: operations["SettingsController_getSettings"];
+        /** Save the given settings. */
+        put: operations["SettingsController_saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves SMS notifications settings. */
+        get: operations["SettingsController_getSmsNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms-notification/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieves a single SMS notification setting. */
+        get: operations["SettingsController_getSmsNotification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/sms-notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edits a single SMS notification setting. */
+        post: operations["SettingsController_editSmsNotification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4868,59 +5092,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/banking/exclude/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Exclude the given bank transactions. */
-        put: operations["BankingTransactionsExcludeController_excludeBankTransactions"];
-        post?: never;
-        /** Unexclude the given bank transactions. */
-        delete: operations["BankingTransactionsExcludeController_unexcludeBankTransactions"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/banking/exclude": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves the excluded bank transactions. */
-        get: operations["BankingTransactionsExcludeController_getExcludedBankTransactions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/banking/exclude/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Exclude the given bank transaction. */
-        put: operations["BankingTransactionsExcludeController_excludeBankTransaction"];
-        post?: never;
-        /** Unexclude the given bank transaction. */
-        delete: operations["BankingTransactionsExcludeController_unexcludeBankTransaction"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/banking/matching/matched": {
         parameters: {
             query?: never;
@@ -5037,177 +5208,6 @@ export interface paths {
         put?: never;
         /** Undo the given bank reconciliation. */
         post: operations["BankingReconciliationController_undoBankReconciliation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking/lock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Lock all transactions for a module or all modules */
-        put: operations["TransactionsLockingController_commandTransactionsLocking"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking/cancel-lock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Cancel all transactions locking for a module or all modules */
-        put: operations["TransactionsLockingController_cancelTransactionLocking"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking/unlock-partial": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Partial unlock all transactions locking for a module or all modules */
-        put: operations["TransactionsLockingController_unlockTransactionsLockingBetweenPeriod"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking/cancel-unlock-partial": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Cancel partial unlocking all transactions locking for a module or all modules */
-        put: operations["TransactionsLockingController_cancelPartialUnlocking"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all transactions locking meta */
-        get: operations["TransactionsLockingController_getTransactionLockingMetaList"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transactions-locking/{module}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get transactions locking meta for a module */
-        get: operations["TransactionsLockingController_getTransactionLockingMeta"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves the settings. */
-        get: operations["SettingsController_getSettings"];
-        /** Save the given settings. */
-        put: operations["SettingsController_saveSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/sms-notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves SMS notifications settings. */
-        get: operations["SettingsController_getSmsNotifications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/sms-notification/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Retrieves a single SMS notification setting. */
-        get: operations["SettingsController_getSmsNotification"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/sms-notification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Edits a single SMS notification setting. */
-        post: operations["SettingsController_editSmsNotification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17065,75 +17065,6 @@ export interface components {
              */
             uncategorizedTransactionIds: number[];
         };
-        CategorizeBankTransactionDto: {
-            /**
-             * Format: date-time
-             * @description The date of the bank transaction
-             * @example 2023-01-01
-             */
-            date: string;
-            /**
-             * @description ID of the credit account associated with this transaction
-             * @example 1001
-             */
-            creditAccountId: number;
-            /**
-             * @description Optional external reference number
-             * @example REF-001
-             */
-            referenceNo?: string;
-            /**
-             * @description Optional transaction number or reference
-             * @example TRX-001
-             */
-            transactionNumber?: string;
-            /**
-             * @description Type of bank transaction (e.g., deposit, withdrawal)
-             * @example deposit
-             */
-            transactionType: string;
-            /**
-             * @description Exchange rate for currency conversion
-             * @default 1
-             * @example 1.15
-             */
-            exchangeRate: number;
-            /**
-             * @description Currency code for the transaction
-             * @example USD
-             */
-            currencyCode?: string;
-            /**
-             * @description Description of the bank transaction
-             * @example Monthly rent payment
-             */
-            description?: string;
-            /**
-             * @description ID of the branch where the transaction occurred
-             * @example 101
-             */
-            branchId?: number;
-        };
-        BankUpdateValueDto: {
-            version: string;
-            /** @description Signed bank amount, negative for withdrawals. */
-            amount: number;
-            /** Format: date */
-            date: string;
-            currencyCode: string | null;
-            removed: boolean;
-            /** @description The user kept the original posting for this revision. */
-            resolved: boolean;
-        };
-        BankUpdateRowDto: {
-            id: number;
-            description: string | null;
-            /** Format: date */
-            date: string;
-            amount: number;
-            currencyCode: string | null;
-            update: components["schemas"]["BankUpdateValueDto"] | null;
-        };
         BankUpdatePostingDto: {
             /**
              * Format: date-time
@@ -17184,6 +17115,26 @@ export interface components {
             branchId?: number;
             creditAccountName: string | null;
         };
+        BankUpdateValueDto: {
+            version: string;
+            /** @description Signed bank amount, negative for withdrawals. */
+            amount: number;
+            /** Format: date */
+            date: string;
+            currencyCode: string | null;
+            removed: boolean;
+            /** @description The user kept the original posting for this revision. */
+            resolved: boolean;
+        };
+        BankUpdateRowDto: {
+            id: number;
+            description: string | null;
+            /** Format: date */
+            date: string;
+            amount: number;
+            currencyCode: string | null;
+            update: components["schemas"]["BankUpdateValueDto"] | null;
+        };
         BankUpdateReviewDto: {
             postingId: number;
             accountId: number;
@@ -17196,6 +17147,55 @@ export interface components {
             posting: components["schemas"]["BankUpdatePostingDto"];
             rows: components["schemas"]["BankUpdateRowDto"][];
         };
+        CategorizeBankTransactionDto: {
+            /**
+             * Format: date-time
+             * @description The date of the bank transaction
+             * @example 2023-01-01
+             */
+            date: string;
+            /**
+             * @description ID of the credit account associated with this transaction
+             * @example 1001
+             */
+            creditAccountId: number;
+            /**
+             * @description Optional external reference number
+             * @example REF-001
+             */
+            referenceNo?: string;
+            /**
+             * @description Optional transaction number or reference
+             * @example TRX-001
+             */
+            transactionNumber?: string;
+            /**
+             * @description Type of bank transaction (e.g., deposit, withdrawal)
+             * @example deposit
+             */
+            transactionType: string;
+            /**
+             * @description Exchange rate for currency conversion
+             * @default 1
+             * @example 1.15
+             */
+            exchangeRate: number;
+            /**
+             * @description Currency code for the transaction
+             * @example USD
+             */
+            currencyCode?: string;
+            /**
+             * @description Description of the bank transaction
+             * @example Monthly rent payment
+             */
+            description?: string;
+            /**
+             * @description ID of the branch where the transaction occurred
+             * @example 101
+             */
+            branchId?: number;
+        };
         ResolveBankUpdateDto: {
             postingId: number;
             /** @description Unresolved revisions in feed row order. */
@@ -17203,6 +17203,77 @@ export interface components {
             /** @enum {string} */
             action: "keep" | "apply";
             posting?: components["schemas"]["CategorizeBankTransactionDto"];
+        };
+        GetExcludedBankTransactionResponseDto: {
+            /** @description Transaction amount (positive for deposit, negative for withdrawal) */
+            amount: number;
+            /** @description Transaction date (ISO string or Date) */
+            date: Record<string, never>;
+            /** @description ID of the associated bank account */
+            accountId: number;
+            /** @description Reference number for the transaction */
+            referenceNo?: string;
+            /** @description Payee name */
+            payee?: string;
+            /** @description Transaction description */
+            description?: string;
+            /** @description Plaid transaction ID */
+            plaidTransactionId?: string;
+            /** @description Whether the transaction is pending */
+            pending?: boolean;
+            /** @description ID of the recognized transaction, if any */
+            recognizedTransactionId?: number;
+            /** @description Categorization reference type */
+            categorizeRefType?: string;
+            /** @description Categorization reference ID */
+            categorizeRefId?: number;
+            /** @description Formatted amount (localized string) */
+            formattedAmount?: string;
+            /** @description Formatted transaction date */
+            formattedDate?: string;
+            /** @description Formatted deposit amount */
+            formattedDepositAmount?: string;
+            /** @description Formatted withdrawal amount */
+            formattedWithdrawalAmount?: string;
+            /** @description Withdrawal amount */
+            withdrawal?: number;
+            /** @description Deposit amount */
+            deposit?: number;
+            /** @description True if deposit transaction */
+            isDepositTransaction?: boolean;
+            /** @description True if withdrawal transaction */
+            isWithdrawalTransaction?: boolean;
+            /** @description True if transaction is recognized */
+            isRecognized?: boolean;
+            /** @description True if transaction is excluded */
+            isExcluded?: boolean;
+            /** @description True if transaction is pending */
+            isPending?: boolean;
+            /** @description Assigned account ID from recognized transaction */
+            assignedAccountId?: number;
+            /** @description Assigned account name from recognized transaction */
+            assignedAccountName?: string;
+            /** @description Assigned account code from recognized transaction */
+            assignedAccountCode?: string;
+            /** @description Assigned payee from recognized transaction */
+            assignedPayee?: string;
+            /** @description Assigned memo from recognized transaction */
+            assignedMemo?: string;
+            /** @description Assigned category from recognized transaction */
+            assignedCategory?: string;
+            /** @description Assigned formatted category from recognized transaction */
+            assignedCategoryFormatted?: string;
+        };
+        ExcludeBankTransactionsBulkDto: {
+            /**
+             * @description IDs of uncategorized bank transactions to exclude or unexclude
+             * @example [
+             *       1,
+             *       2,
+             *       3
+             *     ]
+             */
+            ids: number[];
         };
         BankTransactionResponseDto: {
             /**
@@ -17599,6 +17670,152 @@ export interface components {
             formattedDepositAmount: string;
             /** @description Formatted withdrawal amount */
             formattedWithdrawalAmount: string;
+        };
+        TransactionLockingResponseDto: {
+            /**
+             * @description Indicates whether transaction locking is enabled
+             * @example true
+             */
+            isEnabled: boolean;
+            /**
+             * @description Indicates whether partial unlock is enabled
+             * @example false
+             */
+            isPartialUnlock: boolean;
+            /**
+             * Format: date-time
+             * @description The date until which transactions are locked
+             * @example 2024-12-31
+             */
+            lockToDate: string;
+            /**
+             * @description The start date of the unlock period
+             * @example 2025-01-01
+             */
+            unlockFromDate: string;
+            /**
+             * @description The end date of the unlock period
+             * @example 2025-01-31
+             */
+            unlockToDate: string;
+            /**
+             * @description The reason for locking transactions
+             * @example Year-end closing
+             */
+            lockReason: string;
+            /**
+             * @description The reason for unlocking transactions
+             * @example New fiscal year
+             */
+            unlockReason: string;
+            /**
+             * @description The reason for partial unlock of transactions
+             * @example Special adjustment period
+             */
+            partialUnlockReason: string;
+        };
+        TransactionsLockingDto: Record<string, never>;
+        CancelTransactionsLockingDto: Record<string, never>;
+        SettingItemDto: {
+            /**
+             * @description The setting key
+             * @example invoices_from_name
+             */
+            key: string;
+            /**
+             * @description The setting value
+             * @example My Company
+             */
+            value: Record<string, never>;
+            /**
+             * @description The settings group
+             * @example sale_invoices
+             */
+            group: string;
+        };
+        SmsNotificationAllowedVariableDto: {
+            /**
+             * @description The template variable name without braces.
+             * @example CustomerName
+             */
+            variable: string;
+            /**
+             * @description The template variable description.
+             * @example Customer name
+             */
+            description: string;
+        };
+        SmsNotificationSettingResponseDto: {
+            /**
+             * @description The SMS notification key.
+             * @example sale-invoice-details
+             */
+            key: string;
+            /**
+             * @description The notification label.
+             * @example Sale Invoice Details
+             */
+            notificationLabel: string;
+            /**
+             * @description The notification description.
+             * @example Sent to the customer when a sale invoice is created.
+             */
+            notificationDescription: string;
+            /**
+             * @description The module the notification belongs to.
+             * @example Sales Invoices
+             */
+            module: string;
+            /**
+             * @description The formatted module name.
+             * @example Invoice
+             */
+            moduleFormatted: string;
+            /**
+             * @description The default SMS message template.
+             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}
+             */
+            defaultSmsMessage: string;
+            /** @description The variables allowed in the SMS message template. */
+            allowedVariables: components["schemas"]["SmsNotificationAllowedVariableDto"][];
+            /**
+             * @description The current SMS message template.
+             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}
+             */
+            smsMessage: string;
+            /**
+             * @description Whether the auto SMS notification is enabled.
+             * @example false
+             */
+            isNotificationEnabled: boolean;
+        };
+        EditSmsNotificationBodyDto: {
+            /**
+             * @description The SMS message template.
+             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due. - {CompanyName}
+             */
+            messageText?: string;
+            /**
+             * @deprecated
+             * @description Deprecated alias of `messageText`.
+             */
+            smsMessage?: string;
+            /**
+             * @description Whether the auto SMS notification is enabled.
+             * @example true
+             */
+            isNotificationEnabled?: boolean;
+            /** @deprecated */
+            message_text?: string;
+            /** @deprecated */
+            sms_message?: string;
+            /** @deprecated */
+            is_notification_enabled?: boolean;
+            /**
+             * @description The SMS notification key.
+             * @example sale-invoice-details
+             */
+            key: string;
         };
         GetRecognizedTransactionResponseDto: {
             /**
@@ -18108,77 +18325,6 @@ export interface components {
             transactions: components["schemas"]["BankStatementOCRTransactionDto"][];
             usage: components["schemas"]["BankStatementOCRUsageDto"] | null;
         };
-        GetExcludedBankTransactionResponseDto: {
-            /** @description Transaction amount (positive for deposit, negative for withdrawal) */
-            amount: number;
-            /** @description Transaction date (ISO string or Date) */
-            date: Record<string, never>;
-            /** @description ID of the associated bank account */
-            accountId: number;
-            /** @description Reference number for the transaction */
-            referenceNo?: string;
-            /** @description Payee name */
-            payee?: string;
-            /** @description Transaction description */
-            description?: string;
-            /** @description Plaid transaction ID */
-            plaidTransactionId?: string;
-            /** @description Whether the transaction is pending */
-            pending?: boolean;
-            /** @description ID of the recognized transaction, if any */
-            recognizedTransactionId?: number;
-            /** @description Categorization reference type */
-            categorizeRefType?: string;
-            /** @description Categorization reference ID */
-            categorizeRefId?: number;
-            /** @description Formatted amount (localized string) */
-            formattedAmount?: string;
-            /** @description Formatted transaction date */
-            formattedDate?: string;
-            /** @description Formatted deposit amount */
-            formattedDepositAmount?: string;
-            /** @description Formatted withdrawal amount */
-            formattedWithdrawalAmount?: string;
-            /** @description Withdrawal amount */
-            withdrawal?: number;
-            /** @description Deposit amount */
-            deposit?: number;
-            /** @description True if deposit transaction */
-            isDepositTransaction?: boolean;
-            /** @description True if withdrawal transaction */
-            isWithdrawalTransaction?: boolean;
-            /** @description True if transaction is recognized */
-            isRecognized?: boolean;
-            /** @description True if transaction is excluded */
-            isExcluded?: boolean;
-            /** @description True if transaction is pending */
-            isPending?: boolean;
-            /** @description Assigned account ID from recognized transaction */
-            assignedAccountId?: number;
-            /** @description Assigned account name from recognized transaction */
-            assignedAccountName?: string;
-            /** @description Assigned account code from recognized transaction */
-            assignedAccountCode?: string;
-            /** @description Assigned payee from recognized transaction */
-            assignedPayee?: string;
-            /** @description Assigned memo from recognized transaction */
-            assignedMemo?: string;
-            /** @description Assigned category from recognized transaction */
-            assignedCategory?: string;
-            /** @description Assigned formatted category from recognized transaction */
-            assignedCategoryFormatted?: string;
-        };
-        ExcludeBankTransactionsBulkDto: {
-            /**
-             * @description IDs of uncategorized bank transactions to exclude or unexclude
-             * @example [
-             *       1,
-             *       2,
-             *       3
-             *     ]
-             */
-            ids: number[];
-        };
         MatchedTransactionItemDto: {
             /**
              * @description Transaction amount
@@ -18542,152 +18688,6 @@ export interface components {
              * @example true
              */
             cascade: boolean;
-        };
-        TransactionLockingResponseDto: {
-            /**
-             * @description Indicates whether transaction locking is enabled
-             * @example true
-             */
-            isEnabled: boolean;
-            /**
-             * @description Indicates whether partial unlock is enabled
-             * @example false
-             */
-            isPartialUnlock: boolean;
-            /**
-             * Format: date-time
-             * @description The date until which transactions are locked
-             * @example 2024-12-31
-             */
-            lockToDate: string;
-            /**
-             * @description The start date of the unlock period
-             * @example 2025-01-01
-             */
-            unlockFromDate: string;
-            /**
-             * @description The end date of the unlock period
-             * @example 2025-01-31
-             */
-            unlockToDate: string;
-            /**
-             * @description The reason for locking transactions
-             * @example Year-end closing
-             */
-            lockReason: string;
-            /**
-             * @description The reason for unlocking transactions
-             * @example New fiscal year
-             */
-            unlockReason: string;
-            /**
-             * @description The reason for partial unlock of transactions
-             * @example Special adjustment period
-             */
-            partialUnlockReason: string;
-        };
-        TransactionsLockingDto: Record<string, never>;
-        CancelTransactionsLockingDto: Record<string, never>;
-        SettingItemDto: {
-            /**
-             * @description The setting key
-             * @example invoices_from_name
-             */
-            key: string;
-            /**
-             * @description The setting value
-             * @example My Company
-             */
-            value: Record<string, never>;
-            /**
-             * @description The settings group
-             * @example sale_invoices
-             */
-            group: string;
-        };
-        SmsNotificationAllowedVariableDto: {
-            /**
-             * @description The template variable name without braces.
-             * @example CustomerName
-             */
-            variable: string;
-            /**
-             * @description The template variable description.
-             * @example Customer name
-             */
-            description: string;
-        };
-        SmsNotificationSettingResponseDto: {
-            /**
-             * @description The SMS notification key.
-             * @example sale-invoice-details
-             */
-            key: string;
-            /**
-             * @description The notification label.
-             * @example Sale Invoice Details
-             */
-            notificationLabel: string;
-            /**
-             * @description The notification description.
-             * @example Sent to the customer when a sale invoice is created.
-             */
-            notificationDescription: string;
-            /**
-             * @description The module the notification belongs to.
-             * @example Sales Invoices
-             */
-            module: string;
-            /**
-             * @description The formatted module name.
-             * @example Invoice
-             */
-            moduleFormatted: string;
-            /**
-             * @description The default SMS message template.
-             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}
-             */
-            defaultSmsMessage: string;
-            /** @description The variables allowed in the SMS message template. */
-            allowedVariables: components["schemas"]["SmsNotificationAllowedVariableDto"][];
-            /**
-             * @description The current SMS message template.
-             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due on {DueDate}. Amount due: {DueAmount}. - {CompanyName}
-             */
-            smsMessage: string;
-            /**
-             * @description Whether the auto SMS notification is enabled.
-             * @example false
-             */
-            isNotificationEnabled: boolean;
-        };
-        EditSmsNotificationBodyDto: {
-            /**
-             * @description The SMS message template.
-             * @example Hi {CustomerName}, invoice {InvoiceNumber} is due. - {CompanyName}
-             */
-            messageText?: string;
-            /**
-             * @deprecated
-             * @description Deprecated alias of `messageText`.
-             */
-            smsMessage?: string;
-            /**
-             * @description Whether the auto SMS notification is enabled.
-             * @example true
-             */
-            isNotificationEnabled?: boolean;
-            /** @deprecated */
-            message_text?: string;
-            /** @deprecated */
-            sms_message?: string;
-            /** @deprecated */
-            is_notification_enabled?: boolean;
-            /**
-             * @description The SMS notification key.
-             * @example sale-invoice-details
-             */
-            key: string;
         };
         BalanceSheetQueryResponseDto: {
             /**
@@ -33294,6 +33294,150 @@ export interface operations {
             };
         };
     };
+    BankingTransactionsExcludeController_excludeBankTransactions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcludeBankTransactionsBulkDto"];
+            };
+        };
+        responses: {
+            /** @description Bank transactions excluded successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankingTransactionsExcludeController_unexcludeBankTransactions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcludeBankTransactionsBulkDto"];
+            };
+        };
+        responses: {
+            /** @description Bank transactions unexcluded successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankingTransactionsExcludeController_getExcludedBankTransactions: {
+        parameters: {
+            query?: {
+                /** @description Page number */
+                page?: number;
+                /** @description Page size */
+                pageSize?: number;
+                /** @description Filter by bank account ID */
+                accountId?: number;
+                /** @description Minimum date (ISO) */
+                minDate?: string;
+                /** @description Maximum date (ISO) */
+                maxDate?: string;
+                /** @description Minimum amount */
+                minAmount?: number;
+                /** @description Maximum amount */
+                maxAmount?: number;
+            };
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The excluded bank transactions has been retrieved successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponseDto"] & {
+                        data?: components["schemas"]["GetExcludedBankTransactionResponseDto"][];
+                    };
+                };
+            };
+        };
+    };
+    BankingTransactionsExcludeController_excludeBankTransaction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankingTransactionsExcludeController_unexcludeBankTransaction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BankingTransactionsController_getBankAccountTransactions: {
         parameters: {
             query: {
@@ -33562,6 +33706,270 @@ export interface operations {
                     "application/json": components["schemas"]["PaginatedResponseDto"] & {
                         data?: components["schemas"]["GetPendingTransactionResponseDto"][];
                     };
+                };
+            };
+        };
+    };
+    TransactionsLockingController_commandTransactionsLocking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionsLockingDto"];
+            };
+        };
+        responses: {
+            /** @description The transactions have been successfully locked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    TransactionsLockingController_cancelTransactionLocking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTransactionsLockingDto"];
+            };
+        };
+        responses: {
+            /** @description The transactions locking has been successfully canceled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    TransactionsLockingController_unlockTransactionsLockingBetweenPeriod: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transactions have been successfully partially unlocked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    TransactionsLockingController_cancelPartialUnlocking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The partial transaction unlocking has been successfully canceled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    TransactionsLockingController_getTransactionLockingMetaList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transactions locking meta has been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    TransactionsLockingController_getTransactionLockingMeta: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The module transactions locking meta has been successfully retrieved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
+                };
+            };
+        };
+    };
+    SettingsController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingItemDto"][];
+                };
+            };
+        };
+    };
+    SettingsController_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SettingsController_getSmsNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The SMS notifications settings list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"][];
+                };
+            };
+        };
+    };
+    SettingsController_getSmsNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The SMS notification key. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The SMS notification setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"];
+                };
+            };
+        };
+    };
+    SettingsController_editSmsNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSmsNotificationBodyDto"];
+            };
+        };
+        responses: {
+            /** @description The SMS notification setting. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"];
                 };
             };
         };
@@ -34105,150 +34513,6 @@ export interface operations {
             };
         };
     };
-    BankingTransactionsExcludeController_excludeBankTransactions: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExcludeBankTransactionsBulkDto"];
-            };
-        };
-        responses: {
-            /** @description Bank transactions excluded successfully. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BankingTransactionsExcludeController_unexcludeBankTransactions: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExcludeBankTransactionsBulkDto"];
-            };
-        };
-        responses: {
-            /** @description Bank transactions unexcluded successfully. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BankingTransactionsExcludeController_getExcludedBankTransactions: {
-        parameters: {
-            query?: {
-                /** @description Page number */
-                page?: number;
-                /** @description Page size */
-                pageSize?: number;
-                /** @description Filter by bank account ID */
-                accountId?: number;
-                /** @description Minimum date (ISO) */
-                minDate?: string;
-                /** @description Maximum date (ISO) */
-                maxDate?: string;
-                /** @description Minimum amount */
-                minAmount?: number;
-                /** @description Maximum amount */
-                maxAmount?: number;
-            };
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The excluded bank transactions has been retrieved successfully. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedResponseDto"] & {
-                        data?: components["schemas"]["GetExcludedBankTransactionResponseDto"][];
-                    };
-                };
-            };
-        };
-    };
-    BankingTransactionsExcludeController_excludeBankTransaction: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BankingTransactionsExcludeController_unexcludeBankTransaction: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     BankingMatchingController_getMatchedTransactions: {
         parameters: {
             query: {
@@ -34543,270 +34807,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReconciliationDetailResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_commandTransactionsLocking: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransactionsLockingDto"];
-            };
-        };
-        responses: {
-            /** @description The transactions have been successfully locked. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_cancelTransactionLocking: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CancelTransactionsLockingDto"];
-            };
-        };
-        responses: {
-            /** @description The transactions locking has been successfully canceled. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_unlockTransactionsLockingBetweenPeriod: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The transactions have been successfully partially unlocked. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_cancelPartialUnlocking: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The partial transaction unlocking has been successfully canceled. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_getTransactionLockingMetaList: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The transactions locking meta has been successfully retrieved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    TransactionsLockingController_getTransactionLockingMeta: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path: {
-                module: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The module transactions locking meta has been successfully retrieved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransactionLockingResponseDto"];
-                };
-            };
-        };
-    };
-    SettingsController_getSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The settings list. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingItemDto"][];
-                };
-            };
-        };
-    };
-    SettingsController_saveSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SettingsController_getSmsNotifications: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The SMS notifications settings list. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"][];
-                };
-            };
-        };
-    };
-    SettingsController_getSmsNotification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The SMS notification key. */
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The SMS notification setting. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"];
-                };
-            };
-        };
-    };
-    SettingsController_editSmsNotification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditSmsNotificationBodyDto"];
-            };
-        };
-        responses: {
-            /** @description The SMS notification setting. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SmsNotificationSettingResponseDto"];
                 };
             };
         };
